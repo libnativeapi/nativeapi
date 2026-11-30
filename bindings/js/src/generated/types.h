@@ -29,6 +29,7 @@
 #include "capi/window_shape_c.h"
 #include "capi/window_shadow_c.h"
 #include "capi/view_c.h"
+#include "capi/window_taskbar_c.h"
 #include "capi/window_c.h"
 #include "capi/window_manager_c.h"
 #include "capi/window_drag_session_c.h"
@@ -69,6 +70,9 @@ inline Value ToValue(const native_notification_event_t& event);
 inline Value ToValue(const native_text_range_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_text_range_t* out, Arena& arena);
 inline Value ToValue(const native_view_event_t& event);
+inline Value ToValue(const native_taskbar_flash_options_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_taskbar_flash_options_t* out, Arena& arena);
+inline Value ToValue(const native_taskbar_event_t& event);
 inline Value ToValue(const native_window_event_t& event);
 inline Value ToValue(const native_window_drag_event_t& event);
 inline Value ToValue(const native_drag_source_event_t& event);
@@ -556,6 +560,68 @@ inline Value ToValue(const native_view_event_t& event) {
       return Value::Null();
   }
   result.Set("viewId", Value::Number(static_cast<double>(event.view_id)));
+  return result;
+}
+
+inline Value ToValue(const native_taskbar_flash_options_t& value) {
+  Value result = Value::Object();
+  result.Set("target", Value::Number(static_cast<double>(value.target)));
+  result.Set("count", Value::Number(static_cast<double>(value.count)));
+  result.Set("timeoutMs", Value::Number(static_cast<double>(value.timeout_ms)));
+  result.Set("stopOnForeground", Value::Bool(value.stop_on_foreground));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_taskbar_flash_options_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "TaskbarFlashOptions")) {
+    return false;
+  }
+  napi_value field = nullptr;
+  if (!GetField(env, value, "target", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->target)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "count", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->count)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "timeoutMs", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->timeout_ms)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "stopOnForeground", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetBool(env, field, &out->stop_on_foreground)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+inline Value ToValue(const native_taskbar_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_TASKBAR_EVENT_TYPE_THUMBNAIL_BUTTON_CLICKED:
+      result.Set("type", Value::String("thumbnailButtonClicked"));
+      result.Set("buttonId", Value::Number(static_cast<double>(event.data.thumbnail_button_clicked.button_id)));
+      break;
+    default:
+      return Value::Null();
+  }
   return result;
 }
 

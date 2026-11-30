@@ -975,6 +975,15 @@ public sealed partial class Window : IDisposable
         }
     }
 
+    public WindowTaskbar? Taskbar
+    {
+        get
+        {
+            var rawResult = Interop.native_window_get_taskbar(NativeHandle);
+            return rawResult == 0 ? null : new WindowTaskbar(rawResult);
+        }
+    }
+
     public bool SetIgnoreMouseEvents(bool isIgnoreMouseEvents, bool forward)
     {
         var rawResult = Interop.native_window_set_ignore_mouse_events(NativeHandle, isIgnoreMouseEvents, forward);

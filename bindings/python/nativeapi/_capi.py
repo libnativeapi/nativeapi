@@ -154,6 +154,22 @@ class native_view_event_t(Structure):
     pass
 
 
+class native_taskbar_flash_options_t(Structure):
+    pass
+
+
+class native_taskbar_event_thumbnail_button_clicked_t(Structure):
+    pass
+
+
+class native_taskbar_event_data_t(Union):
+    pass
+
+
+class native_taskbar_event_t(Structure):
+    pass
+
+
 class native_window_event_moved_t(Structure):
     pass
 
@@ -314,6 +330,10 @@ class native_shortcut_list_t(Structure):
     pass
 
 
+class native_taskbar_thumbnail_button_list_t(Structure):
+    pass
+
+
 class native_tray_icon_list_t(Structure):
     pass
 
@@ -401,6 +421,11 @@ native_release_user_data_t = CFUNCTYPE(None, c_void_p)
 native_shortcut_event_callback_t = CFUNCTYPE(
     None,
     POINTER(native_shortcut_event_t),
+    c_void_p,
+)
+native_taskbar_event_callback_t = CFUNCTYPE(
+    None,
+    POINTER(native_taskbar_event_t),
     c_void_p,
 )
 native_tray_icon_event_callback_t = CFUNCTYPE(
@@ -522,6 +547,22 @@ native_view_event_t._fields_ = [
     ("type", c_int),
     ("view_id", c_uint),
     ("data", native_view_event_data_t),
+]
+native_taskbar_flash_options_t._fields_ = [
+    ("target", c_int),
+    ("count", c_int),
+    ("timeout_ms", c_int),
+    ("stop_on_foreground", c_bool),
+]
+native_taskbar_event_thumbnail_button_clicked_t._fields_ = [
+    ("button_id", c_uint),
+]
+native_taskbar_event_data_t._fields_ = [
+    ("thumbnail_button_clicked", native_taskbar_event_thumbnail_button_clicked_t),
+]
+native_taskbar_event_t._fields_ = [
+    ("type", c_int),
+    ("data", native_taskbar_event_data_t),
 ]
 native_window_event_moved_t._fields_ = [
     ("new_position", native_point_t),
@@ -681,6 +722,10 @@ native_menu_item_list_t._fields_ = [
 ]
 native_shortcut_list_t._fields_ = [
     ("shortcuts", POINTER(c_uint64)),
+    ("count", c_long),
+]
+native_taskbar_thumbnail_button_list_t._fields_ = [
+    ("taskbar_thumbnail_buttons", POINTER(c_uint64)),
     ("count", c_long),
 ]
 native_tray_icon_list_t._fields_ = [
@@ -2470,6 +2515,345 @@ native_image_view_get_image = function(
     ],
 )
 
+# window_taskbar.h
+
+native_taskbar_thumbnail_button_list_free = function(
+    "native_taskbar_thumbnail_button_list_free",
+    None,
+    [
+        POINTER(native_taskbar_thumbnail_button_list_t),
+    ],
+)
+native_taskbar_thumbnail_button_list_release = function(
+    "native_taskbar_thumbnail_button_list_release",
+    None,
+    [
+        POINTER(native_taskbar_thumbnail_button_list_t),
+    ],
+)
+native_taskbar_thumbnail_button_free = function(
+    "native_taskbar_thumbnail_button_free",
+    None,
+    [
+        c_uint64,
+    ],
+)
+native_taskbar_thumbnail_button_create = function(
+    "native_taskbar_thumbnail_button_create",
+    c_uint64,
+    [
+        c_uint64,
+        c_char_p,
+    ],
+)
+native_taskbar_thumbnail_button_get_id = function(
+    "native_taskbar_thumbnail_button_get_id",
+    c_uint,
+    [
+        c_uint64,
+    ],
+)
+native_taskbar_thumbnail_button_set_icon = function(
+    "native_taskbar_thumbnail_button_set_icon",
+    None,
+    [
+        c_uint64,
+        c_uint64,
+    ],
+)
+native_taskbar_thumbnail_button_get_icon = function(
+    "native_taskbar_thumbnail_button_get_icon",
+    c_uint64,
+    [
+        c_uint64,
+    ],
+)
+native_taskbar_thumbnail_button_set_tooltip = function(
+    "native_taskbar_thumbnail_button_set_tooltip",
+    None,
+    [
+        c_uint64,
+        c_char_p,
+    ],
+)
+native_taskbar_thumbnail_button_get_tooltip = function(
+    "native_taskbar_thumbnail_button_get_tooltip",
+    c_void_p,
+    [
+        c_uint64,
+    ],
+)
+native_taskbar_thumbnail_button_set_enabled = function(
+    "native_taskbar_thumbnail_button_set_enabled",
+    None,
+    [
+        c_uint64,
+        c_bool,
+    ],
+)
+native_taskbar_thumbnail_button_is_enabled = function(
+    "native_taskbar_thumbnail_button_is_enabled",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_taskbar_thumbnail_button_set_visible = function(
+    "native_taskbar_thumbnail_button_set_visible",
+    None,
+    [
+        c_uint64,
+        c_bool,
+    ],
+)
+native_taskbar_thumbnail_button_is_visible = function(
+    "native_taskbar_thumbnail_button_is_visible",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_taskbar_thumbnail_button_set_interactive = function(
+    "native_taskbar_thumbnail_button_set_interactive",
+    None,
+    [
+        c_uint64,
+        c_bool,
+    ],
+)
+native_taskbar_thumbnail_button_is_interactive = function(
+    "native_taskbar_thumbnail_button_is_interactive",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_taskbar_thumbnail_button_set_has_background = function(
+    "native_taskbar_thumbnail_button_set_has_background",
+    None,
+    [
+        c_uint64,
+        c_bool,
+    ],
+)
+native_taskbar_thumbnail_button_has_background = function(
+    "native_taskbar_thumbnail_button_has_background",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_taskbar_thumbnail_button_set_dismiss_on_click = function(
+    "native_taskbar_thumbnail_button_set_dismiss_on_click",
+    None,
+    [
+        c_uint64,
+        c_bool,
+    ],
+)
+native_taskbar_thumbnail_button_is_dismiss_on_click = function(
+    "native_taskbar_thumbnail_button_is_dismiss_on_click",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_taskbar_thumbnail_button_add_listener = function(
+    "native_taskbar_thumbnail_button_add_listener",
+    c_uint64,
+    [
+        c_uint64,
+        native_taskbar_event_callback_t,
+        c_void_p,
+        native_release_user_data_t,
+    ],
+)
+native_taskbar_thumbnail_button_remove_listener = function(
+    "native_taskbar_thumbnail_button_remove_listener",
+    c_bool,
+    [
+        c_uint64,
+        c_uint64,
+    ],
+)
+native_window_taskbar_free = function("native_window_taskbar_free", None, [c_uint64])
+native_window_taskbar_is_supported = function(
+    "native_window_taskbar_is_supported",
+    c_bool,
+    [
+    ],
+)
+native_window_taskbar_get_max_thumbnail_button_count = function(
+    "native_window_taskbar_get_max_thumbnail_button_count",
+    c_ulong,
+    [
+    ],
+)
+native_window_taskbar_set_progress_state = function(
+    "native_window_taskbar_set_progress_state",
+    c_bool,
+    [
+        c_uint64,
+        c_int,
+    ],
+)
+native_window_taskbar_get_progress_state = function(
+    "native_window_taskbar_get_progress_state",
+    c_int,
+    [
+        c_uint64,
+    ],
+)
+native_window_taskbar_set_progress_value = function(
+    "native_window_taskbar_set_progress_value",
+    c_bool,
+    [
+        c_uint64,
+        c_double,
+    ],
+)
+native_window_taskbar_get_progress_value = function(
+    "native_window_taskbar_get_progress_value",
+    c_double,
+    [
+        c_uint64,
+    ],
+)
+native_window_taskbar_set_overlay_icon = function(
+    "native_window_taskbar_set_overlay_icon",
+    c_bool,
+    [
+        c_uint64,
+        c_uint64,
+        c_char_p,
+    ],
+)
+native_window_taskbar_get_overlay_icon = function(
+    "native_window_taskbar_get_overlay_icon",
+    c_uint64,
+    [
+        c_uint64,
+    ],
+)
+native_window_taskbar_get_overlay_icon_description = function(
+    "native_window_taskbar_get_overlay_icon_description",
+    c_void_p,
+    [
+        c_uint64,
+    ],
+)
+native_window_taskbar_add_thumbnail_button = function(
+    "native_window_taskbar_add_thumbnail_button",
+    c_bool,
+    [
+        c_uint64,
+        c_uint64,
+    ],
+)
+native_window_taskbar_insert_thumbnail_button = function(
+    "native_window_taskbar_insert_thumbnail_button",
+    c_bool,
+    [
+        c_uint64,
+        c_ulong,
+        c_uint64,
+    ],
+)
+native_window_taskbar_remove_thumbnail_button = function(
+    "native_window_taskbar_remove_thumbnail_button",
+    c_bool,
+    [
+        c_uint64,
+        c_uint64,
+    ],
+)
+native_window_taskbar_remove_thumbnail_button_by_id = function(
+    "native_window_taskbar_remove_thumbnail_button_by_id",
+    c_bool,
+    [
+        c_uint64,
+        c_uint,
+    ],
+)
+native_window_taskbar_remove_thumbnail_button_at = function(
+    "native_window_taskbar_remove_thumbnail_button_at",
+    c_bool,
+    [
+        c_uint64,
+        c_ulong,
+    ],
+)
+native_window_taskbar_clear_thumbnail_buttons = function(
+    "native_window_taskbar_clear_thumbnail_buttons",
+    None,
+    [
+        c_uint64,
+    ],
+)
+native_window_taskbar_get_thumbnail_button_count = function(
+    "native_window_taskbar_get_thumbnail_button_count",
+    c_ulong,
+    [
+        c_uint64,
+    ],
+)
+native_window_taskbar_get_thumbnail_button_at = function(
+    "native_window_taskbar_get_thumbnail_button_at",
+    c_uint64,
+    [
+        c_uint64,
+        c_ulong,
+    ],
+)
+native_window_taskbar_get_thumbnail_button_by_id = function(
+    "native_window_taskbar_get_thumbnail_button_by_id",
+    c_uint64,
+    [
+        c_uint64,
+        c_uint,
+    ],
+)
+native_window_taskbar_get_all_thumbnail_buttons = function(
+    "native_window_taskbar_get_all_thumbnail_buttons",
+    native_taskbar_thumbnail_button_list_t,
+    [
+        c_uint64,
+    ],
+)
+native_window_taskbar_start_flashing = function(
+    "native_window_taskbar_start_flashing",
+    c_bool,
+    [
+        c_uint64,
+        native_taskbar_flash_options_t,
+    ],
+)
+native_window_taskbar_stop_flashing = function(
+    "native_window_taskbar_stop_flashing",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_window_taskbar_add_listener = function(
+    "native_window_taskbar_add_listener",
+    c_uint64,
+    [
+        c_uint64,
+        native_taskbar_event_callback_t,
+        c_void_p,
+        native_release_user_data_t,
+    ],
+)
+native_window_taskbar_remove_listener = function(
+    "native_window_taskbar_remove_listener",
+    c_bool,
+    [
+        c_uint64,
+        c_uint64,
+    ],
+)
+
 # window.h
 
 native_window_list_free = function(
@@ -3168,6 +3552,7 @@ native_window_is_visible_in_taskbar = function(
         c_uint64,
     ],
 )
+native_window_get_taskbar = function("native_window_get_taskbar", c_uint64, [c_uint64])
 native_window_set_ignore_mouse_events = function(
     "native_window_set_ignore_mouse_events",
     c_bool,

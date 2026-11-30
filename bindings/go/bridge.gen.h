@@ -34,6 +34,10 @@ static inline native_size_t go_native_view_event_t_resized_NewSize(const native_
 extern void goEvent_native_view_event_t(uintptr_t handle, native_view_event_t* event);
 static inline void go_native_view_event_callback_t(const native_view_event_t* event, void* data) { goEvent_native_view_event_t(*(uintptr_t*)data, (native_view_event_t*)event); }
 static inline native_view_event_callback_t go_get_native_view_event_callback_t(void) { return go_native_view_event_callback_t; }
+static inline native_taskbar_thumbnail_button_id_t go_native_taskbar_event_t_thumbnail_button_clicked_ButtonId(const native_taskbar_event_t* event) { return event->data.thumbnail_button_clicked.button_id; }
+extern void goEvent_native_taskbar_event_t(uintptr_t handle, native_taskbar_event_t* event);
+static inline void go_native_taskbar_event_callback_t(const native_taskbar_event_t* event, void* data) { goEvent_native_taskbar_event_t(*(uintptr_t*)data, (native_taskbar_event_t*)event); }
+static inline native_taskbar_event_callback_t go_get_native_taskbar_event_callback_t(void) { return go_native_taskbar_event_callback_t; }
 static inline native_point_t go_native_window_event_t_moved_NewPosition(const native_window_event_t* event) { return event->data.moved.new_position; }
 static inline native_size_t go_native_window_event_t_resized_NewSize(const native_window_event_t* event) { return event->data.resized.new_size; }
 static inline native_event_request_t go_native_window_event_t_close_requested_Request(const native_window_event_t* event) { return event->data.close_requested.request; }

@@ -29,6 +29,7 @@ void RegisterImage(napi_env env, napi_value exports);
 void RegisterWindowShape(napi_env env, napi_value exports);
 void RegisterWindowShadow(napi_env env, napi_value exports);
 void RegisterView(napi_env env, napi_value exports);
+void RegisterWindowTaskbar(napi_env env, napi_value exports);
 void RegisterWindow(napi_env env, napi_value exports);
 void RegisterWindowManager(napi_env env, napi_value exports);
 void RegisterWindowDragSession(napi_env env, napi_value exports);
@@ -68,6 +69,7 @@ void RegisterGenerated(napi_env env, napi_value exports) {
   RegisterWindowShape(env, exports);
   RegisterWindowShadow(env, exports);
   RegisterView(env, exports);
+  RegisterWindowTaskbar(env, exports);
   RegisterWindow(env, exports);
   RegisterWindowManager(env, exports);
   RegisterWindowDragSession(env, exports);

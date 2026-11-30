@@ -1921,6 +1921,21 @@ napi_value Js_native_window_is_visible_in_taskbar(napi_env env, napi_callback_in
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_window_get_taskbar(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_window_get_taskbar(self); });
+  return Value::BigInt(result).ToJs(env);
+}
+
 napi_value Js_native_window_set_ignore_mouse_events(napi_env env, napi_callback_info info) {
   Args args(env, info);
   if (!args.ok()) {
@@ -2305,6 +2320,7 @@ void RegisterWindow(napi_env env, napi_value exports) {
   Export(env, exports, "native_window_is_keyboard_grab_supported", Js_native_window_is_keyboard_grab_supported);
   Export(env, exports, "native_window_set_visible_in_taskbar", Js_native_window_set_visible_in_taskbar);
   Export(env, exports, "native_window_is_visible_in_taskbar", Js_native_window_is_visible_in_taskbar);
+  Export(env, exports, "native_window_get_taskbar", Js_native_window_get_taskbar);
   Export(env, exports, "native_window_set_ignore_mouse_events", Js_native_window_set_ignore_mouse_events);
   Export(env, exports, "native_window_is_ignore_mouse_events", Js_native_window_is_ignore_mouse_events);
   Export(env, exports, "native_window_is_mouse_move_forwarding_enabled", Js_native_window_is_mouse_move_forwarding_enabled);

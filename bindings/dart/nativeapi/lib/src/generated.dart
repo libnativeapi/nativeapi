@@ -39,3 +39,4 @@ export 'window_drag_session.dart';
 export 'window_manager.dart';
 export 'window_shadow.dart';
 export 'window_shape.dart';
+export 'window_taskbar.dart';

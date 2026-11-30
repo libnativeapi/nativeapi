@@ -3402,6 +3402,462 @@ func (iv *ImageView) Image() *Image {
 	return wrapImage(uint64(result), false)
 }
 
+// TaskbarThumbnailButtonID identifies a native object.
+type TaskbarThumbnailButtonID uint32
+
+// TaskbarProgressState represents native TaskbarProgressState values.
+type TaskbarProgressState int32
+
+const (
+	TaskbarProgressStateNone          TaskbarProgressState = 0
+	TaskbarProgressStateIndeterminate TaskbarProgressState = 1
+	TaskbarProgressStateNormal        TaskbarProgressState = 2
+	TaskbarProgressStatePaused        TaskbarProgressState = 3
+	TaskbarProgressStateError         TaskbarProgressState = 4
+)
+
+// TaskbarFlashTarget represents native TaskbarFlashTarget values.
+type TaskbarFlashTarget int32
+
+const (
+	TaskbarFlashTargetAll     TaskbarFlashTarget = 0
+	TaskbarFlashTargetCaption TaskbarFlashTarget = 1
+	TaskbarFlashTargetTaskbar TaskbarFlashTarget = 2
+)
+
+// TaskbarFlashOptions holds the native TaskbarFlashOptions value.
+type TaskbarFlashOptions struct {
+	Target           TaskbarFlashTarget
+	Count            int32
+	TimeoutMs        int32
+	StopOnForeground bool
+}
+
+func fromCTaskbarFlashOptions(raw C.native_taskbar_flash_options_t) TaskbarFlashOptions {
+	return TaskbarFlashOptions{
+		Target:           TaskbarFlashTarget(raw.target),
+		Count:            int32(raw.count),
+		TimeoutMs:        int32(raw.timeout_ms),
+		StopOnForeground: bool(raw.stop_on_foreground),
+	}
+}
+func toCTaskbarFlashOptions(value TaskbarFlashOptions) (C.native_taskbar_flash_options_t, func()) {
+	var raw C.native_taskbar_flash_options_t
+	var cleanup []func()
+	raw.target = C.native_taskbar_flash_target_t(value.Target)
+	raw.count = C.int(value.Count)
+	raw.timeout_ms = C.int(value.TimeoutMs)
+	raw.stop_on_foreground = C.bool(value.StopOnForeground)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+// TaskbarEventType identifies the active event variant.
+type TaskbarEventType int32
+
+const (
+	TaskbarEventThumbnailButtonClicked TaskbarEventType = 0
+)
+
+// TaskbarEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type TaskbarEvent struct {
+	Type     TaskbarEventType
+	ButtonID TaskbarThumbnailButtonID
+}
+
+func fromCTaskbarEvent(raw *C.native_taskbar_event_t) TaskbarEvent {
+	value := TaskbarEvent{Type: TaskbarEventType(raw._type)}
+	switch value.Type {
+	case TaskbarEventThumbnailButtonClicked:
+		value.ButtonID = TaskbarThumbnailButtonID(C.go_native_taskbar_event_t_thumbnail_button_clicked_ButtonId(raw))
+	}
+	return value
+}
+
+//export goEvent_native_taskbar_event_t
+func goEvent_native_taskbar_event_t(handle C.uintptr_t, event *C.native_taskbar_event_t) {
+	cgo.Handle(handle).Value().(func(TaskbarEvent))(fromCTaskbarEvent(event))
+}
+
+// TaskbarThumbnailButton owns a native handle. Call Release on the UI thread when done.
+// Copies share ownership state; borrowed event handles must not outlive their callback.
+type TaskbarThumbnailButton struct{ *nativeHandle }
+
+func wrapTaskbarThumbnailButton(value uint64, borrowed bool) *TaskbarThumbnailButton {
+	if value == 0 {
+		return nil
+	}
+	return wrapTaskbarThumbnailButtonState(&nativeHandle{value: value, borrowed: borrowed})
+}
+func wrapTaskbarThumbnailButtonState(state *nativeHandle) *TaskbarThumbnailButton {
+	return &TaskbarThumbnailButton{state}
+}
+func (ttb *TaskbarThumbnailButton) nativeHandleValue() uint64 {
+	if ttb == nil || ttb.nativeHandle == nil {
+		return 0
+	}
+	return ttb.nativeHandle.nativeHandleValue()
+}
+
+// Release drops this owned reference. Repeated calls and nil receivers are safe.
+func (ttb *TaskbarThumbnailButton) Release() {
+	if ttb.nativeHandleValue() == 0 || ttb.borrowed {
+		return
+	}
+	C.native_taskbar_thumbnail_button_free(C.native_taskbar_thumbnail_button_t(ttb.value))
+	ttb.value = 0
+}
+
+// NewTaskbarThumbnailButton creates an owned TaskbarThumbnailButton.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func NewTaskbarThumbnailButton(icon *Image, tooltip string) (*TaskbarThumbnailButton, error) {
+	cArg1 := C.CString(tooltip)
+	defer C.free(unsafe.Pointer(cArg1))
+	result := C.native_taskbar_thumbnail_button_create(C.native_image_t(icon.nativeHandleValue()), cArg1)
+	if result == 0 {
+		return nil, nativeError("NewTaskbarThumbnailButton")
+	}
+	return wrapTaskbarThumbnailButton(uint64(result), false), nil
+}
+
+// ID invokes the native GetId operation.
+func (ttb *TaskbarThumbnailButton) ID() TaskbarThumbnailButtonID {
+	result := C.native_taskbar_thumbnail_button_get_id(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()))
+	return TaskbarThumbnailButtonID(result)
+}
+
+// SetIcon invokes the native SetIcon operation.
+func (ttb *TaskbarThumbnailButton) SetIcon(icon *Image) {
+	C.native_taskbar_thumbnail_button_set_icon(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()), C.native_image_t(icon.nativeHandleValue()))
+}
+
+// Icon invokes the native GetIcon operation.
+// The returned reference is owned; nil means no object is available.
+func (ttb *TaskbarThumbnailButton) Icon() *Image {
+	result := C.native_taskbar_thumbnail_button_get_icon(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()))
+	return wrapImage(uint64(result), false)
+}
+
+// SetTooltip invokes the native SetTooltip operation.
+func (ttb *TaskbarThumbnailButton) SetTooltip(tooltip string) {
+	cArg0 := C.CString(tooltip)
+	defer C.free(unsafe.Pointer(cArg0))
+	C.native_taskbar_thumbnail_button_set_tooltip(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()), cArg0)
+}
+
+// Tooltip invokes the native GetTooltip operation.
+func (ttb *TaskbarThumbnailButton) Tooltip() string {
+	result := C.native_taskbar_thumbnail_button_get_tooltip(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+
+// SetEnabled invokes the native SetEnabled operation.
+func (ttb *TaskbarThumbnailButton) SetEnabled(isEnabled bool) {
+	C.native_taskbar_thumbnail_button_set_enabled(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()), C.bool(isEnabled))
+}
+
+// IsEnabled invokes the native IsEnabled operation.
+func (ttb *TaskbarThumbnailButton) IsEnabled() bool {
+	result := C.native_taskbar_thumbnail_button_is_enabled(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()))
+	return bool(result)
+}
+
+// SetVisible invokes the native SetVisible operation.
+func (ttb *TaskbarThumbnailButton) SetVisible(isVisible bool) {
+	C.native_taskbar_thumbnail_button_set_visible(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()), C.bool(isVisible))
+}
+
+// IsVisible invokes the native IsVisible operation.
+func (ttb *TaskbarThumbnailButton) IsVisible() bool {
+	result := C.native_taskbar_thumbnail_button_is_visible(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()))
+	return bool(result)
+}
+
+// SetInteractive invokes the native SetInteractive operation.
+func (ttb *TaskbarThumbnailButton) SetInteractive(isInteractive bool) {
+	C.native_taskbar_thumbnail_button_set_interactive(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()), C.bool(isInteractive))
+}
+
+// IsInteractive invokes the native IsInteractive operation.
+func (ttb *TaskbarThumbnailButton) IsInteractive() bool {
+	result := C.native_taskbar_thumbnail_button_is_interactive(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()))
+	return bool(result)
+}
+
+// SetHasBackground invokes the native SetHasBackground operation.
+func (ttb *TaskbarThumbnailButton) SetHasBackground(hasBackground bool) {
+	C.native_taskbar_thumbnail_button_set_has_background(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()), C.bool(hasBackground))
+}
+
+// HasBackground invokes the native HasBackground operation.
+func (ttb *TaskbarThumbnailButton) HasBackground() bool {
+	result := C.native_taskbar_thumbnail_button_has_background(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()))
+	return bool(result)
+}
+
+// SetDismissOnClick invokes the native SetDismissOnClick operation.
+func (ttb *TaskbarThumbnailButton) SetDismissOnClick(isDismissOnClick bool) {
+	C.native_taskbar_thumbnail_button_set_dismiss_on_click(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()), C.bool(isDismissOnClick))
+}
+
+// IsDismissOnClick invokes the native IsDismissOnClick operation.
+func (ttb *TaskbarThumbnailButton) IsDismissOnClick() bool {
+	result := C.native_taskbar_thumbnail_button_is_dismiss_on_click(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()))
+	return bool(result)
+}
+
+// AddListener invokes callback synchronously on the native UI thread.
+// Remove the listener before releasing its owner. A nil callback is invalid.
+func (ttb *TaskbarThumbnailButton) AddListener(callback func(TaskbarEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("TaskbarThumbnailButton.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_taskbar_thumbnail_button_add_listener(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()), C.native_taskbar_event_callback_t(C.go_get_native_taskbar_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("TaskbarThumbnailButton.AddListener")
+	}
+	return ListenerID(id), nil
+}
+
+// RemoveListener unregisters id; an unknown id returns an error.
+func (ttb *TaskbarThumbnailButton) RemoveListener(id ListenerID) error {
+	if !bool(C.native_taskbar_thumbnail_button_remove_listener(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()), C.native_listener_id_t(id))) {
+		return nativeError("TaskbarThumbnailButton.RemoveListener")
+	}
+	return nil
+}
+
+// WindowTaskbar owns a native handle. Call Release on the UI thread when done.
+// Copies share ownership state; borrowed event handles must not outlive their callback.
+type WindowTaskbar struct{ *nativeHandle }
+
+func wrapWindowTaskbar(value uint64, borrowed bool) *WindowTaskbar {
+	if value == 0 {
+		return nil
+	}
+	return wrapWindowTaskbarState(&nativeHandle{value: value, borrowed: borrowed})
+}
+func wrapWindowTaskbarState(state *nativeHandle) *WindowTaskbar {
+	return &WindowTaskbar{state}
+}
+func (wt *WindowTaskbar) nativeHandleValue() uint64 {
+	if wt == nil || wt.nativeHandle == nil {
+		return 0
+	}
+	return wt.nativeHandle.nativeHandleValue()
+}
+
+// Release drops this owned reference. Repeated calls and nil receivers are safe.
+func (wt *WindowTaskbar) Release() {
+	if wt.nativeHandleValue() == 0 || wt.borrowed {
+		return
+	}
+	C.native_window_taskbar_free(C.native_window_taskbar_t(wt.value))
+	wt.value = 0
+}
+
+// WindowTaskbarIsSupported invokes the native IsSupported operation.
+func WindowTaskbarIsSupported() bool {
+	result := C.native_window_taskbar_is_supported()
+	return bool(result)
+}
+
+// WindowTaskbarMaxThumbnailButtonCount invokes the native GetMaxThumbnailButtonCount operation.
+func WindowTaskbarMaxThumbnailButtonCount() uint64 {
+	result := C.native_window_taskbar_get_max_thumbnail_button_count()
+	return uint64(result)
+}
+
+// SetProgressState invokes the native SetProgressState operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (wt *WindowTaskbar) SetProgressState(state TaskbarProgressState) error {
+	result := C.native_window_taskbar_set_progress_state(C.native_window_taskbar_t(wt.nativeHandleValue()), C.native_taskbar_progress_state_t(state))
+	if !bool(result) {
+		return nativeError("WindowTaskbar.SetProgressState")
+	}
+	return nil
+}
+
+// ProgressState invokes the native GetProgressState operation.
+func (wt *WindowTaskbar) ProgressState() TaskbarProgressState {
+	result := C.native_window_taskbar_get_progress_state(C.native_window_taskbar_t(wt.nativeHandleValue()))
+	return TaskbarProgressState(result)
+}
+
+// SetProgressValue invokes the native SetProgressValue operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (wt *WindowTaskbar) SetProgressValue(progress float64) error {
+	result := C.native_window_taskbar_set_progress_value(C.native_window_taskbar_t(wt.nativeHandleValue()), C.double(progress))
+	if !bool(result) {
+		return nativeError("WindowTaskbar.SetProgressValue")
+	}
+	return nil
+}
+
+// ProgressValue invokes the native GetProgressValue operation.
+func (wt *WindowTaskbar) ProgressValue() float64 {
+	result := C.native_window_taskbar_get_progress_value(C.native_window_taskbar_t(wt.nativeHandleValue()))
+	return float64(result)
+}
+
+// SetOverlayIcon invokes the native SetOverlayIcon operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (wt *WindowTaskbar) SetOverlayIcon(icon *Image, description string) error {
+	cArg1 := C.CString(description)
+	defer C.free(unsafe.Pointer(cArg1))
+	result := C.native_window_taskbar_set_overlay_icon(C.native_window_taskbar_t(wt.nativeHandleValue()), C.native_image_t(icon.nativeHandleValue()), cArg1)
+	if !bool(result) {
+		return nativeError("WindowTaskbar.SetOverlayIcon")
+	}
+	return nil
+}
+
+// OverlayIcon invokes the native GetOverlayIcon operation.
+// The returned reference is owned; nil means no object is available.
+func (wt *WindowTaskbar) OverlayIcon() *Image {
+	result := C.native_window_taskbar_get_overlay_icon(C.native_window_taskbar_t(wt.nativeHandleValue()))
+	return wrapImage(uint64(result), false)
+}
+
+// OverlayIconDescription invokes the native GetOverlayIconDescription operation.
+func (wt *WindowTaskbar) OverlayIconDescription() string {
+	result := C.native_window_taskbar_get_overlay_icon_description(C.native_window_taskbar_t(wt.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+
+// AddThumbnailButton invokes the native AddThumbnailButton operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (wt *WindowTaskbar) AddThumbnailButton(button *TaskbarThumbnailButton) error {
+	result := C.native_window_taskbar_add_thumbnail_button(C.native_window_taskbar_t(wt.nativeHandleValue()), C.native_taskbar_thumbnail_button_t(button.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("WindowTaskbar.AddThumbnailButton")
+	}
+	return nil
+}
+
+// InsertThumbnailButton invokes the native InsertThumbnailButton operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (wt *WindowTaskbar) InsertThumbnailButton(index uint64, button *TaskbarThumbnailButton) error {
+	result := C.native_window_taskbar_insert_thumbnail_button(C.native_window_taskbar_t(wt.nativeHandleValue()), C.ulong(index), C.native_taskbar_thumbnail_button_t(button.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("WindowTaskbar.InsertThumbnailButton")
+	}
+	return nil
+}
+
+// RemoveThumbnailButton invokes the native RemoveThumbnailButton operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (wt *WindowTaskbar) RemoveThumbnailButton(button *TaskbarThumbnailButton) error {
+	result := C.native_window_taskbar_remove_thumbnail_button(C.native_window_taskbar_t(wt.nativeHandleValue()), C.native_taskbar_thumbnail_button_t(button.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("WindowTaskbar.RemoveThumbnailButton")
+	}
+	return nil
+}
+
+// RemoveThumbnailButtonByID invokes the native RemoveThumbnailButtonById operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (wt *WindowTaskbar) RemoveThumbnailButtonByID(buttonID TaskbarThumbnailButtonID) error {
+	result := C.native_window_taskbar_remove_thumbnail_button_by_id(C.native_window_taskbar_t(wt.nativeHandleValue()), C.native_taskbar_thumbnail_button_id_t(buttonID))
+	if !bool(result) {
+		return nativeError("WindowTaskbar.RemoveThumbnailButtonByID")
+	}
+	return nil
+}
+
+// RemoveThumbnailButtonAt invokes the native RemoveThumbnailButtonAt operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (wt *WindowTaskbar) RemoveThumbnailButtonAt(index uint64) error {
+	result := C.native_window_taskbar_remove_thumbnail_button_at(C.native_window_taskbar_t(wt.nativeHandleValue()), C.ulong(index))
+	if !bool(result) {
+		return nativeError("WindowTaskbar.RemoveThumbnailButtonAt")
+	}
+	return nil
+}
+
+// ClearThumbnailButtons invokes the native ClearThumbnailButtons operation.
+func (wt *WindowTaskbar) ClearThumbnailButtons() {
+	C.native_window_taskbar_clear_thumbnail_buttons(C.native_window_taskbar_t(wt.nativeHandleValue()))
+}
+
+// ThumbnailButtonCount invokes the native GetThumbnailButtonCount operation.
+func (wt *WindowTaskbar) ThumbnailButtonCount() uint64 {
+	result := C.native_window_taskbar_get_thumbnail_button_count(C.native_window_taskbar_t(wt.nativeHandleValue()))
+	return uint64(result)
+}
+
+// ThumbnailButtonAt invokes the native GetThumbnailButtonAt operation.
+// The returned reference is owned; nil means no object is available.
+func (wt *WindowTaskbar) ThumbnailButtonAt(index uint64) *TaskbarThumbnailButton {
+	result := C.native_window_taskbar_get_thumbnail_button_at(C.native_window_taskbar_t(wt.nativeHandleValue()), C.ulong(index))
+	return wrapTaskbarThumbnailButton(uint64(result), false)
+}
+
+// ThumbnailButtonByID invokes the native GetThumbnailButtonById operation.
+// The returned reference is owned; nil means no object is available.
+func (wt *WindowTaskbar) ThumbnailButtonByID(buttonID TaskbarThumbnailButtonID) *TaskbarThumbnailButton {
+	result := C.native_window_taskbar_get_thumbnail_button_by_id(C.native_window_taskbar_t(wt.nativeHandleValue()), C.native_taskbar_thumbnail_button_id_t(buttonID))
+	return wrapTaskbarThumbnailButton(uint64(result), false)
+}
+
+// AllThumbnailButtons invokes the native GetAllThumbnailButtons operation.
+func (wt *WindowTaskbar) AllThumbnailButtons() []*TaskbarThumbnailButton {
+	result := C.native_window_taskbar_get_all_thumbnail_buttons(C.native_window_taskbar_t(wt.nativeHandleValue()))
+	defer C.native_taskbar_thumbnail_button_list_release(&result)
+	return listTaskbarThumbnailButtonFromC(result, false)
+}
+
+// StartFlashing invokes the native StartFlashing operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (wt *WindowTaskbar) StartFlashing(options TaskbarFlashOptions) error {
+	cArg0, cArg0Cleanup := toCTaskbarFlashOptions(options)
+	defer cArg0Cleanup()
+	result := C.native_window_taskbar_start_flashing(C.native_window_taskbar_t(wt.nativeHandleValue()), cArg0)
+	if !bool(result) {
+		return nativeError("WindowTaskbar.StartFlashing")
+	}
+	return nil
+}
+
+// StopFlashing invokes the native StopFlashing operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (wt *WindowTaskbar) StopFlashing() error {
+	result := C.native_window_taskbar_stop_flashing(C.native_window_taskbar_t(wt.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("WindowTaskbar.StopFlashing")
+	}
+	return nil
+}
+
+// AddListener invokes callback synchronously on the native UI thread.
+// Remove the listener before releasing its owner. A nil callback is invalid.
+func (wt *WindowTaskbar) AddListener(callback func(TaskbarEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("WindowTaskbar.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_window_taskbar_add_listener(C.native_window_taskbar_t(wt.nativeHandleValue()), C.native_taskbar_event_callback_t(C.go_get_native_taskbar_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("WindowTaskbar.AddListener")
+	}
+	return ListenerID(id), nil
+}
+
+// RemoveListener unregisters id; an unknown id returns an error.
+func (wt *WindowTaskbar) RemoveListener(id ListenerID) error {
+	if !bool(C.native_window_taskbar_remove_listener(C.native_window_taskbar_t(wt.nativeHandleValue()), C.native_listener_id_t(id))) {
+		return nativeError("WindowTaskbar.RemoveListener")
+	}
+	return nil
+}
+
 // WindowID identifies a native object.
 type WindowID uint32
 
@@ -4369,6 +4825,13 @@ func (w *Window) SetVisibleInTaskbar(isVisibleInTaskbar bool) {
 func (w *Window) IsVisibleInTaskbar() bool {
 	result := C.native_window_is_visible_in_taskbar(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
+}
+
+// Taskbar invokes the native GetTaskbar operation.
+// The returned reference is owned; nil means no object is available.
+func (w *Window) Taskbar() *WindowTaskbar {
+	result := C.native_window_get_taskbar(C.native_window_t(w.nativeHandleValue()))
+	return wrapWindowTaskbar(uint64(result), false)
 }
 
 // SetIgnoreMouseEvents invokes the native SetIgnoreMouseEvents operation.
@@ -6756,6 +7219,13 @@ func listShortcutFromC(raw C.native_shortcut_list_t, borrowed bool) []*Shortcut 
 	result := make([]*Shortcut, int(raw.count))
 	for i, handle := range unsafe.Slice(raw.shortcuts, int(raw.count)) {
 		result[i] = wrapShortcut(uint64(handle), borrowed)
+	}
+	return result
+}
+func listTaskbarThumbnailButtonFromC(raw C.native_taskbar_thumbnail_button_list_t, borrowed bool) []*TaskbarThumbnailButton {
+	result := make([]*TaskbarThumbnailButton, int(raw.count))
+	for i, handle := range unsafe.Slice(raw.taskbar_thumbnail_buttons, int(raw.count)) {
+		result[i] = wrapTaskbarThumbnailButton(uint64(handle), borrowed)
 	}
 	return result
 }

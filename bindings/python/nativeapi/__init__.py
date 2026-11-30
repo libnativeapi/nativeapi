@@ -240,6 +240,16 @@ from .window_shadow import (
 from .window_shape import (
     WindowShape,
 )
+from .window_taskbar import (
+    TaskbarEvent,
+    TaskbarFlashOptions,
+    TaskbarFlashTarget,
+    TaskbarProgressState,
+    TaskbarThumbnailButton,
+    TaskbarThumbnailButtonClickedEvent,
+    TaskbarThumbnailButtonId,
+    WindowTaskbar,
+)
 
 __all__ = [
     "AccessibilityManager",
@@ -341,6 +351,13 @@ __all__ = [
     "ShortcutScope",
     "ShortcutUnregisteredEvent",
     "Size",
+    "TaskbarEvent",
+    "TaskbarFlashOptions",
+    "TaskbarFlashTarget",
+    "TaskbarProgressState",
+    "TaskbarThumbnailButton",
+    "TaskbarThumbnailButtonClickedEvent",
+    "TaskbarThumbnailButtonId",
     "TextAlignment",
     "TextField",
     "TextFieldChangedEvent",
@@ -401,6 +418,7 @@ __all__ = [
     "WindowScaleFactorChangedEvent",
     "WindowShadow",
     "WindowShape",
+    "WindowTaskbar",
     "WindowUndockedEvent",
     "is_event_loop_running",
 ]

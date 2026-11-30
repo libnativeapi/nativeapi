@@ -36,6 +36,7 @@ pub const API_HEADERS: &[&str] = &[
     "window_shape.h",
     "window_shadow.h",
     "view.h",
+    "window_taskbar.h",
     "window.h",
     "window_manager.h",
     "window_drag_session.h",

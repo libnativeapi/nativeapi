@@ -15,6 +15,7 @@ import 'foundation/geometry.dart';
 import 'view.dart';
 import 'window_shadow.dart';
 import 'window_shape.dart';
+import 'window_taskbar.dart';
 
 import 'support.dart';
 
@@ -1033,6 +1034,12 @@ class Window implements ffi.Finalizable {
 
   bool get isVisibleInTaskbar {
     return c.native_window_is_visible_in_taskbar(nativeHandle);
+  }
+
+  WindowTaskbar? get taskbar {
+    final handle = c.native_window_get_taskbar(nativeHandle);
+    if (handle == 0) return null;
+    return WindowTaskbar.fromHandle(handle);
   }
 
   bool setIgnoreMouseEvents(bool isIgnoreMouseEvents, bool forward) {

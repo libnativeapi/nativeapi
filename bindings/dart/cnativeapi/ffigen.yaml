@@ -49,6 +49,7 @@ headers:
     - "../../../core/src/capi/window_manager_c.h"
     - "../../../core/src/capi/window_shadow_c.h"
     - "../../../core/src/capi/window_shape_c.h"
+    - "../../../core/src/capi/window_taskbar_c.h"
 
   include-directives:
     - "../../../core/src/capi/accessibility_manager_c.h"
@@ -90,6 +91,7 @@ headers:
     - "../../../core/src/capi/window_manager_c.h"
     - "../../../core/src/capi/window_shadow_c.h"
     - "../../../core/src/capi/window_shape_c.h"
+    - "../../../core/src/capi/window_taskbar_c.h"
 
 preamble: |
   // ignore_for_file: always_specify_types

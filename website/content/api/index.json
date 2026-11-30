@@ -968,6 +968,116 @@
       ]
     },
     {
+      "id": "window_taskbar",
+      "header": "window_taskbar.h",
+      "items": [
+        {
+          "key": "TaskbarThumbnailButton",
+          "kind": "class",
+          "summary": "An interactive button shown in a window's taskbar thumbnail preview.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "WindowTaskbar",
+          "kind": "class",
+          "summary": "Controls a window's representation on the operating system taskbar.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "TaskbarFlashOptions",
+          "kind": "struct",
+          "summary": "Configuration for WindowTaskbar::StartFlashing().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "TaskbarProgressState",
+          "kind": "enum",
+          "summary": "Progress indicator state shown on a window's taskbar button.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "TaskbarFlashTarget",
+          "kind": "enum",
+          "summary": "Visual target to flash when requesting user attention.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "TaskbarEvent",
+          "kind": "event",
+          "summary": "Base class for all window taskbar events.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "TaskbarThumbnailButtonId",
+          "kind": "alias",
+          "summary": "Unique identifier for a taskbar thumbnail toolbar button.",
+          "languages": [
+            "cpp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "window",
       "header": "window.h",
       "items": [

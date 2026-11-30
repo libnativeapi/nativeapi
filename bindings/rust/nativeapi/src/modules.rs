@@ -40,6 +40,7 @@ pub mod window_drag_session;
 pub mod window_manager;
 pub mod window_shadow;
 pub mod window_shape;
+pub mod window_taskbar;
 
 // Flat re-exports, so `use nativeapi::Display;` works alongside
 // `use nativeapi::display::Display;`.
@@ -80,3 +81,4 @@ pub use window_drag_session::{WindowDragEvent, WindowDragSession, WindowDragSess
 pub use window_manager::{WindowManager};
 pub use window_shadow::{WindowShadow, WindowShadowRef};
 pub use window_shape::{WindowShape, WindowShapeRef};
+pub use window_taskbar::{TaskbarThumbnailButtonId, TaskbarProgressState, TaskbarFlashTarget, TaskbarFlashOptions, TaskbarEvent, TaskbarThumbnailButton, TaskbarThumbnailButtonRef, WindowTaskbar, WindowTaskbarRef};
