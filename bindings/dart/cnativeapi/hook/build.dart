@@ -89,7 +89,9 @@ void main(List<String> args) async {
           'xi',
         ];
         flags.add(
-          backend == 'gtk4' ? '-DNATIVEAPI_LINUX_GTK4' : '-DNATIVEAPI_LINUX_GTK3',
+          backend == 'gtk4'
+              ? '-DNATIVEAPI_LINUX_GTK4'
+              : '-DNATIVEAPI_LINUX_GTK3',
         );
         flags.addAll(_sizeAndVisibilityFlags);
         flags.addAll(_elfLinkerStripFlags);
@@ -196,9 +198,10 @@ const _appleLinkerStripFlags = ['-Wl,-dead_strip', '-Wl,-x'];
 /// `hooks.user_defines.cnativeapi.linux_backend` or `NATIVEAPI_LINUX_BACKEND`.
 String _linuxBackend(BuildInput input) {
   final defined = input.userDefines['linux_backend'];
-  final raw = (defined ?? Platform.environment['NATIVEAPI_LINUX_BACKEND'] ?? 'gtk3')
-      .toString()
-      .toLowerCase();
+  final raw =
+      (defined ?? Platform.environment['NATIVEAPI_LINUX_BACKEND'] ?? 'gtk3')
+          .toString()
+          .toLowerCase();
   if (raw == 'gtk3' || raw == 'gtk4') {
     return raw;
   }
