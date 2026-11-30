@@ -12,6 +12,7 @@ use crate::geometry::{Point, Rectangle, Size};
 use crate::view::View;
 use crate::window_shadow::WindowShadow;
 use crate::window_shape::WindowShape;
+use crate::window_taskbar::WindowTaskbar;
 
 /// Identifies one registered event listener.
 pub type ListenerId = cnativeapi::native_listener_id_t;
@@ -1023,6 +1024,12 @@ impl Window {
     pub fn is_visible_in_taskbar(&self) -> bool {
         unsafe {
             cnativeapi::native_window_is_visible_in_taskbar(self.handle)
+        }
+    }
+
+    pub fn taskbar(&self) -> Option<WindowTaskbar> {
+        unsafe {
+            WindowTaskbar::from_raw(cnativeapi::native_window_get_taskbar(self.handle))
         }
     }
 

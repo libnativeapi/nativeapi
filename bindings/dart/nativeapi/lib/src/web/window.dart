@@ -11,6 +11,7 @@ import 'foundation/geometry.dart';
 import 'view.dart';
 import 'window_shadow.dart';
 import 'window_shape.dart';
+import 'window_taskbar.dart';
 import 'support.dart';
 import 'unsupported.dart';
 
@@ -552,6 +553,8 @@ class Window {
   set isVisibleInTaskbar(bool value) => unsupported();
 
   bool get isVisibleInTaskbar => unsupported();
+
+  WindowTaskbar? get taskbar => unsupported();
 
   bool setIgnoreMouseEvents(bool isIgnoreMouseEvents, bool forward) =>
       unsupported();

@@ -8,6 +8,7 @@ import { type Point, type Rectangle, type Size } from "./geometry.ts";
 import { View } from "./view.ts";
 import { WindowShadow } from "./window_shadow.ts";
 import { WindowShape } from "./window_shape.ts";
+import { WindowTaskbar } from "./window_taskbar.ts";
 
 export type WindowId = number;
 
@@ -575,6 +576,10 @@ export class Window extends NativeObject {
 
   get isVisibleInTaskbar(): boolean {
     return native.native_window_is_visible_in_taskbar(this.nativeHandle);
+  }
+
+  get taskbar(): WindowTaskbar | null {
+    return wrapHandle(WindowTaskbar, native.native_window_get_taskbar(this.nativeHandle));
   }
 
   setIgnoreMouseEvents(isIgnoreMouseEvents: boolean, forward: boolean): boolean {

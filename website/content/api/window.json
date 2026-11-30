@@ -5661,6 +5661,55 @@
           }
         },
         {
+          "key": "Window::GetTaskbar",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the taskbar controller for this window.",
+            "details": "Created on first call and cached: the same instance is returned for the life of this Window wrapper. Native taskbar state belongs to the native window and is shared across all wrappers referring to it.",
+            "returns": "The window's taskbar controller, or nullptr if the native window is no longer valid.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ⚠️ Returns a controller whose operations are no-ops and return false; see WindowTaskbar::IsSupported() and Application::SetProgressBar().\n- Windows: ✅ Fully supported - ITaskbarList3 and FlashWindowEx.\n- Linux: ⚠️ Returns a controller whose operations are no-ops and return false; see WindowTaskbar::IsSupported() and Application::SetProgressBar().\n- Android: ❌ Not applicable - operations return false.\n- iOS: ❌ Not applicable - operations return false.\n- OpenHarmony: ❌ Not applicable - operations return false."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetTaskbar",
+              "signature": "std::shared_ptr<WindowTaskbar> GetTaskbar() const"
+            },
+            "csharp": {
+              "name": "Taskbar",
+              "signature": "public WindowTaskbar? Taskbar"
+            },
+            "dart": {
+              "name": "taskbar",
+              "signature": "WindowTaskbar? get taskbar"
+            },
+            "go": {
+              "name": "Taskbar",
+              "signature": "func (w *Window) Taskbar() *WindowTaskbar"
+            },
+            "js": {
+              "name": "taskbar",
+              "signature": "get taskbar(): WindowTaskbar | null"
+            },
+            "python": {
+              "name": "taskbar",
+              "signature": "@property\ndef taskbar(self) -> _window_taskbar.WindowTaskbar | None:"
+            },
+            "rust": {
+              "name": "taskbar",
+              "signature": "pub fn taskbar(&self) -> Option<WindowTaskbar>"
+            },
+            "swift": {
+              "name": "taskbar",
+              "signature": "var taskbar: WindowTaskbar?"
+            }
+          }
+        },
+        {
           "key": "Window::SetIgnoreMouseEvents",
           "kind": "method",
           "doc": {

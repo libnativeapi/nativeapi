@@ -16,6 +16,7 @@ from . import geometry as _geometry
 from . import view as _view
 from . import window_shadow as _window_shadow
 from . import window_shape as _window_shape
+from . import window_taskbar as _window_taskbar
 
 WindowId = int
 
@@ -764,6 +765,11 @@ class Window(_rt.NativeObject):
     def is_visible_in_taskbar(self) -> bool:
         raw = _C.native_window_is_visible_in_taskbar(self._handle)
         return raw
+
+    @property
+    def taskbar(self) -> _window_taskbar.WindowTaskbar | None:
+        raw = _C.native_window_get_taskbar(self._handle)
+        return _window_taskbar.WindowTaskbar._owned(raw)
 
     def set_ignore_mouse_events(
         self,
