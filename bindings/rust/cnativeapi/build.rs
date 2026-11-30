@@ -55,8 +55,19 @@ fn main() {
         }
         "linux" => {
             cmake_config.define("CMAKE_SYSTEM_NAME", "Linux");
+            println!("cargo:rerun-if-env-changed=NATIVEAPI_LINUX_BACKEND");
+            let use_gtk3 = env::var("CARGO_FEATURE_GTK3").is_ok()
+                || env::var("NATIVEAPI_LINUX_BACKEND")
+                    .map(|v| v.eq_ignore_ascii_case("GTK3"))
+                    .unwrap_or(false);
+            let (backend, gtk_pkg) = if use_gtk3 {
+                ("GTK3", "gtk+-3.0")
+            } else {
+                ("GTK4", "gtk4")
+            };
+            cmake_config.define("NATIVEAPI_LINUX_BACKEND", backend);
             // Note: Linux dependencies (GTK, X11, etc.) should be installed on the system
-            for library in ["gtk+-3.0", "x11", "xi"] {
+            for library in [gtk_pkg, "x11", "xi"] {
                 pkg_config::Config::new().probe(library).unwrap();
             }
             println!("cargo:rustc-link-lib=pthread");

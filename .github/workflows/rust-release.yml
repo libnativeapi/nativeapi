@@ -43,7 +43,7 @@ jobs:
           assert not tag or tag == f'rust-v{version}', 'Tag does not match crate versions'
           PY
       - name: Install native dependencies
-        run: sudo apt-get update && sudo apt-get install -y cmake pkg-config libgtk-3-dev libx11-dev libxi-dev
+        run: sudo apt-get update && sudo apt-get install -y cmake pkg-config libgtk-4-dev libx11-dev libxi-dev
       - uses: Swatinem/rust-cache@v2
       - name: Test release sources
         run: cargo test --workspace --release --locked

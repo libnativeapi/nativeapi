@@ -47,7 +47,7 @@ jobs:
           deno-version: v2.x
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y cmake pkg-config libgtk-3-dev libx11-dev libxi-dev xvfb
+        run: sudo apt-get update && sudo apt-get install -y cmake pkg-config libgtk-4-dev libx11-dev libxi-dev xvfb
       # Installs the workspace and compiles the addon (the package's install hook).
       - run: npm install
       - name: Typecheck

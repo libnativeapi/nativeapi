@@ -82,11 +82,20 @@ void main(List<String> args) async {
         flags.addAll(_appleLinkerStripFlags);
         frameworks = ['UIKit', 'Foundation', 'CoreGraphics'];
       case OS.linux:
+        final backend = _linuxBackend(input);
+        final linuxPackages = [
+          backend == 'gtk4' ? 'gtk4' : 'gtk+-3.0',
+          'x11',
+          'xi',
+        ];
+        flags.add(
+          backend == 'gtk4' ? '-DNATIVEAPI_LINUX_GTK4' : '-DNATIVEAPI_LINUX_GTK3',
+        );
         flags.addAll(_sizeAndVisibilityFlags);
         flags.addAll(_elfLinkerStripFlags);
-        flags.addAll(await _pkgConfig(['--cflags', ..._linuxPackages]));
+        flags.addAll(await _pkgConfig(['--cflags', ...linuxPackages]));
         // Libraries go after the sources, where --as-needed keeps them.
-        for (final flag in await _pkgConfig(['--libs', ..._linuxPackages])) {
+        for (final flag in await _pkgConfig(['--libs', ...linuxPackages])) {
           if (flag.startsWith('-l')) {
             libraries.add(flag.substring(2));
           } else if (flag.startsWith('-L')) {
@@ -182,7 +191,21 @@ const _elfLinkerStripFlags = [
 
 const _appleLinkerStripFlags = ['-Wl,-dead_strip', '-Wl,-x'];
 
-const _linuxPackages = ['gtk+-3.0', 'x11', 'xi'];
+/// The Linux GTK backend to link against: `gtk3` (default, matching Flutter's
+/// Linux embedder) or `gtk4`. Configured via
+/// `hooks.user_defines.cnativeapi.linux_backend` or `NATIVEAPI_LINUX_BACKEND`.
+String _linuxBackend(BuildInput input) {
+  final defined = input.userDefines['linux_backend'];
+  final raw = (defined ?? Platform.environment['NATIVEAPI_LINUX_BACKEND'] ?? 'gtk3')
+      .toString()
+      .toLowerCase();
+  if (raw == 'gtk3' || raw == 'gtk4') {
+    return raw;
+  }
+  throw FormatException(
+    'hooks.user_defines.cnativeapi.linux_backend must be "gtk3" or "gtk4"; got $raw',
+  );
+}
 
 /// The platforms the app builds without the native library, from
 /// `hooks.user_defines.cnativeapi.skip_platforms` in its pubspec.

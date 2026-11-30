@@ -46,7 +46,7 @@ jobs:
         with:
           components: rustfmt, clippy
       - name: Install native dependencies
-        run: sudo apt-get update && sudo apt-get install -y cmake pkg-config libgtk-3-dev libx11-dev libxi-dev
+        run: sudo apt-get update && sudo apt-get install -y cmake pkg-config libgtk-4-dev libx11-dev libxi-dev
       - uses: Swatinem/rust-cache@v2
       - name: Check formatting
         run: cargo fmt --all -- --check
@@ -68,7 +68,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y cmake pkg-config libgtk-3-dev libx11-dev libxi-dev
+        run: sudo apt-get update && sudo apt-get install -y cmake pkg-config libgtk-4-dev libx11-dev libxi-dev
       - uses: Swatinem/rust-cache@v2
       - name: Build libraries and all examples
         run: cargo build --workspace --all-targets --release --locked

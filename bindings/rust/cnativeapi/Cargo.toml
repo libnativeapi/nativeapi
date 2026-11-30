@@ -11,6 +11,11 @@ keywords = ["native", "desktop", "window", "tray", "menu"]
 categories = ["api-bindings", "gui", "os"]
 build = "build.rs"
 
+[features]
+default = []
+# Link against GTK 3 instead of core's default GTK 4 on Linux.
+gtk3 = []
+
 [dependencies]
 
 [build-dependencies]
