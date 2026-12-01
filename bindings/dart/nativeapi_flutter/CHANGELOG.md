@@ -1,3 +1,8 @@
+## 0.6.3
+
+- Update the re-exported native API with cross-platform single-instance locking and IPC (`ApplicationSecondInstanceEvent`), Windows `WindowTaskbar` (progress, overlay icons, thumbnail buttons, and custom Aero Peek thumbnails), and extended desktop `MessageDialog` support. **Breaking for exhaustive switches:** handle the new `ApplicationSecondInstanceEvent` case when switching on `ApplicationEvent`.
+- Include the `cnativeapi` 0.6.3 Linux GTK 3/GTK 4 backend support, Windows WinUI 3 opt-in, platform build-skip option, and Windows windowing/dialog fixes.
+
 ## 0.6.2
 
 - Update the re-exported native API with system brightness, window scale-factor changes, and native view resize events. **Breaking for exhaustive switches:** handle the new cases when switching on `ApplicationEvent`, `ViewEvent`, or `WindowEvent`.

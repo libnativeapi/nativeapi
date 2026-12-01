@@ -1,6 +1,6 @@
 [package]
 name = "nativeapi"
-version = "0.5.3"
+version = "0.6.3"
 edition = "2021"
 authors = ["LiJianying <lijy91@foxmail.com>"]
 description = "Rust bindings for nativeapi - providing seamless, unified access to native system APIs."
@@ -16,5 +16,5 @@ default = []
 gtk3 = ["cnativeapi/gtk3"]
 
 [dependencies]
-cnativeapi = { version = "0.5.3", path = "../cnativeapi" }
+cnativeapi = { version = "0.6.3", path = "../cnativeapi" }
 thiserror = "2.0"

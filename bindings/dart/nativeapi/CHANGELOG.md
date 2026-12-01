@@ -1,3 +1,10 @@
+## 0.6.3
+
+- Add cross-platform single-instance locking and IPC (`Application.requestSingleInstanceLock`, `ApplicationSecondInstanceEvent`) and Windows `WindowTaskbar` support (progress, overlay icons, thumbnail toolbar buttons, and custom thumbnails with Aero Peek live preview). **Breaking for exhaustive switches:** handle the new `ApplicationSecondInstanceEvent` case when switching on `ApplicationEvent`.
+- Support extended desktop `MessageDialog` options across macOS (non-blocking sheets), Windows (Win32 `TaskDialogIndirect` and WinUI 3), and Linux (GTK 3 and GTK 4).
+- Linux: support both GTK 3 (default for Dart/Flutter) and opt-in GTK 4 backends.
+- Windows: add opt-in WinUI 3 backend support ([#63](https://github.com/libnativeapi/nativeapi/issues/63)), allow skipping native builds on selected platforms ([#56](https://github.com/libnativeapi/nativeapi/issues/56)), and fix `FileDialog::Open` COM initialization, hidden-title-bar maximize/fullscreen sizing and DWM borders ([#53](https://github.com/libnativeapi/nativeapi/issues/53), [#60](https://github.com/libnativeapi/nativeapi/issues/60), [#69](https://github.com/libnativeapi/nativeapi/pull/69)), `DropTarget` threading ([#57](https://github.com/libnativeapi/nativeapi/issues/57)), and deferred `WM_CLOSE` delivery ([#59](https://github.com/libnativeapi/nativeapi/issues/59)).
+
 ## 0.6.2
 
 - Read system brightness, observe changes with `ApplicationSystemBrightnessChangedEvent`, and receive `ViewResizedEvent` and `WindowScaleFactorChangedEvent`. **Breaking for exhaustive switches:** handle the new cases when switching on `ApplicationEvent`, `ViewEvent`, or `WindowEvent`.

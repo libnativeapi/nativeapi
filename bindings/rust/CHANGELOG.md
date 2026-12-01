@@ -1,3 +1,13 @@
+## 0.6.3
+
+- Align Rust crate versions (`cnativeapi`, `nativeapi`, `nativeapi_gpui`) with the unified Dart package version (`0.6.3`).
+- **Breaking for exhaustive matches.** Handle the new `ApplicationEvent::SecondInstance` variant for cross-platform single-instance IPC.
+- **Linux backend default changed to GTK 4.** `cnativeapi` and `nativeapi` now build against GTK 4 (`gtk4`) by default on Linux; opt into GTK 3 via the `gtk3` Cargo feature or `NATIVEAPI_LINUX_BACKEND=GTK3`.
+- Add cross-platform single-instance locking and IPC (`Application::request_single_instance_lock`, `ApplicationSecondInstanceEvent`).
+- Add Windows `WindowTaskbar` support (progress indicators, overlay icons, thumbnail toolbar buttons, and custom thumbnails with Aero Peek live preview).
+- Support extended desktop `MessageDialog` options across macOS (non-blocking sheets), Windows (Win32 `TaskDialogIndirect` and WinUI 3), and Linux (GTK 4 and GTK 3).
+- Windows: ensure STA COM initialization in `FileDialog::open`, fix maximized hidden-title-bar `WM_NCCALCSIZE` monitor lookup, only post `WM_QUIT` when the primary `Application::run` window closes, marshal `DropTarget` registration to the window thread and throttle `DragOver`, defer approved `WM_CLOSE` delivery, sync fullscreen client size and preserve hidden-title-bar DWM borders, and restore window frames before geometry changes.
+
 ## 0.5.3
 
 - **Breaking.** `PositioningStrategy::relative_with_window_and_offset` now accepts `Option<&Window>`. Pass `Some(&window)` when positioning relative to an existing window.

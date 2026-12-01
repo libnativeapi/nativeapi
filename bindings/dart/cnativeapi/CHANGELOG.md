@@ -1,3 +1,10 @@
+## 0.6.3
+
+- Add FFI bindings for cross-platform single-instance locking and IPC (`Application`), Windows `WindowTaskbar` (progress, overlay icons, thumbnail toolbar buttons, and custom thumbnails with Aero Peek live preview), and extended desktop `MessageDialog` options.
+- Linux: support both GTK 3 (default for Dart/Flutter) and opt-in GTK 4 via `linux_backend` build hook user define or `NATIVEAPI_LINUX_BACKEND=GTK4`.
+- Windows: add opt-in WinUI 3 backend support to the build hook ([#63](https://github.com/libnativeapi/nativeapi/issues/63)), and allow apps to skip building the native library on chosen platforms ([#56](https://github.com/libnativeapi/nativeapi/issues/56)).
+- Windows: ensure STA COM initialization in `FileDialog::Open`, fix maximized hidden-title-bar `WM_NCCALCSIZE` monitor lookup ([#53](https://github.com/libnativeapi/nativeapi/issues/53)), only post `WM_QUIT` when the primary `Application::Run` window closes, marshal `DropTarget` registration to the window thread and throttle `DragOver` ([#57](https://github.com/libnativeapi/nativeapi/issues/57)), defer approved `WM_CLOSE` delivery ([#59](https://github.com/libnativeapi/nativeapi/issues/59)), sync fullscreen client size and preserve hidden-title-bar DWM borders ([#60](https://github.com/libnativeapi/nativeapi/issues/60)), and restore window frames before geometry changes ([#69](https://github.com/libnativeapi/nativeapi/pull/69)).
+
 ## 0.6.2
 
 - Reduce native library size on Android, iOS, Linux, and macOS by hiding internal C++ symbols and removing unused code.
