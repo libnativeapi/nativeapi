@@ -27,6 +27,19 @@ hooks:
 
 The names are `android`, `ios`, `linux`, `macos` and `windows`. On a skipped platform, importing the package works, but calling into nativeapi throws an `ArgumentError`, so guard those calls with a platform check.
 
+### Enabling the WinUI 3 backend on Windows
+
+On Windows, the build hook compiles the Win32 backend by default. An app can opt in to `nativeapi-core`'s WinUI 3 backend (`ContentDialog` message dialogs, `MenuFlyout` menus, WinUI 3 views, `AppWindow` title-bar colors and `AppNotifications`) in its `pubspec.yaml` (or the pub workspace root's):
+
+```yaml
+hooks:
+  user_defines:
+    cnativeapi:
+      winui3: true
+```
+
+When enabled on Windows, the hook restores the pinned Windows App SDK 1.6, C++/WinRT and WebView2 NuGet packages once into its shared build directory, generates the C++/WinRT projections, compiles core with `NATIVEAPI_ENABLE_WINUI3`, and bundles `Microsoft.WindowsAppRuntime.Bootstrap.dll` beside the executable. Target machines must have the [Windows App Runtime 1.6](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads-archive) installed, and the host executable should declare `PerMonitorV2` DPI awareness in its manifest (enabled by default in Flutter's Windows runner). On other platforms this setting is ignored.
+
 ## Usage
 
 ```dart
