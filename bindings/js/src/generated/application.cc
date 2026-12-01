@@ -69,6 +69,47 @@ napi_value Js_native_application_is_single_instance(napi_env env, napi_callback_
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_application_request_single_instance_lock(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  const char* p0 = {};
+  if (!GetString(env, args[0], arena, &p0)) {
+    return nullptr;
+  }
+  native_string_list_t p1 = {};
+  if (!GetStringList(env, args[1], arena, &p1)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_application_request_single_instance_lock(p0, p1); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_application_has_single_instance_lock(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  auto result = OnMainThread([&] { return native_application_has_single_instance_lock(); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_application_release_single_instance_lock(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  OnMainThread([&] { return native_application_release_single_instance_lock(); });
+  return Undefined(env);
+}
+
 napi_value Js_native_application_show(napi_env env, napi_callback_info info) {
   Args args(env, info);
   if (!args.ok()) {
@@ -287,6 +328,9 @@ void RegisterApplication(napi_env env, napi_value exports) {
   Export(env, exports, "native_application_quit", Js_native_application_quit);
   Export(env, exports, "native_application_is_running", Js_native_application_is_running);
   Export(env, exports, "native_application_is_single_instance", Js_native_application_is_single_instance);
+  Export(env, exports, "native_application_request_single_instance_lock", Js_native_application_request_single_instance_lock);
+  Export(env, exports, "native_application_has_single_instance_lock", Js_native_application_has_single_instance_lock);
+  Export(env, exports, "native_application_release_single_instance_lock", Js_native_application_release_single_instance_lock);
   Export(env, exports, "native_application_show", Js_native_application_show);
   Export(env, exports, "native_application_hide", Js_native_application_hide);
   Export(env, exports, "native_application_is_visible", Js_native_application_is_visible);

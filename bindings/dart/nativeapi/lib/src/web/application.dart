@@ -62,6 +62,16 @@ final class ApplicationSystemBrightnessChangedEvent extends ApplicationEvent {
   final Brightness brightness;
 }
 
+final class ApplicationSecondInstanceEvent extends ApplicationEvent {
+  const ApplicationSecondInstanceEvent({
+    required this.arguments,
+    required this.workingDirectory,
+  });
+
+  final List<String> arguments;
+  final String? workingDirectory;
+}
+
 class Application {
   const Application._();
 
@@ -76,6 +86,13 @@ class Application {
   bool isRunning() => unsupported();
 
   bool isSingleInstance() => unsupported();
+
+  bool requestSingleInstanceLock(String identifier, List<String> arguments) =>
+      unsupported();
+
+  bool hasSingleInstanceLock() => unsupported();
+
+  void releaseSingleInstanceLock() => unsupported();
 
   bool show() => unsupported();
 

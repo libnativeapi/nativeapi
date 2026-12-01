@@ -20,6 +20,7 @@ public struct native_application_event_t
         [FieldOffset(0)] public ExitingData exiting;
         [FieldOffset(0)] public QuitRequestedData quit_requested;
         [FieldOffset(0)] public SystemBrightnessChangedData system_brightness_changed;
+        [FieldOffset(0)] public SecondInstanceData second_instance;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -39,6 +40,13 @@ public struct native_application_event_t
     {
         public int brightness;
     }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct SecondInstanceData
+    {
+        public native_string_list_t arguments;
+        public IntPtr working_directory;
+    }
 }
 
 [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -46,6 +54,10 @@ public delegate void ApplicationEventNativeCallback(IntPtr evt, IntPtr userData)
 
 public static partial class Interop
 {
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool native_application_has_single_instance_lock();
+
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
     public static extern bool native_application_hide();
@@ -65,6 +77,10 @@ public static partial class Interop
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
     public static extern bool native_application_remove_listener(ulong listenerId);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool native_application_request_single_instance_lock([MarshalAs(UnmanagedType.LPUTF8Str)] string? identifier, native_string_list_t arguments);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
@@ -114,6 +130,9 @@ public static partial class Interop
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void native_application_quit(int exitCode);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_application_release_single_instance_lock();
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void native_application_set_primary_window(ulong window);

@@ -348,6 +348,161 @@
           }
         },
         {
+          "key": "Application::RequestSingleInstanceLock",
+          "kind": "method",
+          "doc": {
+            "summary": "Requests the application's single-instance lock for an identifier.",
+            "details": "Call early during startup before creating windows. If no other instance holds the lock for `identifier`, this process acquires it, begins listening for secondary launches, and returns true. Calling again with the same `identifier` while already holding the lock returns true.\n\nIf another instance already holds the lock for `identifier`, `arguments` and this process's current working directory are forwarded to the primary instance—which receives ApplicationSecondInstanceEvent on its main/UI thread—and this call returns false so the secondary process can exit.",
+            "params": [
+              {
+                "name": "identifier",
+                "text": "Non-empty unique identifier for the application lock (e.g. \"com.example.myapp\")."
+              },
+              {
+                "name": "arguments",
+                "text": "Optional command-line arguments to forward if a primary instance is already running."
+              }
+            ],
+            "returns": "true if this process holds the single-instance lock; false if another instance already holds it, `identifier` is empty, this process already holds a lock for a different identifier, or the platform does not support single-instance locking.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Exclusive flock lock file and Unix domain socket IPC.\n- Windows: ✅ Fully supported - Per-session named mutex and named pipe IPC; secondary instances also grant foreground focus permission to the primary.\n- Linux: ✅ Fully supported - Exclusive flock lock file and Unix domain socket IPC (under XDG_RUNTIME_DIR, TMPDIR, or /tmp).\n- Android: ❌ Not applicable - Always returns false.\n- iOS: ❌ Not applicable - Always returns false (iOS apps are single instance).\n- OpenHarmony: ❌ Not applicable - Always returns false (managed by system multiAppMode)."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "RequestSingleInstanceLock",
+              "signature": "bool RequestSingleInstanceLock(std::string identifier, std::vector<std::string> arguments)"
+            },
+            "csharp": {
+              "name": "RequestSingleInstanceLock",
+              "signature": "public bool RequestSingleInstanceLock(string identifier, IReadOnlyList<string> arguments)"
+            },
+            "dart": {
+              "name": "requestSingleInstanceLock",
+              "signature": "bool requestSingleInstanceLock(String identifier, List<String> arguments)"
+            },
+            "go": {
+              "name": "RequestSingleInstanceLock",
+              "signature": "func (a application) RequestSingleInstanceLock(identifier string, arguments []string) error"
+            },
+            "js": {
+              "name": "requestSingleInstanceLock",
+              "signature": "static requestSingleInstanceLock(identifier: string, arguments_: string[]): boolean"
+            },
+            "python": {
+              "name": "request_single_instance_lock",
+              "signature": "@staticmethod\ndef request_single_instance_lock(identifier: str, arguments: list[str]) -> bool:"
+            },
+            "rust": {
+              "name": "request_single_instance_lock",
+              "signature": "pub fn request_single_instance_lock(identifier: &str, arguments: &[String]) -> bool"
+            },
+            "swift": {
+              "name": "requestSingleInstanceLock",
+              "signature": "func requestSingleInstanceLock(_ identifier: String, arguments: [String]) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "Application::HasSingleInstanceLock",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks whether this process currently holds the single-instance lock.",
+            "returns": "true if RequestSingleInstanceLock() succeeded and the lock has not been released, false otherwise.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "RequestSingleInstanceLock() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "HasSingleInstanceLock",
+              "signature": "bool HasSingleInstanceLock() const"
+            },
+            "csharp": {
+              "name": "HasSingleInstanceLock",
+              "signature": "public bool HasSingleInstanceLock()"
+            },
+            "dart": {
+              "name": "hasSingleInstanceLock",
+              "signature": "bool hasSingleInstanceLock()"
+            },
+            "go": {
+              "name": "HasSingleInstanceLock",
+              "signature": "func (a application) HasSingleInstanceLock() bool"
+            },
+            "js": {
+              "name": "hasSingleInstanceLock",
+              "signature": "static hasSingleInstanceLock(): boolean"
+            },
+            "python": {
+              "name": "has_single_instance_lock",
+              "signature": "@staticmethod\ndef has_single_instance_lock() -> bool:"
+            },
+            "rust": {
+              "name": "has_single_instance_lock",
+              "signature": "pub fn has_single_instance_lock() -> bool"
+            },
+            "swift": {
+              "name": "hasSingleInstanceLock",
+              "signature": "func hasSingleInstanceLock() -> Bool"
+            }
+          }
+        },
+        {
+          "key": "Application::ReleaseSingleInstanceLock",
+          "kind": "method",
+          "doc": {
+            "summary": "Releases the single-instance lock if held by this process.",
+            "details": "Stops listening for secondary instances and releases the OS lock so another process can become the primary instance. Safe to call when no lock is held; also called automatically when Application shuts down.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "RequestSingleInstanceLock() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ReleaseSingleInstanceLock",
+              "signature": "void ReleaseSingleInstanceLock()"
+            },
+            "csharp": {
+              "name": "ReleaseSingleInstanceLock",
+              "signature": "public void ReleaseSingleInstanceLock()"
+            },
+            "dart": {
+              "name": "releaseSingleInstanceLock",
+              "signature": "void releaseSingleInstanceLock()"
+            },
+            "go": {
+              "name": "ReleaseSingleInstanceLock",
+              "signature": "func (a application) ReleaseSingleInstanceLock()"
+            },
+            "js": {
+              "name": "releaseSingleInstanceLock",
+              "signature": "static releaseSingleInstanceLock(): void"
+            },
+            "python": {
+              "name": "release_single_instance_lock",
+              "signature": "@staticmethod\ndef release_single_instance_lock() -> None:"
+            },
+            "rust": {
+              "name": "release_single_instance_lock",
+              "signature": "pub fn release_single_instance_lock()"
+            },
+            "swift": {
+              "name": "releaseSingleInstanceLock",
+              "signature": "func releaseSingleInstanceLock() -> Void"
+            }
+          }
+        },
+        {
           "key": "Application::Show",
           "kind": "method",
           "doc": {
@@ -1587,6 +1742,134 @@
             "swift": {
               "name": "brightness",
               "signature": "var brightness: Brightness"
+            }
+          }
+        },
+        {
+          "key": "ApplicationSecondInstanceEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "Event emitted on the primary instance when a second instance launches.",
+            "details": "Dispatched on the main/UI thread when another process calls Application::RequestSingleInstanceLock() with the same identifier while this process holds the lock."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ApplicationSecondInstanceEvent",
+              "signature": "class ApplicationSecondInstanceEvent : public ApplicationEvent"
+            },
+            "csharp": {
+              "name": "ApplicationEvent.SecondInstance",
+              "signature": "public sealed record SecondInstance(string?[] Arguments, string? WorkingDirectory) : ApplicationEvent;"
+            },
+            "dart": {
+              "name": "ApplicationSecondInstanceEvent",
+              "signature": "final class ApplicationSecondInstanceEvent extends ApplicationEvent"
+            },
+            "go": {
+              "name": "ApplicationEventSecondInstance",
+              "signature": "const ApplicationEventSecondInstance ApplicationEventType = 6"
+            },
+            "js": {
+              "name": "Extract<ApplicationEvent, { type: \"secondInstance\" }>",
+              "signature": "| { type: \"secondInstance\"; arguments: string[]; workingDirectory: string | null }"
+            },
+            "python": {
+              "name": "ApplicationSecondInstanceEvent",
+              "signature": "@dataclass(frozen=True)\nclass ApplicationSecondInstanceEvent(ApplicationEvent):"
+            },
+            "rust": {
+              "name": "ApplicationEvent::SecondInstance",
+              "signature": "SecondInstance { arguments: Vec<String>, working_directory: Option<String> }"
+            },
+            "swift": {
+              "name": "secondInstance",
+              "signature": "case secondInstance(arguments: [String], workingDirectory: String?)"
+            }
+          }
+        },
+        {
+          "key": "ApplicationSecondInstanceEvent::Arguments",
+          "kind": "field",
+          "parent": "ApplicationSecondInstanceEvent",
+          "doc": {
+            "summary": "Gets the command-line arguments forwarded by the second instance.",
+            "returns": "Vector of UTF-8 argument strings."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Arguments",
+              "signature": "std::vector<std::string> GetArguments() const"
+            },
+            "csharp": {
+              "name": "Arguments",
+              "signature": "string?[] Arguments"
+            },
+            "dart": {
+              "name": "arguments",
+              "signature": "final List<String> arguments"
+            },
+            "go": {
+              "name": "Arguments",
+              "signature": "Arguments []string"
+            },
+            "js": {
+              "name": "arguments",
+              "signature": "arguments: string[]"
+            },
+            "python": {
+              "name": "arguments",
+              "signature": "arguments: list[str]"
+            },
+            "rust": {
+              "name": "arguments",
+              "signature": "arguments: Vec<String>"
+            },
+            "swift": {
+              "name": "arguments",
+              "signature": "var arguments: [String]"
+            }
+          }
+        },
+        {
+          "key": "ApplicationSecondInstanceEvent::WorkingDirectory",
+          "kind": "field",
+          "parent": "ApplicationSecondInstanceEvent",
+          "doc": {
+            "summary": "Gets the working directory of the second instance when it launched.",
+            "returns": "UTF-8 working directory path, or empty string if unavailable."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "WorkingDirectory",
+              "signature": "std::string GetWorkingDirectory() const"
+            },
+            "csharp": {
+              "name": "WorkingDirectory",
+              "signature": "string? WorkingDirectory"
+            },
+            "dart": {
+              "name": "workingDirectory",
+              "signature": "final String? workingDirectory"
+            },
+            "go": {
+              "name": "WorkingDirectory",
+              "signature": "WorkingDirectory string"
+            },
+            "js": {
+              "name": "workingDirectory",
+              "signature": "workingDirectory: string | null"
+            },
+            "python": {
+              "name": "working_directory",
+              "signature": "working_directory: str"
+            },
+            "rust": {
+              "name": "working_directory",
+              "signature": "working_directory: Option<String>"
+            },
+            "swift": {
+              "name": "workingDirectory",
+              "signature": "var workingDirectory: String?"
             }
           }
         }

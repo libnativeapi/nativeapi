@@ -310,6 +310,10 @@ class native_application_event_system_brightness_changed_t(Structure):
     pass
 
 
+class native_application_event_second_instance_t(Structure):
+    pass
+
+
 class native_application_event_data_t(Union):
     pass
 
@@ -703,10 +707,15 @@ native_application_event_quit_requested_t._fields_ = [
 native_application_event_system_brightness_changed_t._fields_ = [
     ("brightness", c_int),
 ]
+native_application_event_second_instance_t._fields_ = [
+    ("arguments", native_string_list_t),
+    ("working_directory", c_char_p),
+]
 native_application_event_data_t._fields_ = [
     ("exiting", native_application_event_exiting_t),
     ("quit_requested", native_application_event_quit_requested_t),
     ("system_brightness_changed", native_application_event_system_brightness_changed_t),
+    ("second_instance", native_application_event_second_instance_t),
 ]
 native_application_event_t._fields_ = [
     ("type", c_int),
@@ -4960,6 +4969,26 @@ native_application_is_running = function("native_application_is_running", c_bool
 native_application_is_single_instance = function(
     "native_application_is_single_instance",
     c_bool,
+    [
+    ],
+)
+native_application_request_single_instance_lock = function(
+    "native_application_request_single_instance_lock",
+    c_bool,
+    [
+        c_char_p,
+        native_string_list_t,
+    ],
+)
+native_application_has_single_instance_lock = function(
+    "native_application_has_single_instance_lock",
+    c_bool,
+    [
+    ],
+)
+native_application_release_single_instance_lock = function(
+    "native_application_release_single_instance_lock",
+    None,
     [
     ],
 )

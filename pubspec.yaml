@@ -11,6 +11,7 @@ workspace:
   - examples/flutter_detachable_window_example
   - examples/flutter_drag_drop_example
   - examples/flutter_shaped_window_example
+  - examples/flutter_single_instance_example
   - examples/flutter_floating_toolbar_example
   - examples/flutter_launch_at_login_example
   - examples/flutter_display_example
