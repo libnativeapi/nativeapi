@@ -1327,6 +1327,158 @@
           }
         },
         {
+          "key": "WindowTaskbar::SetThumbnail",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets a custom taskbar thumbnail image, or restores the system default.",
+            "details": "On Windows, enables DWM iconic thumbnail representation so hovering over the taskbar button displays `thumbnail` (aspect-ratio preserved) while retaining Aero Peek live preview: hovering over the thumbnail captures the live window content when visible, or composites a centered preview from `thumbnail` when minimized. Passing nullptr restores the default system thumbnail and live preview.",
+            "params": [
+              {
+                "name": "thumbnail",
+                "text": "Image to display as the taskbar thumbnail, or nullptr to restore the system default."
+              }
+            ],
+            "returns": "true if applied; false if unsupported, the image cannot be converted, or the native window is gone.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ❌ Not supported - Always returns false.\n- Windows: ✅ Fully supported - DwmSetIconicThumbnail & DwmSetIconicLivePreviewBitmap.\n- Linux: ❌ Not supported - Always returns false.\n- Android: ❌ Not applicable - Always returns false.\n- iOS: ❌ Not applicable - Always returns false.\n- OpenHarmony: ❌ Not applicable - Always returns false."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetThumbnail",
+              "signature": "bool SetThumbnail(std::shared_ptr<Image> thumbnail)"
+            },
+            "csharp": {
+              "name": "SetThumbnail",
+              "signature": "public bool SetThumbnail(Image? thumbnail)"
+            },
+            "dart": {
+              "name": "setThumbnail",
+              "signature": "bool setThumbnail(Image? thumbnail)"
+            },
+            "go": {
+              "name": "SetThumbnail",
+              "signature": "func (wt *WindowTaskbar) SetThumbnail(thumbnail *Image) error"
+            },
+            "js": {
+              "name": "setThumbnail",
+              "signature": "setThumbnail(thumbnail: Image | null): boolean"
+            },
+            "python": {
+              "name": "set_thumbnail",
+              "signature": "def set_thumbnail(self, thumbnail: _image.Image | None) -> bool:"
+            },
+            "rust": {
+              "name": "set_thumbnail",
+              "signature": "pub fn set_thumbnail(&self, thumbnail: Option<&Image>) -> bool"
+            },
+            "swift": {
+              "name": "setThumbnail",
+              "signature": "func setThumbnail(_ thumbnail: Image?) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "WindowTaskbar::GetThumbnail",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the current custom taskbar thumbnail image, or nullptr if using the system default.",
+            "returns": "Shared pointer to the custom thumbnail Image, or nullptr if unset, unsupported, or the native window is gone.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetThumbnail() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetThumbnail",
+              "signature": "std::shared_ptr<Image> GetThumbnail() const"
+            },
+            "csharp": {
+              "name": "Thumbnail",
+              "signature": "public Image? Thumbnail"
+            },
+            "dart": {
+              "name": "thumbnail",
+              "signature": "Image? get thumbnail"
+            },
+            "go": {
+              "name": "Thumbnail",
+              "signature": "func (wt *WindowTaskbar) Thumbnail() *Image"
+            },
+            "js": {
+              "name": "thumbnail",
+              "signature": "get thumbnail(): Image | null"
+            },
+            "python": {
+              "name": "thumbnail",
+              "signature": "@property\ndef thumbnail(self) -> _image.Image | None:"
+            },
+            "rust": {
+              "name": "thumbnail",
+              "signature": "pub fn thumbnail(&self) -> Option<Image>"
+            },
+            "swift": {
+              "name": "thumbnail",
+              "signature": "var thumbnail: Image?"
+            }
+          }
+        },
+        {
+          "key": "WindowTaskbar::ResetThumbnail",
+          "kind": "method",
+          "doc": {
+            "summary": "Resets the taskbar thumbnail back to the system default preview.",
+            "details": "Equivalent to calling SetThumbnail(nullptr).",
+            "returns": "true if reset (including when already using the default) on a supported platform; false if unsupported or the native window is gone.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetThumbnail() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ResetThumbnail",
+              "signature": "bool ResetThumbnail()"
+            },
+            "csharp": {
+              "name": "ResetThumbnail",
+              "signature": "public bool ResetThumbnail()"
+            },
+            "dart": {
+              "name": "resetThumbnail",
+              "signature": "bool resetThumbnail()"
+            },
+            "go": {
+              "name": "ResetThumbnail",
+              "signature": "func (wt *WindowTaskbar) ResetThumbnail() error"
+            },
+            "js": {
+              "name": "resetThumbnail",
+              "signature": "resetThumbnail(): boolean"
+            },
+            "python": {
+              "name": "reset_thumbnail",
+              "signature": "def reset_thumbnail(self) -> bool:"
+            },
+            "rust": {
+              "name": "reset_thumbnail",
+              "signature": "pub fn reset_thumbnail(&self) -> bool"
+            },
+            "swift": {
+              "name": "resetThumbnail",
+              "signature": "func resetThumbnail() -> Bool"
+            }
+          }
+        },
+        {
           "key": "WindowTaskbar::AddThumbnailButton",
           "kind": "method",
           "doc": {

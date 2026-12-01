@@ -2742,6 +2742,28 @@ native_window_taskbar_get_overlay_icon_description = function(
         c_uint64,
     ],
 )
+native_window_taskbar_set_thumbnail = function(
+    "native_window_taskbar_set_thumbnail",
+    c_bool,
+    [
+        c_uint64,
+        c_uint64,
+    ],
+)
+native_window_taskbar_get_thumbnail = function(
+    "native_window_taskbar_get_thumbnail",
+    c_uint64,
+    [
+        c_uint64,
+    ],
+)
+native_window_taskbar_reset_thumbnail = function(
+    "native_window_taskbar_reset_thumbnail",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
 native_window_taskbar_add_thumbnail_button = function(
     "native_window_taskbar_add_thumbnail_button",
     c_bool,

@@ -7,7 +7,7 @@
 > 核实基准：2026-12-01
 
 `WindowTaskbar` 控制单个顶层窗口在操作系统任务栏上的表现：5 态进度条、自定义叠加图标、
-缩略图工具栏（最多 7 个可交互按钮）以及闪烁提醒。
+自定义缩略图（保留 Aero Peek 实时预览）、缩略图工具栏（最多 7 个可交互按钮）以及闪烁提醒。
 
 窗口是否出现在任务栏上由既有 `Window::SetVisibleInTaskbar()` / `IsVisibleInTaskbar()`
 管理；窗口标题由 `Window::SetTitle()` / `GetTitle()` 管理；跨平台应用级 Dock/Launcher
@@ -38,6 +38,13 @@
 - **叠加图标**：`SetOverlayIcon(image, description)` 接收 `std::shared_ptr<Image>`（`nullptr`
   清除）和无障碍描述。Windows 上与 `Application::SetBadgeLabel()` 共享同一 `HWND` 的叠加
   槽位，遵循后写入生效语义。
+- **自定义缩略图**：`SetThumbnail(image)` 接收 `std::shared_ptr<Image>`（`nullptr` 还原为系统
+  默认），`GetThumbnail()` 返回当前自定义缩略图，`ResetThumbnail()` 等价于 `SetThumbnail(nullptr)`。
+  Windows 上通过 DWM `DWMWA_FORCE_ICONIC_REPRESENTATION` / `DWMWA_HAS_ICONIC_BITMAP` 响应
+  `WM_DWMSENDICONICTHUMBNAIL`（按比例缩放并铺不透明底色后调用 `DwmSetIconicThumbnail`），同时
+  响应 `WM_DWMSENDICONICLIVEPREVIEWBITMAP`（窗口可见时用 `PrintWindow(..., PW_RENDERFULLCONTENT)`
+  并按 `DWMWA_EXTENDED_FRAME_BOUNDS` 裁剪抓取真实画面，最小化或抓取失败时以深色底居中合成封面
+  兜底，再调用 `DwmSetIconicLivePreviewBitmap`），从而在自定义缩略图时保留 Aero Peek 实时预览。
 - **缩略图工具栏**：集合方法遵循 `Menu` 约定（`AddThumbnailButton` / `InsertThumbnailButton` /
   `RemoveThumbnailButton*` / `ClearThumbnailButtons` / `GetAllThumbnailButtons`），上限 7 个
   按钮（`WindowTaskbar::GetMaxThumbnailButtonCount()`）。不采用 `vector<shared_ptr>` 入参以

@@ -341,6 +341,27 @@ public sealed partial class WindowTaskbar : IDisposable
         }
     }
 
+    public bool SetThumbnail(Image? thumbnail)
+    {
+        var rawResult = Interop.native_window_taskbar_set_thumbnail(NativeHandle, thumbnail?.NativeHandle ?? 0);
+        return rawResult;
+    }
+
+    public Image? Thumbnail
+    {
+        get
+        {
+            var rawResult = Interop.native_window_taskbar_get_thumbnail(NativeHandle);
+            return rawResult == 0 ? null : new Image(rawResult);
+        }
+    }
+
+    public bool ResetThumbnail()
+    {
+        var rawResult = Interop.native_window_taskbar_reset_thumbnail(NativeHandle);
+        return rawResult;
+    }
+
     public bool AddThumbnailButton(TaskbarThumbnailButton? button)
     {
         var rawResult = Interop.native_window_taskbar_add_thumbnail_button(NativeHandle, button?.NativeHandle ?? 0);

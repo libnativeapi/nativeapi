@@ -283,6 +283,20 @@ public class WindowTaskbar {
     return String(cString: value)
   }
 
+  public func setThumbnail(_ thumbnail: Image?) -> Bool {
+    return native_window_taskbar_set_thumbnail(nativeHandle, thumbnail?.nativeHandle ?? 0)
+  }
+
+  public var thumbnail: Image? {
+    let handle = native_window_taskbar_get_thumbnail(nativeHandle)
+    guard handle != NATIVE_INVALID_IMAGE else { return nil }
+    return Image(nativeHandle: handle)
+  }
+
+  public func resetThumbnail() -> Bool {
+    return native_window_taskbar_reset_thumbnail(nativeHandle)
+  }
+
   public func addThumbnailButton(_ button: TaskbarThumbnailButton?) -> Bool {
     return native_window_taskbar_add_thumbnail_button(nativeHandle, button?.nativeHandle ?? 0)
   }

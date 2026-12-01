@@ -386,6 +386,24 @@ impl WindowTaskbar {
         }
     }
 
+    pub fn set_thumbnail(&self, thumbnail: Option<&Image>) -> bool {
+        unsafe {
+            cnativeapi::native_window_taskbar_set_thumbnail(self.handle, thumbnail.map_or(0, |value| value.as_raw()))
+        }
+    }
+
+    pub fn thumbnail(&self) -> Option<Image> {
+        unsafe {
+            Image::from_raw(cnativeapi::native_window_taskbar_get_thumbnail(self.handle))
+        }
+    }
+
+    pub fn reset_thumbnail(&self) -> bool {
+        unsafe {
+            cnativeapi::native_window_taskbar_reset_thumbnail(self.handle)
+        }
+    }
+
     pub fn add_thumbnail_button(&self, button: Option<&TaskbarThumbnailButton>) -> bool {
         unsafe {
             cnativeapi::native_window_taskbar_add_thumbnail_button(self.handle, button.map_or(0, |value| value.as_raw()))

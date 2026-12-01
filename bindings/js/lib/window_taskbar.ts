@@ -161,6 +161,18 @@ export class WindowTaskbar extends NativeObject {
     return native.native_window_taskbar_get_overlay_icon_description(this.nativeHandle);
   }
 
+  setThumbnail(thumbnail: Image | null): boolean {
+    return native.native_window_taskbar_set_thumbnail(this.nativeHandle, thumbnail?.nativeHandle ?? 0n);
+  }
+
+  get thumbnail(): Image | null {
+    return wrapHandle(Image, native.native_window_taskbar_get_thumbnail(this.nativeHandle));
+  }
+
+  resetThumbnail(): boolean {
+    return native.native_window_taskbar_reset_thumbnail(this.nativeHandle);
+  }
+
   addThumbnailButton(button: TaskbarThumbnailButton | null): boolean {
     return native.native_window_taskbar_add_thumbnail_button(this.nativeHandle, button?.nativeHandle ?? 0n);
   }
