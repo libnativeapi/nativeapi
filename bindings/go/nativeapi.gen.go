@@ -3732,6 +3732,33 @@ func (wt *WindowTaskbar) OverlayIconDescription() string {
 	return C.GoString(result)
 }
 
+// SetThumbnail invokes the native SetThumbnail operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (wt *WindowTaskbar) SetThumbnail(thumbnail *Image) error {
+	result := C.native_window_taskbar_set_thumbnail(C.native_window_taskbar_t(wt.nativeHandleValue()), C.native_image_t(thumbnail.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("WindowTaskbar.SetThumbnail")
+	}
+	return nil
+}
+
+// Thumbnail invokes the native GetThumbnail operation.
+// The returned reference is owned; nil means no object is available.
+func (wt *WindowTaskbar) Thumbnail() *Image {
+	result := C.native_window_taskbar_get_thumbnail(C.native_window_taskbar_t(wt.nativeHandleValue()))
+	return wrapImage(uint64(result), false)
+}
+
+// ResetThumbnail invokes the native ResetThumbnail operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (wt *WindowTaskbar) ResetThumbnail() error {
+	result := C.native_window_taskbar_reset_thumbnail(C.native_window_taskbar_t(wt.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("WindowTaskbar.ResetThumbnail")
+	}
+	return nil
+}
+
 // AddThumbnailButton invokes the native AddThumbnailButton operation.
 // Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (wt *WindowTaskbar) AddThumbnailButton(button *TaskbarThumbnailButton) error {

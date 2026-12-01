@@ -494,6 +494,55 @@ napi_value Js_native_window_taskbar_get_overlay_icon_description(napi_env env, n
   return value.ToJs(env);
 }
 
+napi_value Js_native_window_taskbar_set_thumbnail(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  native_image_t p0 = {};
+  if (!GetHandle(env, args[1], &p0)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_window_taskbar_set_thumbnail(self, p0); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_window_taskbar_get_thumbnail(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_window_taskbar_get_thumbnail(self); });
+  return Value::BigInt(result).ToJs(env);
+}
+
+napi_value Js_native_window_taskbar_reset_thumbnail(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_window_taskbar_reset_thumbnail(self); });
+  return Value::Bool(result).ToJs(env);
+}
+
 napi_value Js_native_window_taskbar_add_thumbnail_button(napi_env env, napi_callback_info info) {
   Args args(env, info);
   if (!args.ok()) {
@@ -787,6 +836,9 @@ void RegisterWindowTaskbar(napi_env env, napi_value exports) {
   Export(env, exports, "native_window_taskbar_set_overlay_icon", Js_native_window_taskbar_set_overlay_icon);
   Export(env, exports, "native_window_taskbar_get_overlay_icon", Js_native_window_taskbar_get_overlay_icon);
   Export(env, exports, "native_window_taskbar_get_overlay_icon_description", Js_native_window_taskbar_get_overlay_icon_description);
+  Export(env, exports, "native_window_taskbar_set_thumbnail", Js_native_window_taskbar_set_thumbnail);
+  Export(env, exports, "native_window_taskbar_get_thumbnail", Js_native_window_taskbar_get_thumbnail);
+  Export(env, exports, "native_window_taskbar_reset_thumbnail", Js_native_window_taskbar_reset_thumbnail);
   Export(env, exports, "native_window_taskbar_add_thumbnail_button", Js_native_window_taskbar_add_thumbnail_button);
   Export(env, exports, "native_window_taskbar_insert_thumbnail_button", Js_native_window_taskbar_insert_thumbnail_button);
   Export(env, exports, "native_window_taskbar_remove_thumbnail_button", Js_native_window_taskbar_remove_thumbnail_button);

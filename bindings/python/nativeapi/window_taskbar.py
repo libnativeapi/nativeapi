@@ -254,6 +254,22 @@ class WindowTaskbar(_rt.NativeObject):
         raw = _C.native_window_taskbar_get_overlay_icon_description(self._handle)
         return _rt.take_str(raw)
 
+    def set_thumbnail(self, thumbnail: _image.Image | None) -> bool:
+        raw = _C.native_window_taskbar_set_thumbnail(
+            self._handle,
+            _rt.handle_of(thumbnail),
+        )
+        return raw
+
+    @property
+    def thumbnail(self) -> _image.Image | None:
+        raw = _C.native_window_taskbar_get_thumbnail(self._handle)
+        return _image.Image._owned(raw)
+
+    def reset_thumbnail(self) -> bool:
+        raw = _C.native_window_taskbar_reset_thumbnail(self._handle)
+        return raw
+
     def add_thumbnail_button(self, button: TaskbarThumbnailButton | None) -> bool:
         raw = _C.native_window_taskbar_add_thumbnail_button(
             self._handle,

@@ -161,6 +161,12 @@ class WindowTaskbar {
 
   String? get overlayIconDescription => unsupported();
 
+  bool setThumbnail(Image? thumbnail) => unsupported();
+
+  Image? get thumbnail => unsupported();
+
+  bool resetThumbnail() => unsupported();
+
   bool addThumbnailButton(TaskbarThumbnailButton? button) => unsupported();
 
   bool insertThumbnailButton(int index, TaskbarThumbnailButton? button) =>

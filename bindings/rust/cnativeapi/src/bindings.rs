@@ -1230,6 +1230,21 @@ unsafe extern "C" {
     ) -> *mut ::std::os::raw::c_char;
 }
 unsafe extern "C" {
+    pub fn native_window_taskbar_set_thumbnail(
+        window_taskbar: native_window_taskbar_t,
+        thumbnail: native_image_t,
+    ) -> bool;
+}
+unsafe extern "C" {
+    #[doc = " Caller owns the returned handle; release it with native_image_free()."]
+    pub fn native_window_taskbar_get_thumbnail(
+        window_taskbar: native_window_taskbar_t,
+    ) -> native_image_t;
+}
+unsafe extern "C" {
+    pub fn native_window_taskbar_reset_thumbnail(window_taskbar: native_window_taskbar_t) -> bool;
+}
+unsafe extern "C" {
     pub fn native_window_taskbar_add_thumbnail_button(
         window_taskbar: native_window_taskbar_t,
         button: native_taskbar_thumbnail_button_t,

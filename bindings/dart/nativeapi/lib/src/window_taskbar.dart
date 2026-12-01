@@ -381,6 +381,23 @@ class WindowTaskbar implements ffi.Finalizable {
     return result;
   }
 
+  bool setThumbnail(Image? thumbnail) {
+    return c.native_window_taskbar_set_thumbnail(
+      nativeHandle,
+      thumbnail?.nativeHandle ?? 0,
+    );
+  }
+
+  Image? get thumbnail {
+    final handle = c.native_window_taskbar_get_thumbnail(nativeHandle);
+    if (handle == 0) return null;
+    return Image.fromHandle(handle);
+  }
+
+  bool resetThumbnail() {
+    return c.native_window_taskbar_reset_thumbnail(nativeHandle);
+  }
+
   bool addThumbnailButton(TaskbarThumbnailButton? button) {
     return c.native_window_taskbar_add_thumbnail_button(
       nativeHandle,

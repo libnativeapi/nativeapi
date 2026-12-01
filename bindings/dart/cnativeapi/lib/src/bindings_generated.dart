@@ -4066,6 +4066,10 @@ native_taskbar_progress_state_t native_window_taskbar_get_progress_state(
 @ffi.Native<ffi.Double Function(native_window_taskbar_t)>()
 external double native_window_taskbar_get_progress_value(int window_taskbar);
 
+/// Caller owns the returned handle; release it with native_image_free().
+@ffi.Native<native_image_t$2 Function(native_window_taskbar_t)>()
+external int native_window_taskbar_get_thumbnail(int window_taskbar);
+
 /// Caller owns the returned handle; release it with native_taskbar_thumbnail_button_free().
 @ffi.Native<
   native_taskbar_thumbnail_button_t Function(
@@ -4143,6 +4147,9 @@ external bool native_window_taskbar_remove_thumbnail_button_by_id(
   int button_id,
 );
 
+@ffi.Native<ffi.Bool Function(native_window_taskbar_t)>()
+external bool native_window_taskbar_reset_thumbnail(int window_taskbar);
+
 @ffi.Native<
   ffi.Bool Function(
     native_window_taskbar_t,
@@ -4175,6 +4182,12 @@ bool native_window_taskbar_set_progress_state(
 external bool native_window_taskbar_set_progress_value(
   int window_taskbar,
   double progress,
+);
+
+@ffi.Native<ffi.Bool Function(native_window_taskbar_t, native_image_t$2)>()
+external bool native_window_taskbar_set_thumbnail(
+  int window_taskbar,
+  int thumbnail,
 );
 
 @ffi.Native<
