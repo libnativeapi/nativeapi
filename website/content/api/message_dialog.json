@@ -111,7 +111,7 @@
             "notes": [
               {
                 "kind": "note",
-                "text": "Platform availability:\n- macOS: ❌ Not supported.\n- Windows: ✅ WinUI3 backend.\n- Linux: ❌ Not supported.\n- Android: ❌ Not supported.\n- iOS: ❌ Not supported.\n- OpenHarmony: ✅ Native ArkUI controls after UI host initialization; API 23+."
+                "text": "Platform availability:\n- macOS: ✅ Supported (NSAlert; non-blocking sheet when parent window is set).\n- Windows: ✅ Supported (Win32 TaskDialogIndirect and WinUI3 backends).\n- Linux: ✅ Supported (GTK 3 GtkMessageDialog and GTK 4 GtkAlertDialog).\n- Android: ❌ Not supported.\n- iOS: ❌ Not supported.\n- OpenHarmony: ✅ Native ArkUI controls after UI host initialization; API 23+."
               }
             ]
           },
