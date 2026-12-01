@@ -30,12 +30,14 @@ var excludes = [
 
 let platformExcludes: [String]
 let nativeDependencies: [Target.Dependency]
+let nativeCxxSettings: [CXXSetting]
 let nativeLinkerSettings: [LinkerSetting]
 let systemTargets: [Target]
 
 #if os(macOS)
 platformExcludes = ["android", "ios", "linux", "ohos", "wasm", "windows"]
 nativeDependencies = []
+nativeCxxSettings = []
 nativeLinkerSettings = [
   .linkedFramework("Cocoa"),
   .linkedFramework("CoreServices"),
@@ -47,7 +49,16 @@ nativeLinkerSettings = [
 systemTargets = []
 #elseif os(Linux)
 platformExcludes = ["android", "ios", "macos", "ohos", "wasm", "windows"]
-nativeDependencies = ["CGTK3", "CX11", "CXI"]
+let linuxUseGtk3 =
+  ProcessInfo.processInfo.environment["NATIVEAPI_LINUX_BACKEND"]?.uppercased() == "GTK3"
+let gtkTargetName = linuxUseGtk3 ? "CGTK3" : "CGTK4"
+let gtkPkgConfig = linuxUseGtk3 ? "gtk+-3.0" : "gtk4"
+let gtkAptPkg = linuxUseGtk3 ? "libgtk-3-dev" : "libgtk-4-dev"
+let gtkYumPkg = linuxUseGtk3 ? "gtk3-devel" : "gtk4-devel"
+nativeCxxSettings = [
+  .define(linuxUseGtk3 ? "NATIVEAPI_LINUX_GTK3" : "NATIVEAPI_LINUX_GTK4")
+]
+nativeDependencies = [.target(name: gtkTargetName), "CX11", "CXI"]
 nativeLinkerSettings = [
   .linkedLibrary("pthread"),
   .linkedLibrary("dl"),
@@ -55,10 +66,10 @@ nativeLinkerSettings = [
 ]
 systemTargets = [
   .systemLibrary(
-    name: "CGTK3",
-    path: "Sources/CGTK3",
-    pkgConfig: "gtk+-3.0",
-    providers: [.apt(["libgtk-3-dev"]), .yum(["gtk3-devel"])]
+    name: gtkTargetName,
+    path: "Sources/\(gtkTargetName)",
+    pkgConfig: gtkPkgConfig,
+    providers: [.apt([gtkAptPkg]), .yum([gtkYumPkg])]
   ),
   .systemLibrary(
     name: "CX11",
@@ -76,6 +87,7 @@ systemTargets = [
 #elseif os(Windows)
 platformExcludes = ["android", "ios", "linux", "macos", "ohos", "wasm"]
 nativeDependencies = []
+nativeCxxSettings = []
 nativeLinkerSettings = [
   .linkedLibrary("user32"),
   .linkedLibrary("shell32"),
@@ -105,6 +117,7 @@ excludes += [
 #else
 platformExcludes = ["android", "ios", "linux", "macos", "ohos", "wasm", "windows"]
 nativeDependencies = []
+nativeCxxSettings = []
 nativeLinkerSettings = []
 systemTargets = []
 #endif
@@ -135,6 +148,7 @@ let package = Package(
       path: "Sources/CNativeAPI",
       exclude: excludes,
       publicHeadersPath: "include",
+      cxxSettings: nativeCxxSettings,
       linkerSettings: nativeLinkerSettings
     ),
     .target(name: "NativeAPI", dependencies: ["CNativeAPI"], path: "Sources/NativeAPI"),

@@ -10,6 +10,11 @@ readme = "../README.md"
 keywords = ["native", "desktop", "window", "tray", "menu"]
 categories = ["api-bindings", "gui", "os"]
 
+[features]
+default = []
+# Link against GTK 3 instead of core's default GTK 4 on Linux.
+gtk3 = ["cnativeapi/gtk3"]
+
 [dependencies]
 cnativeapi = { version = "0.5.3", path = "../cnativeapi" }
 thiserror = "2.0"

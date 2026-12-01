@@ -79,7 +79,7 @@ jobs:
             9.0.x
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y cmake pkg-config libgtk-3-dev libx11-dev libxi-dev
+        run: sudo apt-get update && sudo apt-get install -y cmake pkg-config libgtk-4-dev libx11-dev libxi-dev
       - name: Configure native library
         run: cmake -S src/CNativeAPI/native -B build/native -DCMAKE_BUILD_TYPE=Release
       - name: Build native library
