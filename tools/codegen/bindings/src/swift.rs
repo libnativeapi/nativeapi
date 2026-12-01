@@ -197,6 +197,13 @@ fn generate_swift(api: &Api, header: &Header, origins: &TypeOrigins, prefix: &st
     for class in &header.classes {
         if class.is_instance() {
             generate_swift_handle_class(&mut out, api, class, prefix);
+        } else if class.is_static() {
+            writeln!(out, "public enum {} {{", class.name).unwrap();
+            for method in &class.methods {
+                generate_swift_method(&mut out, api, class, method, prefix, "  ", None);
+            }
+            writeln!(out, "}}").unwrap();
+            writeln!(out).unwrap();
         } else {
             // Singletons surface as `.shared` instances rather than static
             // namespaces so they can adopt protocols and be swapped in tests.
@@ -1688,14 +1695,15 @@ fn method_shape(class: &Class, method: &Method) -> MethodShape {
     MethodShape {
         name: swift_method_name(class, method),
         property,
-        is_static: method.is_static && class.is_instance(),
+        is_static: method.is_static && (class.is_instance() || class.is_static()),
     }
 }
 
 fn method_declaration(_class: &Class, method: &Method, shape: &MethodShape) -> String {
     let name = swift_ident(&shape.name);
     if shape.property {
-        return format!("var {name}: {}", swift_public_type(&method.return_type));
+        let keyword = if shape.is_static { "static var" } else { "var" };
+        return format!("{keyword} {name}: {}", swift_public_type(&method.return_type));
     }
     let keyword = if shape.is_static {
         "static func"
@@ -2023,7 +2031,9 @@ pub fn reference(
             }
         }
         for class in &header.classes {
-            let declaration = if class.is_singleton() {
+            let declaration = if class.is_static() {
+                format!("enum {}", class.name)
+            } else if class.is_singleton() {
                 format!("final class {}: Sendable", class.name)
             } else if let Some(base) = &class.base {
                 format!("class {}: {}", class.name, base)

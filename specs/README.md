@@ -19,6 +19,7 @@
 | [view.md](view.md) | 怎么在窗口里放原生控件（View）并响应它：类型、所有权、布局、事件 | 已实施 |
 | [protocol-handler.md](protocol-handler.md) | 应用自己的 scheme（深链接）怎么进入进程：启动 URL、排队、宿主接入约定 | 已实施 |
 | [window-taskbar.md](window-taskbar.md) | 窗口任务栏进度、叠加图标、缩略图工具栏与闪烁提醒 | 已实施 |
+| [screen-capture.md](screen-capture.md) | 截图与录屏：采集源、异步授权、裁剪、录制生命周期与文件输出 | Windows/macOS 实施与验证中 |
 
 新增一个跨平台模块，按顺序读 architecture → object-model → api-style → platform-seam；
 要过 C ABI 再读 c-abi + handle-ownership。
