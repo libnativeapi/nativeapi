@@ -32,6 +32,7 @@ public enum ApplicationEvent {
   case deactivated
   case quitRequested(request: EventRequest?)
   case systemBrightnessChanged(brightness: Brightness)
+  case secondInstance(arguments: [String], workingDirectory: String?)
 
   init?(raw: native_application_event_t) {
     switch raw.type {
@@ -41,6 +42,7 @@ public enum ApplicationEvent {
     case NATIVE_APPLICATION_EVENT_TYPE_DEACTIVATED: self = .deactivated
     case NATIVE_APPLICATION_EVENT_TYPE_QUIT_REQUESTED: self = .quitRequested(request: nativeapiOwned(raw.data.quit_requested.request) { EventRequest(nativeHandle: $0) })
     case NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_BRIGHTNESS_CHANGED: self = .systemBrightnessChanged(brightness: Brightness(raw: raw.data.system_brightness_changed.brightness))
+    case NATIVE_APPLICATION_EVENT_TYPE_SECOND_INSTANCE: self = .secondInstance(arguments: nativeapiStringList(raw.data.second_instance.arguments), workingDirectory: raw.data.second_instance.working_directory.map { String(cString: $0) })
     default: return nil
     }
   }
@@ -72,6 +74,29 @@ public final class Application: Sendable {
 
   public func isSingleInstance() -> Bool {
     return native_application_is_single_instance()
+  }
+
+  public func requestSingleInstanceLock(_ identifier: String, arguments: [String]) -> Bool {
+    let identifierCString = strdup(identifier)
+    defer { free(identifierCString) }
+    let argumentsPointers = arguments.map { strdup($0) }
+    defer { argumentsPointers.forEach { free($0) } }
+    var argumentsList = native_string_list_t()
+    argumentsList.count = numericCast(argumentsPointers.count)
+    if !argumentsPointers.isEmpty {
+      argumentsList.items = UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>.allocate(capacity: argumentsPointers.count)
+      for (index, pointer) in argumentsPointers.enumerated() { argumentsList.items[index] = pointer }
+    }
+    defer { argumentsList.items?.deallocate() }
+    return native_application_request_single_instance_lock(identifierCString, argumentsList)
+  }
+
+  public func hasSingleInstanceLock() -> Bool {
+    return native_application_has_single_instance_lock()
+  }
+
+  public func releaseSingleInstanceLock() -> Void {
+    native_application_release_single_instance_lock()
   }
 
   public func show() -> Bool {

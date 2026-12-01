@@ -43,6 +43,11 @@ class ApplicationEvent:
             return ApplicationSystemBrightnessChangedEvent(
                 _rt.to_enum(Brightness, raw.data.system_brightness_changed.brightness),
             )
+        if raw.type == 6:
+            return ApplicationSecondInstanceEvent(
+                _rt.read_str_list(raw.data.second_instance.arguments),
+                _rt.decode(raw.data.second_instance.working_directory),
+            )
         return None
 
 
@@ -74,6 +79,12 @@ class ApplicationQuitRequestedEvent(ApplicationEvent):
 @dataclass(frozen=True)
 class ApplicationSystemBrightnessChangedEvent(ApplicationEvent):
     brightness: Brightness
+
+
+@dataclass(frozen=True)
+class ApplicationSecondInstanceEvent(ApplicationEvent):
+    arguments: list[str]
+    working_directory: str
 
 
 class Application:
@@ -121,6 +132,23 @@ class Application:
     def is_single_instance() -> bool:
         raw = _C.native_application_is_single_instance()
         return raw
+
+    @staticmethod
+    def request_single_instance_lock(identifier: str, arguments: list[str]) -> bool:
+        raw = _C.native_application_request_single_instance_lock(
+            _rt.encode(identifier),
+            _rt.str_list(arguments),
+        )
+        return raw
+
+    @staticmethod
+    def has_single_instance_lock() -> bool:
+        raw = _C.native_application_has_single_instance_lock()
+        return raw
+
+    @staticmethod
+    def release_single_instance_lock() -> None:
+        _C.native_application_release_single_instance_lock()
 
     @staticmethod
     def show() -> bool:

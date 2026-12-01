@@ -90,6 +90,27 @@ sealed class ApplicationEvent {
         ),
       );
     }
+    if (raw.typeAsInt ==
+        c
+            .native_application_event_type_t
+            .NATIVE_APPLICATION_EVENT_TYPE_SECOND_INSTANCE
+            .value) {
+      return ApplicationSecondInstanceEvent(
+        arguments: [
+          for (var i = 0; i < raw.data.second_instance.arguments.count; i++)
+            if (raw.data.second_instance.arguments.items[i] != ffi.nullptr)
+              raw.data.second_instance.arguments.items[i]
+                  .cast<pkg_ffi.Utf8>()
+                  .toDartString(),
+        ],
+        workingDirectory:
+            raw.data.second_instance.working_directory == ffi.nullptr
+            ? null
+            : raw.data.second_instance.working_directory
+                  .cast<pkg_ffi.Utf8>()
+                  .toDartString(),
+      );
+    }
     return null;
   }
 }
@@ -124,6 +145,16 @@ final class ApplicationSystemBrightnessChangedEvent extends ApplicationEvent {
   final Brightness brightness;
 }
 
+final class ApplicationSecondInstanceEvent extends ApplicationEvent {
+  const ApplicationSecondInstanceEvent({
+    required this.arguments,
+    required this.workingDirectory,
+  });
+
+  final List<String> arguments;
+  final String? workingDirectory;
+}
+
 class Application {
   const Application._();
 
@@ -148,6 +179,38 @@ class Application {
 
   bool isSingleInstance() {
     return c.native_application_is_single_instance();
+  }
+
+  bool requestSingleInstanceLock(String identifier, List<String> arguments) {
+    final identifierNative = identifier.toNativeUtf8().cast<ffi.Char>();
+    final argumentsItems = pkg_ffi.calloc<ffi.Pointer<ffi.Char>>(
+      arguments.length,
+    );
+    for (var i = 0; i < arguments.length; i++) {
+      argumentsItems[i] = arguments[i].toNativeUtf8().cast<ffi.Char>();
+    }
+    final argumentsList = pkg_ffi.calloc<c.native_string_list_t>();
+    argumentsList.ref.items = argumentsItems;
+    argumentsList.ref.count = arguments.length;
+    final result = c.native_application_request_single_instance_lock(
+      identifierNative,
+      argumentsList.ref,
+    );
+    pkg_ffi.calloc.free(identifierNative);
+    for (var i = 0; i < arguments.length; i++) {
+      pkg_ffi.calloc.free(argumentsItems[i]);
+    }
+    pkg_ffi.calloc.free(argumentsItems);
+    pkg_ffi.calloc.free(argumentsList);
+    return result;
+  }
+
+  bool hasSingleInstanceLock() {
+    return c.native_application_has_single_instance_lock();
+  }
+
+  void releaseSingleInstanceLock() {
+    c.native_application_release_single_instance_lock();
   }
 
   bool show() {

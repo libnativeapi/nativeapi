@@ -53,6 +53,51 @@ unsafe extern "C" {
     #[doc = " Caller owns the returned string; free it with free_c_str()."]
     pub fn native_app_info_get_build_number() -> *mut ::std::os::raw::c_char;
 }
+#[doc = " An owning list of strings.\n\n Free with native_string_list_free(); it releases every item and the array."]
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_string_list_t {
+    pub items: *mut *mut ::std::os::raw::c_char,
+    pub count: ::std::os::raw::c_long,
+}
+impl Default for native_string_list_t {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+#[doc = " An owning list of string key/value pairs. `keys[i]` corresponds to\n `values[i]`.\n\n Free with native_string_map_free(); it releases every entry and the arrays."]
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_string_map_t {
+    pub keys: *mut *mut ::std::os::raw::c_char,
+    pub values: *mut *mut ::std::os::raw::c_char,
+    pub count: ::std::os::raw::c_long,
+}
+impl Default for native_string_map_t {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+unsafe extern "C" {
+    #[doc = " Free a C string allocated by to_c_str\n @param str The string to free (can be nullptr)"]
+    pub fn free_c_str(str_: *mut ::std::os::raw::c_char);
+}
+unsafe extern "C" {
+    #[doc = " Free a string list allocated by to_c_string_list\n @param list The list to free (can be nullptr)"]
+    pub fn native_string_list_free(list: *mut native_string_list_t);
+}
+unsafe extern "C" {
+    #[doc = " Free a string map allocated by to_c_string_map\n @param map The map to free (can be nullptr)"]
+    pub fn native_string_map_free(map: *mut native_string_map_t);
+}
 #[doc = " Opaque EventRequest handle.\n\n A generational index into the library's handle table, NOT a pointer:\n never dereference it, and compare it against NATIVE_INVALID_EVENT_REQUEST rather than NULL.\n Releasing a handle invalidates it; later calls fail safely instead of\n touching freed memory."]
 pub type native_event_request_t = u64;
 #[doc = " Opaque Menu handle.\n\n A generational index into the library's handle table, NOT a pointer:\n never dereference it, and compare it against NATIVE_INVALID_MENU rather than NULL.\n Releasing a handle invalidates it; later calls fail safely instead of\n touching freed memory."]
@@ -2475,6 +2520,7 @@ pub const NATIVE_APPLICATION_EVENT_TYPE_DEACTIVATED: native_application_event_ty
 pub const NATIVE_APPLICATION_EVENT_TYPE_QUIT_REQUESTED: native_application_event_type_t = 4;
 pub const NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_BRIGHTNESS_CHANGED: native_application_event_type_t =
     5;
+pub const NATIVE_APPLICATION_EVENT_TYPE_SECOND_INSTANCE: native_application_event_type_t = 6;
 #[doc = " Which concrete ApplicationEvent arrived."]
 pub type native_application_event_type_t = ::std::os::raw::c_int;
 #[doc = " One ApplicationEvent, tagged by its concrete type.\n\n Synchronous callbacks borrow this payload until they return. Async callbacks\n borrow it until event_delivery_complete. Copy anything needed after that."]
@@ -2490,6 +2536,7 @@ pub union native_application_event_t__bindgen_ty_1 {
     pub exiting: native_application_event_t__bindgen_ty_1__bindgen_ty_1,
     pub quit_requested: native_application_event_t__bindgen_ty_1__bindgen_ty_2,
     pub system_brightness_changed: native_application_event_t__bindgen_ty_1__bindgen_ty_3,
+    pub second_instance: native_application_event_t__bindgen_ty_1__bindgen_ty_4,
 }
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone)]
@@ -2507,6 +2554,21 @@ pub struct native_application_event_t__bindgen_ty_1__bindgen_ty_3 {
     pub brightness: native_brightness_t,
 }
 impl Default for native_application_event_t__bindgen_ty_1__bindgen_ty_3 {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_application_event_t__bindgen_ty_1__bindgen_ty_4 {
+    pub arguments: native_string_list_t,
+    pub working_directory: *mut ::std::os::raw::c_char,
+}
+impl Default for native_application_event_t__bindgen_ty_1__bindgen_ty_4 {
     fn default() -> Self {
         let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
         unsafe {
@@ -2560,6 +2622,18 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn native_application_is_single_instance() -> bool;
+}
+unsafe extern "C" {
+    pub fn native_application_request_single_instance_lock(
+        identifier: *const ::std::os::raw::c_char,
+        arguments: native_string_list_t,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_application_has_single_instance_lock() -> bool;
+}
+unsafe extern "C" {
+    pub fn native_application_release_single_instance_lock();
 }
 unsafe extern "C" {
     pub fn native_application_show() -> bool;
@@ -2620,51 +2694,6 @@ unsafe extern "C" {
 unsafe extern "C" {
     #[doc = " Unregisters a listener. Returns false if unknown."]
     pub fn native_application_remove_listener(listener_id: native_listener_id_t) -> bool;
-}
-#[doc = " An owning list of strings.\n\n Free with native_string_list_free(); it releases every item and the array."]
-#[repr(C)]
-#[derive(Debug, Copy, Clone)]
-pub struct native_string_list_t {
-    pub items: *mut *mut ::std::os::raw::c_char,
-    pub count: ::std::os::raw::c_long,
-}
-impl Default for native_string_list_t {
-    fn default() -> Self {
-        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
-        unsafe {
-            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
-            s.assume_init()
-        }
-    }
-}
-#[doc = " An owning list of string key/value pairs. `keys[i]` corresponds to\n `values[i]`.\n\n Free with native_string_map_free(); it releases every entry and the arrays."]
-#[repr(C)]
-#[derive(Debug, Copy, Clone)]
-pub struct native_string_map_t {
-    pub keys: *mut *mut ::std::os::raw::c_char,
-    pub values: *mut *mut ::std::os::raw::c_char,
-    pub count: ::std::os::raw::c_long,
-}
-impl Default for native_string_map_t {
-    fn default() -> Self {
-        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
-        unsafe {
-            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
-            s.assume_init()
-        }
-    }
-}
-unsafe extern "C" {
-    #[doc = " Free a C string allocated by to_c_str\n @param str The string to free (can be nullptr)"]
-    pub fn free_c_str(str_: *mut ::std::os::raw::c_char);
-}
-unsafe extern "C" {
-    #[doc = " Free a string list allocated by to_c_string_list\n @param list The list to free (can be nullptr)"]
-    pub fn native_string_list_free(list: *mut native_string_list_t);
-}
-unsafe extern "C" {
-    #[doc = " Free a string map allocated by to_c_string_map\n @param map The map to free (can be nullptr)"]
-    pub fn native_string_map_free(map: *mut native_string_map_t);
 }
 #[doc = " Arguments are borrowed until event_delivery_complete(delivery, ...), which is required exactly once."]
 pub type native_clipboard_read_callback_t = ::std::option::Option<

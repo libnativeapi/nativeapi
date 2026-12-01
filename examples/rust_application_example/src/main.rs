@@ -29,6 +29,12 @@ fn main() {
         ApplicationEvent::SystemBrightnessChanged { brightness } => {
             println!("[app] system brightness changed: {brightness:?}");
         }
+        ApplicationEvent::SecondInstance {
+            arguments,
+            working_directory,
+        } => {
+            println!("[app] second instance: args={arguments:?}, cwd={working_directory:?}");
+        }
     });
 
     println!("Single instance: {}", Application::is_single_instance());

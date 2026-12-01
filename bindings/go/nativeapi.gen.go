@@ -7025,15 +7025,18 @@ const (
 	ApplicationEventDeactivated             ApplicationEventType = 3
 	ApplicationEventQuitRequested           ApplicationEventType = 4
 	ApplicationEventSystemBrightnessChanged ApplicationEventType = 5
+	ApplicationEventSecondInstance          ApplicationEventType = 6
 )
 
 // ApplicationEvent copies an event payload. Handle fields are borrowed until the callback returns.
 // Only fields belonging to Type are populated.
 type ApplicationEvent struct {
-	Type       ApplicationEventType
-	ExitCode   int32
-	Request    *EventRequest
-	Brightness Brightness
+	Type             ApplicationEventType
+	ExitCode         int32
+	Request          *EventRequest
+	Brightness       Brightness
+	Arguments        []string
+	WorkingDirectory string
 }
 
 func fromCApplicationEvent(raw *C.native_application_event_t) ApplicationEvent {
@@ -7048,6 +7051,9 @@ func fromCApplicationEvent(raw *C.native_application_event_t) ApplicationEvent {
 		value.Request = wrapEventRequest(uint64(C.go_native_application_event_t_quit_requested_Request(raw)), true)
 	case ApplicationEventSystemBrightnessChanged:
 		value.Brightness = Brightness(C.go_native_application_event_t_system_brightness_changed_Brightness(raw))
+	case ApplicationEventSecondInstance:
+		value.Arguments = stringsFromC(C.go_native_application_event_t_second_instance_Arguments(raw))
+		value.WorkingDirectory = C.GoString(C.go_native_application_event_t_second_instance_WorkingDirectory(raw))
 	}
 	return value
 }
@@ -7090,6 +7096,31 @@ func (a application) IsRunning() bool {
 func (a application) IsSingleInstance() bool {
 	result := C.native_application_is_single_instance()
 	return bool(result)
+}
+
+// RequestSingleInstanceLock invokes the native RequestSingleInstanceLock operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (a application) RequestSingleInstanceLock(identifier string, arguments []string) error {
+	cArg0 := C.CString(identifier)
+	defer C.free(unsafe.Pointer(cArg0))
+	cArg1, cArg1Cleanup := stringsToC(arguments)
+	defer cArg1Cleanup()
+	result := C.native_application_request_single_instance_lock(cArg0, cArg1)
+	if !bool(result) {
+		return nativeError("Application.RequestSingleInstanceLock")
+	}
+	return nil
+}
+
+// HasSingleInstanceLock invokes the native HasSingleInstanceLock operation.
+func (a application) HasSingleInstanceLock() bool {
+	result := C.native_application_has_single_instance_lock()
+	return bool(result)
+}
+
+// ReleaseSingleInstanceLock invokes the native ReleaseSingleInstanceLock operation.
+func (a application) ReleaseSingleInstanceLock() {
+	C.native_application_release_single_instance_lock()
 }
 
 // Show invokes the native Show operation.

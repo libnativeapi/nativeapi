@@ -27,6 +27,7 @@ public abstract record ApplicationEvent
     public sealed record Deactivated : ApplicationEvent;
     public sealed record QuitRequested(EventRequest Request) : ApplicationEvent;
     public sealed record SystemBrightnessChanged(Brightness Brightness) : ApplicationEvent;
+    public sealed record SecondInstance(string?[] Arguments, string? WorkingDirectory) : ApplicationEvent;
 
     internal static ApplicationEvent? FromRaw(in native_application_event_t raw)
     {
@@ -38,6 +39,7 @@ public abstract record ApplicationEvent
             case 3: return new Deactivated();
             case 4: return new QuitRequested(new EventRequest(raw.data.quit_requested.request, ownsHandle: false));
             case 5: return new SystemBrightnessChanged((Brightness)raw.data.system_brightness_changed.brightness);
+            case 6: return new SecondInstance(Interop.ReadStringList(in raw.data.second_instance.arguments), Marshal.PtrToStringUTF8(raw.data.second_instance.working_directory));
             default: return null;
         }
     }
@@ -77,6 +79,28 @@ public sealed partial class Application
     {
         var rawResult = Interop.native_application_is_single_instance();
         return rawResult;
+    }
+
+    public bool RequestSingleInstanceLock(string identifier, IReadOnlyList<string> arguments)
+    {
+        var itemsArguments = Interop.AllocUtf8Array(arguments);
+        var blockArguments = Interop.AllocPointerArray(itemsArguments);
+        var listArguments = new native_string_list_t { items = blockArguments, count = new CLong(itemsArguments.Length) };
+        var rawResult = Interop.native_application_request_single_instance_lock(identifier, listArguments);
+        Interop.FreeUtf8Array(itemsArguments);
+        Marshal.FreeHGlobal(blockArguments);
+        return rawResult;
+    }
+
+    public bool HasSingleInstanceLock()
+    {
+        var rawResult = Interop.native_application_has_single_instance_lock();
+        return rawResult;
+    }
+
+    public void ReleaseSingleInstanceLock()
+    {
+        Interop.native_application_release_single_instance_lock();
     }
 
     public bool Show()

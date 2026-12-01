@@ -45,6 +45,7 @@ pub enum ApplicationEvent {
     Deactivated,
     QuitRequested { request: EventRequestRef },
     SystemBrightnessChanged { brightness: Brightness },
+    SecondInstance { arguments: Vec<String>, working_directory: Option<String> },
 }
 
 impl ApplicationEvent {
@@ -56,6 +57,7 @@ impl ApplicationEvent {
             cnativeapi::NATIVE_APPLICATION_EVENT_TYPE_DEACTIVATED => Self::Deactivated,
             cnativeapi::NATIVE_APPLICATION_EVENT_TYPE_QUIT_REQUESTED => Self::QuitRequested { request: EventRequestRef::from_raw(raw.data.quit_requested.request) },
             cnativeapi::NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_BRIGHTNESS_CHANGED => Self::SystemBrightnessChanged { brightness: Brightness::from_raw(raw.data.system_brightness_changed.brightness) },
+            cnativeapi::NATIVE_APPLICATION_EVENT_TYPE_SECOND_INSTANCE => Self::SecondInstance { arguments: if raw.data.second_instance.arguments.items.is_null() { Vec::new() } else { (0..raw.data.second_instance.arguments.count as usize).filter_map(|index| { let ptr = *raw.data.second_instance.arguments.items.add(index); if ptr.is_null() { None } else { Some(CStr::from_ptr(ptr).to_string_lossy().into_owned()) } }).collect() }, working_directory: if raw.data.second_instance.working_directory.is_null() { None } else { Some(CStr::from_ptr(raw.data.second_instance.working_directory).to_string_lossy().into_owned()) } },
             _ => return None,
         })
     }
@@ -91,6 +93,35 @@ impl Application {
     pub fn is_single_instance() -> bool {
         unsafe {
             cnativeapi::native_application_is_single_instance()
+        }
+    }
+
+    pub fn request_single_instance_lock(identifier: &str, arguments: &[String]) -> bool {
+        let identifier_native = CString::new(identifier).expect("string argument contains interior nul byte");
+        let arguments_owned: Vec<CString> = arguments
+            .iter()
+            .map(|value| CString::new(value.as_str()).unwrap_or_default())
+            .collect();
+        let mut arguments_ptrs: Vec<*mut std::os::raw::c_char> =
+            arguments_owned.iter().map(|value| value.as_ptr() as *mut _).collect();
+        let arguments_native = cnativeapi::native_string_list_t {
+            items: arguments_ptrs.as_mut_ptr(),
+            count: arguments_ptrs.len() as std::os::raw::c_long,
+        };
+        unsafe {
+            cnativeapi::native_application_request_single_instance_lock(identifier_native.as_ptr(), arguments_native)
+        }
+    }
+
+    pub fn has_single_instance_lock() -> bool {
+        unsafe {
+            cnativeapi::native_application_has_single_instance_lock()
+        }
+    }
+
+    pub fn release_single_instance_lock() {
+        unsafe {
+            cnativeapi::native_application_release_single_instance_lock();
         }
     }
 

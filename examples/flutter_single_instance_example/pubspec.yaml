@@ -1,0 +1,27 @@
+name: single_instance_example
+description: "Flutter example for nativeapi single-instance lock and argument forwarding."
+publish_to: 'none'
+
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # DazzUI plus the host every example shares (the WidgetsApp, the theme, the chips).
+  dazzui_host:
+    path: ../flutter_dazzui_host
+
+  nativeapi_flutter:
+    path: ../../bindings/dart/nativeapi_flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: false

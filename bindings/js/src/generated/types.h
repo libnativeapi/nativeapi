@@ -915,6 +915,11 @@ inline Value ToValue(const native_application_event_t& event) {
       result.Set("type", Value::String("systemBrightnessChanged"));
       result.Set("brightness", Value::Number(static_cast<double>(event.data.system_brightness_changed.brightness)));
       break;
+    case NATIVE_APPLICATION_EVENT_TYPE_SECOND_INSTANCE:
+      result.Set("type", Value::String("secondInstance"));
+      result.Set("arguments", CopyStringList(event.data.second_instance.arguments));
+      result.Set("workingDirectory", Value::String(event.data.second_instance.working_directory));
+      break;
     default:
       return Value::Null();
   }

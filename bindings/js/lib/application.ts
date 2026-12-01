@@ -19,7 +19,8 @@ export type ApplicationEvent =
   | { type: "activated" }
   | { type: "deactivated" }
   | { type: "quitRequested"; request: EventRequest | null }
-  | { type: "systemBrightnessChanged"; brightness: Brightness };
+  | { type: "systemBrightnessChanged"; brightness: Brightness }
+  | { type: "secondInstance"; arguments: string[]; workingDirectory: string | null };
 
 export class Application {
   private constructor() {}
@@ -45,6 +46,18 @@ export class Application {
 
   static isSingleInstance(): boolean {
     return native.native_application_is_single_instance();
+  }
+
+  static requestSingleInstanceLock(identifier: string, arguments_: string[]): boolean {
+    return native.native_application_request_single_instance_lock(identifier, arguments_);
+  }
+
+  static hasSingleInstanceLock(): boolean {
+    return native.native_application_has_single_instance_lock();
+  }
+
+  static releaseSingleInstanceLock(): void {
+    native.native_application_release_single_instance_lock();
   }
 
   static show(): boolean {
