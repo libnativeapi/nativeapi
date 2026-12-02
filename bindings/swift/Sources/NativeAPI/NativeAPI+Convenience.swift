@@ -1,6 +1,6 @@
 import Foundation
 
-#if canImport(CoreGraphics)
+#if os(macOS) || os(iOS)
   import CoreGraphics
 #endif
 
