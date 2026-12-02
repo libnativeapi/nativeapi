@@ -16,6 +16,7 @@ pub mod drag_source;
 pub mod drop_target;
 pub mod event_request;
 pub mod file_dialog;
+pub mod file_manager;
 pub mod geometry;
 pub mod image;
 pub mod keyboard;
@@ -57,6 +58,7 @@ pub use drag_source::{DragOperation, DragSourceEvent, DragSource, DragSourceRef}
 pub use drop_target::{DropTargetEvent, DropTarget, DropTargetRef};
 pub use event_request::{EventDecision, EventDecisionRef, EventRequest, EventRequestRef};
 pub use file_dialog::{FileDialogMode, FileDialogResult, FileDialog, FileDialogRef};
+pub use file_manager::{FileManager};
 pub use geometry::{Point, Size, Rectangle, EdgeInsets};
 pub use image::{Image, ImageRef};
 pub use keyboard::{ModifierKey, KeyboardAccelerator, KeyboardEvent};

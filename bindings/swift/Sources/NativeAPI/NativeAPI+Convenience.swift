@@ -74,37 +74,21 @@ extension UrlOpener {
     #endif
     return false
   }
+}
 
-  /// Reveals a file or folder in the platform file manager (Finder / Explorer /
-  /// desktop file manager).
+// MARK: - FileManager
+
+extension NativeAPI.FileManager {
+  /// Reveals a file or directory URL in the platform file manager.
   @discardableResult
-  public func revealInFileManager(_ url: URL) -> Bool {
-    #if os(macOS)
-      NSWorkspace.shared.activateFileViewerSelecting([url])
-      return true
-    #elseif os(Windows)
-      let process = Process()
-      process.executableURL = URL(fileURLWithPath: "C:\\Windows\\explorer.exe")
-      let path = url.path.replacingOccurrences(of: "/", with: "\\")
-      process.arguments = ["/select,\(path)"]
-      do {
-        try process.run()
-        return true
-      } catch {
-        return open(url.deletingLastPathComponent())
-      }
-    #else
-      let target = url.hasDirectoryPath ? url : url.deletingLastPathComponent()
-      let process = Process()
-      process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-      process.arguments = ["xdg-open", target.path]
-      do {
-        try process.run()
-        return true
-      } catch {
-        return open(target)
-      }
-    #endif
+  public func reveal(_ url: URL) -> Bool {
+    reveal(url.path)
+  }
+
+  /// Opens a local file or directory URL with the system's default application.
+  @discardableResult
+  public func openPath(_ url: URL) -> Bool {
+    openPath(url.path)
   }
 }
 
@@ -121,7 +105,7 @@ extension AppInfo {
     linuxName: String,
     suffix: String = ""
   ) -> String {
-    let fileManager = FileManager.default
+    let fileManager = Foundation.FileManager.default
     let base: URL
     let directoryName: String
     #if os(macOS)

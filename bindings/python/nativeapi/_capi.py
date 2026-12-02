@@ -1193,6 +1193,23 @@ native_url_opener_open = function(
     ],
 )
 
+# file_manager.h
+
+native_file_manager_is_supported = function(
+    "native_file_manager_is_supported",
+    c_bool,
+    [
+    ],
+)
+native_file_manager_reveal = function("native_file_manager_reveal", c_bool, [c_char_p])
+native_file_manager_open_path = function(
+    "native_file_manager_open_path",
+    c_bool,
+    [
+        c_char_p,
+    ],
+)
+
 # protocol_handler.h
 
 native_protocol_handler_is_supported = function(
