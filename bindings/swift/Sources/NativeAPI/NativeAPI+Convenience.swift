@@ -1,7 +1,7 @@
 import Foundation
 
-#if os(macOS)
-  import AppKit
+#if canImport(CoreGraphics)
+  import CoreGraphics
 #endif
 
 // Hand-written cross-platform Swift conveniences layered on top of the
@@ -61,18 +61,66 @@ extension MessageDialog {
 // MARK: - UrlOpener
 
 extension UrlOpener {
-  /// Opens any URL, falling back to the OS workspace handler for non-HTTP(S)
-  /// schemes such as system settings deep links.
+  /// Opens a URL using the platform's registered URL handler.
   @discardableResult
   public func open(_ url: URL) -> Bool {
-    let result = open(url.absoluteString)
-    if result.success { return true }
-    #if os(macOS)
-      if result.errorCode == .invalidUrlUnsupportedScheme {
-        return NSWorkspace.shared.open(url)
+    open(url.absoluteString).success
+  }
+}
+
+// MARK: - FileDialog
+
+extension FileDialog {
+  /// Presents a native single-file open dialog and returns the selected file URL,
+  /// or `nil` if cancelled or unsupported.
+  @MainActor
+  public static func openFile(allowedTypes: [String] = []) async -> URL? {
+    guard isSupported(), let dialog = FileDialog.create(.openFile) else { return nil }
+    defer { dialog.dispose() }
+    _ = dialog.setParentWindow(Application.shared.getPrimaryWindow())
+    if !allowedTypes.isEmpty {
+      _ = dialog.setFileTypes(allowedTypes)
+    }
+    guard dialog.open() else { return nil }
+    while dialog.result == .none {
+      do {
+        try await Task.sleep(nanoseconds: 50_000_000)
+      } catch {
+        _ = dialog.close()
+        return nil
       }
-    #endif
-    return false
+    }
+    guard dialog.result == .accepted, let path = dialog.paths.first else { return nil }
+    return URL(fileURLWithPath: path)
+  }
+
+  /// Presents a native save-file dialog and returns the chosen destination URL,
+  /// or `nil` if cancelled or unsupported.
+  @MainActor
+  public static func saveFile(
+    suggestedFileName: String? = nil,
+    allowedTypes: [String] = []
+  ) async -> URL? {
+    guard isSupported(), let dialog = FileDialog.create(.saveFile) else { return nil }
+    defer { dialog.dispose() }
+    _ = dialog.setParentWindow(Application.shared.getPrimaryWindow())
+    if let suggestedFileName, !suggestedFileName.isEmpty {
+      _ = dialog.setSuggestedFileName(suggestedFileName)
+    }
+    if !allowedTypes.isEmpty {
+      _ = dialog.setFileTypes(allowedTypes)
+    }
+    guard dialog.open() else { return nil }
+    while dialog.result == .none {
+      do {
+        try await Task.sleep(nanoseconds: 50_000_000)
+      } catch {
+        _ = dialog.close()
+        return nil
+      }
+    }
+    guard dialog.result == .accepted, let path = dialog.paths.first else { return nil }
+    return URL(fileURLWithPath: path)
   }
 }
 
