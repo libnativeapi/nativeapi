@@ -5326,6 +5326,32 @@ native_application_get_all_windows = function(
     [
     ],
 )
+native_application_set_log_level = function(
+    "native_application_set_log_level",
+    None,
+    [
+        c_int,
+    ],
+)
+native_application_get_log_level = function(
+    "native_application_get_log_level",
+    c_int,
+    [
+    ],
+)
+native_application_set_log_file = function(
+    "native_application_set_log_file",
+    c_bool,
+    [
+        c_char_p,
+    ],
+)
+native_application_get_log_file = function(
+    "native_application_get_log_file",
+    c_void_p,
+    [
+    ],
+)
 native_application_add_listener = function(
     "native_application_add_listener",
     c_uint64,

@@ -1991,6 +1991,21 @@
           ]
         },
         {
+          "key": "LogLevel",
+          "kind": "enum",
+          "summary": "Severity threshold for NativeAPI's internal diagnostic log.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
           "key": "ApplicationEvent",
           "kind": "event",
           "summary": "Application lifecycle events",

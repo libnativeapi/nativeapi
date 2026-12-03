@@ -2541,6 +2541,13 @@ pub const NATIVE_BRIGHTNESS_SYSTEM: native_brightness_t = 0;
 pub const NATIVE_BRIGHTNESS_LIGHT: native_brightness_t = 1;
 pub const NATIVE_BRIGHTNESS_DARK: native_brightness_t = 2;
 pub type native_brightness_t = ::std::os::raw::c_uint;
+pub const NATIVE_LOG_LEVEL_OFF: native_log_level_t = 0;
+pub const NATIVE_LOG_LEVEL_ERROR: native_log_level_t = 1;
+pub const NATIVE_LOG_LEVEL_WARNING: native_log_level_t = 2;
+pub const NATIVE_LOG_LEVEL_INFO: native_log_level_t = 3;
+pub const NATIVE_LOG_LEVEL_DEBUG: native_log_level_t = 4;
+pub const NATIVE_LOG_LEVEL_TRACE: native_log_level_t = 5;
+pub type native_log_level_t = ::std::os::raw::c_uint;
 pub const NATIVE_APPLICATION_EVENT_TYPE_STARTED: native_application_event_type_t = 0;
 pub const NATIVE_APPLICATION_EVENT_TYPE_EXITING: native_application_event_type_t = 1;
 pub const NATIVE_APPLICATION_EVENT_TYPE_ACTIVATED: native_application_event_type_t = 2;
@@ -2702,6 +2709,19 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn native_application_get_all_windows() -> native_window_list_t;
+}
+unsafe extern "C" {
+    pub fn native_application_set_log_level(level: native_log_level_t);
+}
+unsafe extern "C" {
+    pub fn native_application_get_log_level() -> native_log_level_t;
+}
+unsafe extern "C" {
+    pub fn native_application_set_log_file(path: *const ::std::os::raw::c_char) -> bool;
+}
+unsafe extern "C" {
+    #[doc = " Caller owns the returned string; free it with free_c_str()."]
+    pub fn native_application_get_log_file() -> *mut ::std::os::raw::c_char;
 }
 unsafe extern "C" {
     #[doc = " Registers @p callback for every ApplicationEvent this Application emits.\n @return the listener id, or NATIVE_INVALID_LISTENER_ID on failure."]

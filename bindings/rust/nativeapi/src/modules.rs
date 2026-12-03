@@ -50,7 +50,7 @@ pub mod window_taskbar;
 // `use nativeapi::display::Display;`.
 pub use accessibility_manager::{AccessibilityManager};
 pub use app_info::{AppInfo};
-pub use application::{Brightness, ApplicationEvent, Application};
+pub use application::{Brightness, LogLevel, ApplicationEvent, Application};
 pub use capture_source::{CaptureSourceType, CaptureSource, CaptureSourceRef};
 pub use clipboard::{ClipboardData, ClipboardEvent, Clipboard};
 pub use color::{Color};

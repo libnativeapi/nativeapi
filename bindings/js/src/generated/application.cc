@@ -287,6 +287,60 @@ napi_value Js_native_application_get_all_windows(napi_env env, napi_callback_inf
   return value.ToJs(env);
 }
 
+napi_value Js_native_application_set_log_level(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  native_log_level_t p0 = {};
+  if (!GetNumber(env, args[0], &p0)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_application_set_log_level(p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_application_get_log_level(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  auto result = OnMainThread([&] { return native_application_get_log_level(); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
+napi_value Js_native_application_set_log_file(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  const char* p0 = {};
+  if (!GetString(env, args[0], arena, &p0)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_application_set_log_file(p0); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_application_get_log_file(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  auto result = OnMainThread([&] { return native_application_get_log_file(); });
+  Value value = Value::String(result ? result : "");
+  free_c_str(result);
+  return value.ToJs(env);
+}
+
 napi_value Js_native_application_add_listener(napi_env env, napi_callback_info info) {
   Args args(env, info);
   if (!args.ok()) {
@@ -344,6 +398,10 @@ void RegisterApplication(napi_env env, napi_value exports) {
   Export(env, exports, "native_application_get_primary_window", Js_native_application_get_primary_window);
   Export(env, exports, "native_application_set_primary_window", Js_native_application_set_primary_window);
   Export(env, exports, "native_application_get_all_windows", Js_native_application_get_all_windows);
+  Export(env, exports, "native_application_set_log_level", Js_native_application_set_log_level);
+  Export(env, exports, "native_application_get_log_level", Js_native_application_get_log_level);
+  Export(env, exports, "native_application_set_log_file", Js_native_application_set_log_file);
+  Export(env, exports, "native_application_get_log_file", Js_native_application_get_log_file);
   Export(env, exports, "native_application_add_listener", Js_native_application_add_listener);
   Export(env, exports, "native_application_remove_listener", Js_native_application_remove_listener);
 }

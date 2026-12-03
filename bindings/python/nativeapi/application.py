@@ -21,6 +21,15 @@ class Brightness(enum.IntEnum):
     DARK = 2
 
 
+class LogLevel(enum.IntEnum):
+    OFF = 0
+    ERROR = 1
+    WARNING = 2
+    INFO = 3
+    DEBUG = 4
+    TRACE = 5
+
+
 @dataclass(frozen=True)
 class ApplicationEvent:
     """Base of every ApplicationEvent; listeners receive one of its subclasses."""
@@ -218,6 +227,25 @@ class Application:
             _window.Window,
             _C.native_window_list_release,
         )
+
+    @staticmethod
+    def set_log_level(level: LogLevel) -> None:
+        _C.native_application_set_log_level(int(level))
+
+    @staticmethod
+    def get_log_level() -> LogLevel:
+        raw = _C.native_application_get_log_level()
+        return _rt.to_enum(LogLevel, raw)
+
+    @staticmethod
+    def set_log_file(path: str) -> bool:
+        raw = _C.native_application_set_log_file(_rt.encode(path))
+        return raw
+
+    @staticmethod
+    def get_log_file() -> str:
+        raw = _C.native_application_get_log_file()
+        return _rt.take_str(raw)
 
     @staticmethod
     def add_listener(callback: Callable[[ApplicationEvent], None]) -> int:

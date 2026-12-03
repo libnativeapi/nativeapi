@@ -8,15 +8,17 @@
 
 ## 1. 定位
 
-- 日志是 **库内部设施，不是公共 API**。`foundation/log.h` 不被任何公共头或
-  `include/nativeapi.h` 引用，也不在 codegen 的 `API_HEADERS` 里，因此不进 C ABI，
-  不出现在任何绑定中。只在 `.cpp` / `.mm` 里 include。
+- 写日志的宏与内部实现（`foundation/log.h`）是 **库内部设施**，不被任何公共头或
+  `include/nativeapi.h` 引用，也不在 codegen 的 `API_HEADERS` 里，只在 `.cpp` / `.mm` 里
+  使用；库不向外暴露通用写日志 API。
 - **默认关闭**。库被嵌进别人的应用，不能往对方的 stderr / logcat 里倒东西；
-  排查问题时由使用者临时打开。
-- 打开它 **不需要改代码、不需要重编译**：只读宿主进程的环境变量。所有绑定
-  （Dart / Rust / C# / JS / Python / Go / Swift）因此天然一致，无需各自暴露开关。
+  排查问题时由使用者按需打开。
+- 开关与输出路径支持两种配置方式：**环境变量**（免改代码、免重编译）和 **`Application` 公共 API**
+  （`SetLogLevel` / `GetLogLevel` / `SetLogFile` / `GetLogFile`，同步导出到全部绑定）。
 
 ## 2. 打开方式
+
+### 2.1 环境变量
 
 | 环境变量 | 取值 | 作用 |
 |---|---|---|
@@ -28,10 +30,20 @@ NATIVEAPI_LOG=debug flutter run -d macos
 NATIVEAPI_LOG_FILE=/tmp/nativeapi.log ./build/examples/window_example/window_example
 ```
 
-环境变量在**第一次**写日志或查询级别时读取一次，之后修改环境不生效。
+环境变量在**第一次**写日志、查询级别或调用 `Application` 日志 API 时读取一次，之后修改环境不生效。
 
-进程内代码（测试、直接链接 core 的 C++ 宿主）可以用 `detail::SetLogLevel()` /
-`detail::SetLogFile()` 覆盖环境配置。这两个函数同样不对绑定开放。
+### 2.2 `Application` API
+
+调用方也可以在运行时通过 `Application` 单例开关日志或切换输出文件（会覆盖环境变量设置）：
+
+```cpp
+auto& app = nativeapi::Application::GetInstance();
+app.SetLogLevel(nativeapi::LogLevel::Debug);
+app.SetLogFile("/tmp/nativeapi.log");  // 传空字符串关闭文件并恢复平台控制台
+```
+
+`LogLevel` 枚举值：`Off`（默认，0）、`Error`、`Warning`、`Info`、`Debug`、`Trace`。
+内部单元测试也可以直接调用 `detail::SetLogLevel()` / `detail::SetLogFile()`。
 
 ## 3. 输出
 

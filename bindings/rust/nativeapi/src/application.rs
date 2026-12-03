@@ -36,6 +36,35 @@ impl Brightness {
     }
 }
 
+#[repr(i32)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub enum LogLevel {
+    Off = 0,
+    Error = 1,
+    Warning = 2,
+    Info = 3,
+    Debug = 4,
+    Trace = 5,
+}
+
+impl LogLevel {
+    pub(crate) fn from_raw(raw: cnativeapi::native_log_level_t) -> Self {
+        match raw {
+            cnativeapi::NATIVE_LOG_LEVEL_OFF => Self::Off,
+            cnativeapi::NATIVE_LOG_LEVEL_ERROR => Self::Error,
+            cnativeapi::NATIVE_LOG_LEVEL_WARNING => Self::Warning,
+            cnativeapi::NATIVE_LOG_LEVEL_INFO => Self::Info,
+            cnativeapi::NATIVE_LOG_LEVEL_DEBUG => Self::Debug,
+            cnativeapi::NATIVE_LOG_LEVEL_TRACE => Self::Trace,
+            _ => Self::Off,
+        }
+    }
+
+    pub(crate) fn to_raw(self) -> cnativeapi::native_log_level_t {
+        self as cnativeapi::native_log_level_t
+    }
+}
+
 /// One `ApplicationEvent`, in its concrete form.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ApplicationEvent {
@@ -213,6 +242,37 @@ impl Application {
             // Handles are now owned by `items`; drop just the array.
             cnativeapi::native_window_list_release(&mut list);
             items
+        }
+    }
+
+    pub fn set_log_level(level: LogLevel) {
+        unsafe {
+            cnativeapi::native_application_set_log_level(level.to_raw());
+        }
+    }
+
+    pub fn get_log_level() -> LogLevel {
+        unsafe {
+            LogLevel::from_raw(cnativeapi::native_application_get_log_level())
+        }
+    }
+
+    pub fn set_log_file(path: &str) -> bool {
+        let path_native = CString::new(path).expect("string argument contains interior nul byte");
+        unsafe {
+            cnativeapi::native_application_set_log_file(path_native.as_ptr())
+        }
+    }
+
+    pub fn get_log_file() -> Option<String> {
+        unsafe {
+            let ptr = cnativeapi::native_application_get_log_file();
+            if ptr.is_null() {
+                return None;
+            }
+            let value = CStr::from_ptr(ptr).to_string_lossy().into_owned();
+            cnativeapi::free_c_str(ptr);
+            Some(value)
         }
     }
 

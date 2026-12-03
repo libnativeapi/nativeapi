@@ -7433,6 +7433,18 @@ const (
 	BrightnessDark   Brightness = 2
 )
 
+// LogLevel represents native LogLevel values.
+type LogLevel int32
+
+const (
+	LogLevelOff     LogLevel = 0
+	LogLevelError   LogLevel = 1
+	LogLevelWarning LogLevel = 2
+	LogLevelInfo    LogLevel = 3
+	LogLevelDebug   LogLevel = 4
+	LogLevelTrace   LogLevel = 5
+)
+
 // ApplicationEventType identifies the active event variant.
 type ApplicationEventType int32
 
@@ -7654,6 +7666,36 @@ func (a application) AllWindows() []*Window {
 	result := C.native_application_get_all_windows()
 	defer C.native_window_list_release(&result)
 	return listWindowFromC(result, false)
+}
+
+// SetLogLevel invokes the native SetLogLevel operation.
+func (a application) SetLogLevel(level LogLevel) {
+	C.native_application_set_log_level(C.native_log_level_t(level))
+}
+
+// LogLevel invokes the native GetLogLevel operation.
+func (a application) LogLevel() LogLevel {
+	result := C.native_application_get_log_level()
+	return LogLevel(result)
+}
+
+// SetLogFile invokes the native SetLogFile operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (a application) SetLogFile(path string) error {
+	cArg0 := C.CString(path)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_application_set_log_file(cArg0)
+	if !bool(result) {
+		return nativeError("Application.SetLogFile")
+	}
+	return nil
+}
+
+// LogFile invokes the native GetLogFile operation.
+func (a application) LogFile() string {
+	result := C.native_application_get_log_file()
+	defer C.free_c_str(result)
+	return C.GoString(result)
 }
 
 // AddListener invokes callback synchronously on the native UI thread.

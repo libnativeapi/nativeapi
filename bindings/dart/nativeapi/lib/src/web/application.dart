@@ -27,6 +27,28 @@ enum Brightness {
   };
 }
 
+enum LogLevel {
+  off(0),
+  error(1),
+  warning(2),
+  info(3),
+  debug(4),
+  trace(5);
+
+  const LogLevel(this.value);
+  final int value;
+
+  static LogLevel fromValue(int value) => switch (value) {
+    0 => LogLevel.off,
+    1 => LogLevel.error,
+    2 => LogLevel.warning,
+    3 => LogLevel.info,
+    4 => LogLevel.debug,
+    5 => LogLevel.trace,
+    _ => LogLevel.off,
+  };
+}
+
 /// One `ApplicationEvent`, in its concrete form.
 sealed class ApplicationEvent {
   const ApplicationEvent();
@@ -119,6 +141,14 @@ class Application {
   void setPrimaryWindow(Window? window) => unsupported();
 
   List<Window> getAllWindows() => unsupported();
+
+  void setLogLevel(LogLevel level) => unsupported();
+
+  LogLevel getLogLevel() => unsupported();
+
+  bool setLogFile(String path) => unsupported();
+
+  String? getLogFile() => unsupported();
 
   ListenerId addListener(FutureOr<void> Function(ApplicationEvent) callback) =>
       unsupported();

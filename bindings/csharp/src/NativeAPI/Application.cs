@@ -16,6 +16,16 @@ public enum Brightness
     Dark = 2,
 }
 
+public enum LogLevel
+{
+    Off = 0,
+    Error = 1,
+    Warning = 2,
+    Info = 3,
+    Debug = 4,
+    Trace = 5,
+}
+
 /// <summary>One ApplicationEvent, in its concrete form.</summary>
 public abstract record ApplicationEvent
 {
@@ -186,6 +196,29 @@ public sealed partial class Application
         // The handles now belong to `items`; free just the array.
         Interop.native_window_list_release(ref rawResult);
         return items;
+    }
+
+    public void SetLogLevel(LogLevel level)
+    {
+        Interop.native_application_set_log_level((int)level);
+    }
+
+    public LogLevel GetLogLevel()
+    {
+        var rawResult = Interop.native_application_get_log_level();
+        return (LogLevel)rawResult;
+    }
+
+    public bool SetLogFile(string path)
+    {
+        var rawResult = Interop.native_application_set_log_file(path);
+        return rawResult;
+    }
+
+    public string? GetLogFile()
+    {
+        var rawResult = Interop.native_application_get_log_file();
+        return Interop.ConsumeString(rawResult);
     }
 
     /// <summary>Registers <paramref name="callback"/> for every ApplicationEvent this Application emits.</summary>

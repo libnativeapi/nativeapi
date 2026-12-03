@@ -13,6 +13,16 @@ export const Brightness = {
 } as const;
 export type Brightness = (typeof Brightness)[keyof typeof Brightness];
 
+export const LogLevel = {
+  Off: 0,
+  Error: 1,
+  Warning: 2,
+  Info: 3,
+  Debug: 4,
+  Trace: 5,
+} as const;
+export type LogLevel = (typeof LogLevel)[keyof typeof LogLevel];
+
 export type ApplicationEvent =
   | { type: "started" }
   | { type: "exiting"; exitCode: number }
@@ -110,6 +120,22 @@ export class Application {
 
   static getAllWindows(): Window[] {
     return (native.native_application_get_all_windows() as bigint[]).map((handle) => new Window(handle));
+  }
+
+  static setLogLevel(level: LogLevel): void {
+    native.native_application_set_log_level(level);
+  }
+
+  static getLogLevel(): LogLevel {
+    return native.native_application_get_log_level();
+  }
+
+  static setLogFile(path: string): boolean {
+    return native.native_application_set_log_file(path);
+  }
+
+  static getLogFile(): string {
+    return native.native_application_get_log_file();
   }
 
   /** Receives events on the JS thread. Borrowed objects stay valid until the returned Promise settles. */

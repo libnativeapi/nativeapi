@@ -1162,6 +1162,187 @@
               "signature": "func getAllWindows() -> [Window]"
             }
           }
+        },
+        {
+          "key": "Application::SetLogLevel",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets the minimum severity written by NativeAPI's internal logger.",
+            "details": "Logging is disabled (`LogLevel::Off`) by default unless enabled via the `NATIVEAPI_LOG` or `NATIVEAPI_LOG_FILE` environment variables. Calling this overrides any environment-variable setting for the rest of the process lifetime.",
+            "params": [
+              {
+                "name": "level",
+                "text": "Minimum log level to emit, or LogLevel::Off to disable logging"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetLogLevel",
+              "signature": "void SetLogLevel(LogLevel level)"
+            },
+            "csharp": {
+              "name": "SetLogLevel",
+              "signature": "public void SetLogLevel(LogLevel level)"
+            },
+            "dart": {
+              "name": "setLogLevel",
+              "signature": "void setLogLevel(LogLevel level)"
+            },
+            "go": {
+              "name": "SetLogLevel",
+              "signature": "func (a application) SetLogLevel(level LogLevel)"
+            },
+            "js": {
+              "name": "setLogLevel",
+              "signature": "static setLogLevel(level: LogLevel): void"
+            },
+            "python": {
+              "name": "set_log_level",
+              "signature": "@staticmethod\ndef set_log_level(level: LogLevel) -> None:"
+            },
+            "rust": {
+              "name": "set_log_level",
+              "signature": "pub fn set_log_level(level: LogLevel)"
+            },
+            "swift": {
+              "name": "setLogLevel",
+              "signature": "func setLogLevel(_ level: LogLevel) -> Void"
+            }
+          }
+        },
+        {
+          "key": "Application::GetLogLevel",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the current minimum severity written by NativeAPI's internal logger.",
+            "returns": "Current log level (`LogLevel::Off` when logging is disabled)"
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetLogLevel",
+              "signature": "LogLevel GetLogLevel() const"
+            },
+            "csharp": {
+              "name": "GetLogLevel",
+              "signature": "public LogLevel GetLogLevel()"
+            },
+            "dart": {
+              "name": "getLogLevel",
+              "signature": "LogLevel getLogLevel()"
+            },
+            "go": {
+              "name": "LogLevel",
+              "signature": "func (a application) LogLevel() LogLevel"
+            },
+            "js": {
+              "name": "getLogLevel",
+              "signature": "static getLogLevel(): LogLevel"
+            },
+            "python": {
+              "name": "get_log_level",
+              "signature": "@staticmethod\ndef get_log_level() -> LogLevel:"
+            },
+            "rust": {
+              "name": "get_log_level",
+              "signature": "pub fn get_log_level() -> LogLevel"
+            },
+            "swift": {
+              "name": "getLogLevel",
+              "signature": "func getLogLevel() -> LogLevel"
+            }
+          }
+        },
+        {
+          "key": "Application::SetLogFile",
+          "kind": "method",
+          "doc": {
+            "summary": "Redirects NativeAPI's internal log output to a file.",
+            "details": "Lines are appended to the UTF-8 file path and flushed after each entry. Passing an empty string closes the current log file and returns output to the platform console (stderr on desktop plus OutputDebugString on Windows, logcat on Android, hilog on OpenHarmony).",
+            "params": [
+              {
+                "name": "path",
+                "text": "UTF-8 path to the log file, or an empty string to log to the console"
+              }
+            ],
+            "returns": "true if the file was opened (or closed when `path` is empty), false if the file could not be opened (keeping the previous destination)"
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetLogFile",
+              "signature": "bool SetLogFile(std::string path)"
+            },
+            "csharp": {
+              "name": "SetLogFile",
+              "signature": "public bool SetLogFile(string path)"
+            },
+            "dart": {
+              "name": "setLogFile",
+              "signature": "bool setLogFile(String path)"
+            },
+            "go": {
+              "name": "SetLogFile",
+              "signature": "func (a application) SetLogFile(path string) error"
+            },
+            "js": {
+              "name": "setLogFile",
+              "signature": "static setLogFile(path: string): boolean"
+            },
+            "python": {
+              "name": "set_log_file",
+              "signature": "@staticmethod\ndef set_log_file(path: str) -> bool:"
+            },
+            "rust": {
+              "name": "set_log_file",
+              "signature": "pub fn set_log_file(path: &str) -> bool"
+            },
+            "swift": {
+              "name": "setLogFile",
+              "signature": "func setLogFile(_ path: String) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "Application::GetLogFile",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the current log file path.",
+            "returns": "UTF-8 path of the active log file, or an empty string when logging to the platform console"
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetLogFile",
+              "signature": "std::string GetLogFile() const"
+            },
+            "csharp": {
+              "name": "GetLogFile",
+              "signature": "public string? GetLogFile()"
+            },
+            "dart": {
+              "name": "getLogFile",
+              "signature": "String? getLogFile()"
+            },
+            "go": {
+              "name": "LogFile",
+              "signature": "func (a application) LogFile() string"
+            },
+            "js": {
+              "name": "getLogFile",
+              "signature": "static getLogFile(): string"
+            },
+            "python": {
+              "name": "get_log_file",
+              "signature": "@staticmethod\ndef get_log_file() -> str:"
+            },
+            "rust": {
+              "name": "get_log_file",
+              "signature": "pub fn get_log_file() -> Option<String>"
+            },
+            "swift": {
+              "name": "getLogFile",
+              "signature": "func getLogFile() -> String?"
+            }
+          }
         }
       ]
     },
@@ -1327,6 +1508,296 @@
             "swift": {
               "name": "dark",
               "signature": "case dark = 2"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "LogLevel",
+      "kind": "enum",
+      "doc": {
+        "summary": "Severity threshold for NativeAPI's internal diagnostic log.",
+        "details": "Logging is disabled (`LogLevel::Off`) by default unless configured via Application::SetLogLevel() or the `NATIVEAPI_LOG` / `NATIVEAPI_LOG_FILE` environment variables."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "LogLevel",
+          "signature": "enum class LogLevel"
+        },
+        "csharp": {
+          "name": "LogLevel",
+          "signature": "public enum LogLevel"
+        },
+        "dart": {
+          "name": "LogLevel",
+          "signature": "enum LogLevel"
+        },
+        "go": {
+          "name": "LogLevel",
+          "signature": "type LogLevel int32"
+        },
+        "js": {
+          "name": "LogLevel",
+          "signature": "export const LogLevel =\nexport type LogLevel = (typeof LogLevel)[keyof typeof LogLevel]"
+        },
+        "python": {
+          "name": "LogLevel",
+          "signature": "class LogLevel(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "LogLevel",
+          "signature": "pub enum LogLevel"
+        },
+        "swift": {
+          "name": "LogLevel",
+          "signature": "enum LogLevel: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "LogLevel::Off",
+          "kind": "variant",
+          "doc": {
+            "summary": "Diagnostic logging disabled (default)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Off",
+              "signature": "Off = 0"
+            },
+            "csharp": {
+              "name": "LogLevel.Off",
+              "signature": "Off = 0"
+            },
+            "dart": {
+              "name": "LogLevel.off",
+              "signature": "off(0)"
+            },
+            "go": {
+              "name": "LogLevelOff",
+              "signature": "const LogLevelOff LogLevel = 0"
+            },
+            "js": {
+              "name": "LogLevel.Off",
+              "signature": "Off: 0"
+            },
+            "python": {
+              "name": "OFF",
+              "signature": "OFF = 0"
+            },
+            "rust": {
+              "name": "LogLevel::Off",
+              "signature": "Off = 0"
+            },
+            "swift": {
+              "name": "off",
+              "signature": "case off = 0"
+            }
+          }
+        },
+        {
+          "key": "LogLevel::Error",
+          "kind": "variant",
+          "doc": {
+            "summary": "Operation failures that produce a degraded result or caught exceptions."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Error",
+              "signature": "Error = 1"
+            },
+            "csharp": {
+              "name": "LogLevel.Error",
+              "signature": "Error = 1"
+            },
+            "dart": {
+              "name": "LogLevel.error",
+              "signature": "error(1)"
+            },
+            "go": {
+              "name": "LogLevelError",
+              "signature": "const LogLevelError LogLevel = 1"
+            },
+            "js": {
+              "name": "LogLevel.Error",
+              "signature": "Error: 1"
+            },
+            "python": {
+              "name": "ERROR",
+              "signature": "ERROR = 1"
+            },
+            "rust": {
+              "name": "LogLevel::Error",
+              "signature": "Error = 1"
+            },
+            "swift": {
+              "name": "error",
+              "signature": "case error = 1"
+            }
+          }
+        },
+        {
+          "key": "LogLevel::Warning",
+          "kind": "variant",
+          "doc": {
+            "summary": "Recoverable runtime failures where the object remains usable."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Warning",
+              "signature": "Warning = 2"
+            },
+            "csharp": {
+              "name": "LogLevel.Warning",
+              "signature": "Warning = 2"
+            },
+            "dart": {
+              "name": "LogLevel.warning",
+              "signature": "warning(2)"
+            },
+            "go": {
+              "name": "LogLevelWarning",
+              "signature": "const LogLevelWarning LogLevel = 2"
+            },
+            "js": {
+              "name": "LogLevel.Warning",
+              "signature": "Warning: 2"
+            },
+            "python": {
+              "name": "WARNING",
+              "signature": "WARNING = 2"
+            },
+            "rust": {
+              "name": "LogLevel::Warning",
+              "signature": "Warning = 2"
+            },
+            "swift": {
+              "name": "warning",
+              "signature": "case warning = 2"
+            }
+          }
+        },
+        {
+          "key": "LogLevel::Info",
+          "kind": "variant",
+          "doc": {
+            "summary": "Coarse lifecycle milestones."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Info",
+              "signature": "Info = 3"
+            },
+            "csharp": {
+              "name": "LogLevel.Info",
+              "signature": "Info = 3"
+            },
+            "dart": {
+              "name": "LogLevel.info",
+              "signature": "info(3)"
+            },
+            "go": {
+              "name": "LogLevelInfo",
+              "signature": "const LogLevelInfo LogLevel = 3"
+            },
+            "js": {
+              "name": "LogLevel.Info",
+              "signature": "Info: 3"
+            },
+            "python": {
+              "name": "INFO",
+              "signature": "INFO = 3"
+            },
+            "rust": {
+              "name": "LogLevel::Info",
+              "signature": "Info = 3"
+            },
+            "swift": {
+              "name": "info",
+              "signature": "case info = 3"
+            }
+          }
+        },
+        {
+          "key": "LogLevel::Debug",
+          "kind": "variant",
+          "doc": {
+            "summary": "Diagnostic state changes and runtime capability fallbacks."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Debug",
+              "signature": "Debug = 4"
+            },
+            "csharp": {
+              "name": "LogLevel.Debug",
+              "signature": "Debug = 4"
+            },
+            "dart": {
+              "name": "LogLevel.debug",
+              "signature": "debug(4)"
+            },
+            "go": {
+              "name": "LogLevelDebug",
+              "signature": "const LogLevelDebug LogLevel = 4"
+            },
+            "js": {
+              "name": "LogLevel.Debug",
+              "signature": "Debug: 4"
+            },
+            "python": {
+              "name": "DEBUG",
+              "signature": "DEBUG = 4"
+            },
+            "rust": {
+              "name": "LogLevel::Debug",
+              "signature": "Debug = 4"
+            },
+            "swift": {
+              "name": "debug",
+              "signature": "case debug = 4"
+            }
+          }
+        },
+        {
+          "key": "LogLevel::Trace",
+          "kind": "variant",
+          "doc": {
+            "summary": "Verbose trace output."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Trace",
+              "signature": "Trace = 5"
+            },
+            "csharp": {
+              "name": "LogLevel.Trace",
+              "signature": "Trace = 5"
+            },
+            "dart": {
+              "name": "LogLevel.trace",
+              "signature": "trace(5)"
+            },
+            "go": {
+              "name": "LogLevelTrace",
+              "signature": "const LogLevelTrace LogLevel = 5"
+            },
+            "js": {
+              "name": "LogLevel.Trace",
+              "signature": "Trace: 5"
+            },
+            "python": {
+              "name": "TRACE",
+              "signature": "TRACE = 5"
+            },
+            "rust": {
+              "name": "LogLevel::Trace",
+              "signature": "Trace = 5"
+            },
+            "swift": {
+              "name": "trace",
+              "signature": "case trace = 5"
             }
           }
         }

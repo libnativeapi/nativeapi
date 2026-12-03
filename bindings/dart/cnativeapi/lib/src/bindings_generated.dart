@@ -99,6 +99,19 @@ external int native_application_add_listener_async(
 @ffi.Native<native_window_list_t Function()>()
 external native_window_list_t native_application_get_all_windows();
 
+/// Caller owns the returned string; free it with free_c_str().
+@ffi.Native<ffi.Pointer<ffi.Char> Function()>()
+external ffi.Pointer<ffi.Char> native_application_get_log_file();
+
+@ffi.Native<ffi.UnsignedInt Function()>(
+  symbol: 'native_application_get_log_level',
+)
+external int _native_application_get_log_level();
+
+native_log_level_t native_application_get_log_level() {
+  return native_log_level_t.fromValue(_native_application_get_log_level());
+}
+
 /// Caller owns the returned handle; release it with native_window_free().
 @ffi.Native<native_window_t Function()>()
 external int native_application_get_primary_window();
@@ -168,6 +181,18 @@ external bool native_application_set_dock_icon_visible(bool visible);
 
 @ffi.Native<ffi.Bool Function(ffi.Pointer<ffi.Char>)>()
 external bool native_application_set_icon(ffi.Pointer<ffi.Char> icon_path);
+
+@ffi.Native<ffi.Bool Function(ffi.Pointer<ffi.Char>)>()
+external bool native_application_set_log_file(ffi.Pointer<ffi.Char> path);
+
+@ffi.Native<ffi.Void Function(ffi.UnsignedInt)>(
+  symbol: 'native_application_set_log_level',
+)
+external void _native_application_set_log_level(int level);
+
+void native_application_set_log_level(native_log_level_t level) {
+  return _native_application_set_log_level(level.value);
+}
 
 @ffi.Native<ffi.Bool Function(native_menu_t)>()
 external bool native_application_set_menu_bar(int menu);
@@ -5857,6 +5882,28 @@ typedef Dartnative_launch_at_login_t = int;
 /// Identifies one registered event listener.
 typedef native_listener_id_t = ffi.Uint64;
 typedef Dartnative_listener_id_t = int;
+
+enum native_log_level_t {
+  NATIVE_LOG_LEVEL_OFF(0),
+  NATIVE_LOG_LEVEL_ERROR(1),
+  NATIVE_LOG_LEVEL_WARNING(2),
+  NATIVE_LOG_LEVEL_INFO(3),
+  NATIVE_LOG_LEVEL_DEBUG(4),
+  NATIVE_LOG_LEVEL_TRACE(5);
+
+  final int value;
+  const native_log_level_t(this.value);
+
+  static native_log_level_t fromValue(int value) => switch (value) {
+    0 => NATIVE_LOG_LEVEL_OFF,
+    1 => NATIVE_LOG_LEVEL_ERROR,
+    2 => NATIVE_LOG_LEVEL_WARNING,
+    3 => NATIVE_LOG_LEVEL_INFO,
+    4 => NATIVE_LOG_LEVEL_DEBUG,
+    5 => NATIVE_LOG_LEVEL_TRACE,
+    _ => throw ArgumentError('Unknown value for native_log_level_t: $value'),
+  };
+}
 
 enum native_menu_backend_t {
   NATIVE_MENU_BACKEND_NATIVE(0),

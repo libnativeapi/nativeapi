@@ -25,6 +25,7 @@ from .application import (
     ApplicationStartedEvent,
     ApplicationSystemBrightnessChangedEvent,
     Brightness,
+    LogLevel,
 )
 from .capture_source import (
     CaptureSource,
@@ -334,6 +335,7 @@ __all__ = [
     "KeyboardMonitor",
     "Label",
     "LaunchAtLogin",
+    "LogLevel",
     "Menu",
     "MenuBackend",
     "MenuClosedEvent",

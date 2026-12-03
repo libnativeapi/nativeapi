@@ -35,6 +35,30 @@ enum Brightness {
   c.native_brightness_t get raw => c.native_brightness_t.fromValue(value);
 }
 
+enum LogLevel {
+  off(0),
+  error(1),
+  warning(2),
+  info(3),
+  debug(4),
+  trace(5);
+
+  const LogLevel(this.value);
+  final int value;
+
+  static LogLevel fromValue(int value) => switch (value) {
+    0 => LogLevel.off,
+    1 => LogLevel.error,
+    2 => LogLevel.warning,
+    3 => LogLevel.info,
+    4 => LogLevel.debug,
+    5 => LogLevel.trace,
+    _ => LogLevel.off,
+  };
+
+  c.native_log_level_t get raw => c.native_log_level_t.fromValue(value);
+}
+
 /// One `ApplicationEvent`, in its concrete form.
 sealed class ApplicationEvent {
   const ApplicationEvent();
@@ -282,6 +306,30 @@ class Application {
     c.native_window_list_release(listPointer);
     pkg_ffi.calloc.free(listPointer);
     return items;
+  }
+
+  void setLogLevel(LogLevel level) {
+    c.native_application_set_log_level(level.raw);
+  }
+
+  LogLevel getLogLevel() {
+    final raw = c.native_application_get_log_level();
+    return LogLevel.fromValue(raw.value);
+  }
+
+  bool setLogFile(String path) {
+    final pathNative = path.toNativeUtf8().cast<ffi.Char>();
+    final result = c.native_application_set_log_file(pathNative);
+    pkg_ffi.calloc.free(pathNative);
+    return result;
+  }
+
+  String? getLogFile() {
+    final resultPointer = c.native_application_get_log_file();
+    if (resultPointer == ffi.nullptr) return null;
+    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
+    c.free_c_str(resultPointer);
+    return result;
   }
 
   /// Registers [callback] for every `ApplicationEvent` this `Application` emits.

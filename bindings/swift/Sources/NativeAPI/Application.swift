@@ -24,6 +24,31 @@ public enum Brightness: CInt {
   }
 }
 
+public enum LogLevel: CInt {
+  case off = 0
+  case error = 1
+  case warning = 2
+  case info = 3
+  case debug = 4
+  case trace = 5
+
+  init(raw: native_log_level_t) {
+    switch raw {
+    case NATIVE_LOG_LEVEL_OFF: self = .off
+    case NATIVE_LOG_LEVEL_ERROR: self = .error
+    case NATIVE_LOG_LEVEL_WARNING: self = .warning
+    case NATIVE_LOG_LEVEL_INFO: self = .info
+    case NATIVE_LOG_LEVEL_DEBUG: self = .debug
+    case NATIVE_LOG_LEVEL_TRACE: self = .trace
+    default: self = .off
+    }
+  }
+
+  var raw: native_log_level_t {
+    native_log_level_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
 /// One `ApplicationEvent`, in its concrete form.
 public enum ApplicationEvent {
   case started
@@ -167,6 +192,26 @@ public final class Application: Sendable {
     // The handles now belong to `items`; free just the array.
     native_window_list_release(&list)
     return items
+  }
+
+  public func setLogLevel(_ level: LogLevel) -> Void {
+    native_application_set_log_level(level.raw)
+  }
+
+  public func getLogLevel() -> LogLevel {
+    return LogLevel(raw: native_application_get_log_level())
+  }
+
+  public func setLogFile(_ path: String) -> Bool {
+    let pathCString = strdup(path)
+    defer { free(pathCString) }
+    return native_application_set_log_file(pathCString)
+  }
+
+  public func getLogFile() -> String? {
+    guard let value = native_application_get_log_file() else { return nil }
+    defer { free_c_str(value) }
+    return String(cString: value)
   }
 
   /// Registers `callback` for every `ApplicationEvent` this `Application` emits.
