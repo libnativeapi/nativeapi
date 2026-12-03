@@ -91,7 +91,9 @@ systemTargets = [
 #elseif os(Windows)
 platformExcludes = ["android", "ios", "linux", "macos", "ohos", "wasm"]
 nativeDependencies = []
-nativeCxxSettings = []
+nativeCxxSettings = [
+  .define("_SILENCE_ALL_CXX20_DEPRECATION_WARNINGS"),
+]
 nativeLinkerSettings = [
   .linkedLibrary("user32"),
   .linkedLibrary("shell32"),
@@ -146,6 +148,15 @@ for entry in (try? FileManager.default.contentsOfDirectory(atPath: coreDirectory
   }
 }
 
+#if os(Windows)
+// Windows SDK 10.0.26100+ C++/WinRT headers fall back to <experimental/coroutine>
+// under C++17, which MSVC 14.44+ rejects when compiling with Clang; use C++20
+// so <winrt/base.h> selects the standard <coroutine> header.
+let cxxStandard: CXXLanguageStandard = .cxx20
+#else
+let cxxStandard: CXXLanguageStandard = .cxx17
+#endif
+
 let package = Package(
   name: "NativeAPI",
   platforms: [.macOS(.v11)],
@@ -170,5 +181,5 @@ let package = Package(
       path: "Tests/NativeAPITests"
     ),
   ],
-  cxxLanguageStandard: .cxx17
+  cxxLanguageStandard: cxxStandard
 )

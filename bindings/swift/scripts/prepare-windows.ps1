@@ -34,8 +34,13 @@ if ($item) {
 try {
   New-Item -ItemType SymbolicLink -Path $linkPath -Target '../../../../core' | Out-Null
 } catch {
-  # Restore Git's placeholder if the host does not allow symlink creation.
-  [IO.File]::WriteAllText($linkPath, '../../../../core')
-  throw 'Enable Windows Developer Mode (or symlink privileges), then run prepare-windows.ps1 again.'
+  try {
+    # Directory junctions do not require Windows Developer Mode or admin rights.
+    New-Item -ItemType Junction -Path $linkPath -Target $coreRoot | Out-Null
+  } catch {
+    # Restore Git's placeholder if the host cannot create either link type.
+    [IO.File]::WriteAllText($linkPath, '../../../../core')
+    throw 'Enable Windows Developer Mode (or symlink privileges), then run prepare-windows.ps1 again.'
+  }
 }
 Write-Output 'NativeAPI Swift core link is ready.'
