@@ -3531,6 +3531,15 @@ unsafe extern "C" {
     #[doc = " Releases the caller's reference. Safe to call with an invalid or\n already-released handle."]
     pub fn native_file_dialog_free(file_dialog: native_file_dialog_t);
 }
+unsafe extern "C" {
+    pub fn native_file_manager_is_supported() -> bool;
+}
+unsafe extern "C" {
+    pub fn native_file_manager_reveal(path: *const ::std::os::raw::c_char) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_file_manager_open_path(path: *const ::std::os::raw::c_char) -> bool;
+}
 #[doc = " Opaque KeyboardMonitor handle.\n\n A generational index into the library's handle table, NOT a pointer:\n never dereference it, and compare it against NATIVE_INVALID_KEYBOARD_MONITOR rather than NULL.\n Releasing a handle invalidates it; later calls fail safely instead of\n touching freed memory."]
 pub type native_keyboard_monitor_t = u64;
 unsafe extern "C" {

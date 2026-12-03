@@ -13,6 +13,7 @@ export 'display_manager.dart';
 export 'drag_source.dart';
 export 'drop_target.dart';
 export 'file_dialog.dart';
+export 'file_manager.dart';
 export 'foundation/color.dart';
 export 'foundation/event_request.dart';
 export 'foundation/geometry.dart';

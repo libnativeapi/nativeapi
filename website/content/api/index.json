@@ -459,6 +459,27 @@
       ]
     },
     {
+      "id": "file_manager",
+      "header": "file_manager.h",
+      "items": [
+        {
+          "key": "FileManager",
+          "kind": "singleton",
+          "summary": "Interacts with the operating system's file manager and default path handlers.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "protocol_handler",
       "header": "protocol_handler.h",
       "items": [

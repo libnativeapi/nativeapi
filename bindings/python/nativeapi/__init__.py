@@ -80,6 +80,9 @@ from .file_dialog import (
     FileDialogMode,
     FileDialogResult,
 )
+from .file_manager import (
+    FileManager,
+)
 from .geometry import (
     EdgeInsets,
     Point,
@@ -321,6 +324,7 @@ __all__ = [
     "FileDialog",
     "FileDialogMode",
     "FileDialogResult",
+    "FileManager",
     "Image",
     "ImageView",
     "KeyPressedEvent",

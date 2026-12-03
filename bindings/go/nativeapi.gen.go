@@ -1114,6 +1114,42 @@ func (uo urlOpener) Open(url string) URLOpenResult {
 	return fromCURLOpenResult(result)
 }
 
+type fileManager struct{}
+
+// FileManager provides access to the native FileManager singleton.
+// It has no owned handle and does not need to be released.
+var FileManager = fileManager{}
+
+// IsSupported invokes the native IsSupported operation.
+func (fm fileManager) IsSupported() bool {
+	result := C.native_file_manager_is_supported()
+	return bool(result)
+}
+
+// Reveal invokes the native Reveal operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (fm fileManager) Reveal(path string) error {
+	cArg0 := C.CString(path)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_file_manager_reveal(cArg0)
+	if !bool(result) {
+		return nativeError("FileManager.Reveal")
+	}
+	return nil
+}
+
+// OpenPath invokes the native OpenPath operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (fm fileManager) OpenPath(path string) error {
+	cArg0 := C.CString(path)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_file_manager_open_path(cArg0)
+	if !bool(result) {
+		return nativeError("FileManager.OpenPath")
+	}
+	return nil
+}
+
 // ProtocolHandlerEventType identifies the active event variant.
 type ProtocolHandlerEventType int32
 

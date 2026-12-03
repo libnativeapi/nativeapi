@@ -975,6 +975,15 @@ external bool native_file_dialog_set_suggested_file_name(
   ffi.Pointer<ffi.Char> name,
 );
 
+@ffi.Native<ffi.Bool Function()>()
+external bool native_file_manager_is_supported();
+
+@ffi.Native<ffi.Bool Function(ffi.Pointer<ffi.Char>)>()
+external bool native_file_manager_open_path(ffi.Pointer<ffi.Char> path);
+
+@ffi.Native<ffi.Bool Function(ffi.Pointer<ffi.Char>)>()
+external bool native_file_manager_reveal(ffi.Pointer<ffi.Char> path);
+
 /// Releases a handle of any type for a garbage collector's native finalizer,
 /// such as Dart's NativeFinalizer, which runs it on an arbitrary thread and
 /// also when the runtime shuts down (a Flutter hot restart, for one). `handle`
