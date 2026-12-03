@@ -44,25 +44,28 @@ public struct CaptureSourceSelectionOptions
 public struct ScreenCaptureOptions
 {
     public bool IncludeCursor;
+    public bool ExcludeOwnWindows;
     public bool CropEnabled;
     public Rectangle Crop;
 
-    public ScreenCaptureOptions(bool includeCursor, bool cropEnabled, Rectangle crop)
+    public ScreenCaptureOptions(bool includeCursor, bool excludeOwnWindows, bool cropEnabled, Rectangle crop)
     {
         IncludeCursor = includeCursor;
+        ExcludeOwnWindows = excludeOwnWindows;
         CropEnabled = cropEnabled;
         Crop = crop;
     }
 
     internal static ScreenCaptureOptions FromRaw(in native_screen_capture_options_t raw)
     {
-        return new ScreenCaptureOptions(raw.include_cursor != 0, raw.crop_enabled != 0, Rectangle.FromRaw(in raw.crop));
+        return new ScreenCaptureOptions(raw.include_cursor != 0, raw.exclude_own_windows != 0, raw.crop_enabled != 0, Rectangle.FromRaw(in raw.crop));
     }
 
     internal native_screen_capture_options_t ToRaw()
     {
         var raw = new native_screen_capture_options_t();
         raw.include_cursor = (byte)(IncludeCursor ? 1 : 0);
+        raw.exclude_own_windows = (byte)(ExcludeOwnWindows ? 1 : 0);
         raw.crop_enabled = (byte)(CropEnabled ? 1 : 0);
         raw.crop = Crop.ToRaw();
         return raw;

@@ -139,7 +139,10 @@ class _RegionSelectionOverlayState extends State<RegionSelectionOverlay> {
     setState(() {
       _cursor = pos;
       if (_dragMode == _DragMode.create) {
-        _selection = _clampRect(Rect.fromPoints(_dragAnchor, pos), _viewportSize);
+        _selection = _clampRect(
+          Rect.fromPoints(_dragAnchor, pos),
+          _viewportSize,
+        );
       } else if (_dragMode == _DragMode.move) {
         final delta = pos - _dragAnchor;
         var dx = delta.dx;

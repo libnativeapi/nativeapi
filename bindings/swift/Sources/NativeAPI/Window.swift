@@ -66,6 +66,27 @@ public enum WindowCornerPreference: CInt {
   }
 }
 
+public enum WindowLevel: CInt {
+  case normal = 0
+  case floating = 1
+  case status = 2
+  case screenSaver = 3
+
+  init(raw: native_window_level_t) {
+    switch raw {
+    case NATIVE_WINDOW_LEVEL_NORMAL: self = .normal
+    case NATIVE_WINDOW_LEVEL_FLOATING: self = .floating
+    case NATIVE_WINDOW_LEVEL_STATUS: self = .status
+    case NATIVE_WINDOW_LEVEL_SCREEN_SAVER: self = .screenSaver
+    default: self = .normal
+    }
+  }
+
+  var raw: native_window_level_t {
+    native_window_level_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
 public enum WindowProperty: CInt {
   case title = 0
   case resizable = 1
@@ -517,6 +538,14 @@ public class Window {
 
   public var isAlwaysOnTop: Bool {
     return native_window_is_always_on_top(nativeHandle)
+  }
+
+  public func setLevel(_ level: WindowLevel) -> Bool {
+    return native_window_set_level(nativeHandle, level.raw)
+  }
+
+  public var level: WindowLevel {
+    return WindowLevel(raw: native_window_get_level(nativeHandle))
   }
 
   public func setAlwaysOnBottom(_ isAlwaysOnBottom: Bool) -> Void {

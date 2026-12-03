@@ -13,7 +13,7 @@ test("nested recording options cross the ABI without creating an output", () => 
   try {
     assert.equal(recorder.state, ScreenRecordingState.Idle);
     assert.equal(recorder.start(null, "relative.mp4", {
-      capture: { includeCursor: false, cropEnabled: true, crop: { x: 1, y: 2, width: 32, height: 48 } },
+      capture: { includeCursor: false, excludeOwnWindows: false, cropEnabled: true, crop: { x: 1, y: 2, width: 32, height: 48 } },
       frameRate: 30,
       videoBitrate: 1_000_000,
     }), false);

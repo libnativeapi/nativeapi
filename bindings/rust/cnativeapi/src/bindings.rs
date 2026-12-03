@@ -1427,6 +1427,11 @@ pub const NATIVE_WINDOW_CORNER_PREFERENCE_DO_NOT_ROUND: native_window_corner_pre
 pub const NATIVE_WINDOW_CORNER_PREFERENCE_ROUND: native_window_corner_preference_t = 2;
 pub const NATIVE_WINDOW_CORNER_PREFERENCE_ROUND_SMALL: native_window_corner_preference_t = 3;
 pub type native_window_corner_preference_t = ::std::os::raw::c_uint;
+pub const NATIVE_WINDOW_LEVEL_NORMAL: native_window_level_t = 0;
+pub const NATIVE_WINDOW_LEVEL_FLOATING: native_window_level_t = 1;
+pub const NATIVE_WINDOW_LEVEL_STATUS: native_window_level_t = 2;
+pub const NATIVE_WINDOW_LEVEL_SCREEN_SAVER: native_window_level_t = 3;
+pub type native_window_level_t = ::std::os::raw::c_uint;
 pub const NATIVE_WINDOW_PROPERTY_TITLE: native_window_property_t = 0;
 pub const NATIVE_WINDOW_PROPERTY_RESIZABLE: native_window_property_t = 1;
 pub const NATIVE_WINDOW_PROPERTY_MOVABLE: native_window_property_t = 2;
@@ -1817,6 +1822,12 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn native_window_is_always_on_top(window: native_window_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_window_set_level(window: native_window_t, level: native_window_level_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_window_get_level(window: native_window_t) -> native_window_level_t;
 }
 unsafe extern "C" {
     pub fn native_window_set_always_on_bottom(window: native_window_t, is_always_on_bottom: bool);
@@ -4090,6 +4101,7 @@ pub struct native_capture_source_selection_options_t {
 #[derive(Debug, Default, Copy, Clone)]
 pub struct native_screen_capture_options_t {
     pub include_cursor: bool,
+    pub exclude_own_windows: bool,
     pub crop_enabled: bool,
     pub crop: native_rectangle_t,
 }

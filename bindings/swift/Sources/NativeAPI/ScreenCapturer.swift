@@ -33,11 +33,13 @@ extension CaptureSourceSelectionOptions {
 
 public struct ScreenCaptureOptions {
   public var includeCursor: Bool
+  public var excludeOwnWindows: Bool
   public var cropEnabled: Bool
   public var crop: Rectangle
 
-  public init(includeCursor: Bool, cropEnabled: Bool, crop: Rectangle) {
+  public init(includeCursor: Bool, excludeOwnWindows: Bool, cropEnabled: Bool, crop: Rectangle) {
     self.includeCursor = includeCursor
+    self.excludeOwnWindows = excludeOwnWindows
     self.cropEnabled = cropEnabled
     self.crop = crop
   }
@@ -45,12 +47,13 @@ public struct ScreenCaptureOptions {
 
 extension ScreenCaptureOptions {
   init(raw: native_screen_capture_options_t) {
-    self.init(includeCursor: raw.include_cursor, cropEnabled: raw.crop_enabled, crop: Rectangle(raw: raw.crop))
+    self.init(includeCursor: raw.include_cursor, excludeOwnWindows: raw.exclude_own_windows, cropEnabled: raw.crop_enabled, crop: Rectangle(raw: raw.crop))
   }
 
   func toRaw() -> native_screen_capture_options_t {
     var raw = native_screen_capture_options_t()
     raw.include_cursor = self.includeCursor
+    raw.exclude_own_windows = self.excludeOwnWindows
     raw.crop_enabled = self.cropEnabled
     raw.crop = self.crop.toRaw()
     return raw

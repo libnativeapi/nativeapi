@@ -2421,26 +2421,29 @@ func toCCaptureSourceSelectionOptions(value CaptureSourceSelectionOptions) (C.na
 
 // ScreenCaptureOptions holds the native ScreenCaptureOptions value.
 type ScreenCaptureOptions struct {
-	IncludeCursor bool
-	CropEnabled   bool
-	Crop          Rectangle
+	IncludeCursor     bool
+	ExcludeOwnWindows bool
+	CropEnabled       bool
+	Crop              Rectangle
 }
 
 func fromCScreenCaptureOptions(raw C.native_screen_capture_options_t) ScreenCaptureOptions {
 	return ScreenCaptureOptions{
-		IncludeCursor: bool(raw.include_cursor),
-		CropEnabled:   bool(raw.crop_enabled),
-		Crop:          fromCRectangle(raw.crop),
+		IncludeCursor:     bool(raw.include_cursor),
+		ExcludeOwnWindows: bool(raw.exclude_own_windows),
+		CropEnabled:       bool(raw.crop_enabled),
+		Crop:              fromCRectangle(raw.crop),
 	}
 }
 func toCScreenCaptureOptions(value ScreenCaptureOptions) (C.native_screen_capture_options_t, func()) {
 	var raw C.native_screen_capture_options_t
 	var cleanup []func()
 	raw.include_cursor = C.bool(value.IncludeCursor)
+	raw.exclude_own_windows = C.bool(value.ExcludeOwnWindows)
 	raw.crop_enabled = C.bool(value.CropEnabled)
-	cField2, cField2Cleanup := toCRectangle(value.Crop)
-	cleanup = append(cleanup, func() { cField2Cleanup() })
-	raw.crop = cField2
+	cField3, cField3Cleanup := toCRectangle(value.Crop)
+	cleanup = append(cleanup, func() { cField3Cleanup() })
+	raw.crop = cField3
 	return raw, func() {
 		for i := len(cleanup) - 1; i >= 0; i-- {
 			cleanup[i]()
@@ -4336,6 +4339,16 @@ const (
 	WindowCornerPreferenceRoundSmall WindowCornerPreference = 3
 )
 
+// WindowLevel represents native WindowLevel values.
+type WindowLevel int32
+
+const (
+	WindowLevelNormal      WindowLevel = 0
+	WindowLevelFloating    WindowLevel = 1
+	WindowLevelStatus      WindowLevel = 2
+	WindowLevelScreenSaver WindowLevel = 3
+)
+
 // WindowProperty represents native WindowProperty values.
 type WindowProperty int32
 
@@ -4888,6 +4901,22 @@ func (w *Window) SetAlwaysOnTop(isAlwaysOnTop bool) {
 func (w *Window) IsAlwaysOnTop() bool {
 	result := C.native_window_is_always_on_top(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
+}
+
+// SetLevel invokes the native SetLevel operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (w *Window) SetLevel(level WindowLevel) error {
+	result := C.native_window_set_level(C.native_window_t(w.nativeHandleValue()), C.native_window_level_t(level))
+	if !bool(result) {
+		return nativeError("Window.SetLevel")
+	}
+	return nil
+}
+
+// Level invokes the native GetLevel operation.
+func (w *Window) Level() WindowLevel {
+	result := C.native_window_get_level(C.native_window_t(w.nativeHandleValue()))
+	return WindowLevel(result)
 }
 
 // SetAlwaysOnBottom invokes the native SetAlwaysOnBottom operation.

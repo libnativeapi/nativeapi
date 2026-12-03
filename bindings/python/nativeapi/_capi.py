@@ -580,6 +580,7 @@ native_capture_source_selection_options_t._fields_ = [
 ]
 native_screen_capture_options_t._fields_ = [
     ("include_cursor", c_bool),
+    ("exclude_own_windows", c_bool),
     ("crop_enabled", c_bool),
     ("crop", native_rectangle_t),
 ]
@@ -3490,6 +3491,8 @@ native_window_is_always_on_top = function(
         c_uint64,
     ],
 )
+native_window_set_level = function("native_window_set_level", c_bool, [c_uint64, c_int])
+native_window_get_level = function("native_window_get_level", c_int, [c_uint64])
 native_window_set_always_on_bottom = function(
     "native_window_set_always_on_bottom",
     None,

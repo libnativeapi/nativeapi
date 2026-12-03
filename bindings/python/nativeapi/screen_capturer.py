@@ -43,6 +43,7 @@ class CaptureSourceSelectionOptions:
 @dataclass
 class ScreenCaptureOptions:
     include_cursor: bool = False
+    exclude_own_windows: bool = False
     crop_enabled: bool = False
     crop: _geometry.Rectangle = field(default_factory=lambda: _geometry.Rectangle())
 
@@ -50,6 +51,7 @@ class ScreenCaptureOptions:
     def _from_c(cls, raw: _C.native_screen_capture_options_t) -> ScreenCaptureOptions:
         return cls(
             bool(raw.include_cursor),
+            bool(raw.exclude_own_windows),
             bool(raw.crop_enabled),
             _geometry.Rectangle._from_c(raw.crop),
         )
@@ -57,6 +59,7 @@ class ScreenCaptureOptions:
     def _to_c(self) -> _C.native_screen_capture_options_t:
         raw = _C.native_screen_capture_options_t()
         raw.include_cursor = self.include_cursor
+        raw.exclude_own_windows = self.exclude_own_windows
         raw.crop_enabled = self.crop_enabled
         raw.crop = self.crop._to_c()
         return raw

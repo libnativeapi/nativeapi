@@ -67,6 +67,24 @@ enum WindowCornerPreference {
   };
 }
 
+enum WindowLevel {
+  normal(0),
+  floating(1),
+  status(2),
+  screenSaver(3);
+
+  const WindowLevel(this.value);
+  final int value;
+
+  static WindowLevel fromValue(int value) => switch (value) {
+    0 => WindowLevel.normal,
+    1 => WindowLevel.floating,
+    2 => WindowLevel.status,
+    3 => WindowLevel.screenSaver,
+    _ => WindowLevel.normal,
+  };
+}
+
 enum WindowProperty {
   title(0),
   resizable(1),
@@ -445,6 +463,10 @@ class Window {
   set isAlwaysOnTop(bool value) => unsupported();
 
   bool get isAlwaysOnTop => unsupported();
+
+  bool setLevel(WindowLevel level) => unsupported();
+
+  WindowLevel get level => unsupported();
 
   set isAlwaysOnBottom(bool value) => unsupported();
 

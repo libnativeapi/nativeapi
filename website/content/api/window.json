@@ -3058,6 +3058,109 @@
           }
         },
         {
+          "key": "Window::SetLevel",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets the stacking level of the window relative to system chrome.",
+            "details": "Higher levels keep the window above the menu bar, Dock, or taskbar. On macOS, levels at or above WindowLevel::Status also allow SetBounds() to span the full display without being constrained below the menu bar. Setting Floating, Status, or ScreenSaver implies always-on-top; setting Normal clears it.",
+            "params": [
+              {
+                "name": "level",
+                "text": "The desired stacking level"
+              }
+            ],
+            "returns": "true if the level was applied, false if unsupported or invalid",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Maps to NSWindow levels (Normal, Floating, Status, ScreenSaver) and skips AppKit frame clamping at Status and above.\n- Windows: ✅ Supported - Normal uses HWND_NOTOPMOST; Floating, Status and ScreenSaver use HWND_TOPMOST (a borderless topmost window covers the taskbar).\n- Linux: ⚠️ Supported on X11 via _NET_WM_STATE_ABOVE; compositor-dependent on Wayland.\n- Android: ❌ Not applicable - Always returns false\n- iOS: ❌ Not applicable - Always returns false\n- OpenHarmony: ❌ Not applicable - Always returns false"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetLevel",
+              "signature": "bool SetLevel(WindowLevel level)"
+            },
+            "csharp": {
+              "name": "SetLevel",
+              "signature": "public bool SetLevel(WindowLevel level)"
+            },
+            "dart": {
+              "name": "setLevel",
+              "signature": "bool setLevel(WindowLevel level)"
+            },
+            "go": {
+              "name": "SetLevel",
+              "signature": "func (w *Window) SetLevel(level WindowLevel) error"
+            },
+            "js": {
+              "name": "setLevel",
+              "signature": "setLevel(level: WindowLevel): boolean"
+            },
+            "python": {
+              "name": "set_level",
+              "signature": "def set_level(self, level: WindowLevel) -> bool:"
+            },
+            "rust": {
+              "name": "set_level",
+              "signature": "pub fn set_level(&self, level: WindowLevel) -> bool"
+            },
+            "swift": {
+              "name": "setLevel",
+              "signature": "func setLevel(_ level: WindowLevel) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "Window::GetLevel",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the current stacking level of the window.",
+            "returns": "The current WindowLevel, or WindowLevel::Normal when unavailable.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetLevel() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetLevel",
+              "signature": "WindowLevel GetLevel() const"
+            },
+            "csharp": {
+              "name": "Level",
+              "signature": "public WindowLevel Level"
+            },
+            "dart": {
+              "name": "level",
+              "signature": "WindowLevel get level"
+            },
+            "go": {
+              "name": "Level",
+              "signature": "func (w *Window) Level() WindowLevel"
+            },
+            "js": {
+              "name": "level",
+              "signature": "get level(): WindowLevel"
+            },
+            "python": {
+              "name": "level",
+              "signature": "@property\ndef level(self) -> WindowLevel:"
+            },
+            "rust": {
+              "name": "level",
+              "signature": "pub fn level(&self) -> WindowLevel"
+            },
+            "swift": {
+              "name": "level",
+              "signature": "var level: WindowLevel"
+            }
+          }
+        },
+        {
           "key": "Window::SetAlwaysOnBottom",
           "kind": "method",
           "doc": {
@@ -6908,6 +7011,219 @@
             "swift": {
               "name": "roundSmall",
               "signature": "case roundSmall = 3"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "WindowLevel",
+      "kind": "enum",
+      "doc": {
+        "summary": "Stacking level of a top-level window relative to system chrome.",
+        "notes": [
+          {
+            "kind": "see",
+            "text": "Window::SetLevel() for platform availability."
+          }
+        ]
+      },
+      "signatures": {
+        "cpp": {
+          "name": "WindowLevel",
+          "signature": "enum class WindowLevel"
+        },
+        "csharp": {
+          "name": "WindowLevel",
+          "signature": "public enum WindowLevel"
+        },
+        "dart": {
+          "name": "WindowLevel",
+          "signature": "enum WindowLevel"
+        },
+        "go": {
+          "name": "WindowLevel",
+          "signature": "type WindowLevel int32"
+        },
+        "js": {
+          "name": "WindowLevel",
+          "signature": "export const WindowLevel =\nexport type WindowLevel = (typeof WindowLevel)[keyof typeof WindowLevel]"
+        },
+        "python": {
+          "name": "WindowLevel",
+          "signature": "class WindowLevel(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "WindowLevel",
+          "signature": "pub enum WindowLevel"
+        },
+        "swift": {
+          "name": "WindowLevel",
+          "signature": "enum WindowLevel: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "WindowLevel::Normal",
+          "kind": "variant",
+          "doc": {
+            "summary": "Normal application window stacking order."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Normal",
+              "signature": "Normal = 0"
+            },
+            "csharp": {
+              "name": "WindowLevel.Normal",
+              "signature": "Normal = 0"
+            },
+            "dart": {
+              "name": "WindowLevel.normal",
+              "signature": "normal(0)"
+            },
+            "go": {
+              "name": "WindowLevelNormal",
+              "signature": "const WindowLevelNormal WindowLevel = 0"
+            },
+            "js": {
+              "name": "WindowLevel.Normal",
+              "signature": "Normal: 0"
+            },
+            "python": {
+              "name": "NORMAL",
+              "signature": "NORMAL = 0"
+            },
+            "rust": {
+              "name": "WindowLevel::Normal",
+              "signature": "Normal = 0"
+            },
+            "swift": {
+              "name": "normal",
+              "signature": "case normal = 0"
+            }
+          }
+        },
+        {
+          "key": "WindowLevel::Floating",
+          "kind": "variant",
+          "doc": {
+            "summary": "Above normal windows; equivalent to SetAlwaysOnTop(true)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Floating",
+              "signature": "Floating = 1"
+            },
+            "csharp": {
+              "name": "WindowLevel.Floating",
+              "signature": "Floating = 1"
+            },
+            "dart": {
+              "name": "WindowLevel.floating",
+              "signature": "floating(1)"
+            },
+            "go": {
+              "name": "WindowLevelFloating",
+              "signature": "const WindowLevelFloating WindowLevel = 1"
+            },
+            "js": {
+              "name": "WindowLevel.Floating",
+              "signature": "Floating: 1"
+            },
+            "python": {
+              "name": "FLOATING",
+              "signature": "FLOATING = 1"
+            },
+            "rust": {
+              "name": "WindowLevel::Floating",
+              "signature": "Floating = 1"
+            },
+            "swift": {
+              "name": "floating",
+              "signature": "case floating = 1"
+            }
+          }
+        },
+        {
+          "key": "WindowLevel::Status",
+          "kind": "variant",
+          "doc": {
+            "summary": "Above the menu bar / taskbar, e.g. status overlays."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Status",
+              "signature": "Status = 2"
+            },
+            "csharp": {
+              "name": "WindowLevel.Status",
+              "signature": "Status = 2"
+            },
+            "dart": {
+              "name": "WindowLevel.status",
+              "signature": "status(2)"
+            },
+            "go": {
+              "name": "WindowLevelStatus",
+              "signature": "const WindowLevelStatus WindowLevel = 2"
+            },
+            "js": {
+              "name": "WindowLevel.Status",
+              "signature": "Status: 2"
+            },
+            "python": {
+              "name": "STATUS",
+              "signature": "STATUS = 2"
+            },
+            "rust": {
+              "name": "WindowLevel::Status",
+              "signature": "Status = 2"
+            },
+            "swift": {
+              "name": "status",
+              "signature": "case status = 2"
+            }
+          }
+        },
+        {
+          "key": "WindowLevel::ScreenSaver",
+          "kind": "variant",
+          "doc": {
+            "summary": "Above everything normally visible, including the Dock."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ScreenSaver",
+              "signature": "ScreenSaver = 3"
+            },
+            "csharp": {
+              "name": "WindowLevel.ScreenSaver",
+              "signature": "ScreenSaver = 3"
+            },
+            "dart": {
+              "name": "WindowLevel.screenSaver",
+              "signature": "screenSaver(3)"
+            },
+            "go": {
+              "name": "WindowLevelScreenSaver",
+              "signature": "const WindowLevelScreenSaver WindowLevel = 3"
+            },
+            "js": {
+              "name": "WindowLevel.ScreenSaver",
+              "signature": "ScreenSaver: 3"
+            },
+            "python": {
+              "name": "SCREEN_SAVER",
+              "signature": "SCREEN_SAVER = 3"
+            },
+            "rust": {
+              "name": "WindowLevel::ScreenSaver",
+              "signature": "ScreenSaver = 3"
+            },
+            "swift": {
+              "name": "screenSaver",
+              "signature": "case screenSaver = 3"
             }
           }
         }
