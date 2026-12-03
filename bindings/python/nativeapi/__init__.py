@@ -26,6 +26,10 @@ from .application import (
     ApplicationSystemBrightnessChangedEvent,
     Brightness,
 )
+from .capture_source import (
+    CaptureSource,
+    CaptureSourceType,
+)
 from .clipboard import (
     Clipboard,
     ClipboardChangedEvent,
@@ -140,6 +144,21 @@ from .protocol_handler import (
     ProtocolHandler,
     ProtocolHandlerEvent,
     ProtocolUrlReceivedEvent,
+)
+from .screen_capturer import (
+    CaptureSourceSelectionOptions,
+    ScreenCaptureOptions,
+    ScreenCapturer,
+)
+from .screen_recorder import (
+    ScreenRecorder,
+    ScreenRecordingCancelledEvent,
+    ScreenRecordingCompletedEvent,
+    ScreenRecordingEvent,
+    ScreenRecordingFailedEvent,
+    ScreenRecordingOptions,
+    ScreenRecordingStartedEvent,
+    ScreenRecordingState,
 )
 from .secure_storage import (
     SecureStorage,
@@ -270,6 +289,9 @@ __all__ = [
     "Brightness",
     "Button",
     "ButtonClickedEvent",
+    "CaptureSource",
+    "CaptureSourceSelectionOptions",
+    "CaptureSourceType",
     "Clipboard",
     "ClipboardChangedEvent",
     "ClipboardData",
@@ -344,6 +366,16 @@ __all__ = [
     "ProtocolUrlReceivedEvent",
     "Rectangle",
     "ResizeEdge",
+    "ScreenCaptureOptions",
+    "ScreenCapturer",
+    "ScreenRecorder",
+    "ScreenRecordingCancelledEvent",
+    "ScreenRecordingCompletedEvent",
+    "ScreenRecordingEvent",
+    "ScreenRecordingFailedEvent",
+    "ScreenRecordingOptions",
+    "ScreenRecordingStartedEvent",
+    "ScreenRecordingState",
     "SecureStorage",
     "Shortcut",
     "ShortcutActivatedEvent",

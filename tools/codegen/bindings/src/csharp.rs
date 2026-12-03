@@ -869,6 +869,7 @@ fn generate_singleton_class(ctx: &mut Ctx, api: &Api, class: &Class, prefix: &st
         let out = &mut ctx.public;
         writeln!(out, "{}", class_decl(api, class)).unwrap();
         writeln!(out, "{{").unwrap();
+        if !class.is_static() {
         writeln!(
             out,
             "    /// <summary>The shared instance backed by the native singleton.</summary>"
@@ -883,6 +884,7 @@ fn generate_singleton_class(ctx: &mut Ctx, api: &Api, class: &Class, prefix: &st
         writeln!(out).unwrap();
         writeln!(out, "    private {}() {{ }}", class.name).unwrap();
         writeln!(out).unwrap();
+        }
     }
 
     for method in &class.methods {
@@ -2077,6 +2079,9 @@ fn event_variant_decl(group: &EventGroup, variant: &codegen_shared::ir::EventVar
 }
 
 fn class_decl(api: &Api, class: &Class) -> String {
+    if class.is_static() {
+        return format!("public static partial class {}", class.name);
+    }
     if !class.is_instance() {
         return format!("public sealed partial class {}", class.name);
     }
@@ -2140,7 +2145,7 @@ fn method_decl(class: &Class, method: &Method) -> MethodDecl {
     let declaration = if property {
         format!("public {return_type} {name}")
     } else {
-        let keyword = if class.is_instance() && method.is_static {
+        let keyword = if !class.is_singleton() && method.is_static {
             "public static"
         } else {
             "public"

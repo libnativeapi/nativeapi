@@ -45,6 +45,10 @@ nativeLinkerSettings = [
   .linkedFramework("Carbon"),
   .linkedFramework("IOKit"),
   .linkedFramework("ServiceManagement"),
+  .linkedFramework("AVFoundation"),
+  .linkedFramework("CoreMedia"),
+  .linkedFramework("CoreVideo"),
+  .linkedFramework("VideoToolbox"),
 ]
 systemTargets = []
 #elseif os(Linux)
@@ -103,6 +107,14 @@ nativeLinkerSettings = [
   .linkedLibrary("version"),
   .linkedLibrary("psapi"),
   .linkedLibrary("shlwapi"),
+  .linkedLibrary("d3d11"),
+  .linkedLibrary("dxgi"),
+  .linkedLibrary("windowsapp"),
+  .linkedLibrary("runtimeobject"),
+  .linkedLibrary("mfplat"),
+  .linkedLibrary("mfreadwrite"),
+  .linkedLibrary("mfuuid"),
+  .linkedLibrary("windowscodecs"),
 ]
 systemTargets = []
 // WinUI 3 is opt-in in the core's CMake build; the Swift package ships the

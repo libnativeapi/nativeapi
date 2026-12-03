@@ -76,6 +76,7 @@ void main(List<String> args) async {
         // normal link dyld refuses to load the whole library on macOS 12,
         // even when the app never calls launch-at-login.
         flags.addAll(['-weak_framework', 'ServiceManagement']);
+        flags.addAll(['-weak_framework', 'ScreenCaptureKit']);
         frameworks = [
           'Cocoa',
           'QuartzCore',
@@ -83,6 +84,10 @@ void main(List<String> args) async {
           'IOKit',
           'CoreGraphics',
           'ApplicationServices',
+          'AVFoundation',
+          'CoreMedia',
+          'CoreVideo',
+          'VideoToolbox',
         ];
       case OS.iOS:
         flags.addAll(_objectiveCpp);
@@ -133,6 +138,14 @@ void main(List<String> args) async {
           'advapi32',
           'version',
           'gdi32',
+          'd3d11',
+          'dxgi',
+          'windowsapp',
+          'runtimeobject',
+          'mfplat',
+          'mfreadwrite',
+          'mfuuid',
+          'windowscodecs',
         ]);
         if (winui3) {
           winui3Paths = await _prepareWinUI3(input, output, core);
