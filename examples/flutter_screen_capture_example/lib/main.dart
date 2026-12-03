@@ -48,8 +48,9 @@ class _CapturePageState extends State<CapturePage> {
       await capture.initialize();
       // Debug hook for recording the overlay transition without input.
       if (Platform.environment['CAPTURE_AUTO_REGION'] == '1') {
-        final index =
-            int.tryParse(Platform.environment['CAPTURE_AUTO_DISPLAY'] ?? '');
+        final index = int.tryParse(
+          Platform.environment['CAPTURE_AUTO_DISPLAY'] ?? '',
+        );
         if (index != null) capture.debugMoveWindowToDisplay(index);
         await Future<void>.delayed(const Duration(milliseconds: 1500));
         await capture.startRegionScreenshot();
@@ -524,10 +525,7 @@ class _CapturePageState extends State<CapturePage> {
                 style: context.vars.mono,
               ),
               const SizedBox(width: 10),
-              action(
-                'Copy',
-                !capture.locked ? capture.copyScreenshot : null,
-              ),
+              action('Copy', !capture.locked ? capture.copyScreenshot : null),
             ],
           ],
         ),

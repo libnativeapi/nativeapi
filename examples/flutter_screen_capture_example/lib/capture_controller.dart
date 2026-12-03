@@ -323,7 +323,10 @@ class CaptureController extends ChangeNotifier {
         }
       }
     }
-    return displays.firstWhere((d) => d.isPrimary, orElse: () => displays.first);
+    return displays.firstWhere(
+      (d) => d.isPrimary,
+      orElse: () => displays.first,
+    );
   }
 
   static const _overlayChannel = MethodChannel(
@@ -549,12 +552,14 @@ class CaptureController extends ChangeNotifier {
     _changed();
 
     try {
-      final x = (normalizedRect.left * session.physicalWidth)
-          .round()
-          .clamp(0, session.physicalWidth - 1);
-      final y = (normalizedRect.top * session.physicalHeight)
-          .round()
-          .clamp(0, session.physicalHeight - 1);
+      final x = (normalizedRect.left * session.physicalWidth).round().clamp(
+        0,
+        session.physicalWidth - 1,
+      );
+      final y = (normalizedRect.top * session.physicalHeight).round().clamp(
+        0,
+        session.physicalHeight - 1,
+      );
       final right = (normalizedRect.right * session.physicalWidth)
           .round()
           .clamp(x + 1, session.physicalWidth);
