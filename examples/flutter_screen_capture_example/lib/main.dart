@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:dazzui_host/dazzui_host.dart';
 import 'package:nativeapi/nativeapi.dart' as na;
 
 import 'capture_controller.dart';
+import 'region_selector.dart';
 
 void main() => runApp(const CaptureApp());
 
@@ -41,8 +43,19 @@ class _CapturePageState extends State<CapturePage> {
   void initState() {
     super.initState();
     capture = widget.controller ?? CaptureController();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(capture.initialize());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      await capture.initialize();
+      // Debug hook for recording the overlay transition without input.
+      if (Platform.environment['CAPTURE_AUTO_REGION'] == '1') {
+        final index =
+            int.tryParse(Platform.environment['CAPTURE_AUTO_DISPLAY'] ?? '');
+        if (index != null) capture.debugMoveWindowToDisplay(index);
+        await Future<void>.delayed(const Duration(milliseconds: 1500));
+        await capture.startRegionScreenshot();
+        await Future<void>.delayed(const Duration(milliseconds: 1500));
+        capture.cancelRegionSelection();
+      }
     });
   }
 
@@ -132,6 +145,26 @@ class _CapturePageState extends State<CapturePage> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: capture,
     builder: (context, _) {
+      final session = capture.regionSession;
+      if (session != null) {
+        return RegionSelectionOverlay(
+          session: session,
+          onCancel: capture.cancelRegionSelection,
+          onConfirm: (rect, action) {
+            unawaited(
+              capture.completeRegionSelection(rect, action).then((_) {
+                final crop = capture.lastRegionCrop;
+                if (crop != null && mounted) {
+                  cropFields[0].text = '${crop.$1}';
+                  cropFields[1].text = '${crop.$2}';
+                  cropFields[2].text = '${crop.$3}';
+                  cropFields[3].text = '${crop.$4}';
+                }
+              }),
+            );
+          },
+        );
+      }
       final vars = context.vars;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -158,6 +191,18 @@ class _CapturePageState extends State<CapturePage> {
                     ],
                   ),
                 ),
+                action(
+                  'Region screenshot',
+                  !capture.locked && capture.captureSupported
+                      ? () => unawaited(
+                          capture.startRegionScreenshot(
+                            includeCursor: includeCursor,
+                          ),
+                        )
+                      : null,
+                  primary: true,
+                ),
+                const SizedBox(width: 12),
                 Badge(
                   variant: BadgeVariant.tinted,
                   tint: capture.active ? BadgeTint.danger : BadgeTint.neutral,
@@ -473,11 +518,17 @@ class _CapturePageState extends State<CapturePage> {
           children: [
             Text('Screenshot preview', style: context.vars.titleMedium),
             const Spacer(),
-            if (capture.hasImage)
+            if (capture.hasImage) ...[
               Text(
                 '${capture.imageWidth} × ${capture.imageHeight} px',
                 style: context.vars.mono,
               ),
+              const SizedBox(width: 10),
+              action(
+                'Copy',
+                !capture.locked ? capture.copyScreenshot : null,
+              ),
+            ],
           ],
         ),
         const SizedBox(height: 14),
