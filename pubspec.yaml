@@ -45,6 +45,7 @@ melos:
     - "bindings/dart/window_manager/**"
     - "bindings/dart/hotkey_manager/**"
     - "bindings/dart/protocol_handler/**"
+    - "bindings/dart/launch_at_startup/**"
     - "**/build/**"
     - "**/.dart_tool/**"
     - "**/.symlinks/**"
