@@ -1,28 +1,128 @@
+// ignore_for_file: invalid_use_of_internal_member, implementation_imports
+
 import 'dart:async';
-import 'dart:io';
+import 'dart:ui' show AppExitType;
 
 import 'package:dazzui_host/dazzui_host.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/src/foundation/_features.dart' show isWindowingEnabled;
+import 'package:flutter/src/widgets/_window.dart' as fw;
 import 'package:nativeapi/nativeapi.dart' as na;
+import 'package:nativeapi_flutter/windowing.dart';
 
 import 'capture_controller.dart';
 import 'region_selector.dart';
 
-void main() => runApp(const CaptureApp());
+void main() {
+  // Turn on Flutter's experimental multi-window API before binding startup so
+  // region screenshots can spawn one overlay window per display.
+  isWindowingEnabled = true;
+  WidgetsFlutterBinding.ensureInitialized();
+  runWidget(const CaptureApp());
+}
 
-class CaptureApp extends StatelessWidget {
+class _MainWindowDelegate with fw.WindowControllerDelegate {
+  _MainWindowDelegate(this.onCloseRequested);
+  final VoidCallback onCloseRequested;
+
+  @override
+  void onWindowCloseRequested(fw.WindowController controller) =>
+      onCloseRequested();
+}
+
+class CaptureApp extends StatefulWidget {
   const CaptureApp({super.key, this.controller});
   final CaptureController? controller;
 
   @override
-  Widget build(BuildContext context) => Host(
-    title: 'Screen Capture',
-    home: CapturePage(controller: controller),
+  State<CaptureApp> createState() => _CaptureAppState();
+}
+
+class _CaptureAppState extends State<CaptureApp> {
+  late final CaptureController _capture;
+  late final bool _ownsController;
+  late final fw.WindowController _mainController;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownsController = widget.controller == null;
+    _capture = widget.controller ?? CaptureController();
+    _mainController = fw.WindowController(
+      size: const Size(1120, 800),
+      title: 'Screen Capture',
+      delegate: _MainWindowDelegate(_handleMainClose),
+    );
+  }
+
+  void _handleMainClose() {
+    if (_capture.busy || _capture.active) {
+      _capture.reportInvalidOptions(
+        'Finish the current action, or stop / discard the recording before closing.',
+      );
+      return;
+    }
+    _capture.cancelRegionSelection();
+    _mainController.destroy();
+    unawaited(ServicesBinding.instance.exitApplication(AppExitType.required));
+  }
+
+  @override
+  void dispose() {
+    if (_ownsController) {
+      _capture.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _capture,
+    builder: (context, _) => ViewCollection(
+      views: [
+        fw.Window(
+          controller: _mainController,
+          child: Host(
+            title: 'Screen Capture',
+            home: CapturePage(
+              controller: _capture,
+              mainWindow: _mainController.nativeWindow,
+              ownsController: false,
+            ),
+          ),
+        ),
+        for (final entry in _capture.regionOverlays)
+          fw.Window(
+            key: ValueKey(entry.windowController),
+            controller: entry.windowController,
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: RegionSelectionOverlay(
+                session: entry.session,
+                onCancel: _capture.cancelRegionSelection,
+                onConfirm: (rect, action) {
+                  unawaited(
+                    _capture.completeRegionSelection(entry, rect, action),
+                  );
+                },
+              ),
+            ),
+          ),
+      ],
+    ),
   );
 }
 
 class CapturePage extends StatefulWidget {
-  const CapturePage({super.key, this.controller});
+  const CapturePage({
+    super.key,
+    this.controller,
+    this.mainWindow,
+    this.ownsController = true,
+  });
   final CaptureController? controller;
+  final na.Window? mainWindow;
+  final bool ownsController;
   @override
   State<CapturePage> createState() => _CapturePageState();
 }
@@ -39,32 +139,39 @@ class _CapturePageState extends State<CapturePage> {
   double frameRate = 30;
   int bitrate = 0;
 
+  (int, int, int, int)? _syncedCrop;
+
+  void _syncCropFields() {
+    final crop = capture.lastRegionCrop;
+    if (crop != null && crop != _syncedCrop) {
+      _syncedCrop = crop;
+      cropFields[0].text = '${crop.$1}';
+      cropFields[1].text = '${crop.$2}';
+      cropFields[2].text = '${crop.$3}';
+      cropFields[3].text = '${crop.$4}';
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     capture = widget.controller ?? CaptureController();
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
+    capture.addListener(_syncCropFields);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      await capture.initialize();
-      // Debug hook for recording the overlay transition without input.
-      if (Platform.environment['CAPTURE_AUTO_REGION'] == '1') {
-        final index =
-            int.tryParse(Platform.environment['CAPTURE_AUTO_DISPLAY'] ?? '');
-        if (index != null) capture.debugMoveWindowToDisplay(index);
-        await Future<void>.delayed(const Duration(milliseconds: 1500));
-        await capture.startRegionScreenshot();
-        await Future<void>.delayed(const Duration(milliseconds: 1500));
-        capture.cancelRegionSelection();
-      }
+      unawaited(capture.initialize(mainWindow: widget.mainWindow));
     });
   }
 
   @override
   void dispose() {
+    capture.removeListener(_syncCropFields);
     for (final field in cropFields) {
       field.dispose();
     }
-    capture.dispose();
+    if (widget.ownsController) {
+      capture.dispose();
+    }
     super.dispose();
   }
 
@@ -85,6 +192,7 @@ class _CapturePageState extends State<CapturePage> {
     }
     return na.ScreenCaptureOptions(
       includeCursor: includeCursor,
+      excludeOwnWindows: false,
       cropEnabled: cropEnabled,
       crop: na.Rectangle(
         x: (values[0] ?? 0).toDouble(),
@@ -145,26 +253,6 @@ class _CapturePageState extends State<CapturePage> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: capture,
     builder: (context, _) {
-      final session = capture.regionSession;
-      if (session != null) {
-        return RegionSelectionOverlay(
-          session: session,
-          onCancel: capture.cancelRegionSelection,
-          onConfirm: (rect, action) {
-            unawaited(
-              capture.completeRegionSelection(rect, action).then((_) {
-                final crop = capture.lastRegionCrop;
-                if (crop != null && mounted) {
-                  cropFields[0].text = '${crop.$1}';
-                  cropFields[1].text = '${crop.$2}';
-                  cropFields[2].text = '${crop.$3}';
-                  cropFields[3].text = '${crop.$4}';
-                }
-              }),
-            );
-          },
-        );
-      }
       final vars = context.vars;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -524,10 +612,7 @@ class _CapturePageState extends State<CapturePage> {
                 style: context.vars.mono,
               ),
               const SizedBox(width: 10),
-              action(
-                'Copy',
-                !capture.locked ? capture.copyScreenshot : null,
-              ),
+              action('Copy', !capture.locked ? capture.copyScreenshot : null),
             ],
           ],
         ),

@@ -39,11 +39,13 @@ class CaptureSourceSelectionOptions {
 class ScreenCaptureOptions {
   const ScreenCaptureOptions({
     required this.includeCursor,
+    required this.excludeOwnWindows,
     required this.cropEnabled,
     required this.crop,
   });
 
   final bool includeCursor;
+  final bool excludeOwnWindows;
   final bool cropEnabled;
   final Rectangle crop;
 
@@ -52,15 +54,17 @@ class ScreenCaptureOptions {
       identical(this, other) ||
       (other is ScreenCaptureOptions &&
           other.includeCursor == includeCursor &&
+          other.excludeOwnWindows == excludeOwnWindows &&
           other.cropEnabled == cropEnabled &&
           other.crop == crop);
 
   @override
-  int get hashCode => Object.hash(includeCursor, cropEnabled, crop);
+  int get hashCode =>
+      Object.hash(includeCursor, excludeOwnWindows, cropEnabled, crop);
 
   @override
   String toString() =>
-      'ScreenCaptureOptions(includeCursor: $includeCursor, cropEnabled: $cropEnabled, crop: $crop)';
+      'ScreenCaptureOptions(includeCursor: $includeCursor, excludeOwnWindows: $excludeOwnWindows, cropEnabled: $cropEnabled, crop: $crop)';
 }
 
 class ScreenCapturer {

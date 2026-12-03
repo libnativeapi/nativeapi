@@ -15,6 +15,7 @@ export interface CaptureSourceSelectionOptions {
 
 export interface ScreenCaptureOptions {
   includeCursor: boolean;
+  excludeOwnWindows: boolean;
   cropEnabled: boolean;
   crop: Rectangle;
 }

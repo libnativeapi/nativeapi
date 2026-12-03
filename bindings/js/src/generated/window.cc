@@ -1047,6 +1047,40 @@ napi_value Js_native_window_is_always_on_top(napi_env env, napi_callback_info in
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_window_set_level(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  native_window_level_t p0 = {};
+  if (!GetNumber(env, args[1], &p0)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_window_set_level(self, p0); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_window_get_level(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_window_get_level(self); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
 napi_value Js_native_window_set_always_on_bottom(napi_env env, napi_callback_info info) {
   Args args(env, info);
   if (!args.ok()) {
@@ -2266,6 +2300,8 @@ void RegisterWindow(napi_env env, napi_value exports) {
   Export(env, exports, "native_window_is_window_control_buttons_visible", Js_native_window_is_window_control_buttons_visible);
   Export(env, exports, "native_window_set_always_on_top", Js_native_window_set_always_on_top);
   Export(env, exports, "native_window_is_always_on_top", Js_native_window_is_always_on_top);
+  Export(env, exports, "native_window_set_level", Js_native_window_set_level);
+  Export(env, exports, "native_window_get_level", Js_native_window_get_level);
   Export(env, exports, "native_window_set_always_on_bottom", Js_native_window_set_always_on_bottom);
   Export(env, exports, "native_window_is_always_on_bottom", Js_native_window_is_always_on_bottom);
   Export(env, exports, "native_window_set_parent_window", Js_native_window_set_parent_window);

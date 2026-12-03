@@ -30,6 +30,14 @@ public enum WindowCornerPreference
     RoundSmall = 3,
 }
 
+public enum WindowLevel
+{
+    Normal = 0,
+    Floating = 1,
+    Status = 2,
+    ScreenSaver = 3,
+}
+
 public enum WindowProperty
 {
     Title = 0,
@@ -592,6 +600,21 @@ public sealed partial class Window : IDisposable
         {
             var rawResult = Interop.native_window_is_always_on_top(NativeHandle);
             return rawResult;
+        }
+    }
+
+    public bool SetLevel(WindowLevel level)
+    {
+        var rawResult = Interop.native_window_set_level(NativeHandle, (int)level);
+        return rawResult;
+    }
+
+    public WindowLevel Level
+    {
+        get
+        {
+            var rawResult = Interop.native_window_get_level(NativeHandle);
+            return (WindowLevel)rawResult;
         }
     }
 

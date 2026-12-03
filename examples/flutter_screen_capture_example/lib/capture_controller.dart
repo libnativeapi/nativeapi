@@ -1,14 +1,41 @@
+// ignore_for_file: invalid_use_of_internal_member, implementation_imports
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:file_selector/file_selector.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/src/widgets/_window.dart' as fw;
 import 'package:flutter/widgets.dart';
 import 'package:nativeapi/nativeapi.dart' as na;
+import 'package:nativeapi_flutter/windowing.dart';
 
 import 'region_selector.dart';
+
+class _OverlayWindowDelegate with fw.WindowControllerDelegate {
+  _OverlayWindowDelegate(this.onCloseRequested);
+  final VoidCallback onCloseRequested;
+
+  @override
+  void onWindowCloseRequested(fw.WindowController controller) =>
+      onCloseRequested();
+}
+
+class RegionOverlayEntry {
+  RegionOverlayEntry({
+    required this.displayIndex,
+    required this.displayBounds,
+    required this.session,
+    required this.windowController,
+  });
+
+  final int displayIndex;
+  final na.Rectangle displayBounds;
+  final RegionSelectionSession session;
+  final fw.WindowController windowController;
+}
 
 class CaptureArtifact {
   const CaptureArtifact(this.path, {this.duration, this.width, this.height});
@@ -45,21 +72,12 @@ class CaptureController extends ChangeNotifier {
   Uint8List? preview;
   int imageWidth = 0, imageHeight = 0;
   na.ScreenRecordingState recordingState = na.ScreenRecordingState.idle;
-  RegionSelectionSession? regionSession;
+  List<RegionOverlayEntry> regionOverlays = [];
   (int x, int y, int width, int height)? lastRegionCrop;
-  ({
-    na.Rectangle bounds,
-    na.TitleBarStyle titleBarStyle,
-    bool hasShadow,
-    bool isAlwaysOnTop,
-    double viewWidth,
-    double viewHeight,
-  })?
-  _savedWindowState;
 
   bool get hasSource => _source != null;
   bool get hasImage => _image != null;
-  bool get selectingRegion => regionSession != null;
+  bool get selectingRegion => regionOverlays.isNotEmpty;
   bool get active => switch (recordingState) {
     na.ScreenRecordingState.starting ||
     na.ScreenRecordingState.recording ||
@@ -82,14 +100,14 @@ class CaptureController extends ChangeNotifier {
     _changed();
   }
 
-  Future<void> initialize() async {
+  Future<void> initialize({na.Window? mainWindow}) async {
     try {
       final directory = await Directory.systemTemp.createTemp(
         'nativeapi-capture-',
       );
       if (_disposed) return;
       outputDirectory = directory.path;
-      _window = na.WindowManager.instance.getCurrent();
+      _window = mainWindow ?? na.WindowManager.instance.getCurrent();
       _window?.contentSize = const na.Size(width: 1120, height: 800);
       captureSupported = na.ScreenCapturer.isSupported();
       recordingSupported = na.ScreenRecorder.isSupported();
@@ -284,19 +302,6 @@ class CaptureController extends ChangeNotifier {
     }
   }
 
-  /// Debug helper: centers the window on display [index].
-  void debugMoveWindowToDisplay(int index) {
-    if (index < 0 || index >= displays.length || _window == null) return;
-    final d = _displayBounds(displays[index]);
-    final b = _window!.bounds;
-    _window!.bounds = na.Rectangle(
-      x: d.x + (d.width - b.width) / 2,
-      y: d.y + (d.height - b.height) / 2,
-      width: b.width,
-      height: b.height,
-    );
-  }
-
   na.Rectangle _displayBounds(na.Display display) {
     final pos = display.position;
     final sz = display.size;
@@ -323,110 +328,32 @@ class CaptureController extends ChangeNotifier {
         }
       }
     }
-    return displays.firstWhere((d) => d.isPrimary, orElse: () => displays.first);
-  }
-
-  static const _overlayChannel = MethodChannel(
-    'screen_capture_example/overlay',
-  );
-
-  ui.Size _currentViewSize() {
-    final dispatcher = WidgetsBinding.instance.platformDispatcher;
-    final view = dispatcher.implicitView ?? dispatcher.views.first;
-    return view.physicalSize / view.devicePixelRatio;
-  }
-
-  /// Waits until the Flutter view's logical size matches [width] × [height].
-  /// Window metrics reach Dart asynchronously after a native resize.
-  Future<void> _waitForViewSize(double width, double height) async {
-    final dispatcher = WidgetsBinding.instance.platformDispatcher;
-    final view = dispatcher.implicitView ?? dispatcher.views.first;
-    final stopwatch = Stopwatch()..start();
-    while (stopwatch.elapsedMilliseconds < 800) {
-      final size = view.physicalSize / view.devicePixelRatio;
-      if ((size.width - width).abs() <= 1 &&
-          (size.height - height).abs() <= 1) {
-        return;
-      }
-      await Future<void>.delayed(const Duration(milliseconds: 8));
-    }
-    debugPrint(
-      '[capture] view size did not reach $width×$height in time: '
-      '${view.physicalSize / view.devicePixelRatio}',
+    return displays.firstWhere(
+      (d) => d.isPrimary,
+      orElse: () => displays.first,
     );
   }
 
-  Future<void> _restoreWindowFromOverlay({bool disposeSession = true}) async {
-    final saved = _savedWindowState;
-    _savedWindowState = null;
-    final oldSession = regionSession;
-    regionSession = null;
-    if (disposeSession) {
-      oldSession?.dispose();
-    }
-    if (Platform.isMacOS) {
-      try {
-        await _overlayChannel.invokeMethod<void>('exitOverlay');
-        _changed();
-        if (saved != null) {
-          await _waitForViewSize(saved.viewWidth, saved.viewHeight);
-        }
-        await WidgetsBinding.instance.endOfFrame;
-        await WidgetsBinding.instance.endOfFrame;
-        await Future<void>.delayed(const Duration(milliseconds: 16));
-        await _overlayChannel.invokeMethod<void>('revealWindow');
-      } catch (_) {
-        _window?.show();
-        _window?.focus();
+  void _closeRegionOverlays({bool disposeSessions = true}) {
+    final old = regionOverlays;
+    if (old.isEmpty) return;
+    regionOverlays = [];
+    _changed();
+    for (final entry in old) {
+      entry.windowController.destroy();
+      if (disposeSessions) {
+        entry.session.dispose();
       }
-      return;
     }
-    if (saved != null && _window != null) {
-      _window!.isAlwaysOnTop = saved.isAlwaysOnTop;
-      _window!.hasShadow = saved.hasShadow;
-      _window!.titleBarStyle = saved.titleBarStyle;
-      _window!.bounds = saved.bounds;
-      _window!.show();
-      _window!.focus();
-    }
+    _window?.focus();
   }
 
-  /// Hides the window, captures the full display as a frozen backdrop, and
-  /// opens a borderless full-display region selection overlay without flashing.
-  Future<void> startRegionScreenshot({bool includeCursor = false}) async {
-    if (locked || !captureSupported) return;
-    final display = _pickDisplayForWindow();
-    if (display == null) {
-      _message('No display available for region screenshot.', failure: true);
-      return;
-    }
-    busy = true;
-    _message('Preparing region screenshot…');
-
-    final win = _window;
-    if (win != null) {
-      _savedWindowState = (
-        bounds: win.bounds,
-        titleBarStyle: win.titleBarStyle,
-        hasShadow: win.hasShadow,
-        isAlwaysOnTop: win.isAlwaysOnTop,
-        viewWidth: _currentViewSize().width,
-        viewHeight: _currentViewSize().height,
-      );
-      if (Platform.isMacOS) {
-        // Window::Hide() uses orderOut, which plays AppKit's fade-and-shrink.
-        await _overlayChannel.invokeMethod<void>('hideForCapture');
-      } else {
-        win.hide();
-      }
-    }
-
+  Future<RegionSelectionSession> _captureDisplaySession(
+    na.Display display, {
+    required bool includeCursor,
+  }) async {
     na.CaptureSource? tempSource;
     try {
-      // Brief pause so the compositor removes our window before capturing.
-      await Future<void>.delayed(const Duration(milliseconds: 80));
-      if (_disposed) return;
-
       tempSource = na.CaptureSource.fromDisplay(display);
       if (tempSource == null) {
         throw StateError('Cannot create capture source for display.');
@@ -436,16 +363,13 @@ class CaptureController extends ChangeNotifier {
         tempSource,
         na.ScreenCaptureOptions(
           includeCursor: includeCursor,
+          excludeOwnWindows: true,
           cropEnabled: false,
           crop: const na.Rectangle(x: 0, y: 0, width: 0, height: 0),
         ),
         (success, image) => result.complete((success, image)),
       );
       final (success, fullImage) = await result.future;
-      if (_disposed) {
-        fullImage?.dispose();
-        return;
-      }
       if (!success || fullImage == null) {
         fullImage?.dispose();
         throw StateError(
@@ -470,91 +394,140 @@ class CaptureController extends ChangeNotifier {
         fullImage.dispose();
       }
 
-      // Pre-decode the PNG into a GPU-ready ui.Image before revealing the
-      // overlay so the very first visible frame already has pixels (no flash).
       final codec = await ui.instantiateImageCodec(fullBytes);
       final frame = await codec.getNextFrame();
       codec.dispose();
-      if (_disposed) {
-        frame.image.dispose();
-        return;
-      }
-
-      regionSession = RegionSelectionSession(
+      return RegionSelectionSession(
         fullUiImage: frame.image,
         physicalWidth: physW,
         physicalHeight: physH,
       );
-      busy = false;
-      final bounds = _displayBounds(display);
-
-      if (Platform.isMacOS) {
-        // Resize off-screen at alpha 0 and wait until the Flutter view really
-        // reports the full-display size. Only then build the overlay and let
-        // it render, so no frame at the old window size is ever revealed.
-        await _overlayChannel.invokeMethod<void>('prepareOverlay', {
-          'x': bounds.x,
-          'y': bounds.y,
-          'width': bounds.width,
-          'height': bounds.height,
-        });
-        await _waitForViewSize(bounds.width, bounds.height);
-        if (_disposed || regionSession == null) return;
-        _changed();
-        await WidgetsBinding.instance.endOfFrame;
-        await WidgetsBinding.instance.endOfFrame;
-        // One more vsync so the raster thread has presented the frame.
-        await Future<void>.delayed(const Duration(milliseconds: 16));
-        if (_disposed || regionSession == null) return;
-        await _overlayChannel.invokeMethod<void>('revealOverlay');
-      } else {
-        _changed();
-        await WidgetsBinding.instance.endOfFrame;
-        if (_disposed || regionSession == null) return;
-        if (win != null) {
-          win.titleBarStyle = na.TitleBarStyle.hidden;
-          win.hasShadow = false;
-          win.isAlwaysOnTop = true;
-          win.bounds = bounds;
-          win.show();
-          win.focus();
-        }
-      }
-    } catch (e) {
-      await _restoreWindowFromOverlay();
-      busy = false;
-      _message('Region screenshot failed: $e', failure: true);
     } finally {
       tempSource?.dispose();
     }
   }
 
+  /// Captures every display (excluding this app's own windows) and opens a
+  /// dedicated borderless, screen-saver-level overlay window on each display
+  /// using Flutter multi-window + nativeapi alone. The main window stays put.
+  Future<void> startRegionScreenshot({bool includeCursor = false}) async {
+    if (locked || !captureSupported) return;
+    displays = na.DisplayManager.instance.getAll();
+    if (displays.isEmpty) {
+      _message('No display available for region screenshot.', failure: true);
+      return;
+    }
+    busy = true;
+    _message('Preparing region screenshot…');
+
+    final activeDisplay = _pickDisplayForWindow();
+    final created = <RegionOverlayEntry>[];
+    try {
+      for (var i = 0; i < displays.length; i++) {
+        final display = displays[i];
+        final session = await _captureDisplaySession(
+          display,
+          includeCursor: includeCursor,
+        );
+        if (_disposed) {
+          session.dispose();
+          return;
+        }
+        final bounds = _displayBounds(display);
+        final controller = fw.WindowController(
+          size: Size(bounds.width, bounds.height),
+          title: 'Region Overlay ${i + 1}',
+          delegate: _OverlayWindowDelegate(cancelRegionSelection),
+        );
+        final overlayWin = controller.nativeWindow;
+        if (overlayWin != null) {
+          overlayWin.opacity = 0.0;
+          overlayWin.setFrameless(true);
+          overlayWin.hasShadow = false;
+          overlayWin.setLevel(na.WindowLevel.screenSaver);
+          overlayWin.isVisibleOnAllWorkspaces = true;
+          overlayWin.setVisibleOnFullScreen(true);
+          overlayWin.isVisibleInTaskbar = false;
+          overlayWin.bounds = bounds;
+        }
+        created.add(
+          RegionOverlayEntry(
+            displayIndex: i,
+            displayBounds: bounds,
+            session: session,
+            windowController: controller,
+          ),
+        );
+      }
+
+      regionOverlays = created;
+      busy = false;
+      _changed();
+
+      // Let Flutter render the pre-decoded frozen frames in every overlay
+      // window before making them visible.
+      await WidgetsBinding.instance.endOfFrame;
+      await WidgetsBinding.instance.endOfFrame;
+      await Future<void>.delayed(const Duration(milliseconds: 16));
+      if (_disposed || regionOverlays.isEmpty) return;
+
+      RegionOverlayEntry? focusEntry;
+      for (final entry in regionOverlays) {
+        final overlayWin = entry.windowController.nativeWindow;
+        if (overlayWin != null) {
+          overlayWin.opacity = 1.0;
+          overlayWin.showInactive();
+        }
+        if (activeDisplay != null &&
+            displays[entry.displayIndex].id == activeDisplay.id) {
+          focusEntry = entry;
+        }
+      }
+      (focusEntry ?? regionOverlays.first).windowController.nativeWindow
+          ?.focus();
+    } catch (e) {
+      for (final entry in created) {
+        entry.windowController.destroy();
+        entry.session.dispose();
+      }
+      regionOverlays = [];
+      busy = false;
+      _message('Region screenshot failed: $e', failure: true);
+    }
+  }
+
   void cancelRegionSelection() {
-    if (regionSession == null) return;
-    unawaited(
-      _restoreWindowFromOverlay().then((_) {
-        _message('Region screenshot cancelled.');
-      }),
-    );
+    if (regionOverlays.isEmpty) return;
+    _closeRegionOverlays();
+    _message('Region screenshot cancelled.');
   }
 
   Future<void> completeRegionSelection(
+    RegionOverlayEntry entry,
     ui.Rect normalizedRect,
     RegionAction action,
   ) async {
-    final session = regionSession;
-    if (session == null) return;
+    if (regionOverlays.isEmpty) return;
+    final session = entry.session;
     busy = true;
-    await _restoreWindowFromOverlay(disposeSession: false);
+    // Close all overlays immediately; dispose other displays' sessions, keep
+    // the chosen display's session alive until cropping finishes below.
+    final others = regionOverlays.where((e) => !identical(e, entry)).toList();
+    _closeRegionOverlays(disposeSessions: false);
+    for (final other in others) {
+      other.session.dispose();
+    }
     _changed();
 
     try {
-      final x = (normalizedRect.left * session.physicalWidth)
-          .round()
-          .clamp(0, session.physicalWidth - 1);
-      final y = (normalizedRect.top * session.physicalHeight)
-          .round()
-          .clamp(0, session.physicalHeight - 1);
+      final x = (normalizedRect.left * session.physicalWidth).round().clamp(
+        0,
+        session.physicalWidth - 1,
+      );
+      final y = (normalizedRect.top * session.physicalHeight).round().clamp(
+        0,
+        session.physicalHeight - 1,
+      );
       final right = (normalizedRect.right * session.physicalWidth)
           .round()
           .clamp(x + 1, session.physicalWidth);
@@ -774,7 +747,7 @@ class CaptureController extends ChangeNotifier {
       na.Application.instance.removeListener(_quitListener!);
     }
     _image?.dispose();
-    regionSession?.dispose();
+    _closeRegionOverlays();
     _source?.dispose();
     for (final display in displays) {
       display.dispose();

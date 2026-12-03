@@ -41,6 +41,13 @@ class WindowCornerPreference(enum.IntEnum):
     ROUND_SMALL = 3
 
 
+class WindowLevel(enum.IntEnum):
+    NORMAL = 0
+    FLOATING = 1
+    STATUS = 2
+    SCREEN_SAVER = 3
+
+
 class WindowProperty(enum.IntEnum):
     TITLE = 0
     RESIZABLE = 1
@@ -511,6 +518,15 @@ class Window(_rt.NativeObject):
     def is_always_on_top(self) -> bool:
         raw = _C.native_window_is_always_on_top(self._handle)
         return raw
+
+    def set_level(self, level: WindowLevel) -> bool:
+        raw = _C.native_window_set_level(self._handle, int(level))
+        return raw
+
+    @property
+    def level(self) -> WindowLevel:
+        raw = _C.native_window_get_level(self._handle)
+        return _rt.to_enum(WindowLevel, raw)
 
     def set_always_on_bottom(self, is_always_on_bottom: bool) -> None:
         _C.native_window_set_always_on_bottom(self._handle, is_always_on_bottom)

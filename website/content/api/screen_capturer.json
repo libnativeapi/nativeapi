@@ -537,6 +537,47 @@
           }
         },
         {
+          "key": "ScreenCaptureOptions::exclude_own_windows",
+          "kind": "field",
+          "doc": {
+            "summary": "Exclude this application's own windows from display captures when supported."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "exclude_own_windows",
+              "signature": "bool exclude_own_windows"
+            },
+            "csharp": {
+              "name": "ExcludeOwnWindows",
+              "signature": "public bool ExcludeOwnWindows;"
+            },
+            "dart": {
+              "name": "excludeOwnWindows",
+              "signature": "final bool excludeOwnWindows"
+            },
+            "go": {
+              "name": "ExcludeOwnWindows",
+              "signature": "ExcludeOwnWindows bool"
+            },
+            "js": {
+              "name": "excludeOwnWindows",
+              "signature": "excludeOwnWindows: boolean"
+            },
+            "python": {
+              "name": "exclude_own_windows",
+              "signature": "exclude_own_windows: bool = False"
+            },
+            "rust": {
+              "name": "exclude_own_windows",
+              "signature": "pub exclude_own_windows: bool"
+            },
+            "swift": {
+              "name": "excludeOwnWindows",
+              "signature": "var excludeOwnWindows: Bool"
+            }
+          }
+        },
+        {
           "key": "ScreenCaptureOptions::crop_enabled",
           "kind": "field",
           "doc": {

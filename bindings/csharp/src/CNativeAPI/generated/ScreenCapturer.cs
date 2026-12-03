@@ -20,6 +20,7 @@ public struct native_capture_source_selection_options_t
 public struct native_screen_capture_options_t
 {
     public byte include_cursor;
+    public byte exclude_own_windows;
     public byte crop_enabled;
     public native_rectangle_t crop;
 }

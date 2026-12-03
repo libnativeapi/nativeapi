@@ -21,7 +21,7 @@ def test_static_entry_and_invalid_direct_types():
 
 
 def test_nested_options_rejection_keeps_idle_recorder():
-    capture = ScreenCaptureOptions(False, True, Rectangle(1, 2, 32, 48))
+    capture = ScreenCaptureOptions(False, False, True, Rectangle(1, 2, 32, 48))
     options = ScreenRecordingOptions(capture, 30.0, 1_000_000)
     # Exercises the actual nested ctypes value conversion independently of a
     # desktop/permission; a relative destination is rejected before any capture.

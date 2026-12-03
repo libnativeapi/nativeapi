@@ -45,6 +45,7 @@ pub(crate) struct RawOfCaptureSourceSelectionOptions {
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenCaptureOptions {
     pub include_cursor: bool,
+    pub exclude_own_windows: bool,
     pub crop_enabled: bool,
     pub crop: Rectangle,
 }
@@ -53,6 +54,7 @@ impl ScreenCaptureOptions {
     pub(crate) unsafe fn from_raw(raw: &cnativeapi::native_screen_capture_options_t) -> Self {
         Self {
             include_cursor: raw.include_cursor,
+            exclude_own_windows: raw.exclude_own_windows,
             crop_enabled: raw.crop_enabled,
             crop: Rectangle::from_raw(&raw.crop),
         }
@@ -61,6 +63,7 @@ impl ScreenCaptureOptions {
     pub(crate) fn to_raw(&self) -> RawOfScreenCaptureOptions {
         let mut raw = cnativeapi::native_screen_capture_options_t::default();
         raw.include_cursor = self.include_cursor;
+        raw.exclude_own_windows = self.exclude_own_windows;
         raw.crop_enabled = self.crop_enabled;
         let crop_nested = self.crop.to_raw();
         raw.crop = crop_nested.raw;

@@ -35,6 +35,14 @@ export const WindowCornerPreference = {
 } as const;
 export type WindowCornerPreference = (typeof WindowCornerPreference)[keyof typeof WindowCornerPreference];
 
+export const WindowLevel = {
+  Normal: 0,
+  Floating: 1,
+  Status: 2,
+  ScreenSaver: 3,
+} as const;
+export type WindowLevel = (typeof WindowLevel)[keyof typeof WindowLevel];
+
 export const WindowProperty = {
   Title: 0,
   Resizable: 1,
@@ -360,6 +368,14 @@ export class Window extends NativeObject {
 
   get isAlwaysOnTop(): boolean {
     return native.native_window_is_always_on_top(this.nativeHandle);
+  }
+
+  setLevel(level: WindowLevel): boolean {
+    return native.native_window_set_level(this.nativeHandle, level);
+  }
+
+  get level(): WindowLevel {
+    return native.native_window_get_level(this.nativeHandle);
   }
 
   setAlwaysOnBottom(isAlwaysOnBottom: boolean): void {

@@ -16,6 +16,7 @@ fn invalid_request_keeps_recorder_idle() {
     let options = ScreenRecordingOptions {
         capture: ScreenCaptureOptions {
             include_cursor: false,
+            exclude_own_windows: false,
             crop_enabled: true,
             crop: Rectangle {
                 x: 1.0,

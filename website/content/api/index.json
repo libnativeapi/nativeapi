@@ -1316,6 +1316,21 @@
           ]
         },
         {
+          "key": "WindowLevel",
+          "kind": "enum",
+          "summary": "Stacking level of a top-level window relative to system chrome.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
           "key": "WindowProperty",
           "kind": "enum",
           "summary": "A window property reported by WindowPropertyChangedEvent.",

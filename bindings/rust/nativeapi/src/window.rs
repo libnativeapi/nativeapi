@@ -92,6 +92,31 @@ impl WindowCornerPreference {
 
 #[repr(i32)]
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub enum WindowLevel {
+    Normal = 0,
+    Floating = 1,
+    Status = 2,
+    ScreenSaver = 3,
+}
+
+impl WindowLevel {
+    pub(crate) fn from_raw(raw: cnativeapi::native_window_level_t) -> Self {
+        match raw {
+            cnativeapi::NATIVE_WINDOW_LEVEL_NORMAL => Self::Normal,
+            cnativeapi::NATIVE_WINDOW_LEVEL_FLOATING => Self::Floating,
+            cnativeapi::NATIVE_WINDOW_LEVEL_STATUS => Self::Status,
+            cnativeapi::NATIVE_WINDOW_LEVEL_SCREEN_SAVER => Self::ScreenSaver,
+            _ => Self::Normal,
+        }
+    }
+
+    pub(crate) fn to_raw(self) -> cnativeapi::native_window_level_t {
+        self as cnativeapi::native_window_level_t
+    }
+}
+
+#[repr(i32)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum WindowProperty {
     Title = 0,
     Resizable = 1,
@@ -687,6 +712,18 @@ impl Window {
     pub fn is_always_on_top(&self) -> bool {
         unsafe {
             cnativeapi::native_window_is_always_on_top(self.handle)
+        }
+    }
+
+    pub fn set_level(&self, level: WindowLevel) -> bool {
+        unsafe {
+            cnativeapi::native_window_set_level(self.handle, level.to_raw())
+        }
+    }
+
+    pub fn level(&self) -> WindowLevel {
+        unsafe {
+            WindowLevel::from_raw(cnativeapi::native_window_get_level(self.handle))
         }
     }
 

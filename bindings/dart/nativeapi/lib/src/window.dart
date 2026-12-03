@@ -82,6 +82,26 @@ enum WindowCornerPreference {
       c.native_window_corner_preference_t.fromValue(value);
 }
 
+enum WindowLevel {
+  normal(0),
+  floating(1),
+  status(2),
+  screenSaver(3);
+
+  const WindowLevel(this.value);
+  final int value;
+
+  static WindowLevel fromValue(int value) => switch (value) {
+    0 => WindowLevel.normal,
+    1 => WindowLevel.floating,
+    2 => WindowLevel.status,
+    3 => WindowLevel.screenSaver,
+    _ => WindowLevel.normal,
+  };
+
+  c.native_window_level_t get raw => c.native_window_level_t.fromValue(value);
+}
+
 enum WindowProperty {
   title(0),
   resizable(1),
@@ -772,6 +792,15 @@ class Window implements ffi.Finalizable {
 
   bool get isAlwaysOnTop {
     return c.native_window_is_always_on_top(nativeHandle);
+  }
+
+  bool setLevel(WindowLevel level) {
+    return c.native_window_set_level(nativeHandle, level.raw);
+  }
+
+  WindowLevel get level {
+    final raw = c.native_window_get_level(nativeHandle);
+    return WindowLevel.fromValue(raw.value);
   }
 
   set isAlwaysOnBottom(bool value) {

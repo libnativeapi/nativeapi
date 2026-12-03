@@ -553,6 +553,7 @@ inline bool FromJs(napi_env env, napi_value value, native_capture_source_selecti
 inline Value ToValue(const native_screen_capture_options_t& value) {
   Value result = Value::Object();
   result.Set("includeCursor", Value::Bool(value.include_cursor));
+  result.Set("excludeOwnWindows", Value::Bool(value.exclude_own_windows));
   result.Set("cropEnabled", Value::Bool(value.crop_enabled));
   result.Set("crop", ToValue(value.crop));
   return result;
@@ -568,6 +569,14 @@ inline bool FromJs(napi_env env, napi_value value, native_screen_capture_options
   }
   if (field != nullptr) {
     if (!GetBool(env, field, &out->include_cursor)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "excludeOwnWindows", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetBool(env, field, &out->exclude_own_windows)) {
       return false;
     }
   }

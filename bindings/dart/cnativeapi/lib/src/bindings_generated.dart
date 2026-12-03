@@ -3611,6 +3611,15 @@ native_window_dock_side_t native_window_get_dock_side(
 @ffi.Native<native_window_id_t Function(native_window_t)>()
 external int native_window_get_id(int window);
 
+@ffi.Native<ffi.UnsignedInt Function(native_window_t)>(
+  symbol: 'native_window_get_level',
+)
+external int _native_window_get_level(int window);
+
+native_window_level_t native_window_get_level(Dartnative_window_t window) {
+  return native_window_level_t.fromValue(_native_window_get_level(window));
+}
+
 @ffi.Native<native_rectangle_t Function(native_window_t)>()
 external native_rectangle_t native_window_get_maximize_button_bounds(
   int window,
@@ -4052,6 +4061,18 @@ external bool native_window_set_ignore_mouse_events(
 
 @ffi.Native<ffi.Bool Function(native_window_t, native_window_shape_t)>()
 external bool native_window_set_input_shape(int window, int shape);
+
+@ffi.Native<ffi.Bool Function(native_window_t, ffi.UnsignedInt)>(
+  symbol: 'native_window_set_level',
+)
+external bool _native_window_set_level(int window, int level);
+
+bool native_window_set_level(
+  Dartnative_window_t window,
+  native_window_level_t level,
+) {
+  return _native_window_set_level(window, level.value);
+}
 
 @ffi.Native<ffi.Void Function(native_window_t, ffi.Bool)>()
 external void native_window_set_maximizable(int window, bool is_maximizable);
@@ -6401,6 +6422,9 @@ final class native_screen_capture_options_t extends ffi.Struct {
   external bool include_cursor;
 
   @ffi.Bool()
+  external bool exclude_own_windows;
+
+  @ffi.Bool()
   external bool crop_enabled;
 
   external native_rectangle_t crop;
@@ -7568,6 +7592,24 @@ enum native_window_event_type_t {
 
 typedef native_window_id_t = ffi.UnsignedInt;
 typedef Dartnative_window_id_t = int;
+
+enum native_window_level_t {
+  NATIVE_WINDOW_LEVEL_NORMAL(0),
+  NATIVE_WINDOW_LEVEL_FLOATING(1),
+  NATIVE_WINDOW_LEVEL_STATUS(2),
+  NATIVE_WINDOW_LEVEL_SCREEN_SAVER(3);
+
+  final int value;
+  const native_window_level_t(this.value);
+
+  static native_window_level_t fromValue(int value) => switch (value) {
+    0 => NATIVE_WINDOW_LEVEL_NORMAL,
+    1 => NATIVE_WINDOW_LEVEL_FLOATING,
+    2 => NATIVE_WINDOW_LEVEL_STATUS,
+    3 => NATIVE_WINDOW_LEVEL_SCREEN_SAVER,
+    _ => throw ArgumentError('Unknown value for native_window_level_t: $value'),
+  };
+}
 
 /// Owning list of Window handles.
 final class native_window_list_t extends ffi.Struct {
