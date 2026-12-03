@@ -1229,6 +1229,7 @@ fn render_c_source(
     writeln!(out).unwrap();
 
     writeln!(out, "#include <cstdio>").unwrap();
+    writeln!(out, "#include <exception>").unwrap();
     writeln!(out, "#include <memory>").unwrap();
     writeln!(out, "#include <new>").unwrap();
     writeln!(out, "#include <optional>").unwrap();
@@ -1244,6 +1245,7 @@ fn render_c_source(
     )
     .unwrap();
     writeln!(out, "#include \"{USER_DATA_HEADER}\"").unwrap();
+    writeln!(out, "#include \"../foundation/log.h\"").unwrap();
     if header.classes.iter().any(|class| class.event.is_some())
         || collect_callbacks(header, prefix)
             .iter()
@@ -1841,15 +1843,7 @@ fn render_c_method(
 
     render_return(out, &method.return_type, &call, prefix, "    ");
 
-    writeln!(out, "  }} catch (...) {{").unwrap();
-    writeln!(
-        out,
-        "    fprintf(stderr, \"[nativeapi] %s: unexpected exception\\n\", \"{}\");",
-        symbol
-    )
-    .unwrap();
-    fail(out, "  ");
-    writeln!(out, "  }}").unwrap();
+    render_catch(out, &symbol, &fail);
     writeln!(out, "}}").unwrap();
     writeln!(out).unwrap();
 }
@@ -1978,6 +1972,26 @@ fn render_c_list_return(
     writeln!(out, "{indent}return list;").unwrap();
 }
 
+/// Closes a `try` block: logs the escaped exception through the internal
+/// logger (off unless NATIVEAPI_LOG is set) and returns the failure value.
+fn render_catch(out: &mut String, symbol: &str, fail: &dyn Fn(&mut String, &str)) {
+    writeln!(out, "  }} catch (const std::exception& e) {{").unwrap();
+    writeln!(
+        out,
+        "    NATIVEAPI_LOG_ERROR(\"CApi\", \"{symbol}: unexpected exception: \" << e.what());"
+    )
+    .unwrap();
+    fail(out, "  ");
+    writeln!(out, "  }} catch (...) {{").unwrap();
+    writeln!(
+        out,
+        "    NATIVEAPI_LOG_ERROR(\"CApi\", \"{symbol}: unexpected exception\");"
+    )
+    .unwrap();
+    fail(out, "  ");
+    writeln!(out, "  }}").unwrap();
+}
+
 fn render_c_default_return(
     out: &mut String,
     header: &Header,
@@ -2089,14 +2103,9 @@ fn render_c_constructor(out: &mut String, class: &Class, ctor: &Constructor, pre
         ctor_call_args(ctor)
     )
     .unwrap();
-    writeln!(out, "  }} catch (...) {{").unwrap();
-    writeln!(
-        out,
-        "    fprintf(stderr, \"[nativeapi] %s: unexpected exception\\n\", \"{symbol}\");"
-    )
-    .unwrap();
-    writeln!(out, "    return 0;").unwrap();
-    writeln!(out, "  }}").unwrap();
+    render_catch(out, &symbol, &|out: &mut String, indent: &str| {
+        writeln!(out, "{indent}  return 0;").unwrap();
+    });
     writeln!(out, "}}").unwrap();
     writeln!(out).unwrap();
 }
@@ -2248,14 +2257,7 @@ fn render_struct_api(out: &mut String, item: &Struct, prefix: &str) {
         render_param_bindings(out, &scratch, &method.params, prefix, &fail, "    ");
         let call = format!("{receiver}{}({})", method.name, c_call_args(method));
         render_return(out, &method.return_type, &call, prefix, "    ");
-        writeln!(out, "  }} catch (...) {{").unwrap();
-        writeln!(
-            out,
-            "    fprintf(stderr, \"[nativeapi] %s: unexpected exception\\n\", \"{symbol}\");"
-        )
-        .unwrap();
-        fail(out, "  ");
-        writeln!(out, "  }}").unwrap();
+        render_catch(out, &symbol, &fail);
         writeln!(out, "}}").unwrap();
         writeln!(out).unwrap();
     }

@@ -36,6 +36,7 @@ src/
 | `dispatcher.h`（+ `dispatcher_common.h` / `dispatcher_platform.h` 内部拆分） | 主线程投递（`RunOnMainThread`） | [event-system.md](event-system.md) §3.2 |
 | `geometry.h` / `color.h` | 值类型 | [object-model.md](object-model.md) |
 | `keyboard.h` | 键盘值类型，另含 `KeyboardEvent` 层级（层级放这里是历史遗留） | [event-system.md](event-system.md) |
+| `log.h` | 库内诊断日志（内部设施，不进公共 API / C ABI） | [logging.md](logging.md) |
 
 新增 foundation 文件的门槛：**被两层以上使用，且不含任何平台分支**。只有一个消费者
 的工具函数放在消费者旁边。
