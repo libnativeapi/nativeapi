@@ -95,6 +95,33 @@ Work on the bindings, the tooling and the specs is committed here directly. Work
 
 Each binding is released from a tag of its own: `v<version>` publishes the Dart packages to pub.dev (`dart-release.yml`), `rust-v<version>` publishes the crates to crates.io (`rust-release.yml`). The C#, JS, Python and Go bindings are not published yet.
 
+## More from the Maintainers
+
+<table>
+  <tr>
+    <td width="320" valign="middle">
+      <a href="https://beyondtranslate.com">
+        <img src="https://beyondtranslate.com/og-image.png" width="320" alt="Beyond Translate" />
+      </a>
+    </td>
+    <td valign="middle">
+      <h3><a href="https://beyondtranslate.com">Beyond Translate</a></h3>
+      <p>
+        A fast, local-first AI &amp; OCR translator for macOS built by the maintainers of this project. Capture text from any app or screenshot and translate with OpenAI, Claude, Gemini, DeepSeek, or local models — no account required.
+      </p>
+      <p>
+        <a href="https://beyondtranslate.com/download">
+          <img src="https://img.shields.io/badge/Download-D6FF3F?style=flat-square" height="22" alt="Download" />
+        </a>
+        &nbsp;
+        <a href="https://github.com/beyondtranslate/beyondtranslate">
+          <img src="https://img.shields.io/github/stars/beyondtranslate/beyondtranslate?style=flat-square&logo=github&label=GitHub&labelColor=111A26&color=223044" height="22" alt="GitHub Stars" />
+        </a>
+      </p>
+    </td>
+  </tr>
+</table>
+
 ## License
 
 MIT
