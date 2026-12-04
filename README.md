@@ -8,6 +8,8 @@ Unified access to native system APIs — windows, tray icons, menus, displays, k
 
 🚧 **Work in Progress**: the API is under active development.
 
+English | [简体中文](./README-ZH.md)
+
 This repository is the home of every binding: the Dart, Rust, C#, JS, Python, Go and Swift bindings, the code generator, the design specs and the shared tooling live here directly, and the C++ core ([nativeapi-core](https://github.com/libnativeapi/nativeapi-core)) is checked out as a git submodule. A core change and its regenerated bindings (core → codegen → bindings) are made and tracked together.
 
 ## Bindings
