@@ -107,17 +107,18 @@
           "key": "Window::new/1",
           "kind": "constructor",
           "doc": {
-            "summary": "Constructor that wraps an existing native window object.",
+            "summary": "Wraps an existing platform-specific native window handle.",
+            "details": "Creates a Window wrapper around an already-existing native window rather than creating a new OS window. Wrapping reuses the WindowId already attached to the native window (or allocates and attaches one on first wrap), so the resulting wrapper compares equal by ID to windows returned by WindowManager.\n\nAccepted handle types by platform:\n- macOS: `NSWindow*`\n- Windows: `HWND`\n- Linux: `GtkWindow*` (`GtkWidget*`; GTK3 also accepts `GdkWindow*`)\n- iOS: `UIWindow*`\n- Android: `ANativeWindow*`\n- OpenHarmony: borrowed opaque token returned by an attached Window's GetNativeObject(), not an `OHNativeWindow` surface or a `napi_value`",
             "params": [
               {
-                "name": "window",
-                "text": "Pointer to an existing platform-specific window object"
+                "name": "native_window",
+                "text": "Pointer to an existing platform-specific window handle."
               }
             ],
             "notes": [
               {
                 "kind": "note",
-                "text": "The Window instance takes ownership of the native window object. On OpenHarmony the argument is a borrowed opaque token returned by an attached Window's GetNativeObject(), not an OHNativeWindow surface or a napi_value. The host retains native ownership."
+                "text": "Ownership and lifecycle: The caller or host (for example, a Flutter runner or window controller) retains ownership of the underlying native window. Destroying or disposing the wrapper releases only the wrapper handle, its event listeners, and per-wrapper hooks (on macOS, dropping the wrapper's retain on the `NSWindow`); it does not close or destroy the native window. Call Close() to request closing it."
               }
             ]
           },
@@ -3727,6 +3728,9 @@
         {
           "key": "Window::ResetTitleBarColors",
           "kind": "method",
+          "doc": {
+            "summary": "Resets custom caption and caption-button colors to the system defaults. Windows WinUI3 backend only. Returns false when unsupported or the native window has been destroyed."
+          },
           "signatures": {
             "cpp": {
               "name": "ResetTitleBarColors",
@@ -9418,6 +9422,9 @@
           "key": "WindowCloseRequestedEvent::Request",
           "kind": "field",
           "parent": "WindowCloseRequestedEvent",
+          "doc": {
+            "summary": "Returns the shared close request, which observers can cancel or hold when cancelable."
+          },
           "signatures": {
             "cpp": {
               "name": "Request",

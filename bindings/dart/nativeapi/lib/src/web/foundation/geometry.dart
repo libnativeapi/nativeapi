@@ -3,10 +3,15 @@
 
 // ignore_for_file: unused_import, unnecessary_import
 
+/// Point is a 2D point in the coordinate system.
 class Point {
+  /// Creates a [Point] value.
   const Point({required this.x, required this.y});
 
+  /// Horizontal coordinate, in logical pixels.
   final double x;
+
+  /// Vertical coordinate, in logical pixels.
   final double y;
 
   @override
@@ -21,10 +26,15 @@ class Point {
   String toString() => 'Point(x: $x, y: $y)';
 }
 
+/// Size is a 2D size in the coordinate system.
 class Size {
+  /// Creates a [Size] value.
   const Size({required this.width, required this.height});
 
+  /// Horizontal extent, in logical pixels.
   final double width;
+
+  /// Vertical extent, in logical pixels.
   final double height;
 
   @override
@@ -39,7 +49,9 @@ class Size {
   String toString() => 'Size(width: $width, height: $height)';
 }
 
+/// Rectangle is a 2D rectangle in the coordinate system.
 class Rectangle {
+  /// Creates a [Rectangle] value.
   const Rectangle({
     required this.x,
     required this.y,
@@ -47,9 +59,16 @@ class Rectangle {
     required this.height,
   });
 
+  /// Horizontal coordinate of the top-left corner, in logical pixels.
   final double x;
+
+  /// Vertical coordinate of the top-left corner, in logical pixels.
   final double y;
+
+  /// Width of the rectangle, in logical pixels.
   final double width;
+
+  /// Height of the rectangle, in logical pixels.
   final double height;
 
   @override
@@ -69,7 +88,9 @@ class Rectangle {
       'Rectangle(x: $x, y: $y, width: $width, height: $height)';
 }
 
+/// EdgeInsets are distances from the four edges of a rectangle, in logical points: the space a View keeps between its edges and its content.
 class EdgeInsets {
+  /// Creates a [EdgeInsets] value.
   const EdgeInsets({
     required this.top,
     required this.right,
@@ -77,9 +98,16 @@ class EdgeInsets {
     required this.left,
   });
 
+  /// Distance from the top edge, in logical points.
   final double top;
+
+  /// Distance from the right edge, in logical points.
   final double right;
+
+  /// Distance from the bottom edge, in logical points.
   final double bottom;
+
+  /// Distance from the left edge, in logical points.
   final double left;
 
   @override

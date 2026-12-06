@@ -5,14 +5,28 @@
 
 import 'unsupported.dart';
 
+/// Interacts with the operating system's file manager and default path handlers.
+///
+/// **Note:** Platform availability:
+/// - macOS: ✅ NSWorkspace Finder reveal and file/folder launch.
+/// - Windows: ✅ Shell32 Explorer selection and ShellExecuteW launch.
+/// - Linux: ✅ freedesktop FileManager1 D-Bus reveal and GIO URI launch.
+/// - Android: ❌ Not implemented in this native layer.
+/// - iOS: ❌ Not implemented in this native layer.
+/// - OpenHarmony: ❌ Not implemented in this native layer.
+/// - WebAssembly: ❌ Not implemented in this native layer.
 class FileManager {
   const FileManager._();
 
+  /// The shared instance backed by the native singleton.
   static const FileManager instance = FileManager._();
 
+  /// Returns true if file manager operations are supported on this platform.
   bool isSupported() => unsupported();
 
+  /// Reveals a file or directory in the platform file manager (Finder, Explorer, or the desktop file manager), selecting the item when supported.
   bool reveal(String path) => unsupported();
 
+  /// Opens a local file or directory with the system's default application.
   bool openPath(String path) => unsupported();
 }

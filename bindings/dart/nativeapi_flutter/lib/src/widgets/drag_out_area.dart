@@ -5,9 +5,14 @@ import 'package:nativeapi/nativeapi.dart'
 /// Lets the user drag files or text out of [child], into other applications
 /// (a file manager, an editor) or onto a [DropRegion].
 ///
-/// Pressing on the child and moving past the drag threshold starts a native
-/// drag with the data given here; the platform takes over the mouse until the
-/// drop. [onDragEnded] reports what the target did with the data.
+/// Pressing on [child] and moving past the drag threshold starts a native drag
+/// with the data given here; the platform takes over the mouse until the drop.
+/// [onDragEnded] reports what the target did with the data.
+///
+/// A native [DragSource] is created lazily on the first drag and disposed
+/// automatically when this widget is removed from the tree. At least one of
+/// [filePaths] or [text] must be provided for dragging to start. Check
+/// [isSupported] to query platform support.
 ///
 /// ```dart
 /// DragOutArea(
@@ -17,6 +22,8 @@ import 'package:nativeapi/nativeapi.dart'
 /// )
 /// ```
 class DragOutArea extends StatefulWidget {
+  /// Creates a [DragOutArea] that initiates a native drag when [child] is
+  /// dragged.
   const DragOutArea({
     super.key,
     required this.child,
@@ -29,10 +36,12 @@ class DragOutArea extends StatefulWidget {
     this.onDragEnded,
   });
 
+  /// The widget that starts a native drag when dragged by the user.
   final Widget child;
 
-  /// The window the area is in. When omitted, resolves the current window when
-  /// the drag starts.
+  /// The window the area is in. When omitted, resolves
+  /// [WindowManager.getCurrent] when the drag starts. Pass it explicitly in
+  /// multi-window apps.
   final Window? window;
 
   /// Absolute paths of the files to drag.

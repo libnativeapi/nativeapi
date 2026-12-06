@@ -11,14 +11,26 @@ import 'window.dart';
 import 'support.dart';
 import 'unsupported.dart';
 
+/// Light or dark appearance for the application's user interface.
+///
+/// Passed to Application::SetBrightness() to override the appearance the operating system would otherwise apply to this application's windows, and returned by Application::GetSystemBrightness().
 enum Brightness {
+  /// Follow the operating system's current appearance setting, or unknown.
   system(0),
+
+  /// Always use the light appearance.
   light(1),
+
+  /// Always use the dark appearance.
   dark(2);
 
+  /// Creates a [Brightness] with its native integer [value].
   const Brightness(this.value);
+
+  /// The underlying native integer value.
   final int value;
 
+  /// Returns the [Brightness] matching [value], falling back to [Brightness.system].
   static Brightness fromValue(int value) => switch (value) {
     0 => Brightness.system,
     1 => Brightness.light,
@@ -27,17 +39,35 @@ enum Brightness {
   };
 }
 
+/// Severity threshold for NativeAPI's internal diagnostic log.
+///
+/// Logging is disabled (`LogLevel::Off`) by default unless configured via Application::SetLogLevel() or the `NATIVEAPI_LOG` / `NATIVEAPI_LOG_FILE` environment variables.
 enum LogLevel {
+  /// Diagnostic logging disabled (default).
   off(0),
+
+  /// Operation failures that produce a degraded result or caught exceptions.
   error(1),
+
+  /// Recoverable runtime failures where the object remains usable.
   warning(2),
+
+  /// Coarse lifecycle milestones.
   info(3),
+
+  /// Diagnostic state changes and runtime capability fallbacks.
   debug(4),
+
+  /// Verbose trace output.
   trace(5);
 
+  /// Creates a [LogLevel] with its native integer [value].
   const LogLevel(this.value);
+
+  /// The underlying native integer value.
   final int value;
 
+  /// Returns the [LogLevel] matching [value], falling back to [LogLevel.off].
   static LogLevel fromValue(int value) => switch (value) {
     0 => LogLevel.off,
     1 => LogLevel.error,
@@ -49,109 +79,395 @@ enum LogLevel {
   };
 }
 
-/// One `ApplicationEvent`, in its concrete form.
+/// Application lifecycle events
 sealed class ApplicationEvent {
+  /// Creates a [ApplicationEvent].
   const ApplicationEvent();
 }
 
+/// Event emitted when the application starts
 final class ApplicationStartedEvent extends ApplicationEvent {
+  /// Creates a [ApplicationStartedEvent].
   const ApplicationStartedEvent();
 }
 
+/// Event emitted when the application is about to exit
 final class ApplicationExitingEvent extends ApplicationEvent {
+  /// Creates a [ApplicationExitingEvent].
   const ApplicationExitingEvent({required this.exitCode});
 
   final int exitCode;
 }
 
+/// Event emitted when the application is activated (brought to foreground)
 final class ApplicationActivatedEvent extends ApplicationEvent {
+  /// Creates a [ApplicationActivatedEvent].
   const ApplicationActivatedEvent();
 }
 
+/// Event emitted when the application is deactivated (sent to background)
 final class ApplicationDeactivatedEvent extends ApplicationEvent {
+  /// Creates a [ApplicationDeactivatedEvent].
   const ApplicationDeactivatedEvent();
 }
 
+/// Event emitted when the application receives a quit request
+///
+/// Programmatic Quit() and macOS native quit queries supply a shared, cancelable request. Native termination that must continue supplies a noncancelable request. An existing host retains its final termination decision.
 final class ApplicationQuitRequestedEvent extends ApplicationEvent {
+  /// Creates a [ApplicationQuitRequestedEvent].
   const ApplicationQuitRequestedEvent({required this.request});
 
+  /// Gets the shared quit confirmation request.
+  ///
+  /// Returns: The shared request supplied by the producer.
   final EventRequest request;
 }
 
+/// Event emitted when the operating system's light or dark appearance changes.
 final class ApplicationSystemBrightnessChangedEvent extends ApplicationEvent {
+  /// Creates a [ApplicationSystemBrightnessChangedEvent].
   const ApplicationSystemBrightnessChangedEvent({required this.brightness});
 
+  /// Gets the operating system's new appearance.
+  ///
+  /// Returns: Brightness::Light or Brightness::Dark.
   final Brightness brightness;
 }
 
+/// Event emitted on the primary instance when a second instance launches.
+///
+/// Dispatched on the main/UI thread when another process calls Application::RequestSingleInstanceLock() with the same identifier while this process holds the lock.
 final class ApplicationSecondInstanceEvent extends ApplicationEvent {
+  /// Creates a [ApplicationSecondInstanceEvent].
   const ApplicationSecondInstanceEvent({
     required this.arguments,
     required this.workingDirectory,
   });
 
+  /// Gets the command-line arguments forwarded by the second instance.
+  ///
+  /// Returns: Vector of UTF-8 argument strings.
   final List<String> arguments;
+
+  /// Gets the working directory of the second instance when it launched.
+  ///
+  /// Returns: UTF-8 working directory path, or empty string if unavailable.
   final String? workingDirectory;
 }
 
+/// Application is a singleton class that manages the application lifecycle
+///
+/// The Application class provides centralized management of application-wide state, lifecycle events, and coordination between different managers. It follows the singleton pattern to ensure there's only one application instance throughout the application lifetime.
+///
+/// Key features:
+/// - Singleton pattern ensures single application instance
+/// - Event-driven architecture for application lifecycle notifications
+/// - Cross-platform application management
+/// - Integration with existing managers (WindowManager, DisplayManager, etc.)
+/// - Thread-safe access to the singleton instance
+/// - Automatic cleanup of resources on destruction
+///
+/// **Note:** This class is thread-safe for singleton access, but individual operations may require additional synchronization depending on the platform implementation.
+///
+/// **Note:** OpenHarmony hosts initialize the ArkTS UI environment, attach their owning UIAbilityContext and forward actual onCreate/onForeground/onBackground/onDestroy callbacks through the platform-internal application bridge. One owning UIAbility is tracked per linked core/UI environment; this does not manage other Abilities or forcibly kill the application's processes. Subscribe before onCreate to observe ApplicationStartedEvent. State queries and appearance calls marshal worker calls to the initialized UI environment.
 class Application {
   const Application._();
 
+  /// The shared instance backed by the native singleton.
   static const Application instance = Application._();
 
+  /// Run the application main event loop
+  ///
+  /// Starts the main event loop and blocks until Quit() stops it. This method handles platform-specific event processing and coordination between different managers.
+  ///
+  /// ```cpp
+  /// auto& app = Application::GetInstance();
+  /// int exit_code = app.Run();
+  /// ```
+  ///
+  /// Returns: The exit code passed to Quit()
+  ///
+  /// **Note:** OpenHarmony's UIAbility owns the event loop. This method returns -1 without starting a nested loop; use the host lifecycle bridge instead.
   int run() => unsupported();
 
+  /// Run the application with the specified window
+  ///
+  /// Starts the main event loop with the given window and blocks until Quit() stops it. This method sets the window as the primary window and starts the event loop.
+  ///
+  /// ```cpp
+  /// auto& app = Application::GetInstance();
+  /// auto window = std::make_shared<Window>();
+  /// int exit_code = app.Run(window);
+  /// ```
+  ///
+  /// - `window`: The window to run the application with
+  ///
+  /// Returns: The exit code passed to Quit(), or -1 when `window` is null
+  ///
+  /// **Note:** On OpenHarmony the host owns the event loop: always returns -1, without changing the primary window or starting another loop.
   int runWithWindow(Window? window) => unsupported();
 
+  /// Request the application to quit
+  ///
+  /// Emits ApplicationQuitRequestedEvent with a cancelable EventRequest. A listener can Cancel() or Defer() it for asynchronous confirmation. Only after every listener has finished and every deferred decision has accepted does the event loop stop: Run() returns `exit_code` after emitting ApplicationExitingEvent, and the process keeps going. Windows stay open until released. Callable from any thread: the request is carried over to the main thread, where the events are emitted. Repeated Quit() calls during confirmation share the pending request and update its exit code. A cancelled request leaves the application running; a later Quit() starts a fresh request. Exceptions during request dispatch cancel it. A failed main-thread dispatch does not quit from a worker.
+  ///
+  /// When the loop is not Run()'s own (a host such as a Flutter runner owns it), there is nothing to return to and the process ends instead, after ApplicationExitingEvent: on macOS through -\[NSApplication terminate:\], which exits with status 0 whatever `exit_code` is after the host delegate allows termination (the host may cancel or defer); on Linux with `exit_code`; on Windows the main thread's windows are destroyed while the host's loop still runs (a Flutter view shuts its engine down then), and the loop gets WM_QUIT and ends it.
+  ///
+  /// On macOS, a native AppKit quit query (Cmd+Q, Dock Quit, or an eligible system request) also emits a cancelable ApplicationQuitRequestedEvent. Native approval resumes the existing host's decision; the host may still refuse or defer. Duplicate attempts share the pending confirmation through the host's asynchronous reply. Mandatory termination only emits a noncancelable request, invalidates pending votes, and continues. Allowed native termination ends the process without Run() returning.
+  ///
+  /// ```cpp
+  /// auto& app = Application::GetInstance();
+  /// app.Quit(0);  // Quit with success code
+  /// ```
+  ///
+  /// - `exitCode`: The exit code to use when quitting (default: 0)
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: Supported - cancelable programmatic and native quit queries, then the host decision
+  /// - Windows: Supported - cancelable Quit(), then the native loop stops
+  /// - Linux: Supported - cancelable Quit(), then the native loop stops
+  /// - Android: Not applicable - ignored; the Activity owns its lifecycle
+  /// - iOS: Not applicable - ignored; UIApplication owns its lifecycle
+  /// - OpenHarmony: Supported - cancelable programmatic Quit(), then public UIAbilityContext.terminateSelf() for the attached owning Ability. Actual onDestroy emits ApplicationExitingEvent; the requested code is event data, not a process exit status. Required host destruction cannot be vetoed.
   void quit(int exitCode) => unsupported();
 
+  /// Check if the application is currently running
+  ///
+  /// Returns: true if the application is running, false otherwise
+  ///
+  /// **Note:** OpenHarmony reports the attached owning UIAbility's actual creation / destruction state. Before lifecycle attachment or after environment cleanup it returns false; a background Ability remains running.
   bool isRunning() => unsupported();
 
+  /// Check if this is a single instance application
+  ///
+  /// Returns: true if only one instance is allowed, false otherwise
+  ///
+  /// **Note:** OpenHarmony reads ApplicationInfo.multiAppMode from the actual owning context. Multi-instance/clone modes, missing context or failed queries return false. A singleton Ability launch type alone is not treated as proof.
   bool isSingleInstance() => unsupported();
 
+  /// Requests the application's single-instance lock for an identifier.
+  ///
+  /// Call early during startup before creating windows. If no other instance holds the lock for `identifier`, this process acquires it, begins listening for secondary launches, and returns true. Calling again with the same `identifier` while already holding the lock returns true.
+  ///
+  /// If another instance already holds the lock for `identifier`, `arguments` and this process's current working directory are forwarded to the primary instance—which receives ApplicationSecondInstanceEvent on its main/UI thread—and this call returns false so the secondary process can exit.
+  ///
+  /// - `identifier`: Non-empty unique identifier for the application lock (e.g. "com.example.myapp").
+  /// - `arguments`: Optional command-line arguments to forward if a primary instance is already running.
+  ///
+  /// Returns: true if this process holds the single-instance lock; false if another instance already holds it, `identifier` is empty, this process already holds a lock for a different identifier, or the platform does not support single-instance locking.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Exclusive flock lock file and Unix domain socket IPC.
+  /// - Windows: ✅ Fully supported - Per-session named mutex and named pipe IPC; secondary instances also grant foreground focus permission to the primary.
+  /// - Linux: ✅ Fully supported - Exclusive flock lock file and Unix domain socket IPC (under XDG_RUNTIME_DIR, TMPDIR, or /tmp).
+  /// - Android: ❌ Not applicable - Always returns false.
+  /// - iOS: ❌ Not applicable - Always returns false (iOS apps are single instance).
+  /// - OpenHarmony: ❌ Not applicable - Always returns false (managed by system multiAppMode).
   bool requestSingleInstanceLock(String identifier, List<String> arguments) =>
       unsupported();
 
+  /// Checks whether this process currently holds the single-instance lock.
+  ///
+  /// Returns: true if RequestSingleInstanceLock() succeeded and the lock has not been released, false otherwise.
+  ///
+  /// **See also:** RequestSingleInstanceLock() for platform availability.
   bool hasSingleInstanceLock() => unsupported();
 
+  /// Releases the single-instance lock if held by this process.
+  ///
+  /// Stops listening for secondary instances and releases the OS lock so another process can become the primary instance. Safe to call when no lock is held; also called automatically when Application shuts down.
+  ///
+  /// **See also:** RequestSingleInstanceLock() for platform availability.
   void releaseSingleInstanceLock() => unsupported();
 
+  /// Shows the application again after Hide(), and makes it active.
+  ///
+  /// The windows that Hide() took away come back where they were, and the application moves to the front, as when the user picks it in the Dock. Calling it on an application that is not hidden only activates it.
+  ///
+  /// Returns: true if the application was shown, false where the platform has no application-level hiding
+  ///
+  /// **See also:** Hide() for platform availability.
   bool show() => unsupported();
 
+  /// Hides the application: all of its windows at once.
+  ///
+  /// This is the system's own hiding (Cmd+H on macOS), not Window::Hide() on every window: the system knows the application is hidden, so the Dock offers "Show" rather than "Hide", clicking the Dock icon brings the windows back, and the application that was active before gets the focus. Hiding a hidden application does nothing.
+  ///
+  /// The system hides the application asynchronously: right after this call IsVisible() may still return true. While the application is hidden, Window::IsVisible() returns false for its windows, and Window::Show() on one of them shows the whole application again.
+  ///
+  /// Returns: true if the application was hidden, false where the platform has no application-level hiding
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - -\[NSApplication hide:\], for an application without a Dock icon (SetDockIconVisible(false)) as well.
+  /// - Windows: ❌ Not applicable - No application-level hiding; always returns false. Hide the windows with Window::Hide().
+  /// - Linux: ❌ Not applicable - No application-level hiding; always returns false. Hide the windows with Window::Hide().
+  /// - Android: ❌ Not applicable - Always returns false
+  /// - iOS: ❌ Not applicable - Always returns false
+  /// - OpenHarmony: ⚠️ The attached owning UIAbility uses public showAbility / hideAbility on a desktop with the status-bar capability. Add the application to the status bar first. The system hides/restores the Ability's window group; no per-window hide loop is substituted. The SDK removes the running Dock item while hidden; restore through Show, a status-icon action or a normal launcher activation. UI calls return submission status; workers wait for the SDK result. Pending requests, absent lifecycle/context, phone profiles, synchronous SDK errors and rejected worker requests return false. Actual visibility changes update IsVisible and activation events.
   bool hide() => unsupported();
 
+  /// Checks if the application is visible, that is, not hidden.
+  ///
+  /// An application without any window on screen is still visible; only Hide(), or the user hiding the application through the system (Cmd+H, the Dock menu), makes this false.
+  ///
+  /// Returns: false while the application is hidden; always true where the platform has no application-level hiding
+  ///
+  /// **Note:** OpenHarmony combines owning-Ability foreground/background state with actual SDK application hiding. Native primary-window restoration (including an external launcher restore) clears that hidden state. An ordinary per-window Hide does not mark the application hidden. State changes precede activation events. Before lifecycle attachment or after destruction it returns false.
+  ///
+  /// **See also:** Hide() for platform availability.
   bool isVisible() => unsupported();
 
+  /// Set the application icon
+  ///
+  /// Sets the application icon that appears in the dock (macOS), taskbar (Windows), or application list (Linux).
+  ///
+  /// - `iconPath`: Path to the icon file (UTF-8)
+  ///
+  /// Returns: true if the icon was set successfully, false otherwise
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Supported - The Dock icon, from any image file NSImage reads.
+  /// - Windows: ⚠️ Current windows - An .ico file, set as the big (taskbar, Alt+Tab) and small (title bar) icon of every top-level window the application has now; windows created later keep the executable's icon. False when the file is no icon or there is no window yet.
+  /// - Linux: ✅ Supported - GTK's default icon for every window without its own.
+  /// - Android: ❌ Not supported - Always returns false
+  /// - iOS: ❌ Not supported - Always returns false; the icon comes from Info.plist
+  /// - OpenHarmony: ⚠️ Desktop UIAbilityContext.setMissionWindowIcon updates the owning Ability's window, mission card and shortcut-bar snapshot icon. It does not change the installed launcher icon or another Ability's icon. Requires an initialized owning context and loaded main window. Images must be square, decodable and at most 128 MB as RGBA. Invalid paths/images and phone profiles return false. UI calls report submission; workers wait for SDK success. The original Image data is isolated from SDK ownership.
   bool setIcon(String iconPath) => unsupported();
 
+  /// Show or hide the dock icon (macOS only)
+  ///
+  /// Controls whether the application appears in the macOS dock. This method has no effect on other platforms.
+  ///
+  /// - `visible`: true to show the dock icon, false to hide it
+  ///
+  /// Returns: true if the operation succeeded, false otherwise
   bool setDockIconVisible(bool visible) => unsupported();
 
+  /// Show a progress bar on the application's dock or taskbar icon.
+  ///
+  /// - `progress`: Fraction complete in the range 0.0 to 1.0. A negative value removes the progress bar; a value above 1.0 shows an indeterminate (busy) indicator where the platform supports one.
+  ///
+  /// Returns: true if the progress bar was updated, false otherwise
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Drawn on the Dock tile.
+  /// - Windows: ✅ Fully supported - Shown on the taskbar button of the primary window (or the first window when no primary window is set). Values above 1.0 show the marquee style.
+  /// - Linux: ⚠️ Partial - Sent as a com.canonical.Unity.LauncherEntry signal keyed on the desktop file named after the program name; honored by Unity, KDE Plasma, elementary and GNOME's Dash to Dock. Indeterminate is shown as full.
+  /// - Android: ❌ Not applicable - Always returns false
+  /// - iOS: ❌ Not applicable - Always returns false
+  /// - OpenHarmony: ❌ Not applicable - Always returns false
   bool setProgressBar(double progress) => unsupported();
 
+  /// Show a short text badge on the application's dock or taskbar icon.
+  ///
+  /// - `label`: Text to display, typically a count such as "3" or "99+". An empty string removes the badge. Keep it to a few characters.
+  ///
+  /// Returns: true if the badge was updated, false otherwise
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - The Dock tile badge; any text is allowed.
+  /// - Windows: ✅ Fully supported - Rendered as a taskbar overlay icon on the primary window (or the first window when no primary window is set); only the first three characters fit.
+  /// - Linux: ⚠️ Partial - Sent as a LauncherEntry count, so the label must be an integer; other text returns false. See SetProgressBar() for which desktops honor it.
+  /// - Android: ❌ Not applicable - Always returns false
+  /// - iOS: ❌ Not applicable - Always returns false
+  /// - OpenHarmony: ⚠️ Public notificationManager.setBadgeNumber updates this application's numeric launcher badge. Accepts nonnegative ASCII decimal counts through INT32_MAX and the label "99+" (count 100). Empty or "0" clears the badge; counts above 99 render as "99+". Other text returns false. UI calls report submission; workers wait for SDK success. Notification / badge settings control actual display. No notification is published and notification authorization is not requested automatically.
   bool setBadgeLabel(String label) => unsupported();
 
+  /// Force the light or dark appearance for the whole application.
+  ///
+  /// - `brightness`: The appearance to use; Brightness::System restores the operating system's setting
+  ///
+  /// Returns: true if the appearance was applied, false otherwise
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Sets the NSApplication appearance, which all windows and menus inherit.
+  /// - Windows: ⚠️ Partial - Toggles the dark title bar and frame on every window that exists at the time of the call; windows created later are not updated. Application content is unaffected.
+  /// - Linux: ✅ Fully supported - Sets the GTK prefer-dark-theme setting; when switching to light while a "-dark" theme variant is active, the light variant of that theme is selected. Brightness::System restores both.
+  /// - Android: ❌ Not applicable - Always returns false
+  /// - iOS: ❌ Not applicable - Always returns false
+  /// - OpenHarmony: ✅ ApplicationContext.setColorMode() updates application resources. System restores the system mode. Requires the owning Ability's window/content to be loaded; a UIAbility-specific override takes precedence. Invalid values, missing initialized context or SDK exceptions return false.
   bool setBrightness(Brightness brightness) => unsupported();
 
+  /// Gets the operating system's current light or dark appearance.
+  ///
+  /// This reads the system preference rather than any application override applied with SetBrightness(). Subscribe to ApplicationSystemBrightnessChangedEvent to observe runtime changes.
+  ///
+  /// Returns: Brightness::Light or Brightness::Dark when known, or Brightness::System when the platform cannot determine it.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Reads AppleInterfaceStyle and observes AppleInterfaceThemeChangedNotification.
+  /// - Windows: ✅ Fully supported - Reads HKCU AppsUseLightTheme and observes WM_SETTINGCHANGE (ImmersiveColorSet).
+  /// - Linux: ✅ Supported - Reads XDG Desktop Portal org.freedesktop.appearance color-scheme with GtkSettings fallback, and observes portal changes.
+  /// - Android: ❌ Not implemented - Always returns Brightness::System.
+  /// - iOS: ⚠️ Query only - Reads UIScreen.mainScreen.traitCollection on iOS 13+.
+  /// - OpenHarmony: ⚠️ Query only - Reads owning Ability context.config.colorMode.
   Brightness getSystemBrightness() => unsupported();
 
+  /// Set the application menu bar
+  ///
+  /// Sets the application-wide menu bar that appears at the top of the screen. This is primarily used on macOS, but may have effects on other platforms.
+  ///
+  /// - `menu`: Shared pointer to the menu to set as the application menu
+  ///
+  /// Returns: true if the menu was set successfully, false otherwise
   bool setMenuBar(Menu? menu) => unsupported();
 
+  /// Get the primary window of the application
+  ///
+  /// Returns the main window of the application, if one exists.
+  ///
+  /// Returns: Shared pointer to the primary window, or nullptr if none exists
+  ///
+  /// **Note:** OpenHarmony initially discovers the attached stage's main window. An explicit selection overrides it. A cleared or destroyed selection returns nullptr; destruction of the owning Ability clears this primary selection.
   Window? getPrimaryWindow() => unsupported();
 
+  /// Set the primary window of the application
+  ///
+  /// Sets the main window of the application. This window will be used for application-level operations and may receive special treatment from the platform.
+  ///
+  /// - `window`: Shared pointer to the window to set as primary
+  ///
+  /// **Note:** On OpenHarmony nullptr explicitly clears selection; invalid native wrappers are ignored. This changes application selection, not WindowStage ownership or the system window type.
   void setPrimaryWindow(Window? window) => unsupported();
 
+  /// Get all application windows
+  ///
+  /// Returns a vector containing all windows belonging to this application.
+  ///
+  /// Returns: Vector of shared pointers to all application windows
   List<Window> getAllWindows() => unsupported();
 
+  /// Sets the minimum severity written by NativeAPI's internal logger.
+  ///
+  /// Logging is disabled (`LogLevel::Off`) by default unless enabled via the `NATIVEAPI_LOG` or `NATIVEAPI_LOG_FILE` environment variables. Calling this overrides any environment-variable setting for the rest of the process lifetime.
+  ///
+  /// - `level`: Minimum log level to emit, or LogLevel::Off to disable logging
   void setLogLevel(LogLevel level) => unsupported();
 
+  /// Gets the current minimum severity written by NativeAPI's internal logger.
+  ///
+  /// Returns: Current log level (`LogLevel::Off` when logging is disabled)
   LogLevel getLogLevel() => unsupported();
 
+  /// Redirects NativeAPI's internal log output to a file.
+  ///
+  /// Lines are appended to the UTF-8 file path and flushed after each entry. Passing an empty string closes the current log file and returns output to the platform console (stderr on desktop plus OutputDebugString on Windows, logcat on Android, hilog on OpenHarmony).
+  ///
+  /// - `path`: UTF-8 path to the log file, or an empty string to log to the console
+  ///
+  /// Returns: true if the file was opened (or closed when `path` is empty), false if the file could not be opened (keeping the previous destination)
   bool setLogFile(String path) => unsupported();
 
+  /// Gets the current log file path.
+  ///
+  /// Returns: UTF-8 path of the active log file, or an empty string when logging to the platform console
   String? getLogFile() => unsupported();
 
+  /// Registers [callback] for every `ApplicationEvent` this `Application` emits.
   ListenerId addListener(FutureOr<void> Function(ApplicationEvent) callback) =>
       unsupported();
 
+  /// Unregisters a listener. Returns false if unknown.
   bool removeListener(ListenerId listenerId) => unsupported();
 }

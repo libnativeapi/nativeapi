@@ -15,7 +15,9 @@ import 'support.dart';
 
 import 'callbacks.dart';
 
+/// Copyable clipboard content. Missing fields advertise no corresponding format.
 class ClipboardData {
+  /// Creates a [ClipboardData] value.
   const ClipboardData({
     this.text,
     this.html,
@@ -24,10 +26,19 @@ class ClipboardData {
     this.filePaths = const [],
   });
 
+  /// UTF-8 plain text; nullopt differs from an empty string.
   final String? text;
+
+  /// UTF-8 HTML fragment; plain-text fallback must be supplied explicitly.
   final String? html;
+
+  /// UTF-8 Rich Text Format (RTF) payload; nullopt when absent.
   final String? rtf;
+
+  /// Raster image, or nullptr when absent.
   final Image? image;
+
+  /// Local absolute paths; an empty list advertises no files.
   final List<String> filePaths;
 
   @override
@@ -56,6 +67,7 @@ class ClipboardData {
     return true;
   }
 
+  /// Reads a [ClipboardData] from its native C form.
   factory ClipboardData.fromNative(c.native_clipboard_data_t raw) =>
       ClipboardData(
         text: raw.text == ffi.nullptr
@@ -95,6 +107,7 @@ class ClipboardData {
     return pointer;
   }
 
+  /// Frees a native C struct previously allocated by [allocNative].
   static void freeNative(ffi.Pointer<c.native_clipboard_data_t> pointer) {
     if (pointer.ref.text != ffi.nullptr) {
       pkg_ffi.calloc.free(pointer.ref.text);
@@ -113,8 +126,9 @@ class ClipboardData {
   }
 }
 
-/// One `ClipboardEvent`, in its concrete form.
+/// Base class for clipboard notifications.
 sealed class ClipboardEvent {
+  /// Creates a [ClipboardEvent].
   const ClipboardEvent();
 
   /// Reads the event out of its C form. Returns null for a variant this
@@ -131,24 +145,51 @@ sealed class ClipboardEvent {
   }
 }
 
+/// The clipboard may have changed; read it again to obtain current content.
 final class ClipboardChangedEvent extends ClipboardEvent {
+  /// Creates a [ClipboardChangedEvent].
   const ClipboardChangedEvent();
 }
 
+/// Accesses the system copy/paste clipboard (not the X11 PRIMARY selection).
+///
+/// Desktop calls and listener registration are UI-thread only; mobile backends marshal calls to the host UI thread. Reads complete exactly once, on a later UI-loop turn, and require a running host event loop. A callback's first argument is false on access, conversion or concurrent-change failure; its second argument is then default-initialized. Missing formats are successful reads. Notifications may be coalesced and contain no clipboard content. Subscribing does not emit an initial event. Writes replace every previous format and retain copies. Native commit failures may leave the clipboard empty or partially updated.
+///
+/// ```cpp
+/// auto& clipboard = Clipboard::GetInstance();
+/// ClipboardData data;
+/// data.text = "Hello";
+/// data.html = "<b>Hello</b>";
+/// clipboard.Write(data);
+/// clipboard.ReadText([](bool success, std::optional<std::string> text) {
+///   if (success && text) { }
+/// });
+/// ```
+///
+/// **Note:** Platform availability:
+/// - macOS: ✅ Fully supported - NSPasteboard; changeCount sampled every 100 ms
+/// - Windows: ✅ Fully supported - Win32 clipboard and WM_CLIPBOARDUPDATE
+/// - Linux: ⚠️ GTK 3 - Access follows compositor policy; persistence is best effort
+/// - Android: ⚠️ NativeActivity host initialization required - C++/JNI ClipboardManager; focused metadata polling every 100 ms, including focus restoration; text/HTML writes need explicit text, clear requires Android 9+; image/file publication is unsupported
+/// - iOS: ⚠️ Foreground only - UIPasteboard notifications and resume checks; reads follow system paste permission, file URLs remain subject to app sandbox access
+/// - OpenHarmony: ⚠️ N-API UI host initialization required - Text/HTML, independent PixelMap images, readable local file/directory URIs and local change notifications; reads follow READ_PASTEBOARD permission policy. Foreign sandbox URIs that cannot resolve to an accessible local path are ignored. File conversion/validation completes before publication. Before initialization reads fail and writes return false.
 class Clipboard {
   const Clipboard._();
 
   /// The shared instance backed by the native singleton.
   static const Clipboard instance = Clipboard._();
 
+  /// Checks if the current session has a supported clipboard backend.
   bool isSupported() {
     return c.native_clipboard_is_supported();
   }
 
+  /// Checks if the current backend can report clipboard changes.
   bool isChangeMonitoringSupported() {
     return c.native_clipboard_is_change_monitoring_supported();
   }
 
+  /// Reads every supported format. @param callback Completion, or empty to do nothing.
   void read(void Function(bool, ClipboardData) callback) {
     final callbackCallable =
         ffi.NativeCallable<
@@ -184,6 +225,7 @@ class Clipboard {
     );
   }
 
+  /// Reads plain text; successful absence is nullopt. @param callback Completion.
   void readText(void Function(bool, String?) callback) {
     final callbackCallable =
         ffi.NativeCallable<
@@ -219,6 +261,7 @@ class Clipboard {
     );
   }
 
+  /// Reads an HTML fragment; successful absence is nullopt. @param callback Completion.
   void readHtml(void Function(bool, String?) callback) {
     final callbackCallable =
         ffi.NativeCallable<
@@ -254,6 +297,7 @@ class Clipboard {
     );
   }
 
+  /// Reads an RTF payload; successful absence is nullopt. @param callback Completion.
   void readRtf(void Function(bool, String?) callback) {
     final callbackCallable =
         ffi.NativeCallable<
@@ -289,6 +333,7 @@ class Clipboard {
     );
   }
 
+  /// Reads an independent image; successful absence is nullptr. @param callback Completion.
   void readImage(void Function(bool, Image?) callback) {
     final callbackCallable =
         ffi.NativeCallable<
@@ -324,6 +369,7 @@ class Clipboard {
     );
   }
 
+  /// Reads local paths, ignoring remote URIs. @param callback Completion.
   void readFilePaths(void Function(bool, List<String>) callback) {
     final callbackCallable =
         ffi.NativeCallable<
@@ -368,6 +414,10 @@ class Clipboard {
     );
   }
 
+  /// Reads a custom/registered clipboard format encoded as Base64.
+  ///
+  /// - `format`: Platform format identifier (e.g. UTI on macOS, registered format name on Windows, MIME target on Linux).
+  /// - `callback`: Completion; successful absence is nullopt.
   void readFormatBase64(String format, void Function(bool, String?) callback) {
     final formatNative = format.toNativeUtf8().cast<ffi.Char>();
     final callbackCallable =
@@ -406,6 +456,13 @@ class Clipboard {
     pkg_ffi.calloc.free(formatNative);
   }
 
+  /// Replaces the clipboard with copies of the supplied formats.
+  ///
+  /// - `data`: Content; an entirely absent data package clears the clipboard.
+  ///
+  /// Returns: false for unsupported sessions, invalid UTF-8/NUL, non-absolute paths, invalid images, or native publication failure. No rollback is promised.
+  ///
+  /// **See also:** Clipboard for platform availability.
   bool write(ClipboardData data) {
     if (!_validText(data.text) ||
         !_validText(data.html) ||
@@ -418,6 +475,7 @@ class Clipboard {
     return result;
   }
 
+  /// Writes only plain text. @param text UTF-8 text. @return false on failure.
   bool writeText(String text) {
     if (!_validText(text)) {
       return false;
@@ -428,6 +486,9 @@ class Clipboard {
     return result;
   }
 
+  /// Writes only HTML. Android requires Write with an explicit plain-text fallback.
+  ///
+  /// - `html`: UTF-8 fragment. @return false on failure or unsupported HTML-only writes.
   bool writeHtml(String html) {
     if (!_validText(html)) {
       return false;
@@ -438,6 +499,7 @@ class Clipboard {
     return result;
   }
 
+  /// Writes only RTF. @param rtf UTF-8 RTF payload. @return false on failure.
   bool writeRtf(String rtf) {
     final rtfNative = rtf.toNativeUtf8().cast<ffi.Char>();
     final result = c.native_clipboard_write_rtf(rtfNative);
@@ -445,10 +507,12 @@ class Clipboard {
     return result;
   }
 
+  /// Writes only an image. @param image Image, or nullptr to clear. @return false on failure.
   bool writeImage(Image? image) {
     return c.native_clipboard_write_image(image?.nativeHandle ?? 0);
   }
 
+  /// Writes only paths. @param file_paths Absolute paths; empty clears. @return false on failure.
   bool writeFilePaths(List<String> filePaths) {
     if (filePaths.any((path) => !_validText(path))) {
       return false;
@@ -471,6 +535,12 @@ class Clipboard {
     return result;
   }
 
+  /// Replaces the clipboard with raw bytes for a custom format (Base64-encoded).
+  ///
+  /// - `format`: Platform format identifier.
+  /// - `base64Data`: Base64-encoded payload.
+  ///
+  /// Returns: false on failure or unsupported platform.
   bool writeFormatBase64(String format, String base64Data) {
     final formatNative = format.toNativeUtf8().cast<ffi.Char>();
     final base64DataNative = base64Data.toNativeUtf8().cast<ffi.Char>();
@@ -483,38 +553,51 @@ class Clipboard {
     return result;
   }
 
+  /// Clears all formats, including content owned by other apps. @return false on failure.
   bool clear() {
     return c.native_clipboard_clear();
   }
 
+  /// Gets the platform clipboard change sequence number.
+  ///
+  /// Returns: Monotonic change count on macOS, Windows and iOS; best-effort or 0 elsewhere.
   int getChangeCount() {
     return c.native_clipboard_get_change_count();
   }
 
+  /// Checks whether the current clipboard content is marked concealed or sensitive.
+  ///
+  /// Detects password-manager concealment markers (macOS org.nspasteboard.ConcealedType / AutoGeneratedType, Windows ExcludeClipboardContentFromMonitorProcessing / CanIncludeInClipboardHistory = 0).
   bool isConcealed() {
     return c.native_clipboard_is_concealed();
   }
 
+  /// Checks if plain text is currently available without decoding it.
   bool hasText() {
     return c.native_clipboard_has_text();
   }
 
+  /// Checks if HTML is currently available without decoding it.
   bool hasHtml() {
     return c.native_clipboard_has_html();
   }
 
+  /// Checks if RTF is currently available without decoding it.
   bool hasRtf() {
     return c.native_clipboard_has_rtf();
   }
 
+  /// Checks if an image is currently available without decoding it.
   bool hasImage() {
     return c.native_clipboard_has_image();
   }
 
+  /// Checks if local file paths are currently available without decoding them.
   bool hasFilePaths() {
     return c.native_clipboard_has_file_paths();
   }
 
+  /// Checks if a custom/registered format is currently available.
   bool hasFormat(String format) {
     final formatNative = format.toNativeUtf8().cast<ffi.Char>();
     final result = c.native_clipboard_has_format(formatNative);
@@ -522,6 +605,7 @@ class Clipboard {
     return result;
   }
 
+  /// Checks if native change monitoring is currently active.
   bool isMonitoring() {
     return c.native_clipboard_is_monitoring();
   }
@@ -543,6 +627,9 @@ class Clipboard {
     return true;
   }
 
+  /// Asynchronous [Future]-based version of [read].
+  ///
+  /// Reads every supported format. @param callback Completion, or empty to do nothing.
   Future<ClipboardData> readAsync() {
     final completer = Completer<ClipboardData>();
     read((success, value) {
@@ -555,6 +642,9 @@ class Clipboard {
     return completer.future;
   }
 
+  /// Asynchronous [Future]-based version of [readText].
+  ///
+  /// Reads plain text; successful absence is nullopt. @param callback Completion.
   Future<String?> readTextAsync() {
     final completer = Completer<String?>();
     readText((success, value) {
@@ -567,6 +657,9 @@ class Clipboard {
     return completer.future;
   }
 
+  /// Asynchronous [Future]-based version of [readHtml].
+  ///
+  /// Reads an HTML fragment; successful absence is nullopt. @param callback Completion.
   Future<String?> readHtmlAsync() {
     final completer = Completer<String?>();
     readHtml((success, value) {
@@ -579,6 +672,9 @@ class Clipboard {
     return completer.future;
   }
 
+  /// Asynchronous [Future]-based version of [readRtf].
+  ///
+  /// Reads an RTF payload; successful absence is nullopt. @param callback Completion.
   Future<String?> readRtfAsync() {
     final completer = Completer<String?>();
     readRtf((success, value) {
@@ -591,6 +687,9 @@ class Clipboard {
     return completer.future;
   }
 
+  /// Asynchronous [Future]-based version of [readImage].
+  ///
+  /// Reads an independent image; successful absence is nullptr. @param callback Completion.
   Future<Image?> readImageAsync() {
     final completer = Completer<Image?>();
     readImage((success, value) {
@@ -603,6 +702,9 @@ class Clipboard {
     return completer.future;
   }
 
+  /// Asynchronous [Future]-based version of [readFilePaths].
+  ///
+  /// Reads local paths, ignoring remote URIs. @param callback Completion.
   Future<List<String>> readFilePathsAsync() {
     final completer = Completer<List<String>>();
     readFilePaths((success, value) {

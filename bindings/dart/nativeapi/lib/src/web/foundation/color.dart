@@ -3,7 +3,13 @@
 
 // ignore_for_file: unused_import, unnecessary_import
 
+/// Represents an RGBA color.
+///
+/// This structure defines a color using red, green, blue, and alpha (transparency) components. Each component is represented as an unsigned byte (0-255).
+///
+/// **Note:** Alpha value: 0 = fully transparent, 255 = fully opaque
 class Color {
+  /// Creates a [Color] value.
   const Color({
     required this.r,
     required this.g,
@@ -11,9 +17,16 @@ class Color {
     required this.a,
   });
 
+  /// Red component (0-255)
   final int r;
+
+  /// Green component (0-255)
   final int g;
+
+  /// Blue component (0-255)
   final int b;
+
+  /// Alpha component (0-255)
   final int a;
 
   @override
