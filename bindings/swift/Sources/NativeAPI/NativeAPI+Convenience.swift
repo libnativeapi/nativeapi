@@ -10,6 +10,7 @@ import Foundation
 
 // MARK: - MessageDialog
 
+#if !NATIVEAPI_EXCLUDE_MESSAGE_DIALOG && !NATIVEAPI_EXCLUDE_APPLICATION
 extension MessageDialog {
   /// Presents a native confirmation dialog and returns `true` if the user chose
   /// the confirm action.
@@ -57,9 +58,11 @@ extension MessageDialog {
     }
   }
 }
+#endif
 
 // MARK: - UrlOpener
 
+#if !NATIVEAPI_EXCLUDE_URL_OPENER
 extension UrlOpener {
   /// Opens a URL using the platform's registered URL handler.
   @discardableResult
@@ -67,9 +70,11 @@ extension UrlOpener {
     open(url.absoluteString).success
   }
 }
+#endif
 
 // MARK: - FileDialog
 
+#if !NATIVEAPI_EXCLUDE_FILE_DIALOG && !NATIVEAPI_EXCLUDE_APPLICATION
 extension FileDialog {
   /// Presents a native single-file open dialog and returns the selected file URL,
   /// or `nil` if cancelled or unsupported.
@@ -123,9 +128,11 @@ extension FileDialog {
     return URL(fileURLWithPath: path)
   }
 }
+#endif
 
 // MARK: - FileManager
 
+#if !NATIVEAPI_EXCLUDE_FILE_MANAGER
 extension NativeAPI.FileManager {
   /// Reveals a file or directory URL in the platform file manager.
   @discardableResult
@@ -139,9 +146,11 @@ extension NativeAPI.FileManager {
     openPath(url.path)
   }
 }
+#endif
 
 // MARK: - AppInfo & DeviceInfo
 
+#if !NATIVEAPI_EXCLUDE_APP_INFO
 extension AppInfo {
   /// Returns the canonical per-user application data directory path, creating
   /// it if needed. Preserves each OS's local data directory convention
@@ -189,7 +198,9 @@ extension AppInfo {
     #endif
   }
 }
+#endif
 
+#if !NATIVEAPI_EXCLUDE_DEVICE_INFO
 extension DeviceInfo {
   /// Human-readable desktop platform name (e.g. `"macOS"`, `"Windows"`, `"Linux"`).
   public var platformDisplayName: String {
@@ -204,9 +215,11 @@ extension DeviceInfo {
     #endif
   }
 }
+#endif
 
 // MARK: - TrayIcon
 
+#if !NATIVEAPI_EXCLUDE_TRAY_ICON
 extension TrayIcon {
   /// Applies platform-appropriate default icon sizing, template mode, and
   /// context menu trigger policy.
@@ -224,6 +237,7 @@ extension TrayIcon {
     #endif
   }
 
+  #if !NATIVEAPI_EXCLUDE_DISPLAY_MANAGER
   /// Screen-space frame of the tray icon button in bottom-left origin coordinates
   /// (suitable for anchoring a popover below the macOS menu bar), or `nil` when
   /// unavailable.
@@ -238,4 +252,6 @@ extension TrayIcon {
       height: bounds.height
     )
   }
+  #endif
 }
+#endif

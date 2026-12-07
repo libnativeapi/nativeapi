@@ -46,6 +46,7 @@ public final class RunLoopTimer {
   }
 }
 
+#if !NATIVEAPI_EXCLUDE_APPLICATION
 extension Application {
   /// Connects Swift's `DispatchQueue.main` / `@MainActor` executor to the
   /// calling UI thread's native event loop. Called automatically by `run()`
@@ -54,3 +55,4 @@ extension Application {
     native_swift_install_main_queue()
   }
 }
+#endif
