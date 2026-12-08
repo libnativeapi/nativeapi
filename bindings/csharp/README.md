@@ -28,7 +28,7 @@ Pass `NATIVEAPI_INCLUDE_MODULES` or `NATIVEAPI_EXCLUDE_MODULES` (as CMake `-D` c
 
 ```bash
 cmake -S src/CNativeAPI/native -B build/native -DCMAKE_BUILD_TYPE=Release \
-  -DNATIVEAPI_EXCLUDE_MODULES="accessibility_manager,keyboard_monitor,shortcut_media"
+  -DNATIVEAPI_EXCLUDE_MODULES="accessibility_manager,keyboard_monitor"
 cmake --build build/native
 ```
 

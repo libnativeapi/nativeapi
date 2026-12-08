@@ -45,12 +45,10 @@ Core's CMake build honors `NATIVEAPI_INCLUDE_MODULES` and `NATIVEAPI_EXCLUDE_MOD
 
 ```bash
 cmake -S bindings/go -B bindings/go/build -DCMAKE_BUILD_TYPE=Release \
-  -DNATIVEAPI_EXCLUDE_MODULES="shortcut_media"
+  -DNATIVEAPI_EXCLUDE_MODULES="accessibility_manager,keyboard_monitor"
 cmake --build bindings/go/build --config Release --parallel
 ```
 
-Sub-feature flags such as `shortcut_media` (which defines `NATIVEAPI_EXCLUDE_SHORTCUT_MEDIA=1`
-to omit macOS media-key `CGEventTap` / `IOHIDCheckAccess` symbols) work directly.
 Whole-module exclusion removes C ABI symbols from the shared library, so Go source
 files referencing those symbols would also need to be omitted when linking with cgo.
 

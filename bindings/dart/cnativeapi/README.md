@@ -48,11 +48,11 @@ An app can include only specific `core/src/` module stems (automatically resolvi
 hooks:
   user_defines:
     cnativeapi:
-      exclude_modules: [accessibility_manager, keyboard_monitor, shortcut_media]
+      exclude_modules: [accessibility_manager, keyboard_monitor]
       # or include_modules: [tray_icon, shortcut_manager]
 ```
 
-Each excluded entry `<name>` omits matching core sources and defines `NATIVEAPI_EXCLUDE_<UPPER_NAME>=1` (for example, `shortcut_media` omits macOS media-key `CGEventTap` / `IOHIDCheckAccess` symbols while keeping regular shortcuts). Because Dart FFI resolves symbols lazily at runtime, avoid calling APIs from excluded modules.
+Each excluded entry `<name>` omits matching core sources and defines `NATIVEAPI_EXCLUDE_<UPPER_NAME>=1`. Because Dart FFI resolves symbols lazily at runtime, avoid calling APIs from excluded modules.
 
 ## Usage
 

@@ -104,11 +104,9 @@ Core's CMake build honors `NATIVEAPI_INCLUDE_MODULES` and `NATIVEAPI_EXCLUDE_MOD
 (via `-D` flags or environment variables):
 
 ```bash
-NATIVEAPI_EXCLUDE_MODULES="shortcut_media" npm run build
+NATIVEAPI_EXCLUDE_MODULES="accessibility_manager,keyboard_monitor" npm run build
 ```
 
-Sub-feature flags such as `shortcut_media` (which defines `NATIVEAPI_EXCLUDE_SHORTCUT_MEDIA=1`
-to omit macOS media-key `CGEventTap` / `IOHIDCheckAccess` symbols) work directly.
 Because the Node-API addon statically references every generated C ABI module,
 whole-module exclusion also requires omitting the matching `src/*.cpp` bindings.
 

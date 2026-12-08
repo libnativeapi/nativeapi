@@ -27,10 +27,10 @@ The crate is split into `nativeapi` (safe API) and `cnativeapi` (raw FFI).
 `cnativeapi`'s `build.rs` forwards `NATIVEAPI_INCLUDE_MODULES` and `NATIVEAPI_EXCLUDE_MODULES` to core's CMake build:
 
 ```bash
-NATIVEAPI_EXCLUDE_MODULES="shortcut_media" cargo build
+NATIVEAPI_EXCLUDE_MODULES="accessibility_manager,keyboard_monitor" cargo build
 ```
 
-Sub-feature exclusions such as `shortcut_media` (which defines `NATIVEAPI_EXCLUDE_SHORTCUT_MEDIA=1` and removes macOS media-key `CGEventTap` / `IOHIDCheckAccess` symbols) work directly. Excluding whole modules removes their C ABI symbols from `libnativeapi.a`, so only use whole-module exclusion if your Rust target does not reference those FFI symbols.
+Excluding whole modules omits their C ABI symbols from `libnativeapi.a` and defines `NATIVEAPI_EXCLUDE_<UPPER_NAME>=1`, so only exclude modules whose FFI symbols your Rust target does not reference.
 
 ## Quick Start
 

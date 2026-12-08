@@ -156,9 +156,9 @@ for entry in (try? FileManager.default.contentsOfDirectory(atPath: coreDirectory
 // Convention-based module filtering matching core/cmake/ModuleFilter.cmake:
 //   NATIVEAPI_INCLUDE_MODULES - comma/semicolon-separated stems; auto-resolves
 //                               transitive local #include dependencies.
-//   NATIVEAPI_EXCLUDE_MODULES - comma/semicolon-separated stems or features
-//                               (e.g. shortcut_media); removes matching files
-//                               and defines NATIVEAPI_EXCLUDE_<UPPER_NAME>.
+//   NATIVEAPI_EXCLUDE_MODULES - comma/semicolon-separated stems to exclude;
+//                               removes matching files and defines
+//                               NATIVEAPI_EXCLUDE_<UPPER_NAME>.
 func parseModuleList(_ envKey: String) -> [String] {
   guard let raw = ProcessInfo.processInfo.environment[envKey], !raw.isEmpty else {
     return []

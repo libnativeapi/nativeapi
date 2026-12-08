@@ -78,21 +78,19 @@ has been used for the Windows source build.
 and `NativeAPI` together:
 
 ```bash
-# Exclude specific modules or sub-features (e.g. Mac App Store builds)
-NATIVEAPI_EXCLUDE_MODULES="accessibility_manager,keyboard_monitor,shortcut_media" swift build
+# Exclude specific modules (e.g. Mac App Store builds)
+NATIVEAPI_EXCLUDE_MODULES="accessibility_manager,keyboard_monitor" swift build
 
 # Include only selected modules (transitive local #include dependencies are resolved automatically)
 NATIVEAPI_INCLUDE_MODULES="tray_icon,shortcut_manager" swift build
 
 # Combine both
 NATIVEAPI_INCLUDE_MODULES="application,window,tray_icon,shortcut_manager" \
-NATIVEAPI_EXCLUDE_MODULES="shortcut_media" swift build
+NATIVEAPI_EXCLUDE_MODULES="keyboard_monitor" swift build
 ```
 
 Excluded modules are omitted from `CNativeAPI` and `NativeAPI`, and define
-`NATIVEAPI_EXCLUDE_<UPPER_NAME>` for both C/C++ and Swift (for example,
-`shortcut_media` removes macOS media-key `CGEventTap` / `IOHIDCheckAccess`
-symbols while keeping regular global shortcuts).
+`NATIVEAPI_EXCLUDE_<UPPER_NAME>` for both C/C++ and Swift.
 
 ## Build for HarmonyOS PC
 

@@ -104,7 +104,7 @@ Core's CMake build honors `NATIVEAPI_INCLUDE_MODULES` and `NATIVEAPI_EXCLUDE_MOD
 (via `CMAKE_ARGS` / `-D` flags or environment variables):
 
 ```bash
-NATIVEAPI_EXCLUDE_MODULES="accessibility_manager,keyboard_monitor,shortcut_media" \
+NATIVEAPI_EXCLUDE_MODULES="accessibility_manager,keyboard_monitor" \
   uv pip install ./bindings/python
 ```
 
