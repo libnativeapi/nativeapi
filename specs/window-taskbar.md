@@ -60,10 +60,12 @@
   Win32 线程，并兼容 `RPC_E_CHANGED_MODE`。
 - 在 `HWND` 上安装独立窗口子类（`SetWindowSubclass`），放行 UIPI 过滤的
   `TaskbarButtonCreated` 与 `WM_COMMAND`：
-  - 每次同步缩略图工具栏时固定使用 7 个槽位（未用槽位标记 `THBF_HIDDEN | THBF_NONINTERACTIVE`），
-    优先尝试 `ThumbBarAddButtons`；若当前任务栏项已创建过按钮（返回 `E_INVALIDARG`），则回退调用
-    `ThumbBarUpdateButtons`。这样既满足单次生命周期只能 `Add` 一次的约束，也能在窗口隐藏再显示
-    （任务栏项被壳层重建）后自动恢复按钮。
+  - 每次同步缩略图工具栏时固定使用 7 个槽位（未用槽位标记 `THBF_HIDDEN | THBF_NONINTERACTIVE`）：
+    在当前任务栏项尚未初始化工具栏时调用 `ThumbBarAddButtons`，成功后再将已初始化标记置为 `true`；
+    后续同步优先调用 `ThumbBarUpdateButtons`（新版 Windows 11 壳层如 build 26300 对重复的
+    `ThumbBarAddButtons` 返回 `S_OK` 却不更新已有工具栏），仅在返回 `E_INVALIDARG`（任务栏项
+    被壳层重建后工具栏已消失）时回退调用 `ThumbBarAddButtons`。这样既满足单次生命周期只能 `Add`
+    一次的约束，也能在窗口隐藏再显示后自动恢复按钮。
   - 收到 `TaskbarButtonCreated`（窗口首次建按钮、隐藏后重新显示或 `explorer.exe` 重启）时重新绑定
     `ITaskbarList3` 并自动重放进度、叠加图标与 7 槽工具栏。
   - `WM_COMMAND` 中 `HIWORD(wParam) == THBN_CLICKED` 按槽位映射按钮并 `EmitAsync`。
