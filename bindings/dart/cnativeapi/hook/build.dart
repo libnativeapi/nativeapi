@@ -42,7 +42,7 @@ void main(List<String> args) async {
       _ => 'event_loop_other.cpp',
     };
 
-    final sources = [
+    final coreSources = [
       ..._list(src, '', '.cpp'),
       ..._list(src, 'foundation/', '.cpp'),
       ..._list(src, 'capi/', '.cpp'),
@@ -58,11 +58,30 @@ void main(List<String> args) async {
                 r'(menu_winui3|message_dialog_winui3|window_winui3|winui3_runtime|view_winui3)_windows\.cpp$',
               ).hasMatch(path),
       ),
+    ];
+
+    final moduleFilter = _filterCoreModules(
+      src,
+      coreSources,
+      includeModules: _moduleList(
+        input,
+        userDefineKey: 'include_modules',
+        envKey: 'NATIVEAPI_INCLUDE_MODULES',
+      ),
+      excludeModules: _moduleList(
+        input,
+        userDefineKey: 'exclude_modules',
+        envKey: 'NATIVEAPI_EXCLUDE_MODULES',
+      ),
+    );
+
+    final sources = [
+      ...moduleFilter.sources,
       shim.resolve(shimSource).toFilePath(),
     ];
 
     final flags = <String>[];
-    final defines = <String, String?>{};
+    final defines = <String, String?>{...moduleFilter.defines};
     final libraries = <String>[];
     final libraryDirectories = <String>[];
     var frameworks = <String>[];
@@ -252,6 +271,229 @@ const _appleLinkerStripFlags = ['-Wl,-dead_strip', '-Wl,-x'];
 /// The Linux GTK backend to link against: `gtk3` (default, matching Flutter's
 /// Linux embedder) or `gtk4`. Configured via
 /// `hooks.user_defines.cnativeapi.linux_backend` or `NATIVEAPI_LINUX_BACKEND`.
+List<String> _moduleList(
+  BuildInput input, {
+  required String userDefineKey,
+  required String envKey,
+}) {
+  final defined = input.userDefines[userDefineKey];
+  final rawItems = <String>[];
+  if (defined is List) {
+    for (final entry in defined) {
+      rawItems.add(entry.toString());
+    }
+  } else if (defined != null) {
+    rawItems.addAll(defined.toString().split(RegExp(r'[,;]')));
+  } else {
+    final envVal = Platform.environment[envKey];
+    if (envVal != null && envVal.isNotEmpty) {
+      rawItems.addAll(envVal.split(RegExp(r'[,;]')));
+    }
+  }
+  final seen = <String>{};
+  final result = <String>[];
+  for (final item in rawItems) {
+    final trimmed = item.trim();
+    if (trimmed.isNotEmpty && seen.add(trimmed)) {
+      result.add(trimmed);
+    }
+  }
+  return result;
+}
+
+({String stem, String kind}) _sourceStem(String rel) {
+  final fileName = rel.split('/').last;
+  final dot = fileName.lastIndexOf('.');
+  final base = dot >= 0 ? fileName.substring(0, dot) : fileName;
+  if (rel.startsWith('capi/') && base.endsWith('_c')) {
+    return (stem: base.substring(0, base.length - 2), kind: 'capi');
+  }
+  if (rel.startsWith('platform/')) {
+    final parts = rel.split('/');
+    if (parts.length >= 3) {
+      final suffix = '_${parts[1]}';
+      if (base.endsWith(suffix)) {
+        return (
+          stem: base.substring(0, base.length - suffix.length),
+          kind: 'platform',
+        );
+      }
+    }
+    return (stem: base, kind: 'platform');
+  }
+  if (rel.startsWith('foundation/')) {
+    return (stem: base, kind: 'foundation');
+  }
+  return (stem: base, kind: 'common');
+}
+
+String _upperMacroToken(String name) =>
+    name.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9_]'), '_');
+
+({List<String> sources, Map<String, String?> defines}) _filterCoreModules(
+  Uri srcRootUri,
+  List<String> coreSources, {
+  required List<String> includeModules,
+  required List<String> excludeModules,
+}) {
+  if (includeModules.isEmpty && excludeModules.isEmpty) {
+    return (sources: coreSources, defines: const {});
+  }
+
+  final srcRootPath = Directory.fromUri(srcRootUri).resolveSymbolicLinksSync();
+  final srcRootNorm = srcRootPath.replaceAll('\\', '/');
+  final srcRootPrefix = srcRootNorm.endsWith('/') ? srcRootNorm : '$srcRootNorm/';
+
+  String? toRel(String absPath) {
+    final norm = File(absPath).resolveSymbolicLinksSync().replaceAll('\\', '/');
+    if (!norm.startsWith(srcRootPrefix)) return null;
+    return norm.substring(srcRootPrefix.length);
+  }
+
+  bool fileExists(String rel) => File('$srcRootPrefix$rel').existsSync();
+
+  final includeRegex = RegExp(r'#\s*include\s*"([^"]+)"');
+  final includeCache = <String, List<String>>{};
+
+  List<String> scanLocalIncludes(String rel) {
+    final cached = includeCache[rel];
+    if (cached != null) return cached;
+    final file = File('$srcRootPrefix$rel');
+    if (!file.existsSync()) {
+      includeCache[rel] = const [];
+      return const [];
+    }
+    final dirUri = file.parent.uri;
+    final content = file.readAsStringSync();
+    final seen = <String>{};
+    final out = <String>[];
+    for (final match in includeRegex.allMatches(content)) {
+      final inc = match.group(1)!;
+      final resolved = File.fromUri(dirUri.resolve(inc));
+      if (resolved.existsSync()) {
+        final r = toRel(resolved.path);
+        if (r != null && seen.add(r)) {
+          out.add(r);
+        }
+      }
+    }
+    includeCache[rel] = out;
+    return out;
+  }
+
+  final absByRel = <String, String>{};
+  final allRelSources = <String>[];
+  for (final abs in coreSources) {
+    final rel = toRel(abs);
+    if (rel != null) {
+      absByRel[rel] = abs;
+      allRelSources.add(rel);
+    }
+  }
+
+  var kept = Set<String>.from(allRelSources);
+
+  if (includeModules.isNotEmpty) {
+    final implsForHeader = <String, List<String>>{};
+    for (final rel in allRelSources) {
+      final info = _sourceStem(rel);
+      var headers = <String>[];
+      if (fileExists('${info.stem}.h')) headers.add('${info.stem}.h');
+      if (fileExists('foundation/${info.stem}.h')) {
+        headers.add('foundation/${info.stem}.h');
+      }
+      if (info.kind == 'capi' && fileExists('capi/${info.stem}_c.h')) {
+        headers.add('capi/${info.stem}_c.h');
+      }
+      if (info.kind == 'platform') {
+        final dot = rel.lastIndexOf('.');
+        final hRel = '${dot >= 0 ? rel.substring(0, dot) : rel}.h';
+        if (fileExists(hRel)) headers.add(hRel);
+      }
+      if (headers.isEmpty) {
+        final direct = scanLocalIncludes(rel);
+        final seamHeaders = <String>[];
+        String? fallback;
+        for (final inc in direct) {
+          if (inc.startsWith('foundation/') || inc.startsWith('capi/')) {
+            continue;
+          }
+          fallback ??= inc;
+          if (inc.endsWith('_backend.h') ||
+              inc.endsWith('_dispatch.h') ||
+              inc.endsWith('_impl.h') ||
+              inc.startsWith('platform/')) {
+            seamHeaders.add(inc);
+          }
+        }
+        if (seamHeaders.isNotEmpty) {
+          headers = seamHeaders;
+        } else if (fallback != null) {
+          headers = [fallback];
+        }
+      }
+      for (final h in headers) {
+        (implsForHeader[h] ??= []).add(rel);
+      }
+    }
+
+    final visited = <String>{};
+    final queue = <String>[];
+    void enqueue(String rel) {
+      if (visited.add(rel)) queue.add(rel);
+    }
+
+    for (final rel in allRelSources) {
+      if (rel.startsWith('foundation/') ||
+          rel == 'capi/common_c.cpp' ||
+          rel == 'capi/string_utils_c.cpp') {
+        enqueue(rel);
+      }
+    }
+
+    for (final mod in includeModules) {
+      for (final cand in ['$mod.h', 'foundation/$mod.h', 'capi/${mod}_c.h']) {
+        if (fileExists(cand)) {
+          enqueue(cand);
+          for (final impl in implsForHeader[cand] ?? const <String>[]) {
+            enqueue(impl);
+          }
+        }
+      }
+      for (final rel in allRelSources) {
+        if (_sourceStem(rel).stem == mod) enqueue(rel);
+      }
+    }
+
+    var head = 0;
+    while (head < queue.length) {
+      final curr = queue[head++];
+      for (final inc in scanLocalIncludes(curr)) {
+        enqueue(inc);
+        for (final impl in implsForHeader[inc] ?? const <String>[]) {
+          enqueue(impl);
+        }
+      }
+    }
+
+    kept = kept.intersection(visited);
+  }
+
+  final defines = <String, String?>{};
+  final excludeSet = excludeModules.toSet();
+  for (final mod in excludeModules) {
+    defines['NATIVEAPI_EXCLUDE_${_upperMacroToken(mod)}'] = '1';
+  }
+
+  final filteredSources = <String>[];
+  for (final rel in allRelSources) {
+    if (kept.contains(rel) && !excludeSet.contains(_sourceStem(rel).stem)) {
+      filteredSources.add(absByRel[rel]!);
+    }
+  }
+  return (sources: filteredSources, defines: defines);
+}
+
 String _linuxBackend(BuildInput input) {
   final defined = input.userDefines['linux_backend'];
   final raw =
