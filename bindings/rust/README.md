@@ -22,6 +22,16 @@ sudo apt install libgtk-3-dev libx11-dev libxi-dev
 
 The crate is split into `nativeapi` (safe API) and `cnativeapi` (raw FFI).
 
+### Filtering modules
+
+`cnativeapi`'s `build.rs` forwards `NATIVEAPI_INCLUDE_MODULES` and `NATIVEAPI_EXCLUDE_MODULES` to core's CMake build:
+
+```bash
+NATIVEAPI_EXCLUDE_MODULES="shortcut_media" cargo build
+```
+
+Sub-feature exclusions such as `shortcut_media` (which defines `NATIVEAPI_EXCLUDE_SHORTCUT_MEDIA=1` and removes macOS media-key `CGEventTap` / `IOHIDCheckAccess` symbols) work directly. Excluding whole modules removes their C ABI symbols from `libnativeapi.a`, so only use whole-module exclusion if your Rust target does not reference those FFI symbols.
+
 ## Quick Start
 
 ```rust

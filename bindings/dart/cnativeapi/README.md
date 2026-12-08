@@ -40,6 +40,20 @@ hooks:
 
 When enabled on Windows, the hook restores the pinned Windows App SDK 1.6, C++/WinRT and WebView2 NuGet packages once into its shared build directory, generates the C++/WinRT projections, compiles core with `NATIVEAPI_ENABLE_WINUI3`, and bundles `Microsoft.WindowsAppRuntime.Bootstrap.dll` beside the executable. Target machines must have the [Windows App Runtime 1.6](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads-archive) installed, and the host executable should declare `PerMonitorV2` DPI awareness in its manifest (enabled by default in Flutter's Windows runner). On other platforms this setting is ignored.
 
+### Filtering modules
+
+An app can include only specific `core/src/` module stems (automatically resolving transitive local `#include` dependencies) or exclude unwanted modules and sub-features in `pubspec.yaml` (or via `NATIVEAPI_INCLUDE_MODULES` / `NATIVEAPI_EXCLUDE_MODULES` environment variables):
+
+```yaml
+hooks:
+  user_defines:
+    cnativeapi:
+      exclude_modules: [accessibility_manager, keyboard_monitor, shortcut_media]
+      # or include_modules: [tray_icon, shortcut_manager]
+```
+
+Each excluded entry `<name>` omits matching core sources and defines `NATIVEAPI_EXCLUDE_<UPPER_NAME>=1` (for example, `shortcut_media` omits macOS media-key `CGEventTap` / `IOHIDCheckAccess` symbols while keeping regular shortcuts). Because Dart FFI resolves symbols lazily at runtime, avoid calling APIs from excluded modules.
+
 ## Usage
 
 ```dart

@@ -98,6 +98,20 @@ These tests launch no windows or input. They cover foreign-thread callbacks,
 Promise and explicit votes, environment teardown, Node Worker isolation and
 stopping/restarting the JS loop. Linux runs them under a private Xvfb display.
 
+### Filtering modules
+
+Core's CMake build honors `NATIVEAPI_INCLUDE_MODULES` and `NATIVEAPI_EXCLUDE_MODULES`
+(via `-D` flags or environment variables):
+
+```bash
+NATIVEAPI_EXCLUDE_MODULES="shortcut_media" npm run build
+```
+
+Sub-feature flags such as `shortcut_media` (which defines `NATIVEAPI_EXCLUDE_SHORTCUT_MEDIA=1`
+to omit macOS media-key `CGEventTap` / `IOHIDCheckAccess` symbols) work directly.
+Because the Node-API addon statically references every generated C ABI module,
+whole-module exclusion also requires omitting the matching `src/*.cpp` bindings.
+
 ## Contributing
 
 Development happens in [nativeapi](https://github.com/libnativeapi/nativeapi), which holds every binding and the code generator and checks out the core library as a submodule:
