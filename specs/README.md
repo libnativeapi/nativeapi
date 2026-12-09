@@ -17,6 +17,8 @@
 | [c-abi.md](c-abi.md) | C ABI 长什么样、由谁产出、类型怎么过桥 | 生成管线已实施 |
 | [handle-ownership.md](handle-ownership.md) | C ABI 句柄的所有权与失效语义 | 已决策，实施中 |
 | [view.md](view.md) | 怎么在窗口里放原生控件（View）并响应它：类型、所有权、布局、事件 | 已实施 |
+| [window-geometry.md](window-geometry.md) | 四层架构中的系统底座边界：统一逻辑坐标、坐标互转、锚定弹层几何求解与所属弹层窗口 | 核心与七语言绑定已实施（macOS 已验证，Windows/Linux 待实机 GUI 复核） |
+| [clipboard.md](clipboard.md) | 剪贴板：读取、替换写入、变化监听与绑定所有权 | 已实施 |
 | [protocol-handler.md](protocol-handler.md) | 应用自己的 scheme（深链接）怎么进入进程：启动 URL、排队、宿主接入约定 | 已实施 |
 | [window-taskbar.md](window-taskbar.md) | 窗口任务栏进度、叠加图标、缩略图工具栏与闪烁提醒 | 已实施 |
 | [screen-capture.md](screen-capture.md) | 截图与录屏：采集源、异步授权、裁剪、录制生命周期与文件输出 | Windows/macOS 实施与验证中 |
@@ -47,5 +49,3 @@ review 清单。
   而不是「大部分类使用 PIMPL」。
 - 已知的不一致就地写出来（哪个类、哪个方法、差在哪），不要粉饰成统一。
 - 结尾放检查单，让规范可以当 code review 清单用。
-
-- [剪贴板](clipboard.md)：读取、替换写入、变化监听与绑定所有权。

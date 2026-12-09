@@ -2,11 +2,26 @@
 
 > 状态：已实施
 > 适用范围：`core/` 仓库全部源码
-> 核实基准：2026-08-25，`core/src`（25 个公共头 + 12 个 foundation 头 + 6 个平台目录 + 28 个 capi 头）
+> 核实基准：2026-12-09，对照 `core/src` 与 `core/src/CMakeLists.txt`
 
-本规范回答：**一段新代码应该放在哪一层、哪个目录、叫什么名字。**
+本规范回答：**一段新代码应该放在哪一层、哪个目录、叫什么名字**，以及 `nativeapi` 在跨平台四层架构中的职责边界。
 类型的语义归属见 [object-model.md](object-model.md)，平台代码怎么写见
-[platform-seam.md](platform-seam.md)。
+[platform-seam.md](platform-seam.md)，窗口几何与系统能力收口边界见
+[window-geometry.md](window-geometry.md)。
+
+## 0. 生态分层定位（Layer 1 系统底座 + Layer 2 通用控件数据面）
+
+在与上层跨平台界面框架协同的四层架构中，`nativeapi` 承接 **Layer 1（系统能力底座）** 与桌面端 **Layer 2（通用原生控件数据面）**：
+
+```text
+Layer 4  框架语义层（声明式界面语法、命令式框架兼容门面、基础库垫片）
+Layer 3  共享控制面（状态求值、唯一布局引擎、手势/焦点/动画、保留树差量对账）
+Layer 2  nativeapi::View 家族（通用原生控件数据面：叶子测量、绝对摆放、原生滚动/虚拟列表、批量提交）
+Layer 1  nativeapi（窗口生命周期与逻辑坐标系、多屏/缩放、弹层几何求解、通用 OS 能力）
+```
+
+- **同进程零重复包装**：桌面端上层框架以纯绑定代码直接消费 `nativeapi` 的 `Window` 与 `View` 家族，复用同一套 WinUI 3 XAML Islands / GTK 4 / AppKit 原生表面，不再在外部另起独立 C++ 控件宿主与动态库加载器。
+- **边界红线**：`nativeapi` 只提供跨框架通用的系统能力与原生控件数据面原语（见 [window-geometry.md](window-geometry.md) 与 [view.md](view.md)），**绝不**引入声明式界面布局求解器、手势状态机或单一上层框架特化属性袋；扩展 UI 控件模块均通过 `ModuleFilter.cmake` 按需裁剪，轻量消费者零体积负担。
 
 ## 1. 四层结构
 
@@ -60,9 +75,9 @@ src/
 
 | 目录 | 选择条件 | 扩展名 | 链接 |
 |---|---|---|---|
-| `windows/` | `WIN32` | `.cpp` | user32 shell32 dwmapi gdiplus crypt32 advapi32 version |
+| `windows/` | `WIN32` | `.cpp` | user32 shell32 dwmapi gdiplus crypt32 advapi32 version（`NATIVEAPI_ENABLE_WINUI3=ON` 时可选接入 WinUI 3 组件） |
 | `macos/` | `APPLE` | `.mm` | Cocoa、Carbon、ServiceManagement |
-| `linux/` | `CMAKE_SYSTEM_NAME STREQUAL "Linux"` | `.cpp` | GTK 3.0、X11、XI、pthread |
+| `linux/` | `CMAKE_SYSTEM_NAME STREQUAL "Linux"` | `.cpp` | 默认 GTK 4（`NATIVEAPI_LINUX_BACKEND=GTK4`，配 libadwaita 主题集成），可选 `GTK3`（`gtk+-3.0`，兼容旧宿主）；X11、XI、pthread |
 | `android/` | `ANDROID` | `.cpp` | log、android |
 | `ios/` | `CMAKE_SYSTEM_NAME STREQUAL "iOS"` | `.mm` | UIKit、Foundation、CoreGraphics |
 | `ohos/` | `CMAKE_SYSTEM_NAME STREQUAL "OHOS"` | `.cpp` | hilog_ndk、deviceinfo_ndk、native_display_manager、ohpreferences、pasteboard、udmf、ace_napi |
@@ -123,6 +138,7 @@ WASI Shim 中。构建、运行语义与限制见 [core/docs/wasi.md](../core/do
   这条是 PUBLIC 而非目录作用域变量——早期版本用后者，导致 tests/examples 以工具链
   默认标准编译，头文件里的 `std::optional` 编译失败。
 - 静态库 `nativeapi`，公共包含目录只有 `include/`。
+- 模块按需裁剪：`core/cmake/ModuleFilter.cmake` 支持通过 `NATIVEAPI_INCLUDE_MODULES` 与 `NATIVEAPI_EXCLUDE_MODULES`（CMake 变量或同名环境变量）按模块名包含/排除源码，并自动解析模块依赖，使上层仅链接实际使用的 OS 能力模块。
 - `examples/` 下 23 个示例是事实上的集成测试。命名 `<模块>_example` 走 C++ API，
   `<模块>_c_example` 走 C ABI；覆盖并不完整（`window_manager`、`tray_manager`、
   `image`、`secure_storage` 等目前没有对应示例）。改动公共 API 后至少构建相关示例。
