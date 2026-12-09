@@ -66,12 +66,13 @@ src/
 | `android/` | `ANDROID` | `.cpp` | log、android |
 | `ios/` | `CMAKE_SYSTEM_NAME STREQUAL "iOS"` | `.mm` | UIKit、Foundation、CoreGraphics |
 | `ohos/` | `CMAKE_SYSTEM_NAME STREQUAL "OHOS"` | `.cpp` | hilog_ndk、deviceinfo_ndk、native_display_manager、ohpreferences、pasteboard、udmf、ace_napi |
-| `wasm/` | `EMSCRIPTEN` | `.cpp` | 无宿主系统库；编译和链接传播 `-fexceptions` |
+| `wasi/` | `WASI` / `CMAKE_SYSTEM_NAME STREQUAL "WASI"` | `.cpp` | 无宿主系统库；单线程、无异常展开依赖 |
 
-`wasm/` 是编译兼容后端：完整 C++ / C ABI 可链接，共享算法可用，原生桌面服务显式
-返回不支持。它不提供浏览器 UI、持久化存储或原生事件循环。构建、运行语义与限制见
-[core/docs/wasm.md](../core/docs/wasm.md)。新增平台接缝时也必须补齐此目录；WASM
-全库链接测试会验证平台符号完整性。
+`wasi/` 是单线程 WASI（`wasm32-unknown-wasip1`）编译后端：完整 C++ / C ABI 可链接，
+共享算法可用，原生桌面服务显式返回不支持。它不依赖线程或 C++ 异常展开，产出的标准
+`.wasm` 可直接运行在 WASI 运行时（`wasmkit` / `wasmtime` / Node `node:wasi`）及浏览器
+WASI Shim 中。构建、运行语义与限制见 [core/docs/wasi.md](../core/docs/wasi.md)。新增
+平台接缝时也必须补齐此目录；WASI 全库链接测试会验证平台符号完整性。
 
 分支顺序有讲究：`ANDROID` 和 `iOS` 判断必须排在 `APPLE` / 通用分支之前，否则会落到
 桌面实现上。最后的 `else()` 分支**不编译任何平台源码**——新平台在接上之前，整个库

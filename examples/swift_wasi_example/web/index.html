@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NativeAPI Swift WASI Browser Example</title>
+    <style>
+      body {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        margin: 24px;
+        background: #0d1117;
+        color: #e6edf3;
+      }
+      #status {
+        font-weight: 700;
+        padding: 8px 12px;
+        border-radius: 6px;
+        display: inline-block;
+        margin-bottom: 16px;
+        background: #30363d;
+      }
+      #status[data-status="pass"] {
+        background: #1a7f37;
+      }
+      #status[data-status="fail"] {
+        background: #cf222e;
+      }
+      pre {
+        background: #161b22;
+        padding: 16px;
+        border-radius: 8px;
+        white-space: pre-wrap;
+        line-height: 1.5;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>NativeAPI Swift WASI in Browser</h1>
+    <div id="status" data-status="running">Running SwiftWasiExample.wasm...</div>
+    <pre id="output"></pre>
+    <script type="module">
+      import { createBrowserWasi } from './wasi-shim.js';
+
+      const statusEl = document.getElementById('status');
+      const outputEl = document.getElementById('output');
+      const params = new URLSearchParams(location.search);
+      const wasmUrl = params.get('wasm') || './SwiftWasiExample.wasm';
+      const reportResult = params.get('report') === '1';
+
+      async function finish(result) {
+        window.__WASI_RESULT__ = result;
+        if (reportResult) {
+          await fetch('/__result', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(result),
+          }).catch(() => {});
+        }
+      }
+
+      let stdout = '';
+      let stderr = '';
+
+      const wasi = createBrowserWasi({
+        args: ['SwiftWasiExample.wasm'],
+        onStdout(chunk) {
+          stdout += chunk;
+          outputEl.textContent = stdout + (stderr ? `\n--- stderr ---\n${stderr}` : '');
+        },
+        onStderr(chunk) {
+          stderr += chunk;
+          outputEl.textContent = stdout + (stderr ? `\n--- stderr ---\n${stderr}` : '');
+        },
+      });
+
+      try {
+        const response = await fetch(wasmUrl);
+        if (!response.ok) {
+          throw new Error(`Failed to fetch ${wasmUrl}: HTTP ${response.status}`);
+        }
+        const bytes = await response.arrayBuffer();
+        const { instance } = await WebAssembly.instantiate(bytes, {
+          wasi_snapshot_preview1: wasi.wasiImport,
+        });
+        const exitCode = wasi.start(instance);
+        const passed = exitCode === 0 && stdout.includes('ALL CHECKS PASSED');
+        statusEl.dataset.status = passed ? 'pass' : 'fail';
+        statusEl.dataset.exitCode = String(exitCode);
+        statusEl.textContent = passed
+          ? `PASS (exit code ${exitCode})`
+          : `FAIL (exit code ${exitCode})`;
+        await finish({ exitCode, stdout, stderr, passed });
+      } catch (err) {
+        statusEl.dataset.status = 'fail';
+        statusEl.textContent = `ERROR: ${err.message}`;
+        outputEl.textContent += `\n${err.stack || err}`;
+        await finish({ exitCode: -1, stdout, stderr, passed: false, error: String(err) });
+      }
+    </script>
+  </body>
+</html>

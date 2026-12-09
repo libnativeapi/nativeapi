@@ -599,7 +599,7 @@ fn render_cpp_converters(out: &mut String, header: &Header, capi_out: &Path, pre
     for name in header_enum_lists(header) {
         let ty = c_type_name(prefix, &name);
         let list = c_list_type_name(prefix, &name);
-        writeln!(out, "inline {list} to_c_{name}_list(const std::vector<nativeapi::{name}>& value) {{\n  {list} result{{}};\n  if (!value.empty()) {{\n    result.values = static_cast<{ty}*>(std::calloc(value.size(), sizeof({ty})));\n    if (!result.values) throw std::bad_alloc();\n    result.count = static_cast<long>(value.size());\n    for (size_t i = 0; i < value.size(); ++i) result.values[i] = {}(value[i]);\n  }}\n  return result;\n}}", cpp_to_c_fn(&name)).unwrap();
+        writeln!(out, "inline {list} to_c_{name}_list(const std::vector<nativeapi::{name}>& value) {{\n  {list} result{{}};\n  if (!value.empty()) {{\n    result.values = static_cast<{ty}*>(std::calloc(value.size(), sizeof({ty})));\n    if (!result.values) return result;\n    result.count = static_cast<long>(value.size());\n    for (size_t i = 0; i < value.size(); ++i) result.values[i] = {}(value[i]);\n  }}\n  return result;\n}}", cpp_to_c_fn(&name)).unwrap();
     }
     for item in &header.structs {
         render_c_struct_converter(out, item, prefix);
@@ -1493,13 +1493,13 @@ fn render_c_struct_converter(out: &mut String, item: &Struct, prefix: &str) {
 fn render_cpp_struct_converter(out: &mut String, item: &Struct, prefix: &str) {
     writeln!(
         out,
-        "inline {} {}(const {}& value) {{",
-        item.qualified_name,
+        "inline bool try_{}(const {}& value, {}& result) {{",
         c_to_cpp_fn(&item.name),
-        c_type_name(prefix, &item.name)
+        c_type_name(prefix, &item.name),
+        item.qualified_name
     )
     .unwrap();
-    writeln!(out, "  {} result = {{}};", item.qualified_name).unwrap();
+    writeln!(out, "  result = {{}};").unwrap();
     for field in &item.fields {
         let c_name = field.name.to_snake_case();
         match &field.ty {
@@ -1511,12 +1511,21 @@ fn render_cpp_struct_converter(out: &mut String, item: &Struct, prefix: &str) {
                 )
                 .unwrap();
             }
-            TypeRef::Enum { name, .. } | TypeRef::Struct { name, .. } => {
+            TypeRef::Enum { name, .. } => {
                 writeln!(
                     out,
                     "  result.{} = {}(value.{c_name});",
                     field.name,
                     c_to_cpp_fn(name)
+                )
+                .unwrap();
+            }
+            TypeRef::Struct { name, .. } => {
+                writeln!(
+                    out,
+                    "  if (!try_{}(value.{c_name}, result.{})) return false;",
+                    c_to_cpp_fn(name),
+                    field.name
                 )
                 .unwrap();
             }
@@ -1548,10 +1557,10 @@ fn render_cpp_struct_converter(out: &mut String, item: &Struct, prefix: &str) {
                 .unwrap();
             }
             TypeRef::Object { qualified_name, .. } => {
-                writeln!(out, "  result.{} = nativeapi::HandleTable::GetInstance().Resolve<{qualified_name}>(value.{c_name});\n  if (value.{c_name} && !result.{}) throw std::invalid_argument(\"Invalid struct handle\");", field.name, field.name).unwrap();
+                writeln!(out, "  result.{} = nativeapi::HandleTable::GetInstance().Resolve<{qualified_name}>(value.{c_name});\n  if (value.{c_name} && !result.{}) return false;", field.name, field.name).unwrap();
             }
             TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
-                writeln!(out, "  if (value.{c_name}.count < 0 || (value.{c_name}.count && !value.{c_name}.items)) throw std::invalid_argument(\"Invalid string list\");\n  for (long i = 0; i < value.{c_name}.count; ++i) {{\n    if (!value.{c_name}.items[i]) throw std::invalid_argument(\"Null string item\");\n    result.{}.emplace_back(value.{c_name}.items[i]);\n  }}", field.name).unwrap();
+                writeln!(out, "  if (value.{c_name}.count < 0 || (value.{c_name}.count && !value.{c_name}.items)) return false;\n  for (long i = 0; i < value.{c_name}.count; ++i) {{\n    if (!value.{c_name}.items[i]) return false;\n    result.{}.emplace_back(value.{c_name}.items[i]);\n  }}", field.name).unwrap();
             }
             TypeRef::Optional { .. } => {}
             _ => {
@@ -1559,6 +1568,19 @@ fn render_cpp_struct_converter(out: &mut String, item: &Struct, prefix: &str) {
             }
         }
     }
+    writeln!(out, "  return true;").unwrap();
+    writeln!(out, "}}").unwrap();
+    writeln!(out).unwrap();
+    writeln!(
+        out,
+        "inline {} {}(const {}& value) {{",
+        item.qualified_name,
+        c_to_cpp_fn(&item.name),
+        c_type_name(prefix, &item.name)
+    )
+    .unwrap();
+    writeln!(out, "  {} result = {{}};", item.qualified_name).unwrap();
+    writeln!(out, "  (void)try_{}(value, result);", c_to_cpp_fn(&item.name)).unwrap();
     writeln!(out, "  return result;").unwrap();
     writeln!(out, "}}").unwrap();
     writeln!(out).unwrap();
@@ -1607,14 +1629,18 @@ fn render_param_bindings(
                 }
             }
             TypeRef::Struct {
-                name: type_name, ..
+                name: type_name,
+                qualified_name,
             } => {
+                writeln!(out, "{indent}{qualified_name} {name}_cpp = {{}};").unwrap();
                 writeln!(
                     out,
-                    "{indent}auto {name}_cpp = {}({name});",
+                    "{indent}if (!try_{}({name}, {name}_cpp)) {{",
                     c_to_cpp_fn(type_name)
                 )
                 .unwrap();
+                fail_return(out, &format!("{indent}  "));
+                writeln!(out, "{indent}}}").unwrap();
             }
             TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
                 if header.stem == "clipboard" {
@@ -1642,7 +1668,9 @@ fn render_param_bindings(
                 )
                 .unwrap();
             }
-            TypeRef::Optional { inner } => render_optional_binding(out, &name, inner, indent),
+            TypeRef::Optional { inner } => {
+                render_optional_binding(out, &name, inner, fail_return, indent)
+            }
             TypeRef::Callback { params: args } => {
                 render_callback_binding(out, &name, args, indent, /* optional */ false);
             }
@@ -1652,7 +1680,13 @@ fn render_param_bindings(
     let _ = (header, prefix);
 }
 
-fn render_optional_binding(out: &mut String, name: &str, inner: &TypeRef, indent: &str) {
+fn render_optional_binding(
+    out: &mut String,
+    name: &str,
+    inner: &TypeRef,
+    fail_return: &dyn Fn(&mut String, &str),
+    indent: &str,
+) {
     match inner {
         TypeRef::String => {
             writeln!(
@@ -1672,12 +1706,19 @@ fn render_optional_binding(out: &mut String, name: &str, inner: &TypeRef, indent
             name: type_name,
             qualified_name,
         } => {
+            writeln!(out, "{indent}std::optional<{qualified_name}> {name}_cpp;").unwrap();
+            writeln!(out, "{indent}if ({name}) {{").unwrap();
+            writeln!(out, "{indent}  {qualified_name} {name}_value = {{}};").unwrap();
             writeln!(
                 out,
-                "{indent}std::optional<{qualified_name}> {name}_cpp;\n{indent}if ({name}) {{\n{indent}  {name}_cpp = {}(*{name});\n{indent}}}",
+                "{indent}  if (!try_{}(*{name}, {name}_value)) {{",
                 c_to_cpp_fn(type_name)
             )
             .unwrap();
+            fail_return(out, &format!("{indent}    "));
+            writeln!(out, "{indent}  }}").unwrap();
+            writeln!(out, "{indent}  {name}_cpp = std::move({name}_value);").unwrap();
+            writeln!(out, "{indent}}}").unwrap();
         }
         TypeRef::Callback { params } => {
             render_callback_binding(out, name, params, indent, /* optional */ true);
@@ -2745,10 +2786,11 @@ mod tests {
         assert!(out.contains("new char[1]{0}"));
         assert!(out.contains("if (value.text) result.text"));
         assert!(out.contains("Insert(value.image)"));
+        assert!(out.contains("try_to_cpp_clipboard_data"));
         assert!(out.contains("Resolve<nativeapi::Image>(value.image)"));
-        assert!(out.contains("Invalid struct handle"));
+        assert!(out.contains("if (value.image && !result.image) return false;"));
         assert!(out.contains("to_c_string_list(value.file_paths)"));
-        assert!(out.contains("Invalid string list"));
+        assert!(out.contains("if (!value.file_paths.items[i]) return false;"));
         let mut callback = String::new();
         render_payload_callback(
             &mut callback,
