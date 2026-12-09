@@ -9,7 +9,7 @@ use codegen_shared::ir::{
     Api, Class, Constructor, EventGroup, Header, Method, Param, Struct, TypeRef,
 };
 use codegen_shared::naming::{
-    ancestor_constructors, c_add_listener_symbol, c_constructor_symbol, c_free_symbol,
+    ancestor_constructors, ancestor_methods, c_add_listener_symbol, c_constructor_symbol, c_free_symbol,
     c_list_field, c_list_release_symbol, c_list_type_name, c_method_symbol, c_native_object_symbol,
     c_remove_listener_symbol, c_type_name, constructor_suffix, is_binding_accessor, listed_classes,
     struct_has_owned_fields, TypeOrigins, STRING_FREE_FN, STRING_LIST_FREE_FN, STRING_MAP_FREE_FN,
@@ -706,6 +706,7 @@ fn generate_event(ctx: &mut Ctx, group: &EventGroup, prefix: &str) {
 /// callback returns, so wrappers are built with `ownsHandle: false`.
 fn cs_event_field_expr(ty: &TypeRef, access: &str) -> String {
     match ty.unwrap_optional() {
+        TypeRef::Bool => format!("{access} != 0"),
         TypeRef::String | TypeRef::CString => format!("Marshal.PtrToStringUTF8({access})"),
         // Copied out: the C side frees the list when the callback returns.
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
@@ -977,7 +978,7 @@ fn generate_method(ctx: &mut Ctx, api: &Api, class: &Class, method: &Method, pre
         property,
         declaration,
         ..
-    } = method_decl(class, method);
+    } = method_decl(api, class, method);
     let indent = if property { "            " } else { "        " };
 
     let mut body = String::new();
@@ -1308,6 +1309,10 @@ fn extern_decl(
             TypeRef::Alias { underlying, .. } => {
                 parts.push(format!("{} {name}", cs_raw_type_of(underlying, prefix)))
             }
+            TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Struct { .. }) => {
+                parts.push(format!("IntPtr {name}"));
+                parts.push(format!("nuint {name}_count"));
+            }
             TypeRef::Vector { .. } => parts.push(format!("native_string_list_t {name}")),
             TypeRef::Map { .. } => parts.push(format!("native_string_map_t {name}")),
             TypeRef::Callback { .. } => {
@@ -1384,6 +1389,7 @@ enum Binding {
     None,
     StructRaw,
     StructPtr,
+    StructList,
     StringList,
     StringMap,
     Callback,
@@ -1404,7 +1410,10 @@ fn cs_param_type(ty: &TypeRef) -> String {
             name, shared: true, ..
         } => format!("{name}?"),
         TypeRef::Object { name, .. } => name.clone(),
-        TypeRef::Vector { .. } => "IReadOnlyList<string>".to_string(),
+        TypeRef::Vector { element } => match element.as_ref() {
+            TypeRef::Struct { name, .. } => format!("IReadOnlyList<{name}>"),
+            _ => "IReadOnlyList<string>".to_string(),
+        },
         TypeRef::Map { .. } => "IReadOnlyDictionary<string, string>".to_string(),
         TypeRef::Callback { params } => cs_action_type(params),
         TypeRef::Optional { inner } => match inner.as_ref() {
@@ -1459,6 +1468,40 @@ fn render_param_bindings(
             TypeRef::Struct { .. } => {
                 writeln!(out, "{indent}var raw{local} = {name}.ToRaw();").unwrap();
                 Binding::StructRaw
+            }
+            TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Struct { .. }) => {
+                let TypeRef::Struct {
+                    name: type_name, ..
+                } = element.as_ref()
+                else {
+                    unreachable!()
+                };
+                let c_ty = c_type_name(prefix, type_name);
+                writeln!(out, "{indent}var raw{local}Items = new {c_ty}[{name}.Count];").unwrap();
+                writeln!(out, "{indent}var ptr{local} = IntPtr.Zero;").unwrap();
+                writeln!(out, "{indent}if ({name}.Count > 0)").unwrap();
+                writeln!(out, "{indent}{{").unwrap();
+                writeln!(
+                    out,
+                    "{indent}    var itemSize{local} = Marshal.SizeOf<{c_ty}>();"
+                )
+                .unwrap();
+                writeln!(
+                    out,
+                    "{indent}    ptr{local} = Marshal.AllocHGlobal(itemSize{local} * {name}.Count);"
+                )
+                .unwrap();
+                writeln!(out, "{indent}    for (var i = 0; i < {name}.Count; ++i)").unwrap();
+                writeln!(out, "{indent}    {{").unwrap();
+                writeln!(out, "{indent}        raw{local}Items[i] = {name}[i].ToRaw();").unwrap();
+                writeln!(
+                    out,
+                    "{indent}        Marshal.StructureToPtr(raw{local}Items[i], IntPtr.Add(ptr{local}, i * itemSize{local}), false);"
+                )
+                .unwrap();
+                writeln!(out, "{indent}    }}").unwrap();
+                writeln!(out, "{indent}}}").unwrap();
+                Binding::StructList
             }
             TypeRef::Vector { .. } => {
                 writeln!(
@@ -1597,6 +1640,28 @@ fn render_param_cleanup(
                 writeln!(out, "{indent}    Marshal.FreeHGlobal(ptr{local});").unwrap();
                 writeln!(out, "{indent}}}").unwrap();
             }
+            Binding::StructList => {
+                writeln!(out, "{indent}if (ptr{local} != IntPtr.Zero)").unwrap();
+                writeln!(out, "{indent}{{").unwrap();
+                if let TypeRef::Vector { element } = &param.ty {
+                    if let TypeRef::Struct { name, .. } = element.as_ref() {
+                        if struct_owns_memory(api, name) {
+                            writeln!(
+                                out,
+                                "{indent}    for (var i = 0; i < raw{local}Items.Length; ++i)"
+                            )
+                            .unwrap();
+                            writeln!(
+                                out,
+                                "{indent}        {name}.ReleaseRaw(ref raw{local}Items[i]);"
+                            )
+                            .unwrap();
+                        }
+                    }
+                }
+                writeln!(out, "{indent}    Marshal.FreeHGlobal(ptr{local});").unwrap();
+                writeln!(out, "{indent}}}").unwrap();
+            }
             Binding::StringList => {
                 writeln!(out, "{indent}Interop.FreeUtf8Array(items{local});").unwrap();
                 writeln!(out, "{indent}Marshal.FreeHGlobal(block{local});").unwrap();
@@ -1629,6 +1694,10 @@ fn call_args(params: &[Param], receiver: Option<String>) -> String {
             TypeRef::Object { .. } => args.push(format!("{name}.NativeHandle")),
             TypeRef::Struct { .. } => args.push(format!("raw{local}")),
             TypeRef::Enum { .. } => args.push(format!("(int){name}")),
+            TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Struct { .. }) => {
+                args.push(format!("ptr{local}"));
+                args.push(format!("(nuint)raw{local}Items.Length"));
+            }
             TypeRef::Vector { .. } => args.push(format!("list{local}")),
             TypeRef::Map { .. } => args.push(format!("map{local}")),
             TypeRef::Callback { .. } => {
@@ -2135,20 +2204,42 @@ struct MethodDecl {
     declaration: String,
 }
 
-fn method_decl(class: &Class, method: &Method) -> MethodDecl {
+fn method_decl(api: &Api, class: &Class, method: &Method) -> MethodDecl {
     let name = cs_method_name(class, method);
     let return_type = cs_return_type(&method.return_type);
     // A parameterless const getter reads better as a property, unless its name
     // would collide with the enclosing type.
     let accessor = is_binding_accessor(class, method) && method.params.is_empty();
     let property = accessor && name != class.name;
+    let hides_base = ancestor_methods(api, class)
+        .into_iter()
+        .any(|(ancestor, base_method)| {
+            let base_name = cs_method_name(ancestor, base_method);
+            let base_property = is_binding_accessor(ancestor, base_method)
+                && base_method.params.is_empty()
+                && base_name != ancestor.name;
+            if base_name != name || base_property != property {
+                return false;
+            }
+            if property {
+                true
+            } else {
+                base_method.params.len() == method.params.len()
+                    && base_method
+                        .params
+                        .iter()
+                        .zip(&method.params)
+                        .all(|(a, b)| a.ty == b.ty)
+            }
+        });
+    let new_kw = if hides_base { "new " } else { "" };
     let declaration = if property {
-        format!("public {return_type} {name}")
+        format!("public {new_kw}{return_type} {name}")
     } else {
         let keyword = if !class.is_singleton() && method.is_static {
-            "public static"
+            format!("public {new_kw}static")
         } else {
-            "public"
+            format!("public {new_kw}").trim_end().to_string()
         };
         format!(
             "{keyword} {return_type} {name}({})",
@@ -2275,7 +2366,7 @@ pub fn reference(
             for (key, method) in symbols::class_methods(class).into_iter().zip(&class.methods) {
                 let MethodDecl {
                     name, declaration, ..
-                } = method_decl(class, method);
+                } = method_decl(api, class, method);
                 let signature = match async_decl(method) {
                     Some(task) => format!("{declaration}\n{}", task.declaration),
                     None => declaration,

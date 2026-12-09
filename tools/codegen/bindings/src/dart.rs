@@ -12,7 +12,7 @@ use codegen_shared::symbols;
 
 use crate::reference::Reference;
 use codegen_shared::naming::{
-    c_add_listener_symbol, c_constructor_symbol, c_event_variant, c_event_variant_field,
+    ancestor_methods, c_add_listener_symbol, c_constructor_symbol, c_event_variant, c_event_variant_field,
     c_free_symbol, c_list_field, c_list_release_symbol, c_method_symbol, c_native_object_symbol,
     c_release_user_data_param, c_remove_listener_symbol, c_type_name, c_user_data_param,
     constructor_suffix, foreign_types, is_binding_accessor, struct_has_owned_fields,
@@ -470,6 +470,9 @@ fn render_dart_class_web(out: &mut String, api: &Api, class: &Class) {
                 dart_setter_name(class, method).is_some(),
                 None,
             );
+        }
+        if dart_method_overrides(api, class, method) {
+            writeln!(out, "  @override").unwrap();
         }
         writeln!(
             out,
@@ -1354,6 +1357,28 @@ fn dart_method_decl(class: &Class, method: &Method) -> (String, String) {
     }
 }
 
+fn dart_method_overrides(api: &Api, class: &Class, method: &Method) -> bool {
+    if !class.is_instance() || method.is_static {
+        return false;
+    }
+    let is_setter = dart_setter_name(class, method).is_some();
+    let is_getter = !is_setter && is_binding_accessor(class, method) && method.params.is_empty();
+    let (name, _) = dart_method_decl(class, method);
+    ancestor_methods(api, class)
+        .into_iter()
+        .any(|(ancestor, base_method)| {
+            if base_method.is_static {
+                return false;
+            }
+            let base_is_setter = dart_setter_name(ancestor, base_method).is_some();
+            let base_is_getter = !base_is_setter
+                && is_binding_accessor(ancestor, base_method)
+                && base_method.params.is_empty();
+            let (base_name, _) = dart_method_decl(ancestor, base_method);
+            base_name == name && base_is_setter == is_setter && base_is_getter == is_getter
+        })
+}
+
 fn render_dart_method(
     out: &mut String,
     api: &Api,
@@ -1367,6 +1392,9 @@ fn render_dart_method(
     let setter = dart_setter_name(class, method);
     if let Some(doc) = api.docs.get(key) {
         render_dart_doc(out, doc, "  ", setter.is_some(), None);
+    }
+    if dart_method_overrides(api, class, method) {
+        writeln!(out, "  @override").unwrap();
     }
     writeln!(out, "{} {{", dart_method_signature(class, method)).unwrap();
 
@@ -1627,6 +1655,51 @@ fn render_param_bindings(out: &mut String, params: &[Param], prefix: &str, inden
                     writeln!(out, "{indent}final {name}Pointer = {name}.allocNative();").unwrap();
                 }
             },
+            TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Struct { .. }) => {
+                let TypeRef::Struct {
+                    name: type_name, ..
+                } = element.as_ref()
+                else {
+                    unreachable!()
+                };
+                let c_ty = c_type_name(prefix, type_name);
+                match host_type(type_name) {
+                    Some(host) => {
+                        writeln!(
+                            out,
+                            "{indent}final {name}Buffer = {name}.isEmpty\n{indent}    ? ffi.nullptr.cast<{C}.{c_ty}>()\n{indent}    : pkg_ffi.calloc<{C}.{c_ty}>({name}.length);"
+                        )
+                        .unwrap();
+                        writeln!(out, "{indent}for (var i = 0; i < {name}.length; i++) {{").unwrap();
+                        writeln!(out, "{indent}  final item = {name}[i];").unwrap();
+                        for (field, getter) in host.fields {
+                            writeln!(
+                                out,
+                                "{indent}  {name}Buffer[i].{field} = {};",
+                                fill(getter, "item")
+                            )
+                            .unwrap();
+                        }
+                        writeln!(out, "{indent}}}").unwrap();
+                    }
+                    None => {
+                        writeln!(
+                            out,
+                            "{indent}final {name}ItemPointers = [for (final item in {name}) item.allocNative()];"
+                        )
+                        .unwrap();
+                        writeln!(
+                            out,
+                            "{indent}final {name}Buffer = {name}.isEmpty\n{indent}    ? ffi.nullptr.cast<{C}.{c_ty}>()\n{indent}    : pkg_ffi.calloc<{C}.{c_ty}>({name}.length);"
+                        )
+                        .unwrap();
+                        writeln!(out, "{indent}for (var i = 0; i < {name}.length; i++) {{").unwrap();
+                        writeln!(out, "{indent}  {name}Buffer[i] = {name}ItemPointers[i].ref;")
+                            .unwrap();
+                        writeln!(out, "{indent}}}").unwrap();
+                    }
+                }
+            }
             TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
                 writeln!(
                     out,
@@ -1790,6 +1863,26 @@ fn render_param_cleanup(out: &mut String, params: &[Param], indent: &str) {
                     writeln!(out, "{indent}{type_name}.freeNative({name}Pointer);").unwrap();
                 }
             }
+            TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Struct { .. }) => {
+                let TypeRef::Struct {
+                    name: type_name, ..
+                } = element.as_ref()
+                else {
+                    unreachable!()
+                };
+                if host_type(type_name).is_none() {
+                    writeln!(
+                        out,
+                        "{indent}for (final itemPointer in {name}ItemPointers) {{"
+                    )
+                    .unwrap();
+                    writeln!(out, "{indent}  {type_name}.freeNative(itemPointer);").unwrap();
+                    writeln!(out, "{indent}}}").unwrap();
+                }
+                writeln!(out, "{indent}if ({name}Buffer != ffi.nullptr) {{").unwrap();
+                writeln!(out, "{indent}  pkg_ffi.calloc.free({name}Buffer);").unwrap();
+                writeln!(out, "{indent}}}").unwrap();
+            }
             TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
                 writeln!(out, "{indent}for (var i = 0; i < {name}.length; i++) {{").unwrap();
                 writeln!(out, "{indent}  pkg_ffi.calloc.free({name}Items[i]);").unwrap();
@@ -1845,6 +1938,10 @@ fn call_args(params: &[Param], receiver: Option<String>) -> String {
             TypeRef::Object { .. } => args.push(format!("{name}.nativeHandle")),
             TypeRef::Struct { .. } => args.push(format!("{name}Pointer.ref")),
             TypeRef::Enum { .. } => args.push(format!("{name}.raw")),
+            TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Struct { .. }) => {
+                args.push(format!("{name}Buffer"));
+                args.push(format!("{name}.length"));
+            }
             TypeRef::Vector { .. } => args.push(format!("{name}List.ref")),
             TypeRef::Map { .. } => args.push(format!("{name}Map.ref")),
             TypeRef::Callback { .. } => {

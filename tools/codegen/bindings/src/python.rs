@@ -349,6 +349,7 @@ const CTYPES_NAMES: &[&str] = &[
     "c_long",
     "c_longlong",
     "c_short",
+    "c_size_t",
     "c_ubyte",
     "c_uint",
     "c_uint64",
@@ -611,6 +612,12 @@ fn param_ctypes(params: &[Param], callbacks: &mut Callbacks, prefix: &str) -> Ve
             TypeRef::Optional { inner } if matches!(inner.as_ref(), TypeRef::Struct { .. }) => {
                 if let TypeRef::Struct { name, .. } = inner.as_ref() {
                     out.push(format!("POINTER({})", c_type_name(prefix, name)));
+                }
+            }
+            TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Struct { .. }) => {
+                if let TypeRef::Struct { name, .. } = element.as_ref() {
+                    out.push(format!("POINTER({})", c_type_name(prefix, name)));
+                    out.push("c_size_t".to_string());
                 }
             }
             ty => match ty.unwrap_optional() {
@@ -1205,7 +1212,7 @@ fn event_value(module: &mut Module, field: &Field, base: &str) -> String {
 
 fn render_class(out: &mut String, module: &mut Module, class: &Class) {
     if class.is_static() {
-        writeln!(out, "{}", class_decl(class)).unwrap();
+        writeln!(out, "{}", class_decl(Some(module), class)).unwrap();
         writeln!(out, "    def __init__(self) -> None:").unwrap();
         writeln!(out, "        raise TypeError(\"{} contains only static methods\")", class.name).unwrap();
         render_methods(out, module, class);
@@ -1220,7 +1227,7 @@ fn render_class(out: &mut String, module: &mut Module, class: &Class) {
 
 fn render_instance_class(out: &mut String, module: &mut Module, class: &Class) {
     let prefix = module.prefix;
-    writeln!(out, "{}", class_decl(class)).unwrap();
+    writeln!(out, "{}", class_decl(Some(module), class)).unwrap();
     writeln!(
         out,
         "    \"\"\"Owned reference to a native {}.\n\n    `dispose()` (or `with`) releases it; otherwise it is released when the\n    wrapper is garbage collected.\n    \"\"\"",
@@ -1322,7 +1329,7 @@ fn property_setters<'a>(module: &mut Module, class: &'a Class) -> Vec<(&'a Metho
 }
 
 /// `class Window(_rt.NativeObject):`, `class Application:`.
-fn class_decl(class: &Class) -> String {
+fn class_decl(module: Option<&mut Module>, class: &Class) -> String {
     if class.is_static() {
         return format!("class {}:", class.name);
     }
@@ -1331,7 +1338,11 @@ fn class_decl(class: &Class) -> String {
             // A derived class inherits the base's handle plumbing (and
             // `_free`, which releases the same table slot): the C ABI
             // resolves its handle as the base.
-            let parent = class.base.as_deref().unwrap_or("_rt.NativeObject");
+            let parent = match (class.base.as_deref(), module) {
+                (Some(base), Some(module)) => module.qual(base),
+                (Some(base), None) => base.to_string(),
+                (None, _) => "_rt.NativeObject".to_string(),
+            };
             format!("class {}({parent}):", class.name)
         }
         ClassKind::Singleton => format!("class {}:", class.name),
@@ -1405,7 +1416,7 @@ fn render_constructor_body(
 }
 
 fn render_singleton_class(out: &mut String, module: &mut Module, class: &Class) {
-    writeln!(out, "{}", class_decl(class)).unwrap();
+    writeln!(out, "{}", class_decl(Some(module), class)).unwrap();
     writeln!(
         out,
         "    \"\"\"The process-wide {}; every member is static.\"\"\"",
@@ -1661,6 +1672,21 @@ fn render_callback_locals(out: &mut String, module: &mut Module, params: &[Param
                     ")",
                 );
             }
+        } else if let TypeRef::Vector { element } = &param.ty {
+            if let TypeRef::Struct {
+                name: struct_name, ..
+            } = element.as_ref()
+            {
+                let name = py_ident(&param.name.to_snake_case());
+                let c_ty = c_type_name(module.prefix, struct_name);
+                writeln!(out, "{indent}native_{name} = (").unwrap();
+                writeln!(out, "{indent}    (_C.{c_ty} * len({name}))(").unwrap();
+                writeln!(out, "{indent}        *(item._to_c() for item in {name})").unwrap();
+                writeln!(out, "{indent}    )").unwrap();
+                writeln!(out, "{indent}    if {name}").unwrap();
+                writeln!(out, "{indent}    else None").unwrap();
+                writeln!(out, "{indent})").unwrap();
+            }
         }
     }
 }
@@ -1764,6 +1790,10 @@ fn call_args(module: &mut Module, params: &[Param], receiver: Vec<String>) -> Ve
                 args.push(format!("native_{name}"));
                 args.push(format!("_rt.user_data(native_{name})"));
                 args.push("_rt.release_user_data".to_string());
+            }
+            TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Struct { .. }) => {
+                args.push(format!("native_{name}"));
+                args.push(format!("len({name})"));
             }
             other => args.push(c_value(module, other, &name)),
         }
@@ -1949,7 +1979,9 @@ fn annotation(module: &mut Module, ty: &TypeRef, position: Position) -> String {
             }
         }
         TypeRef::Vector { element } => match element.as_ref() {
-            TypeRef::Object { name, .. } | TypeRef::Enum { name, .. } => {
+            TypeRef::Object { name, .. }
+            | TypeRef::Enum { name, .. }
+            | TypeRef::Struct { name, .. } => {
                 format!("list[{}]", module.qual(name))
             }
             _ => "list[str]".to_string(),
@@ -2205,7 +2237,7 @@ pub fn reference(
 fn reference_class(reference: &mut crate::reference::Reference, module: &mut Module, class: &Class) {
     use codegen_shared::symbols;
 
-    reference.insert(&class.name, &class.name, class_decl(class));
+    reference.insert(&class.name, &class.name, class_decl(None, class));
 
     let emitted = emitted_constructors(class);
     for (key, ctor) in symbols::constructors(class)

@@ -945,6 +945,13 @@ fn method_is_supported(method: &Method) -> bool {
             return false;
         }
     }
+    // A vector of structs crosses as `(const T* items, size_t count)` input
+    // parameters; returning one would need a dedicated list struct and freer.
+    if let TypeRef::Vector { element } = &method.return_type {
+        if matches!(element.as_ref(), TypeRef::Struct { .. }) {
+            return false;
+        }
+    }
     method.return_type.is_supported() && method.params.iter().all(|param| param.ty.is_supported())
 }
 
@@ -1091,10 +1098,13 @@ fn map_type(ty: Type, types: &TypeIndex) -> TypeRef {
         return match template_arg(&ty, 0) {
             Some(element) => {
                 let mapped = map_type(element, types);
-                // Handles and strings have a C list representation.
+                // Handles, strings, enums, and plain value structs can cross the ABI.
                 if matches!(
                     mapped,
-                    TypeRef::Object { .. } | TypeRef::String | TypeRef::Enum { .. }
+                    TypeRef::Object { .. }
+                        | TypeRef::String
+                        | TypeRef::Enum { .. }
+                        | TypeRef::Struct { .. }
                 ) {
                     TypeRef::Vector {
                         element: Box::new(mapped),
@@ -1303,7 +1313,13 @@ fn map_function_type(ty: &Type, types: &TypeIndex) -> TypeRef {
         .into_iter()
         .map(|arg| map_type(arg, types))
         .collect();
-    if params.iter().any(|param| !param.is_supported()) {
+    if params.iter().any(|param| {
+        !param.is_supported()
+            || matches!(
+                param,
+                TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Struct { .. })
+            )
+    }) {
         return TypeRef::Unsupported {
             name: ty.get_display_name(),
         };
@@ -1413,9 +1429,14 @@ fn entity_tokens_contain_std_string(entity: &Entity) -> bool {
 mod tests {
     use super::{fixed_width_int_spelling, normalize_type_name};
     use clang::{Clang, Index, Unsaved};
+    use std::sync::Mutex;
+
+    // The `clang` crate permits only one live `Clang` instance per process.
+    static CLANG_LOCK: Mutex<()> = Mutex::new(());
 
     #[test]
     fn fixed_width_aliases_keep_one_abi_spelling_across_host_integer_models() {
+        let _guard = CLANG_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let clang = Clang::new().unwrap();
         let index = Index::new(&clang, false, false);
         // Model libc's LP64 typedef spelling without depending on system headers.
@@ -1452,6 +1473,125 @@ mod tests {
         assert_eq!(
             normalize_type_name("nativeapi::UrlOpenResult"),
             "nativeapi::UrlOpenResult"
+        );
+    }
+
+    #[test]
+    fn parses_const_vector_of_plain_structs_as_input_params_only() {
+        let _guard = CLANG_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let dir = std::env::temp_dir().join(format!(
+            "nativeapi_codegen_struct_vec_test_{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let header_path = dir.join("batch_surface.h");
+        let header_source = r#"#pragma once
+#include <cstdint>
+#include <functional>
+#include <string>
+#include <vector>
+
+namespace nativeapi {
+
+struct Rectangle {
+  double x;
+  double y;
+  double width;
+  double height;
+};
+
+struct ViewFrameUpdate {
+  uint64_t view_id;
+  Rectangle frame;
+};
+
+struct TextRun {
+  std::string text;
+  double font_size = 14.0;
+  bool italic = false;
+};
+
+class BatchSurface {
+ public:
+  BatchSurface();
+  static void SetFrames(const std::vector<ViewFrameUpdate>& updates);
+  bool SetTextRuns(const std::vector<TextRun>& runs);
+  std::vector<TextRun> GetTextRuns() const;
+  void OnTextRuns(std::function<void(const std::vector<TextRun>&)> cb);
+};
+
+}  // namespace nativeapi
+"#;
+        std::fs::write(&header_path, header_source).unwrap();
+        let parsed = super::parse(&[header_path.clone()], &[dir.clone()]);
+        let _ = std::fs::remove_dir_all(&dir);
+        let api = parsed.expect("header should parse cleanly");
+
+        let header = &api.headers[0];
+        let class = header
+            .classes
+            .iter()
+            .find(|c| c.name == "BatchSurface")
+            .expect("BatchSurface class");
+        let set_frames = class
+            .methods
+            .iter()
+            .find(|m| m.name == "SetFrames")
+            .expect("SetFrames should be accepted");
+        assert!(set_frames.is_static);
+        assert_eq!(
+            set_frames.params[0].ty,
+            crate::ir::TypeRef::Vector {
+                element: Box::new(crate::ir::TypeRef::Struct {
+                    name: "ViewFrameUpdate".into(),
+                    qualified_name: "nativeapi::ViewFrameUpdate".into(),
+                })
+            }
+        );
+
+        let set_runs = class
+            .methods
+            .iter()
+            .find(|m| m.name == "SetTextRuns")
+            .expect("SetTextRuns should be accepted");
+        assert_eq!(
+            set_runs.params[0].ty,
+            crate::ir::TypeRef::Vector {
+                element: Box::new(crate::ir::TypeRef::Struct {
+                    name: "TextRun".into(),
+                    qualified_name: "nativeapi::TextRun".into(),
+                })
+            }
+        );
+
+        assert!(
+            !class.methods.iter().any(|m| m.name == "GetTextRuns"),
+            "returning std::vector<Struct> must stay unsupported"
+        );
+        assert!(
+            !class.methods.iter().any(|m| m.name == "OnTextRuns"),
+            "callback carrying std::vector<Struct> must stay unsupported"
+        );
+        assert!(
+            api.diagnostics
+                .iter()
+                .any(|d| d.contains("BatchSurface::GetTextRuns")),
+            "expected skipped diagnostic for GetTextRuns: {:?}",
+            api.diagnostics
+        );
+        assert!(
+            api.diagnostics
+                .iter()
+                .any(|d| d.contains("BatchSurface::OnTextRuns")),
+            "expected skipped diagnostic for OnTextRuns: {:?}",
+            api.diagnostics
+        );
+        assert!(
+            !api.diagnostics
+                .iter()
+                .any(|d| d.contains("SetFrames") || d.contains("SetTextRuns")),
+            "unexpected skipped diagnostic for input struct vectors: {:?}",
+            api.diagnostics
         );
     }
 }

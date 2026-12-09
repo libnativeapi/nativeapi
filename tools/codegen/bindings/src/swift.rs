@@ -13,7 +13,7 @@ use codegen_shared::ir::{
     Api, Class, Constructor, Enum, EventGroup, Header, Method, Param, Struct, TypeRef,
 };
 use codegen_shared::naming::{
-    ancestor_constructors, c_add_listener_symbol, c_constructor_symbol, c_enum_variant,
+    ancestor_constructors, ancestor_methods, c_add_listener_symbol, c_constructor_symbol, c_enum_variant,
     c_event_variant, c_event_variant_field, c_free_symbol, c_invalid_handle_macro, c_list_field,
     c_list_release_symbol, c_method_symbol, c_native_object_symbol, c_release_user_data_param,
     c_remove_listener_symbol, c_type_name, c_user_data_param, constructor_suffix,
@@ -735,8 +735,13 @@ fn generate_swift_method(
     let shape = method_shape(class, method);
     let declaration = method_declaration(class, method, &shape);
     let body_indent = format!("{indent}  ");
+    let override_kw = if method_overrides(api, class, method, &declaration) {
+        "override "
+    } else {
+        ""
+    };
 
-    writeln!(out, "{indent}public {declaration} {{").unwrap();
+    writeln!(out, "{indent}public {override_kw}{declaration} {{").unwrap();
     if class.name == "Application" && (method.name == "Run" || method.name == "RunWithWindow") {
         writeln!(out, "{body_indent}native_swift_install_main_queue()").unwrap();
     }
@@ -938,6 +943,57 @@ fn render_param_bindings(
                 } else {
                     writeln!(out, "{indent}let {name}Raw = {name}.toRaw()").unwrap();
                 }
+            }
+            TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Struct { .. }) => {
+                let TypeRef::Struct {
+                    name: type_name, ..
+                } = element.as_ref()
+                else {
+                    unreachable!()
+                };
+                let c_ty = c_type_name(prefix, type_name);
+                writeln!(
+                    out,
+                    "{indent}let {name}Pointer: UnsafeMutablePointer<{c_ty}>? = {name}.isEmpty ? nil : {{"
+                )
+                .unwrap();
+                writeln!(
+                    out,
+                    "{indent}  let pointer = UnsafeMutablePointer<{c_ty}>.allocate(capacity: {name}.count)"
+                )
+                .unwrap();
+                writeln!(
+                    out,
+                    "{indent}  for (index, item) in {name}.enumerated() {{"
+                )
+                .unwrap();
+                writeln!(
+                    out,
+                    "{indent}    pointer.advanced(by: index).initialize(to: item.toRaw())"
+                )
+                .unwrap();
+                writeln!(out, "{indent}  }}").unwrap();
+                writeln!(out, "{indent}  return pointer").unwrap();
+                writeln!(out, "{indent}}}()").unwrap();
+                writeln!(out, "{indent}defer {{").unwrap();
+                writeln!(out, "{indent}  if let pointer = {name}Pointer {{").unwrap();
+                if struct_allocates_named(api, type_name) {
+                    writeln!(out, "{indent}    for index in 0..<{name}.count {{").unwrap();
+                    writeln!(
+                        out,
+                        "{indent}      {type_name}.releaseRaw(&pointer[index])"
+                    )
+                    .unwrap();
+                    writeln!(out, "{indent}    }}").unwrap();
+                }
+                writeln!(
+                    out,
+                    "{indent}    pointer.deinitialize(count: {name}.count)"
+                )
+                .unwrap();
+                writeln!(out, "{indent}    pointer.deallocate()").unwrap();
+                writeln!(out, "{indent}  }}").unwrap();
+                writeln!(out, "{indent}}}").unwrap();
             }
             TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
                 writeln!(
@@ -1238,6 +1294,10 @@ fn call_args(params: &[Param], receiver: Option<String>) -> String {
             TypeRef::Object { .. } => args.push(format!("{name}.nativeHandle")),
             TypeRef::Struct { .. } => args.push(format!("{name}Raw")),
             TypeRef::Enum { .. } => args.push(format!("{name}.raw")),
+            TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Struct { .. }) => {
+                args.push(format!("{name}Pointer"));
+                args.push(format!("numericCast({name}.count)"));
+            }
             TypeRef::Vector { .. } => args.push(format!("{name}List")),
             TypeRef::Map { .. } => args.push(format!("{name}Map")),
             TypeRef::Callback { .. } => {
@@ -1861,6 +1921,20 @@ fn swift_ident(name: &str) -> String {
     } else {
         name.to_string()
     }
+}
+
+/// Whether a derived class's method or property overrides one inherited from a base.
+fn method_overrides(api: &Api, class: &Class, method: &Method, declaration: &str) -> bool {
+    if !class.is_instance() || method.is_static {
+        return false;
+    }
+    ancestor_methods(api, class)
+        .into_iter()
+        .any(|(ancestor, base_method)| {
+            !base_method.is_static
+                && method_declaration(ancestor, base_method, &method_shape(ancestor, base_method))
+                    == declaration
+        })
 }
 
 /// Whether a derived class's constructor overrides one inherited from a base.
