@@ -33,6 +33,10 @@
 #include "capi/window_shape_c.h"
 #include "capi/window_shadow_c.h"
 #include "capi/view_c.h"
+#include "capi/view_controls_c.h"
+#include "capi/scroll_view_c.h"
+#include "capi/virtual_list_c.h"
+#include "capi/canvas_view_c.h"
 #include "capi/window_taskbar_c.h"
 #include "capi/window_c.h"
 #include "capi/window_manager_c.h"
@@ -80,7 +84,17 @@ inline bool FromJs(napi_env env, napi_value value, native_screen_recording_optio
 inline Value ToValue(const native_screen_recording_event_t& event);
 inline Value ToValue(const native_text_range_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_text_range_t* out, Arena& arena);
+inline Value ToValue(const native_text_measure_options_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_text_measure_options_t* out, Arena& arena);
+inline Value ToValue(const native_view_frame_update_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_view_frame_update_t* out, Arena& arena);
+inline Value ToValue(const native_text_run_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_text_run_t* out, Arena& arena);
 inline Value ToValue(const native_view_event_t& event);
+inline Value ToValue(const native_path_command_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_path_command_t* out, Arena& arena);
+inline Value ToValue(const native_gradient_stop_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_gradient_stop_t* out, Arena& arena);
 inline Value ToValue(const native_taskbar_flash_options_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_taskbar_flash_options_t* out, Arena& arena);
 inline Value ToValue(const native_taskbar_event_t& event);
@@ -88,6 +102,8 @@ inline Value ToValue(const native_window_event_t& event);
 inline Value ToValue(const native_window_drag_event_t& event);
 inline Value ToValue(const native_drag_source_event_t& event);
 inline Value ToValue(const native_drop_target_event_t& event);
+inline Value ToValue(const native_popup_layout_result_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_popup_layout_result_t* out, Arena& arena);
 inline Value ToValue(const native_menu_event_t& event);
 inline Value ToValue(const native_tray_icon_event_t& event);
 inline Value ToValue(const native_shortcut_options_t& value);
@@ -694,6 +710,234 @@ inline bool FromJs(napi_env env, napi_value value, native_text_range_t* out, Are
   return true;
 }
 
+inline Value ToValue(const native_text_measure_options_t& value) {
+  Value result = Value::Object();
+  result.Set("fontFamily", Value::String(value.font_family));
+  result.Set("fontSize", Value::Number(static_cast<double>(value.font_size)));
+  result.Set("fontWeight", Value::Number(static_cast<double>(value.font_weight)));
+  result.Set("italic", Value::Bool(value.italic));
+  result.Set("maxWidth", Value::Number(static_cast<double>(value.max_width)));
+  result.Set("lineLimit", Value::Number(static_cast<double>(value.line_limit)));
+  result.Set("lineSpacing", Value::Number(static_cast<double>(value.line_spacing)));
+  result.Set("tracking", Value::Number(static_cast<double>(value.tracking)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_text_measure_options_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "TextMeasureOptions")) {
+    return false;
+  }
+  napi_value field = nullptr;
+  if (!GetField(env, value, "fontFamily", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetString(env, field, arena, &out->font_family)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "fontSize", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->font_size)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "fontWeight", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->font_weight)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "italic", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetBool(env, field, &out->italic)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "maxWidth", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->max_width)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "lineLimit", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->line_limit)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "lineSpacing", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->line_spacing)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "tracking", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->tracking)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+inline Value ToValue(const native_view_frame_update_t& value) {
+  Value result = Value::Object();
+  result.Set("viewId", Value::Number(static_cast<double>(value.view_id)));
+  result.Set("frame", ToValue(value.frame));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_view_frame_update_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "ViewFrameUpdate")) {
+    return false;
+  }
+  napi_value field = nullptr;
+  if (!GetField(env, value, "viewId", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->view_id)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "frame", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!FromJs(env, field, &out->frame, arena)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+inline Value ToValue(const native_text_run_t& value) {
+  Value result = Value::Object();
+  result.Set("text", Value::String(value.text));
+  result.Set("fontFamily", Value::String(value.font_family));
+  result.Set("fontSize", Value::Number(static_cast<double>(value.font_size)));
+  result.Set("fontWeight", Value::Number(static_cast<double>(value.font_weight)));
+  result.Set("italic", Value::Bool(value.italic));
+  result.Set("underline", Value::Bool(value.underline));
+  result.Set("strikethrough", Value::Bool(value.strikethrough));
+  result.Set("hasForeground", Value::Bool(value.has_foreground));
+  result.Set("foreground", ToValue(value.foreground));
+  result.Set("tracking", Value::Number(static_cast<double>(value.tracking)));
+  result.Set("linkIndex", Value::Number(static_cast<double>(value.link_index)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_text_run_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "TextRun")) {
+    return false;
+  }
+  napi_value field = nullptr;
+  if (!GetField(env, value, "text", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetString(env, field, arena, &out->text)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "fontFamily", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetString(env, field, arena, &out->font_family)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "fontSize", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->font_size)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "fontWeight", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->font_weight)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "italic", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetBool(env, field, &out->italic)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "underline", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetBool(env, field, &out->underline)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "strikethrough", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetBool(env, field, &out->strikethrough)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "hasForeground", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetBool(env, field, &out->has_foreground)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "foreground", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!FromJs(env, field, &out->foreground, arena)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "tracking", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->tracking)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "linkIndex", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->link_index)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 inline Value ToValue(const native_view_event_t& event) {
   Value result = Value::Object();
   switch (event.type) {
@@ -720,11 +964,140 @@ inline Value ToValue(const native_view_event_t& event) {
       result.Set("type", Value::String("resized"));
       result.Set("newSize", ToValue(event.data.resized.new_size));
       break;
+    case NATIVE_VIEW_EVENT_TYPE_POINTER:
+      result.Set("type", Value::String("pointer"));
+      result.Set("kind", Value::Number(static_cast<double>(event.data.pointer.kind)));
+      result.Set("rootX", Value::Number(static_cast<double>(event.data.pointer.root_x)));
+      result.Set("rootY", Value::Number(static_cast<double>(event.data.pointer.root_y)));
+      result.Set("modifiers", Value::Number(static_cast<double>(event.data.pointer.modifiers)));
+      break;
+    case NATIVE_VIEW_EVENT_TYPE_SCROLL:
+      result.Set("type", Value::String("scroll"));
+      result.Set("rootX", Value::Number(static_cast<double>(event.data.scroll.root_x)));
+      result.Set("rootY", Value::Number(static_cast<double>(event.data.scroll.root_y)));
+      result.Set("deltaX", Value::Number(static_cast<double>(event.data.scroll.delta_x)));
+      result.Set("deltaY", Value::Number(static_cast<double>(event.data.scroll.delta_y)));
+      result.Set("modifiers", Value::Number(static_cast<double>(event.data.scroll.modifiers)));
+      break;
+    case NATIVE_VIEW_EVENT_TYPE_KEY:
+      result.Set("type", Value::String("key"));
+      result.Set("keyCode", Value::Number(static_cast<double>(event.data.key.key_code)));
+      result.Set("keyDown", Value::Bool(event.data.key.key_down));
+      result.Set("modifiers", Value::Number(static_cast<double>(event.data.key.modifiers)));
+      result.Set("characters", Value::String(event.data.key.characters));
+      break;
     default:
       return Value::Null();
   }
   result.Set("viewId", Value::Number(static_cast<double>(event.view_id)));
   return result;
+}
+
+inline Value ToValue(const native_path_command_t& value) {
+  Value result = Value::Object();
+  result.Set("op", Value::Number(static_cast<double>(value.op)));
+  result.Set("x1", Value::Number(static_cast<double>(value.x1)));
+  result.Set("y1", Value::Number(static_cast<double>(value.y1)));
+  result.Set("x2", Value::Number(static_cast<double>(value.x2)));
+  result.Set("y2", Value::Number(static_cast<double>(value.y2)));
+  result.Set("x3", Value::Number(static_cast<double>(value.x3)));
+  result.Set("y3", Value::Number(static_cast<double>(value.y3)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_path_command_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "PathCommand")) {
+    return false;
+  }
+  napi_value field = nullptr;
+  if (!GetField(env, value, "op", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->op)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "x1", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->x1)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "y1", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->y1)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "x2", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->x2)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "y2", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->y2)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "x3", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->x3)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "y3", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->y3)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+inline Value ToValue(const native_gradient_stop_t& value) {
+  Value result = Value::Object();
+  result.Set("color", ToValue(value.color));
+  result.Set("location", Value::Number(static_cast<double>(value.location)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_gradient_stop_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "GradientStop")) {
+    return false;
+  }
+  napi_value field = nullptr;
+  if (!GetField(env, value, "color", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!FromJs(env, field, &out->color, arena)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "location", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->location)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 inline Value ToValue(const native_taskbar_flash_options_t& value) {
@@ -850,6 +1223,9 @@ inline Value ToValue(const native_window_event_t& event) {
       result.Set("type", Value::String("scaleFactorChanged"));
       result.Set("scaleFactor", Value::Number(static_cast<double>(event.data.scale_factor_changed.scale_factor)));
       break;
+    case NATIVE_WINDOW_EVENT_TYPE_DISMISS_REQUESTED:
+      result.Set("type", Value::String("dismissRequested"));
+      break;
     default:
       return Value::Null();
   }
@@ -915,6 +1291,55 @@ inline Value ToValue(const native_drop_target_event_t& event) {
   result.Set("windowId", Value::Number(static_cast<double>(event.window_id)));
   result.Set("position", ToValue(event.position));
   return result;
+}
+
+inline Value ToValue(const native_popup_layout_result_t& value) {
+  Value result = Value::Object();
+  result.Set("bounds", ToValue(value.bounds));
+  result.Set("resolvedEdge", Value::Number(static_cast<double>(value.resolved_edge)));
+  result.Set("arrowOffset", Value::Number(static_cast<double>(value.arrow_offset)));
+  result.Set("flipped", Value::Bool(value.flipped));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_popup_layout_result_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "PopupLayoutResult")) {
+    return false;
+  }
+  napi_value field = nullptr;
+  if (!GetField(env, value, "bounds", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!FromJs(env, field, &out->bounds, arena)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "resolvedEdge", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->resolved_edge)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "arrowOffset", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->arrow_offset)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "flipped", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetBool(env, field, &out->flipped)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 inline Value ToValue(const native_menu_event_t& event) {

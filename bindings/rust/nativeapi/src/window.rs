@@ -8,7 +8,7 @@ use std::ffi::{CStr, CString};
 
 use crate::color::Color;
 use crate::event_request::{EventRequest, EventRequestRef};
-use crate::geometry::{Point, Rectangle, Size};
+use crate::geometry::{EdgeInsets, Point, Rectangle, Size};
 use crate::view::View;
 use crate::window_shadow::WindowShadow;
 use crate::window_shape::WindowShape;
@@ -265,6 +265,7 @@ pub enum WindowEvent {
     Docked { window_id: WindowId, side: WindowDockSide },
     Undocked { window_id: WindowId },
     ScaleFactorChanged { window_id: WindowId, scale_factor: f64 },
+    DismissRequested { window_id: WindowId },
 }
 
 impl WindowEvent {
@@ -287,6 +288,7 @@ impl WindowEvent {
             cnativeapi::NATIVE_WINDOW_EVENT_TYPE_DOCKED => Self::Docked { window_id: raw.window_id, side: WindowDockSide::from_raw(raw.data.docked.side) },
             cnativeapi::NATIVE_WINDOW_EVENT_TYPE_UNDOCKED => Self::Undocked { window_id: raw.window_id },
             cnativeapi::NATIVE_WINDOW_EVENT_TYPE_SCALE_FACTOR_CHANGED => Self::ScaleFactorChanged { window_id: raw.window_id, scale_factor: raw.data.scale_factor_changed.scale_factor },
+            cnativeapi::NATIVE_WINDOW_EVENT_TYPE_DISMISS_REQUESTED => Self::DismissRequested { window_id: raw.window_id },
             _ => return None,
         })
     }
@@ -551,6 +553,29 @@ impl Window {
         }
     }
 
+    pub fn client_to_screen(&self, client_point: &Point) -> Point {
+        let client_point_raw = client_point.to_raw();
+        unsafe {
+            let raw = cnativeapi::native_window_client_to_screen(self.handle, client_point_raw.raw);
+            Point::from_raw(&raw)
+        }
+    }
+
+    pub fn screen_to_client(&self, screen_point: &Point) -> Point {
+        let screen_point_raw = screen_point.to_raw();
+        unsafe {
+            let raw = cnativeapi::native_window_screen_to_client(self.handle, screen_point_raw.raw);
+            Point::from_raw(&raw)
+        }
+    }
+
+    pub fn frame_insets(&self) -> EdgeInsets {
+        unsafe {
+            let raw = cnativeapi::native_window_get_frame_insets(self.handle);
+            EdgeInsets::from_raw(&raw)
+        }
+    }
+
     pub fn set_size(&self, size: &Size, animate: bool) {
         let size_raw = size.to_raw();
         unsafe {
@@ -760,6 +785,18 @@ impl Window {
     pub fn is_non_activating(&self) -> bool {
         unsafe {
             cnativeapi::native_window_is_non_activating(self.handle)
+        }
+    }
+
+    pub fn set_light_dismiss(&self, is_light_dismiss: bool) -> bool {
+        unsafe {
+            cnativeapi::native_window_set_light_dismiss(self.handle, is_light_dismiss)
+        }
+    }
+
+    pub fn is_light_dismiss(&self) -> bool {
+        unsafe {
+            cnativeapi::native_window_is_light_dismiss(self.handle)
         }
     }
 

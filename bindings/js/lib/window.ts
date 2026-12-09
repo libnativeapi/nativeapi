@@ -4,7 +4,7 @@
 import { native, NativeObject, wrapHandle, deliverEvent } from "./runtime.ts";
 import { Color } from "./color.ts";
 import { EventRequest } from "./event_request.ts";
-import { type Point, type Rectangle, type Size } from "./geometry.ts";
+import { EdgeInsets, type Point, type Rectangle, type Size } from "./geometry.ts";
 import { View } from "./view.ts";
 import { WindowShadow } from "./window_shadow.ts";
 import { WindowShape } from "./window_shape.ts";
@@ -107,7 +107,8 @@ export type WindowEvent =
   | { type: "occlusionChanged"; windowId: WindowId; occlusionState: WindowOcclusionState }
   | { type: "docked"; windowId: WindowId; side: WindowDockSide }
   | { type: "undocked"; windowId: WindowId }
-  | { type: "scaleFactorChanged"; windowId: WindowId; scaleFactor: number };
+  | { type: "scaleFactorChanged"; windowId: WindowId; scaleFactor: number }
+  | { type: "dismissRequested"; windowId: WindowId };
 
 /** A native Window, held through an owned handle. */
 export class Window extends NativeObject {
@@ -266,6 +267,18 @@ export class Window extends NativeObject {
     return native.native_window_get_content_bounds(this.nativeHandle);
   }
 
+  clientToScreen(clientPoint: Point): Point {
+    return native.native_window_client_to_screen(this.nativeHandle, clientPoint);
+  }
+
+  screenToClient(screenPoint: Point): Point {
+    return native.native_window_screen_to_client(this.nativeHandle, screenPoint);
+  }
+
+  get frameInsets(): EdgeInsets {
+    return native.native_window_get_frame_insets(this.nativeHandle);
+  }
+
   setSize(size: Size, animate: boolean): void {
     native.native_window_set_size(this.nativeHandle, size, animate);
   }
@@ -400,6 +413,14 @@ export class Window extends NativeObject {
 
   get isNonActivating(): boolean {
     return native.native_window_is_non_activating(this.nativeHandle);
+  }
+
+  setLightDismiss(isLightDismiss: boolean): boolean {
+    return native.native_window_set_light_dismiss(this.nativeHandle, isLightDismiss);
+  }
+
+  get isLightDismiss(): boolean {
+    return native.native_window_is_light_dismiss(this.nativeHandle);
   }
 
   setPosition(point: Point): void {

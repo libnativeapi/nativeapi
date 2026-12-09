@@ -83,6 +83,33 @@ public enum ViewBackend: CInt {
   }
 }
 
+public enum ViewPointerEventKind: CInt {
+  case down = 0
+  case move = 1
+  case up = 2
+  case cancel = 3
+  case enter = 4
+  case leave = 5
+  case secondaryDown = 6
+
+  init(raw: native_view_pointer_event_kind_t) {
+    switch raw {
+    case NATIVE_VIEW_POINTER_EVENT_KIND_DOWN: self = .down
+    case NATIVE_VIEW_POINTER_EVENT_KIND_MOVE: self = .move
+    case NATIVE_VIEW_POINTER_EVENT_KIND_UP: self = .up
+    case NATIVE_VIEW_POINTER_EVENT_KIND_CANCEL: self = .cancel
+    case NATIVE_VIEW_POINTER_EVENT_KIND_ENTER: self = .enter
+    case NATIVE_VIEW_POINTER_EVENT_KIND_LEAVE: self = .leave
+    case NATIVE_VIEW_POINTER_EVENT_KIND_SECONDARY_DOWN: self = .secondaryDown
+    default: self = .down
+    }
+  }
+
+  var raw: native_view_pointer_event_kind_t {
+    native_view_pointer_event_kind_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
 public struct TextRange {
   public var start: CUnsignedLong
   public var length: CUnsignedLong
@@ -106,6 +133,132 @@ extension TextRange {
   }
 }
 
+public struct TextMeasureOptions {
+  public var fontFamily: String?
+  public var fontSize: Double
+  public var fontWeight: CInt
+  public var italic: Bool
+  public var maxWidth: Double
+  public var lineLimit: CInt
+  public var lineSpacing: Double
+  public var tracking: Double
+
+  public init(fontFamily: String? = nil, fontSize: Double, fontWeight: CInt, italic: Bool, maxWidth: Double, lineLimit: CInt, lineSpacing: Double, tracking: Double) {
+    self.fontFamily = fontFamily
+    self.fontSize = fontSize
+    self.fontWeight = fontWeight
+    self.italic = italic
+    self.maxWidth = maxWidth
+    self.lineLimit = lineLimit
+    self.lineSpacing = lineSpacing
+    self.tracking = tracking
+  }
+}
+
+extension TextMeasureOptions {
+  init(raw: native_text_measure_options_t) {
+    self.init(fontFamily: raw.font_family.map { String(cString: $0) }, fontSize: raw.font_size, fontWeight: raw.font_weight, italic: raw.italic, maxWidth: raw.max_width, lineLimit: raw.line_limit, lineSpacing: raw.line_spacing, tracking: raw.tracking)
+  }
+
+  func toRaw() -> native_text_measure_options_t {
+    var raw = native_text_measure_options_t()
+    raw.font_family = self.fontFamily.map { strdup($0) }
+    raw.font_size = self.fontSize
+    raw.font_weight = self.fontWeight
+    raw.italic = self.italic
+    raw.max_width = self.maxWidth
+    raw.line_limit = self.lineLimit
+    raw.line_spacing = self.lineSpacing
+    raw.tracking = self.tracking
+    return raw
+  }
+
+  static func releaseRaw(_ raw: inout native_text_measure_options_t) {
+    free(raw.font_family)
+    raw.font_family = nil
+  }
+}
+
+public struct ViewFrameUpdate {
+  public var viewId: ViewId
+  public var frame: Rectangle
+
+  public init(viewId: ViewId, frame: Rectangle) {
+    self.viewId = viewId
+    self.frame = frame
+  }
+}
+
+extension ViewFrameUpdate {
+  init(raw: native_view_frame_update_t) {
+    self.init(viewId: raw.view_id, frame: Rectangle(raw: raw.frame))
+  }
+
+  func toRaw() -> native_view_frame_update_t {
+    var raw = native_view_frame_update_t()
+    raw.view_id = self.viewId
+    raw.frame = self.frame.toRaw()
+    return raw
+  }
+}
+
+public struct TextRun {
+  public var text: String?
+  public var fontFamily: String?
+  public var fontSize: Double
+  public var fontWeight: CInt
+  public var italic: Bool
+  public var underline: Bool
+  public var strikethrough: Bool
+  public var hasForeground: Bool
+  public var foreground: Color
+  public var tracking: Double
+  public var linkIndex: CInt
+
+  public init(text: String? = nil, fontFamily: String? = nil, fontSize: Double, fontWeight: CInt, italic: Bool, underline: Bool, strikethrough: Bool, hasForeground: Bool, foreground: Color, tracking: Double, linkIndex: CInt) {
+    self.text = text
+    self.fontFamily = fontFamily
+    self.fontSize = fontSize
+    self.fontWeight = fontWeight
+    self.italic = italic
+    self.underline = underline
+    self.strikethrough = strikethrough
+    self.hasForeground = hasForeground
+    self.foreground = foreground
+    self.tracking = tracking
+    self.linkIndex = linkIndex
+  }
+}
+
+extension TextRun {
+  init(raw: native_text_run_t) {
+    self.init(text: raw.text.map { String(cString: $0) }, fontFamily: raw.font_family.map { String(cString: $0) }, fontSize: raw.font_size, fontWeight: raw.font_weight, italic: raw.italic, underline: raw.underline, strikethrough: raw.strikethrough, hasForeground: raw.has_foreground, foreground: Color(raw: raw.foreground), tracking: raw.tracking, linkIndex: raw.link_index)
+  }
+
+  func toRaw() -> native_text_run_t {
+    var raw = native_text_run_t()
+    raw.text = self.text.map { strdup($0) }
+    raw.font_family = self.fontFamily.map { strdup($0) }
+    raw.font_size = self.fontSize
+    raw.font_weight = self.fontWeight
+    raw.italic = self.italic
+    raw.underline = self.underline
+    raw.strikethrough = self.strikethrough
+    raw.has_foreground = self.hasForeground
+    raw.foreground = self.foreground.toRaw()
+    raw.tracking = self.tracking
+    raw.link_index = self.linkIndex
+    return raw
+  }
+
+  static func releaseRaw(_ raw: inout native_text_run_t) {
+    free(raw.text)
+    raw.text = nil
+    free(raw.font_family)
+    raw.font_family = nil
+  }
+}
+
 /// One `ViewEvent`, in its concrete form.
 public enum ViewEvent {
   case focused(viewId: ViewId)
@@ -115,6 +268,9 @@ public enum ViewEvent {
   case textFieldSubmitted(viewId: ViewId)
   case updating(viewId: ViewId)
   case resized(viewId: ViewId, newSize: Size)
+  case pointer(viewId: ViewId, kind: ViewPointerEventKind, rootX: Double, rootY: Double, modifiers: CInt)
+  case scroll(viewId: ViewId, rootX: Double, rootY: Double, deltaX: Double, deltaY: Double, modifiers: CInt)
+  case key(viewId: ViewId, keyCode: CInt, keyDown: Bool, modifiers: CInt, characters: String?)
 
   init?(raw: native_view_event_t) {
     switch raw.type {
@@ -125,6 +281,9 @@ public enum ViewEvent {
     case NATIVE_VIEW_EVENT_TYPE_TEXT_FIELD_SUBMITTED: self = .textFieldSubmitted(viewId: raw.view_id)
     case NATIVE_VIEW_EVENT_TYPE_UPDATING: self = .updating(viewId: raw.view_id)
     case NATIVE_VIEW_EVENT_TYPE_RESIZED: self = .resized(viewId: raw.view_id, newSize: Size(raw: raw.data.resized.new_size))
+    case NATIVE_VIEW_EVENT_TYPE_POINTER: self = .pointer(viewId: raw.view_id, kind: ViewPointerEventKind(raw: raw.data.pointer.kind), rootX: raw.data.pointer.root_x, rootY: raw.data.pointer.root_y, modifiers: raw.data.pointer.modifiers)
+    case NATIVE_VIEW_EVENT_TYPE_SCROLL: self = .scroll(viewId: raw.view_id, rootX: raw.data.scroll.root_x, rootY: raw.data.scroll.root_y, deltaX: raw.data.scroll.delta_x, deltaY: raw.data.scroll.delta_y, modifiers: raw.data.scroll.modifiers)
+    case NATIVE_VIEW_EVENT_TYPE_KEY: self = .key(viewId: raw.view_id, keyCode: raw.data.key.key_code, keyDown: raw.data.key.key_down, modifiers: raw.data.key.modifiers, characters: raw.data.key.characters.map { String(cString: $0) })
     default: return nil
     }
   }
@@ -198,6 +357,31 @@ public class View {
 
   public static func isUpdating() -> Bool {
     return native_view_is_updating()
+  }
+
+  public static func setFrames(_ updates: [ViewFrameUpdate]) -> Void {
+    let updatesPointer: UnsafeMutablePointer<native_view_frame_update_t>? = updates.isEmpty ? nil : {
+      let pointer = UnsafeMutablePointer<native_view_frame_update_t>.allocate(capacity: updates.count)
+      for (index, item) in updates.enumerated() {
+        pointer.advanced(by: index).initialize(to: item.toRaw())
+      }
+      return pointer
+    }()
+    defer {
+      if let pointer = updatesPointer {
+        pointer.deinitialize(count: updates.count)
+        pointer.deallocate()
+      }
+    }
+    native_view_set_frames(updatesPointer, numericCast(updates.count))
+  }
+
+  public static func measureText(_ text: String, options: TextMeasureOptions) -> Size {
+    let textCString = strdup(text)
+    defer { free(textCString) }
+    var optionsRaw = options.toRaw()
+    defer { TextMeasureOptions.releaseRaw(&optionsRaw) }
+    return Size(raw: native_view_measure_text(textCString, optionsRaw))
   }
 
   public func requestUpdate() -> Bool {
@@ -287,6 +471,10 @@ public class View {
     return Rectangle(raw: native_view_get_frame(nativeHandle))
   }
 
+  public var boundsInRoot: Rectangle {
+    return Rectangle(raw: native_view_get_bounds_in_root(nativeHandle))
+  }
+
   public func setPreferredSize(_ size: Size) -> Void {
     let sizeRaw = size.toRaw()
     native_view_set_preferred_size(nativeHandle, sizeRaw)
@@ -364,6 +552,72 @@ public class View {
 
   public var backgroundColor: Color {
     return Color(raw: native_view_get_background_color(nativeHandle))
+  }
+
+  public func setBorder(_ color: Color, width: Double) -> Void {
+    let colorRaw = color.toRaw()
+    native_view_set_border(nativeHandle, colorRaw, width)
+  }
+
+  public var borderColor: Color {
+    return Color(raw: native_view_get_border_color(nativeHandle))
+  }
+
+  public var borderWidth: Double {
+    return native_view_get_border_width(nativeHandle)
+  }
+
+  public func setCornerRadius(_ radius: Double) -> Void {
+    native_view_set_corner_radius(nativeHandle, radius)
+  }
+
+  public var cornerRadius: Double {
+    return native_view_get_corner_radius(nativeHandle)
+  }
+
+  public func setOpacity(_ opacity: Double) -> Void {
+    native_view_set_opacity(nativeHandle, opacity)
+  }
+
+  public var opacity: Double {
+    return native_view_get_opacity(nativeHandle)
+  }
+
+  public func setClipToBounds(_ isClipToBounds: Bool) -> Void {
+    native_view_set_clip_to_bounds(nativeHandle, isClipToBounds)
+  }
+
+  public var isClipToBounds: Bool {
+    return native_view_is_clip_to_bounds(nativeHandle)
+  }
+
+  public func setHitTestVisible(_ isHitTestVisible: Bool) -> Void {
+    native_view_set_hit_test_visible(nativeHandle, isHitTestVisible)
+  }
+
+  public var isHitTestVisible: Bool {
+    return native_view_is_hit_test_visible(nativeHandle)
+  }
+
+  public func setShadow(_ color: Color, radius: Double, offsetX: Double, offsetY: Double) -> Void {
+    let colorRaw = color.toRaw()
+    native_view_set_shadow(nativeHandle, colorRaw, radius, offsetX, offsetY)
+  }
+
+  public func clearShadow() -> Void {
+    native_view_clear_shadow(nativeHandle)
+  }
+
+  public var hasShadow: Bool {
+    return native_view_has_shadow(nativeHandle)
+  }
+
+  public func setTransform(_ scaleX: Double, scaleY: Double, rotationDegrees: Double) -> Void {
+    native_view_set_transform(nativeHandle, scaleX, scaleY, rotationDegrees)
+  }
+
+  public func resetTransform() -> Void {
+    native_view_reset_transform(nativeHandle)
   }
 
   public func setTooltip(_ tooltip: String?) -> Void {
@@ -497,6 +751,54 @@ public class Label: View {
 
   public var textAlignment: TextAlignment {
     return TextAlignment(raw: native_label_get_text_alignment(nativeHandle))
+  }
+
+  public func setLineLimit(_ limit: CInt) -> Void {
+    native_label_set_line_limit(nativeHandle, limit)
+  }
+
+  public var lineLimit: CInt {
+    return native_label_get_line_limit(nativeHandle)
+  }
+
+  public func setLineSpacing(_ spacing: Double) -> Void {
+    native_label_set_line_spacing(nativeHandle, spacing)
+  }
+
+  public var lineSpacing: Double {
+    return native_label_get_line_spacing(nativeHandle)
+  }
+
+  public func setTracking(_ tracking: Double) -> Void {
+    native_label_set_tracking(nativeHandle, tracking)
+  }
+
+  public var tracking: Double {
+    return native_label_get_tracking(nativeHandle)
+  }
+
+  public func setTextRuns(_ runs: [TextRun]) -> Void {
+    let runsPointer: UnsafeMutablePointer<native_text_run_t>? = runs.isEmpty ? nil : {
+      let pointer = UnsafeMutablePointer<native_text_run_t>.allocate(capacity: runs.count)
+      for (index, item) in runs.enumerated() {
+        pointer.advanced(by: index).initialize(to: item.toRaw())
+      }
+      return pointer
+    }()
+    defer {
+      if let pointer = runsPointer {
+        for index in 0..<runs.count {
+          TextRun.releaseRaw(&pointer[index])
+        }
+        pointer.deinitialize(count: runs.count)
+        pointer.deallocate()
+      }
+    }
+    native_label_set_text_runs(nativeHandle, runsPointer, numericCast(runs.count))
+  }
+
+  public func clearTextRuns() -> Void {
+    native_label_clear_text_runs(nativeHandle)
   }
 
 }

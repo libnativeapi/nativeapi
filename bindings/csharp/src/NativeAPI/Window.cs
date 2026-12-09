@@ -107,6 +107,7 @@ public abstract record WindowEvent
     public sealed record Docked(uint WindowId, WindowDockSide Side) : WindowEvent;
     public sealed record Undocked(uint WindowId) : WindowEvent;
     public sealed record ScaleFactorChanged(uint WindowId, double ScaleFactor) : WindowEvent;
+    public sealed record DismissRequested(uint WindowId) : WindowEvent;
 
     internal static WindowEvent? FromRaw(in native_window_event_t raw)
     {
@@ -129,6 +130,7 @@ public abstract record WindowEvent
             case 14: return new Docked(raw.window_id, (WindowDockSide)raw.data.docked.side);
             case 15: return new Undocked(raw.window_id);
             case 16: return new ScaleFactorChanged(raw.window_id, raw.data.scale_factor_changed.scale_factor);
+            case 17: return new DismissRequested(raw.window_id);
             default: return null;
         }
     }
@@ -417,6 +419,29 @@ public sealed partial class Window : IDisposable
         }
     }
 
+    public Point ClientToScreen(Point clientPoint)
+    {
+        var rawClientPoint = clientPoint.ToRaw();
+        var rawResult = Interop.native_window_client_to_screen(NativeHandle, rawClientPoint);
+        return Point.FromRaw(in rawResult);
+    }
+
+    public Point ScreenToClient(Point screenPoint)
+    {
+        var rawScreenPoint = screenPoint.ToRaw();
+        var rawResult = Interop.native_window_screen_to_client(NativeHandle, rawScreenPoint);
+        return Point.FromRaw(in rawResult);
+    }
+
+    public EdgeInsets FrameInsets
+    {
+        get
+        {
+            var rawResult = Interop.native_window_get_frame_insets(NativeHandle);
+            return EdgeInsets.FromRaw(in rawResult);
+        }
+    }
+
     public void SetSize(Size size, bool animate)
     {
         var rawSize = size.ToRaw();
@@ -657,6 +682,21 @@ public sealed partial class Window : IDisposable
         get
         {
             var rawResult = Interop.native_window_is_non_activating(NativeHandle);
+            return rawResult;
+        }
+    }
+
+    public bool SetLightDismiss(bool isLightDismiss)
+    {
+        var rawResult = Interop.native_window_set_light_dismiss(NativeHandle, isLightDismiss);
+        return rawResult;
+    }
+
+    public bool IsLightDismiss
+    {
+        get
+        {
+            var rawResult = Interop.native_window_is_light_dismiss(NativeHandle);
             return rawResult;
         }
     }

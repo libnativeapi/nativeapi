@@ -1051,6 +1051,51 @@
           ]
         },
         {
+          "key": "TextMeasureOptions",
+          "kind": "struct",
+          "summary": "Options for measuring formatted text with View::MeasureText().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ViewFrameUpdate",
+          "kind": "struct",
+          "summary": "A single view frame update entry for View::SetFrames().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "TextRun",
+          "kind": "struct",
+          "summary": "A styled segment of rich text for Label::SetTextRuns().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
           "key": "ViewLayout",
           "kind": "enum",
           "summary": "How a View places its subviews.",
@@ -1111,6 +1156,21 @@
           ]
         },
         {
+          "key": "ViewPointerEventKind",
+          "kind": "enum",
+          "summary": "Kind of pointer interaction reported by ViewPointerEvent.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
           "key": "ViewEvent",
           "kind": "event",
           "summary": "Base class for every view event. Carries the id of the view it concerns.",
@@ -1131,6 +1191,180 @@
           "summary": "Unique identifier for a view instance. Shared by every View subclass.",
           "languages": [
             "cpp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "view_controls",
+      "header": "view_controls.h",
+      "items": [
+        {
+          "key": "Toggle",
+          "kind": "class",
+          "summary": "On/off switch control.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "Checkbox",
+          "kind": "class",
+          "summary": "Checkable button with a text label.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "Slider",
+          "kind": "class",
+          "summary": "Continuous or stepped numeric range slider.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "Picker",
+          "kind": "class",
+          "summary": "Single-selection dropdown picker control.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ProgressBar",
+          "kind": "class",
+          "summary": "Determinate or indeterminate linear progress indicator.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scroll_view",
+      "header": "scroll_view.h",
+      "items": [
+        {
+          "key": "ScrollView",
+          "kind": "class",
+          "summary": "Scrollable viewport hosting an explicitly sized content canvas.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "virtual_list",
+      "header": "virtual_list.h",
+      "items": [
+        {
+          "key": "VirtualList",
+          "kind": "class",
+          "summary": "A pull-based, viewport-virtualized scrolling list subclassing View.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "canvas_view",
+      "header": "canvas_view.h",
+      "items": [
+        {
+          "key": "CanvasView",
+          "kind": "class",
+          "summary": "A vector path and gradient drawing surface subclassing View.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "PathCommand",
+          "kind": "struct",
+          "summary": "One vector path command consumed by CanvasView::SetPath().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "GradientStop",
+          "kind": "struct",
+          "summary": "One colour stop along a CanvasView gradient.",
+          "languages": [
+            "cpp",
+            "csharp",
             "dart",
             "go",
             "js",
@@ -1587,6 +1821,21 @@
           "key": "PositioningStrategy",
           "kind": "class",
           "summary": "Strategy for determining where to position UI elements.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "PopupLayoutResult",
+          "kind": "struct",
+          "summary": "Result of computing an anchored popup's screen layout.",
           "languages": [
             "cpp",
             "csharp",

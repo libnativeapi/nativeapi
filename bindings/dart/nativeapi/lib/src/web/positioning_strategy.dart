@@ -4,6 +4,7 @@
 // ignore_for_file: unused_import, unnecessary_import
 
 import 'foundation/geometry.dart';
+import 'placement.dart';
 import 'window.dart';
 import 'unsupported.dart';
 
@@ -31,6 +32,47 @@ enum PositioningStrategyType {
     2 => PositioningStrategyType.relative,
     _ => PositioningStrategyType.absolute,
   };
+}
+
+/// Result of computing an anchored popup's screen layout.
+///
+/// Holds the final clamped popup rectangle, the effective placement after primary-axis flip evaluation, and the projected arrow offset along the popup edge facing the anchor.
+class PopupLayoutResult {
+  /// Creates a [PopupLayoutResult] value.
+  const PopupLayoutResult({
+    required this.bounds,
+    required this.resolvedEdge,
+    required this.arrowOffset,
+    required this.flipped,
+  });
+
+  /// Final popup bounds in screen logical points.
+  final Rectangle bounds;
+
+  /// Effective placement after flip evaluation.
+  final Placement resolvedEdge;
+
+  /// Logical offset of the arrow along the anchor axis from popup origin.
+  final double arrowOffset;
+
+  /// True when the primary axis flipped to the opposite edge.
+  final bool flipped;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PopupLayoutResult &&
+          other.bounds == bounds &&
+          other.resolvedEdge == resolvedEdge &&
+          other.arrowOffset == arrowOffset &&
+          other.flipped == flipped);
+
+  @override
+  int get hashCode => Object.hash(bounds, resolvedEdge, arrowOffset, flipped);
+
+  @override
+  String toString() =>
+      'PopupLayoutResult(bounds: $bounds, resolvedEdge: $resolvedEdge, arrowOffset: $arrowOffset, flipped: $flipped)';
 }
 
 /// Strategy for determining where to position UI elements.
@@ -141,6 +183,37 @@ class PositioningStrategy {
   static PositioningStrategy? relativeWithWindowAndOffset(
     Window? window,
     Point offset,
+  ) => unsupported();
+
+  /// Computes screen bounds, resolved edge, and arrow offset for an anchored popup.
+  ///
+  /// Places a popup relative to `anchor_screen_rect` along `preferred_placement` separated by `gap`, flips the primary axis (preserving cross-axis alignment) when the preferred side overflows the safe work area and the opposite side fits or offers strictly more space, clamps the result on both axes within `work_area` inset by `margin`, and projects the anchor center onto the popup's anchor-facing edge for `arrow_offset`.
+  ///
+  /// All coordinates and sizes are in virtual desktop logical points with a top-left origin (x increasing right, y increasing down) and may be negative on secondary displays positioned left of or above the primary display. When the popup exceeds the inset work area on an axis, it is anchored to that axis's safe origin while preserving its requested width or height.
+  ///
+  /// ```cpp
+  /// Rectangle anchor{400.0, 720.0, 80.0, 28.0};
+  /// Size popup{240.0, 160.0};
+  /// Rectangle work_area{0.0, 0.0, 1440.0, 900.0};
+  /// PopupLayoutResult layout = PositioningStrategy::ComputeAnchoredPopupLayout(
+  ///     anchor, popup, Placement::BottomStart, work_area);
+  /// ```
+  ///
+  /// - `anchorScreenRect`: Anchor bounds in screen logical points.
+  /// - `popupSize`: Desired popup dimensions in logical points.
+  /// - `preferredPlacement`: Preferred primary edge and cross-axis alignment.
+  /// - `workArea`: Target display work area in screen logical points.
+  /// - `margin`: Minimum inset kept from every edge of `work_area`, in logical points.
+  /// - `gap`: Separation between the anchor edge and the popup edge, in logical points.
+  ///
+  /// Returns: Resolved popup layout including clamped bounds, effective placement, clamped arrow offset along the anchor edge, and whether a flip occurred.
+  static PopupLayoutResult computeAnchoredPopupLayout(
+    Rectangle anchorScreenRect,
+    Size popupSize,
+    Placement preferredPlacement,
+    Rectangle workArea,
+    double margin,
+    double gap,
   ) => unsupported();
 
   /// Get the type of this positioning strategy.

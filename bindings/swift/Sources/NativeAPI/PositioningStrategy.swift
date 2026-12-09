@@ -24,6 +24,35 @@ public enum PositioningStrategyType: CInt {
   }
 }
 
+public struct PopupLayoutResult {
+  public var bounds: Rectangle
+  public var resolvedEdge: Placement
+  public var arrowOffset: Double
+  public var flipped: Bool
+
+  public init(bounds: Rectangle, resolvedEdge: Placement, arrowOffset: Double, flipped: Bool) {
+    self.bounds = bounds
+    self.resolvedEdge = resolvedEdge
+    self.arrowOffset = arrowOffset
+    self.flipped = flipped
+  }
+}
+
+extension PopupLayoutResult {
+  init(raw: native_popup_layout_result_t) {
+    self.init(bounds: Rectangle(raw: raw.bounds), resolvedEdge: Placement(raw: raw.resolved_edge), arrowOffset: raw.arrow_offset, flipped: raw.flipped)
+  }
+
+  func toRaw() -> native_popup_layout_result_t {
+    var raw = native_popup_layout_result_t()
+    raw.bounds = self.bounds.toRaw()
+    raw.resolved_edge = self.resolvedEdge.raw
+    raw.arrow_offset = self.arrowOffset
+    raw.flipped = self.flipped
+    return raw
+  }
+}
+
 /// Owned handle to a native `PositioningStrategy`.
 public class PositioningStrategy {
   public let nativeHandle: native_positioning_strategy_t
@@ -78,6 +107,16 @@ public class PositioningStrategy {
     let handle = native_positioning_strategy_relative_with_window_and_offset(window?.nativeHandle ?? 0, offsetRaw)
     guard handle != NATIVE_INVALID_POSITIONING_STRATEGY else { return nil }
     return PositioningStrategy(nativeHandle: handle)
+  }
+
+  public static func computeAnchoredPopupLayout(_ anchorScreenRect: Rectangle, popupSize: Size, preferredPlacement: Placement, workArea: Rectangle, margin: Double, gap: Double) -> PopupLayoutResult {
+    let anchorScreenRectRaw = anchorScreenRect.toRaw()
+    let popupSizeRaw = popupSize.toRaw()
+    let workAreaRaw = workArea.toRaw()
+    var raw = native_positioning_strategy_compute_anchored_popup_layout(anchorScreenRectRaw, popupSizeRaw, preferredPlacement.raw, workAreaRaw, margin, gap)
+    let result = PopupLayoutResult(raw: raw)
+    native_popup_layout_result_free(&raw)
+    return result
   }
 
   public var type: PositioningStrategyType {

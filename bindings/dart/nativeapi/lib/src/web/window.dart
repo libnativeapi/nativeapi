@@ -692,6 +692,19 @@ final class WindowScaleFactorChangedEvent extends WindowEvent {
   final double scaleFactor;
 }
 
+/// Event class emitted when a light-dismiss window should dismiss.
+///
+/// Emitted on a window with SetLightDismiss(true) when the user clicks outside the window (and its owned child popup stack) or presses Escape while the window is visible. Subscribe on the Window instance via Window::AddListener&lt;WindowDismissRequestedEvent&gt;().
+///
+/// **See also:** Window::SetLightDismiss() for platform availability.
+final class WindowDismissRequestedEvent extends WindowEvent {
+  /// Creates a [WindowDismissRequestedEvent].
+  const WindowDismissRequestedEvent({required this.windowId});
+
+  @override
+  final WindowId windowId;
+}
+
 /// Cross-platform window abstraction class.
 ///
 /// This class provides a unified interface for creating and managing windows across different operating systems. It encapsulates all window-related functionality including size, position, visibility, focus, and appearance.
@@ -1023,6 +1036,49 @@ class Window {
   /// Returns: Rectangle containing the current position and size of the content area
   Rectangle get contentBounds => unsupported();
 
+  /// Converts a point from content-area coordinates to screen coordinates.
+  ///
+  /// Accounts for the title bar, window borders, and the current display scale factor. Multi-monitor desktops may produce negative coordinates on displays positioned left of or above the primary display.
+  ///
+  /// - `clientPoint`: Point in logical points relative to the top-left corner of the window's content area (y downward, matching View coordinates).
+  ///
+  /// Returns: Point in virtual-desktop logical screen coordinates (primary display top-left origin, y downward), or {0, 0} if the native window is unavailable or destroyed.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Converts from content-area logical points and flips the AppKit screen y axis.
+  /// - Windows: ✅ Fully supported - Scales by the window's Per-Monitor V2 DPI and maps through the unified logical desktop coordinate space.
+  /// - Linux: ⚠️ Partial - X11 returns desktop logical coordinates including the content offset; Wayland cannot report global window position, so results are relative to the window origin.
+  /// - Android: ⚠️ Partial - Returns client_point when attached (window origin is {0, 0}), or {0, 0} when unavailable.
+  /// - iOS: ✅ Fully supported - Offsets by the UIWindow frame origin in logical points.
+  /// - OpenHarmony: ✅ Fully supported - Offsets by the attached window's logical content origin.
+  Point clientToScreen(Point clientPoint) => unsupported();
+
+  /// Converts a point from screen coordinates to content-area coordinates.
+  ///
+  /// Inverse of ClientToScreen().
+  ///
+  /// - `screenPoint`: Point in virtual-desktop logical screen coordinates (primary display top-left origin, y downward).
+  ///
+  /// Returns: Point in logical points relative to the top-left corner of the window's content area (y downward), or {0, 0} if the native window is unavailable or destroyed.
+  ///
+  /// **See also:** ClientToScreen() for platform availability.
+  Point screenToClient(Point screenPoint) => unsupported();
+
+  /// Gets the non-client frame insets around the window's content area.
+  ///
+  /// Reflects the current effective frame insets, including when the window is frameless or when content extends under the title bar.
+  ///
+  /// Returns: Top, right, bottom, and left distances in logical points from the outer window bounds (GetBounds()) to the content area (GetContentBounds()), including the title bar and system borders. Returns {0, 0, 0, 0} when frameless or when the native window is unavailable or destroyed.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Derived from the NSWindow frame and content rect (zero when frameless or IsContentUnderTitleBar() is true).
+  /// - Windows: ✅ Fully supported - Derived from GetWindowRect(), GetClientRect(), and client origin scaled by the window's Per-Monitor V2 DPI.
+  /// - Linux: ⚠️ Partial - Reports GTK client-side header bar / decoration insets or X11 frame extents once mapped; zero before mapping or when undecorated.
+  /// - Android: ❌ Not applicable - Always returns {0, 0, 0, 0}.
+  /// - iOS: ❌ Not applicable - Always returns {0, 0, 0, 0}.
+  /// - OpenHarmony: ✅ Fully supported - Derived from the attached window's windowRect and drawableRect in logical points.
+  EdgeInsets get frameInsets => unsupported();
+
   /// Sets the window's size with optional animation.
   ///
   /// Changes the window's outer size including frame and decorations. If animate is true, the resize will be smoothly animated on supported platforms.
@@ -1345,6 +1401,30 @@ class Window {
   ///
   /// **See also:** SetNonActivating() for platform availability.
   bool get isNonActivating => unsupported();
+
+  /// Enables or disables automatic light-dismiss detection for this window.
+  ///
+  /// When enabled and the window is visible, clicking outside the window (and outside any owned child popup windows descending from it) or pressing the Escape key emits WindowDismissRequestedEvent on this window. The policy does not automatically hide or close the window, allowing the listener to hide, animate out, or tear down a nested popup stack. The policy belongs to the native window and is shared across wrappers.
+  ///
+  /// - `isLightDismiss`: true to monitor for outside clicks and Escape key presses, false to disable light-dismiss monitoring.
+  ///
+  /// Returns: true if the policy was applied; false if unsupported or the native window is unavailable or destroyed.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Installs local event monitors for outside mouse-down events and Escape key presses while visible; clicks inside owned child windows do not dismiss their ancestor.
+  /// - Windows: ✅ Fully supported - Detects Escape key presses, outside clicks, and deactivation not targeting an owned descendant window.
+  /// - Linux: ⚠️ Partial - Detects Escape key presses and focus loss / outside clicks not targeting an owned transient descendant (Wayland compositors may limit global outside-click visibility to focus loss).
+  /// - Android: ❌ Not applicable - Always returns false.
+  /// - iOS: ❌ Not applicable - Always returns false.
+  /// - OpenHarmony: ❌ Not supported - Always returns false.
+  bool setLightDismiss(bool isLightDismiss) => unsupported();
+
+  /// Checks if light-dismiss detection is enabled for this window.
+  ///
+  /// Returns: true if light-dismiss is enabled on the native window, false otherwise.
+  ///
+  /// **See also:** SetLightDismiss() for platform availability.
+  bool get isLightDismiss => unsupported();
 
   /// Sets the window's position on the screen.
   ///

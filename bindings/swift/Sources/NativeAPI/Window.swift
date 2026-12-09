@@ -220,6 +220,7 @@ public enum WindowEvent {
   case docked(windowId: WindowId, side: WindowDockSide)
   case undocked(windowId: WindowId)
   case scaleFactorChanged(windowId: WindowId, scaleFactor: Double)
+  case dismissRequested(windowId: WindowId)
 
   init?(raw: native_window_event_t) {
     switch raw.type {
@@ -240,6 +241,7 @@ public enum WindowEvent {
     case NATIVE_WINDOW_EVENT_TYPE_DOCKED: self = .docked(windowId: raw.window_id, side: WindowDockSide(raw: raw.data.docked.side))
     case NATIVE_WINDOW_EVENT_TYPE_UNDOCKED: self = .undocked(windowId: raw.window_id)
     case NATIVE_WINDOW_EVENT_TYPE_SCALE_FACTOR_CHANGED: self = .scaleFactorChanged(windowId: raw.window_id, scaleFactor: raw.data.scale_factor_changed.scale_factor)
+    case NATIVE_WINDOW_EVENT_TYPE_DISMISS_REQUESTED: self = .dismissRequested(windowId: raw.window_id)
     default: return nil
     }
   }
@@ -432,6 +434,20 @@ public class Window {
     return Rectangle(raw: native_window_get_content_bounds(nativeHandle))
   }
 
+  public func clientToScreen(_ clientPoint: Point) -> Point {
+    let clientPointRaw = clientPoint.toRaw()
+    return Point(raw: native_window_client_to_screen(nativeHandle, clientPointRaw))
+  }
+
+  public func screenToClient(_ screenPoint: Point) -> Point {
+    let screenPointRaw = screenPoint.toRaw()
+    return Point(raw: native_window_screen_to_client(nativeHandle, screenPointRaw))
+  }
+
+  public var frameInsets: EdgeInsets {
+    return EdgeInsets(raw: native_window_get_frame_insets(nativeHandle))
+  }
+
   public func setSize(_ size: Size, animate: Bool) -> Void {
     let sizeRaw = size.toRaw()
     native_window_set_size(nativeHandle, sizeRaw, animate)
@@ -572,6 +588,14 @@ public class Window {
 
   public var isNonActivating: Bool {
     return native_window_is_non_activating(nativeHandle)
+  }
+
+  public func setLightDismiss(_ isLightDismiss: Bool) -> Bool {
+    return native_window_set_light_dismiss(nativeHandle, isLightDismiss)
+  }
+
+  public var isLightDismiss: Bool {
+    return native_window_is_light_dismiss(nativeHandle)
   }
 
   public func setPosition(_ point: Point) -> Void {

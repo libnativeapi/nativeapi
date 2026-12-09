@@ -597,6 +597,62 @@ napi_value Js_native_window_get_content_bounds(napi_env env, napi_callback_info 
   return value.ToJs(env);
 }
 
+napi_value Js_native_window_client_to_screen(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  native_point_t p0 = {};
+  if (!FromJs(env, args[1], &p0, arena)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_window_client_to_screen(self, p0); });
+  Value value = ToValue(result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_window_screen_to_client(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  native_point_t p0 = {};
+  if (!FromJs(env, args[1], &p0, arena)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_window_screen_to_client(self, p0); });
+  Value value = ToValue(result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_window_get_frame_insets(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_window_get_frame_insets(self); });
+  Value value = ToValue(result);
+  return value.ToJs(env);
+}
+
 napi_value Js_native_window_set_size(napi_env env, napi_callback_info info) {
   Args args(env, info);
   if (!args.ok()) {
@@ -1180,6 +1236,40 @@ napi_value Js_native_window_is_non_activating(napi_env env, napi_callback_info i
     return nullptr;
   }
   auto result = OnMainThread([&] { return native_window_is_non_activating(self); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_window_set_light_dismiss(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  bool p0 = {};
+  if (!GetBool(env, args[1], &p0)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_window_set_light_dismiss(self, p0); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_window_is_light_dismiss(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_window_is_light_dismiss(self); });
   return Value::Bool(result).ToJs(env);
 }
 
@@ -2274,6 +2364,9 @@ void RegisterWindow(napi_env env, napi_value exports) {
   Export(env, exports, "native_window_get_bounds", Js_native_window_get_bounds);
   Export(env, exports, "native_window_set_content_bounds", Js_native_window_set_content_bounds);
   Export(env, exports, "native_window_get_content_bounds", Js_native_window_get_content_bounds);
+  Export(env, exports, "native_window_client_to_screen", Js_native_window_client_to_screen);
+  Export(env, exports, "native_window_screen_to_client", Js_native_window_screen_to_client);
+  Export(env, exports, "native_window_get_frame_insets", Js_native_window_get_frame_insets);
   Export(env, exports, "native_window_set_size", Js_native_window_set_size);
   Export(env, exports, "native_window_get_size", Js_native_window_get_size);
   Export(env, exports, "native_window_set_content_size", Js_native_window_set_content_size);
@@ -2308,6 +2401,8 @@ void RegisterWindow(napi_env env, napi_value exports) {
   Export(env, exports, "native_window_get_parent_window", Js_native_window_get_parent_window);
   Export(env, exports, "native_window_set_non_activating", Js_native_window_set_non_activating);
   Export(env, exports, "native_window_is_non_activating", Js_native_window_is_non_activating);
+  Export(env, exports, "native_window_set_light_dismiss", Js_native_window_set_light_dismiss);
+  Export(env, exports, "native_window_is_light_dismiss", Js_native_window_is_light_dismiss);
   Export(env, exports, "native_window_set_position", Js_native_window_set_position);
   Export(env, exports, "native_window_get_position", Js_native_window_get_position);
   Export(env, exports, "native_window_center", Js_native_window_center);

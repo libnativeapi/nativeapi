@@ -5,10 +5,12 @@
 from __future__ import annotations
 
 import enum
+from dataclasses import dataclass, field
 
 from . import _capi as _C
 from . import _runtime as _rt
 from . import geometry as _geometry
+from . import placement as _placement
 from . import window as _window
 
 
@@ -16,6 +18,33 @@ class PositioningStrategyType(enum.IntEnum):
     ABSOLUTE = 0
     CURSOR_POSITION = 1
     RELATIVE = 2
+
+
+@dataclass
+class PopupLayoutResult:
+    bounds: _geometry.Rectangle = field(default_factory=lambda: _geometry.Rectangle())
+    resolved_edge: _placement.Placement = (
+        field(default_factory=lambda: _placement.Placement.TOP)
+    )
+    arrow_offset: float = 0.0
+    flipped: bool = False
+
+    @classmethod
+    def _from_c(cls, raw: _C.native_popup_layout_result_t) -> PopupLayoutResult:
+        return cls(
+            _geometry.Rectangle._from_c(raw.bounds),
+            _rt.to_enum(_placement.Placement, raw.resolved_edge),
+            raw.arrow_offset,
+            bool(raw.flipped),
+        )
+
+    def _to_c(self) -> _C.native_popup_layout_result_t:
+        raw = _C.native_popup_layout_result_t()
+        raw.bounds = self.bounds._to_c()
+        raw.resolved_edge = int(self.resolved_edge)
+        raw.arrow_offset = self.arrow_offset
+        raw.flipped = self.flipped
+        return raw
 
 
 class PositioningStrategy(_rt.NativeObject):
@@ -59,6 +88,27 @@ class PositioningStrategy(_rt.NativeObject):
             offset._to_c(),
         )
         return PositioningStrategy._owned(raw)
+
+    @staticmethod
+    def compute_anchored_popup_layout(
+        anchor_screen_rect: _geometry.Rectangle,
+        popup_size: _geometry.Size,
+        preferred_placement: _placement.Placement,
+        work_area: _geometry.Rectangle,
+        margin: float,
+        gap: float,
+    ) -> PopupLayoutResult:
+        raw = _C.native_positioning_strategy_compute_anchored_popup_layout(
+            anchor_screen_rect._to_c(),
+            popup_size._to_c(),
+            int(preferred_placement),
+            work_area._to_c(),
+            margin,
+            gap,
+        )
+        value = PopupLayoutResult._from_c(raw)
+        _C.native_popup_layout_result_free(_rt.byref(raw))
+        return value
 
     @property
     def type(self) -> PositioningStrategyType:

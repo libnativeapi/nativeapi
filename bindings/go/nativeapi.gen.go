@@ -2898,6 +2898,19 @@ const (
 	ViewBackendWinUI3 ViewBackend = 1
 )
 
+// ViewPointerEventKind represents native ViewPointerEventKind values.
+type ViewPointerEventKind int32
+
+const (
+	ViewPointerEventKindDown          ViewPointerEventKind = 0
+	ViewPointerEventKindMove          ViewPointerEventKind = 1
+	ViewPointerEventKindUp            ViewPointerEventKind = 2
+	ViewPointerEventKindCancel        ViewPointerEventKind = 3
+	ViewPointerEventKindEnter         ViewPointerEventKind = 4
+	ViewPointerEventKindLeave         ViewPointerEventKind = 5
+	ViewPointerEventKindSecondaryDown ViewPointerEventKind = 6
+)
+
 // TextRange holds the native TextRange value.
 type TextRange struct {
 	Start  uint64
@@ -2922,6 +2935,133 @@ func toCTextRange(value TextRange) (C.native_text_range_t, func()) {
 	}
 }
 
+// TextMeasureOptions holds the native TextMeasureOptions value.
+type TextMeasureOptions struct {
+	FontFamily  string
+	FontSize    float64
+	FontWeight  int32
+	Italic      bool
+	MaxWidth    float64
+	LineLimit   int32
+	LineSpacing float64
+	Tracking    float64
+}
+
+func fromCTextMeasureOptions(raw C.native_text_measure_options_t) TextMeasureOptions {
+	return TextMeasureOptions{
+		FontFamily:  C.GoString(raw.font_family),
+		FontSize:    float64(raw.font_size),
+		FontWeight:  int32(raw.font_weight),
+		Italic:      bool(raw.italic),
+		MaxWidth:    float64(raw.max_width),
+		LineLimit:   int32(raw.line_limit),
+		LineSpacing: float64(raw.line_spacing),
+		Tracking:    float64(raw.tracking),
+	}
+}
+func toCTextMeasureOptions(value TextMeasureOptions) (C.native_text_measure_options_t, func()) {
+	var raw C.native_text_measure_options_t
+	var cleanup []func()
+	cField0 := C.CString(value.FontFamily)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField0)) })
+	raw.font_family = cField0
+	raw.font_size = C.double(value.FontSize)
+	raw.font_weight = C.int(value.FontWeight)
+	raw.italic = C.bool(value.Italic)
+	raw.max_width = C.double(value.MaxWidth)
+	raw.line_limit = C.int(value.LineLimit)
+	raw.line_spacing = C.double(value.LineSpacing)
+	raw.tracking = C.double(value.Tracking)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+// ViewFrameUpdate holds the native ViewFrameUpdate value.
+type ViewFrameUpdate struct {
+	ViewID ViewID
+	Frame  Rectangle
+}
+
+func fromCViewFrameUpdate(raw C.native_view_frame_update_t) ViewFrameUpdate {
+	return ViewFrameUpdate{
+		ViewID: ViewID(raw.view_id),
+		Frame:  fromCRectangle(raw.frame),
+	}
+}
+func toCViewFrameUpdate(value ViewFrameUpdate) (C.native_view_frame_update_t, func()) {
+	var raw C.native_view_frame_update_t
+	var cleanup []func()
+	raw.view_id = C.native_view_id_t(value.ViewID)
+	cField1, cField1Cleanup := toCRectangle(value.Frame)
+	cleanup = append(cleanup, func() { cField1Cleanup() })
+	raw.frame = cField1
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+// TextRun holds the native TextRun value.
+type TextRun struct {
+	Text          string
+	FontFamily    string
+	FontSize      float64
+	FontWeight    int32
+	Italic        bool
+	Underline     bool
+	Strikethrough bool
+	HasForeground bool
+	Foreground    Color
+	Tracking      float64
+	LinkIndex     int32
+}
+
+func fromCTextRun(raw C.native_text_run_t) TextRun {
+	return TextRun{
+		Text:          C.GoString(raw.text),
+		FontFamily:    C.GoString(raw.font_family),
+		FontSize:      float64(raw.font_size),
+		FontWeight:    int32(raw.font_weight),
+		Italic:        bool(raw.italic),
+		Underline:     bool(raw.underline),
+		Strikethrough: bool(raw.strikethrough),
+		HasForeground: bool(raw.has_foreground),
+		Foreground:    fromCColor(raw.foreground),
+		Tracking:      float64(raw.tracking),
+		LinkIndex:     int32(raw.link_index),
+	}
+}
+func toCTextRun(value TextRun) (C.native_text_run_t, func()) {
+	var raw C.native_text_run_t
+	var cleanup []func()
+	cField0 := C.CString(value.Text)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField0)) })
+	raw.text = cField0
+	cField1 := C.CString(value.FontFamily)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField1)) })
+	raw.font_family = cField1
+	raw.font_size = C.double(value.FontSize)
+	raw.font_weight = C.int(value.FontWeight)
+	raw.italic = C.bool(value.Italic)
+	raw.underline = C.bool(value.Underline)
+	raw.strikethrough = C.bool(value.Strikethrough)
+	raw.has_foreground = C.bool(value.HasForeground)
+	cField8, cField8Cleanup := toCColor(value.Foreground)
+	cleanup = append(cleanup, func() { cField8Cleanup() })
+	raw.foreground = cField8
+	raw.tracking = C.double(value.Tracking)
+	raw.link_index = C.int(value.LinkIndex)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
 // ViewEventType identifies the active event variant.
 type ViewEventType int32
 
@@ -2933,15 +3073,27 @@ const (
 	ViewEventTextFieldSubmitted ViewEventType = 4
 	ViewEventUpdating           ViewEventType = 5
 	ViewEventResized            ViewEventType = 6
+	ViewEventPointer            ViewEventType = 7
+	ViewEventScroll             ViewEventType = 8
+	ViewEventKey                ViewEventType = 9
 )
 
 // ViewEvent copies an event payload. Handle fields are borrowed until the callback returns.
 // Only fields belonging to Type are populated.
 type ViewEvent struct {
-	Type    ViewEventType
-	ViewID  ViewID
-	Text    string
-	NewSize Size
+	Type       ViewEventType
+	ViewID     ViewID
+	Text       string
+	NewSize    Size
+	Kind       ViewPointerEventKind
+	RootX      float64
+	RootY      float64
+	Modifiers  int32
+	DeltaX     float64
+	DeltaY     float64
+	KeyCode    int32
+	KeyDown    bool
+	Characters string
 }
 
 func fromCViewEvent(raw *C.native_view_event_t) ViewEvent {
@@ -2957,6 +3109,22 @@ func fromCViewEvent(raw *C.native_view_event_t) ViewEvent {
 	case ViewEventUpdating:
 	case ViewEventResized:
 		value.NewSize = fromCSize(C.go_native_view_event_t_resized_NewSize(raw))
+	case ViewEventPointer:
+		value.Kind = ViewPointerEventKind(C.go_native_view_event_t_pointer_Kind(raw))
+		value.RootX = float64(C.go_native_view_event_t_pointer_RootX(raw))
+		value.RootY = float64(C.go_native_view_event_t_pointer_RootY(raw))
+		value.Modifiers = int32(C.go_native_view_event_t_pointer_Modifiers(raw))
+	case ViewEventScroll:
+		value.RootX = float64(C.go_native_view_event_t_scroll_RootX(raw))
+		value.RootY = float64(C.go_native_view_event_t_scroll_RootY(raw))
+		value.DeltaX = float64(C.go_native_view_event_t_scroll_DeltaX(raw))
+		value.DeltaY = float64(C.go_native_view_event_t_scroll_DeltaY(raw))
+		value.Modifiers = int32(C.go_native_view_event_t_scroll_Modifiers(raw))
+	case ViewEventKey:
+		value.KeyCode = int32(C.go_native_view_event_t_key_KeyCode(raw))
+		value.KeyDown = bool(C.go_native_view_event_t_key_KeyDown(raw))
+		value.Modifiers = int32(C.go_native_view_event_t_key_Modifiers(raw))
+		value.Characters = C.GoString(C.go_native_view_event_t_key_Characters(raw))
 	}
 	return value
 }
@@ -3057,6 +3225,32 @@ func ViewEndUpdates(redraw bool) {
 func ViewIsUpdating() bool {
 	result := C.native_view_is_updating()
 	return bool(result)
+}
+
+// ViewSetFrames invokes the native SetFrames operation.
+func ViewSetFrames(updates []ViewFrameUpdate) {
+	var cArg0 *C.native_view_frame_update_t
+	if len(updates) > 0 {
+		cArg0 = (*C.native_view_frame_update_t)(C.malloc(C.size_t(len(updates)) * C.size_t(unsafe.Sizeof(C.native_view_frame_update_t{}))))
+		defer C.free(unsafe.Pointer(cArg0))
+		cArg0Slice := unsafe.Slice(cArg0, len(updates))
+		for i, item := range updates {
+			itemC, itemCleanup := toCViewFrameUpdate(item)
+			defer itemCleanup()
+			cArg0Slice[i] = itemC
+		}
+	}
+	C.native_view_set_frames(cArg0, C.size_t(len(updates)))
+}
+
+// ViewMeasureText invokes the native MeasureText operation.
+func ViewMeasureText(text string, options TextMeasureOptions) Size {
+	cArg0 := C.CString(text)
+	defer C.free(unsafe.Pointer(cArg0))
+	cArg1, cArg1Cleanup := toCTextMeasureOptions(options)
+	defer cArg1Cleanup()
+	result := C.native_view_measure_text(cArg0, cArg1)
+	return fromCSize(result)
 }
 
 // RequestUpdate invokes the native RequestUpdate operation.
@@ -3174,6 +3368,12 @@ func (v *View) Frame() Rectangle {
 	return fromCRectangle(result)
 }
 
+// BoundsInRoot invokes the native GetBoundsInRoot operation.
+func (v *View) BoundsInRoot() Rectangle {
+	result := C.native_view_get_bounds_in_root(C.native_view_t(v.nativeHandleValue()))
+	return fromCRectangle(result)
+}
+
 // SetPreferredSize invokes the native SetPreferredSize operation.
 func (v *View) SetPreferredSize(size Size) {
 	cArg0, cArg0Cleanup := toCSize(size)
@@ -3283,6 +3483,97 @@ func (v *View) SetBackgroundColor(color Color) {
 func (v *View) BackgroundColor() Color {
 	result := C.native_view_get_background_color(C.native_view_t(v.nativeHandleValue()))
 	return fromCColor(result)
+}
+
+// SetBorder invokes the native SetBorder operation.
+func (v *View) SetBorder(color Color, width float64) {
+	cArg0, cArg0Cleanup := toCColor(color)
+	defer cArg0Cleanup()
+	C.native_view_set_border(C.native_view_t(v.nativeHandleValue()), cArg0, C.double(width))
+}
+
+// BorderColor invokes the native GetBorderColor operation.
+func (v *View) BorderColor() Color {
+	result := C.native_view_get_border_color(C.native_view_t(v.nativeHandleValue()))
+	return fromCColor(result)
+}
+
+// BorderWidth invokes the native GetBorderWidth operation.
+func (v *View) BorderWidth() float64 {
+	result := C.native_view_get_border_width(C.native_view_t(v.nativeHandleValue()))
+	return float64(result)
+}
+
+// SetCornerRadius invokes the native SetCornerRadius operation.
+func (v *View) SetCornerRadius(radius float64) {
+	C.native_view_set_corner_radius(C.native_view_t(v.nativeHandleValue()), C.double(radius))
+}
+
+// CornerRadius invokes the native GetCornerRadius operation.
+func (v *View) CornerRadius() float64 {
+	result := C.native_view_get_corner_radius(C.native_view_t(v.nativeHandleValue()))
+	return float64(result)
+}
+
+// SetOpacity invokes the native SetOpacity operation.
+func (v *View) SetOpacity(opacity float64) {
+	C.native_view_set_opacity(C.native_view_t(v.nativeHandleValue()), C.double(opacity))
+}
+
+// Opacity invokes the native GetOpacity operation.
+func (v *View) Opacity() float64 {
+	result := C.native_view_get_opacity(C.native_view_t(v.nativeHandleValue()))
+	return float64(result)
+}
+
+// SetClipToBounds invokes the native SetClipToBounds operation.
+func (v *View) SetClipToBounds(isClipToBounds bool) {
+	C.native_view_set_clip_to_bounds(C.native_view_t(v.nativeHandleValue()), C.bool(isClipToBounds))
+}
+
+// IsClipToBounds invokes the native IsClipToBounds operation.
+func (v *View) IsClipToBounds() bool {
+	result := C.native_view_is_clip_to_bounds(C.native_view_t(v.nativeHandleValue()))
+	return bool(result)
+}
+
+// SetHitTestVisible invokes the native SetHitTestVisible operation.
+func (v *View) SetHitTestVisible(isHitTestVisible bool) {
+	C.native_view_set_hit_test_visible(C.native_view_t(v.nativeHandleValue()), C.bool(isHitTestVisible))
+}
+
+// IsHitTestVisible invokes the native IsHitTestVisible operation.
+func (v *View) IsHitTestVisible() bool {
+	result := C.native_view_is_hit_test_visible(C.native_view_t(v.nativeHandleValue()))
+	return bool(result)
+}
+
+// SetShadow invokes the native SetShadow operation.
+func (v *View) SetShadow(color Color, radius, offsetX, offsetY float64) {
+	cArg0, cArg0Cleanup := toCColor(color)
+	defer cArg0Cleanup()
+	C.native_view_set_shadow(C.native_view_t(v.nativeHandleValue()), cArg0, C.double(radius), C.double(offsetX), C.double(offsetY))
+}
+
+// ClearShadow invokes the native ClearShadow operation.
+func (v *View) ClearShadow() {
+	C.native_view_clear_shadow(C.native_view_t(v.nativeHandleValue()))
+}
+
+// HasShadow invokes the native HasShadow operation.
+func (v *View) HasShadow() bool {
+	result := C.native_view_has_shadow(C.native_view_t(v.nativeHandleValue()))
+	return bool(result)
+}
+
+// SetTransform invokes the native SetTransform operation.
+func (v *View) SetTransform(scaleX, scaleY, rotationDegrees float64) {
+	C.native_view_set_transform(C.native_view_t(v.nativeHandleValue()), C.double(scaleX), C.double(scaleY), C.double(rotationDegrees))
+}
+
+// ResetTransform invokes the native ResetTransform operation.
+func (v *View) ResetTransform() {
+	C.native_view_reset_transform(C.native_view_t(v.nativeHandleValue()))
 }
 
 // SetTooltip invokes the native SetTooltip operation.
@@ -3478,6 +3769,60 @@ func (l *Label) SetTextAlignment(alignment TextAlignment) {
 func (l *Label) TextAlignment() TextAlignment {
 	result := C.native_label_get_text_alignment(C.native_label_t(l.nativeHandleValue()))
 	return TextAlignment(result)
+}
+
+// SetLineLimit invokes the native SetLineLimit operation.
+func (l *Label) SetLineLimit(limit int32) {
+	C.native_label_set_line_limit(C.native_label_t(l.nativeHandleValue()), C.int(limit))
+}
+
+// LineLimit invokes the native GetLineLimit operation.
+func (l *Label) LineLimit() int32 {
+	result := C.native_label_get_line_limit(C.native_label_t(l.nativeHandleValue()))
+	return int32(result)
+}
+
+// SetLineSpacing invokes the native SetLineSpacing operation.
+func (l *Label) SetLineSpacing(spacing float64) {
+	C.native_label_set_line_spacing(C.native_label_t(l.nativeHandleValue()), C.double(spacing))
+}
+
+// LineSpacing invokes the native GetLineSpacing operation.
+func (l *Label) LineSpacing() float64 {
+	result := C.native_label_get_line_spacing(C.native_label_t(l.nativeHandleValue()))
+	return float64(result)
+}
+
+// SetTracking invokes the native SetTracking operation.
+func (l *Label) SetTracking(tracking float64) {
+	C.native_label_set_tracking(C.native_label_t(l.nativeHandleValue()), C.double(tracking))
+}
+
+// Tracking invokes the native GetTracking operation.
+func (l *Label) Tracking() float64 {
+	result := C.native_label_get_tracking(C.native_label_t(l.nativeHandleValue()))
+	return float64(result)
+}
+
+// SetTextRuns invokes the native SetTextRuns operation.
+func (l *Label) SetTextRuns(runs []TextRun) {
+	var cArg0 *C.native_text_run_t
+	if len(runs) > 0 {
+		cArg0 = (*C.native_text_run_t)(C.malloc(C.size_t(len(runs)) * C.size_t(unsafe.Sizeof(C.native_text_run_t{}))))
+		defer C.free(unsafe.Pointer(cArg0))
+		cArg0Slice := unsafe.Slice(cArg0, len(runs))
+		for i, item := range runs {
+			itemC, itemCleanup := toCTextRun(item)
+			defer itemCleanup()
+			cArg0Slice[i] = itemC
+		}
+	}
+	C.native_label_set_text_runs(C.native_label_t(l.nativeHandleValue()), cArg0, C.size_t(len(runs)))
+}
+
+// ClearTextRuns invokes the native ClearTextRuns operation.
+func (l *Label) ClearTextRuns() {
+	C.native_label_clear_text_runs(C.native_label_t(l.nativeHandleValue()))
 }
 
 // Button owns a native handle. Call Release on the UI thread when done.
@@ -3821,6 +4166,841 @@ func (iv *ImageView) SetImage(image *Image) {
 func (iv *ImageView) Image() *Image {
 	result := C.native_image_view_get_image(C.native_image_view_t(iv.nativeHandleValue()))
 	return wrapImage(uint64(result), false)
+}
+
+// Toggle owns a native handle. Call Release on the UI thread when done.
+// Copies share ownership state; borrowed event handles must not outlive their callback.
+type Toggle struct{ *View }
+
+func wrapToggle(value uint64, borrowed bool) *Toggle {
+	if value == 0 {
+		return nil
+	}
+	return wrapToggleState(&nativeHandle{value: value, borrowed: borrowed})
+}
+func wrapToggleState(state *nativeHandle) *Toggle {
+	return &Toggle{wrapViewState(state)}
+}
+func (t *Toggle) nativeHandleValue() uint64 {
+	if t == nil || t.View == nil {
+		return 0
+	}
+	return t.View.nativeHandleValue()
+}
+
+// Release drops this owned reference. Repeated calls and nil receivers are safe.
+func (t *Toggle) Release() {
+	if t.nativeHandleValue() == 0 || t.borrowed {
+		return
+	}
+	C.native_toggle_free(C.native_toggle_t(t.value))
+	t.value = 0
+}
+
+// NewToggle creates an owned Toggle.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func NewToggle(isChecked bool) (*Toggle, error) {
+	result := C.native_toggle_create(C.bool(isChecked))
+	if result == 0 {
+		return nil, nativeError("NewToggle")
+	}
+	return wrapToggle(uint64(result), false), nil
+}
+
+// SetChecked invokes the native SetChecked operation.
+func (t *Toggle) SetChecked(isChecked bool) {
+	C.native_toggle_set_checked(C.native_toggle_t(t.nativeHandleValue()), C.bool(isChecked))
+}
+
+// IsChecked invokes the native IsChecked operation.
+func (t *Toggle) IsChecked() bool {
+	result := C.native_toggle_is_checked(C.native_toggle_t(t.nativeHandleValue()))
+	return bool(result)
+}
+
+// SetChangedHandler invokes the native SetChangedHandler operation.
+func (t *Toggle) SetChangedHandler(handler func(bool)) {
+	var cArg0Fn C.native_toggle_set_changed_handler_callback_t
+	var cArg0Data unsafe.Pointer
+	var cArg0Release C.native_release_user_data_t
+	if handler != nil {
+		cArg0Data = newCallback(handler)
+		cArg0Fn = C.native_toggle_set_changed_handler_callback_t(C.go_get_native_toggle_set_changed_handler_callback_t())
+		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_toggle_set_changed_handler(C.native_toggle_t(t.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
+}
+
+// Checkbox owns a native handle. Call Release on the UI thread when done.
+// Copies share ownership state; borrowed event handles must not outlive their callback.
+type Checkbox struct{ *View }
+
+func wrapCheckbox(value uint64, borrowed bool) *Checkbox {
+	if value == 0 {
+		return nil
+	}
+	return wrapCheckboxState(&nativeHandle{value: value, borrowed: borrowed})
+}
+func wrapCheckboxState(state *nativeHandle) *Checkbox {
+	return &Checkbox{wrapViewState(state)}
+}
+func (c *Checkbox) nativeHandleValue() uint64 {
+	if c == nil || c.View == nil {
+		return 0
+	}
+	return c.View.nativeHandleValue()
+}
+
+// Release drops this owned reference. Repeated calls and nil receivers are safe.
+func (c *Checkbox) Release() {
+	if c.nativeHandleValue() == 0 || c.borrowed {
+		return
+	}
+	C.native_checkbox_free(C.native_checkbox_t(c.value))
+	c.value = 0
+}
+
+// NewCheckbox creates an owned Checkbox.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func NewCheckbox(text string, isChecked bool) (*Checkbox, error) {
+	cArg0 := C.CString(text)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_checkbox_create(cArg0, C.bool(isChecked))
+	if result == 0 {
+		return nil, nativeError("NewCheckbox")
+	}
+	return wrapCheckbox(uint64(result), false), nil
+}
+
+// SetText invokes the native SetText operation.
+func (c *Checkbox) SetText(text string) {
+	cArg0 := C.CString(text)
+	defer C.free(unsafe.Pointer(cArg0))
+	C.native_checkbox_set_text(C.native_checkbox_t(c.nativeHandleValue()), cArg0)
+}
+
+// Text invokes the native GetText operation.
+func (c *Checkbox) Text() string {
+	result := C.native_checkbox_get_text(C.native_checkbox_t(c.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+
+// SetChecked invokes the native SetChecked operation.
+func (c *Checkbox) SetChecked(isChecked bool) {
+	C.native_checkbox_set_checked(C.native_checkbox_t(c.nativeHandleValue()), C.bool(isChecked))
+}
+
+// IsChecked invokes the native IsChecked operation.
+func (c *Checkbox) IsChecked() bool {
+	result := C.native_checkbox_is_checked(C.native_checkbox_t(c.nativeHandleValue()))
+	return bool(result)
+}
+
+// SetChangedHandler invokes the native SetChangedHandler operation.
+func (c *Checkbox) SetChangedHandler(handler func(bool)) {
+	var cArg0Fn C.native_checkbox_set_changed_handler_callback_t
+	var cArg0Data unsafe.Pointer
+	var cArg0Release C.native_release_user_data_t
+	if handler != nil {
+		cArg0Data = newCallback(handler)
+		cArg0Fn = C.native_checkbox_set_changed_handler_callback_t(C.go_get_native_checkbox_set_changed_handler_callback_t())
+		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_checkbox_set_changed_handler(C.native_checkbox_t(c.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
+}
+
+// Slider owns a native handle. Call Release on the UI thread when done.
+// Copies share ownership state; borrowed event handles must not outlive their callback.
+type Slider struct{ *View }
+
+func wrapSlider(value uint64, borrowed bool) *Slider {
+	if value == 0 {
+		return nil
+	}
+	return wrapSliderState(&nativeHandle{value: value, borrowed: borrowed})
+}
+func wrapSliderState(state *nativeHandle) *Slider {
+	return &Slider{wrapViewState(state)}
+}
+func (s *Slider) nativeHandleValue() uint64 {
+	if s == nil || s.View == nil {
+		return 0
+	}
+	return s.View.nativeHandleValue()
+}
+
+// Release drops this owned reference. Repeated calls and nil receivers are safe.
+func (s *Slider) Release() {
+	if s.nativeHandleValue() == 0 || s.borrowed {
+		return
+	}
+	C.native_slider_free(C.native_slider_t(s.value))
+	s.value = 0
+}
+
+// NewSlider creates an owned Slider.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func NewSlider(minValue, maxValue, value float64) (*Slider, error) {
+	result := C.native_slider_create(C.double(minValue), C.double(maxValue), C.double(value))
+	if result == 0 {
+		return nil, nativeError("NewSlider")
+	}
+	return wrapSlider(uint64(result), false), nil
+}
+
+// SetValue invokes the native SetValue operation.
+func (s *Slider) SetValue(value float64) {
+	C.native_slider_set_value(C.native_slider_t(s.nativeHandleValue()), C.double(value))
+}
+
+// Value invokes the native GetValue operation.
+func (s *Slider) Value() float64 {
+	result := C.native_slider_get_value(C.native_slider_t(s.nativeHandleValue()))
+	return float64(result)
+}
+
+// SetRange invokes the native SetRange operation.
+func (s *Slider) SetRange(minValue, maxValue float64) {
+	C.native_slider_set_range(C.native_slider_t(s.nativeHandleValue()), C.double(minValue), C.double(maxValue))
+}
+
+// MinimumValue invokes the native GetMinimumValue operation.
+func (s *Slider) MinimumValue() float64 {
+	result := C.native_slider_get_minimum_value(C.native_slider_t(s.nativeHandleValue()))
+	return float64(result)
+}
+
+// MaximumValue invokes the native GetMaximumValue operation.
+func (s *Slider) MaximumValue() float64 {
+	result := C.native_slider_get_maximum_value(C.native_slider_t(s.nativeHandleValue()))
+	return float64(result)
+}
+
+// SetStep invokes the native SetStep operation.
+func (s *Slider) SetStep(step float64) {
+	C.native_slider_set_step(C.native_slider_t(s.nativeHandleValue()), C.double(step))
+}
+
+// Step invokes the native GetStep operation.
+func (s *Slider) Step() float64 {
+	result := C.native_slider_get_step(C.native_slider_t(s.nativeHandleValue()))
+	return float64(result)
+}
+
+// SetValueChangedHandler invokes the native SetValueChangedHandler operation.
+func (s *Slider) SetValueChangedHandler(handler func(float64)) {
+	var cArg0Fn C.native_slider_set_value_changed_handler_callback_t
+	var cArg0Data unsafe.Pointer
+	var cArg0Release C.native_release_user_data_t
+	if handler != nil {
+		cArg0Data = newCallback(handler)
+		cArg0Fn = C.native_slider_set_value_changed_handler_callback_t(C.go_get_native_slider_set_value_changed_handler_callback_t())
+		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_slider_set_value_changed_handler(C.native_slider_t(s.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
+}
+
+// Picker owns a native handle. Call Release on the UI thread when done.
+// Copies share ownership state; borrowed event handles must not outlive their callback.
+type Picker struct{ *View }
+
+func wrapPicker(value uint64, borrowed bool) *Picker {
+	if value == 0 {
+		return nil
+	}
+	return wrapPickerState(&nativeHandle{value: value, borrowed: borrowed})
+}
+func wrapPickerState(state *nativeHandle) *Picker {
+	return &Picker{wrapViewState(state)}
+}
+func (p *Picker) nativeHandleValue() uint64 {
+	if p == nil || p.View == nil {
+		return 0
+	}
+	return p.View.nativeHandleValue()
+}
+
+// Release drops this owned reference. Repeated calls and nil receivers are safe.
+func (p *Picker) Release() {
+	if p.nativeHandleValue() == 0 || p.borrowed {
+		return
+	}
+	C.native_picker_free(C.native_picker_t(p.value))
+	p.value = 0
+}
+
+// NewPicker creates an owned Picker.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func NewPicker() (*Picker, error) {
+	result := C.native_picker_create()
+	if result == 0 {
+		return nil, nativeError("NewPicker")
+	}
+	return wrapPicker(uint64(result), false), nil
+}
+
+// SetItems invokes the native SetItems operation.
+func (p *Picker) SetItems(items []string) {
+	cArg0, cArg0Cleanup := stringsToC(items)
+	defer cArg0Cleanup()
+	C.native_picker_set_items(C.native_picker_t(p.nativeHandleValue()), cArg0)
+}
+
+// Items invokes the native GetItems operation.
+func (p *Picker) Items() []string {
+	result := C.native_picker_get_items(C.native_picker_t(p.nativeHandleValue()))
+	defer C.native_string_list_free(&result)
+	return stringsFromC(result)
+}
+
+// SetSelectedIndex invokes the native SetSelectedIndex operation.
+func (p *Picker) SetSelectedIndex(index int32) {
+	C.native_picker_set_selected_index(C.native_picker_t(p.nativeHandleValue()), C.int(index))
+}
+
+// SelectedIndex invokes the native GetSelectedIndex operation.
+func (p *Picker) SelectedIndex() int32 {
+	result := C.native_picker_get_selected_index(C.native_picker_t(p.nativeHandleValue()))
+	return int32(result)
+}
+
+// SetSelectionChangedHandler invokes the native SetSelectionChangedHandler operation.
+func (p *Picker) SetSelectionChangedHandler(handler func(int32)) {
+	var cArg0Fn C.native_picker_set_selection_changed_handler_callback_t
+	var cArg0Data unsafe.Pointer
+	var cArg0Release C.native_release_user_data_t
+	if handler != nil {
+		cArg0Data = newCallback(handler)
+		cArg0Fn = C.native_picker_set_selection_changed_handler_callback_t(C.go_get_native_picker_set_selection_changed_handler_callback_t())
+		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_picker_set_selection_changed_handler(C.native_picker_t(p.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
+}
+
+// ProgressBar owns a native handle. Call Release on the UI thread when done.
+// Copies share ownership state; borrowed event handles must not outlive their callback.
+type ProgressBar struct{ *View }
+
+func wrapProgressBar(value uint64, borrowed bool) *ProgressBar {
+	if value == 0 {
+		return nil
+	}
+	return wrapProgressBarState(&nativeHandle{value: value, borrowed: borrowed})
+}
+func wrapProgressBarState(state *nativeHandle) *ProgressBar {
+	return &ProgressBar{wrapViewState(state)}
+}
+func (pb *ProgressBar) nativeHandleValue() uint64 {
+	if pb == nil || pb.View == nil {
+		return 0
+	}
+	return pb.View.nativeHandleValue()
+}
+
+// Release drops this owned reference. Repeated calls and nil receivers are safe.
+func (pb *ProgressBar) Release() {
+	if pb.nativeHandleValue() == 0 || pb.borrowed {
+		return
+	}
+	C.native_progress_bar_free(C.native_progress_bar_t(pb.value))
+	pb.value = 0
+}
+
+// NewProgressBar creates an owned ProgressBar.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func NewProgressBar(value float64) (*ProgressBar, error) {
+	result := C.native_progress_bar_create(C.double(value))
+	if result == 0 {
+		return nil, nativeError("NewProgressBar")
+	}
+	return wrapProgressBar(uint64(result), false), nil
+}
+
+// SetValue invokes the native SetValue operation.
+func (pb *ProgressBar) SetValue(value float64) {
+	C.native_progress_bar_set_value(C.native_progress_bar_t(pb.nativeHandleValue()), C.double(value))
+}
+
+// Value invokes the native GetValue operation.
+func (pb *ProgressBar) Value() float64 {
+	result := C.native_progress_bar_get_value(C.native_progress_bar_t(pb.nativeHandleValue()))
+	return float64(result)
+}
+
+// SetIndeterminate invokes the native SetIndeterminate operation.
+func (pb *ProgressBar) SetIndeterminate(isIndeterminate bool) {
+	C.native_progress_bar_set_indeterminate(C.native_progress_bar_t(pb.nativeHandleValue()), C.bool(isIndeterminate))
+}
+
+// IsIndeterminate invokes the native IsIndeterminate operation.
+func (pb *ProgressBar) IsIndeterminate() bool {
+	result := C.native_progress_bar_is_indeterminate(C.native_progress_bar_t(pb.nativeHandleValue()))
+	return bool(result)
+}
+
+// ScrollView owns a native handle. Call Release on the UI thread when done.
+// Copies share ownership state; borrowed event handles must not outlive their callback.
+type ScrollView struct{ *View }
+
+func wrapScrollView(value uint64, borrowed bool) *ScrollView {
+	if value == 0 {
+		return nil
+	}
+	return wrapScrollViewState(&nativeHandle{value: value, borrowed: borrowed})
+}
+func wrapScrollViewState(state *nativeHandle) *ScrollView {
+	return &ScrollView{wrapViewState(state)}
+}
+func (sv *ScrollView) nativeHandleValue() uint64 {
+	if sv == nil || sv.View == nil {
+		return 0
+	}
+	return sv.View.nativeHandleValue()
+}
+
+// Release drops this owned reference. Repeated calls and nil receivers are safe.
+func (sv *ScrollView) Release() {
+	if sv.nativeHandleValue() == 0 || sv.borrowed {
+		return
+	}
+	C.native_scroll_view_free(C.native_scroll_view_t(sv.value))
+	sv.value = 0
+}
+
+// NewScrollView creates an owned ScrollView.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func NewScrollView() (*ScrollView, error) {
+	result := C.native_scroll_view_create()
+	if result == 0 {
+		return nil, nativeError("NewScrollView")
+	}
+	return wrapScrollView(uint64(result), false), nil
+}
+
+// ContentView invokes the native GetContentView operation.
+// The returned reference is owned; nil means no object is available.
+func (sv *ScrollView) ContentView() *View {
+	result := C.native_scroll_view_get_content_view(C.native_scroll_view_t(sv.nativeHandleValue()))
+	return wrapView(uint64(result), false)
+}
+
+// SetContentSize invokes the native SetContentSize operation.
+func (sv *ScrollView) SetContentSize(size Size) {
+	cArg0, cArg0Cleanup := toCSize(size)
+	defer cArg0Cleanup()
+	C.native_scroll_view_set_content_size(C.native_scroll_view_t(sv.nativeHandleValue()), cArg0)
+}
+
+// ContentSize invokes the native GetContentSize operation.
+func (sv *ScrollView) ContentSize() Size {
+	result := C.native_scroll_view_get_content_size(C.native_scroll_view_t(sv.nativeHandleValue()))
+	return fromCSize(result)
+}
+
+// SetScrollAxes invokes the native SetScrollAxes operation.
+func (sv *ScrollView) SetScrollAxes(horizontal, vertical bool) {
+	C.native_scroll_view_set_scroll_axes(C.native_scroll_view_t(sv.nativeHandleValue()), C.bool(horizontal), C.bool(vertical))
+}
+
+// IsHorizontalScrollEnabled invokes the native IsHorizontalScrollEnabled operation.
+func (sv *ScrollView) IsHorizontalScrollEnabled() bool {
+	result := C.native_scroll_view_is_horizontal_scroll_enabled(C.native_scroll_view_t(sv.nativeHandleValue()))
+	return bool(result)
+}
+
+// IsVerticalScrollEnabled invokes the native IsVerticalScrollEnabled operation.
+func (sv *ScrollView) IsVerticalScrollEnabled() bool {
+	result := C.native_scroll_view_is_vertical_scroll_enabled(C.native_scroll_view_t(sv.nativeHandleValue()))
+	return bool(result)
+}
+
+// SetShowsScrollIndicators invokes the native SetShowsScrollIndicators operation.
+func (sv *ScrollView) SetShowsScrollIndicators(show bool) {
+	C.native_scroll_view_set_shows_scroll_indicators(C.native_scroll_view_t(sv.nativeHandleValue()), C.bool(show))
+}
+
+// ShowsScrollIndicators invokes the native GetShowsScrollIndicators operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (sv *ScrollView) ShowsScrollIndicators() error {
+	result := C.native_scroll_view_get_shows_scroll_indicators(C.native_scroll_view_t(sv.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("ScrollView.ShowsScrollIndicators")
+	}
+	return nil
+}
+
+// SetScrollOffset invokes the native SetScrollOffset operation.
+func (sv *ScrollView) SetScrollOffset(offset Point, animated bool) {
+	cArg0, cArg0Cleanup := toCPoint(offset)
+	defer cArg0Cleanup()
+	C.native_scroll_view_set_scroll_offset(C.native_scroll_view_t(sv.nativeHandleValue()), cArg0, C.bool(animated))
+}
+
+// ScrollOffset invokes the native GetScrollOffset operation.
+func (sv *ScrollView) ScrollOffset() Point {
+	result := C.native_scroll_view_get_scroll_offset(C.native_scroll_view_t(sv.nativeHandleValue()))
+	return fromCPoint(result)
+}
+
+// SetScrolledHandler invokes the native SetScrolledHandler operation.
+func (sv *ScrollView) SetScrolledHandler(handler func(float64, float64)) {
+	var cArg0Fn C.native_scroll_view_set_scrolled_handler_callback_t
+	var cArg0Data unsafe.Pointer
+	var cArg0Release C.native_release_user_data_t
+	if handler != nil {
+		cArg0Data = newCallback(handler)
+		cArg0Fn = C.native_scroll_view_set_scrolled_handler_callback_t(C.go_get_native_scroll_view_set_scrolled_handler_callback_t())
+		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_scroll_view_set_scrolled_handler(C.native_scroll_view_t(sv.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
+}
+
+// VirtualList owns a native handle. Call Release on the UI thread when done.
+// Copies share ownership state; borrowed event handles must not outlive their callback.
+type VirtualList struct{ *View }
+
+func wrapVirtualList(value uint64, borrowed bool) *VirtualList {
+	if value == 0 {
+		return nil
+	}
+	return wrapVirtualListState(&nativeHandle{value: value, borrowed: borrowed})
+}
+func wrapVirtualListState(state *nativeHandle) *VirtualList {
+	return &VirtualList{wrapViewState(state)}
+}
+func (vl *VirtualList) nativeHandleValue() uint64 {
+	if vl == nil || vl.View == nil {
+		return 0
+	}
+	return vl.View.nativeHandleValue()
+}
+
+// Release drops this owned reference. Repeated calls and nil receivers are safe.
+func (vl *VirtualList) Release() {
+	if vl.nativeHandleValue() == 0 || vl.borrowed {
+		return
+	}
+	C.native_virtual_list_free(C.native_virtual_list_t(vl.value))
+	vl.value = 0
+}
+
+// NewVirtualList creates an owned VirtualList.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func NewVirtualList() (*VirtualList, error) {
+	result := C.native_virtual_list_create()
+	if result == 0 {
+		return nil, nativeError("NewVirtualList")
+	}
+	return wrapVirtualList(uint64(result), false), nil
+}
+
+// SetItemCount invokes the native SetItemCount operation.
+func (vl *VirtualList) SetItemCount(count int32) {
+	C.native_virtual_list_set_item_count(C.native_virtual_list_t(vl.nativeHandleValue()), C.int(count))
+}
+
+// ItemCount invokes the native GetItemCount operation.
+func (vl *VirtualList) ItemCount() int32 {
+	result := C.native_virtual_list_get_item_count(C.native_virtual_list_t(vl.nativeHandleValue()))
+	return int32(result)
+}
+
+// SetVertical invokes the native SetVertical operation.
+func (vl *VirtualList) SetVertical(isVertical bool) {
+	C.native_virtual_list_set_vertical(C.native_virtual_list_t(vl.nativeHandleValue()), C.bool(isVertical))
+}
+
+// IsVertical invokes the native IsVertical operation.
+func (vl *VirtualList) IsVertical() bool {
+	result := C.native_virtual_list_is_vertical(C.native_virtual_list_t(vl.nativeHandleValue()))
+	return bool(result)
+}
+
+// SetSpacing invokes the native SetSpacing operation.
+func (vl *VirtualList) SetSpacing(spacing float64) {
+	C.native_virtual_list_set_spacing(C.native_virtual_list_t(vl.nativeHandleValue()), C.double(spacing))
+}
+
+// Spacing invokes the native GetSpacing operation.
+func (vl *VirtualList) Spacing() float64 {
+	result := C.native_virtual_list_get_spacing(C.native_virtual_list_t(vl.nativeHandleValue()))
+	return float64(result)
+}
+
+// SetEstimatedItemExtent invokes the native SetEstimatedItemExtent operation.
+func (vl *VirtualList) SetEstimatedItemExtent(extent float64) {
+	C.native_virtual_list_set_estimated_item_extent(C.native_virtual_list_t(vl.nativeHandleValue()), C.double(extent))
+}
+
+// EstimatedItemExtent invokes the native GetEstimatedItemExtent operation.
+func (vl *VirtualList) EstimatedItemExtent() float64 {
+	result := C.native_virtual_list_get_estimated_item_extent(C.native_virtual_list_t(vl.nativeHandleValue()))
+	return float64(result)
+}
+
+// SetSlotContentView invokes the native SetSlotContentView operation.
+func (vl *VirtualList) SetSlotContentView(slotID int64, contentView *View) {
+	C.native_virtual_list_set_slot_content_view(C.native_virtual_list_t(vl.nativeHandleValue()), C.longlong(slotID), C.native_view_t(contentView.nativeHandleValue()))
+}
+
+// SetSlotExtent invokes the native SetSlotExtent operation.
+func (vl *VirtualList) SetSlotExtent(slotID int64, extent float64) {
+	C.native_virtual_list_set_slot_extent(C.native_virtual_list_t(vl.nativeHandleValue()), C.longlong(slotID), C.double(extent))
+}
+
+// ScrollToIndex invokes the native ScrollToIndex operation.
+func (vl *VirtualList) ScrollToIndex(index int32, animated bool) {
+	C.native_virtual_list_scroll_to_index(C.native_virtual_list_t(vl.nativeHandleValue()), C.int(index), C.bool(animated))
+}
+
+// ReloadData invokes the native ReloadData operation.
+func (vl *VirtualList) ReloadData() {
+	C.native_virtual_list_reload_data(C.native_virtual_list_t(vl.nativeHandleValue()))
+}
+
+// SetBindSlotHandler invokes the native SetBindSlotHandler operation.
+func (vl *VirtualList) SetBindSlotHandler(handler func(int64, int32)) {
+	var cArg0Fn C.native_virtual_list_set_bind_slot_handler_callback_t
+	var cArg0Data unsafe.Pointer
+	var cArg0Release C.native_release_user_data_t
+	if handler != nil {
+		cArg0Data = newCallback(handler)
+		cArg0Fn = C.native_virtual_list_set_bind_slot_handler_callback_t(C.go_get_native_virtual_list_set_bind_slot_handler_callback_t())
+		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_virtual_list_set_bind_slot_handler(C.native_virtual_list_t(vl.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
+}
+
+// SetRecycleSlotHandler invokes the native SetRecycleSlotHandler operation.
+func (vl *VirtualList) SetRecycleSlotHandler(handler func(int64)) {
+	var cArg0Fn C.native_virtual_list_set_recycle_slot_handler_callback_t
+	var cArg0Data unsafe.Pointer
+	var cArg0Release C.native_release_user_data_t
+	if handler != nil {
+		cArg0Data = newCallback(handler)
+		cArg0Fn = C.native_virtual_list_set_recycle_slot_handler_callback_t(C.go_get_native_virtual_list_set_recycle_slot_handler_callback_t())
+		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_virtual_list_set_recycle_slot_handler(C.native_virtual_list_t(vl.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
+}
+
+// SetTeardownSlotHandler invokes the native SetTeardownSlotHandler operation.
+func (vl *VirtualList) SetTeardownSlotHandler(handler func(int64)) {
+	var cArg0Fn C.native_virtual_list_set_teardown_slot_handler_callback_t
+	var cArg0Data unsafe.Pointer
+	var cArg0Release C.native_release_user_data_t
+	if handler != nil {
+		cArg0Data = newCallback(handler)
+		cArg0Fn = C.native_virtual_list_set_teardown_slot_handler_callback_t(C.go_get_native_virtual_list_set_teardown_slot_handler_callback_t())
+		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_virtual_list_set_teardown_slot_handler(C.native_virtual_list_t(vl.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
+}
+
+// PathCommand holds the native PathCommand value.
+type PathCommand struct {
+	Op int32
+	X1 float64
+	Y1 float64
+	X2 float64
+	Y2 float64
+	X3 float64
+	Y3 float64
+}
+
+func fromCPathCommand(raw C.native_path_command_t) PathCommand {
+	return PathCommand{
+		Op: int32(raw.op),
+		X1: float64(raw.x1),
+		Y1: float64(raw.y1),
+		X2: float64(raw.x2),
+		Y2: float64(raw.y2),
+		X3: float64(raw.x3),
+		Y3: float64(raw.y3),
+	}
+}
+func toCPathCommand(value PathCommand) (C.native_path_command_t, func()) {
+	var raw C.native_path_command_t
+	var cleanup []func()
+	raw.op = C.int(value.Op)
+	raw.x1 = C.double(value.X1)
+	raw.y1 = C.double(value.Y1)
+	raw.x2 = C.double(value.X2)
+	raw.y2 = C.double(value.Y2)
+	raw.x3 = C.double(value.X3)
+	raw.y3 = C.double(value.Y3)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+// GradientStop holds the native GradientStop value.
+type GradientStop struct {
+	Color    Color
+	Location float64
+}
+
+func fromCGradientStop(raw C.native_gradient_stop_t) GradientStop {
+	return GradientStop{
+		Color:    fromCColor(raw.color),
+		Location: float64(raw.location),
+	}
+}
+func toCGradientStop(value GradientStop) (C.native_gradient_stop_t, func()) {
+	var raw C.native_gradient_stop_t
+	var cleanup []func()
+	cField0, cField0Cleanup := toCColor(value.Color)
+	cleanup = append(cleanup, func() { cField0Cleanup() })
+	raw.color = cField0
+	raw.location = C.double(value.Location)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+// CanvasView owns a native handle. Call Release on the UI thread when done.
+// Copies share ownership state; borrowed event handles must not outlive their callback.
+type CanvasView struct{ *View }
+
+func wrapCanvasView(value uint64, borrowed bool) *CanvasView {
+	if value == 0 {
+		return nil
+	}
+	return wrapCanvasViewState(&nativeHandle{value: value, borrowed: borrowed})
+}
+func wrapCanvasViewState(state *nativeHandle) *CanvasView {
+	return &CanvasView{wrapViewState(state)}
+}
+func (cv *CanvasView) nativeHandleValue() uint64 {
+	if cv == nil || cv.View == nil {
+		return 0
+	}
+	return cv.View.nativeHandleValue()
+}
+
+// Release drops this owned reference. Repeated calls and nil receivers are safe.
+func (cv *CanvasView) Release() {
+	if cv.nativeHandleValue() == 0 || cv.borrowed {
+		return
+	}
+	C.native_canvas_view_free(C.native_canvas_view_t(cv.value))
+	cv.value = 0
+}
+
+// NewCanvasView creates an owned CanvasView.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func NewCanvasView() (*CanvasView, error) {
+	result := C.native_canvas_view_create()
+	if result == 0 {
+		return nil, nativeError("NewCanvasView")
+	}
+	return wrapCanvasView(uint64(result), false), nil
+}
+
+// SetPath invokes the native SetPath operation.
+func (cv *CanvasView) SetPath(commands []PathCommand, evenOdd bool) {
+	var cArg0 *C.native_path_command_t
+	if len(commands) > 0 {
+		cArg0 = (*C.native_path_command_t)(C.malloc(C.size_t(len(commands)) * C.size_t(unsafe.Sizeof(C.native_path_command_t{}))))
+		defer C.free(unsafe.Pointer(cArg0))
+		cArg0Slice := unsafe.Slice(cArg0, len(commands))
+		for i, item := range commands {
+			itemC, itemCleanup := toCPathCommand(item)
+			defer itemCleanup()
+			cArg0Slice[i] = itemC
+		}
+	}
+	C.native_canvas_view_set_path(C.native_canvas_view_t(cv.nativeHandleValue()), cArg0, C.size_t(len(commands)), C.bool(evenOdd))
+}
+
+// SetFillColor invokes the native SetFillColor operation.
+func (cv *CanvasView) SetFillColor(color Color) {
+	cArg0, cArg0Cleanup := toCColor(color)
+	defer cArg0Cleanup()
+	C.native_canvas_view_set_fill_color(C.native_canvas_view_t(cv.nativeHandleValue()), cArg0)
+}
+
+// ClearFill invokes the native ClearFill operation.
+func (cv *CanvasView) ClearFill() {
+	C.native_canvas_view_clear_fill(C.native_canvas_view_t(cv.nativeHandleValue()))
+}
+
+// SetStroke invokes the native SetStroke operation.
+func (cv *CanvasView) SetStroke(color Color, width float64) {
+	cArg0, cArg0Cleanup := toCColor(color)
+	defer cArg0Cleanup()
+	C.native_canvas_view_set_stroke(C.native_canvas_view_t(cv.nativeHandleValue()), cArg0, C.double(width))
+}
+
+// ClearStroke invokes the native ClearStroke operation.
+func (cv *CanvasView) ClearStroke() {
+	C.native_canvas_view_clear_stroke(C.native_canvas_view_t(cv.nativeHandleValue()))
+}
+
+// SetLinearGradient invokes the native SetLinearGradient operation.
+func (cv *CanvasView) SetLinearGradient(start, end Point, stops []GradientStop) {
+	cArg0, cArg0Cleanup := toCPoint(start)
+	defer cArg0Cleanup()
+	cArg1, cArg1Cleanup := toCPoint(end)
+	defer cArg1Cleanup()
+	var cArg2 *C.native_gradient_stop_t
+	if len(stops) > 0 {
+		cArg2 = (*C.native_gradient_stop_t)(C.malloc(C.size_t(len(stops)) * C.size_t(unsafe.Sizeof(C.native_gradient_stop_t{}))))
+		defer C.free(unsafe.Pointer(cArg2))
+		cArg2Slice := unsafe.Slice(cArg2, len(stops))
+		for i, item := range stops {
+			itemC, itemCleanup := toCGradientStop(item)
+			defer itemCleanup()
+			cArg2Slice[i] = itemC
+		}
+	}
+	C.native_canvas_view_set_linear_gradient(C.native_canvas_view_t(cv.nativeHandleValue()), cArg0, cArg1, cArg2, C.size_t(len(stops)))
+}
+
+// SetRadialGradient invokes the native SetRadialGradient operation.
+func (cv *CanvasView) SetRadialGradient(center Point, startRadius, endRadius float64, stops []GradientStop) {
+	cArg0, cArg0Cleanup := toCPoint(center)
+	defer cArg0Cleanup()
+	var cArg3 *C.native_gradient_stop_t
+	if len(stops) > 0 {
+		cArg3 = (*C.native_gradient_stop_t)(C.malloc(C.size_t(len(stops)) * C.size_t(unsafe.Sizeof(C.native_gradient_stop_t{}))))
+		defer C.free(unsafe.Pointer(cArg3))
+		cArg3Slice := unsafe.Slice(cArg3, len(stops))
+		for i, item := range stops {
+			itemC, itemCleanup := toCGradientStop(item)
+			defer itemCleanup()
+			cArg3Slice[i] = itemC
+		}
+	}
+	C.native_canvas_view_set_radial_gradient(C.native_canvas_view_t(cv.nativeHandleValue()), cArg0, C.double(startRadius), C.double(endRadius), cArg3, C.size_t(len(stops)))
+}
+
+// SetAngularGradient invokes the native SetAngularGradient operation.
+func (cv *CanvasView) SetAngularGradient(center Point, startAngleDegrees, endAngleDegrees float64, stops []GradientStop) {
+	cArg0, cArg0Cleanup := toCPoint(center)
+	defer cArg0Cleanup()
+	var cArg3 *C.native_gradient_stop_t
+	if len(stops) > 0 {
+		cArg3 = (*C.native_gradient_stop_t)(C.malloc(C.size_t(len(stops)) * C.size_t(unsafe.Sizeof(C.native_gradient_stop_t{}))))
+		defer C.free(unsafe.Pointer(cArg3))
+		cArg3Slice := unsafe.Slice(cArg3, len(stops))
+		for i, item := range stops {
+			itemC, itemCleanup := toCGradientStop(item)
+			defer itemCleanup()
+			cArg3Slice[i] = itemC
+		}
+	}
+	C.native_canvas_view_set_angular_gradient(C.native_canvas_view_t(cv.nativeHandleValue()), cArg0, C.double(startAngleDegrees), C.double(endAngleDegrees), cArg3, C.size_t(len(stops)))
+}
+
+// ClearDrawing invokes the native ClearDrawing operation.
+func (cv *CanvasView) ClearDrawing() {
+	C.native_canvas_view_clear_drawing(C.native_canvas_view_t(cv.nativeHandleValue()))
 }
 
 // TaskbarThumbnailButtonID identifies a native object.
@@ -4425,6 +5605,7 @@ const (
 	WindowEventDocked             WindowEventType = 14
 	WindowEventUndocked           WindowEventType = 15
 	WindowEventScaleFactorChanged WindowEventType = 16
+	WindowEventDismissRequested   WindowEventType = 17
 )
 
 // WindowEvent copies an event payload. Handle fields are borrowed until the callback returns.
@@ -4469,6 +5650,7 @@ func fromCWindowEvent(raw *C.native_window_event_t) WindowEvent {
 	case WindowEventUndocked:
 	case WindowEventScaleFactorChanged:
 		value.ScaleFactor = float64(C.go_native_window_event_t_scale_factor_changed_ScaleFactor(raw))
+	case WindowEventDismissRequested:
 	}
 	return value
 }
@@ -4752,6 +5934,28 @@ func (w *Window) ContentBounds() Rectangle {
 	return fromCRectangle(result)
 }
 
+// ClientToScreen invokes the native ClientToScreen operation.
+func (w *Window) ClientToScreen(clientPoint Point) Point {
+	cArg0, cArg0Cleanup := toCPoint(clientPoint)
+	defer cArg0Cleanup()
+	result := C.native_window_client_to_screen(C.native_window_t(w.nativeHandleValue()), cArg0)
+	return fromCPoint(result)
+}
+
+// ScreenToClient invokes the native ScreenToClient operation.
+func (w *Window) ScreenToClient(screenPoint Point) Point {
+	cArg0, cArg0Cleanup := toCPoint(screenPoint)
+	defer cArg0Cleanup()
+	result := C.native_window_screen_to_client(C.native_window_t(w.nativeHandleValue()), cArg0)
+	return fromCPoint(result)
+}
+
+// FrameInsets invokes the native GetFrameInsets operation.
+func (w *Window) FrameInsets() EdgeInsets {
+	result := C.native_window_get_frame_insets(C.native_window_t(w.nativeHandleValue()))
+	return fromCEdgeInsets(result)
+}
+
 // SetSize invokes the native SetSize operation.
 func (w *Window) SetSize(size Size, animate bool) {
 	cArg0, cArg0Cleanup := toCSize(size)
@@ -4955,6 +6159,22 @@ func (w *Window) SetNonActivating(isNonActivating bool) {
 // IsNonActivating invokes the native IsNonActivating operation.
 func (w *Window) IsNonActivating() bool {
 	result := C.native_window_is_non_activating(C.native_window_t(w.nativeHandleValue()))
+	return bool(result)
+}
+
+// SetLightDismiss invokes the native SetLightDismiss operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (w *Window) SetLightDismiss(isLightDismiss bool) error {
+	result := C.native_window_set_light_dismiss(C.native_window_t(w.nativeHandleValue()), C.bool(isLightDismiss))
+	if !bool(result) {
+		return nativeError("Window.SetLightDismiss")
+	}
+	return nil
+}
+
+// IsLightDismiss invokes the native IsLightDismiss operation.
+func (w *Window) IsLightDismiss() bool {
+	result := C.native_window_is_light_dismiss(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
 
@@ -6022,6 +7242,38 @@ const (
 	PositioningStrategyTypeRelative       PositioningStrategyType = 2
 )
 
+// PopupLayoutResult holds the native PopupLayoutResult value.
+type PopupLayoutResult struct {
+	Bounds       Rectangle
+	ResolvedEdge Placement
+	ArrowOffset  float64
+	Flipped      bool
+}
+
+func fromCPopupLayoutResult(raw C.native_popup_layout_result_t) PopupLayoutResult {
+	return PopupLayoutResult{
+		Bounds:       fromCRectangle(raw.bounds),
+		ResolvedEdge: Placement(raw.resolved_edge),
+		ArrowOffset:  float64(raw.arrow_offset),
+		Flipped:      bool(raw.flipped),
+	}
+}
+func toCPopupLayoutResult(value PopupLayoutResult) (C.native_popup_layout_result_t, func()) {
+	var raw C.native_popup_layout_result_t
+	var cleanup []func()
+	cField0, cField0Cleanup := toCRectangle(value.Bounds)
+	cleanup = append(cleanup, func() { cField0Cleanup() })
+	raw.bounds = cField0
+	raw.resolved_edge = C.native_placement_t(value.ResolvedEdge)
+	raw.arrow_offset = C.double(value.ArrowOffset)
+	raw.flipped = C.bool(value.Flipped)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
 // PositioningStrategy owns a native handle. Call Release on the UI thread when done.
 // Copies share ownership state; borrowed event handles must not outlive their callback.
 type PositioningStrategy struct{ *nativeHandle }
@@ -6097,6 +7349,19 @@ func PositioningStrategyRelativeToWindow(window *Window, offset Point) (*Positio
 		return nil, nativeError("PositioningStrategyRelativeToWindow")
 	}
 	return wrapPositioningStrategy(uint64(result), false), nil
+}
+
+// PositioningStrategyComputeAnchoredPopupLayout invokes the native ComputeAnchoredPopupLayout operation.
+func PositioningStrategyComputeAnchoredPopupLayout(anchorScreenRect Rectangle, popupSize Size, preferredPlacement Placement, workArea Rectangle, margin, gap float64) PopupLayoutResult {
+	cArg0, cArg0Cleanup := toCRectangle(anchorScreenRect)
+	defer cArg0Cleanup()
+	cArg1, cArg1Cleanup := toCSize(popupSize)
+	defer cArg1Cleanup()
+	cArg3, cArg3Cleanup := toCRectangle(workArea)
+	defer cArg3Cleanup()
+	result := C.native_positioning_strategy_compute_anchored_popup_layout(cArg0, cArg1, C.native_placement_t(preferredPlacement), cArg3, C.double(margin), C.double(gap))
+	defer C.native_popup_layout_result_free(&result)
+	return fromCPopupLayoutResult(result)
 }
 
 // Type invokes the native GetType operation.
@@ -7798,6 +9063,11 @@ func listWindowFromC(raw C.native_window_list_t, borrowed bool) []*Window {
 	return result
 }
 
+//export goCall_native_checkbox_set_changed_handler_callback_t
+func goCall_native_checkbox_set_changed_handler_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
 //export goCall_native_clipboard_read_callback_t
 func goCall_native_clipboard_read_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 unsafe.Pointer, delivery C.native_event_delivery_t) {
 	defer C.native_event_delivery_complete(delivery, true)
@@ -7861,6 +9131,11 @@ func goCall_native_clipboard_read_text_callback_t(handle C.uintptr_t, arg0 C.boo
 	cgo.Handle(handle).Value().(func(bool, *string))(bool(arg0), optionalStringFromC((*C.char)(arg1)))
 }
 
+//export goCall_native_picker_set_selection_changed_handler_callback_t
+func goCall_native_picker_set_selection_changed_handler_callback_t(handle C.uintptr_t, arg0 C.int) {
+	cgo.Handle(handle).Value().(func(int32))(int32(arg0))
+}
+
 //export goCall_native_screen_capturer_capture_callback_t
 func goCall_native_screen_capturer_capture_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 C.native_image_t, delivery C.native_event_delivery_t) {
 	defer C.native_event_delivery_complete(delivery, true)
@@ -7877,6 +9152,11 @@ func goCall_native_screen_capturer_select_source_callback_t(handle C.uintptr_t, 
 		return
 	}
 	cgo.Handle(handle).Value().(func(bool, *CaptureSource))(bool(arg0), wrapCaptureSource(uint64(C.native_handle_retain(arg1)), false))
+}
+
+//export goCall_native_scroll_view_set_scrolled_handler_callback_t
+func goCall_native_scroll_view_set_scrolled_handler_callback_t(handle C.uintptr_t, arg0 C.double, arg1 C.double) {
+	cgo.Handle(handle).Value().(func(float64, float64))(float64(arg0), float64(arg1))
 }
 
 //export goCall_native_shortcut_create_with_id_and_accelerator_and_callback_t
@@ -7897,6 +9177,31 @@ func goCall_native_shortcut_options_callback_t(handle C.uintptr_t) {
 //export goCall_native_shortcut_set_callback_t
 func goCall_native_shortcut_set_callback_t(handle C.uintptr_t) {
 	cgo.Handle(handle).Value().(func())()
+}
+
+//export goCall_native_slider_set_value_changed_handler_callback_t
+func goCall_native_slider_set_value_changed_handler_callback_t(handle C.uintptr_t, arg0 C.double) {
+	cgo.Handle(handle).Value().(func(float64))(float64(arg0))
+}
+
+//export goCall_native_toggle_set_changed_handler_callback_t
+func goCall_native_toggle_set_changed_handler_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
+//export goCall_native_virtual_list_set_bind_slot_handler_callback_t
+func goCall_native_virtual_list_set_bind_slot_handler_callback_t(handle C.uintptr_t, arg0 C.longlong, arg1 C.int) {
+	cgo.Handle(handle).Value().(func(int64, int32))(int64(arg0), int32(arg1))
+}
+
+//export goCall_native_virtual_list_set_recycle_slot_handler_callback_t
+func goCall_native_virtual_list_set_recycle_slot_handler_callback_t(handle C.uintptr_t, arg0 C.longlong) {
+	cgo.Handle(handle).Value().(func(int64))(int64(arg0))
+}
+
+//export goCall_native_virtual_list_set_teardown_slot_handler_callback_t
+func goCall_native_virtual_list_set_teardown_slot_handler_callback_t(handle C.uintptr_t, arg0 C.longlong) {
+	cgo.Handle(handle).Value().(func(int64))(int64(arg0))
 }
 
 //export goCall_native_window_manager_set_will_hide_hook_callback_t

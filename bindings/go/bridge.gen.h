@@ -37,6 +37,19 @@ static inline void go_native_screen_recording_event_callback_t(const native_scre
 static inline native_screen_recording_event_callback_t go_get_native_screen_recording_event_callback_t(void) { return go_native_screen_recording_event_callback_t; }
 static inline char* go_native_view_event_t_text_field_changed_Text(const native_view_event_t* event) { return event->data.text_field_changed.text; }
 static inline native_size_t go_native_view_event_t_resized_NewSize(const native_view_event_t* event) { return event->data.resized.new_size; }
+static inline native_view_pointer_event_kind_t go_native_view_event_t_pointer_Kind(const native_view_event_t* event) { return event->data.pointer.kind; }
+static inline double go_native_view_event_t_pointer_RootX(const native_view_event_t* event) { return event->data.pointer.root_x; }
+static inline double go_native_view_event_t_pointer_RootY(const native_view_event_t* event) { return event->data.pointer.root_y; }
+static inline int go_native_view_event_t_pointer_Modifiers(const native_view_event_t* event) { return event->data.pointer.modifiers; }
+static inline double go_native_view_event_t_scroll_RootX(const native_view_event_t* event) { return event->data.scroll.root_x; }
+static inline double go_native_view_event_t_scroll_RootY(const native_view_event_t* event) { return event->data.scroll.root_y; }
+static inline double go_native_view_event_t_scroll_DeltaX(const native_view_event_t* event) { return event->data.scroll.delta_x; }
+static inline double go_native_view_event_t_scroll_DeltaY(const native_view_event_t* event) { return event->data.scroll.delta_y; }
+static inline int go_native_view_event_t_scroll_Modifiers(const native_view_event_t* event) { return event->data.scroll.modifiers; }
+static inline int go_native_view_event_t_key_KeyCode(const native_view_event_t* event) { return event->data.key.key_code; }
+static inline bool go_native_view_event_t_key_KeyDown(const native_view_event_t* event) { return event->data.key.key_down; }
+static inline int go_native_view_event_t_key_Modifiers(const native_view_event_t* event) { return event->data.key.modifiers; }
+static inline char* go_native_view_event_t_key_Characters(const native_view_event_t* event) { return event->data.key.characters; }
 extern void goEvent_native_view_event_t(uintptr_t handle, native_view_event_t* event);
 static inline void go_native_view_event_callback_t(const native_view_event_t* event, void* data) { goEvent_native_view_event_t(*(uintptr_t*)data, (native_view_event_t*)event); }
 static inline native_view_event_callback_t go_get_native_view_event_callback_t(void) { return go_native_view_event_callback_t; }
@@ -92,6 +105,9 @@ static inline char* go_native_application_event_t_second_instance_WorkingDirecto
 extern void goEvent_native_application_event_t(uintptr_t handle, native_application_event_t* event);
 static inline void go_native_application_event_callback_t(const native_application_event_t* event, void* data) { goEvent_native_application_event_t(*(uintptr_t*)data, (native_application_event_t*)event); }
 static inline native_application_event_callback_t go_get_native_application_event_callback_t(void) { return go_native_application_event_callback_t; }
+extern void goCall_native_checkbox_set_changed_handler_callback_t(uintptr_t handle, bool arg0);
+static inline void go_native_checkbox_set_changed_handler_callback_t(bool arg0, void* data) { goCall_native_checkbox_set_changed_handler_callback_t(*(uintptr_t*)data, arg0); }
+static inline native_checkbox_set_changed_handler_callback_t go_get_native_checkbox_set_changed_handler_callback_t(void) { return go_native_checkbox_set_changed_handler_callback_t; }
 extern void goCall_native_clipboard_read_callback_t(uintptr_t handle, bool arg0, void* arg1, native_event_delivery_t delivery);
 static inline void go_native_clipboard_read_callback_t(bool arg0, const native_clipboard_data_t* arg1, native_event_delivery_t delivery, void* data) { goCall_native_clipboard_read_callback_t(*(uintptr_t*)data, arg0, (void*)arg1, delivery); }
 static inline native_clipboard_read_callback_t go_get_native_clipboard_read_callback_t(void) { return go_native_clipboard_read_callback_t; }
@@ -113,12 +129,18 @@ static inline native_clipboard_read_rtf_callback_t go_get_native_clipboard_read_
 extern void goCall_native_clipboard_read_text_callback_t(uintptr_t handle, bool arg0, void* arg1, native_event_delivery_t delivery);
 static inline void go_native_clipboard_read_text_callback_t(bool arg0, const char* arg1, native_event_delivery_t delivery, void* data) { goCall_native_clipboard_read_text_callback_t(*(uintptr_t*)data, arg0, (void*)arg1, delivery); }
 static inline native_clipboard_read_text_callback_t go_get_native_clipboard_read_text_callback_t(void) { return go_native_clipboard_read_text_callback_t; }
+extern void goCall_native_picker_set_selection_changed_handler_callback_t(uintptr_t handle, int arg0);
+static inline void go_native_picker_set_selection_changed_handler_callback_t(int arg0, void* data) { goCall_native_picker_set_selection_changed_handler_callback_t(*(uintptr_t*)data, arg0); }
+static inline native_picker_set_selection_changed_handler_callback_t go_get_native_picker_set_selection_changed_handler_callback_t(void) { return go_native_picker_set_selection_changed_handler_callback_t; }
 extern void goCall_native_screen_capturer_capture_callback_t(uintptr_t handle, bool arg0, native_image_t arg1, native_event_delivery_t delivery);
 static inline void go_native_screen_capturer_capture_callback_t(bool arg0, native_image_t arg1, native_event_delivery_t delivery, void* data) { goCall_native_screen_capturer_capture_callback_t(*(uintptr_t*)data, arg0, arg1, delivery); }
 static inline native_screen_capturer_capture_callback_t go_get_native_screen_capturer_capture_callback_t(void) { return go_native_screen_capturer_capture_callback_t; }
 extern void goCall_native_screen_capturer_select_source_callback_t(uintptr_t handle, bool arg0, native_capture_source_t arg1, native_event_delivery_t delivery);
 static inline void go_native_screen_capturer_select_source_callback_t(bool arg0, native_capture_source_t arg1, native_event_delivery_t delivery, void* data) { goCall_native_screen_capturer_select_source_callback_t(*(uintptr_t*)data, arg0, arg1, delivery); }
 static inline native_screen_capturer_select_source_callback_t go_get_native_screen_capturer_select_source_callback_t(void) { return go_native_screen_capturer_select_source_callback_t; }
+extern void goCall_native_scroll_view_set_scrolled_handler_callback_t(uintptr_t handle, double arg0, double arg1);
+static inline void go_native_scroll_view_set_scrolled_handler_callback_t(double arg0, double arg1, void* data) { goCall_native_scroll_view_set_scrolled_handler_callback_t(*(uintptr_t*)data, arg0, arg1); }
+static inline native_scroll_view_set_scrolled_handler_callback_t go_get_native_scroll_view_set_scrolled_handler_callback_t(void) { return go_native_scroll_view_set_scrolled_handler_callback_t; }
 extern void goCall_native_shortcut_create_with_id_and_accelerator_and_callback_t(uintptr_t handle);
 static inline void go_native_shortcut_create_with_id_and_accelerator_and_callback_t(void* data) { goCall_native_shortcut_create_with_id_and_accelerator_and_callback_t(*(uintptr_t*)data); }
 static inline native_shortcut_create_with_id_and_accelerator_and_callback_t go_get_native_shortcut_create_with_id_and_accelerator_and_callback_t(void) { return go_native_shortcut_create_with_id_and_accelerator_and_callback_t; }
@@ -131,6 +153,21 @@ static inline native_shortcut_options_callback_t go_get_native_shortcut_options_
 extern void goCall_native_shortcut_set_callback_t(uintptr_t handle);
 static inline void go_native_shortcut_set_callback_t(void* data) { goCall_native_shortcut_set_callback_t(*(uintptr_t*)data); }
 static inline native_shortcut_set_callback_t go_get_native_shortcut_set_callback_t(void) { return go_native_shortcut_set_callback_t; }
+extern void goCall_native_slider_set_value_changed_handler_callback_t(uintptr_t handle, double arg0);
+static inline void go_native_slider_set_value_changed_handler_callback_t(double arg0, void* data) { goCall_native_slider_set_value_changed_handler_callback_t(*(uintptr_t*)data, arg0); }
+static inline native_slider_set_value_changed_handler_callback_t go_get_native_slider_set_value_changed_handler_callback_t(void) { return go_native_slider_set_value_changed_handler_callback_t; }
+extern void goCall_native_toggle_set_changed_handler_callback_t(uintptr_t handle, bool arg0);
+static inline void go_native_toggle_set_changed_handler_callback_t(bool arg0, void* data) { goCall_native_toggle_set_changed_handler_callback_t(*(uintptr_t*)data, arg0); }
+static inline native_toggle_set_changed_handler_callback_t go_get_native_toggle_set_changed_handler_callback_t(void) { return go_native_toggle_set_changed_handler_callback_t; }
+extern void goCall_native_virtual_list_set_bind_slot_handler_callback_t(uintptr_t handle, long long arg0, int arg1);
+static inline void go_native_virtual_list_set_bind_slot_handler_callback_t(long long arg0, int arg1, void* data) { goCall_native_virtual_list_set_bind_slot_handler_callback_t(*(uintptr_t*)data, arg0, arg1); }
+static inline native_virtual_list_set_bind_slot_handler_callback_t go_get_native_virtual_list_set_bind_slot_handler_callback_t(void) { return go_native_virtual_list_set_bind_slot_handler_callback_t; }
+extern void goCall_native_virtual_list_set_recycle_slot_handler_callback_t(uintptr_t handle, long long arg0);
+static inline void go_native_virtual_list_set_recycle_slot_handler_callback_t(long long arg0, void* data) { goCall_native_virtual_list_set_recycle_slot_handler_callback_t(*(uintptr_t*)data, arg0); }
+static inline native_virtual_list_set_recycle_slot_handler_callback_t go_get_native_virtual_list_set_recycle_slot_handler_callback_t(void) { return go_native_virtual_list_set_recycle_slot_handler_callback_t; }
+extern void goCall_native_virtual_list_set_teardown_slot_handler_callback_t(uintptr_t handle, long long arg0);
+static inline void go_native_virtual_list_set_teardown_slot_handler_callback_t(long long arg0, void* data) { goCall_native_virtual_list_set_teardown_slot_handler_callback_t(*(uintptr_t*)data, arg0); }
+static inline native_virtual_list_set_teardown_slot_handler_callback_t go_get_native_virtual_list_set_teardown_slot_handler_callback_t(void) { return go_native_virtual_list_set_teardown_slot_handler_callback_t; }
 extern void goCall_native_window_manager_set_will_hide_hook_callback_t(uintptr_t handle, unsigned int arg0);
 static inline void go_native_window_manager_set_will_hide_hook_callback_t(unsigned int arg0, void* data) { goCall_native_window_manager_set_will_hide_hook_callback_t(*(uintptr_t*)data, arg0); }
 static inline native_window_manager_set_will_hide_hook_callback_t go_get_native_window_manager_set_will_hide_hook_callback_t(void) { return go_native_window_manager_set_will_hide_hook_callback_t; }

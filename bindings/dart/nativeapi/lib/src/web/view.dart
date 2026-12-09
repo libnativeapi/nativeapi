@@ -121,6 +121,48 @@ enum ViewBackend {
   };
 }
 
+/// Kind of pointer interaction reported by ViewPointerEvent.
+enum ViewPointerEventKind {
+  /// Primary button pressed down.
+  down(0),
+
+  /// Pointer moved while hovering or dragging.
+  move(1),
+
+  /// Primary button released.
+  up(2),
+
+  /// Pointer interaction was cancelled by the system.
+  cancel(3),
+
+  /// Pointer entered the view's hit-test area.
+  enter(4),
+
+  /// Pointer left the view's hit-test area.
+  leave(5),
+
+  /// Secondary (right) button pressed down.
+  secondaryDown(6);
+
+  /// Creates a [ViewPointerEventKind] with its native integer [value].
+  const ViewPointerEventKind(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [ViewPointerEventKind] matching [value], falling back to [ViewPointerEventKind.down].
+  static ViewPointerEventKind fromValue(int value) => switch (value) {
+    0 => ViewPointerEventKind.down,
+    1 => ViewPointerEventKind.move,
+    2 => ViewPointerEventKind.up,
+    3 => ViewPointerEventKind.cancel,
+    4 => ViewPointerEventKind.enter,
+    5 => ViewPointerEventKind.leave,
+    6 => ViewPointerEventKind.secondaryDown,
+    _ => ViewPointerEventKind.down,
+  };
+}
+
 /// A UTF-16 code-unit selection or caret range inside a TextField.
 ///
 /// `start` is the zero-based offset from the beginning of the text and `length` is the number of selected code units (0 for a collapsed caret).
@@ -144,6 +186,187 @@ class TextRange {
 
   @override
   String toString() => 'TextRange(start: $start, length: $length)';
+}
+
+/// Options for measuring formatted text with View::MeasureText().
+///
+/// All dimensions are in logical points. Non-positive values for `font_size`, `font_weight`, `max_width`, or `line_limit` select platform defaults or unconstrained layout.
+class TextMeasureOptions {
+  /// Creates a [TextMeasureOptions] value.
+  const TextMeasureOptions({
+    required this.fontFamily,
+    required this.fontSize,
+    required this.fontWeight,
+    required this.italic,
+    required this.maxWidth,
+    required this.lineLimit,
+    required this.lineSpacing,
+    required this.tracking,
+  });
+
+  /// Font family name; empty string selects the platform default system font.
+  final String? fontFamily;
+
+  /// Font size in logical points; values &lt;= 0 use the platform default size.
+  final double fontSize;
+
+  /// Numeric font weight (100-900); values &lt;= 0 use normal weight (400).
+  final int fontWeight;
+
+  /// Whether italic or oblique slant is applied.
+  final bool italic;
+
+  /// Maximum line width in logical points; values &lt;= 0 disable wrapping.
+  final double maxWidth;
+
+  /// Maximum number of lines; values &lt;= 0 allow unlimited lines.
+  final int lineLimit;
+
+  /// Additional vertical spacing between lines in logical points.
+  final double lineSpacing;
+
+  /// Additional horizontal character spacing (tracking) in logical points.
+  final double tracking;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TextMeasureOptions &&
+          other.fontFamily == fontFamily &&
+          other.fontSize == fontSize &&
+          other.fontWeight == fontWeight &&
+          other.italic == italic &&
+          other.maxWidth == maxWidth &&
+          other.lineLimit == lineLimit &&
+          other.lineSpacing == lineSpacing &&
+          other.tracking == tracking);
+
+  @override
+  int get hashCode => Object.hash(
+    fontFamily,
+    fontSize,
+    fontWeight,
+    italic,
+    maxWidth,
+    lineLimit,
+    lineSpacing,
+    tracking,
+  );
+
+  @override
+  String toString() =>
+      'TextMeasureOptions(fontFamily: $fontFamily, fontSize: $fontSize, fontWeight: $fontWeight, italic: $italic, maxWidth: $maxWidth, lineLimit: $lineLimit, lineSpacing: $lineSpacing, tracking: $tracking)';
+}
+
+/// A single view frame update entry for View::SetFrames().
+class ViewFrameUpdate {
+  /// Creates a [ViewFrameUpdate] value.
+  const ViewFrameUpdate({required this.viewId, required this.frame});
+
+  /// Identifier of the target view (from View::GetId()).
+  final ViewId viewId;
+
+  /// Target frame in logical points relative to the view's parent top-left.
+  final Rectangle frame;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ViewFrameUpdate &&
+          other.viewId == viewId &&
+          other.frame == frame);
+
+  @override
+  int get hashCode => Object.hash(viewId, frame);
+
+  @override
+  String toString() => 'ViewFrameUpdate(viewId: $viewId, frame: $frame)';
+}
+
+/// A styled segment of rich text for Label::SetTextRuns().
+class TextRun {
+  /// Creates a [TextRun] value.
+  const TextRun({
+    required this.text,
+    required this.fontFamily,
+    required this.fontSize,
+    required this.fontWeight,
+    required this.italic,
+    required this.underline,
+    required this.strikethrough,
+    required this.hasForeground,
+    required this.foreground,
+    required this.tracking,
+    required this.linkIndex,
+  });
+
+  /// UTF-8 text content of this segment.
+  final String? text;
+
+  /// Font family name; empty string inherits the label's font family.
+  final String? fontFamily;
+
+  /// Font size in logical points; values &lt;= 0 inherit the label's font size.
+  final double fontSize;
+
+  /// Numeric font weight (100-900); values &lt;= 0 use normal weight (400).
+  final int fontWeight;
+
+  /// Whether italic or oblique slant is applied.
+  final bool italic;
+
+  /// Whether a single underline is drawn under this segment.
+  final bool underline;
+
+  /// Whether a strikethrough line is drawn through this segment.
+  final bool strikethrough;
+
+  /// Whether `foreground` overrides the label's text colour.
+  final bool hasForeground;
+
+  /// Segment text colour, applied only when `has_foreground` is true.
+  final Color foreground;
+
+  /// Additional character spacing (tracking) in logical points.
+  final double tracking;
+
+  /// Optional caller-defined link identifier; &lt; 0 means not a link.
+  final int linkIndex;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TextRun &&
+          other.text == text &&
+          other.fontFamily == fontFamily &&
+          other.fontSize == fontSize &&
+          other.fontWeight == fontWeight &&
+          other.italic == italic &&
+          other.underline == underline &&
+          other.strikethrough == strikethrough &&
+          other.hasForeground == hasForeground &&
+          other.foreground == foreground &&
+          other.tracking == tracking &&
+          other.linkIndex == linkIndex);
+
+  @override
+  int get hashCode => Object.hash(
+    text,
+    fontFamily,
+    fontSize,
+    fontWeight,
+    italic,
+    underline,
+    strikethrough,
+    hasForeground,
+    foreground,
+    tracking,
+    linkIndex,
+  );
+
+  @override
+  String toString() =>
+      'TextRun(text: $text, fontFamily: $fontFamily, fontSize: $fontSize, fontWeight: $fontWeight, italic: $italic, underline: $underline, strikethrough: $strikethrough, hasForeground: $hasForeground, foreground: $foreground, tracking: $tracking, linkIndex: $linkIndex)';
 }
 
 /// Base class for every view event. Carries the id of the view it concerns.
@@ -223,6 +446,71 @@ final class ViewResizedEvent extends ViewEvent {
   @override
   final ViewId viewId;
   final Size newSize;
+}
+
+/// A raw pointer event reported in owning root-view coordinates.
+///
+/// Coordinates (`root_x`, `root_y`) are always in logical points relative to the owning window's content view top-left corner (never local to a moving child view). `modifiers` is a bitmask matching ModifierKey values.
+final class ViewPointerEvent extends ViewEvent {
+  /// Creates a [ViewPointerEvent].
+  const ViewPointerEvent({
+    required this.viewId,
+    required this.kind,
+    required this.rootX,
+    required this.rootY,
+    required this.modifiers,
+  });
+
+  @override
+  final ViewId viewId;
+  final ViewPointerEventKind kind;
+  final double rootX;
+  final double rootY;
+  final int modifiers;
+}
+
+/// A pointer scroll / wheel event reported in root-view coordinates.
+///
+/// Coordinates (`root_x`, `root_y`) are in logical points relative to the owning window's content view top-left corner. `modifiers` is a bitmask matching ModifierKey values.
+final class ViewScrollEvent extends ViewEvent {
+  /// Creates a [ViewScrollEvent].
+  const ViewScrollEvent({
+    required this.viewId,
+    required this.rootX,
+    required this.rootY,
+    required this.deltaX,
+    required this.deltaY,
+    required this.modifiers,
+  });
+
+  @override
+  final ViewId viewId;
+  final double rootX;
+  final double rootY;
+  final double deltaX;
+  final double deltaY;
+  final int modifiers;
+}
+
+/// A keyboard key-down or key-up event delivered to a listening view.
+///
+/// `modifiers` is a bitmask matching ModifierKey values.
+final class ViewKeyEvent extends ViewEvent {
+  /// Creates a [ViewKeyEvent].
+  const ViewKeyEvent({
+    required this.viewId,
+    required this.keyCode,
+    required this.keyDown,
+    required this.modifiers,
+    required this.characters,
+  });
+
+  @override
+  final ViewId viewId;
+  final int keyCode;
+  final bool keyDown;
+  final int modifiers;
+  final String? characters;
 }
 
 /// A rectangle inside a window that can hold other views.
@@ -338,6 +626,32 @@ class View {
   /// Returns: true between BeginUpdates() and its matching EndUpdates().
   static bool isUpdating() => unsupported();
 
+  /// Applies multiple view frames inside a single update transaction.
+  ///
+  /// Resolves each entry's `view_id` against currently live views and applies SetFrame() inside a BeginUpdates() / EndUpdates() batch. Unknown or already-destroyed view IDs are safely ignored.
+  ///
+  /// - `updates`: Frame updates to apply in order.
+  static void setFrames(List<ViewFrameUpdate> updates) => unsupported();
+
+  /// Measures formatted text using the platform's native text engine.
+  ///
+  /// Uses the same text layout engine as native controls so width-driven wrapping, line limits, spacing, and tracking match on-screen rendering.
+  ///
+  /// - `text`: UTF-8 text to measure.
+  /// - `options`: Font, wrapping, line limit, spacing, and tracking options.
+  ///
+  /// Returns: Measured bounding size in logical points; {0, 0} when `text` is empty.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - AppKit NSLayoutManager / CoreText
+  /// - Windows: ✅ Fully supported - DirectWrite (with GDI+ fallback)
+  /// - Linux: ✅ Fully supported - Pango layout
+  /// - Android: ⚠️ Deterministic fallback estimation
+  /// - iOS: ⚠️ Deterministic fallback estimation
+  /// - OpenHarmony: ⚠️ ArkUI measureTextSize when UI host is active, deterministic fallback estimation otherwise
+  static Size measureText(String text, TextMeasureOptions options) =>
+      unsupported();
+
   /// Requests a coalesced asynchronous ViewUpdatingEvent.
   ///
   /// Call on the owning UI thread. The view must have shared ownership. This schedules state publication, not an animation or a continuous frame loop. Destruction or CancelUpdate cancels delivery. Listeners must not pump events.
@@ -439,6 +753,21 @@ class View {
   ///
   /// Returns: The frame in logical points, read from the native view.
   Rectangle get frame => unsupported();
+
+  /// Gets the actual measured bounds relative to the root view's top-left corner.
+  ///
+  /// Converts this view's native bounds into the coordinate space of its root view (typically the owning window's content view) in logical points, with the origin at the root's top-left corner and y growing downwards.
+  ///
+  /// Returns: The bounds in root coordinates, or {0, 0, 0, 0} when views are unsupported or the native handle is unavailable. For a root view itself, returns {0, 0, width, height}.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - AppKit convertRect:toView: with top-left y flip
+  /// - Windows: ✅ Fully supported - Win32 MapWindowPoints scaled by window DPI, and WinUI 3 TransformToVisual relative to the root Canvas
+  /// - Linux: ✅ Fully supported - GTK 4 gtk_widget_compute_bounds / GTK 3 gtk_widget_translate_coordinates relative to the root GtkFixed
+  /// - Android: ❌ Not applicable - Returns {0, 0, 0, 0}
+  /// - iOS: ❌ Not applicable - Returns {0, 0, 0, 0}
+  /// - OpenHarmony: ⚠️ Accumulates native layout offsets along the parent chain
+  Rectangle get boundsInRoot => unsupported();
 
   /// Sets the size a Row or Column parent should give this view.
   ///
@@ -546,6 +875,152 @@ class View {
   ///
   /// Returns: The colour set by SetBackgroundColor(); transparent by default.
   Color get backgroundColor => unsupported();
+
+  /// Sets the border colour and stroke width.
+  ///
+  /// - `color`: Border colour; a zero alpha hides the border.
+  /// - `width`: Border thickness in logical points; values &lt;= 0 hide the border.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - CALayer borderColor / borderWidth
+  /// - Windows: ⚠️ WinUI 3 controls & borders fully supported; Win32 containers draw custom border
+  /// - Linux: ✅ Fully supported - CSS border via GtkCssProvider
+  /// - Android: ⚠️ Stored only - Views are unsupported
+  /// - iOS: ⚠️ Stored only - Views are unsupported
+  /// - OpenHarmony: ✅ Native ArkUI NODE_BORDER_WIDTH / NODE_BORDER_COLOR
+  void setBorder(Color color, double width) => unsupported();
+
+  /// Gets the border colour.
+  ///
+  /// **See also:** SetBorder() for platform availability.
+  Color get borderColor => unsupported();
+
+  /// Gets the border width in logical points.
+  ///
+  /// **See also:** SetBorder() for platform availability.
+  double get borderWidth => unsupported();
+
+  /// Sets the corner radius in logical points.
+  ///
+  /// - `value`: Corner radius; values &lt;= 0 restore square corners.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - CALayer cornerRadius
+  /// - Windows: ⚠️ WinUI 3 CornerRadius; Win32 containers use SetWindowRgn
+  /// - Linux: ✅ Fully supported - CSS border-radius via GtkCssProvider
+  /// - Android: ⚠️ Stored only - Views are unsupported
+  /// - iOS: ⚠️ Stored only - Views are unsupported
+  /// - OpenHarmony: ✅ Native ArkUI NODE_BORDER_RADIUS
+  set cornerRadius(double value) => unsupported();
+
+  /// Gets the corner radius in logical points.
+  ///
+  /// **See also:** SetCornerRadius() for platform availability.
+  double get cornerRadius => unsupported();
+
+  /// Sets the view opacity, clamped to \[0.0, 1.0\].
+  ///
+  /// - `value`: 0.0 is fully transparent; 1.0 is fully opaque (default).
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - NSView alphaValue
+  /// - Windows: ✅ Fully supported - WinUI 3 UIElement.Opacity and Win32 WS_EX_LAYERED alpha
+  /// - Linux: ✅ Fully supported - gtk_widget_set_opacity
+  /// - Android: ⚠️ Stored only - Views are unsupported
+  /// - iOS: ⚠️ Stored only - Views are unsupported
+  /// - OpenHarmony: ✅ Native ArkUI NODE_OPACITY
+  set opacity(double value) => unsupported();
+
+  /// Gets the view opacity in \[0.0, 1.0\].
+  ///
+  /// **See also:** SetOpacity() for platform availability.
+  double get opacity => unsupported();
+
+  /// Sets whether subviews and content are clipped to this view's bounds.
+  ///
+  /// - `value`: true to clip to bounds; false by default.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - CALayer masksToBounds
+  /// - Windows: ✅ Fully supported - WinUI 3 UIElement.Clip RectangleGeometry and Win32 WS_CLIPCHILDREN
+  /// - Linux: ⚠️ GTK 4 gtk_widget_set_overflow; stored only on GTK 3
+  /// - Android: ⚠️ Stored only - Views are unsupported
+  /// - iOS: ⚠️ Stored only - Views are unsupported
+  /// - OpenHarmony: ✅ Native ArkUI NODE_CLIP
+  set isClipToBounds(bool value) => unsupported();
+
+  /// Checks if subviews and content are clipped to bounds.
+  ///
+  /// **See also:** SetClipToBounds() for platform availability.
+  bool get isClipToBounds => unsupported();
+
+  /// Sets whether this view participates in pointer hit testing.
+  ///
+  /// When false, pointer events pass through to underlying views.
+  ///
+  /// - `value`: true by default.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - NSView hitTest: pass-through and event monitor filtering
+  /// - Windows: ✅ Fully supported - WinUI 3 UIElement.IsHitTestVisible and Win32 WM_NCHITTEST HTTRANSPARENT
+  /// - Linux: ⚠️ GTK 4 gtk_widget_set_can_target; event filtering on GTK 3
+  /// - Android: ⚠️ Stored only - Views are unsupported
+  /// - iOS: ⚠️ Stored only - Views are unsupported
+  /// - OpenHarmony: ✅ Native ArkUI NODE_HIT_TEST_BEHAVIOR
+  set isHitTestVisible(bool value) => unsupported();
+
+  /// Checks if this view participates in pointer hit testing.
+  ///
+  /// **See also:** SetHitTestVisible() for platform availability.
+  bool get isHitTestVisible => unsupported();
+
+  /// Applies a drop shadow to this view.
+  ///
+  /// - `color`: Shadow colour (alpha controls shadow opacity).
+  /// - `radius`: Blur radius in logical points (&gt;= 0).
+  /// - `offsetX`: Horizontal shadow offset in logical points.
+  /// - `offsetY`: Vertical shadow offset in logical points (positive downwards).
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - CALayer shadowColor / shadowOpacity / shadowRadius / shadowOffset
+  /// - Windows: ⚠️ WinUI 3 ThemeShadow elevation; stored only on Win32 child HWNDs
+  /// - Linux: ✅ Fully supported - CSS box-shadow via GtkCssProvider
+  /// - Android: ⚠️ Stored only - Views are unsupported
+  /// - iOS: ⚠️ Stored only - Views are unsupported
+  /// - OpenHarmony: ⚠️ Stored only
+  void setShadow(Color color, double radius, double offsetX, double offsetY) =>
+      unsupported();
+
+  /// Removes any drop shadow applied by SetShadow().
+  ///
+  /// **See also:** SetShadow() for platform availability.
+  void clearShadow() => unsupported();
+
+  /// Checks if this view currently has a shadow configured.
+  ///
+  /// **See also:** SetShadow() for platform availability.
+  bool get hasShadow => unsupported();
+
+  /// Applies a 2D scale and rotation transform centred on the view.
+  ///
+  /// - `scaleX`: Horizontal scale factor (1.0 = unscaled).
+  /// - `scaleY`: Vertical scale factor (1.0 = unscaled).
+  /// - `rotationDegrees`: Clockwise rotation in degrees.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - CALayer CATransform3D around view centre
+  /// - Windows: ⚠️ WinUI 3 CompositeTransform; stored only on Win32 child HWNDs
+  /// - Linux: ⚠️ GTK 4 CSS transform; stored only on GTK 3
+  /// - Android: ⚠️ Stored only - Views are unsupported
+  /// - iOS: ⚠️ Stored only - Views are unsupported
+  /// - OpenHarmony: ✅ Native ArkUI NODE_SCALE / NODE_ROTATE
+  void setTransform(double scaleX, double scaleY, double rotationDegrees) =>
+      unsupported();
+
+  /// Resets the view transform to identity (scale 1, 1; rotation 0).
+  ///
+  /// **See also:** SetTransform() for platform availability.
+  void resetTransform() => unsupported();
 
   /// Sets the tooltip shown when the pointer rests on the view.
   ///
@@ -679,6 +1154,80 @@ class Label extends View {
   ///
   /// Returns: The alignment set by SetTextAlignment().
   TextAlignment get textAlignment => unsupported();
+
+  /// Sets the maximum number of lines displayed.
+  ///
+  /// - `value`: Maximum line count; values &lt;= 0 allow unlimited lines (default).
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - NSTextField maximumNumberOfLines
+  /// - Windows: ⚠️ WinUI 3 TextBlock.MaxLines; stored only on Win32 STATIC
+  /// - Linux: ✅ Fully supported - gtk_label_set_lines
+  /// - Android: ⚠️ Stored only - Views are unsupported
+  /// - iOS: ⚠️ Stored only - Views are unsupported
+  /// - OpenHarmony: ✅ Native ArkUI NODE_TEXT_MAX_LINES
+  set lineLimit(int value) => unsupported();
+
+  /// Gets the maximum line count (0 means unlimited).
+  ///
+  /// **See also:** SetLineLimit() for platform availability.
+  int get lineLimit => unsupported();
+
+  /// Sets additional vertical spacing between lines in logical points.
+  ///
+  /// - `value`: Extra line spacing in logical points (0.0 by default).
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - NSParagraphStyle lineSpacing
+  /// - Windows: ⚠️ WinUI 3 TextBlock.LineHeight; stored only on Win32 STATIC
+  /// - Linux: ⚠️ Stored and applied when supported by Pango/GTK
+  /// - Android: ⚠️ Stored only - Views are unsupported
+  /// - iOS: ⚠️ Stored only - Views are unsupported
+  /// - OpenHarmony: ⚠️ Stored only
+  set lineSpacing(double value) => unsupported();
+
+  /// Gets the additional line spacing in logical points.
+  ///
+  /// **See also:** SetLineSpacing() for platform availability.
+  double get lineSpacing => unsupported();
+
+  /// Sets additional horizontal character spacing (tracking) in logical points.
+  ///
+  /// - `value`: Character spacing in logical points (0.0 by default).
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - NSKernAttributeName
+  /// - Windows: ⚠️ WinUI 3 TextBlock.CharacterSpacing; stored only on Win32 STATIC
+  /// - Linux: ✅ Fully supported - Pango letter-spacing attribute
+  /// - Android: ⚠️ Stored only - Views are unsupported
+  /// - iOS: ⚠️ Stored only - Views are unsupported
+  /// - OpenHarmony: ✅ Native ArkUI NODE_TEXT_LETTER_SPACING
+  set tracking(double value) => unsupported();
+
+  /// Gets the character spacing (tracking) in logical points.
+  ///
+  /// **See also:** SetTracking() for platform availability.
+  double get tracking => unsupported();
+
+  /// Displays rich multi-styled text composed from sequential runs.
+  ///
+  /// Replaces the label's content with the concatenation of `runs`, applying each run's font, colour, decoration, and tracking attributes. Passing an empty list clears the rich runs and sets empty text.
+  ///
+  /// - `runs`: Styled text segments in display order.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - NSAttributedString on NSTextField
+  /// - Windows: ⚠️ WinUI 3 TextBlock.Inlines() fully supported; Win32 STATIC displays concatenated plain text
+  /// - Linux: ✅ Fully supported - PangoAttrList on GtkLabel
+  /// - Android: ❌ Not applicable - Views are unsupported
+  /// - iOS: ❌ Not applicable - Views are unsupported
+  /// - OpenHarmony: ⚠️ Concatenated plain text via NODE_TEXT_CONTENT
+  void setTextRuns(List<TextRun> runs) => unsupported();
+
+  /// Clears any rich text runs applied by SetTextRuns(), restoring plain label text rendering.
+  ///
+  /// **See also:** SetTextRuns() for platform availability.
+  void clearTextRuns() => unsupported();
 }
 
 /// A push button. Emits ButtonClickedEvent.

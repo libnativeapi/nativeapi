@@ -15,6 +15,7 @@ from ctypes import (
     c_int,
     c_long,
     c_longlong,
+    c_size_t,
     c_ubyte,
     c_uint,
     c_uint64,
@@ -166,6 +167,18 @@ class native_text_range_t(Structure):
     pass
 
 
+class native_text_measure_options_t(Structure):
+    pass
+
+
+class native_view_frame_update_t(Structure):
+    pass
+
+
+class native_text_run_t(Structure):
+    pass
+
+
 class native_view_event_text_field_changed_t(Structure):
     pass
 
@@ -174,11 +187,31 @@ class native_view_event_resized_t(Structure):
     pass
 
 
+class native_view_event_pointer_t(Structure):
+    pass
+
+
+class native_view_event_scroll_t(Structure):
+    pass
+
+
+class native_view_event_key_t(Structure):
+    pass
+
+
 class native_view_event_data_t(Union):
     pass
 
 
 class native_view_event_t(Structure):
+    pass
+
+
+class native_path_command_t(Structure):
+    pass
+
+
+class native_gradient_stop_t(Structure):
     pass
 
 
@@ -259,6 +292,10 @@ class native_drop_target_event_data_t(Union):
 
 
 class native_drop_target_event_t(Structure):
+    pass
+
+
+class native_popup_layout_result_t(Structure):
     pass
 
 
@@ -385,6 +422,7 @@ native_application_event_callback_t = CFUNCTYPE(
     POINTER(native_application_event_t),
     c_void_p,
 )
+native_bool_callback_t = CFUNCTYPE(None, c_bool, c_void_p)
 native_callback_bool_capture_source_payload_t = CFUNCTYPE(
     None,
     c_bool,
@@ -430,6 +468,8 @@ native_display_event_callback_t = CFUNCTYPE(
     POINTER(native_display_event_t),
     c_void_p,
 )
+native_double_callback_t = CFUNCTYPE(None, c_double, c_void_p)
+native_double_double_callback_t = CFUNCTYPE(None, c_double, c_double, c_void_p)
 native_drag_source_event_callback_t = CFUNCTYPE(
     None,
     POINTER(native_drag_source_event_t),
@@ -440,11 +480,14 @@ native_drop_target_event_callback_t = CFUNCTYPE(
     POINTER(native_drop_target_event_t),
     c_void_p,
 )
+native_int_callback_t = CFUNCTYPE(None, c_int, c_void_p)
 native_keyboard_event_callback_t = CFUNCTYPE(
     None,
     POINTER(native_keyboard_event_t),
     c_void_p,
 )
+native_longlong_callback_t = CFUNCTYPE(None, c_longlong, c_void_p)
+native_longlong_int_callback_t = CFUNCTYPE(None, c_longlong, c_int, c_void_p)
 native_menu_event_callback_t = CFUNCTYPE(None, POINTER(native_menu_event_t), c_void_p)
 native_notification_event_callback_t = CFUNCTYPE(
     None,
@@ -608,20 +651,82 @@ native_text_range_t._fields_ = [
     ("start", c_ulong),
     ("length", c_ulong),
 ]
+native_text_measure_options_t._fields_ = [
+    ("font_family", c_char_p),
+    ("font_size", c_double),
+    ("font_weight", c_int),
+    ("italic", c_bool),
+    ("max_width", c_double),
+    ("line_limit", c_int),
+    ("line_spacing", c_double),
+    ("tracking", c_double),
+]
+native_view_frame_update_t._fields_ = [
+    ("view_id", c_uint),
+    ("frame", native_rectangle_t),
+]
+native_text_run_t._fields_ = [
+    ("text", c_char_p),
+    ("font_family", c_char_p),
+    ("font_size", c_double),
+    ("font_weight", c_int),
+    ("italic", c_bool),
+    ("underline", c_bool),
+    ("strikethrough", c_bool),
+    ("has_foreground", c_bool),
+    ("foreground", native_color_t),
+    ("tracking", c_double),
+    ("link_index", c_int),
+]
 native_view_event_text_field_changed_t._fields_ = [
     ("text", c_char_p),
 ]
 native_view_event_resized_t._fields_ = [
     ("new_size", native_size_t),
 ]
+native_view_event_pointer_t._fields_ = [
+    ("kind", c_int),
+    ("root_x", c_double),
+    ("root_y", c_double),
+    ("modifiers", c_int),
+]
+native_view_event_scroll_t._fields_ = [
+    ("root_x", c_double),
+    ("root_y", c_double),
+    ("delta_x", c_double),
+    ("delta_y", c_double),
+    ("modifiers", c_int),
+]
+native_view_event_key_t._fields_ = [
+    ("key_code", c_int),
+    ("key_down", c_bool),
+    ("modifiers", c_int),
+    ("characters", c_char_p),
+]
 native_view_event_data_t._fields_ = [
     ("text_field_changed", native_view_event_text_field_changed_t),
     ("resized", native_view_event_resized_t),
+    ("pointer", native_view_event_pointer_t),
+    ("scroll", native_view_event_scroll_t),
+    ("key", native_view_event_key_t),
 ]
 native_view_event_t._fields_ = [
     ("type", c_int),
     ("view_id", c_uint),
     ("data", native_view_event_data_t),
+]
+native_path_command_t._fields_ = [
+    ("op", c_int),
+    ("x1", c_double),
+    ("y1", c_double),
+    ("x2", c_double),
+    ("y2", c_double),
+    ("x3", c_double),
+    ("y3", c_double),
+]
+native_gradient_stop_t._fields_ = [
+    ("color", native_color_t),
+    ("location", c_double),
 ]
 native_taskbar_flash_options_t._fields_ = [
     ("target", c_int),
@@ -703,6 +808,12 @@ native_drop_target_event_t._fields_ = [
     ("window_id", c_uint),
     ("position", native_point_t),
     ("data", native_drop_target_event_data_t),
+]
+native_popup_layout_result_t._fields_ = [
+    ("bounds", native_rectangle_t),
+    ("resolved_edge", c_int),
+    ("arrow_offset", c_double),
+    ("flipped", c_bool),
 ]
 native_menu_event_opened_t._fields_ = [
     ("menu_id", c_uint),
@@ -2198,6 +2309,27 @@ native_window_shadow_get_offset = function(
 
 # view.h
 
+native_text_measure_options_free = function(
+    "native_text_measure_options_free",
+    None,
+    [
+        POINTER(native_text_measure_options_t),
+    ],
+)
+native_view_frame_update_free = function(
+    "native_view_frame_update_free",
+    None,
+    [
+        POINTER(native_view_frame_update_t),
+    ],
+)
+native_text_run_free = function(
+    "native_text_run_free",
+    None,
+    [
+        POINTER(native_text_run_t),
+    ],
+)
 native_view_list_free = function(
     "native_view_list_free",
     None,
@@ -2247,6 +2379,22 @@ native_view_get_default_backend = function("native_view_get_default_backend", c_
 native_view_begin_updates = function("native_view_begin_updates", None, [])
 native_view_end_updates = function("native_view_end_updates", None, [c_bool])
 native_view_is_updating = function("native_view_is_updating", c_bool, [])
+native_view_set_frames = function(
+    "native_view_set_frames",
+    None,
+    [
+        POINTER(native_view_frame_update_t),
+        c_size_t,
+    ],
+)
+native_view_measure_text = function(
+    "native_view_measure_text",
+    native_size_t,
+    [
+        c_char_p,
+        native_text_measure_options_t,
+    ],
+)
 native_view_request_update = function("native_view_request_update", c_bool, [c_uint64])
 native_view_cancel_update = function("native_view_cancel_update", None, [c_uint64])
 native_view_is_update_pending = function(
@@ -2331,6 +2479,13 @@ native_view_get_frame = function(
         c_uint64,
     ],
 )
+native_view_get_bounds_in_root = function(
+    "native_view_get_bounds_in_root",
+    native_rectangle_t,
+    [
+        c_uint64,
+    ],
+)
 native_view_set_preferred_size = function(
     "native_view_set_preferred_size",
     None,
@@ -2409,6 +2564,107 @@ native_view_get_background_color = function(
         c_uint64,
     ],
 )
+native_view_set_border = function(
+    "native_view_set_border",
+    None,
+    [
+        c_uint64,
+        native_color_t,
+        c_double,
+    ],
+)
+native_view_get_border_color = function(
+    "native_view_get_border_color",
+    native_color_t,
+    [
+        c_uint64,
+    ],
+)
+native_view_get_border_width = function(
+    "native_view_get_border_width",
+    c_double,
+    [
+        c_uint64,
+    ],
+)
+native_view_set_corner_radius = function(
+    "native_view_set_corner_radius",
+    None,
+    [
+        c_uint64,
+        c_double,
+    ],
+)
+native_view_get_corner_radius = function(
+    "native_view_get_corner_radius",
+    c_double,
+    [
+        c_uint64,
+    ],
+)
+native_view_set_opacity = function(
+    "native_view_set_opacity",
+    None,
+    [
+        c_uint64,
+        c_double,
+    ],
+)
+native_view_get_opacity = function("native_view_get_opacity", c_double, [c_uint64])
+native_view_set_clip_to_bounds = function(
+    "native_view_set_clip_to_bounds",
+    None,
+    [
+        c_uint64,
+        c_bool,
+    ],
+)
+native_view_is_clip_to_bounds = function(
+    "native_view_is_clip_to_bounds",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_view_set_hit_test_visible = function(
+    "native_view_set_hit_test_visible",
+    None,
+    [
+        c_uint64,
+        c_bool,
+    ],
+)
+native_view_is_hit_test_visible = function(
+    "native_view_is_hit_test_visible",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_view_set_shadow = function(
+    "native_view_set_shadow",
+    None,
+    [
+        c_uint64,
+        native_color_t,
+        c_double,
+        c_double,
+        c_double,
+    ],
+)
+native_view_clear_shadow = function("native_view_clear_shadow", None, [c_uint64])
+native_view_has_shadow = function("native_view_has_shadow", c_bool, [c_uint64])
+native_view_set_transform = function(
+    "native_view_set_transform",
+    None,
+    [
+        c_uint64,
+        c_double,
+        c_double,
+        c_double,
+    ],
+)
+native_view_reset_transform = function("native_view_reset_transform", None, [c_uint64])
 native_view_set_tooltip = function(
     "native_view_set_tooltip",
     None,
@@ -2529,6 +2785,55 @@ native_label_set_text_alignment = function(
 native_label_get_text_alignment = function(
     "native_label_get_text_alignment",
     c_int,
+    [
+        c_uint64,
+    ],
+)
+native_label_set_line_limit = function(
+    "native_label_set_line_limit",
+    None,
+    [
+        c_uint64,
+        c_int,
+    ],
+)
+native_label_get_line_limit = function("native_label_get_line_limit", c_int, [c_uint64])
+native_label_set_line_spacing = function(
+    "native_label_set_line_spacing",
+    None,
+    [
+        c_uint64,
+        c_double,
+    ],
+)
+native_label_get_line_spacing = function(
+    "native_label_get_line_spacing",
+    c_double,
+    [
+        c_uint64,
+    ],
+)
+native_label_set_tracking = function(
+    "native_label_set_tracking",
+    None,
+    [
+        c_uint64,
+        c_double,
+    ],
+)
+native_label_get_tracking = function("native_label_get_tracking", c_double, [c_uint64])
+native_label_set_text_runs = function(
+    "native_label_set_text_runs",
+    None,
+    [
+        c_uint64,
+        POINTER(native_text_run_t),
+        c_size_t,
+    ],
+)
+native_label_clear_text_runs = function(
+    "native_label_clear_text_runs",
+    None,
     [
         c_uint64,
     ],
@@ -2784,6 +3089,516 @@ native_image_view_set_image = function(
 native_image_view_get_image = function(
     "native_image_view_get_image",
     c_uint64,
+    [
+        c_uint64,
+    ],
+)
+
+# view_controls.h
+
+native_toggle_free = function("native_toggle_free", None, [c_uint64])
+native_toggle_create = function("native_toggle_create", c_uint64, [c_bool])
+native_toggle_set_checked = function(
+    "native_toggle_set_checked",
+    None,
+    [
+        c_uint64,
+        c_bool,
+    ],
+)
+native_toggle_is_checked = function("native_toggle_is_checked", c_bool, [c_uint64])
+native_toggle_set_changed_handler = function(
+    "native_toggle_set_changed_handler",
+    None,
+    [
+        c_uint64,
+        native_bool_callback_t,
+        c_void_p,
+        native_release_user_data_t,
+    ],
+)
+native_checkbox_free = function("native_checkbox_free", None, [c_uint64])
+native_checkbox_create = function(
+    "native_checkbox_create",
+    c_uint64,
+    [
+        c_char_p,
+        c_bool,
+    ],
+)
+native_checkbox_set_text = function(
+    "native_checkbox_set_text",
+    None,
+    [
+        c_uint64,
+        c_char_p,
+    ],
+)
+native_checkbox_get_text = function("native_checkbox_get_text", c_void_p, [c_uint64])
+native_checkbox_set_checked = function(
+    "native_checkbox_set_checked",
+    None,
+    [
+        c_uint64,
+        c_bool,
+    ],
+)
+native_checkbox_is_checked = function("native_checkbox_is_checked", c_bool, [c_uint64])
+native_checkbox_set_changed_handler = function(
+    "native_checkbox_set_changed_handler",
+    None,
+    [
+        c_uint64,
+        native_bool_callback_t,
+        c_void_p,
+        native_release_user_data_t,
+    ],
+)
+native_slider_free = function("native_slider_free", None, [c_uint64])
+native_slider_create = function(
+    "native_slider_create",
+    c_uint64,
+    [
+        c_double,
+        c_double,
+        c_double,
+    ],
+)
+native_slider_set_value = function(
+    "native_slider_set_value",
+    None,
+    [
+        c_uint64,
+        c_double,
+    ],
+)
+native_slider_get_value = function("native_slider_get_value", c_double, [c_uint64])
+native_slider_set_range = function(
+    "native_slider_set_range",
+    None,
+    [
+        c_uint64,
+        c_double,
+        c_double,
+    ],
+)
+native_slider_get_minimum_value = function(
+    "native_slider_get_minimum_value",
+    c_double,
+    [
+        c_uint64,
+    ],
+)
+native_slider_get_maximum_value = function(
+    "native_slider_get_maximum_value",
+    c_double,
+    [
+        c_uint64,
+    ],
+)
+native_slider_set_step = function("native_slider_set_step", None, [c_uint64, c_double])
+native_slider_get_step = function("native_slider_get_step", c_double, [c_uint64])
+native_slider_set_value_changed_handler = function(
+    "native_slider_set_value_changed_handler",
+    None,
+    [
+        c_uint64,
+        native_double_callback_t,
+        c_void_p,
+        native_release_user_data_t,
+    ],
+)
+native_picker_free = function("native_picker_free", None, [c_uint64])
+native_picker_create = function("native_picker_create", c_uint64, [])
+native_picker_set_items = function(
+    "native_picker_set_items",
+    None,
+    [
+        c_uint64,
+        native_string_list_t,
+    ],
+)
+native_picker_get_items = function(
+    "native_picker_get_items",
+    native_string_list_t,
+    [
+        c_uint64,
+    ],
+)
+native_picker_set_selected_index = function(
+    "native_picker_set_selected_index",
+    None,
+    [
+        c_uint64,
+        c_int,
+    ],
+)
+native_picker_get_selected_index = function(
+    "native_picker_get_selected_index",
+    c_int,
+    [
+        c_uint64,
+    ],
+)
+native_picker_set_selection_changed_handler = function(
+    "native_picker_set_selection_changed_handler",
+    None,
+    [
+        c_uint64,
+        native_int_callback_t,
+        c_void_p,
+        native_release_user_data_t,
+    ],
+)
+native_progress_bar_free = function("native_progress_bar_free", None, [c_uint64])
+native_progress_bar_create = function(
+    "native_progress_bar_create",
+    c_uint64,
+    [
+        c_double,
+    ],
+)
+native_progress_bar_set_value = function(
+    "native_progress_bar_set_value",
+    None,
+    [
+        c_uint64,
+        c_double,
+    ],
+)
+native_progress_bar_get_value = function(
+    "native_progress_bar_get_value",
+    c_double,
+    [
+        c_uint64,
+    ],
+)
+native_progress_bar_set_indeterminate = function(
+    "native_progress_bar_set_indeterminate",
+    None,
+    [
+        c_uint64,
+        c_bool,
+    ],
+)
+native_progress_bar_is_indeterminate = function(
+    "native_progress_bar_is_indeterminate",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+
+# scroll_view.h
+
+native_scroll_view_free = function("native_scroll_view_free", None, [c_uint64])
+native_scroll_view_create = function("native_scroll_view_create", c_uint64, [])
+native_scroll_view_get_content_view = function(
+    "native_scroll_view_get_content_view",
+    c_uint64,
+    [
+        c_uint64,
+    ],
+)
+native_scroll_view_set_content_size = function(
+    "native_scroll_view_set_content_size",
+    None,
+    [
+        c_uint64,
+        native_size_t,
+    ],
+)
+native_scroll_view_get_content_size = function(
+    "native_scroll_view_get_content_size",
+    native_size_t,
+    [
+        c_uint64,
+    ],
+)
+native_scroll_view_set_scroll_axes = function(
+    "native_scroll_view_set_scroll_axes",
+    None,
+    [
+        c_uint64,
+        c_bool,
+        c_bool,
+    ],
+)
+native_scroll_view_is_horizontal_scroll_enabled = function(
+    "native_scroll_view_is_horizontal_scroll_enabled",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_scroll_view_is_vertical_scroll_enabled = function(
+    "native_scroll_view_is_vertical_scroll_enabled",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_scroll_view_set_shows_scroll_indicators = function(
+    "native_scroll_view_set_shows_scroll_indicators",
+    None,
+    [
+        c_uint64,
+        c_bool,
+    ],
+)
+native_scroll_view_get_shows_scroll_indicators = function(
+    "native_scroll_view_get_shows_scroll_indicators",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_scroll_view_set_scroll_offset = function(
+    "native_scroll_view_set_scroll_offset",
+    None,
+    [
+        c_uint64,
+        native_point_t,
+        c_bool,
+    ],
+)
+native_scroll_view_get_scroll_offset = function(
+    "native_scroll_view_get_scroll_offset",
+    native_point_t,
+    [
+        c_uint64,
+    ],
+)
+native_scroll_view_set_scrolled_handler = function(
+    "native_scroll_view_set_scrolled_handler",
+    None,
+    [
+        c_uint64,
+        native_double_double_callback_t,
+        c_void_p,
+        native_release_user_data_t,
+    ],
+)
+
+# virtual_list.h
+
+native_virtual_list_free = function("native_virtual_list_free", None, [c_uint64])
+native_virtual_list_create = function("native_virtual_list_create", c_uint64, [])
+native_virtual_list_set_item_count = function(
+    "native_virtual_list_set_item_count",
+    None,
+    [
+        c_uint64,
+        c_int,
+    ],
+)
+native_virtual_list_get_item_count = function(
+    "native_virtual_list_get_item_count",
+    c_int,
+    [
+        c_uint64,
+    ],
+)
+native_virtual_list_set_vertical = function(
+    "native_virtual_list_set_vertical",
+    None,
+    [
+        c_uint64,
+        c_bool,
+    ],
+)
+native_virtual_list_is_vertical = function(
+    "native_virtual_list_is_vertical",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_virtual_list_set_spacing = function(
+    "native_virtual_list_set_spacing",
+    None,
+    [
+        c_uint64,
+        c_double,
+    ],
+)
+native_virtual_list_get_spacing = function(
+    "native_virtual_list_get_spacing",
+    c_double,
+    [
+        c_uint64,
+    ],
+)
+native_virtual_list_set_estimated_item_extent = function(
+    "native_virtual_list_set_estimated_item_extent",
+    None,
+    [
+        c_uint64,
+        c_double,
+    ],
+)
+native_virtual_list_get_estimated_item_extent = function(
+    "native_virtual_list_get_estimated_item_extent",
+    c_double,
+    [
+        c_uint64,
+    ],
+)
+native_virtual_list_set_slot_content_view = function(
+    "native_virtual_list_set_slot_content_view",
+    None,
+    [
+        c_uint64,
+        c_longlong,
+        c_uint64,
+    ],
+)
+native_virtual_list_set_slot_extent = function(
+    "native_virtual_list_set_slot_extent",
+    None,
+    [
+        c_uint64,
+        c_longlong,
+        c_double,
+    ],
+)
+native_virtual_list_scroll_to_index = function(
+    "native_virtual_list_scroll_to_index",
+    None,
+    [
+        c_uint64,
+        c_int,
+        c_bool,
+    ],
+)
+native_virtual_list_reload_data = function(
+    "native_virtual_list_reload_data",
+    None,
+    [
+        c_uint64,
+    ],
+)
+native_virtual_list_set_bind_slot_handler = function(
+    "native_virtual_list_set_bind_slot_handler",
+    None,
+    [
+        c_uint64,
+        native_longlong_int_callback_t,
+        c_void_p,
+        native_release_user_data_t,
+    ],
+)
+native_virtual_list_set_recycle_slot_handler = function(
+    "native_virtual_list_set_recycle_slot_handler",
+    None,
+    [
+        c_uint64,
+        native_longlong_callback_t,
+        c_void_p,
+        native_release_user_data_t,
+    ],
+)
+native_virtual_list_set_teardown_slot_handler = function(
+    "native_virtual_list_set_teardown_slot_handler",
+    None,
+    [
+        c_uint64,
+        native_longlong_callback_t,
+        c_void_p,
+        native_release_user_data_t,
+    ],
+)
+
+# canvas_view.h
+
+native_gradient_stop_free = function(
+    "native_gradient_stop_free",
+    None,
+    [
+        POINTER(native_gradient_stop_t),
+    ],
+)
+native_canvas_view_free = function("native_canvas_view_free", None, [c_uint64])
+native_canvas_view_create = function("native_canvas_view_create", c_uint64, [])
+native_canvas_view_set_path = function(
+    "native_canvas_view_set_path",
+    None,
+    [
+        c_uint64,
+        POINTER(native_path_command_t),
+        c_size_t,
+        c_bool,
+    ],
+)
+native_canvas_view_set_fill_color = function(
+    "native_canvas_view_set_fill_color",
+    None,
+    [
+        c_uint64,
+        native_color_t,
+    ],
+)
+native_canvas_view_clear_fill = function(
+    "native_canvas_view_clear_fill",
+    None,
+    [
+        c_uint64,
+    ],
+)
+native_canvas_view_set_stroke = function(
+    "native_canvas_view_set_stroke",
+    None,
+    [
+        c_uint64,
+        native_color_t,
+        c_double,
+    ],
+)
+native_canvas_view_clear_stroke = function(
+    "native_canvas_view_clear_stroke",
+    None,
+    [
+        c_uint64,
+    ],
+)
+native_canvas_view_set_linear_gradient = function(
+    "native_canvas_view_set_linear_gradient",
+    None,
+    [
+        c_uint64,
+        native_point_t,
+        native_point_t,
+        POINTER(native_gradient_stop_t),
+        c_size_t,
+    ],
+)
+native_canvas_view_set_radial_gradient = function(
+    "native_canvas_view_set_radial_gradient",
+    None,
+    [
+        c_uint64,
+        native_point_t,
+        c_double,
+        c_double,
+        POINTER(native_gradient_stop_t),
+        c_size_t,
+    ],
+)
+native_canvas_view_set_angular_gradient = function(
+    "native_canvas_view_set_angular_gradient",
+    None,
+    [
+        c_uint64,
+        native_point_t,
+        c_double,
+        c_double,
+        POINTER(native_gradient_stop_t),
+        c_size_t,
+    ],
+)
+native_canvas_view_clear_drawing = function(
+    "native_canvas_view_clear_drawing",
+    None,
     [
         c_uint64,
     ],
@@ -3319,6 +4134,29 @@ native_window_get_content_bounds = function(
         c_uint64,
     ],
 )
+native_window_client_to_screen = function(
+    "native_window_client_to_screen",
+    native_point_t,
+    [
+        c_uint64,
+        native_point_t,
+    ],
+)
+native_window_screen_to_client = function(
+    "native_window_screen_to_client",
+    native_point_t,
+    [
+        c_uint64,
+        native_point_t,
+    ],
+)
+native_window_get_frame_insets = function(
+    "native_window_get_frame_insets",
+    native_edge_insets_t,
+    [
+        c_uint64,
+    ],
+)
 native_window_set_size = function(
     "native_window_set_size",
     None,
@@ -3533,6 +4371,21 @@ native_window_set_non_activating = function(
 )
 native_window_is_non_activating = function(
     "native_window_is_non_activating",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_window_set_light_dismiss = function(
+    "native_window_set_light_dismiss",
+    c_bool,
+    [
+        c_uint64,
+        c_bool,
+    ],
+)
+native_window_is_light_dismiss = function(
+    "native_window_is_light_dismiss",
     c_bool,
     [
         c_uint64,
@@ -4310,6 +5163,13 @@ native_drop_target_remove_listener = function(
 
 # positioning_strategy.h
 
+native_popup_layout_result_free = function(
+    "native_popup_layout_result_free",
+    None,
+    [
+        POINTER(native_popup_layout_result_t),
+    ],
+)
 native_positioning_strategy_free = function(
     "native_positioning_strategy_free",
     None,
@@ -4344,6 +5204,18 @@ native_positioning_strategy_relative_with_window_and_offset = function(
     [
         c_uint64,
         native_point_t,
+    ],
+)
+native_positioning_strategy_compute_anchored_popup_layout = function(
+    "native_positioning_strategy_compute_anchored_popup_layout",
+    native_popup_layout_result_t,
+    [
+        native_rectangle_t,
+        native_size_t,
+        c_int,
+        native_rectangle_t,
+        c_double,
+        c_double,
     ],
 )
 native_positioning_strategy_get_type = function(

@@ -9,6 +9,7 @@ import 'package:cnativeapi/cnativeapi.dart' as c;
 import 'package:ffi/ffi.dart' as pkg_ffi;
 
 import 'foundation/geometry.dart';
+import 'placement.dart';
 import 'window.dart';
 
 /// Type of positioning strategy.
@@ -39,6 +40,73 @@ enum PositioningStrategyType {
   /// The corresponding raw C enum value.
   c.native_positioning_strategy_type_t get raw =>
       c.native_positioning_strategy_type_t.fromValue(value);
+}
+
+/// Result of computing an anchored popup's screen layout.
+///
+/// Holds the final clamped popup rectangle, the effective placement after primary-axis flip evaluation, and the projected arrow offset along the popup edge facing the anchor.
+class PopupLayoutResult {
+  /// Creates a [PopupLayoutResult] value.
+  const PopupLayoutResult({
+    required this.bounds,
+    required this.resolvedEdge,
+    required this.arrowOffset,
+    required this.flipped,
+  });
+
+  /// Final popup bounds in screen logical points.
+  final Rectangle bounds;
+
+  /// Effective placement after flip evaluation.
+  final Placement resolvedEdge;
+
+  /// Logical offset of the arrow along the anchor axis from popup origin.
+  final double arrowOffset;
+
+  /// True when the primary axis flipped to the opposite edge.
+  final bool flipped;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PopupLayoutResult &&
+          other.bounds == bounds &&
+          other.resolvedEdge == resolvedEdge &&
+          other.arrowOffset == arrowOffset &&
+          other.flipped == flipped);
+
+  @override
+  int get hashCode => Object.hash(bounds, resolvedEdge, arrowOffset, flipped);
+
+  @override
+  String toString() =>
+      'PopupLayoutResult(bounds: $bounds, resolvedEdge: $resolvedEdge, arrowOffset: $arrowOffset, flipped: $flipped)';
+
+  /// Reads a [PopupLayoutResult] from its native C form.
+  factory PopupLayoutResult.fromNative(c.native_popup_layout_result_t raw) =>
+      PopupLayoutResult(
+        bounds: Rectangle.fromNative(raw.bounds),
+        resolvedEdge: Placement.fromValue(raw.resolved_edgeAsInt),
+        arrowOffset: raw.arrow_offset,
+        flipped: raw.flipped,
+      );
+
+  /// Allocates the C form; free it with [freeNative].
+  ffi.Pointer<c.native_popup_layout_result_t> allocNative() {
+    final pointer = pkg_ffi.calloc<c.native_popup_layout_result_t>();
+    final boundsPointer = bounds.allocNative();
+    pointer.ref.bounds = boundsPointer.ref;
+    pkg_ffi.calloc.free(boundsPointer);
+    pointer.ref.resolved_edgeAsInt = resolvedEdge.value;
+    pointer.ref.arrow_offset = arrowOffset;
+    pointer.ref.flipped = flipped;
+    return pointer;
+  }
+
+  /// Frees a native C struct previously allocated by [allocNative].
+  static void freeNative(ffi.Pointer<c.native_popup_layout_result_t> pointer) {
+    pkg_ffi.calloc.free(pointer);
+  }
 }
 
 /// Strategy for determining where to position UI elements.
@@ -195,6 +263,58 @@ class PositioningStrategy implements ffi.Finalizable {
     Point.freeNative(offsetPointer);
     if (handle == 0) return null;
     return PositioningStrategy.fromHandle(handle);
+  }
+
+  /// Computes screen bounds, resolved edge, and arrow offset for an anchored popup.
+  ///
+  /// Places a popup relative to `anchor_screen_rect` along `preferred_placement` separated by `gap`, flips the primary axis (preserving cross-axis alignment) when the preferred side overflows the safe work area and the opposite side fits or offers strictly more space, clamps the result on both axes within `work_area` inset by `margin`, and projects the anchor center onto the popup's anchor-facing edge for `arrow_offset`.
+  ///
+  /// All coordinates and sizes are in virtual desktop logical points with a top-left origin (x increasing right, y increasing down) and may be negative on secondary displays positioned left of or above the primary display. When the popup exceeds the inset work area on an axis, it is anchored to that axis's safe origin while preserving its requested width or height.
+  ///
+  /// ```cpp
+  /// Rectangle anchor{400.0, 720.0, 80.0, 28.0};
+  /// Size popup{240.0, 160.0};
+  /// Rectangle work_area{0.0, 0.0, 1440.0, 900.0};
+  /// PopupLayoutResult layout = PositioningStrategy::ComputeAnchoredPopupLayout(
+  ///     anchor, popup, Placement::BottomStart, work_area);
+  /// ```
+  ///
+  /// - `anchorScreenRect`: Anchor bounds in screen logical points.
+  /// - `popupSize`: Desired popup dimensions in logical points.
+  /// - `preferredPlacement`: Preferred primary edge and cross-axis alignment.
+  /// - `workArea`: Target display work area in screen logical points.
+  /// - `margin`: Minimum inset kept from every edge of `work_area`, in logical points.
+  /// - `gap`: Separation between the anchor edge and the popup edge, in logical points.
+  ///
+  /// Returns: Resolved popup layout including clamped bounds, effective placement, clamped arrow offset along the anchor edge, and whether a flip occurred.
+  static PopupLayoutResult computeAnchoredPopupLayout(
+    Rectangle anchorScreenRect,
+    Size popupSize,
+    Placement preferredPlacement,
+    Rectangle workArea,
+    double margin,
+    double gap,
+  ) {
+    final anchorScreenRectPointer = anchorScreenRect.allocNative();
+    final popupSizePointer = popupSize.allocNative();
+    final workAreaPointer = workArea.allocNative();
+    final raw = c.native_positioning_strategy_compute_anchored_popup_layout(
+      anchorScreenRectPointer.ref,
+      popupSizePointer.ref,
+      preferredPlacement.raw,
+      workAreaPointer.ref,
+      margin,
+      gap,
+    );
+    Rectangle.freeNative(anchorScreenRectPointer);
+    Size.freeNative(popupSizePointer);
+    Rectangle.freeNative(workAreaPointer);
+    final result = PopupLayoutResult.fromNative(raw);
+    final rawPointer = pkg_ffi.calloc<c.native_popup_layout_result_t>();
+    rawPointer.ref = raw;
+    c.native_popup_layout_result_free(rawPointer);
+    pkg_ffi.calloc.free(rawPointer);
+    return result;
   }
 
   /// Get the type of this positioning strategy.

@@ -416,11 +416,70 @@ pub type native_text_alignment_t = ::std::os::raw::c_uint;
 pub const NATIVE_VIEW_BACKEND_NATIVE: native_view_backend_t = 0;
 pub const NATIVE_VIEW_BACKEND_WIN_UI3: native_view_backend_t = 1;
 pub type native_view_backend_t = ::std::os::raw::c_uint;
+pub const NATIVE_VIEW_POINTER_EVENT_KIND_DOWN: native_view_pointer_event_kind_t = 0;
+pub const NATIVE_VIEW_POINTER_EVENT_KIND_MOVE: native_view_pointer_event_kind_t = 1;
+pub const NATIVE_VIEW_POINTER_EVENT_KIND_UP: native_view_pointer_event_kind_t = 2;
+pub const NATIVE_VIEW_POINTER_EVENT_KIND_CANCEL: native_view_pointer_event_kind_t = 3;
+pub const NATIVE_VIEW_POINTER_EVENT_KIND_ENTER: native_view_pointer_event_kind_t = 4;
+pub const NATIVE_VIEW_POINTER_EVENT_KIND_LEAVE: native_view_pointer_event_kind_t = 5;
+pub const NATIVE_VIEW_POINTER_EVENT_KIND_SECONDARY_DOWN: native_view_pointer_event_kind_t = 6;
+pub type native_view_pointer_event_kind_t = ::std::os::raw::c_uint;
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone)]
 pub struct native_text_range_t {
     pub start: ::std::os::raw::c_ulong,
     pub length: ::std::os::raw::c_ulong,
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_text_measure_options_t {
+    pub font_family: *mut ::std::os::raw::c_char,
+    pub font_size: f64,
+    pub font_weight: ::std::os::raw::c_int,
+    pub italic: bool,
+    pub max_width: f64,
+    pub line_limit: ::std::os::raw::c_int,
+    pub line_spacing: f64,
+    pub tracking: f64,
+}
+impl Default for native_text_measure_options_t {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+#[repr(C)]
+#[derive(Debug, Default, Copy, Clone)]
+pub struct native_view_frame_update_t {
+    pub view_id: native_view_id_t,
+    pub frame: native_rectangle_t,
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_text_run_t {
+    pub text: *mut ::std::os::raw::c_char,
+    pub font_family: *mut ::std::os::raw::c_char,
+    pub font_size: f64,
+    pub font_weight: ::std::os::raw::c_int,
+    pub italic: bool,
+    pub underline: bool,
+    pub strikethrough: bool,
+    pub has_foreground: bool,
+    pub foreground: native_color_t,
+    pub tracking: f64,
+    pub link_index: ::std::os::raw::c_int,
+}
+impl Default for native_text_run_t {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
 }
 #[doc = " Owning list of View handles."]
 #[repr(C)]
@@ -453,6 +512,9 @@ pub const NATIVE_VIEW_EVENT_TYPE_TEXT_FIELD_CHANGED: native_view_event_type_t = 
 pub const NATIVE_VIEW_EVENT_TYPE_TEXT_FIELD_SUBMITTED: native_view_event_type_t = 4;
 pub const NATIVE_VIEW_EVENT_TYPE_UPDATING: native_view_event_type_t = 5;
 pub const NATIVE_VIEW_EVENT_TYPE_RESIZED: native_view_event_type_t = 6;
+pub const NATIVE_VIEW_EVENT_TYPE_POINTER: native_view_event_type_t = 7;
+pub const NATIVE_VIEW_EVENT_TYPE_SCROLL: native_view_event_type_t = 8;
+pub const NATIVE_VIEW_EVENT_TYPE_KEY: native_view_event_type_t = 9;
 #[doc = " Which concrete ViewEvent arrived."]
 pub type native_view_event_type_t = ::std::os::raw::c_uint;
 #[doc = " One ViewEvent, tagged by its concrete type.\n\n Synchronous callbacks borrow this payload until they return. Async callbacks\n borrow it until event_delivery_complete. Copy anything needed after that."]
@@ -468,6 +530,9 @@ pub struct native_view_event_t {
 pub union native_view_event_t__bindgen_ty_1 {
     pub text_field_changed: native_view_event_t__bindgen_ty_1__bindgen_ty_1,
     pub resized: native_view_event_t__bindgen_ty_1__bindgen_ty_2,
+    pub pointer: native_view_event_t__bindgen_ty_1__bindgen_ty_3,
+    pub scroll: native_view_event_t__bindgen_ty_1__bindgen_ty_4,
+    pub key: native_view_event_t__bindgen_ty_1__bindgen_ty_5,
 }
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
@@ -487,6 +552,49 @@ impl Default for native_view_event_t__bindgen_ty_1__bindgen_ty_1 {
 #[derive(Debug, Default, Copy, Clone)]
 pub struct native_view_event_t__bindgen_ty_1__bindgen_ty_2 {
     pub new_size: native_size_t,
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_view_event_t__bindgen_ty_1__bindgen_ty_3 {
+    pub kind: native_view_pointer_event_kind_t,
+    pub root_x: f64,
+    pub root_y: f64,
+    pub modifiers: ::std::os::raw::c_int,
+}
+impl Default for native_view_event_t__bindgen_ty_1__bindgen_ty_3 {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+#[repr(C)]
+#[derive(Debug, Default, Copy, Clone)]
+pub struct native_view_event_t__bindgen_ty_1__bindgen_ty_4 {
+    pub root_x: f64,
+    pub root_y: f64,
+    pub delta_x: f64,
+    pub delta_y: f64,
+    pub modifiers: ::std::os::raw::c_int,
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_view_event_t__bindgen_ty_1__bindgen_ty_5 {
+    pub key_code: ::std::os::raw::c_int,
+    pub key_down: bool,
+    pub modifiers: ::std::os::raw::c_int,
+    pub characters: *mut ::std::os::raw::c_char,
+}
+impl Default for native_view_event_t__bindgen_ty_1__bindgen_ty_5 {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
 }
 impl Default for native_view_event_t__bindgen_ty_1 {
     fn default() -> Self {
@@ -521,6 +629,18 @@ unsafe extern "C" {
     pub fn native_text_range_free(value: *mut native_text_range_t);
 }
 unsafe extern "C" {
+    #[doc = " Frees everything the struct owns."]
+    pub fn native_text_measure_options_free(value: *mut native_text_measure_options_t);
+}
+unsafe extern "C" {
+    #[doc = " Frees everything the struct owns."]
+    pub fn native_view_frame_update_free(value: *mut native_view_frame_update_t);
+}
+unsafe extern "C" {
+    #[doc = " Frees everything the struct owns."]
+    pub fn native_text_run_free(value: *mut native_text_run_t);
+}
+unsafe extern "C" {
     #[doc = " Creates a View instance; release it with native_view_free()."]
     pub fn native_view_create() -> native_view_t;
 }
@@ -550,6 +670,15 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn native_view_is_updating() -> bool;
+}
+unsafe extern "C" {
+    pub fn native_view_set_frames(updates: *const native_view_frame_update_t, updates_count: usize);
+}
+unsafe extern "C" {
+    pub fn native_view_measure_text(
+        text: *const ::std::os::raw::c_char,
+        options: native_text_measure_options_t,
+    ) -> native_size_t;
 }
 unsafe extern "C" {
     pub fn native_view_request_update(view: native_view_t) -> bool;
@@ -616,6 +745,9 @@ unsafe extern "C" {
     pub fn native_view_get_frame(view: native_view_t) -> native_rectangle_t;
 }
 unsafe extern "C" {
+    pub fn native_view_get_bounds_in_root(view: native_view_t) -> native_rectangle_t;
+}
+unsafe extern "C" {
     pub fn native_view_set_preferred_size(view: native_view_t, size: native_size_t);
 }
 unsafe extern "C" {
@@ -671,6 +803,65 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn native_view_get_background_color(view: native_view_t) -> native_color_t;
+}
+unsafe extern "C" {
+    pub fn native_view_set_border(view: native_view_t, color: native_color_t, width: f64);
+}
+unsafe extern "C" {
+    pub fn native_view_get_border_color(view: native_view_t) -> native_color_t;
+}
+unsafe extern "C" {
+    pub fn native_view_get_border_width(view: native_view_t) -> f64;
+}
+unsafe extern "C" {
+    pub fn native_view_set_corner_radius(view: native_view_t, radius: f64);
+}
+unsafe extern "C" {
+    pub fn native_view_get_corner_radius(view: native_view_t) -> f64;
+}
+unsafe extern "C" {
+    pub fn native_view_set_opacity(view: native_view_t, opacity: f64);
+}
+unsafe extern "C" {
+    pub fn native_view_get_opacity(view: native_view_t) -> f64;
+}
+unsafe extern "C" {
+    pub fn native_view_set_clip_to_bounds(view: native_view_t, is_clip_to_bounds: bool);
+}
+unsafe extern "C" {
+    pub fn native_view_is_clip_to_bounds(view: native_view_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_view_set_hit_test_visible(view: native_view_t, is_hit_test_visible: bool);
+}
+unsafe extern "C" {
+    pub fn native_view_is_hit_test_visible(view: native_view_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_view_set_shadow(
+        view: native_view_t,
+        color: native_color_t,
+        radius: f64,
+        offset_x: f64,
+        offset_y: f64,
+    );
+}
+unsafe extern "C" {
+    pub fn native_view_clear_shadow(view: native_view_t);
+}
+unsafe extern "C" {
+    pub fn native_view_has_shadow(view: native_view_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_view_set_transform(
+        view: native_view_t,
+        scale_x: f64,
+        scale_y: f64,
+        rotation_degrees: f64,
+    );
+}
+unsafe extern "C" {
+    pub fn native_view_reset_transform(view: native_view_t);
 }
 unsafe extern "C" {
     pub fn native_view_set_tooltip(view: native_view_t, tooltip: *const ::std::os::raw::c_char);
@@ -786,6 +977,34 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn native_label_get_text_alignment(label: native_label_t) -> native_text_alignment_t;
+}
+unsafe extern "C" {
+    pub fn native_label_set_line_limit(label: native_label_t, limit: ::std::os::raw::c_int);
+}
+unsafe extern "C" {
+    pub fn native_label_get_line_limit(label: native_label_t) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    pub fn native_label_set_line_spacing(label: native_label_t, spacing: f64);
+}
+unsafe extern "C" {
+    pub fn native_label_get_line_spacing(label: native_label_t) -> f64;
+}
+unsafe extern "C" {
+    pub fn native_label_set_tracking(label: native_label_t, tracking: f64);
+}
+unsafe extern "C" {
+    pub fn native_label_get_tracking(label: native_label_t) -> f64;
+}
+unsafe extern "C" {
+    pub fn native_label_set_text_runs(
+        label: native_label_t,
+        runs: *const native_text_run_t,
+        runs_count: usize,
+    );
+}
+unsafe extern "C" {
+    pub fn native_label_clear_text_runs(label: native_label_t);
 }
 unsafe extern "C" {
     #[doc = " Releases the caller's reference. Safe to call with an invalid or\n already-released handle."]
@@ -1500,6 +1719,7 @@ pub const NATIVE_WINDOW_EVENT_TYPE_OCCLUSION_CHANGED: native_window_event_type_t
 pub const NATIVE_WINDOW_EVENT_TYPE_DOCKED: native_window_event_type_t = 14;
 pub const NATIVE_WINDOW_EVENT_TYPE_UNDOCKED: native_window_event_type_t = 15;
 pub const NATIVE_WINDOW_EVENT_TYPE_SCALE_FACTOR_CHANGED: native_window_event_type_t = 16;
+pub const NATIVE_WINDOW_EVENT_TYPE_DISMISS_REQUESTED: native_window_event_type_t = 17;
 #[doc = " Which concrete WindowEvent arrived."]
 pub type native_window_event_type_t = ::std::os::raw::c_uint;
 #[doc = " One WindowEvent, tagged by its concrete type.\n\n Synchronous callbacks borrow this payload until they return. Async callbacks\n borrow it until event_delivery_complete. Copy anything needed after that."]
@@ -1743,6 +1963,21 @@ unsafe extern "C" {
     pub fn native_window_get_content_bounds(window: native_window_t) -> native_rectangle_t;
 }
 unsafe extern "C" {
+    pub fn native_window_client_to_screen(
+        window: native_window_t,
+        client_point: native_point_t,
+    ) -> native_point_t;
+}
+unsafe extern "C" {
+    pub fn native_window_screen_to_client(
+        window: native_window_t,
+        screen_point: native_point_t,
+    ) -> native_point_t;
+}
+unsafe extern "C" {
+    pub fn native_window_get_frame_insets(window: native_window_t) -> native_edge_insets_t;
+}
+unsafe extern "C" {
     pub fn native_window_set_size(window: native_window_t, size: native_size_t, animate: bool);
 }
 unsafe extern "C" {
@@ -1850,6 +2085,13 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn native_window_is_non_activating(window: native_window_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_window_set_light_dismiss(window: native_window_t, is_light_dismiss: bool)
+        -> bool;
+}
+unsafe extern "C" {
+    pub fn native_window_is_light_dismiss(window: native_window_t) -> bool;
 }
 unsafe extern "C" {
     pub fn native_window_set_position(window: native_window_t, point: native_point_t);
@@ -2134,6 +2376,27 @@ pub const NATIVE_POSITIONING_STRATEGY_TYPE_ABSOLUTE: native_positioning_strategy
 pub const NATIVE_POSITIONING_STRATEGY_TYPE_CURSOR_POSITION: native_positioning_strategy_type_t = 1;
 pub const NATIVE_POSITIONING_STRATEGY_TYPE_RELATIVE: native_positioning_strategy_type_t = 2;
 pub type native_positioning_strategy_type_t = ::std::os::raw::c_uint;
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_popup_layout_result_t {
+    pub bounds: native_rectangle_t,
+    pub resolved_edge: native_placement_t,
+    pub arrow_offset: f64,
+    pub flipped: bool,
+}
+impl Default for native_popup_layout_result_t {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+unsafe extern "C" {
+    #[doc = " Frees everything the struct owns."]
+    pub fn native_popup_layout_result_free(value: *mut native_popup_layout_result_t);
+}
 unsafe extern "C" {
     #[doc = " Caller owns the returned handle; release it with native_positioning_strategy_free()."]
     pub fn native_positioning_strategy_absolute(
@@ -2157,6 +2420,16 @@ unsafe extern "C" {
         window: native_window_t,
         offset: native_point_t,
     ) -> native_positioning_strategy_t;
+}
+unsafe extern "C" {
+    pub fn native_positioning_strategy_compute_anchored_popup_layout(
+        anchor_screen_rect: native_rectangle_t,
+        popup_size: native_size_t,
+        preferred_placement: native_placement_t,
+        work_area: native_rectangle_t,
+        margin: f64,
+        gap: f64,
+    ) -> native_popup_layout_result_t;
 }
 unsafe extern "C" {
     pub fn native_positioning_strategy_get_type(
@@ -2753,6 +3026,100 @@ unsafe extern "C" {
 unsafe extern "C" {
     #[doc = " Unregisters a listener. Returns false if unknown."]
     pub fn native_application_remove_listener(listener_id: native_listener_id_t) -> bool;
+}
+#[repr(C)]
+#[derive(Debug, Default, Copy, Clone)]
+pub struct native_path_command_t {
+    pub op: ::std::os::raw::c_int,
+    pub x1: f64,
+    pub y1: f64,
+    pub x2: f64,
+    pub y2: f64,
+    pub x3: f64,
+    pub y3: f64,
+}
+#[repr(C)]
+#[derive(Debug, Default, Copy, Clone)]
+pub struct native_gradient_stop_t {
+    pub color: native_color_t,
+    pub location: f64,
+}
+#[doc = " Opaque CanvasView handle.\n\n A generational index into the library's handle table, NOT a pointer:\n never dereference it, and compare it against NATIVE_INVALID_CANVAS_VIEW rather than NULL.\n Releasing a handle invalidates it; later calls fail safely instead of\n touching freed memory.\n\n A CanvasView is a View: this handle is accepted wherever a native_view_t is,\n including its listener registration."]
+pub type native_canvas_view_t = u64;
+unsafe extern "C" {
+    #[doc = " Frees everything the struct owns."]
+    pub fn native_path_command_free(value: *mut native_path_command_t);
+}
+unsafe extern "C" {
+    #[doc = " Frees everything the struct owns."]
+    pub fn native_gradient_stop_free(value: *mut native_gradient_stop_t);
+}
+unsafe extern "C" {
+    #[doc = " Creates a CanvasView instance; release it with native_canvas_view_free()."]
+    pub fn native_canvas_view_create() -> native_canvas_view_t;
+}
+unsafe extern "C" {
+    pub fn native_canvas_view_set_path(
+        canvas_view: native_canvas_view_t,
+        commands: *const native_path_command_t,
+        commands_count: usize,
+        even_odd: bool,
+    );
+}
+unsafe extern "C" {
+    pub fn native_canvas_view_set_fill_color(
+        canvas_view: native_canvas_view_t,
+        color: native_color_t,
+    );
+}
+unsafe extern "C" {
+    pub fn native_canvas_view_clear_fill(canvas_view: native_canvas_view_t);
+}
+unsafe extern "C" {
+    pub fn native_canvas_view_set_stroke(
+        canvas_view: native_canvas_view_t,
+        color: native_color_t,
+        width: f64,
+    );
+}
+unsafe extern "C" {
+    pub fn native_canvas_view_clear_stroke(canvas_view: native_canvas_view_t);
+}
+unsafe extern "C" {
+    pub fn native_canvas_view_set_linear_gradient(
+        canvas_view: native_canvas_view_t,
+        start: native_point_t,
+        end: native_point_t,
+        stops: *const native_gradient_stop_t,
+        stops_count: usize,
+    );
+}
+unsafe extern "C" {
+    pub fn native_canvas_view_set_radial_gradient(
+        canvas_view: native_canvas_view_t,
+        center: native_point_t,
+        start_radius: f64,
+        end_radius: f64,
+        stops: *const native_gradient_stop_t,
+        stops_count: usize,
+    );
+}
+unsafe extern "C" {
+    pub fn native_canvas_view_set_angular_gradient(
+        canvas_view: native_canvas_view_t,
+        center: native_point_t,
+        start_angle_degrees: f64,
+        end_angle_degrees: f64,
+        stops: *const native_gradient_stop_t,
+        stops_count: usize,
+    );
+}
+unsafe extern "C" {
+    pub fn native_canvas_view_clear_drawing(canvas_view: native_canvas_view_t);
+}
+unsafe extern "C" {
+    #[doc = " Releases the caller's reference. Safe to call with an invalid or\n already-released handle."]
+    pub fn native_canvas_view_free(canvas_view: native_canvas_view_t);
 }
 #[doc = " Opaque Display handle.\n\n A generational index into the library's handle table, NOT a pointer:\n never dereference it, and compare it against NATIVE_INVALID_DISPLAY rather than NULL.\n Releasing a handle invalidates it; later calls fail safely instead of\n touching freed memory."]
 pub type native_display_t = u64;
@@ -4310,6 +4677,79 @@ unsafe extern "C" {
         listener_id: native_listener_id_t,
     ) -> bool;
 }
+pub type native_scroll_view_set_scrolled_handler_callback_t = ::std::option::Option<
+    unsafe extern "C" fn(arg0: f64, arg1: f64, user_data: *mut ::std::os::raw::c_void),
+>;
+#[doc = " Opaque ScrollView handle.\n\n A generational index into the library's handle table, NOT a pointer:\n never dereference it, and compare it against NATIVE_INVALID_SCROLL_VIEW rather than NULL.\n Releasing a handle invalidates it; later calls fail safely instead of\n touching freed memory.\n\n A ScrollView is a View: this handle is accepted wherever a native_view_t is,\n including its listener registration."]
+pub type native_scroll_view_t = u64;
+unsafe extern "C" {
+    #[doc = " Creates a ScrollView instance; release it with native_scroll_view_free()."]
+    pub fn native_scroll_view_create() -> native_scroll_view_t;
+}
+unsafe extern "C" {
+    #[doc = " Caller owns the returned handle; release it with native_view_free()."]
+    pub fn native_scroll_view_get_content_view(scroll_view: native_scroll_view_t) -> native_view_t;
+}
+unsafe extern "C" {
+    pub fn native_scroll_view_set_content_size(
+        scroll_view: native_scroll_view_t,
+        size: native_size_t,
+    );
+}
+unsafe extern "C" {
+    pub fn native_scroll_view_get_content_size(scroll_view: native_scroll_view_t) -> native_size_t;
+}
+unsafe extern "C" {
+    pub fn native_scroll_view_set_scroll_axes(
+        scroll_view: native_scroll_view_t,
+        horizontal: bool,
+        vertical: bool,
+    );
+}
+unsafe extern "C" {
+    pub fn native_scroll_view_is_horizontal_scroll_enabled(
+        scroll_view: native_scroll_view_t,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_scroll_view_is_vertical_scroll_enabled(scroll_view: native_scroll_view_t)
+        -> bool;
+}
+unsafe extern "C" {
+    pub fn native_scroll_view_set_shows_scroll_indicators(
+        scroll_view: native_scroll_view_t,
+        show: bool,
+    );
+}
+unsafe extern "C" {
+    pub fn native_scroll_view_get_shows_scroll_indicators(
+        scroll_view: native_scroll_view_t,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_scroll_view_set_scroll_offset(
+        scroll_view: native_scroll_view_t,
+        offset: native_point_t,
+        animated: bool,
+    );
+}
+unsafe extern "C" {
+    pub fn native_scroll_view_get_scroll_offset(
+        scroll_view: native_scroll_view_t,
+    ) -> native_point_t;
+}
+unsafe extern "C" {
+    pub fn native_scroll_view_set_scrolled_handler(
+        scroll_view: native_scroll_view_t,
+        handler: native_scroll_view_set_scrolled_handler_callback_t,
+        handler_user_data: *mut ::std::os::raw::c_void,
+        handler_release_user_data: native_release_user_data_t,
+    );
+}
+unsafe extern "C" {
+    #[doc = " Releases the caller's reference. Safe to call with an invalid or\n already-released handle."]
+    pub fn native_scroll_view_free(scroll_view: native_scroll_view_t);
+}
 #[doc = " Opaque SecureStorage handle.\n\n A generational index into the library's handle table, NOT a pointer:\n never dereference it, and compare it against NATIVE_INVALID_SECURE_STORAGE rather than NULL.\n Releasing a handle invalidates it; later calls fail safely instead of\n touching freed memory."]
 pub type native_secure_storage_t = u64;
 unsafe extern "C" {
@@ -4991,6 +5431,275 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn native_url_opener_open(url: *const ::std::os::raw::c_char) -> native_url_open_result_t;
+}
+pub type native_toggle_set_changed_handler_callback_t =
+    ::std::option::Option<unsafe extern "C" fn(arg0: bool, user_data: *mut ::std::os::raw::c_void)>;
+pub type native_checkbox_set_changed_handler_callback_t =
+    ::std::option::Option<unsafe extern "C" fn(arg0: bool, user_data: *mut ::std::os::raw::c_void)>;
+pub type native_slider_set_value_changed_handler_callback_t =
+    ::std::option::Option<unsafe extern "C" fn(arg0: f64, user_data: *mut ::std::os::raw::c_void)>;
+pub type native_picker_set_selection_changed_handler_callback_t = ::std::option::Option<
+    unsafe extern "C" fn(arg0: ::std::os::raw::c_int, user_data: *mut ::std::os::raw::c_void),
+>;
+#[doc = " Opaque Toggle handle.\n\n A generational index into the library's handle table, NOT a pointer:\n never dereference it, and compare it against NATIVE_INVALID_TOGGLE rather than NULL.\n Releasing a handle invalidates it; later calls fail safely instead of\n touching freed memory.\n\n A Toggle is a View: this handle is accepted wherever a native_view_t is,\n including its listener registration."]
+pub type native_toggle_t = u64;
+#[doc = " Opaque Checkbox handle.\n\n A generational index into the library's handle table, NOT a pointer:\n never dereference it, and compare it against NATIVE_INVALID_CHECKBOX rather than NULL.\n Releasing a handle invalidates it; later calls fail safely instead of\n touching freed memory.\n\n A Checkbox is a View: this handle is accepted wherever a native_view_t is,\n including its listener registration."]
+pub type native_checkbox_t = u64;
+#[doc = " Opaque Slider handle.\n\n A generational index into the library's handle table, NOT a pointer:\n never dereference it, and compare it against NATIVE_INVALID_SLIDER rather than NULL.\n Releasing a handle invalidates it; later calls fail safely instead of\n touching freed memory.\n\n A Slider is a View: this handle is accepted wherever a native_view_t is,\n including its listener registration."]
+pub type native_slider_t = u64;
+#[doc = " Opaque Picker handle.\n\n A generational index into the library's handle table, NOT a pointer:\n never dereference it, and compare it against NATIVE_INVALID_PICKER rather than NULL.\n Releasing a handle invalidates it; later calls fail safely instead of\n touching freed memory.\n\n A Picker is a View: this handle is accepted wherever a native_view_t is,\n including its listener registration."]
+pub type native_picker_t = u64;
+#[doc = " Opaque ProgressBar handle.\n\n A generational index into the library's handle table, NOT a pointer:\n never dereference it, and compare it against NATIVE_INVALID_PROGRESS_BAR rather than NULL.\n Releasing a handle invalidates it; later calls fail safely instead of\n touching freed memory.\n\n A ProgressBar is a View: this handle is accepted wherever a native_view_t is,\n including its listener registration."]
+pub type native_progress_bar_t = u64;
+unsafe extern "C" {
+    #[doc = " Creates a Toggle instance; release it with native_toggle_free()."]
+    pub fn native_toggle_create(is_checked: bool) -> native_toggle_t;
+}
+unsafe extern "C" {
+    pub fn native_toggle_set_checked(toggle: native_toggle_t, is_checked: bool);
+}
+unsafe extern "C" {
+    pub fn native_toggle_is_checked(toggle: native_toggle_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_toggle_set_changed_handler(
+        toggle: native_toggle_t,
+        handler: native_toggle_set_changed_handler_callback_t,
+        handler_user_data: *mut ::std::os::raw::c_void,
+        handler_release_user_data: native_release_user_data_t,
+    );
+}
+unsafe extern "C" {
+    #[doc = " Releases the caller's reference. Safe to call with an invalid or\n already-released handle."]
+    pub fn native_toggle_free(toggle: native_toggle_t);
+}
+unsafe extern "C" {
+    #[doc = " Creates a Checkbox instance; release it with native_checkbox_free()."]
+    pub fn native_checkbox_create(
+        text: *const ::std::os::raw::c_char,
+        is_checked: bool,
+    ) -> native_checkbox_t;
+}
+unsafe extern "C" {
+    pub fn native_checkbox_set_text(
+        checkbox: native_checkbox_t,
+        text: *const ::std::os::raw::c_char,
+    );
+}
+unsafe extern "C" {
+    #[doc = " Caller owns the returned string; free it with free_c_str()."]
+    pub fn native_checkbox_get_text(checkbox: native_checkbox_t) -> *mut ::std::os::raw::c_char;
+}
+unsafe extern "C" {
+    pub fn native_checkbox_set_checked(checkbox: native_checkbox_t, is_checked: bool);
+}
+unsafe extern "C" {
+    pub fn native_checkbox_is_checked(checkbox: native_checkbox_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_checkbox_set_changed_handler(
+        checkbox: native_checkbox_t,
+        handler: native_checkbox_set_changed_handler_callback_t,
+        handler_user_data: *mut ::std::os::raw::c_void,
+        handler_release_user_data: native_release_user_data_t,
+    );
+}
+unsafe extern "C" {
+    #[doc = " Releases the caller's reference. Safe to call with an invalid or\n already-released handle."]
+    pub fn native_checkbox_free(checkbox: native_checkbox_t);
+}
+unsafe extern "C" {
+    #[doc = " Creates a Slider instance; release it with native_slider_free()."]
+    pub fn native_slider_create(min_value: f64, max_value: f64, value: f64) -> native_slider_t;
+}
+unsafe extern "C" {
+    pub fn native_slider_set_value(slider: native_slider_t, value: f64);
+}
+unsafe extern "C" {
+    pub fn native_slider_get_value(slider: native_slider_t) -> f64;
+}
+unsafe extern "C" {
+    pub fn native_slider_set_range(slider: native_slider_t, min_value: f64, max_value: f64);
+}
+unsafe extern "C" {
+    pub fn native_slider_get_minimum_value(slider: native_slider_t) -> f64;
+}
+unsafe extern "C" {
+    pub fn native_slider_get_maximum_value(slider: native_slider_t) -> f64;
+}
+unsafe extern "C" {
+    pub fn native_slider_set_step(slider: native_slider_t, step: f64);
+}
+unsafe extern "C" {
+    pub fn native_slider_get_step(slider: native_slider_t) -> f64;
+}
+unsafe extern "C" {
+    pub fn native_slider_set_value_changed_handler(
+        slider: native_slider_t,
+        handler: native_slider_set_value_changed_handler_callback_t,
+        handler_user_data: *mut ::std::os::raw::c_void,
+        handler_release_user_data: native_release_user_data_t,
+    );
+}
+unsafe extern "C" {
+    #[doc = " Releases the caller's reference. Safe to call with an invalid or\n already-released handle."]
+    pub fn native_slider_free(slider: native_slider_t);
+}
+unsafe extern "C" {
+    #[doc = " Creates a Picker instance; release it with native_picker_free()."]
+    pub fn native_picker_create() -> native_picker_t;
+}
+unsafe extern "C" {
+    pub fn native_picker_set_items(picker: native_picker_t, items: native_string_list_t);
+}
+unsafe extern "C" {
+    pub fn native_picker_get_items(picker: native_picker_t) -> native_string_list_t;
+}
+unsafe extern "C" {
+    pub fn native_picker_set_selected_index(picker: native_picker_t, index: ::std::os::raw::c_int);
+}
+unsafe extern "C" {
+    pub fn native_picker_get_selected_index(picker: native_picker_t) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    pub fn native_picker_set_selection_changed_handler(
+        picker: native_picker_t,
+        handler: native_picker_set_selection_changed_handler_callback_t,
+        handler_user_data: *mut ::std::os::raw::c_void,
+        handler_release_user_data: native_release_user_data_t,
+    );
+}
+unsafe extern "C" {
+    #[doc = " Releases the caller's reference. Safe to call with an invalid or\n already-released handle."]
+    pub fn native_picker_free(picker: native_picker_t);
+}
+unsafe extern "C" {
+    #[doc = " Creates a ProgressBar instance; release it with native_progress_bar_free()."]
+    pub fn native_progress_bar_create(value: f64) -> native_progress_bar_t;
+}
+unsafe extern "C" {
+    pub fn native_progress_bar_set_value(progress_bar: native_progress_bar_t, value: f64);
+}
+unsafe extern "C" {
+    pub fn native_progress_bar_get_value(progress_bar: native_progress_bar_t) -> f64;
+}
+unsafe extern "C" {
+    pub fn native_progress_bar_set_indeterminate(
+        progress_bar: native_progress_bar_t,
+        is_indeterminate: bool,
+    );
+}
+unsafe extern "C" {
+    pub fn native_progress_bar_is_indeterminate(progress_bar: native_progress_bar_t) -> bool;
+}
+unsafe extern "C" {
+    #[doc = " Releases the caller's reference. Safe to call with an invalid or\n already-released handle."]
+    pub fn native_progress_bar_free(progress_bar: native_progress_bar_t);
+}
+pub type native_virtual_list_set_bind_slot_handler_callback_t = ::std::option::Option<
+    unsafe extern "C" fn(
+        arg0: ::std::os::raw::c_longlong,
+        arg1: ::std::os::raw::c_int,
+        user_data: *mut ::std::os::raw::c_void,
+    ),
+>;
+pub type native_virtual_list_set_recycle_slot_handler_callback_t = ::std::option::Option<
+    unsafe extern "C" fn(arg0: ::std::os::raw::c_longlong, user_data: *mut ::std::os::raw::c_void),
+>;
+pub type native_virtual_list_set_teardown_slot_handler_callback_t = ::std::option::Option<
+    unsafe extern "C" fn(arg0: ::std::os::raw::c_longlong, user_data: *mut ::std::os::raw::c_void),
+>;
+#[doc = " Opaque VirtualList handle.\n\n A generational index into the library's handle table, NOT a pointer:\n never dereference it, and compare it against NATIVE_INVALID_VIRTUAL_LIST rather than NULL.\n Releasing a handle invalidates it; later calls fail safely instead of\n touching freed memory.\n\n A VirtualList is a View: this handle is accepted wherever a native_view_t is,\n including its listener registration."]
+pub type native_virtual_list_t = u64;
+unsafe extern "C" {
+    #[doc = " Creates a VirtualList instance; release it with native_virtual_list_free()."]
+    pub fn native_virtual_list_create() -> native_virtual_list_t;
+}
+unsafe extern "C" {
+    pub fn native_virtual_list_set_item_count(
+        virtual_list: native_virtual_list_t,
+        count: ::std::os::raw::c_int,
+    );
+}
+unsafe extern "C" {
+    pub fn native_virtual_list_get_item_count(
+        virtual_list: native_virtual_list_t,
+    ) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    pub fn native_virtual_list_set_vertical(virtual_list: native_virtual_list_t, is_vertical: bool);
+}
+unsafe extern "C" {
+    pub fn native_virtual_list_is_vertical(virtual_list: native_virtual_list_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_virtual_list_set_spacing(virtual_list: native_virtual_list_t, spacing: f64);
+}
+unsafe extern "C" {
+    pub fn native_virtual_list_get_spacing(virtual_list: native_virtual_list_t) -> f64;
+}
+unsafe extern "C" {
+    pub fn native_virtual_list_set_estimated_item_extent(
+        virtual_list: native_virtual_list_t,
+        extent: f64,
+    );
+}
+unsafe extern "C" {
+    pub fn native_virtual_list_get_estimated_item_extent(
+        virtual_list: native_virtual_list_t,
+    ) -> f64;
+}
+unsafe extern "C" {
+    pub fn native_virtual_list_set_slot_content_view(
+        virtual_list: native_virtual_list_t,
+        slot_id: ::std::os::raw::c_longlong,
+        content_view: native_view_t,
+    );
+}
+unsafe extern "C" {
+    pub fn native_virtual_list_set_slot_extent(
+        virtual_list: native_virtual_list_t,
+        slot_id: ::std::os::raw::c_longlong,
+        extent: f64,
+    );
+}
+unsafe extern "C" {
+    pub fn native_virtual_list_scroll_to_index(
+        virtual_list: native_virtual_list_t,
+        index: ::std::os::raw::c_int,
+        animated: bool,
+    );
+}
+unsafe extern "C" {
+    pub fn native_virtual_list_reload_data(virtual_list: native_virtual_list_t);
+}
+unsafe extern "C" {
+    pub fn native_virtual_list_set_bind_slot_handler(
+        virtual_list: native_virtual_list_t,
+        handler: native_virtual_list_set_bind_slot_handler_callback_t,
+        handler_user_data: *mut ::std::os::raw::c_void,
+        handler_release_user_data: native_release_user_data_t,
+    );
+}
+unsafe extern "C" {
+    pub fn native_virtual_list_set_recycle_slot_handler(
+        virtual_list: native_virtual_list_t,
+        handler: native_virtual_list_set_recycle_slot_handler_callback_t,
+        handler_user_data: *mut ::std::os::raw::c_void,
+        handler_release_user_data: native_release_user_data_t,
+    );
+}
+unsafe extern "C" {
+    pub fn native_virtual_list_set_teardown_slot_handler(
+        virtual_list: native_virtual_list_t,
+        handler: native_virtual_list_set_teardown_slot_handler_callback_t,
+        handler_user_data: *mut ::std::os::raw::c_void,
+        handler_release_user_data: native_release_user_data_t,
+    );
+}
+unsafe extern "C" {
+    #[doc = " Releases the caller's reference. Safe to call with an invalid or\n already-released handle."]
+    pub fn native_virtual_list_free(virtual_list: native_virtual_list_t);
 }
 #[doc = " Opaque WindowDragSession handle.\n\n A generational index into the library's handle table, NOT a pointer:\n never dereference it, and compare it against NATIVE_INVALID_WINDOW_DRAG_SESSION rather than NULL.\n Releasing a handle invalidates it; later calls fail safely instead of\n touching freed memory."]
 pub type native_window_drag_session_t = u64;
