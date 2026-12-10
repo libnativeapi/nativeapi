@@ -28,14 +28,69 @@ var commonExcludes = [
 ] + allPlatforms.map { "core/src/platform/\($0)" }
 
 let windowsWinUI3Excludes = [
-  // WinUI 3 is opt-in in the core's CMake build; the Swift package ships the
-  // plain Win32 backend, so leave the XAML layer out.
+  // WinUI 3 is opt-in unless Windows App SDK + C++/WinRT projection headers
+  // are available; without them the Swift package ships the plain Win32 backend.
   "core/src/platform/windows/menu_winui3_windows.cpp",
   "core/src/platform/windows/message_dialog_winui3_windows.cpp",
   "core/src/platform/windows/view_winui3_windows.cpp",
   "core/src/platform/windows/window_winui3_windows.cpp",
   "core/src/platform/windows/winui3_runtime_windows.cpp",
 ]
+
+struct WindowsWinUI3Config {
+  let sdkIncludePath: String
+  let projectionPath: String
+}
+
+func resolveWindowsWinUI3Config() -> WindowsWinUI3Config? {
+  #if os(Windows)
+    let env = ProcessInfo.processInfo.environment
+    if let raw = env["NATIVEAPI_ENABLE_WINUI3"]?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased(),
+       raw == "0" || raw == "OFF" || raw == "FALSE" || raw == "NO"
+    {
+      return nil
+    }
+    let fm = FileManager.default
+    var sdkDir: String?
+    if let explicit = env["NATIVEAPI_WINAPPSDK_DIR"], !explicit.isEmpty,
+       fm.fileExists(atPath: explicit + "/include/WindowsAppSDK-VersionInfo.h")
+    {
+      sdkDir = explicit
+    } else if let userProfile = env["USERPROFILE"], !userProfile.isEmpty {
+      let nugetRoot = userProfile + "/.nuget/packages/microsoft.windowsappsdk"
+      if let versions = try? fm.contentsOfDirectory(atPath: nugetRoot) {
+        for ver in versions.sorted(by: >) where ver.hasPrefix("1.6.") {
+          let cand = nugetRoot + "/" + ver
+          if fm.fileExists(atPath: cand + "/include/WindowsAppSDK-VersionInfo.h") {
+            sdkDir = cand
+            break
+          }
+        }
+      }
+    }
+    var projectionDir: String?
+    if let explicit = env["NATIVEAPI_WINUI3_PROJECTION_DIR"], !explicit.isEmpty,
+       fm.fileExists(atPath: explicit + "/winrt/Microsoft.UI.Xaml.h")
+    {
+      projectionDir = explicit
+    } else if let localAppData = env["LOCALAPPDATA"], !localAppData.isEmpty {
+      let cached = localAppData + "/CrossSwift/winui3-projection-1.6"
+      if fm.fileExists(atPath: cached + "/winrt/Microsoft.UI.Xaml.h") {
+        projectionDir = cached
+      }
+    }
+    if let sdkDir, let projectionDir {
+      return WindowsWinUI3Config(sdkIncludePath: sdkDir + "/include", projectionPath: projectionDir)
+    }
+  #endif
+  return nil
+}
+
+let windowsWinUI3Config = resolveWindowsWinUI3Config()
+let windowsActiveExcludes =
+  windowsWinUI3Config != nil
+  ? ["core/src/platform/windows/message_dialog_windows.cpp"]
+  : windowsWinUI3Excludes
 
 let linuxUseGtk3 =
   ProcessInfo.processInfo.environment["NATIVEAPI_LINUX_BACKEND"]?.uppercased() == "GTK3"
@@ -101,7 +156,11 @@ func sourceStem(_ rel: String) -> (stem: String, kind: String) {
       let plat = String(comps[1])
       let suffix = "_" + plat
       if base.hasSuffix(suffix) {
-        return (String(base.dropLast(suffix.count)), "platform")
+        var stem = String(base.dropLast(suffix.count))
+        if stem.hasSuffix("_winui3") {
+          stem = String(stem.dropLast("_winui3".count))
+        }
+        return (stem, "platform")
       }
     }
     return (base, "platform")
@@ -127,7 +186,7 @@ var nativeSwiftSettings: [SwiftSetting] = []
 var platformExcludesByName: [String: [String]] = [
   "macos": [],
   "linux": [],
-  "windows": windowsWinUI3Excludes,
+  "windows": windowsActiveExcludes,
   "wasi": ["core/src/platform/wasi/compat"],
 ]
 
@@ -136,7 +195,7 @@ if !includeModules.isEmpty || !excludeModules.isEmpty {
   let coreSrcDir = coreDirectory.appendingPathComponent("src").resolvingSymlinksInPath()
   let coreSrcPath = coreSrcDir.path
   let existingCommonExcludes = Set(commonExcludes)
-  let existingWindowsExcludes = Set(windowsWinUI3Excludes)
+  let existingWindowsExcludes = Set(windowsActiveExcludes)
 
   func relPath(for url: URL) -> String? {
     let p = url.resolvingSymlinksInPath().path
@@ -324,6 +383,18 @@ let cxxStandard: CXXLanguageStandard = .cxx20
 let cxxStandard: CXXLanguageStandard = .cxx17
 #endif
 
+var windowsPlatformCxxSettings: [CXXSetting] = sharedCxxSettings
+if let winui3 = windowsWinUI3Config {
+  windowsPlatformCxxSettings += [
+    .define("NATIVEAPI_ENABLE_WINUI3", .when(platforms: [.windows])),
+    .define("NOMINMAX", .when(platforms: [.windows])),
+    .unsafeFlags(
+      ["-I", winui3.projectionPath, "-I", winui3.sdkIncludePath, "-Wno-nontrivial-memcall"],
+      .when(platforms: [.windows])
+    ),
+  ]
+}
+
 let package = Package(
   name: "NativeAPI",
   platforms: [.macOS(.v11)],
@@ -394,7 +465,7 @@ let package = Package(
       exclude: platformExcludesByName["windows"] ?? [],
       sources: ["core/src/platform/windows"],
       publicHeadersPath: "include",
-      cxxSettings: sharedCxxSettings,
+      cxxSettings: windowsPlatformCxxSettings,
       linkerSettings: [
         .linkedLibrary("user32", .when(platforms: [.windows])),
         .linkedLibrary("shell32", .when(platforms: [.windows])),
