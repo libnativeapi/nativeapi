@@ -333,7 +333,7 @@ static gboolean OnLinuxMainQueueReady(GIOChannel* channel, GIOCondition conditio
   do {
     count = read(fd, &wakeup, sizeof(wakeup));
   } while (count < 0 && errno == EINTR);
-  if (count == (ssize_t)sizeof(wakeup) && g_linux_drain_main_queue) {
+  if (g_linux_drain_main_queue) {
     g_linux_drain_main_queue(NULL);
   }
   return G_SOURCE_CONTINUE;
@@ -351,8 +351,11 @@ static void InstallLinuxMainQueueOnce(void) {
 
   GIOChannel* channel = g_io_channel_unix_new(fd);
   if (!channel) return;
+  g_io_channel_set_encoding(channel, NULL, NULL);
+  g_io_channel_set_buffered(channel, FALSE);
   g_io_add_watch(channel, G_IO_IN, OnLinuxMainQueueReady, NULL);
   g_io_channel_unref(channel);
+  g_linux_drain_main_queue(NULL);
 }
 
 void native_swift_install_main_queue(void) {
