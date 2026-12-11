@@ -10,6 +10,21 @@
 
 [English](./README.md) | 简体中文
 
+---
+
+<p align="center">
+  <a href="https://beyondtranslate.com/zh?utm_source=github&utm_medium=readme&utm_campaign=nativeapi">
+    <img src="https://beyondtranslate.com/og-image-zh.png" width="640" alt="Beyond Translate — 本地优先的 AI 翻译软件" />
+  </a>
+</p>
+<p align="center">
+  由本项目维护者基于 <strong>nativeapi</strong> 打造：<strong>Beyond Translate</strong> —— 本地优先的 AI 翻译软件，支持多引擎对照、离线可用、轻量原生。
+  <br />
+  <a href="https://beyondtranslate.com/zh/download?utm_source=github&utm_medium=readme&utm_campaign=nativeapi"><strong>立即下载 →</strong></a>
+</p>
+
+---
+
 本仓库汇集了所有语言绑定：Dart、Rust、C#、JS、Python、Go 和 Swift 绑定、代码生成器、设计规范以及公共工具均直接位于此仓库中，C++ 核心库（[nativeapi-core](https://github.com/libnativeapi/nativeapi-core)）作为 git submodule 检出。核心库的变更与其重新生成的绑定（core → codegen → bindings）会一起提交和追踪。
 
 ## 语言绑定
@@ -94,33 +109,6 @@ make bump     # 暂存更新后的 core submodule 指针
 ## 发布
 
 各语言绑定通过各自的标签触发发布：`v<version>` 会将 Dart 包发布到 pub.dev（`dart-release.yml`），`rust-v<version>` 会将 Rust crate 发布到 crates.io（`rust-release.yml`）。C#、JS、Python 与 Go 绑定尚未发布。
-
-## 关联项目
-
-<table>
-  <tr>
-    <td width="320" valign="middle">
-      <a href="https://beyondtranslate.com/zh">
-        <img src="https://beyondtranslate.com/og-image-zh.png" width="320" alt="Beyond Translate" />
-      </a>
-    </td>
-    <td valign="middle">
-      <h3><a href="https://beyondtranslate.com/zh">Beyond Translate</a></h3>
-      <p>
-        由本项目维护者打造的本地优先原生 macOS AI &amp; OCR 翻译应用。支持任意应用划词与截图取词，自由接入 OpenAI、Claude、Gemini、DeepSeek 或本地模型，自带密钥、无需注册。
-      </p>
-      <p>
-        <a href="https://beyondtranslate.com/zh/download">
-          <img src="https://img.shields.io/badge/立即下载-D6FF3F?style=flat-square" height="22" alt="立即下载" />
-        </a>
-        &nbsp;
-        <a href="https://github.com/beyondtranslate/beyondtranslate">
-          <img src="https://img.shields.io/github/stars/beyondtranslate/beyondtranslate?style=flat-square&logo=github&label=GitHub&labelColor=111A26&color=223044" height="22" alt="GitHub Stars" />
-        </a>
-      </p>
-    </td>
-  </tr>
-</table>
 
 ## 许可证
 
