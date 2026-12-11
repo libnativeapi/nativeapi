@@ -14,7 +14,7 @@ English | [简体中文](./README-ZH.md)
 
 <p align="center">
   <a href="https://beyondtranslate.com/?utm_source=github&utm_medium=readme&utm_campaign=nativeapi">
-    <img src="https://beyondtranslate.com/og-image.png" width="640" alt="Beyond Translate — Local-First AI Translator" />
+    <img src="https://beyondtranslate.com/og-image.png" alt="Beyond Translate — Local-First AI Translator" />
   </a>
 </p>
 <p align="center">

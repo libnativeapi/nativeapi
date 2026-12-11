@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="https://beyondtranslate.com/zh?utm_source=github&utm_medium=readme&utm_campaign=nativeapi">
-    <img src="https://beyondtranslate.com/og-image-zh.png" width="640" alt="Beyond Translate — 本地优先的 AI 翻译软件" />
+    <img src="https://beyondtranslate.com/og-image-zh.png" alt="Beyond Translate — 本地优先的 AI 翻译软件" />
   </a>
 </p>
 <p align="center">
