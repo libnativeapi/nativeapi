@@ -12,7 +12,8 @@ yet.
 ## Requirements
 
 - macOS 11 or later, Windows with the official Swift toolchain and Visual
-  Studio C++ build tools, or Linux with GTK 3, X11 and XI development packages
+  Studio C++ build tools, or Linux with GTK 4 (or GTK 3 via
+  `NATIVEAPI_LINUX_BACKEND=GTK3`), X11 and XI development packages
 - Swift 5.9 or later (Xcode 15+); the package builds in Swift 5 language mode
 - The `core` submodule checked out:
 

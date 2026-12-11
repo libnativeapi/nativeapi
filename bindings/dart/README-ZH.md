@@ -14,8 +14,8 @@
 
 | 包 | 说明 |
 | --- | --- |
-| [`nativeapi`](nativeapi) | API 本身：窗口、托盘图标、菜单、显示器、键盘、对话框、存储等。纯 Dart，不依赖 Flutter。 |
 | [`cnativeapi`](cnativeapi) | 面向 core C ABI 的原始 FFI 绑定，由 build hook 编译 core，供 `nativeapi` 使用。 |
+| [`nativeapi`](nativeapi) | API 本身：窗口、托盘图标、菜单、显示器、键盘、对话框、存储等。纯 Dart，不依赖 Flutter。 |
 | [`nativeapi_flutter`](nativeapi_flutter) | 给 Flutter 应用用：重新导出 `nativeapi`，并提供 widget、与 `dart:ui` 类型的互转和多窗口桥接。 |
 
 ## 安装
@@ -32,7 +32,7 @@ Dart 应用（命令行或其他 Dart 宿主）：
 dart pub add nativeapi
 ```
 
-`nativeapi` 有自己的 `Point`、`Size`、`Rectangle`、`Color` 类型。`nativeapi_flutter` 提供它们与 `dart:ui` 类型的互转（`window.bounds.toRect()`、`Offset(10, 20).toNative()`），并且不重新导出与 Flutter 重名的 nativeapi 名字（`Brightness`、`Color`、`Display`、`Image`、`ModifierKey`、`ShortcutManager`、`Size`）；需要写出这些类型时，给 `package:nativeapi/nativeapi.dart` 加 import 前缀。
+`nativeapi` 有自己的 `Point`、`Size`、`Rectangle`、`Color` 类型。`nativeapi_flutter` 提供它们与 `dart:ui` 类型的互转（`window.bounds.toRect()`、`Offset(10, 20).toNative()`），并且不重新导出与 Flutter 重名的 nativeapi 名字（`Brightness`、`Checkbox`、`Clipboard`、`ClipboardData`、`Color`、`Display`、`EdgeInsets`、`Image`、`ModifierKey`、`ScrollView`、`ShortcutManager`、`Size`、`Slider`、`TextField`、`TextRange`、`View`）；需要写出这些类型时，给 `package:nativeapi/nativeapi.dart` 加 import 前缀。
 
 ## 快速开始
 
@@ -62,7 +62,7 @@ DragToResizeArea(
 )
 ```
 
-两个组件未传入 `window` 时使用 `WindowManager.instance.getCurrent()`。Linux 上暂不支持通过 `DragToMoveArea` 移动窗口。
+两个组件未传入 `window` 时使用 `WindowManager.instance.getCurrent()`。
 
 ### 用 Flutter 渲染的第二个窗口
 
@@ -123,6 +123,10 @@ void main() => runNativeApp(app);
 ```
 
 `app` 必须是顶层或静态函数：它跑在单独的 isolate 里。在 macOS 上这个 isolate 位于进程的第一个线程——AppKit 只认这个线程，而 Dart VM 平时让它闲置。应用退出（`Application.instance.quit()`、Cmd+Q）时进程结束。用这种方式写的完整应用见 [`dart_view_example`](../../examples/dart_view_example)。
+
+### 事件监听器
+
+事件监听器运行在注册它的 isolate 上，包括由原生 UI 线程发出的事件。监听器可以返回 `Future<void>`；在回调结束前，事件负载与借用对象均保持有效。如果确认流程需要在回调返回后继续，请通过 `defer()` 获取一个独立的 `EventDecision`。移除监听器会跳过尚未开始的排队回调，正在执行的回调仍可完成其异步工作。方法回调参数保留其文档中说明的线程要求。
 
 ## 示例
 

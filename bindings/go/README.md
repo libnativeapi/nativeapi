@@ -11,10 +11,11 @@ workspace's `core/` submodule. No third-party Go dependencies are required.
 ## Build
 
 Requires Go 1.22+, cgo enabled, CMake 3.24+, and a C/C++ compiler. macOS needs
-Xcode command-line tools. Linux also needs GTK 3, X11 and XI development packages:
+Xcode command-line tools. Linux also needs GTK 4, X11 and XI development packages
+(or `libgtk-3-dev` when configuring with `-DNATIVEAPI_LINUX_BACKEND=GTK3`):
 
 ```bash
-sudo apt-get install cmake pkg-config build-essential libgtk-3-dev libx11-dev libxi-dev
+sudo apt-get install cmake pkg-config build-essential libgtk-4-dev libx11-dev libxi-dev
 ```
 
 From the workspace root:

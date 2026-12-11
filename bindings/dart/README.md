@@ -14,8 +14,8 @@ English | [简体中文](./README-ZH.md)
 
 | Package | What it is |
 | --- | --- |
-| [`nativeapi`](nativeapi) | The API: windows, tray icons, menus, displays, keyboard, dialogs, storage and more. Plain Dart, usable without Flutter. |
 | [`cnativeapi`](cnativeapi) | Raw FFI bindings to core's C ABI; its build hook compiles core. Used by `nativeapi`. |
+| [`nativeapi`](nativeapi) | The API: windows, tray icons, menus, displays, keyboard, dialogs, storage and more. Plain Dart, usable without Flutter. |
 | [`nativeapi_flutter`](nativeapi_flutter) | For Flutter apps: re-exports `nativeapi` and adds widgets, `dart:ui` conversions and the multi-window bridge. |
 
 ## Installation
@@ -32,7 +32,7 @@ A Dart app (command line, or any other Dart host):
 dart pub add nativeapi
 ```
 
-`nativeapi` has its own `Point`, `Size`, `Rectangle` and `Color` types. `nativeapi_flutter` converts them to and from `dart:ui` (`window.bounds.toRect()`, `Offset(10, 20).toNative()`), and leaves out the nativeapi names that Flutter already uses (`Brightness`, `Color`, `Display`, `Image`, `ModifierKey`, `ShortcutManager`, `Size`); import `package:nativeapi/nativeapi.dart` with a prefix to name one of those.
+`nativeapi` has its own `Point`, `Size`, `Rectangle` and `Color` types. `nativeapi_flutter` converts them to and from `dart:ui` (`window.bounds.toRect()`, `Offset(10, 20).toNative()`), and leaves out the nativeapi names that Flutter already uses (`Brightness`, `Checkbox`, `Clipboard`, `ClipboardData`, `Color`, `Display`, `EdgeInsets`, `Image`, `ModifierKey`, `ScrollView`, `ShortcutManager`, `Size`, `Slider`, `TextField`, `TextRange`, `View`); import `package:nativeapi/nativeapi.dart` with a prefix to name one of those.
 
 ## Quick Start
 
@@ -62,7 +62,7 @@ DragToResizeArea(
 )
 ```
 
-Both widgets use `WindowManager.instance.getCurrent()` unless a `window` is passed. Moving via `DragToMoveArea` is not yet implemented on Linux.
+Both widgets use `WindowManager.instance.getCurrent()` unless a `window` is passed.
 
 ### Flutter-rendered secondary windows
 
@@ -133,9 +133,6 @@ and borrowed objects remain valid until the callback finishes. Use an owned
 Removing a listener skips queued callbacks that have not started; an active
 callback can finish its asynchronous work. Method callback parameters retain
 their documented thread requirements.
-
-The shared request primitives are available, but window close and application
-quit producers are not yet connected to them.
 
 ## Examples
 

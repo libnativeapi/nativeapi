@@ -81,7 +81,7 @@ The same conversions apply to `contentSize` and `maximumSize`. Both extensions a
 
 ## Native type names
 
-The nativeapi names that Flutter already uses are not re-exported: `Brightness`, `Clipboard`, `ClipboardData`, `Color`, `Display`, `EdgeInsets`, `Image`, `Size` and `TextRange` would shadow `dart:ui` / `package:flutter`, and `ModifierKey`, `ShortcutManager`, `TextField` and `View` would be ambiguous. To name one of them, also depend on `nativeapi` and import it with a prefix:
+The nativeapi names that Flutter already uses are not re-exported: `Brightness`, `Clipboard`, `ClipboardData`, `Color`, `Display`, `EdgeInsets`, `Image`, `Size` and `TextRange` would shadow `dart:ui` / `package:flutter`, and `Checkbox`, `ModifierKey`, `ScrollView`, `ShortcutManager`, `Slider`, `TextField` and `View` would be ambiguous. To name one of them, also depend on `nativeapi` and import it with a prefix:
 
 ```dart
 import 'package:nativeapi/nativeapi.dart' as na;

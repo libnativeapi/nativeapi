@@ -1,3 +1,12 @@
+<p align="center">
+  <a href="https://beyondtranslate.com/?utm_source=github&utm_medium=readme&utm_campaign=nativeapi">
+    <img src="https://beyondtranslate.com/banner.png" alt="Beyond Translate — Local-First AI Translator" />
+  </a>
+</p>
+<p align="center">
+  Built with <strong>nativeapi</strong> by the maintainers — <strong>Beyond Translate</strong>, a local-first AI translator. <a href="https://beyondtranslate.com/download?utm_source=github&utm_medium=readme&utm_campaign=nativeapi"><strong>Download Now →</strong></a>
+</p>
+
 # nativeapi
 
 Unified access to native system APIs — windows, tray icons, menus, displays, keyboard, dialogs, storage and more — from Dart/Flutter, Rust, C#, JavaScript/TypeScript, Python, Go and Swift, all built on one C++ core.
@@ -10,34 +19,19 @@ Unified access to native system APIs — windows, tray icons, menus, displays, k
 
 English | [简体中文](./README-ZH.md)
 
----
-
-<p align="center">
-  <a href="https://beyondtranslate.com/?utm_source=github&utm_medium=readme&utm_campaign=nativeapi">
-    <img src="https://beyondtranslate.com/og-image.png" alt="Beyond Translate — Local-First AI Translator" />
-  </a>
-</p>
-<p align="center">
-  Built with <strong>nativeapi</strong> by the maintainers — <strong>Beyond Translate</strong>, a local-first AI translator with multi-engine comparison, offline models, and lightweight native speed.
-  <br />
-  <a href="https://beyondtranslate.com/download?utm_source=github&utm_medium=readme&utm_campaign=nativeapi"><strong>Download Now →</strong></a>
-</p>
-
----
-
 This repository is the home of every binding: the Dart, Rust, C#, JS, Python, Go and Swift bindings, the code generator, the design specs and the shared tooling live here directly, and the C++ core ([nativeapi-core](https://github.com/libnativeapi/nativeapi-core)) is checked out as a git submodule. A core change and its regenerated bindings (core → codegen → bindings) are made and tracked together.
 
 ## Bindings
 
 | Binding | Packages | Status |
 | --- | --- | --- |
-| [Dart / Flutter](bindings/dart) | [`nativeapi`](https://pub.dev/packages/nativeapi), [`cnativeapi`](https://pub.dev/packages/cnativeapi) on pub.dev; `nativeapi_flutter` (not yet published) | published |
-| [Rust](bindings/rust) | [`nativeapi`](https://crates.io/crates/nativeapi), [`cnativeapi`](https://crates.io/crates/cnativeapi) on crates.io | published |
-| [C#](bindings/csharp) | `NativeAPI` | not yet on NuGet; build from source |
+| [Dart / Flutter](bindings/dart) | [`cnativeapi`](https://pub.dev/packages/cnativeapi), [`nativeapi`](https://pub.dev/packages/nativeapi), [`nativeapi_flutter`](https://pub.dev/packages/nativeapi_flutter) on pub.dev | published |
+| [Rust](bindings/rust) | [`cnativeapi`](https://crates.io/crates/cnativeapi), [`nativeapi`](https://crates.io/crates/nativeapi) on crates.io; `nativeapi_gpui` (not yet published) | published |
+| [C#](bindings/csharp) | `CNativeAPI`, `NativeAPI` | not yet on NuGet; build from source |
 | [JavaScript / TypeScript](bindings/js) | `nativeapi` (Node-API addon for Node.js, Deno and Bun) | not yet on npm |
 | [Python](bindings/python) | `nativeapi` (`ctypes`, Python 3.10+) | prototype, not yet on PyPI |
 | [Go](bindings/go) | `github.com/libnativeapi/nativeapi/bindings/go` (cgo, Go 1.22+) | build from source |
-| [Swift](bindings/swift) | `NativeAPI` (SwiftPM, macOS 11+, Swift 5.9+) | build from source |
+| [Swift](bindings/swift) | `NativeAPI` (SwiftPM, Swift 5.9+; macOS 11+, Windows, Linux, WASI, HarmonyOS PC) | build from source |
 
 Each binding's README covers installation and usage.
 
@@ -53,14 +47,14 @@ This repository was `nativeapi-flutter`, then `nativeapi-workspace`, and is now 
 | Path | Description |
 | --- | --- |
 | [core](https://github.com/libnativeapi/nativeapi-core) | submodule: the C++ core library (`nativeapi-core`) |
-| [bindings/dart](bindings/dart) | Dart binding (packages `nativeapi`, `cnativeapi`, `nativeapi_flutter`) |
-| [bindings/rust](bindings/rust) | Rust binding (crates `nativeapi`, `cnativeapi`) |
-| [bindings/csharp](bindings/csharp) | C# binding |
+| [bindings/dart](bindings/dart) | Dart binding (packages `cnativeapi`, `nativeapi`, `nativeapi_flutter`) |
+| [bindings/rust](bindings/rust) | Rust binding (crates `cnativeapi`, `nativeapi`, `nativeapi_gpui`) |
+| [bindings/csharp](bindings/csharp) | C# binding (`CNativeAPI`, `NativeAPI`) |
 | [bindings/js](bindings/js) | JavaScript / TypeScript binding (Node-API addon) |
 | [bindings/python](bindings/python) | Python binding (`ctypes`) |
 | [bindings/go](bindings/go) | Go binding (cgo) |
 | [bindings/swift](bindings/swift) | Swift binding (SwiftPM) |
-| [examples](examples) | example apps of every binding, prefixed by binding: `flutter_*`, `rust_*`, `csharp_*`, `js_*`, `python_*`, `go_*`, `swift_*`, … |
+| [examples](examples) | example apps of every binding, prefixed by binding: `dart_*`, `flutter_*`, `rust_*`, `gpui_*`, `nsh_*`, `csharp_*`, `js_*`, `deno_*`, `python_*`, `go_*`, `swift_*` |
 | [tools/codegen](tools/codegen) | the C ABI and binding generators |
 | [specs](specs) | design rules for the core's public API |
 
@@ -105,12 +99,11 @@ Work on the bindings, the tooling and the specs is committed here directly. Work
 
 ## Issues
 
-- API requests and native behavior bugs → [nativeapi-core issues](https://github.com/libnativeapi/nativeapi-core/issues)
-- Bugs specific to one binding → [nativeapi issues](https://github.com/libnativeapi/nativeapi/issues)
+Report all bugs and feature requests in [nativeapi issues](https://github.com/libnativeapi/nativeapi/issues). Include the affected package or binding, its version, your operating system, and a minimal reproduction.
 
 ## Releases
 
-Each binding is released from a tag of its own: `v<version>` publishes the Dart packages to pub.dev (`dart-release.yml`), `rust-v<version>` publishes the crates to crates.io (`rust-release.yml`). The C#, JS, Python and Go bindings are not published yet.
+Each binding is released from a tag of its own: `v<version>` publishes the Dart packages (`cnativeapi`, `nativeapi`, `nativeapi_flutter`) to pub.dev (`dart-release.yml`), and `rust-v<version>` publishes the Rust crates (`cnativeapi`, `nativeapi`) to crates.io (`rust-release.yml`). `python-release.yml` (`python-v<version>`) is prepared for PyPI, while the C#, JS, Python, Go and Swift bindings (as well as `nativeapi_gpui`) are not published yet.
 
 ## License
 

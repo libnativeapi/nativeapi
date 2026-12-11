@@ -14,13 +14,13 @@ Rust bindings for [nativeapi](https://github.com/libnativeapi/nativeapi-core) â€
 cargo add nativeapi
 ```
 
-Building requires CMake and a C++17 compiler (the core library is compiled by `build.rs`). On Linux, also install:
+Building requires CMake and a C++17 compiler (the core library is compiled by `build.rs`). On Linux, also install the GTK 4 headers (or `libgtk-3-dev` when building with the `gtk3` feature or `NATIVEAPI_LINUX_BACKEND=GTK3`):
 
 ```bash
-sudo apt install libgtk-3-dev libx11-dev libxi-dev
+sudo apt install libgtk-4-dev libx11-dev libxi-dev
 ```
 
-The crate is split into `nativeapi` (safe API) and `cnativeapi` (raw FFI).
+The binding is split into `cnativeapi` (raw FFI), `nativeapi` (safe API) and `nativeapi_gpui` (GPUI integration, see below).
 
 ### Filtering modules
 
