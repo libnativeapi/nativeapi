@@ -47,6 +47,9 @@
         {
           "key": "Point::x",
           "kind": "field",
+          "doc": {
+            "summary": "Horizontal coordinate, in logical pixels."
+          },
           "signatures": {
             "cpp": {
               "name": "x",
@@ -85,6 +88,9 @@
         {
           "key": "Point::y",
           "kind": "field",
+          "doc": {
+            "summary": "Vertical coordinate, in logical pixels."
+          },
           "signatures": {
             "cpp": {
               "name": "y",
@@ -166,6 +172,9 @@
         {
           "key": "Size::width",
           "kind": "field",
+          "doc": {
+            "summary": "Horizontal extent, in logical pixels."
+          },
           "signatures": {
             "cpp": {
               "name": "width",
@@ -204,6 +213,9 @@
         {
           "key": "Size::height",
           "kind": "field",
+          "doc": {
+            "summary": "Vertical extent, in logical pixels."
+          },
           "signatures": {
             "cpp": {
               "name": "height",
@@ -285,6 +297,9 @@
         {
           "key": "Rectangle::x",
           "kind": "field",
+          "doc": {
+            "summary": "Horizontal coordinate of the top-left corner, in logical pixels."
+          },
           "signatures": {
             "cpp": {
               "name": "x",
@@ -323,6 +338,9 @@
         {
           "key": "Rectangle::y",
           "kind": "field",
+          "doc": {
+            "summary": "Vertical coordinate of the top-left corner, in logical pixels."
+          },
           "signatures": {
             "cpp": {
               "name": "y",
@@ -361,6 +379,9 @@
         {
           "key": "Rectangle::width",
           "kind": "field",
+          "doc": {
+            "summary": "Width of the rectangle, in logical pixels."
+          },
           "signatures": {
             "cpp": {
               "name": "width",
@@ -399,6 +420,9 @@
         {
           "key": "Rectangle::height",
           "kind": "field",
+          "doc": {
+            "summary": "Height of the rectangle, in logical pixels."
+          },
           "signatures": {
             "cpp": {
               "name": "height",
@@ -480,6 +504,9 @@
         {
           "key": "EdgeInsets::top",
           "kind": "field",
+          "doc": {
+            "summary": "Distance from the top edge, in logical points."
+          },
           "signatures": {
             "cpp": {
               "name": "top",
@@ -518,6 +545,9 @@
         {
           "key": "EdgeInsets::right",
           "kind": "field",
+          "doc": {
+            "summary": "Distance from the right edge, in logical points."
+          },
           "signatures": {
             "cpp": {
               "name": "right",
@@ -556,6 +586,9 @@
         {
           "key": "EdgeInsets::bottom",
           "kind": "field",
+          "doc": {
+            "summary": "Distance from the bottom edge, in logical points."
+          },
           "signatures": {
             "cpp": {
               "name": "bottom",
@@ -594,6 +627,9 @@
         {
           "key": "EdgeInsets::left",
           "kind": "field",
+          "doc": {
+            "summary": "Distance from the left edge, in logical points."
+          },
           "signatures": {
             "cpp": {
               "name": "left",

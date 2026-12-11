@@ -13,9 +13,13 @@ enum FileDialogMode {
   saveFile(2),
   selectFolder(3);
 
+  /// Creates a [FileDialogMode] with its native integer [value].
   const FileDialogMode(this.value);
+
+  /// The underlying native integer value.
   final int value;
 
+  /// Returns the [FileDialogMode] matching [value], falling back to [FileDialogMode.openFile].
   static FileDialogMode fromValue(int value) => switch (value) {
     0 => FileDialogMode.openFile,
     1 => FileDialogMode.openFiles,
@@ -31,9 +35,13 @@ enum FileDialogResult {
   cancelled(2),
   failed(3);
 
+  /// Creates a [FileDialogResult] with its native integer [value].
   const FileDialogResult(this.value);
+
+  /// The underlying native integer value.
   final int value;
 
+  /// Returns the [FileDialogResult] matching [value], falling back to [FileDialogResult.none].
   static FileDialogResult fromValue(int value) => switch (value) {
     0 => FileDialogResult.none,
     1 => FileDialogResult.accepted,
@@ -43,34 +51,60 @@ enum FileDialogResult {
   };
 }
 
+/// System file picker. Open blocks until the native picker is dismissed. Windows and Linux require the UI thread and pump their native message loop. OpenHarmony requires a worker while the ArkTS UI thread keeps processing events.
+///
+/// **Note:** Platform availability:
+/// - macOS: ❌ Not implemented.
+/// - Windows: ✅ WinRT picker with WinUI3 enabled, IFileDialog otherwise.
+/// - Linux: ✅ GtkFileChooserNative (portal when GTK selects it), local files only.
+/// - Android: ❌ Not implemented.
+/// - iOS: ❌ Not implemented.
+/// - OpenHarmony: ✅ Public DocumentViewPicker after host/context initialization; attached visible parent required, current window used when unset. Results are authorized document URIs; programmatic Close is unavailable in the public SDK.
 class FileDialog {
+  /// Adopts a handle returned by the C API and releases it when this
+  /// object becomes unreachable.
   FileDialog.fromHandle(this.nativeHandle);
+
+  /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
   FileDialog.borrowed(this.nativeHandle);
 
+  /// The underlying handle-table entry.
   final int nativeHandle;
 
+  /// Releases the handle now instead of at collection.
   void dispose() => unsupported();
 
+  /// Creates a new `FileDialog`; returns null if the native side failed.
   static FileDialog? create(FileDialogMode mode) => unsupported();
 
   static bool isSupported() => unsupported();
 
+  /// Configuration setters reject changes while open.
   bool setParentWindow(Window? window) => unsupported();
 
+  /// Extensions such as .txt or .png; * allowed for Open, not Save. OpenHarmony cannot represent a literal comma within one extension; Open fails explicitly for that configuration.
   bool setFileTypes(List<String> extensions) => unsupported();
 
   bool setSuggestedFileName(String name) => unsupported();
 
+  /// Get the current modality setting of the dialog.
+  ///
+  /// Returns: The current DialogModality setting
   DialogModality get modality => unsupported();
 
+  /// Pickers are window-modal. None/Application are rejected by Open.
   set modality(DialogModality value) => unsupported();
 
+  /// True on acceptance or cancellation; false on failure. Inspect GetResult(). WinRT SaveFile may create an empty selected file as part of the system picker. OpenHarmony SaveFile uses the SDK default that pre-creates an empty selected document.
   bool open() => unsupported();
 
+  /// Request native cancellation. OpenHarmony returns false: the SDK exposes no close operation; the user can still cancel in the system picker UI.
   bool close() => unsupported();
 
+  /// None while Open is pending; final native result after Open returns.
   FileDialogResult get result => unsupported();
 
+  /// Empty while pending or after cancellation/failure. OpenHarmony returns the exact authorized document URIs from the system, for use with @ohos.file.fs; do not strip their scheme or treat them as accessible POSIX paths.
   List<String> get paths => unsupported();
 
   String? get lastError => unsupported();

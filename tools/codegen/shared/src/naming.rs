@@ -90,6 +90,11 @@ fn referenced_types(header: &Header) -> Vec<String> {
         }
     }
     for class in &header.classes {
+        if let Some(base) = &class.base {
+            if !names.contains(base) {
+                names.push(base.clone());
+            }
+        }
         for ctor in &class.constructors {
             for param in &ctor.params {
                 push(&param.ty, &mut names);
@@ -142,7 +147,8 @@ pub fn c_params(method: &Method, class: Option<&Class>, prefix: &str) -> String 
 }
 
 /// Renders parameters, expanding each callback into the function pointer plus
-/// its `user_data` companion.
+/// its `user_data` companion, and each `std::vector<Struct>` into a pointer
+/// and `size_t` count pair.
 pub fn c_param_list(params: &[Param], prefix: &str, owner: &str, member: &str) -> Vec<String> {
     let mut out = Vec::new();
     for param in params {
@@ -157,11 +163,28 @@ pub fn c_param_list(params: &[Param], prefix: &str, owner: &str, member: &str) -
                 "{RELEASE_USER_DATA_TYPE} {}",
                 c_release_user_data_param(&param.name)
             ));
+        } else if let Some(struct_name) = struct_vector_element(&param.ty) {
+            out.push(format!(
+                "const {}* {name}",
+                c_type_name(prefix, struct_name)
+            ));
+            out.push(format!("size_t {name}_count"));
         } else {
             out.push(format!("{} {name}", c_param_type(&param.ty, prefix)));
         }
     }
     out
+}
+
+/// If `ty` is a `std::vector<Struct>`, returns the struct's unqualified name.
+pub fn struct_vector_element(ty: &TypeRef) -> Option<&str> {
+    match ty {
+        TypeRef::Vector { element } => match element.as_ref() {
+            TypeRef::Struct { name, .. } => Some(name.as_str()),
+            _ => None,
+        },
+        _ => None,
+    }
 }
 
 /// A callback, with or without an `std::optional` wrapper around it.
@@ -400,6 +423,24 @@ pub fn ancestor_constructors<'a>(api: &'a Api, class: &Class) -> Vec<(&'a Class,
             break;
         };
         found.extend(parent.constructors.iter().map(|ctor| (parent, ctor)));
+        base = parent.base.as_deref();
+    }
+    found
+}
+
+pub fn ancestor_methods<'a>(api: &'a Api, class: &Class) -> Vec<(&'a Class, &'a Method)> {
+    let mut found = Vec::new();
+    let mut base = class.base.as_deref();
+    while let Some(name) = base {
+        let Some(parent) = api
+            .headers
+            .iter()
+            .flat_map(|header| header.classes.iter())
+            .find(|candidate| candidate.name == name)
+        else {
+            break;
+        };
+        found.extend(parent.methods.iter().map(|method| (parent, method)));
         base = parent.base.as_deref();
     }
     found

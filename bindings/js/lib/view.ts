@@ -37,9 +37,50 @@ export const ViewBackend = {
 } as const;
 export type ViewBackend = (typeof ViewBackend)[keyof typeof ViewBackend];
 
+export const ViewPointerEventKind = {
+  Down: 0,
+  Move: 1,
+  Up: 2,
+  Cancel: 3,
+  Enter: 4,
+  Leave: 5,
+  SecondaryDown: 6,
+} as const;
+export type ViewPointerEventKind = (typeof ViewPointerEventKind)[keyof typeof ViewPointerEventKind];
+
 export interface TextRange {
   start: number;
   length: number;
+}
+
+export interface TextMeasureOptions {
+  fontFamily: string;
+  fontSize: number;
+  fontWeight: number;
+  italic: boolean;
+  maxWidth: number;
+  lineLimit: number;
+  lineSpacing: number;
+  tracking: number;
+}
+
+export interface ViewFrameUpdate {
+  viewId: ViewId;
+  frame: Rectangle;
+}
+
+export interface TextRun {
+  text: string;
+  fontFamily: string;
+  fontSize: number;
+  fontWeight: number;
+  italic: boolean;
+  underline: boolean;
+  strikethrough: boolean;
+  hasForeground: boolean;
+  foreground: Color;
+  tracking: number;
+  linkIndex: number;
 }
 
 export type ViewEvent =
@@ -49,7 +90,10 @@ export type ViewEvent =
   | { type: "textFieldChanged"; viewId: ViewId; text: string | null }
   | { type: "textFieldSubmitted"; viewId: ViewId }
   | { type: "updating"; viewId: ViewId }
-  | { type: "resized"; viewId: ViewId; newSize: Size };
+  | { type: "resized"; viewId: ViewId; newSize: Size }
+  | { type: "pointer"; viewId: ViewId; kind: ViewPointerEventKind; rootX: number; rootY: number; modifiers: number }
+  | { type: "scroll"; viewId: ViewId; rootX: number; rootY: number; deltaX: number; deltaY: number; modifiers: number }
+  | { type: "key"; viewId: ViewId; keyCode: number; keyDown: boolean; modifiers: number; characters: string | null };
 
 /** A native View, held through an owned handle. */
 export class View extends NativeObject {
@@ -94,6 +138,14 @@ export class View extends NativeObject {
 
   static isUpdating(): boolean {
     return native.native_view_is_updating();
+  }
+
+  static setFrames(updates: ViewFrameUpdate[]): void {
+    native.native_view_set_frames(updates);
+  }
+
+  static measureText(text: string, options: TextMeasureOptions): Size {
+    return native.native_view_measure_text(text, options);
   }
 
   requestUpdate(): boolean {
@@ -162,6 +214,10 @@ export class View extends NativeObject {
 
   get frame(): Rectangle {
     return native.native_view_get_frame(this.nativeHandle);
+  }
+
+  get boundsInRoot(): Rectangle {
+    return native.native_view_get_bounds_in_root(this.nativeHandle);
   }
 
   setPreferredSize(size: Size): void {
@@ -238,6 +294,70 @@ export class View extends NativeObject {
 
   get backgroundColor(): Color {
     return native.native_view_get_background_color(this.nativeHandle);
+  }
+
+  setBorder(color: Color, width: number): void {
+    native.native_view_set_border(this.nativeHandle, color, width);
+  }
+
+  get borderColor(): Color {
+    return native.native_view_get_border_color(this.nativeHandle);
+  }
+
+  get borderWidth(): number {
+    return native.native_view_get_border_width(this.nativeHandle);
+  }
+
+  setCornerRadius(radius: number): void {
+    native.native_view_set_corner_radius(this.nativeHandle, radius);
+  }
+
+  get cornerRadius(): number {
+    return native.native_view_get_corner_radius(this.nativeHandle);
+  }
+
+  setOpacity(opacity: number): void {
+    native.native_view_set_opacity(this.nativeHandle, opacity);
+  }
+
+  get opacity(): number {
+    return native.native_view_get_opacity(this.nativeHandle);
+  }
+
+  setClipToBounds(isClipToBounds: boolean): void {
+    native.native_view_set_clip_to_bounds(this.nativeHandle, isClipToBounds);
+  }
+
+  get isClipToBounds(): boolean {
+    return native.native_view_is_clip_to_bounds(this.nativeHandle);
+  }
+
+  setHitTestVisible(isHitTestVisible: boolean): void {
+    native.native_view_set_hit_test_visible(this.nativeHandle, isHitTestVisible);
+  }
+
+  get isHitTestVisible(): boolean {
+    return native.native_view_is_hit_test_visible(this.nativeHandle);
+  }
+
+  setShadow(color: Color, radius: number, offsetX: number, offsetY: number): void {
+    native.native_view_set_shadow(this.nativeHandle, color, radius, offsetX, offsetY);
+  }
+
+  clearShadow(): void {
+    native.native_view_clear_shadow(this.nativeHandle);
+  }
+
+  get hasShadow(): boolean {
+    return native.native_view_has_shadow(this.nativeHandle);
+  }
+
+  setTransform(scaleX: number, scaleY: number, rotationDegrees: number): void {
+    native.native_view_set_transform(this.nativeHandle, scaleX, scaleY, rotationDegrees);
+  }
+
+  resetTransform(): void {
+    native.native_view_reset_transform(this.nativeHandle);
   }
 
   setTooltip(tooltip: string | null): void {
@@ -345,6 +465,38 @@ export class Label extends View {
 
   get textAlignment(): TextAlignment {
     return native.native_label_get_text_alignment(this.nativeHandle);
+  }
+
+  setLineLimit(limit: number): void {
+    native.native_label_set_line_limit(this.nativeHandle, limit);
+  }
+
+  get lineLimit(): number {
+    return native.native_label_get_line_limit(this.nativeHandle);
+  }
+
+  setLineSpacing(spacing: number): void {
+    native.native_label_set_line_spacing(this.nativeHandle, spacing);
+  }
+
+  get lineSpacing(): number {
+    return native.native_label_get_line_spacing(this.nativeHandle);
+  }
+
+  setTracking(tracking: number): void {
+    native.native_label_set_tracking(this.nativeHandle, tracking);
+  }
+
+  get tracking(): number {
+    return native.native_label_get_tracking(this.nativeHandle);
+  }
+
+  setTextRuns(runs: TextRun[]): void {
+    native.native_label_set_text_runs(this.nativeHandle, runs);
+  }
+
+  clearTextRuns(): void {
+    native.native_label_clear_text_runs(this.nativeHandle);
   }
 }
 

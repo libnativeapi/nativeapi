@@ -17,6 +17,7 @@ import '../conversions.dart';
 
 /// What was dropped on a [DropRegion].
 class DropRegionDropDetails {
+  /// Creates details for a drop event on a [DropRegion].
   const DropRegionDropDetails({
     required this.localPosition,
     required this.filePaths,
@@ -51,6 +52,8 @@ class DropRegionDropDetails {
 /// Positions assume the Flutter view fills the window's content area, which is
 /// the case for the default runners.
 class DropRegion extends StatefulWidget {
+  /// Creates a [DropRegion] that accepts native file and text drops over
+  /// [child].
   const DropRegion({
     super.key,
     required this.child,
@@ -61,10 +64,12 @@ class DropRegion extends StatefulWidget {
     this.onDropped,
   });
 
+  /// The widget that defines this drop region's hit-testable bounds.
   final Widget child;
 
-  /// The window the region is in. When omitted, the focused window is used,
-  /// or the only window when the app has one. Pass it in multi-window apps.
+  /// The window the region is in. When omitted, [WindowManager.getCurrent] is
+  /// used, or the sole window returned by [WindowManager.getAll] when the app
+  /// has only one window. Pass it explicitly in multi-window apps.
   final Window? window;
 
   /// A drag entered the region, at this position relative to it.

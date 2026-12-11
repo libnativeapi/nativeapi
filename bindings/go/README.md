@@ -38,6 +38,20 @@ native shared library and configure its loader path for your installation.
 Linux tests and window examples require a desktop session; in headless CI use
 `xvfb-run -a go test ./...` (install `xvfb`).
 
+### Filtering modules
+
+Core's CMake build honors `NATIVEAPI_INCLUDE_MODULES` and `NATIVEAPI_EXCLUDE_MODULES`
+(via `-D` flags or environment variables):
+
+```bash
+cmake -S bindings/go -B bindings/go/build -DCMAKE_BUILD_TYPE=Release \
+  -DNATIVEAPI_EXCLUDE_MODULES="accessibility_manager,keyboard_monitor"
+cmake --build bindings/go/build --config Release --parallel
+```
+
+Whole-module exclusion removes C ABI symbols from the shared library, so Go source
+files referencing those symbols would also need to be omitted when linking with cgo.
+
 ## Usage
 
 A local consumer uses this module path with a replacement pointing to the checkout:

@@ -71,6 +71,47 @@ system libraries.
 Use a Swift version compatible with the installed MSVC headers. Swift 6.4.2
 has been used for the Windows source build.
 
+### Filtering modules
+
+`Package.swift` reads `NATIVEAPI_INCLUDE_MODULES` and `NATIVEAPI_EXCLUDE_MODULES`
+(comma- or semicolon-separated `core/src/` stems) and trims both `CNativeAPI`
+and `NativeAPI` together:
+
+```bash
+# Exclude specific modules (e.g. Mac App Store builds)
+NATIVEAPI_EXCLUDE_MODULES="accessibility_manager,keyboard_monitor" swift build
+
+# Include only selected modules (transitive local #include dependencies are resolved automatically)
+NATIVEAPI_INCLUDE_MODULES="tray_icon,shortcut_manager" swift build
+
+# Combine both
+NATIVEAPI_INCLUDE_MODULES="application,window,tray_icon,shortcut_manager" \
+NATIVEAPI_EXCLUDE_MODULES="keyboard_monitor" swift build
+```
+
+Excluded modules are omitted from `CNativeAPI` and `NativeAPI`, and define
+`NATIVEAPI_EXCLUDE_<UPPER_NAME>` for both C/C++ and Swift.
+
+## Build for WASI (and Browser)
+
+`Package.swift` selects the platform implementation target via SwiftPM target
+conditions (`.when(platforms:)`), so cross-compiling to single-threaded WASI
+(`wasm32-unknown-wasip1`) works directly from macOS or Linux using the open-source
+Swift 6.4+ toolchain and matching WebAssembly Swift SDK:
+
+```bash
+cd bindings/swift
+swiftly run +6.4.2 swift build --swift-sdk swift-6.4.2-RELEASE_wasm --target NativeAPI
+```
+
+The WASI build compiles `core/src/platform/wasi/` with no threading
+dependencies or unsafe compiler flags. The resulting standard WASI Preview 1
+`.wasm` runs
+both in WASI runtimes (`wasmkit`, `wasmtime`, Node.js `node:wasi`) and in
+standard browsers through a `wasi_snapshot_preview1` shim without COOP/COEP
+headers. See [examples/swift_wasi_example](../../examples/swift_wasi_example)
+for a runnable WASI + browser example.
+
 ## Build for HarmonyOS PC
 
 Use Swift 6.4.2 with its ARM64 Static Linux SDK and DevEco Studio's HarmonyOS
@@ -194,6 +235,7 @@ swift run
 | --- | --- |
 | [Window](../../examples/swift_window_example) | Window creation, title, size, centering, event listeners, application loop. |
 | [Display](../../examples/swift_display_example) | Display enumeration, geometry, work areas, scale and primary display. |
+| [WASI](../../examples/swift_wasi_example) | Single-threaded WASI (`wasm32-unknown-wasip1`) executable running in both WASI runtimes and browsers. |
 
 ## Generation
 

@@ -145,6 +145,20 @@ fn main() {
         }
     }
 
+    // Forward optional module include/exclude filters to core's CMake build.
+    println!("cargo:rerun-if-env-changed=NATIVEAPI_INCLUDE_MODULES");
+    println!("cargo:rerun-if-env-changed=NATIVEAPI_EXCLUDE_MODULES");
+    if let Ok(include_modules) = env::var("NATIVEAPI_INCLUDE_MODULES") {
+        if !include_modules.trim().is_empty() {
+            cmake_config.define("NATIVEAPI_INCLUDE_MODULES", include_modules);
+        }
+    }
+    if let Ok(exclude_modules) = env::var("NATIVEAPI_EXCLUDE_MODULES") {
+        if !exclude_modules.trim().is_empty() {
+            cmake_config.define("NATIVEAPI_EXCLUDE_MODULES", exclude_modules);
+        }
+    }
+
     // Build the library with CMake, using build target instead of install
     let dst = cmake_config.build_target("nativeapi").build();
 

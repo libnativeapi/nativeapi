@@ -16,6 +16,7 @@ examples/csharp_*/bin/
 examples/csharp_*/obj/
 
 # Swift (SwiftPM)
+.swiftpm/
 bindings/swift/.build/
 bindings/swift/Package.resolved
 examples/swift_*/.build/

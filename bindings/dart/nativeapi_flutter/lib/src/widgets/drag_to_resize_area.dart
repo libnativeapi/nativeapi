@@ -21,6 +21,11 @@ import 'package:nativeapi/nativeapi.dart'
 /// whether resizing is available. Double-tapping the top or bottom edge toggles
 /// vertical maximization where supported (Windows).
 class DragToResizeArea extends StatelessWidget {
+  /// Creates a [DragToResizeArea] overlaying native resize handles around
+  /// [child].
+  ///
+  /// [resizeEdgeSize] must be finite and non-negative. Pass [window] explicitly
+  /// in multi-window apps so resize gestures always target the right window.
   const DragToResizeArea({
     super.key,
     required this.child,
@@ -31,9 +36,11 @@ class DragToResizeArea extends StatelessWidget {
     this.enableResizeEdges,
   }) : assert(resizeEdgeSize >= 0 && resizeEdgeSize < double.infinity);
 
+  /// The window content wrapped by the resize handles.
   final Widget child;
 
-  /// The target window. When omitted, resolves the current window on interaction.
+  /// The target window. When omitted, resolves [WindowManager.getCurrent] on
+  /// each interaction.
   final Window? window;
 
   /// Thickness of the handles, in logical pixels.

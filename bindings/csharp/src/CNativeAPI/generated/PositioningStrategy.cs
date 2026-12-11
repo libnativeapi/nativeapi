@@ -8,6 +8,15 @@ using System.Runtime.InteropServices;
 
 namespace CNativeAPI;
 
+[StructLayout(LayoutKind.Sequential)]
+public struct native_popup_layout_result_t
+{
+    public native_rectangle_t bounds;
+    public int resolved_edge;
+    public double arrow_offset;
+    public byte flipped;
+}
+
 public static partial class Interop
 {
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
@@ -18,6 +27,9 @@ public static partial class Interop
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern native_point_t native_positioning_strategy_get_relative_offset(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern native_popup_layout_result_t native_positioning_strategy_compute_anchored_popup_layout(native_rectangle_t anchorScreenRect, native_size_t popupSize, int preferredPlacement, native_rectangle_t workArea, double margin, double gap);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern native_rectangle_t native_positioning_strategy_get_relative_rectangle(ulong self);
@@ -36,6 +48,9 @@ public static partial class Interop
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern ulong native_positioning_strategy_relative_with_window_and_offset(ulong window, native_point_t offset);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_popup_layout_result_free(ref native_popup_layout_result_t value);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void native_positioning_strategy_free(ulong handle);

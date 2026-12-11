@@ -22,3 +22,7 @@
 	path = bindings/dart/protocol_handler
 	url = git@github.com:leanflutter/protocol_handler.git
 	branch = main
+[submodule "bindings/dart/launch_at_startup"]
+	path = bindings/dart/launch_at_startup
+	url = git@github.com:leanflutter/launch_at_startup.git
+	branch = main

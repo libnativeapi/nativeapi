@@ -37,6 +37,17 @@ public enum ViewBackend
     WinUi3 = 1,
 }
 
+public enum ViewPointerEventKind
+{
+    Down = 0,
+    Move = 1,
+    Up = 2,
+    Cancel = 3,
+    Enter = 4,
+    Leave = 5,
+    SecondaryDown = 6,
+}
+
 public struct TextRange
 {
     public ulong Start;
@@ -62,6 +73,144 @@ public struct TextRange
     }
 }
 
+public struct TextMeasureOptions
+{
+    public string? FontFamily;
+    public double FontSize;
+    public int FontWeight;
+    public bool Italic;
+    public double MaxWidth;
+    public int LineLimit;
+    public double LineSpacing;
+    public double Tracking;
+
+    public TextMeasureOptions(string? fontFamily, double fontSize, int fontWeight, bool italic, double maxWidth, int lineLimit, double lineSpacing, double tracking)
+    {
+        FontFamily = fontFamily;
+        FontSize = fontSize;
+        FontWeight = fontWeight;
+        Italic = italic;
+        MaxWidth = maxWidth;
+        LineLimit = lineLimit;
+        LineSpacing = lineSpacing;
+        Tracking = tracking;
+    }
+
+    internal static TextMeasureOptions FromRaw(in native_text_measure_options_t raw)
+    {
+        return new TextMeasureOptions(Marshal.PtrToStringUTF8(raw.font_family), raw.font_size, raw.font_weight, raw.italic != 0, raw.max_width, raw.line_limit, raw.line_spacing, raw.tracking);
+    }
+
+    internal native_text_measure_options_t ToRaw()
+    {
+        var raw = new native_text_measure_options_t();
+        raw.font_family = Marshal.StringToCoTaskMemUTF8(FontFamily);
+        raw.font_size = FontSize;
+        raw.font_weight = FontWeight;
+        raw.italic = (byte)(Italic ? 1 : 0);
+        raw.max_width = MaxWidth;
+        raw.line_limit = LineLimit;
+        raw.line_spacing = LineSpacing;
+        raw.tracking = Tracking;
+        return raw;
+    }
+
+    internal static void ReleaseRaw(ref native_text_measure_options_t raw)
+    {
+        Marshal.FreeCoTaskMem(raw.font_family);
+        raw.font_family = IntPtr.Zero;
+    }
+}
+
+public struct ViewFrameUpdate
+{
+    public uint ViewId;
+    public Rectangle Frame;
+
+    public ViewFrameUpdate(uint viewId, Rectangle frame)
+    {
+        ViewId = viewId;
+        Frame = frame;
+    }
+
+    internal static ViewFrameUpdate FromRaw(in native_view_frame_update_t raw)
+    {
+        return new ViewFrameUpdate(raw.view_id, Rectangle.FromRaw(in raw.frame));
+    }
+
+    internal native_view_frame_update_t ToRaw()
+    {
+        var raw = new native_view_frame_update_t();
+        raw.view_id = ViewId;
+        raw.frame = Frame.ToRaw();
+        return raw;
+    }
+
+    internal static void ReleaseRaw(ref native_view_frame_update_t raw)
+    {
+    }
+}
+
+public struct TextRun
+{
+    public string? Text;
+    public string? FontFamily;
+    public double FontSize;
+    public int FontWeight;
+    public bool Italic;
+    public bool Underline;
+    public bool Strikethrough;
+    public bool HasForeground;
+    public Color Foreground;
+    public double Tracking;
+    public int LinkIndex;
+
+    public TextRun(string? text, string? fontFamily, double fontSize, int fontWeight, bool italic, bool underline, bool strikethrough, bool hasForeground, Color foreground, double tracking, int linkIndex)
+    {
+        Text = text;
+        FontFamily = fontFamily;
+        FontSize = fontSize;
+        FontWeight = fontWeight;
+        Italic = italic;
+        Underline = underline;
+        Strikethrough = strikethrough;
+        HasForeground = hasForeground;
+        Foreground = foreground;
+        Tracking = tracking;
+        LinkIndex = linkIndex;
+    }
+
+    internal static TextRun FromRaw(in native_text_run_t raw)
+    {
+        return new TextRun(Marshal.PtrToStringUTF8(raw.text), Marshal.PtrToStringUTF8(raw.font_family), raw.font_size, raw.font_weight, raw.italic != 0, raw.underline != 0, raw.strikethrough != 0, raw.has_foreground != 0, Color.FromRaw(in raw.foreground), raw.tracking, raw.link_index);
+    }
+
+    internal native_text_run_t ToRaw()
+    {
+        var raw = new native_text_run_t();
+        raw.text = Marshal.StringToCoTaskMemUTF8(Text);
+        raw.font_family = Marshal.StringToCoTaskMemUTF8(FontFamily);
+        raw.font_size = FontSize;
+        raw.font_weight = FontWeight;
+        raw.italic = (byte)(Italic ? 1 : 0);
+        raw.underline = (byte)(Underline ? 1 : 0);
+        raw.strikethrough = (byte)(Strikethrough ? 1 : 0);
+        raw.has_foreground = (byte)(HasForeground ? 1 : 0);
+        raw.foreground = Foreground.ToRaw();
+        raw.tracking = Tracking;
+        raw.link_index = LinkIndex;
+        return raw;
+    }
+
+    internal static void ReleaseRaw(ref native_text_run_t raw)
+    {
+        Marshal.FreeCoTaskMem(raw.text);
+        raw.text = IntPtr.Zero;
+        Marshal.FreeCoTaskMem(raw.font_family);
+        raw.font_family = IntPtr.Zero;
+    }
+}
+
 /// <summary>One ViewEvent, in its concrete form.</summary>
 public abstract record ViewEvent
 {
@@ -74,6 +223,9 @@ public abstract record ViewEvent
     public sealed record TextFieldSubmitted(uint ViewId) : ViewEvent;
     public sealed record Updating(uint ViewId) : ViewEvent;
     public sealed record Resized(uint ViewId, Size NewSize) : ViewEvent;
+    public sealed record Pointer(uint ViewId, ViewPointerEventKind Kind, double RootX, double RootY, int Modifiers) : ViewEvent;
+    public sealed record Scroll(uint ViewId, double RootX, double RootY, double DeltaX, double DeltaY, int Modifiers) : ViewEvent;
+    public sealed record Key(uint ViewId, int KeyCode, bool KeyDown, int Modifiers, string? Characters) : ViewEvent;
 
     internal static ViewEvent? FromRaw(in native_view_event_t raw)
     {
@@ -86,6 +238,9 @@ public abstract record ViewEvent
             case 4: return new TextFieldSubmitted(raw.view_id);
             case 5: return new Updating(raw.view_id);
             case 6: return new Resized(raw.view_id, Size.FromRaw(in raw.data.resized.new_size));
+            case 7: return new Pointer(raw.view_id, (ViewPointerEventKind)raw.data.pointer.kind, raw.data.pointer.root_x, raw.data.pointer.root_y, raw.data.pointer.modifiers);
+            case 8: return new Scroll(raw.view_id, raw.data.scroll.root_x, raw.data.scroll.root_y, raw.data.scroll.delta_x, raw.data.scroll.delta_y, raw.data.scroll.modifiers);
+            case 9: return new Key(raw.view_id, raw.data.key.key_code, raw.data.key.key_down != 0, raw.data.key.modifiers, Marshal.PtrToStringUTF8(raw.data.key.characters));
             default: return null;
         }
     }
@@ -172,6 +327,37 @@ public partial class View : IDisposable
     {
         var rawResult = Interop.native_view_is_updating();
         return rawResult;
+    }
+
+    public static void SetFrames(IReadOnlyList<ViewFrameUpdate> updates)
+    {
+        var rawUpdatesItems = new native_view_frame_update_t[updates.Count];
+        var ptrUpdates = IntPtr.Zero;
+        if (updates.Count > 0)
+        {
+            var itemSizeUpdates = Marshal.SizeOf<native_view_frame_update_t>();
+            ptrUpdates = Marshal.AllocHGlobal(itemSizeUpdates * updates.Count);
+            for (var i = 0; i < updates.Count; ++i)
+            {
+                rawUpdatesItems[i] = updates[i].ToRaw();
+                Marshal.StructureToPtr(rawUpdatesItems[i], IntPtr.Add(ptrUpdates, i * itemSizeUpdates), false);
+            }
+        }
+        Interop.native_view_set_frames(ptrUpdates, (nuint)rawUpdatesItems.Length);
+        if (ptrUpdates != IntPtr.Zero)
+        {
+            for (var i = 0; i < rawUpdatesItems.Length; ++i)
+                ViewFrameUpdate.ReleaseRaw(ref rawUpdatesItems[i]);
+            Marshal.FreeHGlobal(ptrUpdates);
+        }
+    }
+
+    public static Size MeasureText(string text, TextMeasureOptions options)
+    {
+        var rawOptions = options.ToRaw();
+        var rawResult = Interop.native_view_measure_text(text, rawOptions);
+        TextMeasureOptions.ReleaseRaw(ref rawOptions);
+        return Size.FromRaw(in rawResult);
     }
 
     public bool RequestUpdate()
@@ -300,6 +486,15 @@ public partial class View : IDisposable
         get
         {
             var rawResult = Interop.native_view_get_frame(NativeHandle);
+            return Rectangle.FromRaw(in rawResult);
+        }
+    }
+
+    public Rectangle BoundsInRoot
+    {
+        get
+        {
+            var rawResult = Interop.native_view_get_bounds_in_root(NativeHandle);
             return Rectangle.FromRaw(in rawResult);
         }
     }
@@ -440,6 +635,116 @@ public partial class View : IDisposable
             var rawResult = Interop.native_view_get_background_color(NativeHandle);
             return Color.FromRaw(in rawResult);
         }
+    }
+
+    public void SetBorder(Color color, double width)
+    {
+        var rawColor = color.ToRaw();
+        Interop.native_view_set_border(NativeHandle, rawColor, width);
+    }
+
+    public Color BorderColor
+    {
+        get
+        {
+            var rawResult = Interop.native_view_get_border_color(NativeHandle);
+            return Color.FromRaw(in rawResult);
+        }
+    }
+
+    public double BorderWidth
+    {
+        get
+        {
+            var rawResult = Interop.native_view_get_border_width(NativeHandle);
+            return rawResult;
+        }
+    }
+
+    public void SetCornerRadius(double radius)
+    {
+        Interop.native_view_set_corner_radius(NativeHandle, radius);
+    }
+
+    public double CornerRadius
+    {
+        get
+        {
+            var rawResult = Interop.native_view_get_corner_radius(NativeHandle);
+            return rawResult;
+        }
+    }
+
+    public void SetOpacity(double opacity)
+    {
+        Interop.native_view_set_opacity(NativeHandle, opacity);
+    }
+
+    public double Opacity
+    {
+        get
+        {
+            var rawResult = Interop.native_view_get_opacity(NativeHandle);
+            return rawResult;
+        }
+    }
+
+    public void SetClipToBounds(bool isClipToBounds)
+    {
+        Interop.native_view_set_clip_to_bounds(NativeHandle, isClipToBounds);
+    }
+
+    public bool IsClipToBounds
+    {
+        get
+        {
+            var rawResult = Interop.native_view_is_clip_to_bounds(NativeHandle);
+            return rawResult;
+        }
+    }
+
+    public void SetHitTestVisible(bool isHitTestVisible)
+    {
+        Interop.native_view_set_hit_test_visible(NativeHandle, isHitTestVisible);
+    }
+
+    public bool IsHitTestVisible
+    {
+        get
+        {
+            var rawResult = Interop.native_view_is_hit_test_visible(NativeHandle);
+            return rawResult;
+        }
+    }
+
+    public void SetShadow(Color color, double radius, double offsetX, double offsetY)
+    {
+        var rawColor = color.ToRaw();
+        Interop.native_view_set_shadow(NativeHandle, rawColor, radius, offsetX, offsetY);
+    }
+
+    public void ClearShadow()
+    {
+        Interop.native_view_clear_shadow(NativeHandle);
+    }
+
+    public bool HasShadow
+    {
+        get
+        {
+            var rawResult = Interop.native_view_has_shadow(NativeHandle);
+            return rawResult;
+        }
+    }
+
+    public void SetTransform(double scaleX, double scaleY, double rotationDegrees)
+    {
+        Interop.native_view_set_transform(NativeHandle, scaleX, scaleY, rotationDegrees);
+    }
+
+    public void ResetTransform()
+    {
+        Interop.native_view_reset_transform(NativeHandle);
     }
 
     public void SetTooltip(string? tooltip)
@@ -617,6 +922,76 @@ public partial class Label : View
             var rawResult = Interop.native_label_get_text_alignment(NativeHandle);
             return (TextAlignment)rawResult;
         }
+    }
+
+    public void SetLineLimit(int limit)
+    {
+        Interop.native_label_set_line_limit(NativeHandle, limit);
+    }
+
+    public int LineLimit
+    {
+        get
+        {
+            var rawResult = Interop.native_label_get_line_limit(NativeHandle);
+            return rawResult;
+        }
+    }
+
+    public void SetLineSpacing(double spacing)
+    {
+        Interop.native_label_set_line_spacing(NativeHandle, spacing);
+    }
+
+    public double LineSpacing
+    {
+        get
+        {
+            var rawResult = Interop.native_label_get_line_spacing(NativeHandle);
+            return rawResult;
+        }
+    }
+
+    public void SetTracking(double tracking)
+    {
+        Interop.native_label_set_tracking(NativeHandle, tracking);
+    }
+
+    public double Tracking
+    {
+        get
+        {
+            var rawResult = Interop.native_label_get_tracking(NativeHandle);
+            return rawResult;
+        }
+    }
+
+    public void SetTextRuns(IReadOnlyList<TextRun> runs)
+    {
+        var rawRunsItems = new native_text_run_t[runs.Count];
+        var ptrRuns = IntPtr.Zero;
+        if (runs.Count > 0)
+        {
+            var itemSizeRuns = Marshal.SizeOf<native_text_run_t>();
+            ptrRuns = Marshal.AllocHGlobal(itemSizeRuns * runs.Count);
+            for (var i = 0; i < runs.Count; ++i)
+            {
+                rawRunsItems[i] = runs[i].ToRaw();
+                Marshal.StructureToPtr(rawRunsItems[i], IntPtr.Add(ptrRuns, i * itemSizeRuns), false);
+            }
+        }
+        Interop.native_label_set_text_runs(NativeHandle, ptrRuns, (nuint)rawRunsItems.Length);
+        if (ptrRuns != IntPtr.Zero)
+        {
+            for (var i = 0; i < rawRunsItems.Length; ++i)
+                TextRun.ReleaseRaw(ref rawRunsItems[i]);
+            Marshal.FreeHGlobal(ptrRuns);
+        }
+    }
+
+    public void ClearTextRuns()
+    {
+        Interop.native_label_clear_text_runs(NativeHandle);
     }
 
 }

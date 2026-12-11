@@ -673,30 +673,58 @@ HWND 容器，反之亦然。所以 `InsertSubview` 在共享代码里直接拒�
 | Android / iOS | 桩：`IsSupported()` 为 false |
 | OHOS | native ArkUI 基础控件已在手机/电脑模拟器验证；详细边界与提示文字验收见 `tools/tests/ohos_view_validation.md` 与 `tools/tests/ohos_tooltip_validation.md` |
 
-未决：
+未决（其余已在 §11 定案为 Layer 2 扩展契约）：
 
-- **指针事件**（`ViewMousePressedEvent` 等）要不要给 `View`：能做自定义拖拽区和简单画板，
-  但和 `WindowDragSession`、`DropTarget` 的坐标与命中语义要对齐。先不做。
-- **多行文本高度**：`Label` 的固有高度不随宽度换行而变（单趟布局）。需要时再加两趟。
 - **WinUI 3 根视图独占整个客户区**：Island 盖在宿主框架的子窗口之上并接收整块区域的输入，
   所以 Flutter / GPUI 窗口里要用 Native 后端。只盖住子视图所在区域需要 XAML 的命中测试
   配合，先不做。
 - **焦点事件的覆盖面**：macOS 只有 `TextField` 发 `ViewFocusedEvent` / `ViewBlurredEvent`
   （成为第一响应者 / 字段编辑器结束时），按钮默认不接受键盘焦点所以不发；Windows / Linux
   按各自控件的焦点通知发，按钮也发。
-- **后续控件**，按需要加、每个一步：`Checkbox`（`SetChecked` / `CheckboxToggledEvent`）、
-  `Dropdown`（`SetItems` / `SetSelectedIndex` / `DropdownSelectionChangedEvent`）、
-  `Slider`（`SetMinimumValue` / `SetMaximumValue` / `SetValue` / `SliderValueChangedEvent`）、
-  `ProgressBar`（`SetValue` / `SetIndeterminate`）、`Separator`。三平台的原生对应都现成
-  （`NSButton` checkbox / `NSPopUpButton` / `NSSlider` / `NSProgressIndicator` / `NSBox`；
-  `BUTTON` / `COMBOBOX` / `msctls_trackbar32` / `msctls_progress32` / `STATIC`；
-  `GtkCheckButton` / `GtkComboBoxText` / `GtkScale` / `GtkProgressBar` / `GtkSeparator`），
-  加入时只需在 `view.h` 追加类、追加一个带 `Base = View` 的 tag、在 `view_controls_<os>`
-  里加实现。
-- **`Switch` / `RadioGroup`**：Windows 经典控件没有原生 switch；radio 需要分组语义。
-  等 WinUI3 backend 或有人要。
+- **`RadioGroup`**：radio 需要分组语义，按需后续再定。
 - **`Text*` / `Font*` 属性的重复声明**：`Checkbox` 等带文本的控件加进来时，重新评估抽
   `TextView` 中间层是否值得让句柄表的基类链多走一级（它已支持到 4 层）。
+
+## 11. Layer 2 数据面扩展契约（供上层声明式框架复用）
+
+> 状态：**核心与七语言绑定已实施（macOS 已验证，Windows/Linux 待实机 GUI 复核）** · 核实基准：2026-12-09
+
+为支持上层声明式界面框架以纯绑定方式直连 `nativeapi`、不再在外部重复维护独立 C++ 原生控件宿主与第二套 WinUI 3 / GTK 4 表面（见 [architecture.md](architecture.md) §0），`View` 家族按以下边界扩展为跨框架通用的 **Layer 2 原生控件数据面**：
+
+### 11.1 扩展边界与红线
+
+- **只收通用数据面原语**：所有新增类与属性必须属于跨框架通用原生控件或合成层能力；**绝不**引入声明式流式布局引擎、提案-尺寸协商、手势状态机或单一上层框架特化的属性袋。
+- **模块可裁剪**：高级控件、滚动容器、虚拟列表与矢量绘制视图按 4 个独立可选头文件组织（`core/src/view_controls.h`、`core/src/scroll_view.h`、`core/src/virtual_list.h`、`core/src/canvas_view.h`），经 `core/cmake/ModuleFilter.cmake`（`NATIVEAPI_INCLUDE_MODULES` / `NATIVEAPI_EXCLUDE_MODULES`）按需启用或裁剪，保证仅需窗口/托盘/剪贴板的轻量用户零体积负担。
+- **继承与所有权不变**：所有新增控件继续继承 `View`、在 `core/src/foundation/id_allocator.h` 中追加 `IdTypeTag` 32–39（`Toggle`=32、`Checkbox`=33、`Slider`=34、`Picker`=35、`ProgressBar`=36、`ScrollView`=37、`VirtualList`=38、`CanvasView`=39）并声明 `using Base = View;`，沿用 §4 的树形所有权与 §8 的句柄基类链。`tools/codegen` 支持跨头文件继承导入、派生覆写修饰（Swift `override` / Dart `@override` / C# `new`）与 `const std::vector<PlainStruct>&` 输入参数，7 门语言绑定零新增 `skipped`；Flutter 侧 `bindings/dart/nativeapi_flutter/lib/nativeapi_flutter.dart` 同步将撞名类型 `Checkbox`、`ScrollView`、`Slider` 加入 `hide`。
+
+### 11.2 扩展的四个原语组
+
+1. **通用原生交互与容器控件（4 个独立可选模块）**：
+   - `core/src/view_controls.h`（交互叶子，`IdTypeTag` 32–36）：
+     - `Toggle`（`SetChecked`/`IsChecked`、`ToggleChangedEvent`、`SetChangedHandler(std::optional<std::function<void(bool)>>)`）；
+     - `Checkbox`（`SetText`/`GetText`、`SetChecked`/`IsChecked`、`CheckboxChangedEvent`、`SetChangedHandler(std::optional<std::function<void(bool)>>)`）；
+     - `Slider`（`SetValue`/`GetValue`、`SetRange`/`GetMinimumValue`/`GetMaximumValue`、`SetStep`/`GetStep`、`SliderValueChangedEvent`、`SetValueChangedHandler(std::optional<std::function<void(double)>>)`）；
+     - `Picker`（`SetItems`/`GetItems`、`SetSelectedIndex`/`GetSelectedIndex`、`PickerSelectionChangedEvent`、`SetSelectionChangedHandler(std::optional<std::function<void(int)>>)`）；
+     - `ProgressBar`（`SetValue`/`GetValue`、`SetIndeterminate`/`IsIndeterminate`）。
+   - `core/src/scroll_view.h`（`ScrollView`，`IdTypeTag` 37）：承载平台原生合成器滚动；外框由父绝对容器决定，提供 `GetContentView()`、`SetContentSize`/`GetContentSize`、`SetScrollAxes`/`IsHorizontalScrollEnabled`/`IsVerticalScrollEnabled`、`SetShowsScrollIndicators`/`GetShowsScrollIndicators`、`SetScrollOffset`/`GetScrollOffset`、`ScrollViewScrolledEvent` 与按需门控的 `SetScrolledHandler(std::optional<std::function<void(double, double)>>)`（传空值时自动解绑原生滚动监听）；**禁用非滚动轴由子内容反向撑大容器**。
+   - `core/src/virtual_list.h`（`VirtualList`，`IdTypeTag` 38）：封装 AppKit `NSScrollView` 视口复用池、Windows WinUI 3 `ItemsRepeater`（含 Win32 视口回退）与 Linux GTK 4 `GtkListView` + `GtkSignalListItemFactory` / `GListModel`（含 GTK 3 回退），提供 `SetItemCount`/`GetItemCount`、`SetVertical`/`IsVertical`、`SetSpacing`/`GetSpacing`、`SetEstimatedItemExtent`/`GetEstimatedItemExtent`、`SetSlotContentView`、`SetSlotExtent`、`ScrollToIndex`、`ReloadData`，并通过 C++ 事件（`VirtualListBindSlotEvent`、`VirtualListRecycleSlotEvent`、`VirtualListTeardownSlotEvent`）与跨绑定可选标量回调（`SetBindSlotHandler`/`SetRecycleSlotHandler`/`SetTeardownSlotHandler`）驱动 `O(viewport)` pull-based 槽位生命周期。
+   - `core/src/canvas_view.h`（`CanvasView`，`IdTypeTag` 39）：定义值结构 `PathCommand`（`op`、`x1..y3`）与 `GradientStop`（`color`、`location`），提供 `SetPath`、`SetFillColor`/`ClearFill`、`SetStroke`/`ClearStroke`、`SetLinearGradient`、`SetRadialGradient`、`SetAngularGradient` 与 `ClearDrawing`。
+2. **通用视觉层与命中属性（挂在 `core/src/view.h` 的 `View` 与 `Label` 上）**：
+   - `View` 增补：`SetBorder`/`GetBorderColor`/`GetBorderWidth`、`SetCornerRadius`/`GetCornerRadius`、`SetOpacity`/`GetOpacity`、`SetShadow`/`ClearShadow`/`HasShadow`、`SetClipToBounds`/`IsClipToBounds`、`SetTransform`（`scale_x`, `scale_y`, `rotation_degrees`）、`SetHitTestVisible`/`IsHitTestVisible`。
+   - `Label` 增补：富文本分段值结构 `TextRun`（`text`、`font_family`、`font_size`、`font_weight`、`italic`、`underline`、`strikethrough`、`has_foreground`、`foreground`、`tracking`、`link_index`）与 `SetTextRuns`/`ClearTextRuns`，以及 `SetLineLimit`/`GetLineLimit`、`SetLineSpacing`/`GetLineSpacing`、`SetTracking`/`GetTracking`。
+3. **同源叶子测量与批量几何提交（`core/src/view.h`）**：
+   - 排版文本测量：`View::MeasureText(const std::string& text, const TextMeasureOptions& options)`，同进程调用平台同源排版引擎（macOS CoreText/AppKit、Windows DirectWrite、Linux Pango），支持 `max_width` 宽驱动高多行折行、`line_limit`、`line_spacing`、`tracking` 与字族/字重/斜体。
+   - 控件固有尺寸：`GetIntrinsicSize()` 覆盖全部新增控件。
+   - 批量几何与调试查询：在 `View::BeginUpdates()` / `EndUpdates()` 事务上提供 `ViewFrameUpdate` 与静态批量方法 `View::SetFrames(const std::vector<ViewFrameUpdate>& updates)`（单次跨 ABI 调用批量设置多个 `View` 的绝对 `Rectangle`）以及只读 `View::GetBoundsInRoot()`（返回相对所属窗口内容区的实测逻辑边界盒，供自动化几何一致性校验）。
+4. **统一根内容区坐标的原始输入事件（`core/src/view.h`）**：
+   - `View` 增补 `ViewPointerEventKind`、`ViewPointerEvent`（按下/移动/抬起/悬停/取消，携带根内容区坐标、按键、修饰键与点击次数）、`ViewScrollEvent` 与 `ViewKeyEvent`；所有指针事件坐标**统一转换为所属窗口内容区左上角为原点的逻辑点坐标**，严禁上报相对移动中子节点自身的局部坐标，手势识别与仲裁留给上层控制面。
+
+### 11.3 刻意取舍（Why Not）
+
+- **为什么在 `nativeapi` 扩充 `View` 家族而不是另建一套独立 `ui_host` C 模块？**
+  `nativeapi` 已经具备 WinUI 3（`DesktopWindowXamlSource` + `Canvas`）与 GTK 4（`GtkFixed`）的 `View` 基础设施和句柄基类链；直接扩充 `View` 家族可避免在库内维护两套平行的原生控件封装，同时让 7 门语言绑定一次性共享成果。
+- **为什么仍不把声明式布局引擎放进 `nativeapi`？**
+  声明式布局耦合响应式失效图与上层自定义布局回调，留在上层运行时既避免高频跨 FFI 回调，又让 `nativeapi` 保持简洁、可裁剪、与任何上层 UI 框架解耦。
 
 ## 10. 检查单（再加控件时用）
 

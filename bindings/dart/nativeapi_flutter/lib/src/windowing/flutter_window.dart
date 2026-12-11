@@ -9,16 +9,20 @@ import 'package:flutter/src/widgets/_window_win32.dart' as fw_win32;
 
 import 'package:nativeapi/nativeapi.dart' show Window;
 
-/// The native window behind a Flutter window controller, as a nativeapi
+/// The native window behind a Flutter window [controller], as a nativeapi
 /// [Window].
 ///
 /// Flutter hands out an `NSWindow*` on macOS, an `HWND` on Windows, and a
-/// `GtkWindow*` on Linux; these are exactly the handles nativeapi wraps, and
-/// wrapping reuses the ID already attached to the native window, so the result
-/// compares equal (by [Window.id]) to what `WindowManager` returns.
+/// `GtkWindow*` on Linux; these are the handles [Window.createWithNativeWindow]
+/// wraps. Wrapping reuses the ID already attached to the native window, so the
+/// result compares equal (by [Window.id]) to what `WindowManager` returns.
 ///
-/// Returns null once the controller is destroyed, or on a platform whose
-/// controller does not expose a window handle.
+/// The Flutter [controller] retains ownership of the underlying native window.
+/// Calling [Window.dispose] on the returned handle releases only the nativeapi
+/// wrapper and its listeners without closing or destroying the Flutter window.
+///
+/// Returns `null` once [controller] is destroyed, or on a platform whose
+/// controller does not expose a native window handle.
 Window? nativeWindowOf(fw.BaseWindowController controller) {
   final ffi.Pointer<ffi.Void> handle;
   try {
@@ -37,7 +41,10 @@ Window? nativeWindowOf(fw.BaseWindowController controller) {
   return Window.createWithNativeWindow(handle);
 }
 
+/// Convenience getter for accessing the nativeapi [Window] behind a Flutter
+/// window controller.
 extension FlutterWindowControllerNativeWindow on fw.BaseWindowController {
-  /// Shorthand for [nativeWindowOf].
+  /// The nativeapi [Window] wrapping this controller's native window, or `null`
+  /// if destroyed or unsupported. Shorthand for [nativeWindowOf].
   Window? get nativeWindow => nativeWindowOf(this);
 }

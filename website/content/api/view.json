@@ -495,6 +495,113 @@
           }
         },
         {
+          "key": "View::SetFrames",
+          "kind": "static",
+          "doc": {
+            "summary": "Applies multiple view frames inside a single update transaction.",
+            "details": "Resolves each entry's `view_id` against currently live views and applies SetFrame() inside a BeginUpdates() / EndUpdates() batch. Unknown or already-destroyed view IDs are safely ignored.",
+            "params": [
+              {
+                "name": "updates",
+                "text": "Frame updates to apply in order."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetFrames",
+              "signature": "static void SetFrames(std::vector<ViewFrameUpdate> updates)"
+            },
+            "csharp": {
+              "name": "SetFrames",
+              "signature": "public static void SetFrames(IReadOnlyList<ViewFrameUpdate> updates)"
+            },
+            "dart": {
+              "name": "setFrames",
+              "signature": "static void setFrames(List<ViewFrameUpdate> updates)"
+            },
+            "go": {
+              "name": "ViewSetFrames",
+              "signature": "func ViewSetFrames(updates []ViewFrameUpdate)"
+            },
+            "js": {
+              "name": "setFrames",
+              "signature": "static setFrames(updates: ViewFrameUpdate[]): void"
+            },
+            "python": {
+              "name": "set_frames",
+              "signature": "@staticmethod\ndef set_frames(updates: list[ViewFrameUpdate]) -> None:"
+            },
+            "rust": {
+              "name": "set_frames",
+              "signature": "pub fn set_frames(updates: &[ViewFrameUpdate])"
+            },
+            "swift": {
+              "name": "setFrames",
+              "signature": "static func setFrames(_ updates: [ViewFrameUpdate]) -> Void"
+            }
+          }
+        },
+        {
+          "key": "View::MeasureText",
+          "kind": "static",
+          "doc": {
+            "summary": "Measures formatted text using the platform's native text engine.",
+            "details": "Uses the same text layout engine as native controls so width-driven wrapping, line limits, spacing, and tracking match on-screen rendering.",
+            "params": [
+              {
+                "name": "text",
+                "text": "UTF-8 text to measure."
+              },
+              {
+                "name": "options",
+                "text": "Font, wrapping, line limit, spacing, and tracking options."
+              }
+            ],
+            "returns": "Measured bounding size in logical points; {0, 0} when `text` is empty.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - AppKit NSLayoutManager / CoreText\n- Windows: ✅ Fully supported - DirectWrite (with GDI+ fallback)\n- Linux: ✅ Fully supported - Pango layout\n- Android: ⚠️ Deterministic fallback estimation\n- iOS: ⚠️ Deterministic fallback estimation\n- OpenHarmony: ⚠️ ArkUI measureTextSize when UI host is active, deterministic fallback estimation otherwise"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "MeasureText",
+              "signature": "static Size MeasureText(std::string text, TextMeasureOptions options)"
+            },
+            "csharp": {
+              "name": "MeasureText",
+              "signature": "public static Size MeasureText(string text, TextMeasureOptions options)"
+            },
+            "dart": {
+              "name": "measureText",
+              "signature": "static Size measureText(String text, TextMeasureOptions options)"
+            },
+            "go": {
+              "name": "ViewMeasureText",
+              "signature": "func ViewMeasureText(text string, options TextMeasureOptions) Size"
+            },
+            "js": {
+              "name": "measureText",
+              "signature": "static measureText(text: string, options: TextMeasureOptions): Size"
+            },
+            "python": {
+              "name": "measure_text",
+              "signature": "@staticmethod\ndef measure_text(text: str, options: TextMeasureOptions) -> _geometry.Size:"
+            },
+            "rust": {
+              "name": "measure_text",
+              "signature": "pub fn measure_text(text: &str, options: &TextMeasureOptions) -> Size"
+            },
+            "swift": {
+              "name": "measureText",
+              "signature": "static func measureText(_ text: String, options: TextMeasureOptions) -> Size"
+            }
+          }
+        },
+        {
           "key": "View::RequestUpdate",
           "kind": "method",
           "doc": {
@@ -1249,6 +1356,55 @@
             "swift": {
               "name": "frame",
               "signature": "var frame: Rectangle"
+            }
+          }
+        },
+        {
+          "key": "View::GetBoundsInRoot",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the actual measured bounds relative to the root view's top-left corner.",
+            "details": "Converts this view's native bounds into the coordinate space of its root view (typically the owning window's content view) in logical points, with the origin at the root's top-left corner and y growing downwards.",
+            "returns": "The bounds in root coordinates, or {0, 0, 0, 0} when views are unsupported or the native handle is unavailable. For a root view itself, returns {0, 0, width, height}.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - AppKit convertRect:toView: with top-left y flip\n- Windows: ✅ Fully supported - Win32 MapWindowPoints scaled by window DPI, and WinUI 3 TransformToVisual relative to the root Canvas\n- Linux: ✅ Fully supported - GTK 4 gtk_widget_compute_bounds / GTK 3 gtk_widget_translate_coordinates relative to the root GtkFixed\n- Android: ❌ Not applicable - Returns {0, 0, 0, 0}\n- iOS: ❌ Not applicable - Returns {0, 0, 0, 0}\n- OpenHarmony: ⚠️ Accumulates native layout offsets along the parent chain"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetBoundsInRoot",
+              "signature": "Rectangle GetBoundsInRoot() const"
+            },
+            "csharp": {
+              "name": "BoundsInRoot",
+              "signature": "public Rectangle BoundsInRoot"
+            },
+            "dart": {
+              "name": "boundsInRoot",
+              "signature": "Rectangle get boundsInRoot"
+            },
+            "go": {
+              "name": "BoundsInRoot",
+              "signature": "func (v *View) BoundsInRoot() Rectangle"
+            },
+            "js": {
+              "name": "boundsInRoot",
+              "signature": "get boundsInRoot(): Rectangle"
+            },
+            "python": {
+              "name": "bounds_in_root",
+              "signature": "@property\ndef bounds_in_root(self) -> _geometry.Rectangle:"
+            },
+            "rust": {
+              "name": "bounds_in_root",
+              "signature": "pub fn bounds_in_root(&self) -> Rectangle"
+            },
+            "swift": {
+              "name": "boundsInRoot",
+              "signature": "var boundsInRoot: Rectangle"
             }
           }
         },
@@ -2100,6 +2256,825 @@
             "swift": {
               "name": "backgroundColor",
               "signature": "var backgroundColor: Color"
+            }
+          }
+        },
+        {
+          "key": "View::SetBorder",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets the border colour and stroke width.",
+            "params": [
+              {
+                "name": "color",
+                "text": "Border colour; a zero alpha hides the border."
+              },
+              {
+                "name": "width",
+                "text": "Border thickness in logical points; values <= 0 hide the border."
+              }
+            ],
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - CALayer borderColor / borderWidth\n- Windows: ⚠️ WinUI 3 controls & borders fully supported; Win32 containers draw custom border\n- Linux: ✅ Fully supported - CSS border via GtkCssProvider\n- Android: ⚠️ Stored only - Views are unsupported\n- iOS: ⚠️ Stored only - Views are unsupported\n- OpenHarmony: ✅ Native ArkUI NODE_BORDER_WIDTH / NODE_BORDER_COLOR"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetBorder",
+              "signature": "void SetBorder(Color color, double width)"
+            },
+            "csharp": {
+              "name": "SetBorder",
+              "signature": "public void SetBorder(Color color, double width)"
+            },
+            "dart": {
+              "name": "setBorder",
+              "signature": "void setBorder(Color color, double width)"
+            },
+            "go": {
+              "name": "SetBorder",
+              "signature": "func (v *View) SetBorder(color Color, width float64)"
+            },
+            "js": {
+              "name": "setBorder",
+              "signature": "setBorder(color: Color, width: number): void"
+            },
+            "python": {
+              "name": "set_border",
+              "signature": "def set_border(self, color: _color.Color, width: float) -> None:"
+            },
+            "rust": {
+              "name": "set_border",
+              "signature": "pub fn set_border(&self, color: &Color, width: f64)"
+            },
+            "swift": {
+              "name": "setBorder",
+              "signature": "func setBorder(_ color: Color, width: Double) -> Void"
+            }
+          }
+        },
+        {
+          "key": "View::GetBorderColor",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the border colour.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetBorder() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetBorderColor",
+              "signature": "Color GetBorderColor() const"
+            },
+            "csharp": {
+              "name": "BorderColor",
+              "signature": "public Color BorderColor"
+            },
+            "dart": {
+              "name": "borderColor",
+              "signature": "Color get borderColor"
+            },
+            "go": {
+              "name": "BorderColor",
+              "signature": "func (v *View) BorderColor() Color"
+            },
+            "js": {
+              "name": "borderColor",
+              "signature": "get borderColor(): Color"
+            },
+            "python": {
+              "name": "border_color",
+              "signature": "@property\ndef border_color(self) -> _color.Color:"
+            },
+            "rust": {
+              "name": "border_color",
+              "signature": "pub fn border_color(&self) -> Color"
+            },
+            "swift": {
+              "name": "borderColor",
+              "signature": "var borderColor: Color"
+            }
+          }
+        },
+        {
+          "key": "View::GetBorderWidth",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the border width in logical points.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetBorder() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetBorderWidth",
+              "signature": "double GetBorderWidth() const"
+            },
+            "csharp": {
+              "name": "BorderWidth",
+              "signature": "public double BorderWidth"
+            },
+            "dart": {
+              "name": "borderWidth",
+              "signature": "double get borderWidth"
+            },
+            "go": {
+              "name": "BorderWidth",
+              "signature": "func (v *View) BorderWidth() float64"
+            },
+            "js": {
+              "name": "borderWidth",
+              "signature": "get borderWidth(): number"
+            },
+            "python": {
+              "name": "border_width",
+              "signature": "@property\ndef border_width(self) -> float:"
+            },
+            "rust": {
+              "name": "border_width",
+              "signature": "pub fn border_width(&self) -> f64"
+            },
+            "swift": {
+              "name": "borderWidth",
+              "signature": "var borderWidth: Double"
+            }
+          }
+        },
+        {
+          "key": "View::SetCornerRadius",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets the corner radius in logical points.",
+            "params": [
+              {
+                "name": "radius",
+                "text": "Corner radius; values <= 0 restore square corners."
+              }
+            ],
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - CALayer cornerRadius\n- Windows: ⚠️ WinUI 3 CornerRadius; Win32 containers use SetWindowRgn\n- Linux: ✅ Fully supported - CSS border-radius via GtkCssProvider\n- Android: ⚠️ Stored only - Views are unsupported\n- iOS: ⚠️ Stored only - Views are unsupported\n- OpenHarmony: ✅ Native ArkUI NODE_BORDER_RADIUS"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetCornerRadius",
+              "signature": "void SetCornerRadius(double radius)"
+            },
+            "csharp": {
+              "name": "SetCornerRadius",
+              "signature": "public void SetCornerRadius(double radius)"
+            },
+            "dart": {
+              "name": "cornerRadius",
+              "signature": "set cornerRadius(double value)"
+            },
+            "go": {
+              "name": "SetCornerRadius",
+              "signature": "func (v *View) SetCornerRadius(radius float64)"
+            },
+            "js": {
+              "name": "setCornerRadius",
+              "signature": "setCornerRadius(radius: number): void"
+            },
+            "python": {
+              "name": "set_corner_radius",
+              "signature": "def set_corner_radius(self, radius: float) -> None:\n@corner_radius.setter\ndef corner_radius(self, value: float) -> None:"
+            },
+            "rust": {
+              "name": "set_corner_radius",
+              "signature": "pub fn set_corner_radius(&self, radius: f64)"
+            },
+            "swift": {
+              "name": "setCornerRadius",
+              "signature": "func setCornerRadius(_ radius: Double) -> Void"
+            }
+          }
+        },
+        {
+          "key": "View::GetCornerRadius",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the corner radius in logical points.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetCornerRadius() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetCornerRadius",
+              "signature": "double GetCornerRadius() const"
+            },
+            "csharp": {
+              "name": "CornerRadius",
+              "signature": "public double CornerRadius"
+            },
+            "dart": {
+              "name": "cornerRadius",
+              "signature": "double get cornerRadius"
+            },
+            "go": {
+              "name": "CornerRadius",
+              "signature": "func (v *View) CornerRadius() float64"
+            },
+            "js": {
+              "name": "cornerRadius",
+              "signature": "get cornerRadius(): number"
+            },
+            "python": {
+              "name": "corner_radius",
+              "signature": "@property\ndef corner_radius(self) -> float:"
+            },
+            "rust": {
+              "name": "corner_radius",
+              "signature": "pub fn corner_radius(&self) -> f64"
+            },
+            "swift": {
+              "name": "cornerRadius",
+              "signature": "var cornerRadius: Double"
+            }
+          }
+        },
+        {
+          "key": "View::SetOpacity",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets the view opacity, clamped to [0.0, 1.0].",
+            "params": [
+              {
+                "name": "opacity",
+                "text": "0.0 is fully transparent; 1.0 is fully opaque (default)."
+              }
+            ],
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - NSView alphaValue\n- Windows: ✅ Fully supported - WinUI 3 UIElement.Opacity and Win32 WS_EX_LAYERED alpha\n- Linux: ✅ Fully supported - gtk_widget_set_opacity\n- Android: ⚠️ Stored only - Views are unsupported\n- iOS: ⚠️ Stored only - Views are unsupported\n- OpenHarmony: ✅ Native ArkUI NODE_OPACITY"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetOpacity",
+              "signature": "void SetOpacity(double opacity)"
+            },
+            "csharp": {
+              "name": "SetOpacity",
+              "signature": "public void SetOpacity(double opacity)"
+            },
+            "dart": {
+              "name": "opacity",
+              "signature": "set opacity(double value)"
+            },
+            "go": {
+              "name": "SetOpacity",
+              "signature": "func (v *View) SetOpacity(opacity float64)"
+            },
+            "js": {
+              "name": "setOpacity",
+              "signature": "setOpacity(opacity: number): void"
+            },
+            "python": {
+              "name": "set_opacity",
+              "signature": "def set_opacity(self, opacity: float) -> None:\n@opacity.setter\ndef opacity(self, value: float) -> None:"
+            },
+            "rust": {
+              "name": "set_opacity",
+              "signature": "pub fn set_opacity(&self, opacity: f64)"
+            },
+            "swift": {
+              "name": "setOpacity",
+              "signature": "func setOpacity(_ opacity: Double) -> Void"
+            }
+          }
+        },
+        {
+          "key": "View::GetOpacity",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the view opacity in [0.0, 1.0].",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetOpacity() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetOpacity",
+              "signature": "double GetOpacity() const"
+            },
+            "csharp": {
+              "name": "Opacity",
+              "signature": "public double Opacity"
+            },
+            "dart": {
+              "name": "opacity",
+              "signature": "double get opacity"
+            },
+            "go": {
+              "name": "Opacity",
+              "signature": "func (v *View) Opacity() float64"
+            },
+            "js": {
+              "name": "opacity",
+              "signature": "get opacity(): number"
+            },
+            "python": {
+              "name": "opacity",
+              "signature": "@property\ndef opacity(self) -> float:"
+            },
+            "rust": {
+              "name": "opacity",
+              "signature": "pub fn opacity(&self) -> f64"
+            },
+            "swift": {
+              "name": "opacity",
+              "signature": "var opacity: Double"
+            }
+          }
+        },
+        {
+          "key": "View::SetClipToBounds",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets whether subviews and content are clipped to this view's bounds.",
+            "params": [
+              {
+                "name": "is_clip_to_bounds",
+                "text": "true to clip to bounds; false by default."
+              }
+            ],
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - CALayer masksToBounds\n- Windows: ✅ Fully supported - WinUI 3 UIElement.Clip RectangleGeometry and Win32 WS_CLIPCHILDREN\n- Linux: ⚠️ GTK 4 gtk_widget_set_overflow; stored only on GTK 3\n- Android: ⚠️ Stored only - Views are unsupported\n- iOS: ⚠️ Stored only - Views are unsupported\n- OpenHarmony: ✅ Native ArkUI NODE_CLIP"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetClipToBounds",
+              "signature": "void SetClipToBounds(bool is_clip_to_bounds)"
+            },
+            "csharp": {
+              "name": "SetClipToBounds",
+              "signature": "public void SetClipToBounds(bool isClipToBounds)"
+            },
+            "dart": {
+              "name": "isClipToBounds",
+              "signature": "set isClipToBounds(bool value)"
+            },
+            "go": {
+              "name": "SetClipToBounds",
+              "signature": "func (v *View) SetClipToBounds(isClipToBounds bool)"
+            },
+            "js": {
+              "name": "setClipToBounds",
+              "signature": "setClipToBounds(isClipToBounds: boolean): void"
+            },
+            "python": {
+              "name": "set_clip_to_bounds",
+              "signature": "def set_clip_to_bounds(self, is_clip_to_bounds: bool) -> None:"
+            },
+            "rust": {
+              "name": "set_clip_to_bounds",
+              "signature": "pub fn set_clip_to_bounds(&self, is_clip_to_bounds: bool)"
+            },
+            "swift": {
+              "name": "setClipToBounds",
+              "signature": "func setClipToBounds(_ isClipToBounds: Bool) -> Void"
+            }
+          }
+        },
+        {
+          "key": "View::IsClipToBounds",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks if subviews and content are clipped to bounds.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetClipToBounds() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsClipToBounds",
+              "signature": "bool IsClipToBounds() const"
+            },
+            "csharp": {
+              "name": "IsClipToBounds",
+              "signature": "public bool IsClipToBounds"
+            },
+            "dart": {
+              "name": "isClipToBounds",
+              "signature": "bool get isClipToBounds"
+            },
+            "go": {
+              "name": "IsClipToBounds",
+              "signature": "func (v *View) IsClipToBounds() bool"
+            },
+            "js": {
+              "name": "isClipToBounds",
+              "signature": "get isClipToBounds(): boolean"
+            },
+            "python": {
+              "name": "is_clip_to_bounds",
+              "signature": "@property\ndef is_clip_to_bounds(self) -> bool:"
+            },
+            "rust": {
+              "name": "is_clip_to_bounds",
+              "signature": "pub fn is_clip_to_bounds(&self) -> bool"
+            },
+            "swift": {
+              "name": "isClipToBounds",
+              "signature": "var isClipToBounds: Bool"
+            }
+          }
+        },
+        {
+          "key": "View::SetHitTestVisible",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets whether this view participates in pointer hit testing.",
+            "details": "When false, pointer events pass through to underlying views.",
+            "params": [
+              {
+                "name": "is_hit_test_visible",
+                "text": "true by default."
+              }
+            ],
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - NSView hitTest: pass-through and event monitor filtering\n- Windows: ✅ Fully supported - WinUI 3 UIElement.IsHitTestVisible and Win32 WM_NCHITTEST HTTRANSPARENT\n- Linux: ⚠️ GTK 4 gtk_widget_set_can_target; event filtering on GTK 3\n- Android: ⚠️ Stored only - Views are unsupported\n- iOS: ⚠️ Stored only - Views are unsupported\n- OpenHarmony: ✅ Native ArkUI NODE_HIT_TEST_BEHAVIOR"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetHitTestVisible",
+              "signature": "void SetHitTestVisible(bool is_hit_test_visible)"
+            },
+            "csharp": {
+              "name": "SetHitTestVisible",
+              "signature": "public void SetHitTestVisible(bool isHitTestVisible)"
+            },
+            "dart": {
+              "name": "isHitTestVisible",
+              "signature": "set isHitTestVisible(bool value)"
+            },
+            "go": {
+              "name": "SetHitTestVisible",
+              "signature": "func (v *View) SetHitTestVisible(isHitTestVisible bool)"
+            },
+            "js": {
+              "name": "setHitTestVisible",
+              "signature": "setHitTestVisible(isHitTestVisible: boolean): void"
+            },
+            "python": {
+              "name": "set_hit_test_visible",
+              "signature": "def set_hit_test_visible(self, is_hit_test_visible: bool) -> None:"
+            },
+            "rust": {
+              "name": "set_hit_test_visible",
+              "signature": "pub fn set_hit_test_visible(&self, is_hit_test_visible: bool)"
+            },
+            "swift": {
+              "name": "setHitTestVisible",
+              "signature": "func setHitTestVisible(_ isHitTestVisible: Bool) -> Void"
+            }
+          }
+        },
+        {
+          "key": "View::IsHitTestVisible",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks if this view participates in pointer hit testing.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetHitTestVisible() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsHitTestVisible",
+              "signature": "bool IsHitTestVisible() const"
+            },
+            "csharp": {
+              "name": "IsHitTestVisible",
+              "signature": "public bool IsHitTestVisible"
+            },
+            "dart": {
+              "name": "isHitTestVisible",
+              "signature": "bool get isHitTestVisible"
+            },
+            "go": {
+              "name": "IsHitTestVisible",
+              "signature": "func (v *View) IsHitTestVisible() bool"
+            },
+            "js": {
+              "name": "isHitTestVisible",
+              "signature": "get isHitTestVisible(): boolean"
+            },
+            "python": {
+              "name": "is_hit_test_visible",
+              "signature": "@property\ndef is_hit_test_visible(self) -> bool:"
+            },
+            "rust": {
+              "name": "is_hit_test_visible",
+              "signature": "pub fn is_hit_test_visible(&self) -> bool"
+            },
+            "swift": {
+              "name": "isHitTestVisible",
+              "signature": "var isHitTestVisible: Bool"
+            }
+          }
+        },
+        {
+          "key": "View::SetShadow",
+          "kind": "method",
+          "doc": {
+            "summary": "Applies a drop shadow to this view.",
+            "params": [
+              {
+                "name": "color",
+                "text": "Shadow colour (alpha controls shadow opacity)."
+              },
+              {
+                "name": "radius",
+                "text": "Blur radius in logical points (>= 0)."
+              },
+              {
+                "name": "offset_x",
+                "text": "Horizontal shadow offset in logical points."
+              },
+              {
+                "name": "offset_y",
+                "text": "Vertical shadow offset in logical points (positive downwards)."
+              }
+            ],
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - CALayer shadowColor / shadowOpacity / shadowRadius / shadowOffset\n- Windows: ⚠️ WinUI 3 ThemeShadow elevation; stored only on Win32 child HWNDs\n- Linux: ✅ Fully supported - CSS box-shadow via GtkCssProvider\n- Android: ⚠️ Stored only - Views are unsupported\n- iOS: ⚠️ Stored only - Views are unsupported\n- OpenHarmony: ⚠️ Stored only"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetShadow",
+              "signature": "void SetShadow(Color color, double radius, double offset_x, double offset_y)"
+            },
+            "csharp": {
+              "name": "SetShadow",
+              "signature": "public void SetShadow(Color color, double radius, double offsetX, double offsetY)"
+            },
+            "dart": {
+              "name": "setShadow",
+              "signature": "void setShadow(Color color, double radius, double offsetX, double offsetY)"
+            },
+            "go": {
+              "name": "SetShadow",
+              "signature": "func (v *View) SetShadow(color Color, radius, offsetX, offsetY float64)"
+            },
+            "js": {
+              "name": "setShadow",
+              "signature": "setShadow(color: Color, radius: number, offsetX: number, offsetY: number): void"
+            },
+            "python": {
+              "name": "set_shadow",
+              "signature": "def set_shadow(\n    self,\n    color: _color.Color,\n    radius: float,\n    offset_x: float,\n    offset_y: float,\n) -> None:"
+            },
+            "rust": {
+              "name": "set_shadow",
+              "signature": "pub fn set_shadow(&self, color: &Color, radius: f64, offset_x: f64, offset_y: f64)"
+            },
+            "swift": {
+              "name": "setShadow",
+              "signature": "func setShadow(_ color: Color, radius: Double, offsetX: Double, offsetY: Double) -> Void"
+            }
+          }
+        },
+        {
+          "key": "View::ClearShadow",
+          "kind": "method",
+          "doc": {
+            "summary": "Removes any drop shadow applied by SetShadow().",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetShadow() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ClearShadow",
+              "signature": "void ClearShadow()"
+            },
+            "csharp": {
+              "name": "ClearShadow",
+              "signature": "public void ClearShadow()"
+            },
+            "dart": {
+              "name": "clearShadow",
+              "signature": "void clearShadow()"
+            },
+            "go": {
+              "name": "ClearShadow",
+              "signature": "func (v *View) ClearShadow()"
+            },
+            "js": {
+              "name": "clearShadow",
+              "signature": "clearShadow(): void"
+            },
+            "python": {
+              "name": "clear_shadow",
+              "signature": "def clear_shadow(self) -> None:"
+            },
+            "rust": {
+              "name": "clear_shadow",
+              "signature": "pub fn clear_shadow(&self)"
+            },
+            "swift": {
+              "name": "clearShadow",
+              "signature": "func clearShadow() -> Void"
+            }
+          }
+        },
+        {
+          "key": "View::HasShadow",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks if this view currently has a shadow configured.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetShadow() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "HasShadow",
+              "signature": "bool HasShadow() const"
+            },
+            "csharp": {
+              "name": "HasShadow",
+              "signature": "public bool HasShadow"
+            },
+            "dart": {
+              "name": "hasShadow",
+              "signature": "bool get hasShadow"
+            },
+            "go": {
+              "name": "HasShadow",
+              "signature": "func (v *View) HasShadow() bool"
+            },
+            "js": {
+              "name": "hasShadow",
+              "signature": "get hasShadow(): boolean"
+            },
+            "python": {
+              "name": "has_shadow",
+              "signature": "@property\ndef has_shadow(self) -> bool:"
+            },
+            "rust": {
+              "name": "has_shadow",
+              "signature": "pub fn has_shadow(&self) -> bool"
+            },
+            "swift": {
+              "name": "hasShadow",
+              "signature": "var hasShadow: Bool"
+            }
+          }
+        },
+        {
+          "key": "View::SetTransform",
+          "kind": "method",
+          "doc": {
+            "summary": "Applies a 2D scale and rotation transform centred on the view.",
+            "params": [
+              {
+                "name": "scale_x",
+                "text": "Horizontal scale factor (1.0 = unscaled)."
+              },
+              {
+                "name": "scale_y",
+                "text": "Vertical scale factor (1.0 = unscaled)."
+              },
+              {
+                "name": "rotation_degrees",
+                "text": "Clockwise rotation in degrees."
+              }
+            ],
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - CALayer CATransform3D around view centre\n- Windows: ⚠️ WinUI 3 CompositeTransform; stored only on Win32 child HWNDs\n- Linux: ⚠️ GTK 4 CSS transform; stored only on GTK 3\n- Android: ⚠️ Stored only - Views are unsupported\n- iOS: ⚠️ Stored only - Views are unsupported\n- OpenHarmony: ✅ Native ArkUI NODE_SCALE / NODE_ROTATE"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetTransform",
+              "signature": "void SetTransform(double scale_x, double scale_y, double rotation_degrees)"
+            },
+            "csharp": {
+              "name": "SetTransform",
+              "signature": "public void SetTransform(double scaleX, double scaleY, double rotationDegrees)"
+            },
+            "dart": {
+              "name": "setTransform",
+              "signature": "void setTransform(double scaleX, double scaleY, double rotationDegrees)"
+            },
+            "go": {
+              "name": "SetTransform",
+              "signature": "func (v *View) SetTransform(scaleX, scaleY, rotationDegrees float64)"
+            },
+            "js": {
+              "name": "setTransform",
+              "signature": "setTransform(scaleX: number, scaleY: number, rotationDegrees: number): void"
+            },
+            "python": {
+              "name": "set_transform",
+              "signature": "def set_transform(\n    self,\n    scale_x: float,\n    scale_y: float,\n    rotation_degrees: float,\n) -> None:"
+            },
+            "rust": {
+              "name": "set_transform",
+              "signature": "pub fn set_transform(&self, scale_x: f64, scale_y: f64, rotation_degrees: f64)"
+            },
+            "swift": {
+              "name": "setTransform",
+              "signature": "func setTransform(_ scaleX: Double, scaleY: Double, rotationDegrees: Double) -> Void"
+            }
+          }
+        },
+        {
+          "key": "View::ResetTransform",
+          "kind": "method",
+          "doc": {
+            "summary": "Resets the view transform to identity (scale 1, 1; rotation 0).",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetTransform() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ResetTransform",
+              "signature": "void ResetTransform()"
+            },
+            "csharp": {
+              "name": "ResetTransform",
+              "signature": "public void ResetTransform()"
+            },
+            "dart": {
+              "name": "resetTransform",
+              "signature": "void resetTransform()"
+            },
+            "go": {
+              "name": "ResetTransform",
+              "signature": "func (v *View) ResetTransform()"
+            },
+            "js": {
+              "name": "resetTransform",
+              "signature": "resetTransform(): void"
+            },
+            "python": {
+              "name": "reset_transform",
+              "signature": "def reset_transform(self) -> None:"
+            },
+            "rust": {
+              "name": "reset_transform",
+              "signature": "pub fn reset_transform(&self)"
+            },
+            "swift": {
+              "name": "resetTransform",
+              "signature": "func resetTransform() -> Void"
             }
           }
         },
@@ -3044,6 +4019,407 @@
             "swift": {
               "name": "textAlignment",
               "signature": "var textAlignment: TextAlignment"
+            }
+          }
+        },
+        {
+          "key": "Label::SetLineLimit",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets the maximum number of lines displayed.",
+            "params": [
+              {
+                "name": "limit",
+                "text": "Maximum line count; values <= 0 allow unlimited lines (default)."
+              }
+            ],
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - NSTextField maximumNumberOfLines\n- Windows: ⚠️ WinUI 3 TextBlock.MaxLines; stored only on Win32 STATIC\n- Linux: ✅ Fully supported - gtk_label_set_lines\n- Android: ⚠️ Stored only - Views are unsupported\n- iOS: ⚠️ Stored only - Views are unsupported\n- OpenHarmony: ✅ Native ArkUI NODE_TEXT_MAX_LINES"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetLineLimit",
+              "signature": "void SetLineLimit(int limit)"
+            },
+            "csharp": {
+              "name": "SetLineLimit",
+              "signature": "public void SetLineLimit(int limit)"
+            },
+            "dart": {
+              "name": "lineLimit",
+              "signature": "set lineLimit(int value)"
+            },
+            "go": {
+              "name": "SetLineLimit",
+              "signature": "func (l *Label) SetLineLimit(limit int32)"
+            },
+            "js": {
+              "name": "setLineLimit",
+              "signature": "setLineLimit(limit: number): void"
+            },
+            "python": {
+              "name": "set_line_limit",
+              "signature": "def set_line_limit(self, limit: int) -> None:\n@line_limit.setter\ndef line_limit(self, value: int) -> None:"
+            },
+            "rust": {
+              "name": "set_line_limit",
+              "signature": "pub fn set_line_limit(&self, limit: i32)"
+            },
+            "swift": {
+              "name": "setLineLimit",
+              "signature": "func setLineLimit(_ limit: CInt) -> Void"
+            }
+          }
+        },
+        {
+          "key": "Label::GetLineLimit",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the maximum line count (0 means unlimited).",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetLineLimit() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetLineLimit",
+              "signature": "int GetLineLimit() const"
+            },
+            "csharp": {
+              "name": "LineLimit",
+              "signature": "public int LineLimit"
+            },
+            "dart": {
+              "name": "lineLimit",
+              "signature": "int get lineLimit"
+            },
+            "go": {
+              "name": "LineLimit",
+              "signature": "func (l *Label) LineLimit() int32"
+            },
+            "js": {
+              "name": "lineLimit",
+              "signature": "get lineLimit(): number"
+            },
+            "python": {
+              "name": "line_limit",
+              "signature": "@property\ndef line_limit(self) -> int:"
+            },
+            "rust": {
+              "name": "line_limit",
+              "signature": "pub fn line_limit(&self) -> i32"
+            },
+            "swift": {
+              "name": "lineLimit",
+              "signature": "var lineLimit: CInt"
+            }
+          }
+        },
+        {
+          "key": "Label::SetLineSpacing",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets additional vertical spacing between lines in logical points.",
+            "params": [
+              {
+                "name": "spacing",
+                "text": "Extra line spacing in logical points (0.0 by default)."
+              }
+            ],
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - NSParagraphStyle lineSpacing\n- Windows: ⚠️ WinUI 3 TextBlock.LineHeight; stored only on Win32 STATIC\n- Linux: ⚠️ Stored and applied when supported by Pango/GTK\n- Android: ⚠️ Stored only - Views are unsupported\n- iOS: ⚠️ Stored only - Views are unsupported\n- OpenHarmony: ⚠️ Stored only"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetLineSpacing",
+              "signature": "void SetLineSpacing(double spacing)"
+            },
+            "csharp": {
+              "name": "SetLineSpacing",
+              "signature": "public void SetLineSpacing(double spacing)"
+            },
+            "dart": {
+              "name": "lineSpacing",
+              "signature": "set lineSpacing(double value)"
+            },
+            "go": {
+              "name": "SetLineSpacing",
+              "signature": "func (l *Label) SetLineSpacing(spacing float64)"
+            },
+            "js": {
+              "name": "setLineSpacing",
+              "signature": "setLineSpacing(spacing: number): void"
+            },
+            "python": {
+              "name": "set_line_spacing",
+              "signature": "def set_line_spacing(self, spacing: float) -> None:\n@line_spacing.setter\ndef line_spacing(self, value: float) -> None:"
+            },
+            "rust": {
+              "name": "set_line_spacing",
+              "signature": "pub fn set_line_spacing(&self, spacing: f64)"
+            },
+            "swift": {
+              "name": "setLineSpacing",
+              "signature": "func setLineSpacing(_ spacing: Double) -> Void"
+            }
+          }
+        },
+        {
+          "key": "Label::GetLineSpacing",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the additional line spacing in logical points.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetLineSpacing() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetLineSpacing",
+              "signature": "double GetLineSpacing() const"
+            },
+            "csharp": {
+              "name": "LineSpacing",
+              "signature": "public double LineSpacing"
+            },
+            "dart": {
+              "name": "lineSpacing",
+              "signature": "double get lineSpacing"
+            },
+            "go": {
+              "name": "LineSpacing",
+              "signature": "func (l *Label) LineSpacing() float64"
+            },
+            "js": {
+              "name": "lineSpacing",
+              "signature": "get lineSpacing(): number"
+            },
+            "python": {
+              "name": "line_spacing",
+              "signature": "@property\ndef line_spacing(self) -> float:"
+            },
+            "rust": {
+              "name": "line_spacing",
+              "signature": "pub fn line_spacing(&self) -> f64"
+            },
+            "swift": {
+              "name": "lineSpacing",
+              "signature": "var lineSpacing: Double"
+            }
+          }
+        },
+        {
+          "key": "Label::SetTracking",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets additional horizontal character spacing (tracking) in logical points.",
+            "params": [
+              {
+                "name": "tracking",
+                "text": "Character spacing in logical points (0.0 by default)."
+              }
+            ],
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - NSKernAttributeName\n- Windows: ⚠️ WinUI 3 TextBlock.CharacterSpacing; stored only on Win32 STATIC\n- Linux: ✅ Fully supported - Pango letter-spacing attribute\n- Android: ⚠️ Stored only - Views are unsupported\n- iOS: ⚠️ Stored only - Views are unsupported\n- OpenHarmony: ✅ Native ArkUI NODE_TEXT_LETTER_SPACING"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetTracking",
+              "signature": "void SetTracking(double tracking)"
+            },
+            "csharp": {
+              "name": "SetTracking",
+              "signature": "public void SetTracking(double tracking)"
+            },
+            "dart": {
+              "name": "tracking",
+              "signature": "set tracking(double value)"
+            },
+            "go": {
+              "name": "SetTracking",
+              "signature": "func (l *Label) SetTracking(tracking float64)"
+            },
+            "js": {
+              "name": "setTracking",
+              "signature": "setTracking(tracking: number): void"
+            },
+            "python": {
+              "name": "set_tracking",
+              "signature": "def set_tracking(self, tracking: float) -> None:\n@tracking.setter\ndef tracking(self, value: float) -> None:"
+            },
+            "rust": {
+              "name": "set_tracking",
+              "signature": "pub fn set_tracking(&self, tracking: f64)"
+            },
+            "swift": {
+              "name": "setTracking",
+              "signature": "func setTracking(_ tracking: Double) -> Void"
+            }
+          }
+        },
+        {
+          "key": "Label::GetTracking",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the character spacing (tracking) in logical points.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetTracking() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetTracking",
+              "signature": "double GetTracking() const"
+            },
+            "csharp": {
+              "name": "Tracking",
+              "signature": "public double Tracking"
+            },
+            "dart": {
+              "name": "tracking",
+              "signature": "double get tracking"
+            },
+            "go": {
+              "name": "Tracking",
+              "signature": "func (l *Label) Tracking() float64"
+            },
+            "js": {
+              "name": "tracking",
+              "signature": "get tracking(): number"
+            },
+            "python": {
+              "name": "tracking",
+              "signature": "@property\ndef tracking(self) -> float:"
+            },
+            "rust": {
+              "name": "tracking",
+              "signature": "pub fn tracking(&self) -> f64"
+            },
+            "swift": {
+              "name": "tracking",
+              "signature": "var tracking: Double"
+            }
+          }
+        },
+        {
+          "key": "Label::SetTextRuns",
+          "kind": "method",
+          "doc": {
+            "summary": "Displays rich multi-styled text composed from sequential runs.",
+            "details": "Replaces the label's content with the concatenation of `runs`, applying each run's font, colour, decoration, and tracking attributes. Passing an empty list clears the rich runs and sets empty text.",
+            "params": [
+              {
+                "name": "runs",
+                "text": "Styled text segments in display order."
+              }
+            ],
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - NSAttributedString on NSTextField\n- Windows: ⚠️ WinUI 3 TextBlock.Inlines() fully supported; Win32 STATIC displays concatenated plain text\n- Linux: ✅ Fully supported - PangoAttrList on GtkLabel\n- Android: ❌ Not applicable - Views are unsupported\n- iOS: ❌ Not applicable - Views are unsupported\n- OpenHarmony: ⚠️ Concatenated plain text via NODE_TEXT_CONTENT"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetTextRuns",
+              "signature": "void SetTextRuns(std::vector<TextRun> runs)"
+            },
+            "csharp": {
+              "name": "SetTextRuns",
+              "signature": "public void SetTextRuns(IReadOnlyList<TextRun> runs)"
+            },
+            "dart": {
+              "name": "setTextRuns",
+              "signature": "void setTextRuns(List<TextRun> runs)"
+            },
+            "go": {
+              "name": "SetTextRuns",
+              "signature": "func (l *Label) SetTextRuns(runs []TextRun)"
+            },
+            "js": {
+              "name": "setTextRuns",
+              "signature": "setTextRuns(runs: TextRun[]): void"
+            },
+            "python": {
+              "name": "set_text_runs",
+              "signature": "def set_text_runs(self, runs: list[TextRun]) -> None:"
+            },
+            "rust": {
+              "name": "set_text_runs",
+              "signature": "pub fn set_text_runs(&self, runs: &[TextRun])"
+            },
+            "swift": {
+              "name": "setTextRuns",
+              "signature": "func setTextRuns(_ runs: [TextRun]) -> Void"
+            }
+          }
+        },
+        {
+          "key": "Label::ClearTextRuns",
+          "kind": "method",
+          "doc": {
+            "summary": "Clears any rich text runs applied by SetTextRuns(), restoring plain label text rendering.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetTextRuns() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ClearTextRuns",
+              "signature": "void ClearTextRuns()"
+            },
+            "csharp": {
+              "name": "ClearTextRuns",
+              "signature": "public void ClearTextRuns()"
+            },
+            "dart": {
+              "name": "clearTextRuns",
+              "signature": "void clearTextRuns()"
+            },
+            "go": {
+              "name": "ClearTextRuns",
+              "signature": "func (l *Label) ClearTextRuns()"
+            },
+            "js": {
+              "name": "clearTextRuns",
+              "signature": "clearTextRuns(): void"
+            },
+            "python": {
+              "name": "clear_text_runs",
+              "signature": "def clear_text_runs(self) -> None:"
+            },
+            "rust": {
+              "name": "clear_text_runs",
+              "signature": "pub fn clear_text_runs(&self)"
+            },
+            "swift": {
+              "name": "clearTextRuns",
+              "signature": "func clearTextRuns() -> Void"
             }
           }
         }
@@ -5044,6 +6420,997 @@
       ]
     },
     {
+      "key": "TextMeasureOptions",
+      "kind": "struct",
+      "doc": {
+        "summary": "Options for measuring formatted text with View::MeasureText().",
+        "details": "All dimensions are in logical points. Non-positive values for `font_size`, `font_weight`, `max_width`, or `line_limit` select platform defaults or unconstrained layout."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "TextMeasureOptions",
+          "signature": "struct TextMeasureOptions"
+        },
+        "csharp": {
+          "name": "TextMeasureOptions",
+          "signature": "public struct TextMeasureOptions"
+        },
+        "dart": {
+          "name": "TextMeasureOptions",
+          "signature": "class TextMeasureOptions"
+        },
+        "go": {
+          "name": "TextMeasureOptions",
+          "signature": "type TextMeasureOptions struct"
+        },
+        "js": {
+          "name": "TextMeasureOptions",
+          "signature": "export interface TextMeasureOptions"
+        },
+        "python": {
+          "name": "TextMeasureOptions",
+          "signature": "@dataclass\nclass TextMeasureOptions:"
+        },
+        "rust": {
+          "name": "TextMeasureOptions",
+          "signature": "pub struct TextMeasureOptions"
+        },
+        "swift": {
+          "name": "TextMeasureOptions",
+          "signature": "struct TextMeasureOptions"
+        }
+      },
+      "members": [
+        {
+          "key": "TextMeasureOptions::font_family",
+          "kind": "field",
+          "doc": {
+            "summary": "Font family name; empty string selects the platform default system font."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "font_family",
+              "signature": "std::string font_family"
+            },
+            "csharp": {
+              "name": "FontFamily",
+              "signature": "public string? FontFamily;"
+            },
+            "dart": {
+              "name": "fontFamily",
+              "signature": "final String? fontFamily"
+            },
+            "go": {
+              "name": "FontFamily",
+              "signature": "FontFamily string"
+            },
+            "js": {
+              "name": "fontFamily",
+              "signature": "fontFamily: string"
+            },
+            "python": {
+              "name": "font_family",
+              "signature": "font_family: str = \"\""
+            },
+            "rust": {
+              "name": "font_family",
+              "signature": "pub font_family: Option<String>"
+            },
+            "swift": {
+              "name": "fontFamily",
+              "signature": "var fontFamily: String?"
+            }
+          }
+        },
+        {
+          "key": "TextMeasureOptions::font_size",
+          "kind": "field",
+          "doc": {
+            "summary": "Font size in logical points; values <= 0 use the platform default size."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "font_size",
+              "signature": "double font_size"
+            },
+            "csharp": {
+              "name": "FontSize",
+              "signature": "public double FontSize;"
+            },
+            "dart": {
+              "name": "fontSize",
+              "signature": "final double fontSize"
+            },
+            "go": {
+              "name": "FontSize",
+              "signature": "FontSize float64"
+            },
+            "js": {
+              "name": "fontSize",
+              "signature": "fontSize: number"
+            },
+            "python": {
+              "name": "font_size",
+              "signature": "font_size: float = 0.0"
+            },
+            "rust": {
+              "name": "font_size",
+              "signature": "pub font_size: f64"
+            },
+            "swift": {
+              "name": "fontSize",
+              "signature": "var fontSize: Double"
+            }
+          }
+        },
+        {
+          "key": "TextMeasureOptions::font_weight",
+          "kind": "field",
+          "doc": {
+            "summary": "Numeric font weight (100-900); values <= 0 use normal weight (400)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "font_weight",
+              "signature": "int font_weight"
+            },
+            "csharp": {
+              "name": "FontWeight",
+              "signature": "public int FontWeight;"
+            },
+            "dart": {
+              "name": "fontWeight",
+              "signature": "final int fontWeight"
+            },
+            "go": {
+              "name": "FontWeight",
+              "signature": "FontWeight int32"
+            },
+            "js": {
+              "name": "fontWeight",
+              "signature": "fontWeight: number"
+            },
+            "python": {
+              "name": "font_weight",
+              "signature": "font_weight: int = 0"
+            },
+            "rust": {
+              "name": "font_weight",
+              "signature": "pub font_weight: i32"
+            },
+            "swift": {
+              "name": "fontWeight",
+              "signature": "var fontWeight: CInt"
+            }
+          }
+        },
+        {
+          "key": "TextMeasureOptions::italic",
+          "kind": "field",
+          "doc": {
+            "summary": "Whether italic or oblique slant is applied."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "italic",
+              "signature": "bool italic"
+            },
+            "csharp": {
+              "name": "Italic",
+              "signature": "public bool Italic;"
+            },
+            "dart": {
+              "name": "italic",
+              "signature": "final bool italic"
+            },
+            "go": {
+              "name": "Italic",
+              "signature": "Italic bool"
+            },
+            "js": {
+              "name": "italic",
+              "signature": "italic: boolean"
+            },
+            "python": {
+              "name": "italic",
+              "signature": "italic: bool = False"
+            },
+            "rust": {
+              "name": "italic",
+              "signature": "pub italic: bool"
+            },
+            "swift": {
+              "name": "italic",
+              "signature": "var italic: Bool"
+            }
+          }
+        },
+        {
+          "key": "TextMeasureOptions::max_width",
+          "kind": "field",
+          "doc": {
+            "summary": "Maximum line width in logical points; values <= 0 disable wrapping."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "max_width",
+              "signature": "double max_width"
+            },
+            "csharp": {
+              "name": "MaxWidth",
+              "signature": "public double MaxWidth;"
+            },
+            "dart": {
+              "name": "maxWidth",
+              "signature": "final double maxWidth"
+            },
+            "go": {
+              "name": "MaxWidth",
+              "signature": "MaxWidth float64"
+            },
+            "js": {
+              "name": "maxWidth",
+              "signature": "maxWidth: number"
+            },
+            "python": {
+              "name": "max_width",
+              "signature": "max_width: float = 0.0"
+            },
+            "rust": {
+              "name": "max_width",
+              "signature": "pub max_width: f64"
+            },
+            "swift": {
+              "name": "maxWidth",
+              "signature": "var maxWidth: Double"
+            }
+          }
+        },
+        {
+          "key": "TextMeasureOptions::line_limit",
+          "kind": "field",
+          "doc": {
+            "summary": "Maximum number of lines; values <= 0 allow unlimited lines."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "line_limit",
+              "signature": "int line_limit"
+            },
+            "csharp": {
+              "name": "LineLimit",
+              "signature": "public int LineLimit;"
+            },
+            "dart": {
+              "name": "lineLimit",
+              "signature": "final int lineLimit"
+            },
+            "go": {
+              "name": "LineLimit",
+              "signature": "LineLimit int32"
+            },
+            "js": {
+              "name": "lineLimit",
+              "signature": "lineLimit: number"
+            },
+            "python": {
+              "name": "line_limit",
+              "signature": "line_limit: int = 0"
+            },
+            "rust": {
+              "name": "line_limit",
+              "signature": "pub line_limit: i32"
+            },
+            "swift": {
+              "name": "lineLimit",
+              "signature": "var lineLimit: CInt"
+            }
+          }
+        },
+        {
+          "key": "TextMeasureOptions::line_spacing",
+          "kind": "field",
+          "doc": {
+            "summary": "Additional vertical spacing between lines in logical points."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "line_spacing",
+              "signature": "double line_spacing"
+            },
+            "csharp": {
+              "name": "LineSpacing",
+              "signature": "public double LineSpacing;"
+            },
+            "dart": {
+              "name": "lineSpacing",
+              "signature": "final double lineSpacing"
+            },
+            "go": {
+              "name": "LineSpacing",
+              "signature": "LineSpacing float64"
+            },
+            "js": {
+              "name": "lineSpacing",
+              "signature": "lineSpacing: number"
+            },
+            "python": {
+              "name": "line_spacing",
+              "signature": "line_spacing: float = 0.0"
+            },
+            "rust": {
+              "name": "line_spacing",
+              "signature": "pub line_spacing: f64"
+            },
+            "swift": {
+              "name": "lineSpacing",
+              "signature": "var lineSpacing: Double"
+            }
+          }
+        },
+        {
+          "key": "TextMeasureOptions::tracking",
+          "kind": "field",
+          "doc": {
+            "summary": "Additional horizontal character spacing (tracking) in logical points."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "tracking",
+              "signature": "double tracking"
+            },
+            "csharp": {
+              "name": "Tracking",
+              "signature": "public double Tracking;"
+            },
+            "dart": {
+              "name": "tracking",
+              "signature": "final double tracking"
+            },
+            "go": {
+              "name": "Tracking",
+              "signature": "Tracking float64"
+            },
+            "js": {
+              "name": "tracking",
+              "signature": "tracking: number"
+            },
+            "python": {
+              "name": "tracking",
+              "signature": "tracking: float = 0.0"
+            },
+            "rust": {
+              "name": "tracking",
+              "signature": "pub tracking: f64"
+            },
+            "swift": {
+              "name": "tracking",
+              "signature": "var tracking: Double"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "ViewFrameUpdate",
+      "kind": "struct",
+      "doc": {
+        "summary": "A single view frame update entry for View::SetFrames()."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "ViewFrameUpdate",
+          "signature": "struct ViewFrameUpdate"
+        },
+        "csharp": {
+          "name": "ViewFrameUpdate",
+          "signature": "public struct ViewFrameUpdate"
+        },
+        "dart": {
+          "name": "ViewFrameUpdate",
+          "signature": "class ViewFrameUpdate"
+        },
+        "go": {
+          "name": "ViewFrameUpdate",
+          "signature": "type ViewFrameUpdate struct"
+        },
+        "js": {
+          "name": "ViewFrameUpdate",
+          "signature": "export interface ViewFrameUpdate"
+        },
+        "python": {
+          "name": "ViewFrameUpdate",
+          "signature": "@dataclass\nclass ViewFrameUpdate:"
+        },
+        "rust": {
+          "name": "ViewFrameUpdate",
+          "signature": "pub struct ViewFrameUpdate"
+        },
+        "swift": {
+          "name": "ViewFrameUpdate",
+          "signature": "struct ViewFrameUpdate"
+        }
+      },
+      "members": [
+        {
+          "key": "ViewFrameUpdate::view_id",
+          "kind": "field",
+          "doc": {
+            "summary": "Identifier of the target view (from View::GetId())."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "view_id",
+              "signature": "ViewId view_id"
+            },
+            "csharp": {
+              "name": "ViewId",
+              "signature": "public uint ViewId;"
+            },
+            "dart": {
+              "name": "viewId",
+              "signature": "final ViewId viewId"
+            },
+            "go": {
+              "name": "ViewID",
+              "signature": "ViewID ViewID"
+            },
+            "js": {
+              "name": "viewId",
+              "signature": "viewId: ViewId"
+            },
+            "python": {
+              "name": "view_id",
+              "signature": "view_id: ViewId = 0"
+            },
+            "rust": {
+              "name": "view_id",
+              "signature": "pub view_id: ViewId"
+            },
+            "swift": {
+              "name": "viewId",
+              "signature": "var viewId: ViewId"
+            }
+          }
+        },
+        {
+          "key": "ViewFrameUpdate::frame",
+          "kind": "field",
+          "doc": {
+            "summary": "Target frame in logical points relative to the view's parent top-left."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "frame",
+              "signature": "Rectangle frame"
+            },
+            "csharp": {
+              "name": "Frame",
+              "signature": "public Rectangle Frame;"
+            },
+            "dart": {
+              "name": "frame",
+              "signature": "final Rectangle frame"
+            },
+            "go": {
+              "name": "Frame",
+              "signature": "Frame Rectangle"
+            },
+            "js": {
+              "name": "frame",
+              "signature": "frame: Rectangle"
+            },
+            "python": {
+              "name": "frame",
+              "signature": "frame: _geometry.Rectangle = field(default_factory=lambda: _geometry.Rectangle())"
+            },
+            "rust": {
+              "name": "frame",
+              "signature": "pub frame: Rectangle"
+            },
+            "swift": {
+              "name": "frame",
+              "signature": "var frame: Rectangle"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "TextRun",
+      "kind": "struct",
+      "doc": {
+        "summary": "A styled segment of rich text for Label::SetTextRuns()."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "TextRun",
+          "signature": "struct TextRun"
+        },
+        "csharp": {
+          "name": "TextRun",
+          "signature": "public struct TextRun"
+        },
+        "dart": {
+          "name": "TextRun",
+          "signature": "class TextRun"
+        },
+        "go": {
+          "name": "TextRun",
+          "signature": "type TextRun struct"
+        },
+        "js": {
+          "name": "TextRun",
+          "signature": "export interface TextRun"
+        },
+        "python": {
+          "name": "TextRun",
+          "signature": "@dataclass\nclass TextRun:"
+        },
+        "rust": {
+          "name": "TextRun",
+          "signature": "pub struct TextRun"
+        },
+        "swift": {
+          "name": "TextRun",
+          "signature": "struct TextRun"
+        }
+      },
+      "members": [
+        {
+          "key": "TextRun::text",
+          "kind": "field",
+          "doc": {
+            "summary": "UTF-8 text content of this segment."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "text",
+              "signature": "std::string text"
+            },
+            "csharp": {
+              "name": "Text",
+              "signature": "public string? Text;"
+            },
+            "dart": {
+              "name": "text",
+              "signature": "final String? text"
+            },
+            "go": {
+              "name": "Text",
+              "signature": "Text string"
+            },
+            "js": {
+              "name": "text",
+              "signature": "text: string"
+            },
+            "python": {
+              "name": "text",
+              "signature": "text: str = \"\""
+            },
+            "rust": {
+              "name": "text",
+              "signature": "pub text: Option<String>"
+            },
+            "swift": {
+              "name": "text",
+              "signature": "var text: String?"
+            }
+          }
+        },
+        {
+          "key": "TextRun::font_family",
+          "kind": "field",
+          "doc": {
+            "summary": "Font family name; empty string inherits the label's font family."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "font_family",
+              "signature": "std::string font_family"
+            },
+            "csharp": {
+              "name": "FontFamily",
+              "signature": "public string? FontFamily;"
+            },
+            "dart": {
+              "name": "fontFamily",
+              "signature": "final String? fontFamily"
+            },
+            "go": {
+              "name": "FontFamily",
+              "signature": "FontFamily string"
+            },
+            "js": {
+              "name": "fontFamily",
+              "signature": "fontFamily: string"
+            },
+            "python": {
+              "name": "font_family",
+              "signature": "font_family: str = \"\""
+            },
+            "rust": {
+              "name": "font_family",
+              "signature": "pub font_family: Option<String>"
+            },
+            "swift": {
+              "name": "fontFamily",
+              "signature": "var fontFamily: String?"
+            }
+          }
+        },
+        {
+          "key": "TextRun::font_size",
+          "kind": "field",
+          "doc": {
+            "summary": "Font size in logical points; values <= 0 inherit the label's font size."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "font_size",
+              "signature": "double font_size"
+            },
+            "csharp": {
+              "name": "FontSize",
+              "signature": "public double FontSize;"
+            },
+            "dart": {
+              "name": "fontSize",
+              "signature": "final double fontSize"
+            },
+            "go": {
+              "name": "FontSize",
+              "signature": "FontSize float64"
+            },
+            "js": {
+              "name": "fontSize",
+              "signature": "fontSize: number"
+            },
+            "python": {
+              "name": "font_size",
+              "signature": "font_size: float = 0.0"
+            },
+            "rust": {
+              "name": "font_size",
+              "signature": "pub font_size: f64"
+            },
+            "swift": {
+              "name": "fontSize",
+              "signature": "var fontSize: Double"
+            }
+          }
+        },
+        {
+          "key": "TextRun::font_weight",
+          "kind": "field",
+          "doc": {
+            "summary": "Numeric font weight (100-900); values <= 0 use normal weight (400)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "font_weight",
+              "signature": "int font_weight"
+            },
+            "csharp": {
+              "name": "FontWeight",
+              "signature": "public int FontWeight;"
+            },
+            "dart": {
+              "name": "fontWeight",
+              "signature": "final int fontWeight"
+            },
+            "go": {
+              "name": "FontWeight",
+              "signature": "FontWeight int32"
+            },
+            "js": {
+              "name": "fontWeight",
+              "signature": "fontWeight: number"
+            },
+            "python": {
+              "name": "font_weight",
+              "signature": "font_weight: int = 0"
+            },
+            "rust": {
+              "name": "font_weight",
+              "signature": "pub font_weight: i32"
+            },
+            "swift": {
+              "name": "fontWeight",
+              "signature": "var fontWeight: CInt"
+            }
+          }
+        },
+        {
+          "key": "TextRun::italic",
+          "kind": "field",
+          "doc": {
+            "summary": "Whether italic or oblique slant is applied."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "italic",
+              "signature": "bool italic"
+            },
+            "csharp": {
+              "name": "Italic",
+              "signature": "public bool Italic;"
+            },
+            "dart": {
+              "name": "italic",
+              "signature": "final bool italic"
+            },
+            "go": {
+              "name": "Italic",
+              "signature": "Italic bool"
+            },
+            "js": {
+              "name": "italic",
+              "signature": "italic: boolean"
+            },
+            "python": {
+              "name": "italic",
+              "signature": "italic: bool = False"
+            },
+            "rust": {
+              "name": "italic",
+              "signature": "pub italic: bool"
+            },
+            "swift": {
+              "name": "italic",
+              "signature": "var italic: Bool"
+            }
+          }
+        },
+        {
+          "key": "TextRun::underline",
+          "kind": "field",
+          "doc": {
+            "summary": "Whether a single underline is drawn under this segment."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "underline",
+              "signature": "bool underline"
+            },
+            "csharp": {
+              "name": "Underline",
+              "signature": "public bool Underline;"
+            },
+            "dart": {
+              "name": "underline",
+              "signature": "final bool underline"
+            },
+            "go": {
+              "name": "Underline",
+              "signature": "Underline bool"
+            },
+            "js": {
+              "name": "underline",
+              "signature": "underline: boolean"
+            },
+            "python": {
+              "name": "underline",
+              "signature": "underline: bool = False"
+            },
+            "rust": {
+              "name": "underline",
+              "signature": "pub underline: bool"
+            },
+            "swift": {
+              "name": "underline",
+              "signature": "var underline: Bool"
+            }
+          }
+        },
+        {
+          "key": "TextRun::strikethrough",
+          "kind": "field",
+          "doc": {
+            "summary": "Whether a strikethrough line is drawn through this segment."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "strikethrough",
+              "signature": "bool strikethrough"
+            },
+            "csharp": {
+              "name": "Strikethrough",
+              "signature": "public bool Strikethrough;"
+            },
+            "dart": {
+              "name": "strikethrough",
+              "signature": "final bool strikethrough"
+            },
+            "go": {
+              "name": "Strikethrough",
+              "signature": "Strikethrough bool"
+            },
+            "js": {
+              "name": "strikethrough",
+              "signature": "strikethrough: boolean"
+            },
+            "python": {
+              "name": "strikethrough",
+              "signature": "strikethrough: bool = False"
+            },
+            "rust": {
+              "name": "strikethrough",
+              "signature": "pub strikethrough: bool"
+            },
+            "swift": {
+              "name": "strikethrough",
+              "signature": "var strikethrough: Bool"
+            }
+          }
+        },
+        {
+          "key": "TextRun::has_foreground",
+          "kind": "field",
+          "doc": {
+            "summary": "Whether `foreground` overrides the label's text colour."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "has_foreground",
+              "signature": "bool has_foreground"
+            },
+            "csharp": {
+              "name": "HasForeground",
+              "signature": "public bool HasForeground;"
+            },
+            "dart": {
+              "name": "hasForeground",
+              "signature": "final bool hasForeground"
+            },
+            "go": {
+              "name": "HasForeground",
+              "signature": "HasForeground bool"
+            },
+            "js": {
+              "name": "hasForeground",
+              "signature": "hasForeground: boolean"
+            },
+            "python": {
+              "name": "has_foreground",
+              "signature": "has_foreground: bool = False"
+            },
+            "rust": {
+              "name": "has_foreground",
+              "signature": "pub has_foreground: bool"
+            },
+            "swift": {
+              "name": "hasForeground",
+              "signature": "var hasForeground: Bool"
+            }
+          }
+        },
+        {
+          "key": "TextRun::foreground",
+          "kind": "field",
+          "doc": {
+            "summary": "Segment text colour, applied only when `has_foreground` is true."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "foreground",
+              "signature": "Color foreground"
+            },
+            "csharp": {
+              "name": "Foreground",
+              "signature": "public Color Foreground;"
+            },
+            "dart": {
+              "name": "foreground",
+              "signature": "final Color foreground"
+            },
+            "go": {
+              "name": "Foreground",
+              "signature": "Foreground Color"
+            },
+            "js": {
+              "name": "foreground",
+              "signature": "foreground: Color"
+            },
+            "python": {
+              "name": "foreground",
+              "signature": "foreground: _color.Color = field(default_factory=lambda: _color.Color())"
+            },
+            "rust": {
+              "name": "foreground",
+              "signature": "pub foreground: Color"
+            },
+            "swift": {
+              "name": "foreground",
+              "signature": "var foreground: Color"
+            }
+          }
+        },
+        {
+          "key": "TextRun::tracking",
+          "kind": "field",
+          "doc": {
+            "summary": "Additional character spacing (tracking) in logical points."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "tracking",
+              "signature": "double tracking"
+            },
+            "csharp": {
+              "name": "Tracking",
+              "signature": "public double Tracking;"
+            },
+            "dart": {
+              "name": "tracking",
+              "signature": "final double tracking"
+            },
+            "go": {
+              "name": "Tracking",
+              "signature": "Tracking float64"
+            },
+            "js": {
+              "name": "tracking",
+              "signature": "tracking: number"
+            },
+            "python": {
+              "name": "tracking",
+              "signature": "tracking: float = 0.0"
+            },
+            "rust": {
+              "name": "tracking",
+              "signature": "pub tracking: f64"
+            },
+            "swift": {
+              "name": "tracking",
+              "signature": "var tracking: Double"
+            }
+          }
+        },
+        {
+          "key": "TextRun::link_index",
+          "kind": "field",
+          "doc": {
+            "summary": "Optional caller-defined link identifier; < 0 means not a link."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "link_index",
+              "signature": "int link_index"
+            },
+            "csharp": {
+              "name": "LinkIndex",
+              "signature": "public int LinkIndex;"
+            },
+            "dart": {
+              "name": "linkIndex",
+              "signature": "final int linkIndex"
+            },
+            "go": {
+              "name": "LinkIndex",
+              "signature": "LinkIndex int32"
+            },
+            "js": {
+              "name": "linkIndex",
+              "signature": "linkIndex: number"
+            },
+            "python": {
+              "name": "link_index",
+              "signature": "link_index: int = 0"
+            },
+            "rust": {
+              "name": "link_index",
+              "signature": "pub link_index: i32"
+            },
+            "swift": {
+              "name": "linkIndex",
+              "signature": "var linkIndex: CInt"
+            }
+          }
+        }
+      ]
+    },
+    {
       "key": "ViewLayout",
       "kind": "enum",
       "doc": {
@@ -5709,6 +8076,336 @@
       ]
     },
     {
+      "key": "ViewPointerEventKind",
+      "kind": "enum",
+      "doc": {
+        "summary": "Kind of pointer interaction reported by ViewPointerEvent."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "ViewPointerEventKind",
+          "signature": "enum class ViewPointerEventKind"
+        },
+        "csharp": {
+          "name": "ViewPointerEventKind",
+          "signature": "public enum ViewPointerEventKind"
+        },
+        "dart": {
+          "name": "ViewPointerEventKind",
+          "signature": "enum ViewPointerEventKind"
+        },
+        "go": {
+          "name": "ViewPointerEventKind",
+          "signature": "type ViewPointerEventKind int32"
+        },
+        "js": {
+          "name": "ViewPointerEventKind",
+          "signature": "export const ViewPointerEventKind =\nexport type ViewPointerEventKind = (typeof ViewPointerEventKind)[keyof typeof ViewPointerEventKind]"
+        },
+        "python": {
+          "name": "ViewPointerEventKind",
+          "signature": "class ViewPointerEventKind(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "ViewPointerEventKind",
+          "signature": "pub enum ViewPointerEventKind"
+        },
+        "swift": {
+          "name": "ViewPointerEventKind",
+          "signature": "enum ViewPointerEventKind: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "ViewPointerEventKind::Down",
+          "kind": "variant",
+          "doc": {
+            "summary": "Primary button pressed down."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Down",
+              "signature": "Down = 0"
+            },
+            "csharp": {
+              "name": "ViewPointerEventKind.Down",
+              "signature": "Down = 0"
+            },
+            "dart": {
+              "name": "ViewPointerEventKind.down",
+              "signature": "down(0)"
+            },
+            "go": {
+              "name": "ViewPointerEventKindDown",
+              "signature": "const ViewPointerEventKindDown ViewPointerEventKind = 0"
+            },
+            "js": {
+              "name": "ViewPointerEventKind.Down",
+              "signature": "Down: 0"
+            },
+            "python": {
+              "name": "DOWN",
+              "signature": "DOWN = 0"
+            },
+            "rust": {
+              "name": "ViewPointerEventKind::Down",
+              "signature": "Down = 0"
+            },
+            "swift": {
+              "name": "down",
+              "signature": "case down = 0"
+            }
+          }
+        },
+        {
+          "key": "ViewPointerEventKind::Move",
+          "kind": "variant",
+          "doc": {
+            "summary": "Pointer moved while hovering or dragging."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Move",
+              "signature": "Move = 1"
+            },
+            "csharp": {
+              "name": "ViewPointerEventKind.Move",
+              "signature": "Move = 1"
+            },
+            "dart": {
+              "name": "ViewPointerEventKind.move",
+              "signature": "move(1)"
+            },
+            "go": {
+              "name": "ViewPointerEventKindMove",
+              "signature": "const ViewPointerEventKindMove ViewPointerEventKind = 1"
+            },
+            "js": {
+              "name": "ViewPointerEventKind.Move",
+              "signature": "Move: 1"
+            },
+            "python": {
+              "name": "MOVE",
+              "signature": "MOVE = 1"
+            },
+            "rust": {
+              "name": "ViewPointerEventKind::Move",
+              "signature": "Move = 1"
+            },
+            "swift": {
+              "name": "move",
+              "signature": "case move = 1"
+            }
+          }
+        },
+        {
+          "key": "ViewPointerEventKind::Up",
+          "kind": "variant",
+          "doc": {
+            "summary": "Primary button released."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Up",
+              "signature": "Up = 2"
+            },
+            "csharp": {
+              "name": "ViewPointerEventKind.Up",
+              "signature": "Up = 2"
+            },
+            "dart": {
+              "name": "ViewPointerEventKind.up",
+              "signature": "up(2)"
+            },
+            "go": {
+              "name": "ViewPointerEventKindUp",
+              "signature": "const ViewPointerEventKindUp ViewPointerEventKind = 2"
+            },
+            "js": {
+              "name": "ViewPointerEventKind.Up",
+              "signature": "Up: 2"
+            },
+            "python": {
+              "name": "UP",
+              "signature": "UP = 2"
+            },
+            "rust": {
+              "name": "ViewPointerEventKind::Up",
+              "signature": "Up = 2"
+            },
+            "swift": {
+              "name": "up",
+              "signature": "case up = 2"
+            }
+          }
+        },
+        {
+          "key": "ViewPointerEventKind::Cancel",
+          "kind": "variant",
+          "doc": {
+            "summary": "Pointer interaction was cancelled by the system."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Cancel",
+              "signature": "Cancel = 3"
+            },
+            "csharp": {
+              "name": "ViewPointerEventKind.Cancel",
+              "signature": "Cancel = 3"
+            },
+            "dart": {
+              "name": "ViewPointerEventKind.cancel",
+              "signature": "cancel(3)"
+            },
+            "go": {
+              "name": "ViewPointerEventKindCancel",
+              "signature": "const ViewPointerEventKindCancel ViewPointerEventKind = 3"
+            },
+            "js": {
+              "name": "ViewPointerEventKind.Cancel",
+              "signature": "Cancel: 3"
+            },
+            "python": {
+              "name": "CANCEL",
+              "signature": "CANCEL = 3"
+            },
+            "rust": {
+              "name": "ViewPointerEventKind::Cancel",
+              "signature": "Cancel = 3"
+            },
+            "swift": {
+              "name": "cancel",
+              "signature": "case cancel = 3"
+            }
+          }
+        },
+        {
+          "key": "ViewPointerEventKind::Enter",
+          "kind": "variant",
+          "doc": {
+            "summary": "Pointer entered the view's hit-test area."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Enter",
+              "signature": "Enter = 4"
+            },
+            "csharp": {
+              "name": "ViewPointerEventKind.Enter",
+              "signature": "Enter = 4"
+            },
+            "dart": {
+              "name": "ViewPointerEventKind.enter",
+              "signature": "enter(4)"
+            },
+            "go": {
+              "name": "ViewPointerEventKindEnter",
+              "signature": "const ViewPointerEventKindEnter ViewPointerEventKind = 4"
+            },
+            "js": {
+              "name": "ViewPointerEventKind.Enter",
+              "signature": "Enter: 4"
+            },
+            "python": {
+              "name": "ENTER",
+              "signature": "ENTER = 4"
+            },
+            "rust": {
+              "name": "ViewPointerEventKind::Enter",
+              "signature": "Enter = 4"
+            },
+            "swift": {
+              "name": "enter",
+              "signature": "case enter = 4"
+            }
+          }
+        },
+        {
+          "key": "ViewPointerEventKind::Leave",
+          "kind": "variant",
+          "doc": {
+            "summary": "Pointer left the view's hit-test area."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Leave",
+              "signature": "Leave = 5"
+            },
+            "csharp": {
+              "name": "ViewPointerEventKind.Leave",
+              "signature": "Leave = 5"
+            },
+            "dart": {
+              "name": "ViewPointerEventKind.leave",
+              "signature": "leave(5)"
+            },
+            "go": {
+              "name": "ViewPointerEventKindLeave",
+              "signature": "const ViewPointerEventKindLeave ViewPointerEventKind = 5"
+            },
+            "js": {
+              "name": "ViewPointerEventKind.Leave",
+              "signature": "Leave: 5"
+            },
+            "python": {
+              "name": "LEAVE",
+              "signature": "LEAVE = 5"
+            },
+            "rust": {
+              "name": "ViewPointerEventKind::Leave",
+              "signature": "Leave = 5"
+            },
+            "swift": {
+              "name": "leave",
+              "signature": "case leave = 5"
+            }
+          }
+        },
+        {
+          "key": "ViewPointerEventKind::SecondaryDown",
+          "kind": "variant",
+          "doc": {
+            "summary": "Secondary (right) button pressed down."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SecondaryDown",
+              "signature": "SecondaryDown = 6"
+            },
+            "csharp": {
+              "name": "ViewPointerEventKind.SecondaryDown",
+              "signature": "SecondaryDown = 6"
+            },
+            "dart": {
+              "name": "ViewPointerEventKind.secondaryDown",
+              "signature": "secondaryDown(6)"
+            },
+            "go": {
+              "name": "ViewPointerEventKindSecondaryDown",
+              "signature": "const ViewPointerEventKindSecondaryDown ViewPointerEventKind = 6"
+            },
+            "js": {
+              "name": "ViewPointerEventKind.SecondaryDown",
+              "signature": "SecondaryDown: 6"
+            },
+            "python": {
+              "name": "SECONDARY_DOWN",
+              "signature": "SECONDARY_DOWN = 6"
+            },
+            "rust": {
+              "name": "ViewPointerEventKind::SecondaryDown",
+              "signature": "SecondaryDown = 6"
+            },
+            "swift": {
+              "name": "secondaryDown",
+              "signature": "case secondaryDown = 6"
+            }
+          }
+        }
+      ]
+    },
+    {
       "key": "ViewEvent",
       "kind": "event",
       "doc": {
@@ -6152,6 +8849,639 @@
             "swift": {
               "name": "newSize",
               "signature": "var newSize: Size"
+            }
+          }
+        },
+        {
+          "key": "ViewPointerEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "A raw pointer event reported in owning root-view coordinates.",
+            "details": "Coordinates (`root_x`, `root_y`) are always in logical points relative to the owning window's content view top-left corner (never local to a moving child view). `modifiers` is a bitmask matching ModifierKey values."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ViewPointerEvent",
+              "signature": "class ViewPointerEvent : public ViewEvent"
+            },
+            "csharp": {
+              "name": "ViewEvent.Pointer",
+              "signature": "public sealed record Pointer(uint ViewId, ViewPointerEventKind Kind, double RootX, double RootY, int Modifiers) : ViewEvent;"
+            },
+            "dart": {
+              "name": "ViewPointerEvent",
+              "signature": "final class ViewPointerEvent extends ViewEvent"
+            },
+            "go": {
+              "name": "ViewEventPointer",
+              "signature": "const ViewEventPointer ViewEventType = 7"
+            },
+            "js": {
+              "name": "Extract<ViewEvent, { type: \"pointer\" }>",
+              "signature": "| { type: \"pointer\"; viewId: ViewId; kind: ViewPointerEventKind; rootX: number; rootY: number; modifiers: number }"
+            },
+            "python": {
+              "name": "ViewPointerEvent",
+              "signature": "@dataclass(frozen=True)\nclass ViewPointerEvent(ViewEvent):"
+            },
+            "rust": {
+              "name": "ViewEvent::Pointer",
+              "signature": "Pointer { view_id: ViewId, kind: ViewPointerEventKind, root_x: f64, root_y: f64, modifiers: i32 }"
+            },
+            "swift": {
+              "name": "pointer",
+              "signature": "case pointer(viewId: ViewId, kind: ViewPointerEventKind, rootX: Double, rootY: Double, modifiers: CInt)"
+            }
+          }
+        },
+        {
+          "key": "ViewPointerEvent::Kind",
+          "kind": "field",
+          "parent": "ViewPointerEvent",
+          "signatures": {
+            "cpp": {
+              "name": "Kind",
+              "signature": "ViewPointerEventKind GetKind() const"
+            },
+            "csharp": {
+              "name": "Kind",
+              "signature": "ViewPointerEventKind Kind"
+            },
+            "dart": {
+              "name": "kind",
+              "signature": "final ViewPointerEventKind kind"
+            },
+            "go": {
+              "name": "Kind",
+              "signature": "Kind ViewPointerEventKind"
+            },
+            "js": {
+              "name": "kind",
+              "signature": "kind: ViewPointerEventKind"
+            },
+            "python": {
+              "name": "kind",
+              "signature": "kind: ViewPointerEventKind"
+            },
+            "rust": {
+              "name": "kind",
+              "signature": "kind: ViewPointerEventKind"
+            },
+            "swift": {
+              "name": "kind",
+              "signature": "var kind: ViewPointerEventKind"
+            }
+          }
+        },
+        {
+          "key": "ViewPointerEvent::RootX",
+          "kind": "field",
+          "parent": "ViewPointerEvent",
+          "signatures": {
+            "cpp": {
+              "name": "RootX",
+              "signature": "double GetRootX() const"
+            },
+            "csharp": {
+              "name": "RootX",
+              "signature": "double RootX"
+            },
+            "dart": {
+              "name": "rootX",
+              "signature": "final double rootX"
+            },
+            "go": {
+              "name": "RootX",
+              "signature": "RootX float64"
+            },
+            "js": {
+              "name": "rootX",
+              "signature": "rootX: number"
+            },
+            "python": {
+              "name": "root_x",
+              "signature": "root_x: float"
+            },
+            "rust": {
+              "name": "root_x",
+              "signature": "root_x: f64"
+            },
+            "swift": {
+              "name": "rootX",
+              "signature": "var rootX: Double"
+            }
+          }
+        },
+        {
+          "key": "ViewPointerEvent::RootY",
+          "kind": "field",
+          "parent": "ViewPointerEvent",
+          "signatures": {
+            "cpp": {
+              "name": "RootY",
+              "signature": "double GetRootY() const"
+            },
+            "csharp": {
+              "name": "RootY",
+              "signature": "double RootY"
+            },
+            "dart": {
+              "name": "rootY",
+              "signature": "final double rootY"
+            },
+            "go": {
+              "name": "RootY",
+              "signature": "RootY float64"
+            },
+            "js": {
+              "name": "rootY",
+              "signature": "rootY: number"
+            },
+            "python": {
+              "name": "root_y",
+              "signature": "root_y: float"
+            },
+            "rust": {
+              "name": "root_y",
+              "signature": "root_y: f64"
+            },
+            "swift": {
+              "name": "rootY",
+              "signature": "var rootY: Double"
+            }
+          }
+        },
+        {
+          "key": "ViewPointerEvent::Modifiers",
+          "kind": "field",
+          "parent": "ViewPointerEvent",
+          "signatures": {
+            "cpp": {
+              "name": "Modifiers",
+              "signature": "int GetModifiers() const"
+            },
+            "csharp": {
+              "name": "Modifiers",
+              "signature": "int Modifiers"
+            },
+            "dart": {
+              "name": "modifiers",
+              "signature": "final int modifiers"
+            },
+            "go": {
+              "name": "Modifiers",
+              "signature": "Modifiers int32"
+            },
+            "js": {
+              "name": "modifiers",
+              "signature": "modifiers: number"
+            },
+            "python": {
+              "name": "modifiers",
+              "signature": "modifiers: int"
+            },
+            "rust": {
+              "name": "modifiers",
+              "signature": "modifiers: i32"
+            },
+            "swift": {
+              "name": "modifiers",
+              "signature": "var modifiers: CInt"
+            }
+          }
+        },
+        {
+          "key": "ViewScrollEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "A pointer scroll / wheel event reported in root-view coordinates.",
+            "details": "Coordinates (`root_x`, `root_y`) are in logical points relative to the owning window's content view top-left corner. `modifiers` is a bitmask matching ModifierKey values."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ViewScrollEvent",
+              "signature": "class ViewScrollEvent : public ViewEvent"
+            },
+            "csharp": {
+              "name": "ViewEvent.Scroll",
+              "signature": "public sealed record Scroll(uint ViewId, double RootX, double RootY, double DeltaX, double DeltaY, int Modifiers) : ViewEvent;"
+            },
+            "dart": {
+              "name": "ViewScrollEvent",
+              "signature": "final class ViewScrollEvent extends ViewEvent"
+            },
+            "go": {
+              "name": "ViewEventScroll",
+              "signature": "const ViewEventScroll ViewEventType = 8"
+            },
+            "js": {
+              "name": "Extract<ViewEvent, { type: \"scroll\" }>",
+              "signature": "| { type: \"scroll\"; viewId: ViewId; rootX: number; rootY: number; deltaX: number; deltaY: number; modifiers: number }"
+            },
+            "python": {
+              "name": "ViewScrollEvent",
+              "signature": "@dataclass(frozen=True)\nclass ViewScrollEvent(ViewEvent):"
+            },
+            "rust": {
+              "name": "ViewEvent::Scroll",
+              "signature": "Scroll { view_id: ViewId, root_x: f64, root_y: f64, delta_x: f64, delta_y: f64, modifiers: i32 }"
+            },
+            "swift": {
+              "name": "scroll",
+              "signature": "case scroll(viewId: ViewId, rootX: Double, rootY: Double, deltaX: Double, deltaY: Double, modifiers: CInt)"
+            }
+          }
+        },
+        {
+          "key": "ViewScrollEvent::RootX",
+          "kind": "field",
+          "parent": "ViewScrollEvent",
+          "signatures": {
+            "cpp": {
+              "name": "RootX",
+              "signature": "double GetRootX() const"
+            },
+            "csharp": {
+              "name": "RootX",
+              "signature": "double RootX"
+            },
+            "dart": {
+              "name": "rootX",
+              "signature": "final double rootX"
+            },
+            "go": {
+              "name": "RootX",
+              "signature": "RootX float64"
+            },
+            "js": {
+              "name": "rootX",
+              "signature": "rootX: number"
+            },
+            "python": {
+              "name": "root_x",
+              "signature": "root_x: float"
+            },
+            "rust": {
+              "name": "root_x",
+              "signature": "root_x: f64"
+            },
+            "swift": {
+              "name": "rootX",
+              "signature": "var rootX: Double"
+            }
+          }
+        },
+        {
+          "key": "ViewScrollEvent::RootY",
+          "kind": "field",
+          "parent": "ViewScrollEvent",
+          "signatures": {
+            "cpp": {
+              "name": "RootY",
+              "signature": "double GetRootY() const"
+            },
+            "csharp": {
+              "name": "RootY",
+              "signature": "double RootY"
+            },
+            "dart": {
+              "name": "rootY",
+              "signature": "final double rootY"
+            },
+            "go": {
+              "name": "RootY",
+              "signature": "RootY float64"
+            },
+            "js": {
+              "name": "rootY",
+              "signature": "rootY: number"
+            },
+            "python": {
+              "name": "root_y",
+              "signature": "root_y: float"
+            },
+            "rust": {
+              "name": "root_y",
+              "signature": "root_y: f64"
+            },
+            "swift": {
+              "name": "rootY",
+              "signature": "var rootY: Double"
+            }
+          }
+        },
+        {
+          "key": "ViewScrollEvent::DeltaX",
+          "kind": "field",
+          "parent": "ViewScrollEvent",
+          "signatures": {
+            "cpp": {
+              "name": "DeltaX",
+              "signature": "double GetDeltaX() const"
+            },
+            "csharp": {
+              "name": "DeltaX",
+              "signature": "double DeltaX"
+            },
+            "dart": {
+              "name": "deltaX",
+              "signature": "final double deltaX"
+            },
+            "go": {
+              "name": "DeltaX",
+              "signature": "DeltaX float64"
+            },
+            "js": {
+              "name": "deltaX",
+              "signature": "deltaX: number"
+            },
+            "python": {
+              "name": "delta_x",
+              "signature": "delta_x: float"
+            },
+            "rust": {
+              "name": "delta_x",
+              "signature": "delta_x: f64"
+            },
+            "swift": {
+              "name": "deltaX",
+              "signature": "var deltaX: Double"
+            }
+          }
+        },
+        {
+          "key": "ViewScrollEvent::DeltaY",
+          "kind": "field",
+          "parent": "ViewScrollEvent",
+          "signatures": {
+            "cpp": {
+              "name": "DeltaY",
+              "signature": "double GetDeltaY() const"
+            },
+            "csharp": {
+              "name": "DeltaY",
+              "signature": "double DeltaY"
+            },
+            "dart": {
+              "name": "deltaY",
+              "signature": "final double deltaY"
+            },
+            "go": {
+              "name": "DeltaY",
+              "signature": "DeltaY float64"
+            },
+            "js": {
+              "name": "deltaY",
+              "signature": "deltaY: number"
+            },
+            "python": {
+              "name": "delta_y",
+              "signature": "delta_y: float"
+            },
+            "rust": {
+              "name": "delta_y",
+              "signature": "delta_y: f64"
+            },
+            "swift": {
+              "name": "deltaY",
+              "signature": "var deltaY: Double"
+            }
+          }
+        },
+        {
+          "key": "ViewScrollEvent::Modifiers",
+          "kind": "field",
+          "parent": "ViewScrollEvent",
+          "signatures": {
+            "cpp": {
+              "name": "Modifiers",
+              "signature": "int GetModifiers() const"
+            },
+            "csharp": {
+              "name": "Modifiers",
+              "signature": "int Modifiers"
+            },
+            "dart": {
+              "name": "modifiers",
+              "signature": "final int modifiers"
+            },
+            "go": {
+              "name": "Modifiers",
+              "signature": "Modifiers int32"
+            },
+            "js": {
+              "name": "modifiers",
+              "signature": "modifiers: number"
+            },
+            "python": {
+              "name": "modifiers",
+              "signature": "modifiers: int"
+            },
+            "rust": {
+              "name": "modifiers",
+              "signature": "modifiers: i32"
+            },
+            "swift": {
+              "name": "modifiers",
+              "signature": "var modifiers: CInt"
+            }
+          }
+        },
+        {
+          "key": "ViewKeyEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "A keyboard key-down or key-up event delivered to a listening view.",
+            "details": "`modifiers` is a bitmask matching ModifierKey values."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ViewKeyEvent",
+              "signature": "class ViewKeyEvent : public ViewEvent"
+            },
+            "csharp": {
+              "name": "ViewEvent.Key",
+              "signature": "public sealed record Key(uint ViewId, int KeyCode, bool KeyDown, int Modifiers, string? Characters) : ViewEvent;"
+            },
+            "dart": {
+              "name": "ViewKeyEvent",
+              "signature": "final class ViewKeyEvent extends ViewEvent"
+            },
+            "go": {
+              "name": "ViewEventKey",
+              "signature": "const ViewEventKey ViewEventType = 9"
+            },
+            "js": {
+              "name": "Extract<ViewEvent, { type: \"key\" }>",
+              "signature": "| { type: \"key\"; viewId: ViewId; keyCode: number; keyDown: boolean; modifiers: number; characters: string | null }"
+            },
+            "python": {
+              "name": "ViewKeyEvent",
+              "signature": "@dataclass(frozen=True)\nclass ViewKeyEvent(ViewEvent):"
+            },
+            "rust": {
+              "name": "ViewEvent::Key",
+              "signature": "Key { view_id: ViewId, key_code: i32, key_down: bool, modifiers: i32, characters: Option<String> }"
+            },
+            "swift": {
+              "name": "key",
+              "signature": "case key(viewId: ViewId, keyCode: CInt, keyDown: Bool, modifiers: CInt, characters: String?)"
+            }
+          }
+        },
+        {
+          "key": "ViewKeyEvent::KeyCode",
+          "kind": "field",
+          "parent": "ViewKeyEvent",
+          "signatures": {
+            "cpp": {
+              "name": "KeyCode",
+              "signature": "int GetKeyCode() const"
+            },
+            "csharp": {
+              "name": "KeyCode",
+              "signature": "int KeyCode"
+            },
+            "dart": {
+              "name": "keyCode",
+              "signature": "final int keyCode"
+            },
+            "go": {
+              "name": "KeyCode",
+              "signature": "KeyCode int32"
+            },
+            "js": {
+              "name": "keyCode",
+              "signature": "keyCode: number"
+            },
+            "python": {
+              "name": "key_code",
+              "signature": "key_code: int"
+            },
+            "rust": {
+              "name": "key_code",
+              "signature": "key_code: i32"
+            },
+            "swift": {
+              "name": "keyCode",
+              "signature": "var keyCode: CInt"
+            }
+          }
+        },
+        {
+          "key": "ViewKeyEvent::KeyDown",
+          "kind": "field",
+          "parent": "ViewKeyEvent",
+          "signatures": {
+            "cpp": {
+              "name": "KeyDown",
+              "signature": "bool GetKeyDown() const"
+            },
+            "csharp": {
+              "name": "KeyDown",
+              "signature": "bool KeyDown"
+            },
+            "dart": {
+              "name": "keyDown",
+              "signature": "final bool keyDown"
+            },
+            "go": {
+              "name": "KeyDown",
+              "signature": "KeyDown bool"
+            },
+            "js": {
+              "name": "keyDown",
+              "signature": "keyDown: boolean"
+            },
+            "python": {
+              "name": "key_down",
+              "signature": "key_down: bool"
+            },
+            "rust": {
+              "name": "key_down",
+              "signature": "key_down: bool"
+            },
+            "swift": {
+              "name": "keyDown",
+              "signature": "var keyDown: Bool"
+            }
+          }
+        },
+        {
+          "key": "ViewKeyEvent::Modifiers",
+          "kind": "field",
+          "parent": "ViewKeyEvent",
+          "signatures": {
+            "cpp": {
+              "name": "Modifiers",
+              "signature": "int GetModifiers() const"
+            },
+            "csharp": {
+              "name": "Modifiers",
+              "signature": "int Modifiers"
+            },
+            "dart": {
+              "name": "modifiers",
+              "signature": "final int modifiers"
+            },
+            "go": {
+              "name": "Modifiers",
+              "signature": "Modifiers int32"
+            },
+            "js": {
+              "name": "modifiers",
+              "signature": "modifiers: number"
+            },
+            "python": {
+              "name": "modifiers",
+              "signature": "modifiers: int"
+            },
+            "rust": {
+              "name": "modifiers",
+              "signature": "modifiers: i32"
+            },
+            "swift": {
+              "name": "modifiers",
+              "signature": "var modifiers: CInt"
+            }
+          }
+        },
+        {
+          "key": "ViewKeyEvent::Characters",
+          "kind": "field",
+          "parent": "ViewKeyEvent",
+          "signatures": {
+            "cpp": {
+              "name": "Characters",
+              "signature": "std::string GetCharacters() const"
+            },
+            "csharp": {
+              "name": "Characters",
+              "signature": "string? Characters"
+            },
+            "dart": {
+              "name": "characters",
+              "signature": "final String? characters"
+            },
+            "go": {
+              "name": "Characters",
+              "signature": "Characters string"
+            },
+            "js": {
+              "name": "characters",
+              "signature": "characters: string | null"
+            },
+            "python": {
+              "name": "characters",
+              "signature": "characters: str"
+            },
+            "rust": {
+              "name": "characters",
+              "signature": "characters: Option<String>"
+            },
+            "swift": {
+              "name": "characters",
+              "signature": "var characters: String?"
             }
           }
         }

@@ -107,17 +107,18 @@
           "key": "Window::new/1",
           "kind": "constructor",
           "doc": {
-            "summary": "Constructor that wraps an existing native window object.",
+            "summary": "Wraps an existing platform-specific native window handle.",
+            "details": "Creates a Window wrapper around an already-existing native window rather than creating a new OS window. Wrapping reuses the WindowId already attached to the native window (or allocates and attaches one on first wrap), so the resulting wrapper compares equal by ID to windows returned by WindowManager.\n\nAccepted handle types by platform:\n- macOS: `NSWindow*`\n- Windows: `HWND`\n- Linux: `GtkWindow*` (`GtkWidget*`; GTK3 also accepts `GdkWindow*`)\n- iOS: `UIWindow*`\n- Android: `ANativeWindow*`\n- OpenHarmony: borrowed opaque token returned by an attached Window's GetNativeObject(), not an `OHNativeWindow` surface or a `napi_value`",
             "params": [
               {
-                "name": "window",
-                "text": "Pointer to an existing platform-specific window object"
+                "name": "native_window",
+                "text": "Pointer to an existing platform-specific window handle."
               }
             ],
             "notes": [
               {
                 "kind": "note",
-                "text": "The Window instance takes ownership of the native window object. On OpenHarmony the argument is a borrowed opaque token returned by an attached Window's GetNativeObject(), not an OHNativeWindow surface or a napi_value. The host retains native ownership."
+                "text": "Ownership and lifecycle: The caller or host (for example, a Flutter runner or window controller) retains ownership of the underlying native window. Destroying or disposing the wrapper releases only the wrapper handle, its event listeners, and per-wrapper hooks (on macOS, dropping the wrapper's retain on the `NSWindow`); it does not close or destroy the native window. Call Close() to request closing it."
               }
             ]
           },
@@ -1813,6 +1814,165 @@
           }
         },
         {
+          "key": "Window::ClientToScreen",
+          "kind": "method",
+          "doc": {
+            "summary": "Converts a point from content-area coordinates to screen coordinates.",
+            "details": "Accounts for the title bar, window borders, and the current display scale factor. Multi-monitor desktops may produce negative coordinates on displays positioned left of or above the primary display.",
+            "params": [
+              {
+                "name": "client_point",
+                "text": "Point in logical points relative to the top-left corner of the window's content area (y downward, matching View coordinates)."
+              }
+            ],
+            "returns": "Point in virtual-desktop logical screen coordinates (primary display top-left origin, y downward), or {0, 0} if the native window is unavailable or destroyed.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Converts from content-area logical points and flips the AppKit screen y axis.\n- Windows: ✅ Fully supported - Scales by the window's Per-Monitor V2 DPI and maps through the unified logical desktop coordinate space.\n- Linux: ⚠️ Partial - X11 returns desktop logical coordinates including the content offset; Wayland cannot report global window position, so results are relative to the window origin.\n- Android: ⚠️ Partial - Returns client_point when attached (window origin is {0, 0}), or {0, 0} when unavailable.\n- iOS: ✅ Fully supported - Offsets by the UIWindow frame origin in logical points.\n- OpenHarmony: ✅ Fully supported - Offsets by the attached window's logical content origin."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ClientToScreen",
+              "signature": "Point ClientToScreen(Point client_point) const"
+            },
+            "csharp": {
+              "name": "ClientToScreen",
+              "signature": "public Point ClientToScreen(Point clientPoint)"
+            },
+            "dart": {
+              "name": "clientToScreen",
+              "signature": "Point clientToScreen(Point clientPoint)"
+            },
+            "go": {
+              "name": "ClientToScreen",
+              "signature": "func (w *Window) ClientToScreen(clientPoint Point) Point"
+            },
+            "js": {
+              "name": "clientToScreen",
+              "signature": "clientToScreen(clientPoint: Point): Point"
+            },
+            "python": {
+              "name": "client_to_screen",
+              "signature": "def client_to_screen(self, client_point: _geometry.Point) -> _geometry.Point:"
+            },
+            "rust": {
+              "name": "client_to_screen",
+              "signature": "pub fn client_to_screen(&self, client_point: &Point) -> Point"
+            },
+            "swift": {
+              "name": "clientToScreen",
+              "signature": "func clientToScreen(_ clientPoint: Point) -> Point"
+            }
+          }
+        },
+        {
+          "key": "Window::ScreenToClient",
+          "kind": "method",
+          "doc": {
+            "summary": "Converts a point from screen coordinates to content-area coordinates.",
+            "details": "Inverse of ClientToScreen().",
+            "params": [
+              {
+                "name": "screen_point",
+                "text": "Point in virtual-desktop logical screen coordinates (primary display top-left origin, y downward)."
+              }
+            ],
+            "returns": "Point in logical points relative to the top-left corner of the window's content area (y downward), or {0, 0} if the native window is unavailable or destroyed.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "ClientToScreen() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ScreenToClient",
+              "signature": "Point ScreenToClient(Point screen_point) const"
+            },
+            "csharp": {
+              "name": "ScreenToClient",
+              "signature": "public Point ScreenToClient(Point screenPoint)"
+            },
+            "dart": {
+              "name": "screenToClient",
+              "signature": "Point screenToClient(Point screenPoint)"
+            },
+            "go": {
+              "name": "ScreenToClient",
+              "signature": "func (w *Window) ScreenToClient(screenPoint Point) Point"
+            },
+            "js": {
+              "name": "screenToClient",
+              "signature": "screenToClient(screenPoint: Point): Point"
+            },
+            "python": {
+              "name": "screen_to_client",
+              "signature": "def screen_to_client(self, screen_point: _geometry.Point) -> _geometry.Point:"
+            },
+            "rust": {
+              "name": "screen_to_client",
+              "signature": "pub fn screen_to_client(&self, screen_point: &Point) -> Point"
+            },
+            "swift": {
+              "name": "screenToClient",
+              "signature": "func screenToClient(_ screenPoint: Point) -> Point"
+            }
+          }
+        },
+        {
+          "key": "Window::GetFrameInsets",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the non-client frame insets around the window's content area.",
+            "details": "Reflects the current effective frame insets, including when the window is frameless or when content extends under the title bar.",
+            "returns": "Top, right, bottom, and left distances in logical points from the outer window bounds (GetBounds()) to the content area (GetContentBounds()), including the title bar and system borders. Returns {0, 0, 0, 0} when frameless or when the native window is unavailable or destroyed.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Derived from the NSWindow frame and content rect (zero when frameless or IsContentUnderTitleBar() is true).\n- Windows: ✅ Fully supported - Derived from GetWindowRect(), GetClientRect(), and client origin scaled by the window's Per-Monitor V2 DPI.\n- Linux: ⚠️ Partial - Reports GTK client-side header bar / decoration insets or X11 frame extents once mapped; zero before mapping or when undecorated.\n- Android: ❌ Not applicable - Always returns {0, 0, 0, 0}.\n- iOS: ❌ Not applicable - Always returns {0, 0, 0, 0}.\n- OpenHarmony: ✅ Fully supported - Derived from the attached window's windowRect and drawableRect in logical points."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetFrameInsets",
+              "signature": "EdgeInsets GetFrameInsets() const"
+            },
+            "csharp": {
+              "name": "FrameInsets",
+              "signature": "public EdgeInsets FrameInsets"
+            },
+            "dart": {
+              "name": "frameInsets",
+              "signature": "EdgeInsets get frameInsets"
+            },
+            "go": {
+              "name": "FrameInsets",
+              "signature": "func (w *Window) FrameInsets() EdgeInsets"
+            },
+            "js": {
+              "name": "frameInsets",
+              "signature": "get frameInsets(): EdgeInsets"
+            },
+            "python": {
+              "name": "frame_insets",
+              "signature": "@property\ndef frame_insets(self) -> _geometry.EdgeInsets:"
+            },
+            "rust": {
+              "name": "frame_insets",
+              "signature": "pub fn frame_insets(&self) -> EdgeInsets"
+            },
+            "swift": {
+              "name": "frameInsets",
+              "signature": "var frameInsets: EdgeInsets"
+            }
+          }
+        },
+        {
           "key": "Window::SetSize",
           "kind": "method",
           "doc": {
@@ -3463,6 +3623,109 @@
           }
         },
         {
+          "key": "Window::SetLightDismiss",
+          "kind": "method",
+          "doc": {
+            "summary": "Enables or disables automatic light-dismiss detection for this window.",
+            "details": "When enabled and the window is visible, clicking outside the window (and outside any owned child popup windows descending from it) or pressing the Escape key emits WindowDismissRequestedEvent on this window. The policy does not automatically hide or close the window, allowing the listener to hide, animate out, or tear down a nested popup stack. The policy belongs to the native window and is shared across wrappers.",
+            "params": [
+              {
+                "name": "is_light_dismiss",
+                "text": "true to monitor for outside clicks and Escape key presses, false to disable light-dismiss monitoring."
+              }
+            ],
+            "returns": "true if the policy was applied; false if unsupported or the native window is unavailable or destroyed.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Installs local event monitors for outside mouse-down events and Escape key presses while visible; clicks inside owned child windows do not dismiss their ancestor.\n- Windows: ✅ Fully supported - Detects Escape key presses, outside clicks, and deactivation not targeting an owned descendant window.\n- Linux: ⚠️ Partial - Detects Escape key presses and focus loss / outside clicks not targeting an owned transient descendant (Wayland compositors may limit global outside-click visibility to focus loss).\n- Android: ❌ Not applicable - Always returns false.\n- iOS: ❌ Not applicable - Always returns false.\n- OpenHarmony: ❌ Not supported - Always returns false."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetLightDismiss",
+              "signature": "bool SetLightDismiss(bool is_light_dismiss)"
+            },
+            "csharp": {
+              "name": "SetLightDismiss",
+              "signature": "public bool SetLightDismiss(bool isLightDismiss)"
+            },
+            "dart": {
+              "name": "setLightDismiss",
+              "signature": "bool setLightDismiss(bool isLightDismiss)"
+            },
+            "go": {
+              "name": "SetLightDismiss",
+              "signature": "func (w *Window) SetLightDismiss(isLightDismiss bool) error"
+            },
+            "js": {
+              "name": "setLightDismiss",
+              "signature": "setLightDismiss(isLightDismiss: boolean): boolean"
+            },
+            "python": {
+              "name": "set_light_dismiss",
+              "signature": "def set_light_dismiss(self, is_light_dismiss: bool) -> bool:"
+            },
+            "rust": {
+              "name": "set_light_dismiss",
+              "signature": "pub fn set_light_dismiss(&self, is_light_dismiss: bool) -> bool"
+            },
+            "swift": {
+              "name": "setLightDismiss",
+              "signature": "func setLightDismiss(_ isLightDismiss: Bool) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "Window::IsLightDismiss",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks if light-dismiss detection is enabled for this window.",
+            "returns": "true if light-dismiss is enabled on the native window, false otherwise.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetLightDismiss() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsLightDismiss",
+              "signature": "bool IsLightDismiss() const"
+            },
+            "csharp": {
+              "name": "IsLightDismiss",
+              "signature": "public bool IsLightDismiss"
+            },
+            "dart": {
+              "name": "isLightDismiss",
+              "signature": "bool get isLightDismiss"
+            },
+            "go": {
+              "name": "IsLightDismiss",
+              "signature": "func (w *Window) IsLightDismiss() bool"
+            },
+            "js": {
+              "name": "isLightDismiss",
+              "signature": "get isLightDismiss(): boolean"
+            },
+            "python": {
+              "name": "is_light_dismiss",
+              "signature": "@property\ndef is_light_dismiss(self) -> bool:"
+            },
+            "rust": {
+              "name": "is_light_dismiss",
+              "signature": "pub fn is_light_dismiss(&self) -> bool"
+            },
+            "swift": {
+              "name": "isLightDismiss",
+              "signature": "var isLightDismiss: Bool"
+            }
+          }
+        },
+        {
           "key": "Window::SetPosition",
           "kind": "method",
           "doc": {
@@ -3727,6 +3990,9 @@
         {
           "key": "Window::ResetTitleBarColors",
           "kind": "method",
+          "doc": {
+            "summary": "Resets custom caption and caption-button colors to the system defaults. Windows WinUI3 backend only. Returns false when unsupported or the native window has been destroyed."
+          },
           "signatures": {
             "cpp": {
               "name": "ResetTitleBarColors",
@@ -9418,6 +9684,9 @@
           "key": "WindowCloseRequestedEvent::Request",
           "kind": "field",
           "parent": "WindowCloseRequestedEvent",
+          "doc": {
+            "summary": "Returns the shared close request, which observers can cancel or hold when cancelable."
+          },
           "signatures": {
             "cpp": {
               "name": "Request",
@@ -9857,6 +10126,54 @@
             "swift": {
               "name": "scaleFactor",
               "signature": "var scaleFactor: Double"
+            }
+          }
+        },
+        {
+          "key": "WindowDismissRequestedEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "Event class emitted when a light-dismiss window should dismiss.",
+            "details": "Emitted on a window with SetLightDismiss(true) when the user clicks outside the window (and its owned child popup stack) or presses Escape while the window is visible. Subscribe on the Window instance via Window::AddListener<WindowDismissRequestedEvent>().",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "Window::SetLightDismiss() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "WindowDismissRequestedEvent",
+              "signature": "class WindowDismissRequestedEvent : public WindowEvent"
+            },
+            "csharp": {
+              "name": "WindowEvent.DismissRequested",
+              "signature": "public sealed record DismissRequested(uint WindowId) : WindowEvent;"
+            },
+            "dart": {
+              "name": "WindowDismissRequestedEvent",
+              "signature": "final class WindowDismissRequestedEvent extends WindowEvent"
+            },
+            "go": {
+              "name": "WindowEventDismissRequested",
+              "signature": "const WindowEventDismissRequested WindowEventType = 17"
+            },
+            "js": {
+              "name": "Extract<WindowEvent, { type: \"dismissRequested\" }>",
+              "signature": "| { type: \"dismissRequested\"; windowId: WindowId }"
+            },
+            "python": {
+              "name": "WindowDismissRequestedEvent",
+              "signature": "@dataclass(frozen=True)\nclass WindowDismissRequestedEvent(WindowEvent):"
+            },
+            "rust": {
+              "name": "WindowEvent::DismissRequested",
+              "signature": "DismissRequested { window_id: WindowId }"
+            },
+            "swift": {
+              "name": "dismissRequested",
+              "signature": "case dismissRequested(windowId: WindowId)"
             }
           }
         }

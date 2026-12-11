@@ -6,8 +6,9 @@
 ///
 /// A few nativeapi names are not re-exported because Flutter already uses
 /// them: `Clipboard`, `ClipboardData`, `Brightness`, `Color`, `Display`, `EdgeInsets`, `Image`, `Size`
-/// and `TextRange` would silently shadow `dart:ui` / `package:flutter`, and `ModifierKey`,
-/// `ShortcutManager`, `View` and `TextField` would be ambiguous with Flutter's.
+/// and `TextRange` would silently shadow `dart:ui` / `package:flutter`, and `Checkbox`,
+/// `ModifierKey`, `ScrollView`, `ShortcutManager`, `Slider`, `View` and `TextField`
+/// would be ambiguous with Flutter's.
 /// Values of those types still work through this library (the conversions
 /// below, `ImageAsset.fromAsset`); to name one — the native `View` family in
 /// particular — import `package:nativeapi/nativeapi.dart` with a prefix:
@@ -28,6 +29,7 @@ library;
 export 'package:nativeapi/nativeapi.dart'
     hide
         Brightness,
+        Checkbox,
         Clipboard,
         ClipboardData,
         Color,
@@ -35,8 +37,10 @@ export 'package:nativeapi/nativeapi.dart'
         EdgeInsets,
         Image,
         ModifierKey,
+        ScrollView,
         ShortcutManager,
         Size,
+        Slider,
         TextField,
         TextRange,
         View;

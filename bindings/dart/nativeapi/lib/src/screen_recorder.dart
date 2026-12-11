@@ -16,18 +16,36 @@ import 'support.dart';
 
 import 'callbacks.dart';
 
+/// State of one recording attempt; terminal recorders cannot restart.
 enum ScreenRecordingState {
+  /// No request has been accepted.
   idle(0),
+
+  /// Starting capture and the encoder.
   starting(1),
+
+  /// At least one frame has been accepted by the encoder.
   recording(2),
+
+  /// Finalizing output or discarding a cancelled recording.
   stopping(3),
+
+  /// The finished file has been published.
   completed(4),
+
+  /// Cancellation and cleanup completed.
   cancelled(5),
+
+  /// Capture, encoding, publication or cleanup failed.
   failed(6);
 
+  /// Creates a [ScreenRecordingState] with its native integer [value].
   const ScreenRecordingState(this.value);
+
+  /// The underlying native integer value.
   final int value;
 
+  /// Returns the [ScreenRecordingState] matching [value], falling back to [ScreenRecordingState.idle].
   static ScreenRecordingState fromValue(int value) => switch (value) {
     0 => ScreenRecordingState.idle,
     1 => ScreenRecordingState.starting,
@@ -39,19 +57,27 @@ enum ScreenRecordingState {
     _ => ScreenRecordingState.idle,
   };
 
+  /// The corresponding raw C enum value.
   c.native_screen_recording_state_t get raw =>
       c.native_screen_recording_state_t.fromValue(value);
 }
 
+/// Configuration for silent SDR H.264 video in an MP4 file.
 class ScreenRecordingOptions {
+  /// Creates a [ScreenRecordingOptions] value.
   const ScreenRecordingOptions({
     required this.capture,
     required this.frameRate,
     required this.videoBitrate,
   });
 
+  /// Cursor and source-local physical-pixel crop configuration.
   final ScreenCaptureOptions capture;
+
+  /// Finite maximum sampling rate in frames per second, in \[0.1, 240\].
   final double frameRate;
+
+  /// Target bits per second, at most UINT32_MAX; zero selects an encoder default.
   final int videoBitrate;
 
   @override
@@ -69,6 +95,7 @@ class ScreenRecordingOptions {
   String toString() =>
       'ScreenRecordingOptions(capture: $capture, frameRate: $frameRate, videoBitrate: $videoBitrate)';
 
+  /// Reads a [ScreenRecordingOptions] from its native C form.
   factory ScreenRecordingOptions.fromNative(
     c.native_screen_recording_options_t raw,
   ) => ScreenRecordingOptions(
@@ -88,6 +115,7 @@ class ScreenRecordingOptions {
     return pointer;
   }
 
+  /// Frees a native C struct previously allocated by [allocNative].
   static void freeNative(
     ffi.Pointer<c.native_screen_recording_options_t> pointer,
   ) {
@@ -95,8 +123,9 @@ class ScreenRecordingOptions {
   }
 }
 
-/// One `ScreenRecordingEvent`, in its concrete form.
+/// Base of recording notifications, emitted by the individual recorder.
 sealed class ScreenRecordingEvent {
+  /// Creates a [ScreenRecordingEvent].
   const ScreenRecordingEvent();
 
   /// Reads the event out of its C form. Returns null for a variant this
@@ -145,30 +174,60 @@ sealed class ScreenRecordingEvent {
   }
 }
 
+/// The first video frame has been accepted.
 final class ScreenRecordingStartedEvent extends ScreenRecordingEvent {
+  /// Creates a [ScreenRecordingStartedEvent].
   const ScreenRecordingStartedEvent();
 }
 
+/// Encoding, file closing and non-overwriting publication succeeded.
 final class ScreenRecordingCompletedEvent extends ScreenRecordingEvent {
+  /// Creates a [ScreenRecordingCompletedEvent].
   const ScreenRecordingCompletedEvent({
     required this.filePath,
     required this.duration,
   });
 
+  /// Gets the finalized absolute file path.
   final String? filePath;
+
+  /// Gets the media duration in seconds, excluding authorization time.
   final double duration;
 }
 
+/// The recording was discarded and temporary output cleaned up.
 final class ScreenRecordingCancelledEvent extends ScreenRecordingEvent {
+  /// Creates a [ScreenRecordingCancelledEvent].
   const ScreenRecordingCancelledEvent();
 }
 
+/// A recording failed; diagnostics are not stable machine-readable codes.
 final class ScreenRecordingFailedEvent extends ScreenRecordingEvent {
+  /// Creates a [ScreenRecordingFailedEvent].
   const ScreenRecordingFailedEvent({required this.message});
 
+  /// Gets a human-readable diagnostic, including cleanup failure when relevant.
   final String? message;
 }
 
+/// Records one source as silent SDR H.264/MP4 using a native capture backend.
+///
+/// Calls use the host UI thread. Start/Stop/Cancel report acceptance, not completion. Keep the recorder alive until a terminal event. Destruction discards unfinished output and suppresses further events; it never implicitly saves. No listener is required for recording to progress. Output dimensions are fixed by the first frame; resized content is fitted with black bars. Requested crops must remain in bounds.
+///
+/// ```cpp
+/// auto recorder = std::make_shared<ScreenRecorder>();
+/// auto source = CaptureSource::FromDisplay(DisplayManager::GetInstance().GetPrimary());
+/// bool accepted = recorder->Start(source, "/tmp/recording.mp4", {});
+/// // Retain recorder; after StartedEvent call Stop and await a terminal event.
+/// ```
+///
+/// **Note:** Platform availability:
+/// - macOS: ⚠️ macOS 14+ ScreenCaptureKit and AVAssetWriter; permission required
+/// - Windows: ⚠️ Windows 10 2004+ Graphics Capture and Media Foundation H.264 encoder
+/// - Linux: ❌ Not implemented - Start returns false
+/// - Android: ❌ Not implemented - Start returns false
+/// - iOS: ❌ Not implemented - Start returns false
+/// - OpenHarmony: ❌ Not implemented - Start returns false
 class ScreenRecorder implements ffi.Finalizable {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
@@ -205,10 +264,18 @@ class ScreenRecorder implements ffi.Finalizable {
     return ScreenRecorder.fromHandle(handle);
   }
 
+  /// Checks for capture and H.264/MP4 encoding support, without prompting.
   static bool isSupported() {
     return c.native_screen_recorder_is_supported();
   }
 
+  /// Starts one recording asynchronously from Idle.
+  ///
+  /// - `source`: Target retained until termination.
+  /// - `filePath`: Absolute UTF-8 local .mp4 path; existing entries are never replaced.
+  /// - `options`: Sampling, bitrate, crop and cursor configuration.
+  ///
+  /// Returns: false on synchronous rejection; state remains Idle and no event is emitted. true means Starting; later failures are reported by ScreenRecordingFailedEvent.
   bool start(
     CaptureSource? source,
     String filePath,
@@ -227,27 +294,37 @@ class ScreenRecorder implements ffi.Finalizable {
     return result;
   }
 
+  /// Stops a Recording session and asynchronously publishes the finished file.
+  ///
+  /// Returns: false outside Recording. Await CompletedEvent or FailedEvent after true.
   bool stop() {
     return c.native_screen_recorder_stop(nativeHandle);
   }
 
+  /// Discards a Starting or Recording session asynchronously.
+  ///
+  /// Returns: false in other states, including Stopping. Await CancelledEvent or FailedEvent.
   bool cancel() {
     return c.native_screen_recorder_cancel(nativeHandle);
   }
 
+  /// Gets the current recording state.
   ScreenRecordingState get state {
     final raw = c.native_screen_recorder_get_state(nativeHandle);
     return ScreenRecordingState.fromValue(raw.value);
   }
 
+  /// Checks for Starting, Recording or Stopping.
   bool get isActive {
     return c.native_screen_recorder_is_active(nativeHandle);
   }
 
+  /// Gets media duration in seconds; zero before the first frame. On failure/cancellation this is diagnostic, not a promise of a saved file.
   double get duration {
     return c.native_screen_recorder_get_duration(nativeHandle);
   }
 
+  /// Gets the requested absolute path, empty before acceptance. Only Completed guarantees that a finalized file was published there.
   String? get filePath {
     final resultPointer = c.native_screen_recorder_get_file_path(nativeHandle);
     if (resultPointer == ffi.nullptr) return null;

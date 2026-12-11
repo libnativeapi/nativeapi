@@ -780,6 +780,46 @@ fn render_param(
             writeln!(out, "  }}").unwrap();
             call_args.push(local.to_string());
         }
+        TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Struct { .. }) => {
+            let TypeRef::Struct { name, .. } = element.as_ref() else {
+                unreachable!()
+            };
+            let c_ty = c_type_name(prefix, name);
+            writeln!(out, "  bool {local}_is_array = false;").unwrap();
+            writeln!(
+                out,
+                "  if (napi_is_array(env, {js}, &{local}_is_array) != napi_ok || !{local}_is_array) {{"
+            )
+            .unwrap();
+            writeln!(
+                out,
+                "    napi_throw_type_error(env, nullptr, \"Expected array of {name}\");"
+            )
+            .unwrap();
+            writeln!(out, "    return nullptr;").unwrap();
+            writeln!(out, "  }}").unwrap();
+            writeln!(out, "  uint32_t {local}_len = 0;").unwrap();
+            writeln!(
+                out,
+                "  if (napi_get_array_length(env, {js}, &{local}_len) != napi_ok) {{"
+            )
+            .unwrap();
+            writeln!(out, "    return nullptr;").unwrap();
+            writeln!(out, "  }}").unwrap();
+            writeln!(out, "  std::vector<{c_ty}> {local}({local}_len);").unwrap();
+            writeln!(out, "  for (uint32_t i = 0; i < {local}_len; ++i) {{").unwrap();
+            writeln!(out, "    napi_value elem = nullptr;").unwrap();
+            writeln!(
+                out,
+                "    if (napi_get_element(env, {js}, i, &elem) != napi_ok || !FromJs(env, elem, &{local}[i], arena)) {{"
+            )
+            .unwrap();
+            writeln!(out, "      return nullptr;").unwrap();
+            writeln!(out, "    }}").unwrap();
+            writeln!(out, "  }}").unwrap();
+            call_args.push(format!("{local}.empty() ? nullptr : {local}.data()"));
+            call_args.push(format!("{local}.size()"));
+        }
         other => {
             writeln!(out, "  {} {local} = {{}};", c_param_type(other, prefix)).unwrap();
             bail(out, read_into(other, js, &format!("&{local}")));

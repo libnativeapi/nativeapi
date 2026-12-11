@@ -16,13 +16,16 @@ import 'package:nativeapi/nativeapi.dart' as na;
 /// Assumes the Flutter view fills the window's content area, as it does in a
 /// regular Flutter window.
 class MaximizeButtonArea extends SingleChildRenderObjectWidget {
+  /// Creates a [MaximizeButtonArea] that reports [child]'s bounds to the
+  /// platform as the window's maximize button.
   const MaximizeButtonArea({
     super.key,
     required Widget super.child,
     this.window,
   });
 
-  /// The window the button belongs to. When omitted, the current window.
+  /// The window the button belongs to. When omitted, resolves
+  /// [na.WindowManager.getCurrent]. Pass it explicitly in multi-window apps.
   final na.Window? window;
 
   @override

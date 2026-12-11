@@ -22,6 +22,18 @@ dotnet build NativeAPI.slnx
 
 At runtime, set `NATIVEAPI_LIBRARY_PATH` to the built library if it is not on the standard probing paths.
 
+### Filtering modules
+
+Pass `NATIVEAPI_INCLUDE_MODULES` or `NATIVEAPI_EXCLUDE_MODULES` (as CMake `-D` cache variables or environment variables) when building the native library:
+
+```bash
+cmake -S src/CNativeAPI/native -B build/native -DCMAKE_BUILD_TYPE=Release \
+  -DNATIVEAPI_EXCLUDE_MODULES="accessibility_manager,keyboard_monitor"
+cmake --build build/native
+```
+
+`NATIVEAPI_INCLUDE_MODULES` automatically resolves transitive local `#include` dependencies in `core/src/`. Because P/Invoke resolves entry points lazily at runtime, avoid calling C# APIs belonging to excluded modules.
+
 ## Quick Start
 
 ```csharp

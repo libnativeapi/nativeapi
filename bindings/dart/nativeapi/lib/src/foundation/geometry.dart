@@ -8,10 +8,15 @@ import 'dart:ffi' as ffi;
 import 'package:cnativeapi/cnativeapi.dart' as c;
 import 'package:ffi/ffi.dart' as pkg_ffi;
 
+/// Point is a 2D point in the coordinate system.
 class Point {
+  /// Creates a [Point] value.
   const Point({required this.x, required this.y});
 
+  /// Horizontal coordinate, in logical pixels.
   final double x;
+
+  /// Vertical coordinate, in logical pixels.
   final double y;
 
   @override
@@ -25,6 +30,7 @@ class Point {
   @override
   String toString() => 'Point(x: $x, y: $y)';
 
+  /// Reads a [Point] from its native C form.
   factory Point.fromNative(c.native_point_t raw) => Point(x: raw.x, y: raw.y);
 
   /// Allocates the C form; free it with [freeNative].
@@ -35,15 +41,21 @@ class Point {
     return pointer;
   }
 
+  /// Frees a native C struct previously allocated by [allocNative].
   static void freeNative(ffi.Pointer<c.native_point_t> pointer) {
     pkg_ffi.calloc.free(pointer);
   }
 }
 
+/// Size is a 2D size in the coordinate system.
 class Size {
+  /// Creates a [Size] value.
   const Size({required this.width, required this.height});
 
+  /// Horizontal extent, in logical pixels.
   final double width;
+
+  /// Vertical extent, in logical pixels.
   final double height;
 
   @override
@@ -57,6 +69,7 @@ class Size {
   @override
   String toString() => 'Size(width: $width, height: $height)';
 
+  /// Reads a [Size] from its native C form.
   factory Size.fromNative(c.native_size_t raw) =>
       Size(width: raw.width, height: raw.height);
 
@@ -68,12 +81,15 @@ class Size {
     return pointer;
   }
 
+  /// Frees a native C struct previously allocated by [allocNative].
   static void freeNative(ffi.Pointer<c.native_size_t> pointer) {
     pkg_ffi.calloc.free(pointer);
   }
 }
 
+/// Rectangle is a 2D rectangle in the coordinate system.
 class Rectangle {
+  /// Creates a [Rectangle] value.
   const Rectangle({
     required this.x,
     required this.y,
@@ -81,9 +97,16 @@ class Rectangle {
     required this.height,
   });
 
+  /// Horizontal coordinate of the top-left corner, in logical pixels.
   final double x;
+
+  /// Vertical coordinate of the top-left corner, in logical pixels.
   final double y;
+
+  /// Width of the rectangle, in logical pixels.
   final double width;
+
+  /// Height of the rectangle, in logical pixels.
   final double height;
 
   @override
@@ -102,6 +125,7 @@ class Rectangle {
   String toString() =>
       'Rectangle(x: $x, y: $y, width: $width, height: $height)';
 
+  /// Reads a [Rectangle] from its native C form.
   factory Rectangle.fromNative(c.native_rectangle_t raw) =>
       Rectangle(x: raw.x, y: raw.y, width: raw.width, height: raw.height);
 
@@ -115,12 +139,15 @@ class Rectangle {
     return pointer;
   }
 
+  /// Frees a native C struct previously allocated by [allocNative].
   static void freeNative(ffi.Pointer<c.native_rectangle_t> pointer) {
     pkg_ffi.calloc.free(pointer);
   }
 }
 
+/// EdgeInsets are distances from the four edges of a rectangle, in logical points: the space a View keeps between its edges and its content.
 class EdgeInsets {
+  /// Creates a [EdgeInsets] value.
   const EdgeInsets({
     required this.top,
     required this.right,
@@ -128,9 +155,16 @@ class EdgeInsets {
     required this.left,
   });
 
+  /// Distance from the top edge, in logical points.
   final double top;
+
+  /// Distance from the right edge, in logical points.
   final double right;
+
+  /// Distance from the bottom edge, in logical points.
   final double bottom;
+
+  /// Distance from the left edge, in logical points.
   final double left;
 
   @override
@@ -149,6 +183,7 @@ class EdgeInsets {
   String toString() =>
       'EdgeInsets(top: $top, right: $right, bottom: $bottom, left: $left)';
 
+  /// Reads a [EdgeInsets] from its native C form.
   factory EdgeInsets.fromNative(c.native_edge_insets_t raw) => EdgeInsets(
     top: raw.top,
     right: raw.right,
@@ -166,6 +201,7 @@ class EdgeInsets {
     return pointer;
   }
 
+  /// Frees a native C struct previously allocated by [allocNative].
   static void freeNative(ffi.Pointer<c.native_edge_insets_t> pointer) {
     pkg_ffi.calloc.free(pointer);
   }

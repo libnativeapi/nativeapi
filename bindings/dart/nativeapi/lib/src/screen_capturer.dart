@@ -15,15 +15,22 @@ import 'window.dart';
 
 import 'callbacks.dart';
 
+/// Allowed source types and the owner of the system selection UI.
 class CaptureSourceSelectionOptions {
+  /// Creates a [CaptureSourceSelectionOptions] value.
   const CaptureSourceSelectionOptions({
     required this.allowDisplays,
     required this.allowWindows,
     this.parentWindow,
   });
 
+  /// Allow a display; at least one source type must be allowed.
   final bool allowDisplays;
+
+  /// Allow a window, including other applications' windows.
   final bool allowWindows;
+
+  /// Owner of the picker, not the captured window; nullptr uses the current window.
   final Window? parentWindow;
 
   @override
@@ -41,6 +48,7 @@ class CaptureSourceSelectionOptions {
   String toString() =>
       'CaptureSourceSelectionOptions(allowDisplays: $allowDisplays, allowWindows: $allowWindows, parentWindow: $parentWindow)';
 
+  /// Reads a [CaptureSourceSelectionOptions] from its native C form.
   factory CaptureSourceSelectionOptions.fromNative(
     c.native_capture_source_selection_options_t raw,
   ) => CaptureSourceSelectionOptions(
@@ -61,6 +69,7 @@ class CaptureSourceSelectionOptions {
     return pointer;
   }
 
+  /// Frees a native C struct previously allocated by [allocNative].
   static void freeNative(
     ffi.Pointer<c.native_capture_source_selection_options_t> pointer,
   ) {
@@ -68,7 +77,9 @@ class CaptureSourceSelectionOptions {
   }
 }
 
+/// Shared screenshot and recording configuration, copied when submitted.
 class ScreenCaptureOptions {
+  /// Creates a [ScreenCaptureOptions] value.
   const ScreenCaptureOptions({
     required this.includeCursor,
     required this.excludeOwnWindows,
@@ -76,9 +87,16 @@ class ScreenCaptureOptions {
     required this.crop,
   });
 
+  /// Include the pointer in the captured pixels; unsupported modes fail.
   final bool includeCursor;
+
+  /// Exclude this application's own windows from display captures when supported.
   final bool excludeOwnWindows;
+
+  /// Apply crop; when false the rectangle is ignored.
   final bool cropEnabled;
+
+  /// Source-local physical pixels, top-left origin, not global logical coordinates. All components must be finite integers, x/y &gt;= 0, width/height &gt; 0, in bounds.
   final Rectangle crop;
 
   @override
@@ -98,6 +116,7 @@ class ScreenCaptureOptions {
   String toString() =>
       'ScreenCaptureOptions(includeCursor: $includeCursor, excludeOwnWindows: $excludeOwnWindows, cropEnabled: $cropEnabled, crop: $crop)';
 
+  /// Reads a [ScreenCaptureOptions] from its native C form.
   factory ScreenCaptureOptions.fromNative(
     c.native_screen_capture_options_t raw,
   ) => ScreenCaptureOptions(
@@ -119,6 +138,7 @@ class ScreenCaptureOptions {
     return pointer;
   }
 
+  /// Frees a native C struct previously allocated by [allocNative].
   static void freeNative(
     ffi.Pointer<c.native_screen_capture_options_t> pointer,
   ) {
@@ -126,20 +146,48 @@ class ScreenCaptureOptions {
   }
 }
 
+/// Asynchronously selects capture targets and obtains independent SDR images.
+///
+/// Calls use the host UI thread and require a running event loop. Completions run on a later UI-loop turn exactly once. Without a dispatcher, failure is delivered synchronously on the caller thread. An empty callback does nothing. Runtime shutdown can revoke pending deliveries. Queries never prompt for permission.
+///
+/// ```cpp
+/// auto source = CaptureSource::FromDisplay(DisplayManager::GetInstance().GetPrimary());
+/// ScreenCapturer::Capture(source, {}, [](bool ok, std::shared_ptr<Image> image) {
+///   if (ok) image->SaveToFile("/tmp/screenshot.png");
+/// });
+/// ```
+///
+/// **Note:** Platform availability:
+/// - macOS: ⚠️ ScreenCaptureKit on macOS 14+; selection uses the system sharing picker
+/// - Windows: ⚠️ Windows 10 2004+; picker needs an owner window and both source types enabled; system-selected sources have type Unknown
+/// - Linux: ❌ Not implemented - Queries return false and operations fail
+/// - Android: ❌ Not implemented - Queries return false and operations fail
+/// - iOS: ❌ Not implemented - Queries return false and operations fail
+/// - OpenHarmony: ❌ Not implemented - Queries return false and operations fail
 class ScreenCapturer {
   ScreenCapturer._();
+
+  /// Checks for a usable capture backend, not permission or target validity.
   static bool isSupported() {
     return c.native_screen_capturer_is_supported();
   }
 
+  /// Checks for an available interactive source selection backend.
   static bool isSourceSelectionSupported() {
     return c.native_screen_capturer_is_source_selection_supported();
   }
 
+  /// Checks whether a target kind can be specified without the picker.
+  ///
+  /// - `type`: Kind to test; None always returns false.
   static bool isDirectCaptureSupported(CaptureSourceType type) {
     return c.native_screen_capturer_is_direct_capture_supported(type.raw);
   }
 
+  /// Selects exactly one source in system UI; only one picker may be pending.
+  ///
+  /// - `options`: Allowed types and picker owner.
+  /// - `callback`: (true, source) on selection, (true, nullptr) on user cancellation, (false, nullptr) on invalid input, denial, unsupported operation or failure.
   static void selectSource(
     CaptureSourceSelectionOptions options,
     void Function(bool, CaptureSource?) callback,
@@ -181,6 +229,11 @@ class ScreenCapturer {
     CaptureSourceSelectionOptions.freeNative(optionsPointer);
   }
 
+  /// Captures a new frame, optionally cropping it, without saving a file.
+  ///
+  /// - `source`: Target retained until completion; null or busy sources fail.
+  /// - `options`: Physical-pixel crop and cursor policy.
+  /// - `callback`: (true, independent image) on success, (false, nullptr) on failure. A returned image remains usable after the source and native frame are released.
   static void capture(
     CaptureSource? source,
     ScreenCaptureOptions options,

@@ -244,6 +244,75 @@
           }
         },
         {
+          "key": "PositioningStrategy::ComputeAnchoredPopupLayout",
+          "kind": "static",
+          "doc": {
+            "summary": "Computes screen bounds, resolved edge, and arrow offset for an anchored popup.",
+            "details": "Places a popup relative to `anchor_screen_rect` along `preferred_placement` separated by `gap`, flips the primary axis (preserving cross-axis alignment) when the preferred side overflows the safe work area and the opposite side fits or offers strictly more space, clamps the result on both axes within `work_area` inset by `margin`, and projects the anchor center onto the popup's anchor-facing edge for `arrow_offset`.\n\nAll coordinates and sizes are in virtual desktop logical points with a top-left origin (x increasing right, y increasing down) and may be negative on secondary displays positioned left of or above the primary display. When the popup exceeds the inset work area on an axis, it is anchored to that axis's safe origin while preserving its requested width or height.\n\n```cpp\nRectangle anchor{400.0, 720.0, 80.0, 28.0};\nSize popup{240.0, 160.0};\nRectangle work_area{0.0, 0.0, 1440.0, 900.0};\nPopupLayoutResult layout = PositioningStrategy::ComputeAnchoredPopupLayout(\n    anchor, popup, Placement::BottomStart, work_area);\n```",
+            "params": [
+              {
+                "name": "anchor_screen_rect",
+                "text": "Anchor bounds in screen logical points."
+              },
+              {
+                "name": "popup_size",
+                "text": "Desired popup dimensions in logical points."
+              },
+              {
+                "name": "preferred_placement",
+                "text": "Preferred primary edge and cross-axis alignment."
+              },
+              {
+                "name": "work_area",
+                "text": "Target display work area in screen logical points."
+              },
+              {
+                "name": "margin",
+                "text": "Minimum inset kept from every edge of `work_area`, in logical points."
+              },
+              {
+                "name": "gap",
+                "text": "Separation between the anchor edge and the popup edge, in logical points."
+              }
+            ],
+            "returns": "Resolved popup layout including clamped bounds, effective placement, clamped arrow offset along the anchor edge, and whether a flip occurred."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ComputeAnchoredPopupLayout",
+              "signature": "static PopupLayoutResult ComputeAnchoredPopupLayout(Rectangle anchor_screen_rect, Size popup_size, Placement preferred_placement, Rectangle work_area, double margin, double gap)"
+            },
+            "csharp": {
+              "name": "ComputeAnchoredPopupLayout",
+              "signature": "public static PopupLayoutResult ComputeAnchoredPopupLayout(Rectangle anchorScreenRect, Size popupSize, Placement preferredPlacement, Rectangle workArea, double margin, double gap)"
+            },
+            "dart": {
+              "name": "computeAnchoredPopupLayout",
+              "signature": "static PopupLayoutResult computeAnchoredPopupLayout(Rectangle anchorScreenRect, Size popupSize, Placement preferredPlacement, Rectangle workArea, double margin, double gap)"
+            },
+            "go": {
+              "name": "PositioningStrategyComputeAnchoredPopupLayout",
+              "signature": "func PositioningStrategyComputeAnchoredPopupLayout(anchorScreenRect Rectangle, popupSize Size, preferredPlacement Placement, workArea Rectangle, margin, gap float64) PopupLayoutResult"
+            },
+            "js": {
+              "name": "computeAnchoredPopupLayout",
+              "signature": "static computeAnchoredPopupLayout(anchorScreenRect: Rectangle, popupSize: Size, preferredPlacement: Placement, workArea: Rectangle, margin: number, gap: number): PopupLayoutResult"
+            },
+            "python": {
+              "name": "compute_anchored_popup_layout",
+              "signature": "@staticmethod\ndef compute_anchored_popup_layout(\n    anchor_screen_rect: _geometry.Rectangle,\n    popup_size: _geometry.Size,\n    preferred_placement: _placement.Placement,\n    work_area: _geometry.Rectangle,\n    margin: float,\n    gap: float,\n) -> PopupLayoutResult:"
+            },
+            "rust": {
+              "name": "compute_anchored_popup_layout",
+              "signature": "pub fn compute_anchored_popup_layout(anchor_screen_rect: &Rectangle, popup_size: &Size, preferred_placement: Placement, work_area: &Rectangle, margin: f64, gap: f64) -> PopupLayoutResult"
+            },
+            "swift": {
+              "name": "computeAnchoredPopupLayout",
+              "signature": "static func computeAnchoredPopupLayout(_ anchorScreenRect: Rectangle, popupSize: Size, preferredPlacement: Placement, workArea: Rectangle, margin: Double, gap: Double) -> PopupLayoutResult"
+            }
+          }
+        },
+        {
           "key": "PositioningStrategy::GetType",
           "kind": "method",
           "doc": {
@@ -478,6 +547,214 @@
             "swift": {
               "name": "relativeWindow",
               "signature": "var relativeWindow: Window?"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "PopupLayoutResult",
+      "kind": "struct",
+      "doc": {
+        "summary": "Result of computing an anchored popup's screen layout.",
+        "details": "Holds the final clamped popup rectangle, the effective placement after primary-axis flip evaluation, and the projected arrow offset along the popup edge facing the anchor."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "PopupLayoutResult",
+          "signature": "struct PopupLayoutResult"
+        },
+        "csharp": {
+          "name": "PopupLayoutResult",
+          "signature": "public struct PopupLayoutResult"
+        },
+        "dart": {
+          "name": "PopupLayoutResult",
+          "signature": "class PopupLayoutResult"
+        },
+        "go": {
+          "name": "PopupLayoutResult",
+          "signature": "type PopupLayoutResult struct"
+        },
+        "js": {
+          "name": "PopupLayoutResult",
+          "signature": "export interface PopupLayoutResult"
+        },
+        "python": {
+          "name": "PopupLayoutResult",
+          "signature": "@dataclass\nclass PopupLayoutResult:"
+        },
+        "rust": {
+          "name": "PopupLayoutResult",
+          "signature": "pub struct PopupLayoutResult"
+        },
+        "swift": {
+          "name": "PopupLayoutResult",
+          "signature": "struct PopupLayoutResult"
+        }
+      },
+      "members": [
+        {
+          "key": "PopupLayoutResult::bounds",
+          "kind": "field",
+          "doc": {
+            "summary": "Final popup bounds in screen logical points."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "bounds",
+              "signature": "Rectangle bounds"
+            },
+            "csharp": {
+              "name": "Bounds",
+              "signature": "public Rectangle Bounds;"
+            },
+            "dart": {
+              "name": "bounds",
+              "signature": "final Rectangle bounds"
+            },
+            "go": {
+              "name": "Bounds",
+              "signature": "Bounds Rectangle"
+            },
+            "js": {
+              "name": "bounds",
+              "signature": "bounds: Rectangle"
+            },
+            "python": {
+              "name": "bounds",
+              "signature": "bounds: _geometry.Rectangle = field(default_factory=lambda: _geometry.Rectangle())"
+            },
+            "rust": {
+              "name": "bounds",
+              "signature": "pub bounds: Rectangle"
+            },
+            "swift": {
+              "name": "bounds",
+              "signature": "var bounds: Rectangle"
+            }
+          }
+        },
+        {
+          "key": "PopupLayoutResult::resolved_edge",
+          "kind": "field",
+          "doc": {
+            "summary": "Effective placement after flip evaluation."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "resolved_edge",
+              "signature": "Placement resolved_edge"
+            },
+            "csharp": {
+              "name": "ResolvedEdge",
+              "signature": "public Placement ResolvedEdge;"
+            },
+            "dart": {
+              "name": "resolvedEdge",
+              "signature": "final Placement resolvedEdge"
+            },
+            "go": {
+              "name": "ResolvedEdge",
+              "signature": "ResolvedEdge Placement"
+            },
+            "js": {
+              "name": "resolvedEdge",
+              "signature": "resolvedEdge: Placement"
+            },
+            "python": {
+              "name": "resolved_edge",
+              "signature": "resolved_edge: _placement.Placement = (\n    field(default_factory=lambda: _placement.Placement.TOP)\n)"
+            },
+            "rust": {
+              "name": "resolved_edge",
+              "signature": "pub resolved_edge: Placement"
+            },
+            "swift": {
+              "name": "resolvedEdge",
+              "signature": "var resolvedEdge: Placement"
+            }
+          }
+        },
+        {
+          "key": "PopupLayoutResult::arrow_offset",
+          "kind": "field",
+          "doc": {
+            "summary": "Logical offset of the arrow along the anchor axis from popup origin."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "arrow_offset",
+              "signature": "double arrow_offset"
+            },
+            "csharp": {
+              "name": "ArrowOffset",
+              "signature": "public double ArrowOffset;"
+            },
+            "dart": {
+              "name": "arrowOffset",
+              "signature": "final double arrowOffset"
+            },
+            "go": {
+              "name": "ArrowOffset",
+              "signature": "ArrowOffset float64"
+            },
+            "js": {
+              "name": "arrowOffset",
+              "signature": "arrowOffset: number"
+            },
+            "python": {
+              "name": "arrow_offset",
+              "signature": "arrow_offset: float = 0.0"
+            },
+            "rust": {
+              "name": "arrow_offset",
+              "signature": "pub arrow_offset: f64"
+            },
+            "swift": {
+              "name": "arrowOffset",
+              "signature": "var arrowOffset: Double"
+            }
+          }
+        },
+        {
+          "key": "PopupLayoutResult::flipped",
+          "kind": "field",
+          "doc": {
+            "summary": "True when the primary axis flipped to the opposite edge."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "flipped",
+              "signature": "bool flipped"
+            },
+            "csharp": {
+              "name": "Flipped",
+              "signature": "public bool Flipped;"
+            },
+            "dart": {
+              "name": "flipped",
+              "signature": "final bool flipped"
+            },
+            "go": {
+              "name": "Flipped",
+              "signature": "Flipped bool"
+            },
+            "js": {
+              "name": "flipped",
+              "signature": "flipped: boolean"
+            },
+            "python": {
+              "name": "flipped",
+              "signature": "flipped: bool = False"
+            },
+            "rust": {
+              "name": "flipped",
+              "signature": "pub flipped: bool"
+            },
+            "swift": {
+              "name": "flipped",
+              "signature": "var flipped: Bool"
             }
           }
         }

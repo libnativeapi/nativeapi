@@ -155,6 +155,8 @@ class WindowEvent:
                 raw.window_id,
                 raw.data.scale_factor_changed.scale_factor,
             )
+        if raw.type == 17:
+            return WindowDismissRequestedEvent(raw.window_id)
         return None
 
 
@@ -241,6 +243,11 @@ class WindowUndockedEvent(WindowEvent):
 @dataclass(frozen=True)
 class WindowScaleFactorChangedEvent(WindowEvent):
     scale_factor: float
+
+
+@dataclass(frozen=True)
+class WindowDismissRequestedEvent(WindowEvent):
+    pass
 
 
 class Window(_rt.NativeObject):
@@ -415,6 +422,19 @@ class Window(_rt.NativeObject):
         raw = _C.native_window_get_content_bounds(self._handle)
         return _geometry.Rectangle._from_c(raw)
 
+    def client_to_screen(self, client_point: _geometry.Point) -> _geometry.Point:
+        raw = _C.native_window_client_to_screen(self._handle, client_point._to_c())
+        return _geometry.Point._from_c(raw)
+
+    def screen_to_client(self, screen_point: _geometry.Point) -> _geometry.Point:
+        raw = _C.native_window_screen_to_client(self._handle, screen_point._to_c())
+        return _geometry.Point._from_c(raw)
+
+    @property
+    def frame_insets(self) -> _geometry.EdgeInsets:
+        raw = _C.native_window_get_frame_insets(self._handle)
+        return _geometry.EdgeInsets._from_c(raw)
+
     def set_size(self, size: _geometry.Size, animate: bool) -> None:
         _C.native_window_set_size(self._handle, size._to_c(), animate)
 
@@ -551,6 +571,15 @@ class Window(_rt.NativeObject):
     @property
     def is_non_activating(self) -> bool:
         raw = _C.native_window_is_non_activating(self._handle)
+        return raw
+
+    def set_light_dismiss(self, is_light_dismiss: bool) -> bool:
+        raw = _C.native_window_set_light_dismiss(self._handle, is_light_dismiss)
+        return raw
+
+    @property
+    def is_light_dismiss(self) -> bool:
+        raw = _C.native_window_is_light_dismiss(self._handle)
         return raw
 
     def set_position(self, point: _geometry.Point) -> None:

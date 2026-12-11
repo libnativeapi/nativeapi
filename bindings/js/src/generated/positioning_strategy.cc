@@ -85,6 +85,43 @@ napi_value Js_native_positioning_strategy_relative_with_window_and_offset(napi_e
   return Value::BigInt(result).ToJs(env);
 }
 
+napi_value Js_native_positioning_strategy_compute_anchored_popup_layout(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  native_rectangle_t p0 = {};
+  if (!FromJs(env, args[0], &p0, arena)) {
+    return nullptr;
+  }
+  native_size_t p1 = {};
+  if (!FromJs(env, args[1], &p1, arena)) {
+    return nullptr;
+  }
+  native_placement_t p2 = {};
+  if (!GetNumber(env, args[2], &p2)) {
+    return nullptr;
+  }
+  native_rectangle_t p3 = {};
+  if (!FromJs(env, args[3], &p3, arena)) {
+    return nullptr;
+  }
+  double p4 = {};
+  if (!GetNumber(env, args[4], &p4)) {
+    return nullptr;
+  }
+  double p5 = {};
+  if (!GetNumber(env, args[5], &p5)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_positioning_strategy_compute_anchored_popup_layout(p0, p1, p2, p3, p4, p5); });
+  Value value = ToValue(result);
+  native_popup_layout_result_free(&result);
+  return value.ToJs(env);
+}
+
 napi_value Js_native_positioning_strategy_get_type(napi_env env, napi_callback_info info) {
   Args args(env, info);
   if (!args.ok()) {
@@ -171,6 +208,7 @@ void RegisterPositioningStrategy(napi_env env, napi_value exports) {
   Export(env, exports, "native_positioning_strategy_cursor_position", Js_native_positioning_strategy_cursor_position);
   Export(env, exports, "native_positioning_strategy_relative_with_rect_and_offset", Js_native_positioning_strategy_relative_with_rect_and_offset);
   Export(env, exports, "native_positioning_strategy_relative_with_window_and_offset", Js_native_positioning_strategy_relative_with_window_and_offset);
+  Export(env, exports, "native_positioning_strategy_compute_anchored_popup_layout", Js_native_positioning_strategy_compute_anchored_popup_layout);
   Export(env, exports, "native_positioning_strategy_get_type", Js_native_positioning_strategy_get_type);
   Export(env, exports, "native_positioning_strategy_get_absolute_position", Js_native_positioning_strategy_get_absolute_position);
   Export(env, exports, "native_positioning_strategy_get_relative_rectangle", Js_native_positioning_strategy_get_relative_rectangle);

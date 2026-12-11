@@ -189,9 +189,9 @@
           "key": "WindowManager::GetCurrent",
           "kind": "method",
           "doc": {
-            "summary": "Get the currently active/focused window",
-            "details": "Returns the window that currently has keyboard focus and is active. This is typically the window that the user is currently interacting with.\n\n```cpp\nauto current = WindowManager::GetInstance().GetCurrent();\nif (current) {\n    std::cout << \"Active window: \" << current->GetTitle() << std::endl;\n}\n```",
-            "returns": "Shared pointer to the current Window instance, or nullptr if no window is active"
+            "summary": "Get the currently active/focused window of this application",
+            "details": "Selects the application's active/focused window when one exists, and on desktop platforms falls back to another application window when the app is unfocused or before the first window is shown.\n\nPlatform selection rules:\n- macOS: Returns the application's main `NSWindow`, falling back to the first window in `NSApplication.windows` when no window is main (such as when the app is unfocused). Returns nullptr if the app has no windows.\n- Windows: Prefers the thread's active window, then the process's foreground root window, then the last focused window tracked by this process; otherwise falls back to the first visible and then first hidden top-level application window (ignoring tool and no-activate windows). Returns nullptr if no matching top-level window exists.\n- Linux (GTK3/GTK4): Prefers the active top-level `GtkWindow`, falling back to the first visible and then first hidden realized top-level window. Returns nullptr if no GDK display or realized top-level window exists.\n- iOS: Returns the first focused (key) window in the registry, or nullptr when no window is focused.\n- Android: Returns the first registered window, or nullptr if none is registered.\n- OpenHarmony: Prefers the focused attached window, falling back to the main window, or nullptr if no window is attached.\n\nIn multi-window applications, the returned window changes as focus moves and may fall back to an arbitrary window when unfocused. Obtain and pass a specific Window handle explicitly when targeting a known window.\n\n```cpp\nauto current = WindowManager::GetInstance().GetCurrent();\nif (current) {\n    std::cout << \"Active window: \" << current->GetTitle() << std::endl;\n}\n```",
+            "returns": "Shared pointer to the selected Window instance, or nullptr if no eligible window is available"
           },
           "signatures": {
             "cpp": {
@@ -290,6 +290,15 @@
         {
           "key": "WindowManager::SetWillShowHook",
           "kind": "method",
+          "doc": {
+            "summary": "Sets or clears the hook invoked before a native window is shown.",
+            "params": [
+              {
+                "name": "hook",
+                "text": "Callback receiving the target WindowId, or std::nullopt to clear."
+              }
+            ]
+          },
           "signatures": {
             "cpp": {
               "name": "SetWillShowHook",
@@ -328,6 +337,15 @@
         {
           "key": "WindowManager::SetWillHideHook",
           "kind": "method",
+          "doc": {
+            "summary": "Sets or clears the hook invoked before a native window is hidden.",
+            "params": [
+              {
+                "name": "hook",
+                "text": "Callback receiving the target WindowId, or std::nullopt to clear."
+              }
+            ]
+          },
           "signatures": {
             "cpp": {
               "name": "SetWillHideHook",
@@ -366,6 +384,10 @@
         {
           "key": "WindowManager::HasWillShowHook",
           "kind": "method",
+          "doc": {
+            "summary": "Checks whether a will-show hook is currently registered.",
+            "returns": "true if a will-show hook is set, false otherwise."
+          },
           "signatures": {
             "cpp": {
               "name": "HasWillShowHook",
@@ -404,6 +426,10 @@
         {
           "key": "WindowManager::HasWillHideHook",
           "kind": "method",
+          "doc": {
+            "summary": "Checks whether a will-hide hook is currently registered.",
+            "returns": "true if a will-hide hook is set, false otherwise."
+          },
           "signatures": {
             "cpp": {
               "name": "HasWillHideHook",
@@ -442,6 +468,16 @@
         {
           "key": "WindowManager::HandleWillShow",
           "kind": "method",
+          "doc": {
+            "summary": "Invokes the registered will-show hook for a window, if any.",
+            "details": "Called by the platform layer before the native show operation runs.",
+            "params": [
+              {
+                "name": "id",
+                "text": "The WindowId of the window about to be shown."
+              }
+            ]
+          },
           "signatures": {
             "cpp": {
               "name": "HandleWillShow",
@@ -480,6 +516,16 @@
         {
           "key": "WindowManager::HandleWillHide",
           "kind": "method",
+          "doc": {
+            "summary": "Invokes the registered will-hide hook for a window, if any.",
+            "details": "Called by the platform layer before the native hide operation runs.",
+            "params": [
+              {
+                "name": "id",
+                "text": "The WindowId of the window about to be hidden."
+              }
+            ]
+          },
           "signatures": {
             "cpp": {
               "name": "HandleWillHide",
@@ -519,7 +565,14 @@
           "key": "WindowManager::CallOriginalShow",
           "kind": "method",
           "doc": {
-            "summary": "Call the platform's original show/hide implementations for a window, bypassing swizzled paths. Returns true if successfully invoked. On unsupported platforms, these return false."
+            "summary": "Calls the platform's original show implementation for a window, bypassing swizzled hook paths.",
+            "params": [
+              {
+                "name": "id",
+                "text": "The WindowId of the window to show."
+              }
+            ],
+            "returns": "true if successfully invoked, false on unsupported platforms or failure."
           },
           "signatures": {
             "cpp": {
@@ -559,6 +612,16 @@
         {
           "key": "WindowManager::CallOriginalHide",
           "kind": "method",
+          "doc": {
+            "summary": "Calls the platform's original hide implementation for a window, bypassing swizzled hook paths.",
+            "params": [
+              {
+                "name": "id",
+                "text": "The WindowId of the window to hide."
+              }
+            ],
+            "returns": "true if successfully invoked, false on unsupported platforms or failure."
+          },
           "signatures": {
             "cpp": {
               "name": "CallOriginalHide",

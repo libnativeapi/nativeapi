@@ -6,7 +6,8 @@
 use cnativeapi;
 use std::ffi::{CStr, CString};
 
-use crate::geometry::{Point, Rectangle};
+use crate::geometry::{Point, RawOfRectangle, Rectangle, Size};
+use crate::placement::Placement;
 use crate::window::Window;
 
 #[repr(i32)]
@@ -30,6 +31,41 @@ impl PositioningStrategyType {
     pub(crate) fn to_raw(self) -> cnativeapi::native_positioning_strategy_type_t {
         self as cnativeapi::native_positioning_strategy_type_t
     }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PopupLayoutResult {
+    pub bounds: Rectangle,
+    pub resolved_edge: Placement,
+    pub arrow_offset: f64,
+    pub flipped: bool,
+}
+
+impl PopupLayoutResult {
+    pub(crate) unsafe fn from_raw(raw: &cnativeapi::native_popup_layout_result_t) -> Self {
+        Self {
+            bounds: Rectangle::from_raw(&raw.bounds),
+            resolved_edge: Placement::from_raw(raw.resolved_edge),
+            arrow_offset: raw.arrow_offset,
+            flipped: raw.flipped,
+        }
+    }
+
+    pub(crate) fn to_raw(&self) -> RawOfPopupLayoutResult {
+        let mut raw = cnativeapi::native_popup_layout_result_t::default();
+        let bounds_nested = self.bounds.to_raw();
+        raw.bounds = bounds_nested.raw;
+        raw.resolved_edge = self.resolved_edge.to_raw();
+        raw.arrow_offset = self.arrow_offset;
+        raw.flipped = self.flipped;
+        RawOfPopupLayoutResult { raw, _owned: (bounds_nested, ()) }
+    }
+}
+
+/// `PopupLayoutResult` in its C form, keeping any borrowed buffers alive.
+pub(crate) struct RawOfPopupLayoutResult {
+    pub(crate) raw: cnativeapi::native_popup_layout_result_t,
+    _owned: (RawOfRectangle, ()),
 }
 
 /// Owned handle to a native `PositioningStrategy`.
@@ -82,6 +118,18 @@ impl PositioningStrategy {
         let offset_raw = offset.to_raw();
         unsafe {
             PositioningStrategy::from_raw(cnativeapi::native_positioning_strategy_relative_with_window_and_offset(window.map_or(0, |value| value.as_raw()), offset_raw.raw))
+        }
+    }
+
+    pub fn compute_anchored_popup_layout(anchor_screen_rect: &Rectangle, popup_size: &Size, preferred_placement: Placement, work_area: &Rectangle, margin: f64, gap: f64) -> PopupLayoutResult {
+        let anchor_screen_rect_raw = anchor_screen_rect.to_raw();
+        let popup_size_raw = popup_size.to_raw();
+        let work_area_raw = work_area.to_raw();
+        unsafe {
+            let mut raw = cnativeapi::native_positioning_strategy_compute_anchored_popup_layout(anchor_screen_rect_raw.raw, popup_size_raw.raw, preferred_placement.to_raw(), work_area_raw.raw, margin, gap);
+            let result = PopupLayoutResult::from_raw(&raw);
+            cnativeapi::native_popup_layout_result_free(&mut raw);
+            result
         }
     }
 

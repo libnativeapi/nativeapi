@@ -6,8 +6,8 @@
 use cnativeapi;
 use std::ffi::{CStr, CString};
 
-use crate::color::Color;
-use crate::geometry::{EdgeInsets, Rectangle, Size};
+use crate::color::{Color, RawOfColor};
+use crate::geometry::{EdgeInsets, RawOfRectangle, Rectangle, Size};
 use crate::image::Image;
 use crate::window::Window;
 
@@ -108,6 +108,37 @@ impl ViewBackend {
     }
 }
 
+#[repr(i32)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub enum ViewPointerEventKind {
+    Down = 0,
+    Move = 1,
+    Up = 2,
+    Cancel = 3,
+    Enter = 4,
+    Leave = 5,
+    SecondaryDown = 6,
+}
+
+impl ViewPointerEventKind {
+    pub(crate) fn from_raw(raw: cnativeapi::native_view_pointer_event_kind_t) -> Self {
+        match raw {
+            cnativeapi::NATIVE_VIEW_POINTER_EVENT_KIND_DOWN => Self::Down,
+            cnativeapi::NATIVE_VIEW_POINTER_EVENT_KIND_MOVE => Self::Move,
+            cnativeapi::NATIVE_VIEW_POINTER_EVENT_KIND_UP => Self::Up,
+            cnativeapi::NATIVE_VIEW_POINTER_EVENT_KIND_CANCEL => Self::Cancel,
+            cnativeapi::NATIVE_VIEW_POINTER_EVENT_KIND_ENTER => Self::Enter,
+            cnativeapi::NATIVE_VIEW_POINTER_EVENT_KIND_LEAVE => Self::Leave,
+            cnativeapi::NATIVE_VIEW_POINTER_EVENT_KIND_SECONDARY_DOWN => Self::SecondaryDown,
+            _ => Self::Down,
+        }
+    }
+
+    pub(crate) fn to_raw(self) -> cnativeapi::native_view_pointer_event_kind_t {
+        self as cnativeapi::native_view_pointer_event_kind_t
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TextRange {
     pub start: std::os::raw::c_ulong,
@@ -136,6 +167,140 @@ pub(crate) struct RawOfTextRange {
     _owned: (),
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct TextMeasureOptions {
+    pub font_family: Option<String>,
+    pub font_size: f64,
+    pub font_weight: i32,
+    pub italic: bool,
+    pub max_width: f64,
+    pub line_limit: i32,
+    pub line_spacing: f64,
+    pub tracking: f64,
+}
+
+impl TextMeasureOptions {
+    pub(crate) unsafe fn from_raw(raw: &cnativeapi::native_text_measure_options_t) -> Self {
+        Self {
+            font_family: if raw.font_family.is_null() { None } else { Some(CStr::from_ptr(raw.font_family).to_string_lossy().into_owned()) },
+            font_size: raw.font_size,
+            font_weight: raw.font_weight,
+            italic: raw.italic,
+            max_width: raw.max_width,
+            line_limit: raw.line_limit,
+            line_spacing: raw.line_spacing,
+            tracking: raw.tracking,
+        }
+    }
+
+    pub(crate) fn to_raw(&self) -> RawOfTextMeasureOptions {
+        let mut raw = cnativeapi::native_text_measure_options_t::default();
+        let font_family_owned = self.font_family.as_deref().map(|value| CString::new(value).unwrap_or_default());
+        raw.font_family = font_family_owned.as_ref().map_or(std::ptr::null_mut(), |value| value.as_ptr() as *mut _);
+        raw.font_size = self.font_size;
+        raw.font_weight = self.font_weight;
+        raw.italic = self.italic;
+        raw.max_width = self.max_width;
+        raw.line_limit = self.line_limit;
+        raw.line_spacing = self.line_spacing;
+        raw.tracking = self.tracking;
+        RawOfTextMeasureOptions { raw, _owned: (font_family_owned, ()) }
+    }
+}
+
+/// `TextMeasureOptions` in its C form, keeping any borrowed buffers alive.
+pub(crate) struct RawOfTextMeasureOptions {
+    pub(crate) raw: cnativeapi::native_text_measure_options_t,
+    _owned: (Option<CString>, ()),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ViewFrameUpdate {
+    pub view_id: ViewId,
+    pub frame: Rectangle,
+}
+
+impl ViewFrameUpdate {
+    pub(crate) unsafe fn from_raw(raw: &cnativeapi::native_view_frame_update_t) -> Self {
+        Self {
+            view_id: raw.view_id,
+            frame: Rectangle::from_raw(&raw.frame),
+        }
+    }
+
+    pub(crate) fn to_raw(&self) -> RawOfViewFrameUpdate {
+        let mut raw = cnativeapi::native_view_frame_update_t::default();
+        raw.view_id = self.view_id;
+        let frame_nested = self.frame.to_raw();
+        raw.frame = frame_nested.raw;
+        RawOfViewFrameUpdate { raw, _owned: (frame_nested, ()) }
+    }
+}
+
+/// `ViewFrameUpdate` in its C form, keeping any borrowed buffers alive.
+pub(crate) struct RawOfViewFrameUpdate {
+    pub(crate) raw: cnativeapi::native_view_frame_update_t,
+    _owned: (RawOfRectangle, ()),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TextRun {
+    pub text: Option<String>,
+    pub font_family: Option<String>,
+    pub font_size: f64,
+    pub font_weight: i32,
+    pub italic: bool,
+    pub underline: bool,
+    pub strikethrough: bool,
+    pub has_foreground: bool,
+    pub foreground: Color,
+    pub tracking: f64,
+    pub link_index: i32,
+}
+
+impl TextRun {
+    pub(crate) unsafe fn from_raw(raw: &cnativeapi::native_text_run_t) -> Self {
+        Self {
+            text: if raw.text.is_null() { None } else { Some(CStr::from_ptr(raw.text).to_string_lossy().into_owned()) },
+            font_family: if raw.font_family.is_null() { None } else { Some(CStr::from_ptr(raw.font_family).to_string_lossy().into_owned()) },
+            font_size: raw.font_size,
+            font_weight: raw.font_weight,
+            italic: raw.italic,
+            underline: raw.underline,
+            strikethrough: raw.strikethrough,
+            has_foreground: raw.has_foreground,
+            foreground: Color::from_raw(&raw.foreground),
+            tracking: raw.tracking,
+            link_index: raw.link_index,
+        }
+    }
+
+    pub(crate) fn to_raw(&self) -> RawOfTextRun {
+        let mut raw = cnativeapi::native_text_run_t::default();
+        let text_owned = self.text.as_deref().map(|value| CString::new(value).unwrap_or_default());
+        raw.text = text_owned.as_ref().map_or(std::ptr::null_mut(), |value| value.as_ptr() as *mut _);
+        let font_family_owned = self.font_family.as_deref().map(|value| CString::new(value).unwrap_or_default());
+        raw.font_family = font_family_owned.as_ref().map_or(std::ptr::null_mut(), |value| value.as_ptr() as *mut _);
+        raw.font_size = self.font_size;
+        raw.font_weight = self.font_weight;
+        raw.italic = self.italic;
+        raw.underline = self.underline;
+        raw.strikethrough = self.strikethrough;
+        raw.has_foreground = self.has_foreground;
+        let foreground_nested = self.foreground.to_raw();
+        raw.foreground = foreground_nested.raw;
+        raw.tracking = self.tracking;
+        raw.link_index = self.link_index;
+        RawOfTextRun { raw, _owned: (text_owned, font_family_owned, foreground_nested) }
+    }
+}
+
+/// `TextRun` in its C form, keeping any borrowed buffers alive.
+pub(crate) struct RawOfTextRun {
+    pub(crate) raw: cnativeapi::native_text_run_t,
+    _owned: (Option<CString>, Option<CString>, RawOfColor),
+}
+
 /// One `ViewEvent`, in its concrete form.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ViewEvent {
@@ -146,6 +311,9 @@ pub enum ViewEvent {
     TextFieldSubmitted { view_id: ViewId },
     Updating { view_id: ViewId },
     Resized { view_id: ViewId, new_size: Size },
+    Pointer { view_id: ViewId, kind: ViewPointerEventKind, root_x: f64, root_y: f64, modifiers: i32 },
+    Scroll { view_id: ViewId, root_x: f64, root_y: f64, delta_x: f64, delta_y: f64, modifiers: i32 },
+    Key { view_id: ViewId, key_code: i32, key_down: bool, modifiers: i32, characters: Option<String> },
 }
 
 impl ViewEvent {
@@ -158,6 +326,9 @@ impl ViewEvent {
             cnativeapi::NATIVE_VIEW_EVENT_TYPE_TEXT_FIELD_SUBMITTED => Self::TextFieldSubmitted { view_id: raw.view_id },
             cnativeapi::NATIVE_VIEW_EVENT_TYPE_UPDATING => Self::Updating { view_id: raw.view_id },
             cnativeapi::NATIVE_VIEW_EVENT_TYPE_RESIZED => Self::Resized { view_id: raw.view_id, new_size: Size::from_raw(&raw.data.resized.new_size) },
+            cnativeapi::NATIVE_VIEW_EVENT_TYPE_POINTER => Self::Pointer { view_id: raw.view_id, kind: ViewPointerEventKind::from_raw(raw.data.pointer.kind), root_x: raw.data.pointer.root_x, root_y: raw.data.pointer.root_y, modifiers: raw.data.pointer.modifiers },
+            cnativeapi::NATIVE_VIEW_EVENT_TYPE_SCROLL => Self::Scroll { view_id: raw.view_id, root_x: raw.data.scroll.root_x, root_y: raw.data.scroll.root_y, delta_x: raw.data.scroll.delta_x, delta_y: raw.data.scroll.delta_y, modifiers: raw.data.scroll.modifiers },
+            cnativeapi::NATIVE_VIEW_EVENT_TYPE_KEY => Self::Key { view_id: raw.view_id, key_code: raw.data.key.key_code, key_down: raw.data.key.key_down, modifiers: raw.data.key.modifiers, characters: if raw.data.key.characters.is_null() { None } else { Some(CStr::from_ptr(raw.data.key.characters).to_string_lossy().into_owned()) } },
             _ => return None,
         })
     }
@@ -246,6 +417,23 @@ impl View {
     pub fn is_updating() -> bool {
         unsafe {
             cnativeapi::native_view_is_updating()
+        }
+    }
+
+    pub fn set_frames(updates: &[ViewFrameUpdate]) {
+        let updates_owned: Vec<_> = updates.iter().map(|value| value.to_raw()).collect();
+        let updates_raw: Vec<_> = updates_owned.iter().map(|value| value.raw).collect();
+        unsafe {
+            cnativeapi::native_view_set_frames(if updates_raw.is_empty() { std::ptr::null() } else { updates_raw.as_ptr() }, updates_raw.len());
+        }
+    }
+
+    pub fn measure_text(text: &str, options: &TextMeasureOptions) -> Size {
+        let text_native = CString::new(text).expect("string argument contains interior nul byte");
+        let options_raw = options.to_raw();
+        unsafe {
+            let raw = cnativeapi::native_view_measure_text(text_native.as_ptr(), options_raw.raw);
+            Size::from_raw(&raw)
         }
     }
 
@@ -360,6 +548,13 @@ impl View {
     pub fn frame(&self) -> Rectangle {
         unsafe {
             let raw = cnativeapi::native_view_get_frame(self.handle);
+            Rectangle::from_raw(&raw)
+        }
+    }
+
+    pub fn bounds_in_root(&self) -> Rectangle {
+        unsafe {
+            let raw = cnativeapi::native_view_get_bounds_in_root(self.handle);
             Rectangle::from_raw(&raw)
         }
     }
@@ -482,6 +677,105 @@ impl View {
         unsafe {
             let raw = cnativeapi::native_view_get_background_color(self.handle);
             Color::from_raw(&raw)
+        }
+    }
+
+    pub fn set_border(&self, color: &Color, width: f64) {
+        let color_raw = color.to_raw();
+        unsafe {
+            cnativeapi::native_view_set_border(self.handle, color_raw.raw, width);
+        }
+    }
+
+    pub fn border_color(&self) -> Color {
+        unsafe {
+            let raw = cnativeapi::native_view_get_border_color(self.handle);
+            Color::from_raw(&raw)
+        }
+    }
+
+    pub fn border_width(&self) -> f64 {
+        unsafe {
+            cnativeapi::native_view_get_border_width(self.handle)
+        }
+    }
+
+    pub fn set_corner_radius(&self, radius: f64) {
+        unsafe {
+            cnativeapi::native_view_set_corner_radius(self.handle, radius);
+        }
+    }
+
+    pub fn corner_radius(&self) -> f64 {
+        unsafe {
+            cnativeapi::native_view_get_corner_radius(self.handle)
+        }
+    }
+
+    pub fn set_opacity(&self, opacity: f64) {
+        unsafe {
+            cnativeapi::native_view_set_opacity(self.handle, opacity);
+        }
+    }
+
+    pub fn opacity(&self) -> f64 {
+        unsafe {
+            cnativeapi::native_view_get_opacity(self.handle)
+        }
+    }
+
+    pub fn set_clip_to_bounds(&self, is_clip_to_bounds: bool) {
+        unsafe {
+            cnativeapi::native_view_set_clip_to_bounds(self.handle, is_clip_to_bounds);
+        }
+    }
+
+    pub fn is_clip_to_bounds(&self) -> bool {
+        unsafe {
+            cnativeapi::native_view_is_clip_to_bounds(self.handle)
+        }
+    }
+
+    pub fn set_hit_test_visible(&self, is_hit_test_visible: bool) {
+        unsafe {
+            cnativeapi::native_view_set_hit_test_visible(self.handle, is_hit_test_visible);
+        }
+    }
+
+    pub fn is_hit_test_visible(&self) -> bool {
+        unsafe {
+            cnativeapi::native_view_is_hit_test_visible(self.handle)
+        }
+    }
+
+    pub fn set_shadow(&self, color: &Color, radius: f64, offset_x: f64, offset_y: f64) {
+        let color_raw = color.to_raw();
+        unsafe {
+            cnativeapi::native_view_set_shadow(self.handle, color_raw.raw, radius, offset_x, offset_y);
+        }
+    }
+
+    pub fn clear_shadow(&self) {
+        unsafe {
+            cnativeapi::native_view_clear_shadow(self.handle);
+        }
+    }
+
+    pub fn has_shadow(&self) -> bool {
+        unsafe {
+            cnativeapi::native_view_has_shadow(self.handle)
+        }
+    }
+
+    pub fn set_transform(&self, scale_x: f64, scale_y: f64, rotation_degrees: f64) {
+        unsafe {
+            cnativeapi::native_view_set_transform(self.handle, scale_x, scale_y, rotation_degrees);
+        }
+    }
+
+    pub fn reset_transform(&self) {
+        unsafe {
+            cnativeapi::native_view_reset_transform(self.handle);
         }
     }
 
@@ -739,6 +1033,56 @@ impl Label {
     pub fn text_alignment(&self) -> TextAlignment {
         unsafe {
             TextAlignment::from_raw(cnativeapi::native_label_get_text_alignment(self.handle))
+        }
+    }
+
+    pub fn set_line_limit(&self, limit: i32) {
+        unsafe {
+            cnativeapi::native_label_set_line_limit(self.handle, limit);
+        }
+    }
+
+    pub fn line_limit(&self) -> i32 {
+        unsafe {
+            cnativeapi::native_label_get_line_limit(self.handle)
+        }
+    }
+
+    pub fn set_line_spacing(&self, spacing: f64) {
+        unsafe {
+            cnativeapi::native_label_set_line_spacing(self.handle, spacing);
+        }
+    }
+
+    pub fn line_spacing(&self) -> f64 {
+        unsafe {
+            cnativeapi::native_label_get_line_spacing(self.handle)
+        }
+    }
+
+    pub fn set_tracking(&self, tracking: f64) {
+        unsafe {
+            cnativeapi::native_label_set_tracking(self.handle, tracking);
+        }
+    }
+
+    pub fn tracking(&self) -> f64 {
+        unsafe {
+            cnativeapi::native_label_get_tracking(self.handle)
+        }
+    }
+
+    pub fn set_text_runs(&self, runs: &[TextRun]) {
+        let runs_owned: Vec<_> = runs.iter().map(|value| value.to_raw()).collect();
+        let runs_raw: Vec<_> = runs_owned.iter().map(|value| value.raw).collect();
+        unsafe {
+            cnativeapi::native_label_set_text_runs(self.handle, if runs_raw.is_empty() { std::ptr::null() } else { runs_raw.as_ptr() }, runs_raw.len());
+        }
+    }
+
+    pub fn clear_text_runs(&self) {
+        unsafe {
+            cnativeapi::native_label_clear_text_runs(self.handle);
         }
     }
 

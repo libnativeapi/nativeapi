@@ -15,7 +15,7 @@ use codegen_shared::naming::{
     c_params, c_release_user_data_param, c_remove_listener_symbol, c_return_type, c_self_param,
     c_to_cpp_fn, c_type_name, cpp_argument_expr, cpp_event_converter, cpp_event_releaser,
     cpp_to_c_fn, foreign_types, header_dependencies, is_callback, listed_classes, relative_include,
-    TypeOrigins, COMMON_HEADER, LISTENER_ID_TYPE, RELEASE_USER_DATA_TYPE,
+    struct_vector_element, TypeOrigins, COMMON_HEADER, LISTENER_ID_TYPE, RELEASE_USER_DATA_TYPE,
     STRING_DUP_FN, STRING_FREE_FN, STRING_LIST_DUP_FN, STRING_LIST_FREE_FN, STRING_LIST_TYPE,
     STRING_MAP_DUP_FN, STRING_MAP_TYPE, USER_DATA_HEADER,
 };
@@ -334,6 +334,9 @@ fn render_c_header(
     writeln!(out, "#pragma once").unwrap();
     writeln!(out).unwrap();
     writeln!(out, "#include <stdbool.h>").unwrap();
+    if header_uses_struct_vector_params(header) {
+        writeln!(out, "#include <stddef.h>").unwrap();
+    }
     writeln!(out, "#include <stdint.h>").unwrap();
     writeln!(out).unwrap();
     writeln!(out, "#include \"{COMMON_HEADER}\"").unwrap();
@@ -599,7 +602,7 @@ fn render_cpp_converters(out: &mut String, header: &Header, capi_out: &Path, pre
     for name in header_enum_lists(header) {
         let ty = c_type_name(prefix, &name);
         let list = c_list_type_name(prefix, &name);
-        writeln!(out, "inline {list} to_c_{name}_list(const std::vector<nativeapi::{name}>& value) {{\n  {list} result{{}};\n  if (!value.empty()) {{\n    result.values = static_cast<{ty}*>(std::calloc(value.size(), sizeof({ty})));\n    if (!result.values) throw std::bad_alloc();\n    result.count = static_cast<long>(value.size());\n    for (size_t i = 0; i < value.size(); ++i) result.values[i] = {}(value[i]);\n  }}\n  return result;\n}}", cpp_to_c_fn(&name)).unwrap();
+        writeln!(out, "inline {list} to_c_{name}_list(const std::vector<nativeapi::{name}>& value) {{\n  {list} result{{}};\n  if (!value.empty()) {{\n    result.values = static_cast<{ty}*>(std::calloc(value.size(), sizeof({ty})));\n    if (!result.values) return result;\n    result.count = static_cast<long>(value.size());\n    for (size_t i = 0; i < value.size(); ++i) result.values[i] = {}(value[i]);\n  }}\n  return result;\n}}", cpp_to_c_fn(&name)).unwrap();
     }
     for item in &header.structs {
         render_c_struct_converter(out, item, prefix);
@@ -1493,13 +1496,13 @@ fn render_c_struct_converter(out: &mut String, item: &Struct, prefix: &str) {
 fn render_cpp_struct_converter(out: &mut String, item: &Struct, prefix: &str) {
     writeln!(
         out,
-        "inline {} {}(const {}& value) {{",
-        item.qualified_name,
+        "inline bool try_{}(const {}& value, {}& result) {{",
         c_to_cpp_fn(&item.name),
-        c_type_name(prefix, &item.name)
+        c_type_name(prefix, &item.name),
+        item.qualified_name
     )
     .unwrap();
-    writeln!(out, "  {} result = {{}};", item.qualified_name).unwrap();
+    writeln!(out, "  result = {{}};").unwrap();
     for field in &item.fields {
         let c_name = field.name.to_snake_case();
         match &field.ty {
@@ -1511,12 +1514,21 @@ fn render_cpp_struct_converter(out: &mut String, item: &Struct, prefix: &str) {
                 )
                 .unwrap();
             }
-            TypeRef::Enum { name, .. } | TypeRef::Struct { name, .. } => {
+            TypeRef::Enum { name, .. } => {
                 writeln!(
                     out,
                     "  result.{} = {}(value.{c_name});",
                     field.name,
                     c_to_cpp_fn(name)
+                )
+                .unwrap();
+            }
+            TypeRef::Struct { name, .. } => {
+                writeln!(
+                    out,
+                    "  if (!try_{}(value.{c_name}, result.{})) return false;",
+                    c_to_cpp_fn(name),
+                    field.name
                 )
                 .unwrap();
             }
@@ -1548,10 +1560,10 @@ fn render_cpp_struct_converter(out: &mut String, item: &Struct, prefix: &str) {
                 .unwrap();
             }
             TypeRef::Object { qualified_name, .. } => {
-                writeln!(out, "  result.{} = nativeapi::HandleTable::GetInstance().Resolve<{qualified_name}>(value.{c_name});\n  if (value.{c_name} && !result.{}) throw std::invalid_argument(\"Invalid struct handle\");", field.name, field.name).unwrap();
+                writeln!(out, "  result.{} = nativeapi::HandleTable::GetInstance().Resolve<{qualified_name}>(value.{c_name});\n  if (value.{c_name} && !result.{}) return false;", field.name, field.name).unwrap();
             }
             TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
-                writeln!(out, "  if (value.{c_name}.count < 0 || (value.{c_name}.count && !value.{c_name}.items)) throw std::invalid_argument(\"Invalid string list\");\n  for (long i = 0; i < value.{c_name}.count; ++i) {{\n    if (!value.{c_name}.items[i]) throw std::invalid_argument(\"Null string item\");\n    result.{}.emplace_back(value.{c_name}.items[i]);\n  }}", field.name).unwrap();
+                writeln!(out, "  if (value.{c_name}.count < 0 || (value.{c_name}.count && !value.{c_name}.items)) return false;\n  for (long i = 0; i < value.{c_name}.count; ++i) {{\n    if (!value.{c_name}.items[i]) return false;\n    result.{}.emplace_back(value.{c_name}.items[i]);\n  }}", field.name).unwrap();
             }
             TypeRef::Optional { .. } => {}
             _ => {
@@ -1559,6 +1571,19 @@ fn render_cpp_struct_converter(out: &mut String, item: &Struct, prefix: &str) {
             }
         }
     }
+    writeln!(out, "  return true;").unwrap();
+    writeln!(out, "}}").unwrap();
+    writeln!(out).unwrap();
+    writeln!(
+        out,
+        "inline {} {}(const {}& value) {{",
+        item.qualified_name,
+        c_to_cpp_fn(&item.name),
+        c_type_name(prefix, &item.name)
+    )
+    .unwrap();
+    writeln!(out, "  {} result = {{}};", item.qualified_name).unwrap();
+    writeln!(out, "  (void)try_{}(value, result);", c_to_cpp_fn(&item.name)).unwrap();
     writeln!(out, "  return result;").unwrap();
     writeln!(out, "}}").unwrap();
     writeln!(out).unwrap();
@@ -1607,14 +1632,43 @@ fn render_param_bindings(
                 }
             }
             TypeRef::Struct {
-                name: type_name, ..
+                name: type_name,
+                qualified_name,
             } => {
+                writeln!(out, "{indent}{qualified_name} {name}_cpp = {{}};").unwrap();
                 writeln!(
                     out,
-                    "{indent}auto {name}_cpp = {}({name});",
+                    "{indent}if (!try_{}({name}, {name}_cpp)) {{",
                     c_to_cpp_fn(type_name)
                 )
                 .unwrap();
+                fail_return(out, &format!("{indent}  "));
+                writeln!(out, "{indent}}}").unwrap();
+            }
+            TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Struct { .. }) => {
+                let TypeRef::Struct {
+                    name: type_name,
+                    qualified_name,
+                } = element.as_ref()
+                else {
+                    unreachable!()
+                };
+                writeln!(out, "{indent}if ({name}_count > 0 && !{name}) {{").unwrap();
+                fail_return(out, &format!("{indent}  "));
+                writeln!(out, "{indent}}}").unwrap();
+                writeln!(out, "{indent}std::vector<{qualified_name}> {name}_cpp;").unwrap();
+                writeln!(out, "{indent}{name}_cpp.reserve({name}_count);").unwrap();
+                writeln!(out, "{indent}for (size_t i = 0; i < {name}_count; ++i) {{").unwrap();
+                writeln!(out, "{indent}  {name}_cpp.emplace_back();").unwrap();
+                writeln!(
+                    out,
+                    "{indent}  if (!try_{}({name}[i], {name}_cpp.back())) {{",
+                    c_to_cpp_fn(type_name)
+                )
+                .unwrap();
+                fail_return(out, &format!("{indent}    "));
+                writeln!(out, "{indent}  }}").unwrap();
+                writeln!(out, "{indent}}}").unwrap();
             }
             TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
                 if header.stem == "clipboard" {
@@ -1642,7 +1696,9 @@ fn render_param_bindings(
                 )
                 .unwrap();
             }
-            TypeRef::Optional { inner } => render_optional_binding(out, &name, inner, indent),
+            TypeRef::Optional { inner } => {
+                render_optional_binding(out, &name, inner, fail_return, indent)
+            }
             TypeRef::Callback { params: args } => {
                 render_callback_binding(out, &name, args, indent, /* optional */ false);
             }
@@ -1652,7 +1708,13 @@ fn render_param_bindings(
     let _ = (header, prefix);
 }
 
-fn render_optional_binding(out: &mut String, name: &str, inner: &TypeRef, indent: &str) {
+fn render_optional_binding(
+    out: &mut String,
+    name: &str,
+    inner: &TypeRef,
+    fail_return: &dyn Fn(&mut String, &str),
+    indent: &str,
+) {
     match inner {
         TypeRef::String => {
             writeln!(
@@ -1672,12 +1734,19 @@ fn render_optional_binding(out: &mut String, name: &str, inner: &TypeRef, indent
             name: type_name,
             qualified_name,
         } => {
+            writeln!(out, "{indent}std::optional<{qualified_name}> {name}_cpp;").unwrap();
+            writeln!(out, "{indent}if ({name}) {{").unwrap();
+            writeln!(out, "{indent}  {qualified_name} {name}_value = {{}};").unwrap();
             writeln!(
                 out,
-                "{indent}std::optional<{qualified_name}> {name}_cpp;\n{indent}if ({name}) {{\n{indent}  {name}_cpp = {}(*{name});\n{indent}}}",
+                "{indent}  if (!try_{}(*{name}, {name}_value)) {{",
                 c_to_cpp_fn(type_name)
             )
             .unwrap();
+            fail_return(out, &format!("{indent}    "));
+            writeln!(out, "{indent}  }}").unwrap();
+            writeln!(out, "{indent}  {name}_cpp = std::move({name}_value);").unwrap();
+            writeln!(out, "{indent}}}").unwrap();
         }
         TypeRef::Callback { params } => {
             render_callback_binding(out, name, params, indent, /* optional */ true);
@@ -2653,6 +2722,19 @@ fn header_uses_string_containers(header: &Header) -> bool {
     })
 }
 
+/// Returns true if any signature takes a `std::vector<Struct>` input parameter
+/// (which expands to `(const T* items, size_t count)` and requires `<stddef.h>`).
+fn header_uses_struct_vector_params(header: &Header) -> bool {
+    let has_param = |params: &[Param]| params.iter().any(|p| struct_vector_element(&p.ty).is_some());
+    header.classes.iter().any(|class| {
+        class.methods.iter().any(|method| has_param(&method.params))
+            || class.constructors.iter().any(|ctor| has_param(&ctor.params))
+    }) || header
+        .structs
+        .iter()
+        .any(|item| item.methods.iter().any(|method| has_param(&method.params)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2745,10 +2827,11 @@ mod tests {
         assert!(out.contains("new char[1]{0}"));
         assert!(out.contains("if (value.text) result.text"));
         assert!(out.contains("Insert(value.image)"));
+        assert!(out.contains("try_to_cpp_clipboard_data"));
         assert!(out.contains("Resolve<nativeapi::Image>(value.image)"));
-        assert!(out.contains("Invalid struct handle"));
+        assert!(out.contains("if (value.image && !result.image) return false;"));
         assert!(out.contains("to_c_string_list(value.file_paths)"));
-        assert!(out.contains("Invalid string list"));
+        assert!(out.contains("if (!value.file_paths.items[i]) return false;"));
         let mut callback = String::new();
         render_payload_callback(
             &mut callback,
@@ -2836,6 +2919,150 @@ mod tests {
             "default:\n      return static_cast<nativeapi::WindowCornerPreference>(value);"
         ));
         assert!(!out.contains("default:\n      return nativeapi::WindowCornerPreference::Default;"));
+    }
+
+    #[test]
+    fn struct_vector_input_params_expand_to_pointer_and_size_t_count() {
+        use codegen_shared::ir::{ClassKind, Constructor};
+        use std::path::PathBuf;
+
+        let rectangle = Struct {
+            name: "Rectangle".into(),
+            qualified_name: "nativeapi::Rectangle".into(),
+            fields: vec![
+                Field {
+                    name: "x".into(),
+                    ty: TypeRef::Float {
+                        name: "double".into(),
+                    },
+                },
+                Field {
+                    name: "y".into(),
+                    ty: TypeRef::Float {
+                        name: "double".into(),
+                    },
+                },
+            ],
+            methods: vec![],
+            constants: vec![],
+        };
+        let frame_update = Struct {
+            name: "ViewFrameUpdate".into(),
+            qualified_name: "nativeapi::ViewFrameUpdate".into(),
+            fields: vec![
+                Field {
+                    name: "view_id".into(),
+                    ty: TypeRef::Int {
+                        name: "unsigned long long".into(),
+                    },
+                },
+                Field {
+                    name: "frame".into(),
+                    ty: TypeRef::Struct {
+                        name: "Rectangle".into(),
+                        qualified_name: "nativeapi::Rectangle".into(),
+                    },
+                },
+            ],
+            methods: vec![],
+            constants: vec![],
+        };
+        let text_run = Struct {
+            name: "TextRun".into(),
+            qualified_name: "nativeapi::TextRun".into(),
+            fields: vec![
+                Field {
+                    name: "text".into(),
+                    ty: TypeRef::String,
+                },
+                Field {
+                    name: "font_size".into(),
+                    ty: TypeRef::Float {
+                        name: "double".into(),
+                    },
+                },
+            ],
+            methods: vec![],
+            constants: vec![],
+        };
+        let class = Class {
+            name: "BatchSurface".into(),
+            qualified_name: "nativeapi::BatchSurface".into(),
+            kind: ClassKind::Instance,
+            native_object: false,
+            base: None,
+            constructors: vec![Constructor { params: vec![] }],
+            methods: vec![
+                Method {
+                    name: "SetFrames".into(),
+                    return_type: TypeRef::Void,
+                    params: vec![Param {
+                        name: "updates".into(),
+                        ty: TypeRef::Vector {
+                            element: Box::new(TypeRef::Struct {
+                                name: "ViewFrameUpdate".into(),
+                                qualified_name: "nativeapi::ViewFrameUpdate".into(),
+                            }),
+                        },
+                        has_default: false,
+                    }],
+                    is_const: false,
+                    is_static: true,
+                },
+                Method {
+                    name: "SetTextRuns".into(),
+                    return_type: TypeRef::Bool,
+                    params: vec![Param {
+                        name: "runs".into(),
+                        ty: TypeRef::Vector {
+                            element: Box::new(TypeRef::Struct {
+                                name: "TextRun".into(),
+                                qualified_name: "nativeapi::TextRun".into(),
+                            }),
+                        },
+                        has_default: false,
+                    }],
+                    is_const: false,
+                    is_static: false,
+                },
+            ],
+            event: None,
+        };
+        let header = Header {
+            path: PathBuf::from("src/batch_surface.h"),
+            stem: "batch_surface".into(),
+            namespace: "nativeapi".into(),
+            aliases: vec![],
+            enums: vec![],
+            structs: vec![rectangle, frame_update, text_run],
+            classes: vec![class],
+            events: vec![],
+        };
+        let api = Api {
+            headers: vec![header.clone()],
+            diagnostics: vec![],
+            docs: Default::default(),
+        };
+        let origins = codegen_shared::naming::type_origins(&api);
+        let files = generate(&api, &header, &origins, Path::new("src/capi"), "native_");
+        let h = &files[0].contents;
+        let cpp = &files[1].contents;
+
+        assert!(h.contains("#include <stddef.h>"));
+        assert!(h.contains(
+            "void native_batch_surface_set_frames(const native_view_frame_update_t* updates, size_t updates_count);"
+        ));
+        assert!(h.contains(
+            "bool native_batch_surface_set_text_runs(native_batch_surface_t batch_surface, const native_text_run_t* runs, size_t runs_count);"
+        ));
+        assert!(cpp.contains("if (updates_count > 0 && !updates)"));
+        assert!(cpp.contains("std::vector<nativeapi::ViewFrameUpdate> updates_cpp;"));
+        assert!(cpp.contains("try_to_cpp_view_frame_update(updates[i], updates_cpp.back())"));
+        assert!(cpp.contains("nativeapi::BatchSurface::SetFrames(updates_cpp);"));
+        assert!(cpp.contains("if (runs_count > 0 && !runs)"));
+        assert!(cpp.contains("std::vector<nativeapi::TextRun> runs_cpp;"));
+        assert!(cpp.contains("try_to_cpp_text_run(runs[i], runs_cpp.back())"));
+        assert!(cpp.contains("return self->SetTextRuns(runs_cpp);"));
     }
 }
 

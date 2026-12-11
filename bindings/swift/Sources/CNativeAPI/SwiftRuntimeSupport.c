@@ -97,8 +97,41 @@ typedef struct WinTimerEntry {
   void (*release_user_data)(void*);
   int in_callback;
   int stopped;
+  int high_res;
   struct WinTimerEntry* next;
 } WinTimerEntry;
+
+typedef UINT(WINAPI* WinMmPeriodFn)(UINT);
+static WinMmPeriodFn g_time_begin_period = NULL;
+static WinMmPeriodFn g_time_end_period = NULL;
+static int g_winmm_loaded = 0;
+static int g_high_res_timer_count = 0;
+
+static void EnsureWinMmLoaded(void) {
+  if (g_winmm_loaded) return;
+  g_winmm_loaded = 1;
+  HMODULE mod = LoadLibraryW(L"winmm.dll");
+  if (!mod) return;
+  g_time_begin_period = (WinMmPeriodFn)GetProcAddress(mod, "timeBeginPeriod");
+  g_time_end_period = (WinMmPeriodFn)GetProcAddress(mod, "timeEndPeriod");
+}
+
+static void AcquireHighResTimerPeriod(void) {
+  if (g_high_res_timer_count++ == 0) {
+    EnsureWinMmLoaded();
+    if (g_time_begin_period) {
+      g_time_begin_period(1);
+    }
+  }
+}
+
+static void ReleaseHighResTimerPeriod(void) {
+  if (g_high_res_timer_count > 0 && --g_high_res_timer_count == 0) {
+    if (g_time_end_period) {
+      g_time_end_period(1);
+    }
+  }
+}
 
 static HWND g_pump_hwnd = NULL;
 static DWORD g_pump_thread_id = 0;
@@ -111,6 +144,10 @@ static WinTimerEntry* g_timers = NULL;
 
 static void FreeWinTimerEntry(WinTimerEntry* entry) {
   if (!entry) return;
+  if (entry->high_res) {
+    entry->high_res = 0;
+    ReleaseHighResTimerPeriod();
+  }
   if (entry->release_user_data) {
     entry->release_user_data(entry->user_data);
   }
@@ -281,7 +318,14 @@ uintptr_t native_swift_timer_start(uint32_t milliseconds,
     id = ++g_next_timer_id;
   }
   const UINT elapse = milliseconds > 0 ? (UINT)milliseconds : 1u;
+  const int high_res = (elapse <= 32u) ? 1 : 0;
+  if (high_res) {
+    AcquireHighResTimerPeriod();
+  }
   if (SetTimer(hwnd, id, elapse, NULL) == 0) {
+    if (high_res) {
+      ReleaseHighResTimerPeriod();
+    }
     free(entry);
     if (release_user_data) release_user_data(user_data);
     return 0;
@@ -290,6 +334,7 @@ uintptr_t native_swift_timer_start(uint32_t milliseconds,
   entry->callback = callback;
   entry->user_data = user_data;
   entry->release_user_data = release_user_data;
+  entry->high_res = high_res;
   entry->next = g_timers;
   g_timers = entry;
   return (uintptr_t)id;
@@ -333,7 +378,7 @@ static gboolean OnLinuxMainQueueReady(GIOChannel* channel, GIOCondition conditio
   do {
     count = read(fd, &wakeup, sizeof(wakeup));
   } while (count < 0 && errno == EINTR);
-  if (count == (ssize_t)sizeof(wakeup) && g_linux_drain_main_queue) {
+  if (g_linux_drain_main_queue) {
     g_linux_drain_main_queue(NULL);
   }
   return G_SOURCE_CONTINUE;
@@ -351,8 +396,11 @@ static void InstallLinuxMainQueueOnce(void) {
 
   GIOChannel* channel = g_io_channel_unix_new(fd);
   if (!channel) return;
+  g_io_channel_set_encoding(channel, NULL, NULL);
+  g_io_channel_set_buffered(channel, FALSE);
   g_io_add_watch(channel, G_IO_IN, OnLinuxMainQueueReady, NULL);
   g_io_channel_unref(channel);
+  g_linux_drain_main_queue(NULL);
 }
 
 void native_swift_install_main_queue(void) {

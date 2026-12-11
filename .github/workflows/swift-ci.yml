@@ -51,6 +51,34 @@ jobs:
         run: |
           xcrun swift build --package-path examples/swift_window_example
           xcrun swift build --package-path examples/swift_display_example
+          xcrun swift run --package-path examples/swift_wasi_example
+
+  wasi:
+    name: Build & Verify (WASI + Browser)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout core
+        run: git submodule update --init core
+      - name: Install Swift 6.4.2 and Wasm SDK
+        uses: swift-actions/setup-swift@v2
+        with:
+          swift-version: "6.4.2"
+      - name: Install Wasm Swift SDK
+        run: |
+          SDK_BUNDLE="$RUNNER_TEMP/swift-6.4.2-RELEASE_wasm.artifactbundle.tar.gz"
+          curl -fsSL "https://download.swift.org/swift-6.4.2-release/wasm-sdk/swift-6.4.2-RELEASE/swift-6.4.2-RELEASE_wasm.artifactbundle.tar.gz" -o "$SDK_BUNDLE"
+          swift sdk install "$SDK_BUNDLE"
+          swift sdk list
+      - name: Build Swift WASI example
+        working-directory: examples/swift_wasi_example
+        run: swift build --swift-sdk swift-6.4.2-RELEASE_wasm
+      - name: Verify in Node WASI and Headless Chrome
+        working-directory: examples/swift_wasi_example
+        run: |
+          node scripts/run-wasi.mjs
+          node scripts/verify-browser.mjs
 
   generated:
     name: Check generated Swift API

@@ -22,6 +22,16 @@ sudo apt install libgtk-3-dev libx11-dev libxi-dev
 
 The crate is split into `nativeapi` (safe API) and `cnativeapi` (raw FFI).
 
+### Filtering modules
+
+`cnativeapi`'s `build.rs` forwards `NATIVEAPI_INCLUDE_MODULES` and `NATIVEAPI_EXCLUDE_MODULES` to core's CMake build:
+
+```bash
+NATIVEAPI_EXCLUDE_MODULES="accessibility_manager,keyboard_monitor" cargo build
+```
+
+Excluding whole modules omits their C ABI symbols from `libnativeapi.a` and defines `NATIVEAPI_EXCLUDE_<UPPER_NAME>=1`, so only exclude modules whose FFI symbols your Rust target does not reference.
+
 ## Quick Start
 
 ```rust

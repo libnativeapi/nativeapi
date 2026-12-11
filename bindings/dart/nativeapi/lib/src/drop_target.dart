@@ -17,11 +17,17 @@ import 'support.dart';
 
 import 'callbacks.dart';
 
-/// One `DropTargetEvent`, in its concrete form.
+/// Base class for events emitted by a DropTarget.
+///
+/// Every event carries the cursor position relative to the top-left corner of the window's content area, in logical pixels — the coordinate space of the window's own content (a Flutter view, a web view), not the screen.
 sealed class DropTargetEvent {
+  /// Creates a [DropTargetEvent].
   const DropTargetEvent();
 
+  /// The window the target is attached to.
   WindowId get windowId;
+
+  /// The cursor position relative to the window's content area.
   Point get position;
 
   /// Reads the event out of its C form. Returns null for a variant this
@@ -81,7 +87,11 @@ sealed class DropTargetEvent {
   }
 }
 
+/// A drag carrying files or text entered the window, and the target accepted it.
+///
+/// Drags the target does not accept (no files or text, or an operation the source does not offer) produce no events at all.
 final class DropTargetEnteredEvent extends DropTargetEvent {
+  /// Creates a [DropTargetEnteredEvent].
   const DropTargetEnteredEvent({
     required this.windowId,
     required this.position,
@@ -93,7 +103,9 @@ final class DropTargetEnteredEvent extends DropTargetEvent {
   final Point position;
 }
 
+/// The cursor moved while an accepted drag is over the window.
 final class DropTargetMovedEvent extends DropTargetEvent {
+  /// Creates a [DropTargetMovedEvent].
   const DropTargetMovedEvent({required this.windowId, required this.position});
 
   @override
@@ -102,7 +114,9 @@ final class DropTargetMovedEvent extends DropTargetEvent {
   final Point position;
 }
 
+/// The drag left the window, or was cancelled, without dropping.
 final class DropTargetExitedEvent extends DropTargetEvent {
+  /// Creates a [DropTargetExitedEvent].
   const DropTargetExitedEvent({required this.windowId, required this.position});
 
   @override
@@ -111,7 +125,11 @@ final class DropTargetExitedEvent extends DropTargetEvent {
   final Point position;
 }
 
+/// The data was dropped on the window.
+///
+/// Ends the drag: no DropTargetExitedEvent follows.
 final class DropTargetDroppedEvent extends DropTargetEvent {
+  /// Creates a [DropTargetDroppedEvent].
   const DropTargetDroppedEvent({
     required this.windowId,
     required this.position,
@@ -123,10 +141,37 @@ final class DropTargetDroppedEvent extends DropTargetEvent {
   final WindowId windowId;
   @override
   final Point position;
+
+  /// Absolute paths of the dropped files and directories; empty when the drag carried none.
   final List<String> filePaths;
+
+  /// The dropped plain text (UTF-8); empty when the drag carried none.
   final String? text;
 }
 
+/// Makes a window accept files and text dragged onto it — from a file manager, another application, or another window of this one.
+///
+/// The target is live while it has listeners: adding the first listener registers the window as a drop destination, removing the last one (or destroying the target) unregisters it. A window without a live target refuses drops.
+///
+/// A drag produces DropTargetEnteredEvent, any number of DropTargetMovedEvent, and then either DropTargetExitedEvent or DropTargetDroppedEvent. The dropped data is only delivered with DropTargetDroppedEvent; platforms do not reliably expose it earlier.
+///
+/// ```cpp
+/// auto target = std::make_shared<DropTarget>(window);
+/// target->AddListener<DropTargetDroppedEvent>([](const DropTargetDroppedEvent& event) {
+///   for (const auto& path : event.GetFilePaths()) {
+///     std::cout << "Dropped " << path << std::endl;
+///   }
+/// });
+/// ```
+///
+/// Events are emitted on the main thread.
+///
+/// Platform notes:
+/// - macOS: a transparent view is layered over the content view; it takes no mouse events.
+/// - Windows: the top-level window is registered with OLE (RegisterDragDrop), which also covers child windows such as a Flutter view. Registration fails if another component already registered the same window.
+/// - Linux: the GTK window is made a drag destination; child widgets that are drag destinations themselves take precedence.
+/// - OpenHarmony: public native ArkUI events accept Copy drops on a mounted NativeAPI content root (ContentSlot); children with their own destination handlers take precedence. Create the listener after mounting the root. Arbitrary ArkTS-only/Flutter content is not automatically wrapped. Move and Link are refused. Files require a locally readable SDK-granted URI.
+/// - Android and iOS: IsSupported() returns false and no events are emitted.
 class DropTarget implements ffi.Finalizable {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
@@ -156,30 +201,59 @@ class DropTarget implements ffi.Finalizable {
     c.native_drop_target_free(nativeHandle);
   }
 
-  /// Creates a new `DropTarget`; returns null if the native side failed.
+  /// Creates a drop target for a window.
+  ///
+  /// - `window`: The window to accept drops on. The target keeps a reference to it.
+  ///
+  /// Returns `null` if the native side failed.
   static DropTarget? create(Window? window) {
     final handle = c.native_drop_target_create(window?.nativeHandle ?? 0);
     if (handle == 0) return null;
     return DropTarget.fromHandle(handle);
   }
 
+  /// Checks if windows can accept drops on this platform.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - AppKit content-view drop destination
+  /// - Windows: ✅ Fully supported - OLE window drop destination
+  /// - Linux: ✅ Fully supported - GTK window drop destination
+  /// - Android: ❌ Not applicable - Returns false
+  /// - iOS: ❌ Not applicable - Returns false
+  /// - OpenHarmony: ⚠️ Partial support - Initialized ArkUI host; registration additionally requires a mounted NativeAPI content root; Copy only
   static bool isSupported() {
     return c.native_drop_target_is_supported();
   }
 
+  /// The window the target is attached to, or 0 if it was created without one.
   WindowId get windowId {
     return c.native_drop_target_get_window_id(nativeHandle);
   }
 
+  /// Sets the operation the target performs on a drop.
+  ///
+  /// - `value`: The operation to accept; defaults to DragOperation::Copy. A drag is only accepted when its source offers this operation. DragOperation::None refuses every drag.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Copy, Move and Link
+  /// - Windows: ✅ Fully supported - Copy, Move and Link
+  /// - Linux: ✅ Fully supported - Copy, Move and Link
+  /// - Android: ❌ Not applicable - Destination never activates
+  /// - iOS: ❌ Not applicable - Destination never activates
+  /// - OpenHarmony: ⚠️ Partial support - Only Copy accepts drops; None, Move and Link retain their requested value but refuse all incoming drags
   set dropOperation(DragOperation value) {
     c.native_drop_target_set_drop_operation(nativeHandle, value.raw);
   }
 
+  /// The operation the target performs on a drop.
   DragOperation get dropOperation {
     final raw = c.native_drop_target_get_drop_operation(nativeHandle);
     return DragOperation.fromValue(raw.value);
   }
 
+  /// Checks if the window is currently registered as a drop destination.
+  ///
+  /// Returns: false while the target has no listeners, when the platform does not support drops, or when registration failed.
   bool get isActive {
     return c.native_drop_target_is_active(nativeHandle);
   }

@@ -364,6 +364,28 @@ fn to_c(
             cleanup(out, &format!("{local}Cleanup()"), deferred);
             local.to_owned()
         }
+        TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Struct { .. }) => {
+            let TypeRef::Struct { name: n, .. } = element.as_ref() else {
+                unreachable!()
+            };
+            let c_struct = c_type_name(PREFIX, n);
+            writeln!(out, "var {local} *C.{c_struct}").unwrap();
+            writeln!(out, "if len({value}) > 0 {{").unwrap();
+            writeln!(
+                out,
+                "{local} = (*C.{c_struct})(C.malloc(C.size_t(len({value})) * C.size_t(unsafe.Sizeof(C.{c_struct}{{}}))))"
+            )
+            .unwrap();
+            cleanup(out, &format!("C.free(unsafe.Pointer({local}))"), deferred);
+            writeln!(out, "{local}Slice := unsafe.Slice({local}, len({value}))").unwrap();
+            writeln!(out, "for i, item := range {value} {{").unwrap();
+            writeln!(out, "itemC, itemCleanup := toC{}(item)", name(n)).unwrap();
+            cleanup(out, "itemCleanup()", deferred);
+            writeln!(out, "{local}Slice[i] = itemC").unwrap();
+            writeln!(out, "}}").unwrap();
+            writeln!(out, "}}").unwrap();
+            return vec![local.to_owned(), format!("C.size_t(len({value}))")];
+        }
         TypeRef::RawPointer => value.to_owned(),
         _ => format!("{}({value})", cty(t)),
     };

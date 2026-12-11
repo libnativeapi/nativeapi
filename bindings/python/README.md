@@ -98,6 +98,20 @@ wheels build with that option off.
 
 `NATIVEAPI_LIBRARY=/path/to/libnativeapi.dylib` overrides the lookup.
 
+### Filtering modules
+
+Core's CMake build honors `NATIVEAPI_INCLUDE_MODULES` and `NATIVEAPI_EXCLUDE_MODULES`
+(via `CMAKE_ARGS` / `-D` flags or environment variables):
+
+```bash
+NATIVEAPI_EXCLUDE_MODULES="accessibility_manager,keyboard_monitor" \
+  uv pip install ./bindings/python
+```
+
+`NATIVEAPI_INCLUDE_MODULES` automatically resolves transitive local `#include`
+dependencies in `core/src/`. Because the Python binding loads symbols through
+`ctypes` at runtime, avoid calling APIs belonging to excluded modules.
+
 ## Contributing
 
 Development happens in [nativeapi](https://github.com/libnativeapi/nativeapi), which holds every binding and the code generator and checks out the core library as a submodule:

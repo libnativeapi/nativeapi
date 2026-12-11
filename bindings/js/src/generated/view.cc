@@ -151,6 +151,53 @@ napi_value Js_native_view_is_updating(napi_env env, napi_callback_info info) {
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_view_set_frames(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  bool p0_is_array = false;
+  if (napi_is_array(env, args[0], &p0_is_array) != napi_ok || !p0_is_array) {
+    napi_throw_type_error(env, nullptr, "Expected array of ViewFrameUpdate");
+    return nullptr;
+  }
+  uint32_t p0_len = 0;
+  if (napi_get_array_length(env, args[0], &p0_len) != napi_ok) {
+    return nullptr;
+  }
+  std::vector<native_view_frame_update_t> p0(p0_len);
+  for (uint32_t i = 0; i < p0_len; ++i) {
+    napi_value elem = nullptr;
+    if (napi_get_element(env, args[0], i, &elem) != napi_ok || !FromJs(env, elem, &p0[i], arena)) {
+      return nullptr;
+    }
+  }
+  OnMainThread([&] { return native_view_set_frames(p0.empty() ? nullptr : p0.data(), p0.size()); });
+  return Undefined(env);
+}
+
+napi_value Js_native_view_measure_text(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  const char* p0 = {};
+  if (!GetString(env, args[0], arena, &p0)) {
+    return nullptr;
+  }
+  native_text_measure_options_t p1 = {};
+  if (!FromJs(env, args[1], &p1, arena)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_view_measure_text(p0, p1); });
+  Value value = ToValue(result);
+  return value.ToJs(env);
+}
+
 napi_value Js_native_view_request_update(napi_env env, napi_callback_info info) {
   Args args(env, info);
   if (!args.ok()) {
@@ -437,6 +484,22 @@ napi_value Js_native_view_get_frame(napi_env env, napi_callback_info info) {
     return nullptr;
   }
   auto result = OnMainThread([&] { return native_view_get_frame(self); });
+  Value value = ToValue(result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_view_get_bounds_in_root(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_view_get_bounds_in_root(self); });
   Value value = ToValue(result);
   return value.ToJs(env);
 }
@@ -764,6 +827,299 @@ napi_value Js_native_view_get_background_color(napi_env env, napi_callback_info 
   auto result = OnMainThread([&] { return native_view_get_background_color(self); });
   Value value = ToValue(result);
   return value.ToJs(env);
+}
+
+napi_value Js_native_view_set_border(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  native_color_t p0 = {};
+  if (!FromJs(env, args[1], &p0, arena)) {
+    return nullptr;
+  }
+  double p1 = {};
+  if (!GetNumber(env, args[2], &p1)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_view_set_border(self, p0, p1); });
+  return Undefined(env);
+}
+
+napi_value Js_native_view_get_border_color(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_view_get_border_color(self); });
+  Value value = ToValue(result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_view_get_border_width(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_view_get_border_width(self); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
+napi_value Js_native_view_set_corner_radius(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  double p0 = {};
+  if (!GetNumber(env, args[1], &p0)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_view_set_corner_radius(self, p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_view_get_corner_radius(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_view_get_corner_radius(self); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
+napi_value Js_native_view_set_opacity(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  double p0 = {};
+  if (!GetNumber(env, args[1], &p0)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_view_set_opacity(self, p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_view_get_opacity(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_view_get_opacity(self); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
+napi_value Js_native_view_set_clip_to_bounds(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  bool p0 = {};
+  if (!GetBool(env, args[1], &p0)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_view_set_clip_to_bounds(self, p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_view_is_clip_to_bounds(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_view_is_clip_to_bounds(self); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_view_set_hit_test_visible(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  bool p0 = {};
+  if (!GetBool(env, args[1], &p0)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_view_set_hit_test_visible(self, p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_view_is_hit_test_visible(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_view_is_hit_test_visible(self); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_view_set_shadow(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  native_color_t p0 = {};
+  if (!FromJs(env, args[1], &p0, arena)) {
+    return nullptr;
+  }
+  double p1 = {};
+  if (!GetNumber(env, args[2], &p1)) {
+    return nullptr;
+  }
+  double p2 = {};
+  if (!GetNumber(env, args[3], &p2)) {
+    return nullptr;
+  }
+  double p3 = {};
+  if (!GetNumber(env, args[4], &p3)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_view_set_shadow(self, p0, p1, p2, p3); });
+  return Undefined(env);
+}
+
+napi_value Js_native_view_clear_shadow(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_view_clear_shadow(self); });
+  return Undefined(env);
+}
+
+napi_value Js_native_view_has_shadow(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_view_has_shadow(self); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_view_set_transform(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  double p0 = {};
+  if (!GetNumber(env, args[1], &p0)) {
+    return nullptr;
+  }
+  double p1 = {};
+  if (!GetNumber(env, args[2], &p1)) {
+    return nullptr;
+  }
+  double p2 = {};
+  if (!GetNumber(env, args[3], &p2)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_view_set_transform(self, p0, p1, p2); });
+  return Undefined(env);
+}
+
+napi_value Js_native_view_reset_transform(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_view_reset_transform(self); });
+  return Undefined(env);
 }
 
 napi_value Js_native_view_set_tooltip(napi_env env, napi_callback_info info) {
@@ -1159,6 +1515,154 @@ napi_value Js_native_label_get_text_alignment(napi_env env, napi_callback_info i
   }
   auto result = OnMainThread([&] { return native_label_get_text_alignment(self); });
   return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
+napi_value Js_native_label_set_line_limit(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  int p0 = {};
+  if (!GetNumber(env, args[1], &p0)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_label_set_line_limit(self, p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_label_get_line_limit(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_label_get_line_limit(self); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
+napi_value Js_native_label_set_line_spacing(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  double p0 = {};
+  if (!GetNumber(env, args[1], &p0)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_label_set_line_spacing(self, p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_label_get_line_spacing(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_label_get_line_spacing(self); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
+napi_value Js_native_label_set_tracking(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  double p0 = {};
+  if (!GetNumber(env, args[1], &p0)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_label_set_tracking(self, p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_label_get_tracking(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_label_get_tracking(self); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
+napi_value Js_native_label_set_text_runs(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  bool p0_is_array = false;
+  if (napi_is_array(env, args[1], &p0_is_array) != napi_ok || !p0_is_array) {
+    napi_throw_type_error(env, nullptr, "Expected array of TextRun");
+    return nullptr;
+  }
+  uint32_t p0_len = 0;
+  if (napi_get_array_length(env, args[1], &p0_len) != napi_ok) {
+    return nullptr;
+  }
+  std::vector<native_text_run_t> p0(p0_len);
+  for (uint32_t i = 0; i < p0_len; ++i) {
+    napi_value elem = nullptr;
+    if (napi_get_element(env, args[1], i, &elem) != napi_ok || !FromJs(env, elem, &p0[i], arena)) {
+      return nullptr;
+    }
+  }
+  OnMainThread([&] { return native_label_set_text_runs(self, p0.empty() ? nullptr : p0.data(), p0.size()); });
+  return Undefined(env);
+}
+
+napi_value Js_native_label_clear_text_runs(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_label_clear_text_runs(self); });
+  return Undefined(env);
 }
 
 napi_value Js_native_button_create(napi_env env, napi_callback_info info) {
@@ -1866,6 +2370,8 @@ void RegisterView(napi_env env, napi_value exports) {
   Export(env, exports, "native_view_begin_updates", Js_native_view_begin_updates);
   Export(env, exports, "native_view_end_updates", Js_native_view_end_updates);
   Export(env, exports, "native_view_is_updating", Js_native_view_is_updating);
+  Export(env, exports, "native_view_set_frames", Js_native_view_set_frames);
+  Export(env, exports, "native_view_measure_text", Js_native_view_measure_text);
   Export(env, exports, "native_view_request_update", Js_native_view_request_update);
   Export(env, exports, "native_view_cancel_update", Js_native_view_cancel_update);
   Export(env, exports, "native_view_is_update_pending", Js_native_view_is_update_pending);
@@ -1883,6 +2389,7 @@ void RegisterView(napi_env env, napi_value exports) {
   Export(env, exports, "native_view_get_window", Js_native_view_get_window);
   Export(env, exports, "native_view_set_frame", Js_native_view_set_frame);
   Export(env, exports, "native_view_get_frame", Js_native_view_get_frame);
+  Export(env, exports, "native_view_get_bounds_in_root", Js_native_view_get_bounds_in_root);
   Export(env, exports, "native_view_set_preferred_size", Js_native_view_set_preferred_size);
   Export(env, exports, "native_view_get_preferred_size", Js_native_view_get_preferred_size);
   Export(env, exports, "native_view_get_intrinsic_size", Js_native_view_get_intrinsic_size);
@@ -1902,6 +2409,22 @@ void RegisterView(napi_env env, napi_value exports) {
   Export(env, exports, "native_view_is_enabled", Js_native_view_is_enabled);
   Export(env, exports, "native_view_set_background_color", Js_native_view_set_background_color);
   Export(env, exports, "native_view_get_background_color", Js_native_view_get_background_color);
+  Export(env, exports, "native_view_set_border", Js_native_view_set_border);
+  Export(env, exports, "native_view_get_border_color", Js_native_view_get_border_color);
+  Export(env, exports, "native_view_get_border_width", Js_native_view_get_border_width);
+  Export(env, exports, "native_view_set_corner_radius", Js_native_view_set_corner_radius);
+  Export(env, exports, "native_view_get_corner_radius", Js_native_view_get_corner_radius);
+  Export(env, exports, "native_view_set_opacity", Js_native_view_set_opacity);
+  Export(env, exports, "native_view_get_opacity", Js_native_view_get_opacity);
+  Export(env, exports, "native_view_set_clip_to_bounds", Js_native_view_set_clip_to_bounds);
+  Export(env, exports, "native_view_is_clip_to_bounds", Js_native_view_is_clip_to_bounds);
+  Export(env, exports, "native_view_set_hit_test_visible", Js_native_view_set_hit_test_visible);
+  Export(env, exports, "native_view_is_hit_test_visible", Js_native_view_is_hit_test_visible);
+  Export(env, exports, "native_view_set_shadow", Js_native_view_set_shadow);
+  Export(env, exports, "native_view_clear_shadow", Js_native_view_clear_shadow);
+  Export(env, exports, "native_view_has_shadow", Js_native_view_has_shadow);
+  Export(env, exports, "native_view_set_transform", Js_native_view_set_transform);
+  Export(env, exports, "native_view_reset_transform", Js_native_view_reset_transform);
   Export(env, exports, "native_view_set_tooltip", Js_native_view_set_tooltip);
   Export(env, exports, "native_view_get_tooltip", Js_native_view_get_tooltip);
   Export(env, exports, "native_view_set_accessibility_label", Js_native_view_set_accessibility_label);
@@ -1925,6 +2448,14 @@ void RegisterView(napi_env env, napi_value exports) {
   Export(env, exports, "native_label_get_font_weight", Js_native_label_get_font_weight);
   Export(env, exports, "native_label_set_text_alignment", Js_native_label_set_text_alignment);
   Export(env, exports, "native_label_get_text_alignment", Js_native_label_get_text_alignment);
+  Export(env, exports, "native_label_set_line_limit", Js_native_label_set_line_limit);
+  Export(env, exports, "native_label_get_line_limit", Js_native_label_get_line_limit);
+  Export(env, exports, "native_label_set_line_spacing", Js_native_label_set_line_spacing);
+  Export(env, exports, "native_label_get_line_spacing", Js_native_label_get_line_spacing);
+  Export(env, exports, "native_label_set_tracking", Js_native_label_set_tracking);
+  Export(env, exports, "native_label_get_tracking", Js_native_label_get_tracking);
+  Export(env, exports, "native_label_set_text_runs", Js_native_label_set_text_runs);
+  Export(env, exports, "native_label_clear_text_runs", Js_native_label_clear_text_runs);
   Export(env, exports, "native_button_create", Js_native_button_create);
   Export(env, exports, "native_button_free", Js_native_button_free);
   Export(env, exports, "native_button_set_text", Js_native_button_set_text);

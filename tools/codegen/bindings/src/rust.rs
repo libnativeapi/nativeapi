@@ -1029,6 +1029,9 @@ fn rust_param_type(ty: &TypeRef) -> String {
         } => format!("Option<&{name}>"),
         TypeRef::Object { name, .. } => format!("&{name}"),
         TypeRef::Struct { name, .. } => format!("&{name}"),
+        TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Struct { .. }) => {
+            format!("&[{}]", element.named_type().unwrap())
+        }
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
             "&[String]".to_string()
         }
@@ -1078,6 +1081,18 @@ fn render_param_bindings(out: &mut String, params: &[Param], indent: &str) {
             }
             TypeRef::Struct { .. } => {
                 writeln!(out, "{indent}let {name}_raw = {name}.to_raw();").unwrap();
+            }
+            TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Struct { .. }) => {
+                writeln!(
+                    out,
+                    "{indent}let {name}_owned: Vec<_> = {name}.iter().map(|value| value.to_raw()).collect();"
+                )
+                .unwrap();
+                writeln!(
+                    out,
+                    "{indent}let {name}_raw: Vec<_> = {name}_owned.iter().map(|value| value.raw).collect();"
+                )
+                .unwrap();
             }
             TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
                 writeln!(
@@ -1276,6 +1291,12 @@ fn call_args(params: &[Param], receiver: Option<String>) -> String {
             TypeRef::Object { .. } => args.push(format!("{name}.as_raw()")),
             TypeRef::Struct { .. } => args.push(format!("{name}_raw.raw")),
             TypeRef::Enum { .. } => args.push(format!("{name}.to_raw()")),
+            TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Struct { .. }) => {
+                args.push(format!(
+                    "if {name}_raw.is_empty() {{ std::ptr::null() }} else {{ {name}_raw.as_ptr() }}"
+                ));
+                args.push(format!("{name}_raw.len()"));
+            }
             TypeRef::Vector { .. } | TypeRef::Map { .. } => args.push(format!("{name}_native")),
             // A callback occupies two C parameters.
             TypeRef::Callback { .. } => {

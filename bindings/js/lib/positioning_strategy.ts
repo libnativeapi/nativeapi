@@ -2,7 +2,8 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import { native, NativeObject, wrapHandle } from "./runtime.ts";
-import { type Point, type Rectangle } from "./geometry.ts";
+import { type Point, type Rectangle, type Size } from "./geometry.ts";
+import { Placement } from "./placement.ts";
 import { Window } from "./window.ts";
 
 export const PositioningStrategyType = {
@@ -11,6 +12,13 @@ export const PositioningStrategyType = {
   Relative: 2,
 } as const;
 export type PositioningStrategyType = (typeof PositioningStrategyType)[keyof typeof PositioningStrategyType];
+
+export interface PopupLayoutResult {
+  bounds: Rectangle;
+  resolvedEdge: Placement;
+  arrowOffset: number;
+  flipped: boolean;
+}
 
 /** A native PositioningStrategy, held through an owned handle. */
 export class PositioningStrategy extends NativeObject {
@@ -33,6 +41,10 @@ export class PositioningStrategy extends NativeObject {
 
   static relativeWithWindowAndOffset(window: Window | null, offset: Point): PositioningStrategy | null {
     return wrapHandle(PositioningStrategy, native.native_positioning_strategy_relative_with_window_and_offset(window?.nativeHandle ?? 0n, offset));
+  }
+
+  static computeAnchoredPopupLayout(anchorScreenRect: Rectangle, popupSize: Size, preferredPlacement: Placement, workArea: Rectangle, margin: number, gap: number): PopupLayoutResult {
+    return native.native_positioning_strategy_compute_anchored_popup_layout(anchorScreenRect, popupSize, preferredPlacement, workArea, margin, gap);
   }
 
   get type(): PositioningStrategyType {

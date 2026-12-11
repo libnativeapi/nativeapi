@@ -244,6 +244,109 @@ external void native_button_set_font_weight(int button, int weight);
 @ffi.Native<ffi.Void Function(native_button_t, ffi.Pointer<ffi.Char>)>()
 external void native_button_set_text(int button, ffi.Pointer<ffi.Char> text);
 
+@ffi.Native<ffi.Void Function(native_canvas_view_t)>()
+external void native_canvas_view_clear_drawing(int canvas_view);
+
+@ffi.Native<ffi.Void Function(native_canvas_view_t)>()
+external void native_canvas_view_clear_fill(int canvas_view);
+
+@ffi.Native<ffi.Void Function(native_canvas_view_t)>()
+external void native_canvas_view_clear_stroke(int canvas_view);
+
+/// Creates a CanvasView instance; release it with native_canvas_view_free().
+@ffi.Native<native_canvas_view_t Function()>()
+external int native_canvas_view_create();
+
+/// Releases the caller's reference. Safe to call with an invalid or
+/// already-released handle.
+@ffi.Native<ffi.Void Function(native_canvas_view_t)>()
+external void native_canvas_view_free(int canvas_view);
+
+@ffi.Native<
+  ffi.Void Function(
+    native_canvas_view_t,
+    native_point_t,
+    ffi.Double,
+    ffi.Double,
+    ffi.Pointer<native_gradient_stop_t>,
+    ffi.Size,
+  )
+>()
+external void native_canvas_view_set_angular_gradient(
+  int canvas_view,
+  native_point_t center,
+  double start_angle_degrees,
+  double end_angle_degrees,
+  ffi.Pointer<native_gradient_stop_t> stops,
+  int stops_count,
+);
+
+@ffi.Native<ffi.Void Function(native_canvas_view_t, native_color_t)>()
+external void native_canvas_view_set_fill_color(
+  int canvas_view,
+  native_color_t color,
+);
+
+@ffi.Native<
+  ffi.Void Function(
+    native_canvas_view_t,
+    native_point_t,
+    native_point_t,
+    ffi.Pointer<native_gradient_stop_t>,
+    ffi.Size,
+  )
+>()
+external void native_canvas_view_set_linear_gradient(
+  int canvas_view,
+  native_point_t start,
+  native_point_t end,
+  ffi.Pointer<native_gradient_stop_t> stops,
+  int stops_count,
+);
+
+@ffi.Native<
+  ffi.Void Function(
+    native_canvas_view_t,
+    ffi.Pointer<native_path_command_t>,
+    ffi.Size,
+    ffi.Bool,
+  )
+>()
+external void native_canvas_view_set_path(
+  int canvas_view,
+  ffi.Pointer<native_path_command_t> commands,
+  int commands_count,
+  bool even_odd,
+);
+
+@ffi.Native<
+  ffi.Void Function(
+    native_canvas_view_t,
+    native_point_t,
+    ffi.Double,
+    ffi.Double,
+    ffi.Pointer<native_gradient_stop_t>,
+    ffi.Size,
+  )
+>()
+external void native_canvas_view_set_radial_gradient(
+  int canvas_view,
+  native_point_t center,
+  double start_radius,
+  double end_radius,
+  ffi.Pointer<native_gradient_stop_t> stops,
+  int stops_count,
+);
+
+@ffi.Native<
+  ffi.Void Function(native_canvas_view_t, native_color_t, ffi.Double)
+>()
+external void native_canvas_view_set_stroke(
+  int canvas_view,
+  native_color_t color,
+  double width,
+);
+
 /// Releases the caller's reference. Safe to call with an invalid or
 /// already-released handle.
 @ffi.Native<ffi.Void Function(native_capture_source_t)>()
@@ -282,6 +385,49 @@ native_capture_source_type_t native_capture_source_get_type(
 >()
 external void native_capture_source_selection_options_free(
   ffi.Pointer<native_capture_source_selection_options_t> value,
+);
+
+/// Creates a Checkbox instance; release it with native_checkbox_free().
+@ffi.Native<native_checkbox_t Function(ffi.Pointer<ffi.Char>, ffi.Bool)>()
+external int native_checkbox_create(
+  ffi.Pointer<ffi.Char> text,
+  bool is_checked,
+);
+
+/// Releases the caller's reference. Safe to call with an invalid or
+/// already-released handle.
+@ffi.Native<ffi.Void Function(native_checkbox_t)>()
+external void native_checkbox_free(int checkbox);
+
+/// Caller owns the returned string; free it with free_c_str().
+@ffi.Native<ffi.Pointer<ffi.Char> Function(native_checkbox_t)>()
+external ffi.Pointer<ffi.Char> native_checkbox_get_text(int checkbox);
+
+@ffi.Native<ffi.Bool Function(native_checkbox_t)>()
+external bool native_checkbox_is_checked(int checkbox);
+
+@ffi.Native<
+  ffi.Void Function(
+    native_checkbox_t,
+    native_checkbox_set_changed_handler_callback_t,
+    ffi.Pointer<ffi.Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_checkbox_set_changed_handler(
+  int checkbox,
+  native_checkbox_set_changed_handler_callback_t handler,
+  ffi.Pointer<ffi.Void> handler_user_data,
+  native_release_user_data_t handler_release_user_data,
+);
+
+@ffi.Native<ffi.Void Function(native_checkbox_t, ffi.Bool)>()
+external void native_checkbox_set_checked(int checkbox, bool is_checked);
+
+@ffi.Native<ffi.Void Function(native_checkbox_t, ffi.Pointer<ffi.Char>)>()
+external void native_checkbox_set_text(
+  int checkbox,
+  ffi.Pointer<ffi.Char> text,
 );
 
 /// Registers @p callback for every ClipboardEvent this Clipboard emits.
@@ -1009,6 +1155,12 @@ external bool native_file_manager_open_path(ffi.Pointer<ffi.Char> path);
 @ffi.Native<ffi.Bool Function(ffi.Pointer<ffi.Char>)>()
 external bool native_file_manager_reveal(ffi.Pointer<ffi.Char> path);
 
+/// Frees everything the struct owns.
+@ffi.Native<ffi.Void Function(ffi.Pointer<native_gradient_stop_t>)>()
+external void native_gradient_stop_free(
+  ffi.Pointer<native_gradient_stop_t> value,
+);
+
 /// Releases a handle of any type for a garbage collector's native finalizer,
 /// such as Dart's NativeFinalizer, which runs it on an arbitrary thread and
 /// also when the runtime shuts down (a Flutter hot restart, for one). `handle`
@@ -1150,6 +1302,9 @@ external void native_keyboard_monitor_start(int keyboard_monitor);
 @ffi.Native<ffi.Void Function(native_keyboard_monitor_t)>()
 external void native_keyboard_monitor_stop(int keyboard_monitor);
 
+@ffi.Native<ffi.Void Function(native_label_t)>()
+external void native_label_clear_text_runs(int label);
+
 /// Creates a Label instance; release it with native_label_free().
 @ffi.Native<native_label_t Function(ffi.Pointer<ffi.Char>)>()
 external int native_label_create(ffi.Pointer<ffi.Char> text);
@@ -1168,6 +1323,12 @@ external double native_label_get_font_size(int label);
 
 @ffi.Native<ffi.Int Function(native_label_t)>()
 external int native_label_get_font_weight(int label);
+
+@ffi.Native<ffi.Int Function(native_label_t)>()
+external int native_label_get_line_limit(int label);
+
+@ffi.Native<ffi.Double Function(native_label_t)>()
+external double native_label_get_line_spacing(int label);
 
 /// Caller owns the returned string; free it with free_c_str().
 @ffi.Native<ffi.Pointer<ffi.Char> Function(native_label_t)>()
@@ -1189,6 +1350,9 @@ native_text_alignment_t native_label_get_text_alignment(
 @ffi.Native<native_color_t Function(native_label_t)>()
 external native_color_t native_label_get_text_color(int label);
 
+@ffi.Native<ffi.Double Function(native_label_t)>()
+external double native_label_get_tracking(int label);
+
 @ffi.Native<ffi.Void Function(native_label_t, ffi.Pointer<ffi.Char>)>()
 external void native_label_set_font_family(
   int label,
@@ -1200,6 +1364,12 @@ external void native_label_set_font_size(int label, double size);
 
 @ffi.Native<ffi.Void Function(native_label_t, ffi.Int)>()
 external void native_label_set_font_weight(int label, int weight);
+
+@ffi.Native<ffi.Void Function(native_label_t, ffi.Int)>()
+external void native_label_set_line_limit(int label, int limit);
+
+@ffi.Native<ffi.Void Function(native_label_t, ffi.Double)>()
+external void native_label_set_line_spacing(int label, double spacing);
 
 @ffi.Native<ffi.Void Function(native_label_t, ffi.Pointer<ffi.Char>)>()
 external void native_label_set_text(int label, ffi.Pointer<ffi.Char> text);
@@ -1218,6 +1388,18 @@ void native_label_set_text_alignment(
 
 @ffi.Native<ffi.Void Function(native_label_t, native_color_t)>()
 external void native_label_set_text_color(int label, native_color_t color);
+
+@ffi.Native<
+  ffi.Void Function(native_label_t, ffi.Pointer<native_text_run_t>, ffi.Size)
+>()
+external void native_label_set_text_runs(
+  int label,
+  ffi.Pointer<native_text_run_t> runs,
+  int runs_count,
+);
+
+@ffi.Native<ffi.Void Function(native_label_t, ffi.Double)>()
+external void native_label_set_tracking(int label, double tracking);
 
 /// Creates a LaunchAtLogin instance; release it with native_launch_at_login_free().
 @ffi.Native<native_launch_at_login_t Function()>()
@@ -1871,12 +2053,99 @@ external bool native_notification_manager_show(
 external void native_notification_manager_shutdown();
 
 /// Frees everything the struct owns.
+@ffi.Native<ffi.Void Function(ffi.Pointer<native_path_command_t>)>()
+external void native_path_command_free(
+  ffi.Pointer<native_path_command_t> value,
+);
+
+/// Creates a Picker instance; release it with native_picker_free().
+@ffi.Native<native_picker_t Function()>()
+external int native_picker_create();
+
+/// Releases the caller's reference. Safe to call with an invalid or
+/// already-released handle.
+@ffi.Native<ffi.Void Function(native_picker_t)>()
+external void native_picker_free(int picker);
+
+@ffi.Native<native_string_list_t Function(native_picker_t)>()
+external native_string_list_t native_picker_get_items(int picker);
+
+@ffi.Native<ffi.Int Function(native_picker_t)>()
+external int native_picker_get_selected_index(int picker);
+
+@ffi.Native<ffi.Void Function(native_picker_t, native_string_list_t)>()
+external void native_picker_set_items(int picker, native_string_list_t items);
+
+@ffi.Native<ffi.Void Function(native_picker_t, ffi.Int)>()
+external void native_picker_set_selected_index(int picker, int index);
+
+@ffi.Native<
+  ffi.Void Function(
+    native_picker_t,
+    native_picker_set_selection_changed_handler_callback_t,
+    ffi.Pointer<ffi.Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_picker_set_selection_changed_handler(
+  int picker,
+  native_picker_set_selection_changed_handler_callback_t handler,
+  ffi.Pointer<ffi.Void> handler_user_data,
+  native_release_user_data_t handler_release_user_data,
+);
+
+/// Frees everything the struct owns.
 @ffi.Native<ffi.Void Function(ffi.Pointer<native_point_t>)>()
 external void native_point_free(ffi.Pointer<native_point_t> value);
+
+/// Frees everything the struct owns.
+@ffi.Native<ffi.Void Function(ffi.Pointer<native_popup_layout_result_t>)>()
+external void native_popup_layout_result_free(
+  ffi.Pointer<native_popup_layout_result_t> value,
+);
 
 /// Caller owns the returned handle; release it with native_positioning_strategy_free().
 @ffi.Native<native_positioning_strategy_t Function(native_point_t)>()
 external int native_positioning_strategy_absolute(native_point_t point);
+
+@ffi.Native<
+  native_popup_layout_result_t Function(
+    native_rectangle_t,
+    native_size_t,
+    ffi.UnsignedInt,
+    native_rectangle_t,
+    ffi.Double,
+    ffi.Double,
+  )
+>(symbol: 'native_positioning_strategy_compute_anchored_popup_layout')
+external native_popup_layout_result_t
+_native_positioning_strategy_compute_anchored_popup_layout(
+  native_rectangle_t anchor_screen_rect,
+  native_size_t popup_size,
+  int preferred_placement,
+  native_rectangle_t work_area,
+  double margin,
+  double gap,
+);
+
+native_popup_layout_result_t
+native_positioning_strategy_compute_anchored_popup_layout(
+  native_rectangle_t anchor_screen_rect,
+  native_size_t popup_size,
+  native_placement_t preferred_placement,
+  native_rectangle_t work_area,
+  double margin,
+  double gap,
+) {
+  return _native_positioning_strategy_compute_anchored_popup_layout(
+    anchor_screen_rect,
+    popup_size,
+    preferred_placement.value,
+    work_area,
+    margin,
+    gap,
+  );
+}
 
 /// Caller owns the returned handle; release it with native_positioning_strategy_free().
 @ffi.Native<native_positioning_strategy_t Function()>()
@@ -2006,6 +2275,30 @@ external bool native_preferences_set(
   ffi.Pointer<ffi.Char> key,
   ffi.Pointer<ffi.Char> value,
 );
+
+/// Creates a ProgressBar instance; release it with native_progress_bar_free().
+@ffi.Native<native_progress_bar_t Function(ffi.Double)>()
+external int native_progress_bar_create(double value);
+
+/// Releases the caller's reference. Safe to call with an invalid or
+/// already-released handle.
+@ffi.Native<ffi.Void Function(native_progress_bar_t)>()
+external void native_progress_bar_free(int progress_bar);
+
+@ffi.Native<ffi.Double Function(native_progress_bar_t)>()
+external double native_progress_bar_get_value(int progress_bar);
+
+@ffi.Native<ffi.Bool Function(native_progress_bar_t)>()
+external bool native_progress_bar_is_indeterminate(int progress_bar);
+
+@ffi.Native<ffi.Void Function(native_progress_bar_t, ffi.Bool)>()
+external void native_progress_bar_set_indeterminate(
+  int progress_bar,
+  bool is_indeterminate,
+);
+
+@ffi.Native<ffi.Void Function(native_progress_bar_t, ffi.Double)>()
+external void native_progress_bar_set_value(int progress_bar, double value);
 
 /// Registers @p callback for every ProtocolHandlerEvent this ProtocolHandler emits.
 /// @return the listener id, or NATIVE_INVALID_LISTENER_ID on failure.
@@ -2215,6 +2508,75 @@ external bool native_screen_recorder_stop(int screen_recorder);
 @ffi.Native<ffi.Void Function(ffi.Pointer<native_screen_recording_options_t>)>()
 external void native_screen_recording_options_free(
   ffi.Pointer<native_screen_recording_options_t> value,
+);
+
+/// Creates a ScrollView instance; release it with native_scroll_view_free().
+@ffi.Native<native_scroll_view_t Function()>()
+external int native_scroll_view_create();
+
+/// Releases the caller's reference. Safe to call with an invalid or
+/// already-released handle.
+@ffi.Native<ffi.Void Function(native_scroll_view_t)>()
+external void native_scroll_view_free(int scroll_view);
+
+@ffi.Native<native_size_t Function(native_scroll_view_t)>()
+external native_size_t native_scroll_view_get_content_size(int scroll_view);
+
+/// Caller owns the returned handle; release it with native_view_free().
+@ffi.Native<native_view_t Function(native_scroll_view_t)>()
+external int native_scroll_view_get_content_view(int scroll_view);
+
+@ffi.Native<native_point_t Function(native_scroll_view_t)>()
+external native_point_t native_scroll_view_get_scroll_offset(int scroll_view);
+
+@ffi.Native<ffi.Bool Function(native_scroll_view_t)>()
+external bool native_scroll_view_get_shows_scroll_indicators(int scroll_view);
+
+@ffi.Native<ffi.Bool Function(native_scroll_view_t)>()
+external bool native_scroll_view_is_horizontal_scroll_enabled(int scroll_view);
+
+@ffi.Native<ffi.Bool Function(native_scroll_view_t)>()
+external bool native_scroll_view_is_vertical_scroll_enabled(int scroll_view);
+
+@ffi.Native<ffi.Void Function(native_scroll_view_t, native_size_t)>()
+external void native_scroll_view_set_content_size(
+  int scroll_view,
+  native_size_t size,
+);
+
+@ffi.Native<ffi.Void Function(native_scroll_view_t, ffi.Bool, ffi.Bool)>()
+external void native_scroll_view_set_scroll_axes(
+  int scroll_view,
+  bool horizontal,
+  bool vertical,
+);
+
+@ffi.Native<ffi.Void Function(native_scroll_view_t, native_point_t, ffi.Bool)>()
+external void native_scroll_view_set_scroll_offset(
+  int scroll_view,
+  native_point_t offset,
+  bool animated,
+);
+
+@ffi.Native<
+  ffi.Void Function(
+    native_scroll_view_t,
+    native_scroll_view_set_scrolled_handler_callback_t,
+    ffi.Pointer<ffi.Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_scroll_view_set_scrolled_handler(
+  int scroll_view,
+  native_scroll_view_set_scrolled_handler_callback_t handler,
+  ffi.Pointer<ffi.Void> handler_user_data,
+  native_release_user_data_t handler_release_user_data,
+);
+
+@ffi.Native<ffi.Void Function(native_scroll_view_t, ffi.Bool)>()
+external void native_scroll_view_set_shows_scroll_indicators(
+  int scroll_view,
+  bool show,
 );
 
 @ffi.Native<ffi.Bool Function(native_secure_storage_t)>()
@@ -2555,6 +2917,59 @@ external void native_shortcut_set_enabled(int shortcut, bool enabled);
 @ffi.Native<ffi.Void Function(ffi.Pointer<native_size_t>)>()
 external void native_size_free(ffi.Pointer<native_size_t> value);
 
+/// Creates a Slider instance; release it with native_slider_free().
+@ffi.Native<native_slider_t Function(ffi.Double, ffi.Double, ffi.Double)>()
+external int native_slider_create(
+  double min_value,
+  double max_value,
+  double value,
+);
+
+/// Releases the caller's reference. Safe to call with an invalid or
+/// already-released handle.
+@ffi.Native<ffi.Void Function(native_slider_t)>()
+external void native_slider_free(int slider);
+
+@ffi.Native<ffi.Double Function(native_slider_t)>()
+external double native_slider_get_maximum_value(int slider);
+
+@ffi.Native<ffi.Double Function(native_slider_t)>()
+external double native_slider_get_minimum_value(int slider);
+
+@ffi.Native<ffi.Double Function(native_slider_t)>()
+external double native_slider_get_step(int slider);
+
+@ffi.Native<ffi.Double Function(native_slider_t)>()
+external double native_slider_get_value(int slider);
+
+@ffi.Native<ffi.Void Function(native_slider_t, ffi.Double, ffi.Double)>()
+external void native_slider_set_range(
+  int slider,
+  double min_value,
+  double max_value,
+);
+
+@ffi.Native<ffi.Void Function(native_slider_t, ffi.Double)>()
+external void native_slider_set_step(int slider, double step);
+
+@ffi.Native<ffi.Void Function(native_slider_t, ffi.Double)>()
+external void native_slider_set_value(int slider, double value);
+
+@ffi.Native<
+  ffi.Void Function(
+    native_slider_t,
+    native_slider_set_value_changed_handler_callback_t,
+    ffi.Pointer<ffi.Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_slider_set_value_changed_handler(
+  int slider,
+  native_slider_set_value_changed_handler_callback_t handler,
+  ffi.Pointer<ffi.Void> handler_user_data,
+  native_release_user_data_t handler_release_user_data,
+);
+
 /// Free a string list allocated by to_c_string_list
 /// @param list The list to free (can be nullptr)
 @ffi.Native<ffi.Void Function(ffi.Pointer<native_string_list_t>)>()
@@ -2874,8 +3289,48 @@ external void native_text_field_set_text_color(
 );
 
 /// Frees everything the struct owns.
+@ffi.Native<ffi.Void Function(ffi.Pointer<native_text_measure_options_t>)>()
+external void native_text_measure_options_free(
+  ffi.Pointer<native_text_measure_options_t> value,
+);
+
+/// Frees everything the struct owns.
 @ffi.Native<ffi.Void Function(ffi.Pointer<native_text_range_t>)>()
 external void native_text_range_free(ffi.Pointer<native_text_range_t> value);
+
+/// Frees everything the struct owns.
+@ffi.Native<ffi.Void Function(ffi.Pointer<native_text_run_t>)>()
+external void native_text_run_free(ffi.Pointer<native_text_run_t> value);
+
+/// Creates a Toggle instance; release it with native_toggle_free().
+@ffi.Native<native_toggle_t Function(ffi.Bool)>()
+external int native_toggle_create(bool is_checked);
+
+/// Releases the caller's reference. Safe to call with an invalid or
+/// already-released handle.
+@ffi.Native<ffi.Void Function(native_toggle_t)>()
+external void native_toggle_free(int toggle);
+
+@ffi.Native<ffi.Bool Function(native_toggle_t)>()
+external bool native_toggle_is_checked(int toggle);
+
+@ffi.Native<
+  ffi.Void Function(
+    native_toggle_t,
+    native_toggle_set_changed_handler_callback_t,
+    ffi.Pointer<ffi.Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_toggle_set_changed_handler(
+  int toggle,
+  native_toggle_set_changed_handler_callback_t handler,
+  ffi.Pointer<ffi.Void> handler_user_data,
+  native_release_user_data_t handler_release_user_data,
+);
+
+@ffi.Native<ffi.Void Function(native_toggle_t, ffi.Bool)>()
+external void native_toggle_set_checked(int toggle, bool is_checked);
 
 /// Registers @p callback for every TrayIconEvent this TrayIcon emits.
 /// @return the listener id, or NATIVE_INVALID_LISTENER_ID on failure.
@@ -2938,7 +3393,7 @@ external void native_tray_icon_free(int tray_icon);
 external native_rectangle_t native_tray_icon_get_bounds(int tray_icon);
 
 /// Caller owns the returned handle; release it with native_view_free().
-@ffi.Native<native_view_t Function(native_tray_icon_t)>()
+@ffi.Native<native_view_t$1 Function(native_tray_icon_t)>()
 external int native_tray_icon_get_content_view(int tray_icon);
 
 /// Caller owns the returned handle; release it with native_menu_free().
@@ -3024,7 +3479,7 @@ external bool native_tray_icon_open_context_menu(int tray_icon);
 @ffi.Native<ffi.Bool Function(native_tray_icon_t, native_listener_id_t)>()
 external bool native_tray_icon_remove_listener(int tray_icon, int listener_id);
 
-@ffi.Native<ffi.Void Function(native_tray_icon_t, native_view_t)>()
+@ffi.Native<ffi.Void Function(native_tray_icon_t, native_view_t$1)>()
 external void native_tray_icon_set_content_view(int tray_icon, int view);
 
 @ffi.Native<ffi.Void Function(native_tray_icon_t, native_menu_t$1)>()
@@ -3122,7 +3577,7 @@ external void native_user_data_revoke(ffi.Pointer<ffi.Void> user_data);
 /// @return the listener id, or NATIVE_INVALID_LISTENER_ID on failure.
 @ffi.Native<
   native_listener_id_t Function(
-    native_view_t$1,
+    native_view_t$2,
     native_view_event_callback_t,
     ffi.Pointer<ffi.Void>,
     native_release_user_data_t,
@@ -3140,7 +3595,7 @@ external int native_view_add_listener(
 /// Every delivered payload must be acknowledged. Check is_active before invoking a queued callback.
 @ffi.Native<
   native_listener_id_t Function(
-    native_view_t$1,
+    native_view_t$2,
     native_view_event_callback_t_async,
     ffi.Pointer<ffi.Void>,
     native_release_user_data_t,
@@ -3153,27 +3608,30 @@ external int native_view_add_listener_async(
   native_release_user_data_t release_user_data,
 );
 
-@ffi.Native<ffi.Void Function(native_view_t$1, native_view_t$1)>()
+@ffi.Native<ffi.Void Function(native_view_t$2, native_view_t$2)>()
 external void native_view_add_subview(int view, int subview);
 
 @ffi.Native<ffi.Void Function()>()
 external void native_view_begin_updates();
 
-@ffi.Native<ffi.Void Function(native_view_t$1)>()
+@ffi.Native<ffi.Void Function(native_view_t$2)>()
 external void native_view_blur(int view);
 
-@ffi.Native<ffi.Void Function(native_view_t$1)>()
+@ffi.Native<ffi.Void Function(native_view_t$2)>()
 external void native_view_cancel_update(int view);
 
-@ffi.Native<ffi.Void Function(native_view_t$1)>()
+@ffi.Native<ffi.Void Function(native_view_t$2)>()
+external void native_view_clear_shadow(int view);
+
+@ffi.Native<ffi.Void Function(native_view_t$2)>()
 external void native_view_clear_subviews(int view);
 
 /// Creates a View instance; release it with native_view_free().
-@ffi.Native<native_view_t$1 Function()>()
+@ffi.Native<native_view_t$2 Function()>()
 external int native_view_create();
 
 /// Creates a View instance; release it with native_view_free().
-@ffi.Native<native_view_t$1 Function(ffi.Pointer<ffi.Void>)>()
+@ffi.Native<native_view_t$2 Function(ffi.Pointer<ffi.Void>)>()
 external int native_view_create_with_native_view(
   ffi.Pointer<ffi.Void> native_view,
 );
@@ -3181,38 +3639,56 @@ external int native_view_create_with_native_view(
 @ffi.Native<ffi.Void Function(ffi.Bool)>()
 external void native_view_end_updates(bool redraw);
 
-@ffi.Native<ffi.Void Function(native_view_t$1)>()
+@ffi.Native<ffi.Void Function(native_view_t$2)>()
 external void native_view_focus(int view);
+
+/// Frees everything the struct owns.
+@ffi.Native<ffi.Void Function(ffi.Pointer<native_view_frame_update_t>)>()
+external void native_view_frame_update_free(
+  ffi.Pointer<native_view_frame_update_t> value,
+);
 
 /// Releases the caller's reference. Safe to call with an invalid or
 /// already-released handle.
-@ffi.Native<ffi.Void Function(native_view_t$1)>()
+@ffi.Native<ffi.Void Function(native_view_t$2)>()
 external void native_view_free(int view);
 
 /// Caller owns the returned string; free it with free_c_str().
-@ffi.Native<ffi.Pointer<ffi.Char> Function(native_view_t$1)>()
+@ffi.Native<ffi.Pointer<ffi.Char> Function(native_view_t$2)>()
 external ffi.Pointer<ffi.Char> native_view_get_accessibility_label(int view);
 
-@ffi.Native<ffi.UnsignedInt Function(native_view_t$1)>(
+@ffi.Native<ffi.UnsignedInt Function(native_view_t$2)>(
   symbol: 'native_view_get_alignment',
 )
 external int _native_view_get_alignment(int view);
 
-native_view_alignment_t native_view_get_alignment(Dartnative_view_t$1 view) {
+native_view_alignment_t native_view_get_alignment(Dartnative_view_t$2 view) {
   return native_view_alignment_t.fromValue(_native_view_get_alignment(view));
 }
 
-@ffi.Native<ffi.UnsignedInt Function(native_view_t$1)>(
+@ffi.Native<ffi.UnsignedInt Function(native_view_t$2)>(
   symbol: 'native_view_get_backend',
 )
 external int _native_view_get_backend(int view);
 
-native_view_backend_t native_view_get_backend(Dartnative_view_t$1 view) {
+native_view_backend_t native_view_get_backend(Dartnative_view_t$2 view) {
   return native_view_backend_t.fromValue(_native_view_get_backend(view));
 }
 
-@ffi.Native<native_color_t Function(native_view_t$1)>()
+@ffi.Native<native_color_t Function(native_view_t$2)>()
 external native_color_t native_view_get_background_color(int view);
+
+@ffi.Native<native_color_t Function(native_view_t$2)>()
+external native_color_t native_view_get_border_color(int view);
+
+@ffi.Native<ffi.Double Function(native_view_t$2)>()
+external double native_view_get_border_width(int view);
+
+@ffi.Native<native_rectangle_t Function(native_view_t$2)>()
+external native_rectangle_t native_view_get_bounds_in_root(int view);
+
+@ffi.Native<ffi.Double Function(native_view_t$2)>()
+external double native_view_get_corner_radius(int view);
 
 @ffi.Native<ffi.UnsignedInt Function()>(
   symbol: 'native_view_get_default_backend',
@@ -3223,64 +3699,70 @@ native_view_backend_t native_view_get_default_backend() {
   return native_view_backend_t.fromValue(_native_view_get_default_backend());
 }
 
-@ffi.Native<ffi.Double Function(native_view_t$1)>()
+@ffi.Native<ffi.Double Function(native_view_t$2)>()
 external double native_view_get_flex(int view);
 
-@ffi.Native<native_rectangle_t Function(native_view_t$1)>()
+@ffi.Native<native_rectangle_t Function(native_view_t$2)>()
 external native_rectangle_t native_view_get_frame(int view);
 
-@ffi.Native<native_view_id_t Function(native_view_t$1)>()
+@ffi.Native<native_view_id_t Function(native_view_t$2)>()
 external int native_view_get_id(int view);
 
-@ffi.Native<native_size_t Function(native_view_t$1)>()
+@ffi.Native<native_size_t Function(native_view_t$2)>()
 external native_size_t native_view_get_intrinsic_size(int view);
 
-@ffi.Native<ffi.UnsignedInt Function(native_view_t$1)>(
+@ffi.Native<ffi.UnsignedInt Function(native_view_t$2)>(
   symbol: 'native_view_get_layout',
 )
 external int _native_view_get_layout(int view);
 
-native_view_layout_t native_view_get_layout(Dartnative_view_t$1 view) {
+native_view_layout_t native_view_get_layout(Dartnative_view_t$2 view) {
   return native_view_layout_t.fromValue(_native_view_get_layout(view));
 }
 
 /// Platform-specific native object (NSScreen*, HMONITOR, ...).
-@ffi.Native<ffi.Pointer<ffi.Void> Function(native_view_t$1)>()
+@ffi.Native<ffi.Pointer<ffi.Void> Function(native_view_t$2)>()
 external ffi.Pointer<ffi.Void> native_view_get_native_object(int view);
 
-@ffi.Native<native_edge_insets_t Function(native_view_t$1)>()
+@ffi.Native<ffi.Double Function(native_view_t$2)>()
+external double native_view_get_opacity(int view);
+
+@ffi.Native<native_edge_insets_t Function(native_view_t$2)>()
 external native_edge_insets_t native_view_get_padding(int view);
 
 /// Caller owns the returned handle; release it with native_view_free().
-@ffi.Native<native_view_t$1 Function(native_view_t$1)>()
+@ffi.Native<native_view_t$2 Function(native_view_t$2)>()
 external int native_view_get_parent(int view);
 
-@ffi.Native<native_size_t Function(native_view_t$1)>()
+@ffi.Native<native_size_t Function(native_view_t$2)>()
 external native_size_t native_view_get_preferred_size(int view);
 
-@ffi.Native<ffi.Double Function(native_view_t$1)>()
+@ffi.Native<ffi.Double Function(native_view_t$2)>()
 external double native_view_get_spacing(int view);
 
 /// Caller owns the returned handle; release it with native_view_free().
-@ffi.Native<native_view_t$1 Function(native_view_t$1, ffi.UnsignedLong)>()
+@ffi.Native<native_view_t$2 Function(native_view_t$2, ffi.UnsignedLong)>()
 external int native_view_get_subview_at(int view, int index);
 
-@ffi.Native<ffi.UnsignedLong Function(native_view_t$1)>()
+@ffi.Native<ffi.UnsignedLong Function(native_view_t$2)>()
 external int native_view_get_subview_count(int view);
 
-@ffi.Native<native_view_list_t Function(native_view_t$1)>()
+@ffi.Native<native_view_list_t Function(native_view_t$2)>()
 external native_view_list_t native_view_get_subviews(int view);
 
 /// Caller owns the returned string; free it with free_c_str().
-@ffi.Native<ffi.Pointer<ffi.Char> Function(native_view_t$1)>()
+@ffi.Native<ffi.Pointer<ffi.Char> Function(native_view_t$2)>()
 external ffi.Pointer<ffi.Char> native_view_get_tooltip(int view);
 
 /// Caller owns the returned handle; release it with native_window_free().
-@ffi.Native<native_window_t Function(native_view_t$1)>()
+@ffi.Native<native_window_t Function(native_view_t$2)>()
 external int native_view_get_window(int view);
 
+@ffi.Native<ffi.Bool Function(native_view_t$2)>()
+external bool native_view_has_shadow(int view);
+
 @ffi.Native<
-  ffi.Void Function(native_view_t$1, ffi.UnsignedLong, native_view_t$1)
+  ffi.Void Function(native_view_t$2, ffi.UnsignedLong, native_view_t$2)
 >()
 external void native_view_insert_subview(int view, int index, int subview);
 
@@ -3293,22 +3775,28 @@ bool native_view_is_backend_supported(native_view_backend_t backend) {
   return _native_view_is_backend_supported(backend.value);
 }
 
-@ffi.Native<ffi.Bool Function(native_view_t$1)>()
+@ffi.Native<ffi.Bool Function(native_view_t$2)>()
+external bool native_view_is_clip_to_bounds(int view);
+
+@ffi.Native<ffi.Bool Function(native_view_t$2)>()
 external bool native_view_is_enabled(int view);
 
-@ffi.Native<ffi.Bool Function(native_view_t$1)>()
+@ffi.Native<ffi.Bool Function(native_view_t$2)>()
 external bool native_view_is_focused(int view);
+
+@ffi.Native<ffi.Bool Function(native_view_t$2)>()
+external bool native_view_is_hit_test_visible(int view);
 
 @ffi.Native<ffi.Bool Function()>()
 external bool native_view_is_supported();
 
-@ffi.Native<ffi.Bool Function(native_view_t$1)>()
+@ffi.Native<ffi.Bool Function(native_view_t$2)>()
 external bool native_view_is_update_pending(int view);
 
 @ffi.Native<ffi.Bool Function()>()
 external bool native_view_is_updating();
 
-@ffi.Native<ffi.Bool Function(native_view_t$1)>()
+@ffi.Native<ffi.Bool Function(native_view_t$2)>()
 external bool native_view_is_visible(int view);
 
 /// Frees the array and releases every handle it contains.
@@ -3319,39 +3807,63 @@ external void native_view_list_free(ffi.Pointer<native_view_list_t> list);
 @ffi.Native<ffi.Void Function(ffi.Pointer<native_view_list_t>)>()
 external void native_view_list_release(ffi.Pointer<native_view_list_t> list);
 
+@ffi.Native<
+  native_size_t Function(ffi.Pointer<ffi.Char>, native_text_measure_options_t)
+>()
+external native_size_t native_view_measure_text(
+  ffi.Pointer<ffi.Char> text,
+  native_text_measure_options_t options,
+);
+
 /// Unregisters a listener. Returns false if unknown.
-@ffi.Native<ffi.Bool Function(native_view_t$1, native_listener_id_t)>()
+@ffi.Native<ffi.Bool Function(native_view_t$2, native_listener_id_t)>()
 external bool native_view_remove_listener(int view, int listener_id);
 
-@ffi.Native<ffi.Bool Function(native_view_t$1, native_view_t$1)>()
+@ffi.Native<ffi.Bool Function(native_view_t$2, native_view_t$2)>()
 external bool native_view_remove_subview(int view, int subview);
 
-@ffi.Native<ffi.Bool Function(native_view_t$1, ffi.UnsignedLong)>()
+@ffi.Native<ffi.Bool Function(native_view_t$2, ffi.UnsignedLong)>()
 external bool native_view_remove_subview_at(int view, int index);
 
-@ffi.Native<ffi.Bool Function(native_view_t$1)>()
+@ffi.Native<ffi.Bool Function(native_view_t$2)>()
 external bool native_view_request_update(int view);
 
-@ffi.Native<ffi.Void Function(native_view_t$1, ffi.Pointer<ffi.Char>)>()
+@ffi.Native<ffi.Void Function(native_view_t$2)>()
+external void native_view_reset_transform(int view);
+
+@ffi.Native<ffi.Void Function(native_view_t$2, ffi.Pointer<ffi.Char>)>()
 external void native_view_set_accessibility_label(
   int view,
   ffi.Pointer<ffi.Char> label,
 );
 
-@ffi.Native<ffi.Void Function(native_view_t$1, ffi.UnsignedInt)>(
+@ffi.Native<ffi.Void Function(native_view_t$2, ffi.UnsignedInt)>(
   symbol: 'native_view_set_alignment',
 )
 external void _native_view_set_alignment(int view, int alignment);
 
 void native_view_set_alignment(
-  Dartnative_view_t$1 view,
+  Dartnative_view_t$2 view,
   native_view_alignment_t alignment,
 ) {
   return _native_view_set_alignment(view, alignment.value);
 }
 
-@ffi.Native<ffi.Void Function(native_view_t$1, native_color_t)>()
+@ffi.Native<ffi.Void Function(native_view_t$2, native_color_t)>()
 external void native_view_set_background_color(int view, native_color_t color);
+
+@ffi.Native<ffi.Void Function(native_view_t$2, native_color_t, ffi.Double)>()
+external void native_view_set_border(
+  int view,
+  native_color_t color,
+  double width,
+);
+
+@ffi.Native<ffi.Void Function(native_view_t$2, ffi.Bool)>()
+external void native_view_set_clip_to_bounds(int view, bool is_clip_to_bounds);
+
+@ffi.Native<ffi.Void Function(native_view_t$2, ffi.Double)>()
+external void native_view_set_corner_radius(int view, double radius);
 
 @ffi.Native<ffi.Bool Function(ffi.UnsignedInt)>(
   symbol: 'native_view_set_default_backend',
@@ -3362,41 +3874,197 @@ bool native_view_set_default_backend(native_view_backend_t backend) {
   return _native_view_set_default_backend(backend.value);
 }
 
-@ffi.Native<ffi.Void Function(native_view_t$1, ffi.Bool)>()
+@ffi.Native<ffi.Void Function(native_view_t$2, ffi.Bool)>()
 external void native_view_set_enabled(int view, bool is_enabled);
 
-@ffi.Native<ffi.Void Function(native_view_t$1, ffi.Double)>()
+@ffi.Native<ffi.Void Function(native_view_t$2, ffi.Double)>()
 external void native_view_set_flex(int view, double flex);
 
-@ffi.Native<ffi.Void Function(native_view_t$1, native_rectangle_t)>()
+@ffi.Native<ffi.Void Function(native_view_t$2, native_rectangle_t)>()
 external void native_view_set_frame(int view, native_rectangle_t frame);
 
-@ffi.Native<ffi.Void Function(native_view_t$1, ffi.UnsignedInt)>(
+@ffi.Native<
+  ffi.Void Function(ffi.Pointer<native_view_frame_update_t>, ffi.Size)
+>()
+external void native_view_set_frames(
+  ffi.Pointer<native_view_frame_update_t> updates,
+  int updates_count,
+);
+
+@ffi.Native<ffi.Void Function(native_view_t$2, ffi.Bool)>()
+external void native_view_set_hit_test_visible(
+  int view,
+  bool is_hit_test_visible,
+);
+
+@ffi.Native<ffi.Void Function(native_view_t$2, ffi.UnsignedInt)>(
   symbol: 'native_view_set_layout',
 )
 external void _native_view_set_layout(int view, int layout);
 
 void native_view_set_layout(
-  Dartnative_view_t$1 view,
+  Dartnative_view_t$2 view,
   native_view_layout_t layout,
 ) {
   return _native_view_set_layout(view, layout.value);
 }
 
-@ffi.Native<ffi.Void Function(native_view_t$1, native_edge_insets_t)>()
+@ffi.Native<ffi.Void Function(native_view_t$2, ffi.Double)>()
+external void native_view_set_opacity(int view, double opacity);
+
+@ffi.Native<ffi.Void Function(native_view_t$2, native_edge_insets_t)>()
 external void native_view_set_padding(int view, native_edge_insets_t padding);
 
-@ffi.Native<ffi.Void Function(native_view_t$1, native_size_t)>()
+@ffi.Native<ffi.Void Function(native_view_t$2, native_size_t)>()
 external void native_view_set_preferred_size(int view, native_size_t size);
 
-@ffi.Native<ffi.Void Function(native_view_t$1, ffi.Double)>()
+@ffi.Native<
+  ffi.Void Function(
+    native_view_t$2,
+    native_color_t,
+    ffi.Double,
+    ffi.Double,
+    ffi.Double,
+  )
+>()
+external void native_view_set_shadow(
+  int view,
+  native_color_t color,
+  double radius,
+  double offset_x,
+  double offset_y,
+);
+
+@ffi.Native<ffi.Void Function(native_view_t$2, ffi.Double)>()
 external void native_view_set_spacing(int view, double spacing);
 
-@ffi.Native<ffi.Void Function(native_view_t$1, ffi.Pointer<ffi.Char>)>()
+@ffi.Native<ffi.Void Function(native_view_t$2, ffi.Pointer<ffi.Char>)>()
 external void native_view_set_tooltip(int view, ffi.Pointer<ffi.Char> tooltip);
 
-@ffi.Native<ffi.Void Function(native_view_t$1, ffi.Bool)>()
+@ffi.Native<
+  ffi.Void Function(native_view_t$2, ffi.Double, ffi.Double, ffi.Double)
+>()
+external void native_view_set_transform(
+  int view,
+  double scale_x,
+  double scale_y,
+  double rotation_degrees,
+);
+
+@ffi.Native<ffi.Void Function(native_view_t$2, ffi.Bool)>()
 external void native_view_set_visible(int view, bool is_visible);
+
+/// Creates a VirtualList instance; release it with native_virtual_list_free().
+@ffi.Native<native_virtual_list_t Function()>()
+external int native_virtual_list_create();
+
+/// Releases the caller's reference. Safe to call with an invalid or
+/// already-released handle.
+@ffi.Native<ffi.Void Function(native_virtual_list_t)>()
+external void native_virtual_list_free(int virtual_list);
+
+@ffi.Native<ffi.Double Function(native_virtual_list_t)>()
+external double native_virtual_list_get_estimated_item_extent(int virtual_list);
+
+@ffi.Native<ffi.Int Function(native_virtual_list_t)>()
+external int native_virtual_list_get_item_count(int virtual_list);
+
+@ffi.Native<ffi.Double Function(native_virtual_list_t)>()
+external double native_virtual_list_get_spacing(int virtual_list);
+
+@ffi.Native<ffi.Bool Function(native_virtual_list_t)>()
+external bool native_virtual_list_is_vertical(int virtual_list);
+
+@ffi.Native<ffi.Void Function(native_virtual_list_t)>()
+external void native_virtual_list_reload_data(int virtual_list);
+
+@ffi.Native<ffi.Void Function(native_virtual_list_t, ffi.Int, ffi.Bool)>()
+external void native_virtual_list_scroll_to_index(
+  int virtual_list,
+  int index,
+  bool animated,
+);
+
+@ffi.Native<
+  ffi.Void Function(
+    native_virtual_list_t,
+    native_virtual_list_set_bind_slot_handler_callback_t,
+    ffi.Pointer<ffi.Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_virtual_list_set_bind_slot_handler(
+  int virtual_list,
+  native_virtual_list_set_bind_slot_handler_callback_t handler,
+  ffi.Pointer<ffi.Void> handler_user_data,
+  native_release_user_data_t handler_release_user_data,
+);
+
+@ffi.Native<ffi.Void Function(native_virtual_list_t, ffi.Double)>()
+external void native_virtual_list_set_estimated_item_extent(
+  int virtual_list,
+  double extent,
+);
+
+@ffi.Native<ffi.Void Function(native_virtual_list_t, ffi.Int)>()
+external void native_virtual_list_set_item_count(int virtual_list, int count);
+
+@ffi.Native<
+  ffi.Void Function(
+    native_virtual_list_t,
+    native_virtual_list_set_recycle_slot_handler_callback_t,
+    ffi.Pointer<ffi.Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_virtual_list_set_recycle_slot_handler(
+  int virtual_list,
+  native_virtual_list_set_recycle_slot_handler_callback_t handler,
+  ffi.Pointer<ffi.Void> handler_user_data,
+  native_release_user_data_t handler_release_user_data,
+);
+
+@ffi.Native<
+  ffi.Void Function(native_virtual_list_t, ffi.LongLong, native_view_t$3)
+>()
+external void native_virtual_list_set_slot_content_view(
+  int virtual_list,
+  int slot_id,
+  int content_view,
+);
+
+@ffi.Native<
+  ffi.Void Function(native_virtual_list_t, ffi.LongLong, ffi.Double)
+>()
+external void native_virtual_list_set_slot_extent(
+  int virtual_list,
+  int slot_id,
+  double extent,
+);
+
+@ffi.Native<ffi.Void Function(native_virtual_list_t, ffi.Double)>()
+external void native_virtual_list_set_spacing(int virtual_list, double spacing);
+
+@ffi.Native<
+  ffi.Void Function(
+    native_virtual_list_t,
+    native_virtual_list_set_teardown_slot_handler_callback_t,
+    ffi.Pointer<ffi.Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_virtual_list_set_teardown_slot_handler(
+  int virtual_list,
+  native_virtual_list_set_teardown_slot_handler_callback_t handler,
+  ffi.Pointer<ffi.Void> handler_user_data,
+  native_release_user_data_t handler_release_user_data,
+);
+
+@ffi.Native<ffi.Void Function(native_virtual_list_t, ffi.Bool)>()
+external void native_virtual_list_set_vertical(
+  int virtual_list,
+  bool is_vertical,
+);
 
 /// Registers @p callback for every WindowEvent this Window emits.
 /// @return the listener id, or NATIVE_INVALID_LISTENER_ID on failure.
@@ -3444,6 +4112,12 @@ external void native_window_blur(int window);
 
 @ffi.Native<ffi.Void Function(native_window_t)>()
 external void native_window_center(int window);
+
+@ffi.Native<native_point_t Function(native_window_t, native_point_t)>()
+external native_point_t native_window_client_to_screen(
+  int window,
+  native_point_t client_point,
+);
 
 @ffi.Native<ffi.Bool Function(native_window_t)>()
 external bool native_window_close(int window);
@@ -3575,7 +4249,7 @@ external native_rectangle_t native_window_get_content_bounds(int window);
 external native_size_t native_window_get_content_size(int window);
 
 /// Caller owns the returned handle; release it with native_view_free().
-@ffi.Native<native_view_t$1 Function(native_window_t)>()
+@ffi.Native<native_view_t$2 Function(native_window_t)>()
 external int native_window_get_content_view(int window);
 
 @ffi.Native<ffi.UnsignedInt Function(native_window_t)>(
@@ -3607,6 +4281,9 @@ native_window_dock_side_t native_window_get_dock_side(
     _native_window_get_dock_side(window),
   );
 }
+
+@ffi.Native<native_edge_insets_t Function(native_window_t)>()
+external native_edge_insets_t native_window_get_frame_insets(int window);
 
 @ffi.Native<native_window_id_t Function(native_window_t)>()
 external int native_window_get_id(int window);
@@ -3769,6 +4446,9 @@ external bool native_window_is_keyboard_grab_supported();
 
 @ffi.Native<ffi.Bool Function(native_window_t)>()
 external bool native_window_is_keyboard_grabbed(int window);
+
+@ffi.Native<ffi.Bool Function(native_window_t)>()
+external bool native_window_is_light_dismiss(int window);
 
 @ffi.Native<ffi.Bool Function(native_window_t)>()
 external bool native_window_is_maximizable(int window);
@@ -3971,6 +4651,12 @@ external bool native_window_reset_title_bar_colors(int window);
 @ffi.Native<ffi.Void Function(native_window_t)>()
 external void native_window_restore(int window);
 
+@ffi.Native<native_point_t Function(native_window_t, native_point_t)>()
+external native_point_t native_window_screen_to_client(
+  int window,
+  native_point_t screen_point,
+);
+
 @ffi.Native<ffi.Void Function(native_window_t, ffi.Bool)>()
 external void native_window_set_always_on_bottom(
   int window,
@@ -4073,6 +4759,12 @@ bool native_window_set_level(
 ) {
   return _native_window_set_level(window, level.value);
 }
+
+@ffi.Native<ffi.Bool Function(native_window_t, ffi.Bool)>()
+external bool native_window_set_light_dismiss(
+  int window,
+  bool is_light_dismiss,
+);
 
 @ffi.Native<ffi.Void Function(native_window_t, ffi.Bool)>()
 external void native_window_set_maximizable(int window, bool is_maximizable);
@@ -4510,7 +5202,11 @@ external void native_window_unmaximize(int window);
 
 const int NATIVE_INVALID_BUTTON = 0;
 
+const int NATIVE_INVALID_CANVAS_VIEW = 0;
+
 const int NATIVE_INVALID_CAPTURE_SOURCE = 0;
+
+const int NATIVE_INVALID_CHECKBOX = 0;
 
 const int NATIVE_INVALID_DISPLAY = 0;
 
@@ -4542,23 +5238,35 @@ const int NATIVE_INVALID_MENU_ITEM = 0;
 
 const int NATIVE_INVALID_MESSAGE_DIALOG = 0;
 
+const int NATIVE_INVALID_PICKER = 0;
+
 const int NATIVE_INVALID_POSITIONING_STRATEGY = 0;
 
 const int NATIVE_INVALID_PREFERENCES = 0;
 
+const int NATIVE_INVALID_PROGRESS_BAR = 0;
+
 const int NATIVE_INVALID_SCREEN_RECORDER = 0;
+
+const int NATIVE_INVALID_SCROLL_VIEW = 0;
 
 const int NATIVE_INVALID_SECURE_STORAGE = 0;
 
 const int NATIVE_INVALID_SHORTCUT = 0;
 
+const int NATIVE_INVALID_SLIDER = 0;
+
 const int NATIVE_INVALID_TASKBAR_THUMBNAIL_BUTTON = 0;
 
 const int NATIVE_INVALID_TEXT_FIELD = 0;
 
+const int NATIVE_INVALID_TOGGLE = 0;
+
 const int NATIVE_INVALID_TRAY_ICON = 0;
 
 const int NATIVE_INVALID_VIEW = 0;
+
+const int NATIVE_INVALID_VIRTUAL_LIST = 0;
 
 const int NATIVE_INVALID_WINDOW = 0;
 
@@ -4729,24 +5437,110 @@ final class UnnamedStruct$22 extends ffi.Struct {
 }
 
 final class UnnamedStruct$23 extends ffi.Struct {
-  external native_point_t new_position;
+  @ffi.UnsignedInt()
+  external int kindAsInt;
+
+  native_view_pointer_event_kind_t get kind =>
+      native_view_pointer_event_kind_t.fromValue(kindAsInt);
+  set kind(native_view_pointer_event_kind_t value) => kindAsInt = value.value;
+
+  @ffi.Double()
+  external double root_x;
+
+  @ffi.Double()
+  external double root_y;
+
+  @ffi.Int()
+  external int modifiers;
+
+  static ffi.Pointer<UnnamedStruct$23> $allocate(
+    ffi.Allocator $allocator, {
+    required native_view_pointer_event_kind_t kind,
+    required double root_x,
+    required double root_y,
+    required int modifiers,
+  }) => $allocator<UnnamedStruct$23>()
+    ..ref.kind = kind
+    ..ref.root_x = root_x
+    ..ref.root_y = root_y
+    ..ref.modifiers = modifiers;
 }
 
 final class UnnamedStruct$24 extends ffi.Struct {
-  external native_size_t new_size;
+  @ffi.Double()
+  external double root_x;
+
+  @ffi.Double()
+  external double root_y;
+
+  @ffi.Double()
+  external double delta_x;
+
+  @ffi.Double()
+  external double delta_y;
+
+  @ffi.Int()
+  external int modifiers;
+
+  static ffi.Pointer<UnnamedStruct$24> $allocate(
+    ffi.Allocator $allocator, {
+    required double root_x,
+    required double root_y,
+    required double delta_x,
+    required double delta_y,
+    required int modifiers,
+  }) => $allocator<UnnamedStruct$24>()
+    ..ref.root_x = root_x
+    ..ref.root_y = root_y
+    ..ref.delta_x = delta_x
+    ..ref.delta_y = delta_y
+    ..ref.modifiers = modifiers;
 }
 
 final class UnnamedStruct$25 extends ffi.Struct {
-  @native_event_request_t()
-  external int request;
+  @ffi.Int()
+  external int key_code;
+
+  @ffi.Bool()
+  external bool key_down;
+
+  @ffi.Int()
+  external int modifiers;
+
+  external ffi.Pointer<ffi.Char> characters;
 
   static ffi.Pointer<UnnamedStruct$25> $allocate(
     ffi.Allocator $allocator, {
-    required int request,
-  }) => $allocator<UnnamedStruct$25>()..ref.request = request;
+    required int key_code,
+    required bool key_down,
+    required int modifiers,
+    required ffi.Pointer<ffi.Char> characters,
+  }) => $allocator<UnnamedStruct$25>()
+    ..ref.key_code = key_code
+    ..ref.key_down = key_down
+    ..ref.modifiers = modifiers
+    ..ref.characters = characters;
 }
 
 final class UnnamedStruct$26 extends ffi.Struct {
+  external native_point_t new_position;
+}
+
+final class UnnamedStruct$27 extends ffi.Struct {
+  external native_size_t new_size;
+}
+
+final class UnnamedStruct$28 extends ffi.Struct {
+  @native_event_request_t()
+  external int request;
+
+  static ffi.Pointer<UnnamedStruct$28> $allocate(
+    ffi.Allocator $allocator, {
+    required int request,
+  }) => $allocator<UnnamedStruct$28>()..ref.request = request;
+}
+
+final class UnnamedStruct$29 extends ffi.Struct {
   @ffi.UnsignedInt()
   external int propertyAsInt;
 
@@ -4754,13 +5548,19 @@ final class UnnamedStruct$26 extends ffi.Struct {
       native_window_property_t.fromValue(propertyAsInt);
   set property(native_window_property_t value) => propertyAsInt = value.value;
 
-  static ffi.Pointer<UnnamedStruct$26> $allocate(
+  static ffi.Pointer<UnnamedStruct$29> $allocate(
     ffi.Allocator $allocator, {
     required native_window_property_t property,
-  }) => $allocator<UnnamedStruct$26>()..ref.property = property;
+  }) => $allocator<UnnamedStruct$29>()..ref.property = property;
 }
 
-final class UnnamedStruct$27 extends ffi.Struct {
+final class UnnamedStruct$3 extends ffi.Struct {
+  external native_string_list_t arguments;
+
+  external ffi.Pointer<ffi.Char> working_directory;
+}
+
+final class UnnamedStruct$30 extends ffi.Struct {
   @ffi.UnsignedInt()
   external int occlusion_stateAsInt;
 
@@ -4769,13 +5569,13 @@ final class UnnamedStruct$27 extends ffi.Struct {
   set occlusion_state(native_window_occlusion_state_t value) =>
       occlusion_stateAsInt = value.value;
 
-  static ffi.Pointer<UnnamedStruct$27> $allocate(
+  static ffi.Pointer<UnnamedStruct$30> $allocate(
     ffi.Allocator $allocator, {
     required native_window_occlusion_state_t occlusion_state,
-  }) => $allocator<UnnamedStruct$27>()..ref.occlusion_state = occlusion_state;
+  }) => $allocator<UnnamedStruct$30>()..ref.occlusion_state = occlusion_state;
 }
 
-final class UnnamedStruct$28 extends ffi.Struct {
+final class UnnamedStruct$31 extends ffi.Struct {
   @ffi.UnsignedInt()
   external int sideAsInt;
 
@@ -4783,26 +5583,20 @@ final class UnnamedStruct$28 extends ffi.Struct {
       native_window_dock_side_t.fromValue(sideAsInt);
   set side(native_window_dock_side_t value) => sideAsInt = value.value;
 
-  static ffi.Pointer<UnnamedStruct$28> $allocate(
+  static ffi.Pointer<UnnamedStruct$31> $allocate(
     ffi.Allocator $allocator, {
     required native_window_dock_side_t side,
-  }) => $allocator<UnnamedStruct$28>()..ref.side = side;
+  }) => $allocator<UnnamedStruct$31>()..ref.side = side;
 }
 
-final class UnnamedStruct$29 extends ffi.Struct {
+final class UnnamedStruct$32 extends ffi.Struct {
   @ffi.Double()
   external double scale_factor;
 
-  static ffi.Pointer<UnnamedStruct$29> $allocate(
+  static ffi.Pointer<UnnamedStruct$32> $allocate(
     ffi.Allocator $allocator, {
     required double scale_factor,
-  }) => $allocator<UnnamedStruct$29>()..ref.scale_factor = scale_factor;
-}
-
-final class UnnamedStruct$3 extends ffi.Struct {
-  external native_string_list_t arguments;
-
-  external ffi.Pointer<ffi.Char> working_directory;
+  }) => $allocator<UnnamedStruct$32>()..ref.scale_factor = scale_factor;
 }
 
 final class UnnamedStruct$4 extends ffi.Struct {
@@ -4891,22 +5685,28 @@ final class UnnamedUnion$11 extends ffi.Union {
   external UnnamedStruct$21 text_field_changed;
 
   external UnnamedStruct$22 resized;
+
+  external UnnamedStruct$23 pointer;
+
+  external UnnamedStruct$24 scroll;
+
+  external UnnamedStruct$25 key;
 }
 
 final class UnnamedUnion$12 extends ffi.Union {
-  external UnnamedStruct$23 moved;
+  external UnnamedStruct$26 moved;
 
-  external UnnamedStruct$24 resized;
+  external UnnamedStruct$27 resized;
 
-  external UnnamedStruct$25 close_requested;
+  external UnnamedStruct$28 close_requested;
 
-  external UnnamedStruct$26 property_changed;
+  external UnnamedStruct$29 property_changed;
 
-  external UnnamedStruct$27 occlusion_changed;
+  external UnnamedStruct$30 occlusion_changed;
 
-  external UnnamedStruct$28 docked;
+  external UnnamedStruct$31 docked;
 
-  external UnnamedStruct$29 scale_factor_changed;
+  external UnnamedStruct$32 scale_factor_changed;
 }
 
 final class UnnamedUnion$2 extends ffi.Union {
@@ -5049,6 +5849,18 @@ enum native_brightness_t {
 typedef native_button_t = ffi.Uint64;
 typedef Dartnative_button_t = int;
 
+/// Opaque CanvasView handle.
+///
+/// A generational index into the library's handle table, NOT a pointer:
+/// never dereference it, and compare it against NATIVE_INVALID_CANVAS_VIEW rather than NULL.
+/// Releasing a handle invalidates it; later calls fail safely instead of
+/// touching freed memory.
+///
+/// A CanvasView is a View: this handle is accepted wherever a native_view_t is,
+/// including its listener registration.
+typedef native_canvas_view_t = ffi.Uint64;
+typedef Dartnative_canvas_view_t = int;
+
 final class native_capture_source_selection_options_t extends ffi.Struct {
   @ffi.Bool()
   external bool allow_displays;
@@ -5102,6 +5914,27 @@ enum native_capture_source_type_t {
     ),
   };
 }
+
+typedef native_checkbox_set_changed_handler_callback_t =
+    ffi.Pointer<
+      ffi.NativeFunction<native_checkbox_set_changed_handler_callback_tFunction>
+    >;
+typedef native_checkbox_set_changed_handler_callback_tFunction =
+    ffi.Void Function(ffi.Bool arg0, ffi.Pointer<ffi.Void> user_data);
+typedef Dartnative_checkbox_set_changed_handler_callback_tFunction =
+    void Function(bool arg0, ffi.Pointer<ffi.Void> user_data);
+
+/// Opaque Checkbox handle.
+///
+/// A generational index into the library's handle table, NOT a pointer:
+/// never dereference it, and compare it against NATIVE_INVALID_CHECKBOX rather than NULL.
+/// Releasing a handle invalidates it; later calls fail safely instead of
+/// touching freed memory.
+///
+/// A Checkbox is a View: this handle is accepted wherever a native_view_t is,
+/// including its listener registration.
+typedef native_checkbox_t = ffi.Uint64;
+typedef Dartnative_checkbox_t = int;
 
 final class native_clipboard_data_t extends ffi.Struct {
   external ffi.Pointer<ffi.Char> text;
@@ -5753,6 +6586,14 @@ enum native_file_dialog_result_t {
 /// touching freed memory.
 typedef native_file_dialog_t = ffi.Uint64;
 typedef Dartnative_file_dialog_t = int;
+
+final class native_gradient_stop_t extends ffi.Struct {
+  external native_color_t color;
+
+  @ffi.Double()
+  external double location;
+}
+
 typedef native_image_t = ffi.Uint64;
 typedef Dartnative_image_t = int;
 typedef native_image_t$1 = ffi.Uint64;
@@ -6199,6 +7040,70 @@ enum native_notification_event_type_t {
       };
 }
 
+final class native_path_command_t extends ffi.Struct {
+  @ffi.Int()
+  external int op;
+
+  @ffi.Double()
+  external double x1;
+
+  @ffi.Double()
+  external double y1;
+
+  @ffi.Double()
+  external double x2;
+
+  @ffi.Double()
+  external double y2;
+
+  @ffi.Double()
+  external double x3;
+
+  @ffi.Double()
+  external double y3;
+
+  static ffi.Pointer<native_path_command_t> $allocate(
+    ffi.Allocator $allocator, {
+    required int op,
+    required double x1,
+    required double y1,
+    required double x2,
+    required double y2,
+    required double x3,
+    required double y3,
+  }) => $allocator<native_path_command_t>()
+    ..ref.op = op
+    ..ref.x1 = x1
+    ..ref.y1 = y1
+    ..ref.x2 = x2
+    ..ref.y2 = y2
+    ..ref.x3 = x3
+    ..ref.y3 = y3;
+}
+
+typedef native_picker_set_selection_changed_handler_callback_t =
+    ffi.Pointer<
+      ffi.NativeFunction<
+        native_picker_set_selection_changed_handler_callback_tFunction
+      >
+    >;
+typedef native_picker_set_selection_changed_handler_callback_tFunction =
+    ffi.Void Function(ffi.Int arg0, ffi.Pointer<ffi.Void> user_data);
+typedef Dartnative_picker_set_selection_changed_handler_callback_tFunction =
+    void Function(int arg0, ffi.Pointer<ffi.Void> user_data);
+
+/// Opaque Picker handle.
+///
+/// A generational index into the library's handle table, NOT a pointer:
+/// never dereference it, and compare it against NATIVE_INVALID_PICKER rather than NULL.
+/// Releasing a handle invalidates it; later calls fail safely instead of
+/// touching freed memory.
+///
+/// A Picker is a View: this handle is accepted wherever a native_view_t is,
+/// including its listener registration.
+typedef native_picker_t = ffi.Uint64;
+typedef Dartnative_picker_t = int;
+
 enum native_placement_t {
   NATIVE_PLACEMENT_TOP(0),
   NATIVE_PLACEMENT_TOP_START(1),
@@ -6249,6 +7154,24 @@ final class native_point_t extends ffi.Struct {
     ..ref.y = y;
 }
 
+final class native_popup_layout_result_t extends ffi.Struct {
+  external native_rectangle_t bounds;
+
+  @ffi.UnsignedInt()
+  external int resolved_edgeAsInt;
+
+  native_placement_t get resolved_edge =>
+      native_placement_t.fromValue(resolved_edgeAsInt);
+  set resolved_edge(native_placement_t value) =>
+      resolved_edgeAsInt = value.value;
+
+  @ffi.Double()
+  external double arrow_offset;
+
+  @ffi.Bool()
+  external bool flipped;
+}
+
 /// Opaque PositioningStrategy handle.
 ///
 /// A generational index into the library's handle table, NOT a pointer:
@@ -6287,6 +7210,18 @@ enum native_positioning_strategy_type_t {
 /// touching freed memory.
 typedef native_preferences_t = ffi.Uint64;
 typedef Dartnative_preferences_t = int;
+
+/// Opaque ProgressBar handle.
+///
+/// A generational index into the library's handle table, NOT a pointer:
+/// never dereference it, and compare it against NATIVE_INVALID_PROGRESS_BAR rather than NULL.
+/// Releasing a handle invalidates it; later calls fail safely instead of
+/// touching freed memory.
+///
+/// A ProgressBar is a View: this handle is accepted wherever a native_view_t is,
+/// including its listener registration.
+typedef native_progress_bar_t = ffi.Uint64;
+typedef Dartnative_progress_bar_t = int;
 typedef native_protocol_handler_event_callback_t =
     ffi.Pointer<
       ffi.NativeFunction<native_protocol_handler_event_callback_tFunction>
@@ -6582,6 +7517,33 @@ enum native_screen_recording_state_t {
       };
 }
 
+typedef native_scroll_view_set_scrolled_handler_callback_t =
+    ffi.Pointer<
+      ffi.NativeFunction<
+        native_scroll_view_set_scrolled_handler_callback_tFunction
+      >
+    >;
+typedef native_scroll_view_set_scrolled_handler_callback_tFunction =
+    ffi.Void Function(
+      ffi.Double arg0,
+      ffi.Double arg1,
+      ffi.Pointer<ffi.Void> user_data,
+    );
+typedef Dartnative_scroll_view_set_scrolled_handler_callback_tFunction =
+    void Function(double arg0, double arg1, ffi.Pointer<ffi.Void> user_data);
+
+/// Opaque ScrollView handle.
+///
+/// A generational index into the library's handle table, NOT a pointer:
+/// never dereference it, and compare it against NATIVE_INVALID_SCROLL_VIEW rather than NULL.
+/// Releasing a handle invalidates it; later calls fail safely instead of
+/// touching freed memory.
+///
+/// A ScrollView is a View: this handle is accepted wherever a native_view_t is,
+/// including its listener registration.
+typedef native_scroll_view_t = ffi.Uint64;
+typedef Dartnative_scroll_view_t = int;
+
 /// Opaque SecureStorage handle.
 ///
 /// A generational index into the library's handle table, NOT a pointer:
@@ -6797,6 +7759,29 @@ final class native_size_t extends ffi.Struct {
     ..ref.width = width
     ..ref.height = height;
 }
+
+typedef native_slider_set_value_changed_handler_callback_t =
+    ffi.Pointer<
+      ffi.NativeFunction<
+        native_slider_set_value_changed_handler_callback_tFunction
+      >
+    >;
+typedef native_slider_set_value_changed_handler_callback_tFunction =
+    ffi.Void Function(ffi.Double arg0, ffi.Pointer<ffi.Void> user_data);
+typedef Dartnative_slider_set_value_changed_handler_callback_tFunction =
+    void Function(double arg0, ffi.Pointer<ffi.Void> user_data);
+
+/// Opaque Slider handle.
+///
+/// A generational index into the library's handle table, NOT a pointer:
+/// never dereference it, and compare it against NATIVE_INVALID_SLIDER rather than NULL.
+/// Releasing a handle invalidates it; later calls fail safely instead of
+/// touching freed memory.
+///
+/// A Slider is a View: this handle is accepted wherever a native_view_t is,
+/// including its listener registration.
+typedef native_slider_t = ffi.Uint64;
+typedef Dartnative_slider_t = int;
 
 /// An owning list of strings.
 ///
@@ -7025,6 +8010,51 @@ enum native_text_alignment_t {
 typedef native_text_field_t = ffi.Uint64;
 typedef Dartnative_text_field_t = int;
 
+final class native_text_measure_options_t extends ffi.Struct {
+  external ffi.Pointer<ffi.Char> font_family;
+
+  @ffi.Double()
+  external double font_size;
+
+  @ffi.Int()
+  external int font_weight;
+
+  @ffi.Bool()
+  external bool italic;
+
+  @ffi.Double()
+  external double max_width;
+
+  @ffi.Int()
+  external int line_limit;
+
+  @ffi.Double()
+  external double line_spacing;
+
+  @ffi.Double()
+  external double tracking;
+
+  static ffi.Pointer<native_text_measure_options_t> $allocate(
+    ffi.Allocator $allocator, {
+    required ffi.Pointer<ffi.Char> font_family,
+    required double font_size,
+    required int font_weight,
+    required bool italic,
+    required double max_width,
+    required int line_limit,
+    required double line_spacing,
+    required double tracking,
+  }) => $allocator<native_text_measure_options_t>()
+    ..ref.font_family = font_family
+    ..ref.font_size = font_size
+    ..ref.font_weight = font_weight
+    ..ref.italic = italic
+    ..ref.max_width = max_width
+    ..ref.line_limit = line_limit
+    ..ref.line_spacing = line_spacing
+    ..ref.tracking = tracking;
+}
+
 final class native_text_range_t extends ffi.Struct {
   @ffi.UnsignedLong()
   external int start;
@@ -7039,6 +8069,38 @@ final class native_text_range_t extends ffi.Struct {
   }) => $allocator<native_text_range_t>()
     ..ref.start = start
     ..ref.length = length;
+}
+
+final class native_text_run_t extends ffi.Struct {
+  external ffi.Pointer<ffi.Char> text;
+
+  external ffi.Pointer<ffi.Char> font_family;
+
+  @ffi.Double()
+  external double font_size;
+
+  @ffi.Int()
+  external int font_weight;
+
+  @ffi.Bool()
+  external bool italic;
+
+  @ffi.Bool()
+  external bool underline;
+
+  @ffi.Bool()
+  external bool strikethrough;
+
+  @ffi.Bool()
+  external bool has_foreground;
+
+  external native_color_t foreground;
+
+  @ffi.Double()
+  external double tracking;
+
+  @ffi.Int()
+  external int link_index;
 }
 
 enum native_title_bar_style_t {
@@ -7057,6 +8119,26 @@ enum native_title_bar_style_t {
   };
 }
 
+typedef native_toggle_set_changed_handler_callback_t =
+    ffi.Pointer<
+      ffi.NativeFunction<native_toggle_set_changed_handler_callback_tFunction>
+    >;
+typedef native_toggle_set_changed_handler_callback_tFunction =
+    ffi.Void Function(ffi.Bool arg0, ffi.Pointer<ffi.Void> user_data);
+typedef Dartnative_toggle_set_changed_handler_callback_tFunction =
+    void Function(bool arg0, ffi.Pointer<ffi.Void> user_data);
+
+/// Opaque Toggle handle.
+///
+/// A generational index into the library's handle table, NOT a pointer:
+/// never dereference it, and compare it against NATIVE_INVALID_TOGGLE rather than NULL.
+/// Releasing a handle invalidates it; later calls fail safely instead of
+/// touching freed memory.
+///
+/// A Toggle is a View: this handle is accepted wherever a native_view_t is,
+/// including its listener registration.
+typedef native_toggle_t = ffi.Uint64;
+typedef Dartnative_toggle_t = int;
 typedef native_tray_icon_event_callback_t =
     ffi.Pointer<ffi.NativeFunction<native_tray_icon_event_callback_tFunction>>;
 typedef native_tray_icon_event_callback_tFunction = ffi.Void Function(
@@ -7294,7 +8376,10 @@ enum native_view_event_type_t {
   NATIVE_VIEW_EVENT_TYPE_TEXT_FIELD_CHANGED(3),
   NATIVE_VIEW_EVENT_TYPE_TEXT_FIELD_SUBMITTED(4),
   NATIVE_VIEW_EVENT_TYPE_UPDATING(5),
-  NATIVE_VIEW_EVENT_TYPE_RESIZED(6);
+  NATIVE_VIEW_EVENT_TYPE_RESIZED(6),
+  NATIVE_VIEW_EVENT_TYPE_POINTER(7),
+  NATIVE_VIEW_EVENT_TYPE_SCROLL(8),
+  NATIVE_VIEW_EVENT_TYPE_KEY(9);
 
   final int value;
   const native_view_event_type_t(this.value);
@@ -7307,10 +8392,20 @@ enum native_view_event_type_t {
     4 => NATIVE_VIEW_EVENT_TYPE_TEXT_FIELD_SUBMITTED,
     5 => NATIVE_VIEW_EVENT_TYPE_UPDATING,
     6 => NATIVE_VIEW_EVENT_TYPE_RESIZED,
+    7 => NATIVE_VIEW_EVENT_TYPE_POINTER,
+    8 => NATIVE_VIEW_EVENT_TYPE_SCROLL,
+    9 => NATIVE_VIEW_EVENT_TYPE_KEY,
     _ => throw ArgumentError(
       'Unknown value for native_view_event_type_t: $value',
     ),
   };
+}
+
+final class native_view_frame_update_t extends ffi.Struct {
+  @native_view_id_t()
+  external int view_id;
+
+  external native_rectangle_t frame;
 }
 
 typedef native_view_id_t = ffi.UnsignedInt;
@@ -7334,22 +8429,51 @@ enum native_view_layout_t {
 
 /// Owning list of View handles.
 final class native_view_list_t extends ffi.Struct {
-  external ffi.Pointer<native_view_t$1> views;
+  external ffi.Pointer<native_view_t$2> views;
 
   @ffi.Long()
   external int count;
 
   static ffi.Pointer<native_view_list_t> $allocate(
     ffi.Allocator $allocator, {
-    required ffi.Pointer<native_view_t$1> views,
+    required ffi.Pointer<native_view_t$2> views,
     required int count,
   }) => $allocator<native_view_list_t>()
     ..ref.views = views
     ..ref.count = count;
 }
 
+enum native_view_pointer_event_kind_t {
+  NATIVE_VIEW_POINTER_EVENT_KIND_DOWN(0),
+  NATIVE_VIEW_POINTER_EVENT_KIND_MOVE(1),
+  NATIVE_VIEW_POINTER_EVENT_KIND_UP(2),
+  NATIVE_VIEW_POINTER_EVENT_KIND_CANCEL(3),
+  NATIVE_VIEW_POINTER_EVENT_KIND_ENTER(4),
+  NATIVE_VIEW_POINTER_EVENT_KIND_LEAVE(5),
+  NATIVE_VIEW_POINTER_EVENT_KIND_SECONDARY_DOWN(6);
+
+  final int value;
+  const native_view_pointer_event_kind_t(this.value);
+
+  static native_view_pointer_event_kind_t fromValue(int value) =>
+      switch (value) {
+        0 => NATIVE_VIEW_POINTER_EVENT_KIND_DOWN,
+        1 => NATIVE_VIEW_POINTER_EVENT_KIND_MOVE,
+        2 => NATIVE_VIEW_POINTER_EVENT_KIND_UP,
+        3 => NATIVE_VIEW_POINTER_EVENT_KIND_CANCEL,
+        4 => NATIVE_VIEW_POINTER_EVENT_KIND_ENTER,
+        5 => NATIVE_VIEW_POINTER_EVENT_KIND_LEAVE,
+        6 => NATIVE_VIEW_POINTER_EVENT_KIND_SECONDARY_DOWN,
+        _ => throw ArgumentError(
+          'Unknown value for native_view_pointer_event_kind_t: $value',
+        ),
+      };
+}
+
 typedef native_view_t = ffi.Uint64;
 typedef Dartnative_view_t = int;
+typedef native_view_t$1 = ffi.Uint64;
+typedef Dartnative_view_t$1 = int;
 
 /// Opaque View handle.
 ///
@@ -7357,8 +8481,56 @@ typedef Dartnative_view_t = int;
 /// never dereference it, and compare it against NATIVE_INVALID_VIEW rather than NULL.
 /// Releasing a handle invalidates it; later calls fail safely instead of
 /// touching freed memory.
-typedef native_view_t$1 = ffi.Uint64;
-typedef Dartnative_view_t$1 = int;
+typedef native_view_t$2 = ffi.Uint64;
+typedef Dartnative_view_t$2 = int;
+typedef native_view_t$3 = ffi.Uint64;
+typedef Dartnative_view_t$3 = int;
+typedef native_virtual_list_set_bind_slot_handler_callback_t =
+    ffi.Pointer<
+      ffi.NativeFunction<
+        native_virtual_list_set_bind_slot_handler_callback_tFunction
+      >
+    >;
+typedef native_virtual_list_set_bind_slot_handler_callback_tFunction =
+    ffi.Void Function(
+      ffi.LongLong arg0,
+      ffi.Int arg1,
+      ffi.Pointer<ffi.Void> user_data,
+    );
+typedef Dartnative_virtual_list_set_bind_slot_handler_callback_tFunction =
+    void Function(int arg0, int arg1, ffi.Pointer<ffi.Void> user_data);
+typedef native_virtual_list_set_recycle_slot_handler_callback_t =
+    ffi.Pointer<
+      ffi.NativeFunction<
+        native_virtual_list_set_recycle_slot_handler_callback_tFunction
+      >
+    >;
+typedef native_virtual_list_set_recycle_slot_handler_callback_tFunction =
+    ffi.Void Function(ffi.LongLong arg0, ffi.Pointer<ffi.Void> user_data);
+typedef Dartnative_virtual_list_set_recycle_slot_handler_callback_tFunction =
+    void Function(int arg0, ffi.Pointer<ffi.Void> user_data);
+typedef native_virtual_list_set_teardown_slot_handler_callback_t =
+    ffi.Pointer<
+      ffi.NativeFunction<
+        native_virtual_list_set_teardown_slot_handler_callback_tFunction
+      >
+    >;
+typedef native_virtual_list_set_teardown_slot_handler_callback_tFunction =
+    ffi.Void Function(ffi.LongLong arg0, ffi.Pointer<ffi.Void> user_data);
+typedef Dartnative_virtual_list_set_teardown_slot_handler_callback_tFunction =
+    void Function(int arg0, ffi.Pointer<ffi.Void> user_data);
+
+/// Opaque VirtualList handle.
+///
+/// A generational index into the library's handle table, NOT a pointer:
+/// never dereference it, and compare it against NATIVE_INVALID_VIRTUAL_LIST rather than NULL.
+/// Releasing a handle invalidates it; later calls fail safely instead of
+/// touching freed memory.
+///
+/// A VirtualList is a View: this handle is accepted wherever a native_view_t is,
+/// including its listener registration.
+typedef native_virtual_list_t = ffi.Uint64;
+typedef Dartnative_virtual_list_t = int;
 
 enum native_visual_effect_t {
   NATIVE_VISUAL_EFFECT_NONE(0),
@@ -7561,7 +8733,8 @@ enum native_window_event_type_t {
   NATIVE_WINDOW_EVENT_TYPE_OCCLUSION_CHANGED(13),
   NATIVE_WINDOW_EVENT_TYPE_DOCKED(14),
   NATIVE_WINDOW_EVENT_TYPE_UNDOCKED(15),
-  NATIVE_WINDOW_EVENT_TYPE_SCALE_FACTOR_CHANGED(16);
+  NATIVE_WINDOW_EVENT_TYPE_SCALE_FACTOR_CHANGED(16),
+  NATIVE_WINDOW_EVENT_TYPE_DISMISS_REQUESTED(17);
 
   final int value;
   const native_window_event_type_t(this.value);
@@ -7584,6 +8757,7 @@ enum native_window_event_type_t {
     14 => NATIVE_WINDOW_EVENT_TYPE_DOCKED,
     15 => NATIVE_WINDOW_EVENT_TYPE_UNDOCKED,
     16 => NATIVE_WINDOW_EVENT_TYPE_SCALE_FACTOR_CHANGED,
+    17 => NATIVE_WINDOW_EVENT_TYPE_DISMISS_REQUESTED,
     _ => throw ArgumentError(
       'Unknown value for native_window_event_type_t: $value',
     ),
