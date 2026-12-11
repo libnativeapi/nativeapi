@@ -27,7 +27,8 @@ use codegen_shared::ir::{
     Method, Param, Struct, TypeRef,
 };
 use codegen_shared::naming::{
-    ancestor_constructors, c_add_listener_symbol, c_callback_param_type, c_constructor_symbol,
+    ancestor_constructors, ancestor_methods, c_add_listener_symbol, c_callback_param_type,
+    c_constructor_symbol,
     c_event_variant, c_event_variant_field, c_free_symbol, c_list_field, c_list_release_symbol,
     c_method_symbol, c_native_object_symbol, c_param_type, c_release_user_data_param,
     c_remove_listener_symbol, c_type_name, c_user_data_param, callback_has_payload,
@@ -1466,17 +1467,33 @@ struct TsMethodDecls {
     async_decl: Option<String>,
 }
 
-fn ts_method_decls(class: &Class, method: &Method) -> TsMethodDecls {
+fn ts_overrides_ancestor_method(api: &Api, class: &Class, method: &Method, name: &str) -> bool {
+    let instance = class.is_instance() && !method.is_static;
+    ancestor_methods(api, class).into_iter().any(|(base, m)| {
+        let base_instance = base.is_instance() && !m.is_static;
+        base_instance == instance && ts_ident(&swift_method_name(base, m)) == name
+    })
+}
+
+fn ts_method_decls(api: &Api, class: &Class, method: &Method) -> TsMethodDecls {
     let instance = class.is_instance() && !method.is_static;
     let name = ts_ident(&swift_method_name(class, method));
     let return_type = ts_type(&method.return_type, Position::Return);
     let modifier = if instance { "" } else { "static " };
+    let override_kw = if ts_overrides_ancestor_method(api, class, method, &name) {
+        "override "
+    } else {
+        ""
+    };
     let getter = is_binding_accessor(class, method) && method.params.is_empty();
     let decl = if getter {
-        format!("get {name}(): {return_type}")
+        format!("{modifier}{override_kw}get {name}(): {return_type}")
     } else {
         let params: Vec<String> = method.params.iter().map(ts_param).collect();
-        format!("{modifier}{name}({}): {return_type}", params.join(", "))
+        format!(
+            "{modifier}{override_kw}{name}({}): {return_type}",
+            params.join(", ")
+        )
     };
     let mut async_decl = None;
     if method.params.len() == 1 {
@@ -1486,7 +1503,9 @@ fn ts_method_decls(class: &Class, method: &Method) -> TsMethodDecls {
                 && callback_has_payload(params)
             {
                 let ty = ts_type(&params[1], Position::Return);
-                async_decl = Some(format!("{modifier}{name}Async(): Promise<{ty}>"));
+                async_decl = Some(format!(
+                    "{modifier}{override_kw}{name}Async(): Promise<{ty}>"
+                ));
             }
         }
     }
@@ -1503,7 +1522,7 @@ fn ts_method(out: &mut String, api: &Api, class: &Class, method: &Method, symbol
         name,
         decl,
         async_decl,
-    } = ts_method_decls(class, method);
+    } = ts_method_decls(api, class, method);
     let mut args: Vec<String> = Vec::new();
     if instance {
         args.push("this.nativeHandle".to_string());
@@ -2076,7 +2095,7 @@ pub fn reference(api: &Api, origins: &TypeOrigins, prefix: &str) -> crate::refer
                     name,
                     decl,
                     async_decl,
-                } = ts_method_decls(class, method);
+                } = ts_method_decls(api, class, method);
                 let signature = match async_decl {
                     Some(async_decl) => format!("{decl}\n{async_decl}"),
                     None => decl,

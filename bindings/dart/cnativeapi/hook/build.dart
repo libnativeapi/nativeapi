@@ -342,7 +342,9 @@ String _upperMacroToken(String name) =>
 
   final srcRootPath = Directory.fromUri(srcRootUri).resolveSymbolicLinksSync();
   final srcRootNorm = srcRootPath.replaceAll('\\', '/');
-  final srcRootPrefix = srcRootNorm.endsWith('/') ? srcRootNorm : '$srcRootNorm/';
+  final srcRootPrefix = srcRootNorm.endsWith('/')
+      ? srcRootNorm
+      : '$srcRootNorm/';
 
   String? toRel(String absPath) {
     final norm = File(absPath).resolveSymbolicLinksSync().replaceAll('\\', '/');

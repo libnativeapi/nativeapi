@@ -303,7 +303,7 @@
             },
             "js": {
               "name": "setSpacing",
-              "signature": "setSpacing(spacing: number): void"
+              "signature": "override setSpacing(spacing: number): void"
             },
             "python": {
               "name": "set_spacing",
@@ -345,7 +345,7 @@
             },
             "js": {
               "name": "spacing",
-              "signature": "get spacing(): number"
+              "signature": "override get spacing(): number"
             },
             "python": {
               "name": "spacing",

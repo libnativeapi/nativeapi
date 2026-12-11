@@ -32,11 +32,11 @@ export class VirtualList extends View {
     return native.native_virtual_list_is_vertical(this.nativeHandle);
   }
 
-  setSpacing(spacing: number): void {
+  override setSpacing(spacing: number): void {
     native.native_virtual_list_set_spacing(this.nativeHandle, spacing);
   }
 
-  get spacing(): number {
+  override get spacing(): number {
     return native.native_virtual_list_get_spacing(this.nativeHandle);
   }
 
