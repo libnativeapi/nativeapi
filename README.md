@@ -4,7 +4,7 @@
   </a>
 </p>
 <p align="center">
-  Built with <strong>nativeapi</strong> by the maintainers — <strong>Beyond Translate</strong>, a local-first AI translator. <a href="https://beyondtranslate.com/download?utm_source=github&utm_medium=readme&utm_campaign=nativeapi"><strong>Download Now →</strong></a>
+  Built with <strong>nativeapi</strong> by the maintainers — <a href="https://beyondtranslate.com/?utm_source=github&utm_medium=readme&utm_campaign=nativeapi"><strong>Beyond Translate</strong></a>, a local-first AI translator.
 </p>
 
 # nativeapi

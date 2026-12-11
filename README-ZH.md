@@ -4,7 +4,7 @@
   </a>
 </p>
 <p align="center">
-  由本项目维护者基于 <strong>nativeapi</strong> 打造：<strong>Beyond Translate</strong>，本地优先的 AI 翻译软件 · <a href="https://beyondtranslate.com/zh/download?utm_source=github&utm_medium=readme&utm_campaign=nativeapi"><strong>立即下载 →</strong></a>
+  由本项目维护者基于 <strong>nativeapi</strong> 打造：<a href="https://beyondtranslate.com/zh?utm_source=github&utm_medium=readme&utm_campaign=nativeapi"><strong>Beyond Translate</strong></a>，本地优先的 AI 翻译软件。
 </p>
 
 # nativeapi
