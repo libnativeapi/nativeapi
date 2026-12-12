@@ -96,6 +96,7 @@ void main(List<String> args) async {
         // even when the app never calls launch-at-login.
         flags.addAll(['-weak_framework', 'ServiceManagement']);
         flags.addAll(['-weak_framework', 'ScreenCaptureKit']);
+        flags.addAll(['-weak_framework', 'UniformTypeIdentifiers']);
         frameworks = [
           'Cocoa',
           'QuartzCore',

@@ -104,6 +104,112 @@ napi_value Js_native_file_dialog_set_suggested_file_name(napi_env env, napi_call
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_file_dialog_set_prompt(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  const char* p0 = {};
+  if (!GetString(env, args[1], arena, &p0)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_file_dialog_set_prompt(self, p0); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_file_dialog_get_prompt(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_file_dialog_get_prompt(self); });
+  Value value = Value::String(result ? result : "");
+  free_c_str(result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_file_dialog_set_message(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  const char* p0 = {};
+  if (!GetString(env, args[1], arena, &p0)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_file_dialog_set_message(self, p0); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_file_dialog_get_message(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_file_dialog_get_message(self); });
+  Value value = Value::String(result ? result : "");
+  free_c_str(result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_file_dialog_set_can_create_directories(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  bool p0 = {};
+  if (!GetBool(env, args[1], &p0)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_file_dialog_set_can_create_directories(self, p0); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_file_dialog_get_can_create_directories(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_file_dialog_get_can_create_directories(self); });
+  return Value::Bool(result).ToJs(env);
+}
+
 napi_value Js_native_file_dialog_get_modality(napi_env env, napi_callback_info info) {
   Args args(env, info);
   if (!args.ok()) {
@@ -226,6 +332,12 @@ void RegisterFileDialog(napi_env env, napi_value exports) {
   Export(env, exports, "native_file_dialog_set_parent_window", Js_native_file_dialog_set_parent_window);
   Export(env, exports, "native_file_dialog_set_file_types", Js_native_file_dialog_set_file_types);
   Export(env, exports, "native_file_dialog_set_suggested_file_name", Js_native_file_dialog_set_suggested_file_name);
+  Export(env, exports, "native_file_dialog_set_prompt", Js_native_file_dialog_set_prompt);
+  Export(env, exports, "native_file_dialog_get_prompt", Js_native_file_dialog_get_prompt);
+  Export(env, exports, "native_file_dialog_set_message", Js_native_file_dialog_set_message);
+  Export(env, exports, "native_file_dialog_get_message", Js_native_file_dialog_get_message);
+  Export(env, exports, "native_file_dialog_set_can_create_directories", Js_native_file_dialog_set_can_create_directories);
+  Export(env, exports, "native_file_dialog_get_can_create_directories", Js_native_file_dialog_get_can_create_directories);
   Export(env, exports, "native_file_dialog_get_modality", Js_native_file_dialog_get_modality);
   Export(env, exports, "native_file_dialog_set_modality", Js_native_file_dialog_set_modality);
   Export(env, exports, "native_file_dialog_open", Js_native_file_dialog_open);

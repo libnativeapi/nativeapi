@@ -109,6 +109,38 @@ public class FileDialog {
     return native_file_dialog_set_suggested_file_name(nativeHandle, nameCString)
   }
 
+  public func setPrompt(_ prompt: String) -> Bool {
+    let promptCString = strdup(prompt)
+    defer { free(promptCString) }
+    return native_file_dialog_set_prompt(nativeHandle, promptCString)
+  }
+
+  public var prompt: String? {
+    guard let value = native_file_dialog_get_prompt(nativeHandle) else { return nil }
+    defer { free_c_str(value) }
+    return String(cString: value)
+  }
+
+  public func setMessage(_ message: String) -> Bool {
+    let messageCString = strdup(message)
+    defer { free(messageCString) }
+    return native_file_dialog_set_message(nativeHandle, messageCString)
+  }
+
+  public var message: String? {
+    guard let value = native_file_dialog_get_message(nativeHandle) else { return nil }
+    defer { free_c_str(value) }
+    return String(cString: value)
+  }
+
+  public func setCanCreateDirectories(_ canCreateDirectories: Bool) -> Bool {
+    return native_file_dialog_set_can_create_directories(nativeHandle, canCreateDirectories)
+  }
+
+  public var canCreateDirectories: Bool {
+    return native_file_dialog_get_can_create_directories(nativeHandle)
+  }
+
   public var modality: DialogModality {
     return DialogModality(raw: native_file_dialog_get_modality(nativeHandle))
   }

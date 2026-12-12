@@ -3895,6 +3895,40 @@ unsafe extern "C" {
     ) -> bool;
 }
 unsafe extern "C" {
+    pub fn native_file_dialog_set_prompt(
+        file_dialog: native_file_dialog_t,
+        prompt: *const ::std::os::raw::c_char,
+    ) -> bool;
+}
+unsafe extern "C" {
+    #[doc = " Caller owns the returned string; free it with free_c_str()."]
+    pub fn native_file_dialog_get_prompt(
+        file_dialog: native_file_dialog_t,
+    ) -> *mut ::std::os::raw::c_char;
+}
+unsafe extern "C" {
+    pub fn native_file_dialog_set_message(
+        file_dialog: native_file_dialog_t,
+        message: *const ::std::os::raw::c_char,
+    ) -> bool;
+}
+unsafe extern "C" {
+    #[doc = " Caller owns the returned string; free it with free_c_str()."]
+    pub fn native_file_dialog_get_message(
+        file_dialog: native_file_dialog_t,
+    ) -> *mut ::std::os::raw::c_char;
+}
+unsafe extern "C" {
+    pub fn native_file_dialog_set_can_create_directories(
+        file_dialog: native_file_dialog_t,
+        can_create_directories: bool,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_file_dialog_get_can_create_directories(file_dialog: native_file_dialog_t)
+        -> bool;
+}
+unsafe extern "C" {
     pub fn native_file_dialog_get_modality(
         file_dialog: native_file_dialog_t,
     ) -> native_dialog_modality_t;

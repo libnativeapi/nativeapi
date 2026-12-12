@@ -435,6 +435,7 @@ let package = Package(
         .linkedFramework("Carbon", .when(platforms: [.macOS])),
         .linkedFramework("IOKit", .when(platforms: [.macOS])),
         .linkedFramework("ServiceManagement", .when(platforms: [.macOS])),
+        .linkedFramework("UniformTypeIdentifiers", .when(platforms: [.macOS])),
         .linkedFramework("AVFoundation", .when(platforms: [.macOS])),
         .linkedFramework("CoreMedia", .when(platforms: [.macOS])),
         .linkedFramework("CoreVideo", .when(platforms: [.macOS])),

@@ -68,6 +68,36 @@ class FileDialog(_rt.NativeObject):
         )
         return raw
 
+    def set_prompt(self, prompt: str) -> bool:
+        raw = _C.native_file_dialog_set_prompt(self._handle, _rt.encode(prompt))
+        return raw
+
+    @property
+    def prompt(self) -> str:
+        raw = _C.native_file_dialog_get_prompt(self._handle)
+        return _rt.take_str(raw)
+
+    def set_message(self, message: str) -> bool:
+        raw = _C.native_file_dialog_set_message(self._handle, _rt.encode(message))
+        return raw
+
+    @property
+    def message(self) -> str:
+        raw = _C.native_file_dialog_get_message(self._handle)
+        return _rt.take_str(raw)
+
+    def set_can_create_directories(self, can_create_directories: bool) -> bool:
+        raw = _C.native_file_dialog_set_can_create_directories(
+            self._handle,
+            can_create_directories,
+        )
+        return raw
+
+    @property
+    def can_create_directories(self) -> bool:
+        raw = _C.native_file_dialog_get_can_create_directories(self._handle)
+        return raw
+
     @property
     def modality(self) -> _dialog.DialogModality:
         raw = _C.native_file_dialog_get_modality(self._handle)

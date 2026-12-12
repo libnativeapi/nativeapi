@@ -663,7 +663,7 @@
         {
           "key": "FileDialog",
           "kind": "class",
-          "summary": "System file picker. Open blocks until the native picker is dismissed. Windows and Linux require the UI thread and pump their native message loop. OpenHarmony requires a worker while the ArkTS UI thread keeps processing events.",
+          "summary": "System file picker. Open blocks until the native picker is dismissed. macOS, Windows, and Linux require the UI thread and pump their native message loop. OpenHarmony requires a worker while the ArkTS UI thread keeps processing events.",
           "languages": [
             "cpp",
             "csharp",

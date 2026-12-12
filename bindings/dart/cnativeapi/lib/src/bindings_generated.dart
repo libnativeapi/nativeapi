@@ -1078,11 +1078,18 @@ Dartnative_file_dialog_t native_file_dialog_create(
 @ffi.Native<ffi.Void Function(native_file_dialog_t)>()
 external void native_file_dialog_free(int file_dialog);
 
+@ffi.Native<ffi.Bool Function(native_file_dialog_t)>()
+external bool native_file_dialog_get_can_create_directories(int file_dialog);
+
 /// Caller owns the returned string; free it with free_c_str().
 @ffi.Native<ffi.Pointer<ffi.Char> Function(native_file_dialog_t)>()
 external ffi.Pointer<ffi.Char> native_file_dialog_get_last_error(
   int file_dialog,
 );
+
+/// Caller owns the returned string; free it with free_c_str().
+@ffi.Native<ffi.Pointer<ffi.Char> Function(native_file_dialog_t)>()
+external ffi.Pointer<ffi.Char> native_file_dialog_get_message(int file_dialog);
 
 @ffi.Native<ffi.UnsignedInt Function(native_file_dialog_t)>(
   symbol: 'native_file_dialog_get_modality',
@@ -1099,6 +1106,10 @@ native_dialog_modality_t native_file_dialog_get_modality(
 
 @ffi.Native<native_string_list_t Function(native_file_dialog_t)>()
 external native_string_list_t native_file_dialog_get_paths(int file_dialog);
+
+/// Caller owns the returned string; free it with free_c_str().
+@ffi.Native<ffi.Pointer<ffi.Char> Function(native_file_dialog_t)>()
+external ffi.Pointer<ffi.Char> native_file_dialog_get_prompt(int file_dialog);
 
 @ffi.Native<ffi.UnsignedInt Function(native_file_dialog_t)>(
   symbol: 'native_file_dialog_get_result',
@@ -1119,10 +1130,22 @@ external bool native_file_dialog_is_supported();
 @ffi.Native<ffi.Bool Function(native_file_dialog_t)>()
 external bool native_file_dialog_open(int file_dialog);
 
+@ffi.Native<ffi.Bool Function(native_file_dialog_t, ffi.Bool)>()
+external bool native_file_dialog_set_can_create_directories(
+  int file_dialog,
+  bool can_create_directories,
+);
+
 @ffi.Native<ffi.Bool Function(native_file_dialog_t, native_string_list_t)>()
 external bool native_file_dialog_set_file_types(
   int file_dialog,
   native_string_list_t extensions,
+);
+
+@ffi.Native<ffi.Bool Function(native_file_dialog_t, ffi.Pointer<ffi.Char>)>()
+external bool native_file_dialog_set_message(
+  int file_dialog,
+  ffi.Pointer<ffi.Char> message,
 );
 
 @ffi.Native<ffi.Void Function(native_file_dialog_t, ffi.UnsignedInt)>(
@@ -1139,6 +1162,12 @@ void native_file_dialog_set_modality(
 
 @ffi.Native<ffi.Bool Function(native_file_dialog_t, native_window_t$5)>()
 external bool native_file_dialog_set_parent_window(int file_dialog, int window);
+
+@ffi.Native<ffi.Bool Function(native_file_dialog_t, ffi.Pointer<ffi.Char>)>()
+external bool native_file_dialog_set_prompt(
+  int file_dialog,
+  ffi.Pointer<ffi.Char> prompt,
+);
 
 @ffi.Native<ffi.Bool Function(native_file_dialog_t, ffi.Pointer<ffi.Char>)>()
 external bool native_file_dialog_set_suggested_file_name(
@@ -8485,6 +8514,10 @@ typedef native_view_t$2 = ffi.Uint64;
 typedef Dartnative_view_t$2 = int;
 typedef native_view_t$3 = ffi.Uint64;
 typedef Dartnative_view_t$3 = int;
+typedef native_view_t$4 = ffi.Uint64;
+typedef Dartnative_view_t$4 = int;
+typedef native_view_t$5 = ffi.Uint64;
+typedef Dartnative_view_t$5 = int;
 typedef native_virtual_list_set_bind_slot_handler_callback_t =
     ffi.Pointer<
       ffi.NativeFunction<

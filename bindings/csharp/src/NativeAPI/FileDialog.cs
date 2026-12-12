@@ -90,6 +90,51 @@ public sealed partial class FileDialog : IDisposable
         return rawResult;
     }
 
+    public bool SetPrompt(string prompt)
+    {
+        var rawResult = Interop.native_file_dialog_set_prompt(NativeHandle, prompt);
+        return rawResult;
+    }
+
+    public string? Prompt
+    {
+        get
+        {
+            var rawResult = Interop.native_file_dialog_get_prompt(NativeHandle);
+            return Interop.ConsumeString(rawResult);
+        }
+    }
+
+    public bool SetMessage(string message)
+    {
+        var rawResult = Interop.native_file_dialog_set_message(NativeHandle, message);
+        return rawResult;
+    }
+
+    public string? Message
+    {
+        get
+        {
+            var rawResult = Interop.native_file_dialog_get_message(NativeHandle);
+            return Interop.ConsumeString(rawResult);
+        }
+    }
+
+    public bool SetCanCreateDirectories(bool canCreateDirectories)
+    {
+        var rawResult = Interop.native_file_dialog_set_can_create_directories(NativeHandle, canCreateDirectories);
+        return rawResult;
+    }
+
+    public bool CanCreateDirectories
+    {
+        get
+        {
+            var rawResult = Interop.native_file_dialog_get_can_create_directories(NativeHandle);
+            return rawResult;
+        }
+    }
+
     public DialogModality Modality
     {
         get

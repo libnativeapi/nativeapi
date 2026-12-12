@@ -2065,6 +2065,64 @@ func (fd *FileDialog) SetSuggestedFileName(name string) error {
 	return nil
 }
 
+// SetPrompt invokes the native SetPrompt operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (fd *FileDialog) SetPrompt(prompt string) error {
+	cArg0 := C.CString(prompt)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_file_dialog_set_prompt(C.native_file_dialog_t(fd.nativeHandleValue()), cArg0)
+	if !bool(result) {
+		return nativeError("FileDialog.SetPrompt")
+	}
+	return nil
+}
+
+// Prompt invokes the native GetPrompt operation.
+func (fd *FileDialog) Prompt() string {
+	result := C.native_file_dialog_get_prompt(C.native_file_dialog_t(fd.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+
+// SetMessage invokes the native SetMessage operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (fd *FileDialog) SetMessage(message string) error {
+	cArg0 := C.CString(message)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_file_dialog_set_message(C.native_file_dialog_t(fd.nativeHandleValue()), cArg0)
+	if !bool(result) {
+		return nativeError("FileDialog.SetMessage")
+	}
+	return nil
+}
+
+// Message invokes the native GetMessage operation.
+func (fd *FileDialog) Message() string {
+	result := C.native_file_dialog_get_message(C.native_file_dialog_t(fd.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+
+// SetCanCreateDirectories invokes the native SetCanCreateDirectories operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (fd *FileDialog) SetCanCreateDirectories(canCreateDirectories bool) error {
+	result := C.native_file_dialog_set_can_create_directories(C.native_file_dialog_t(fd.nativeHandleValue()), C.bool(canCreateDirectories))
+	if !bool(result) {
+		return nativeError("FileDialog.SetCanCreateDirectories")
+	}
+	return nil
+}
+
+// CanCreateDirectories invokes the native GetCanCreateDirectories operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (fd *FileDialog) CanCreateDirectories() error {
+	result := C.native_file_dialog_get_can_create_directories(C.native_file_dialog_t(fd.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("FileDialog.CanCreateDirectories")
+	}
+	return nil
+}
+
 // Modality invokes the native GetModality operation.
 func (fd *FileDialog) Modality() DialogModality {
 	result := C.native_file_dialog_get_modality(C.native_file_dialog_t(fd.nativeHandleValue()))

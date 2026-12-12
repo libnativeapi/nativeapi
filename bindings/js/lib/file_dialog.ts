@@ -49,6 +49,30 @@ export class FileDialog extends NativeObject {
     return native.native_file_dialog_set_suggested_file_name(this.nativeHandle, name);
   }
 
+  setPrompt(prompt: string): boolean {
+    return native.native_file_dialog_set_prompt(this.nativeHandle, prompt);
+  }
+
+  get prompt(): string {
+    return native.native_file_dialog_get_prompt(this.nativeHandle);
+  }
+
+  setMessage(message: string): boolean {
+    return native.native_file_dialog_set_message(this.nativeHandle, message);
+  }
+
+  get message(): string {
+    return native.native_file_dialog_get_message(this.nativeHandle);
+  }
+
+  setCanCreateDirectories(canCreateDirectories: boolean): boolean {
+    return native.native_file_dialog_set_can_create_directories(this.nativeHandle, canCreateDirectories);
+  }
+
+  get canCreateDirectories(): boolean {
+    return native.native_file_dialog_get_can_create_directories(this.nativeHandle);
+  }
+
   get modality(): DialogModality {
     return native.native_file_dialog_get_modality(this.nativeHandle);
   }

@@ -7,11 +7,11 @@
       "key": "FileDialog",
       "kind": "class",
       "doc": {
-        "summary": "System file picker. Open blocks until the native picker is dismissed. Windows and Linux require the UI thread and pump their native message loop. OpenHarmony requires a worker while the ArkTS UI thread keeps processing events.",
+        "summary": "System file picker. Open blocks until the native picker is dismissed. macOS, Windows, and Linux require the UI thread and pump their native message loop. OpenHarmony requires a worker while the ArkTS UI thread keeps processing events.",
         "notes": [
           {
             "kind": "note",
-            "text": "Platform availability:\n- macOS: ❌ Not implemented.\n- Windows: ✅ WinRT picker with WinUI3 enabled, IFileDialog otherwise.\n- Linux: ✅ GtkFileChooserNative (portal when GTK selects it), local files only.\n- Android: ❌ Not implemented.\n- iOS: ❌ Not implemented.\n- OpenHarmony: ✅ Public DocumentViewPicker after host/context initialization; attached visible parent required, current window used when unset. Results are authorized document URIs; programmatic Close is unavailable in the public SDK."
+            "text": "Platform availability:\n- macOS: ✅ NSOpenPanel / NSSavePanel; attaches as a window sheet when a parent window is set, and runs application-modal otherwise. Both sandboxed (Powerbox) and non-sandboxed apps receive access to user-selected paths.\n- Windows: ✅ WinRT picker with WinUI3 enabled, IFileDialog otherwise.\n- Linux: ✅ GtkFileChooserNative (GTK 3, portal when selected) or GtkFileDialog (GTK 4), local files only.\n- Android: ❌ Not implemented.\n- iOS: ❌ Not implemented.\n- OpenHarmony: ✅ Public DocumentViewPicker after host/context initialization; attached visible parent required, current window used when unset. Results are authorized document URIs; programmatic Close is unavailable in the public SDK."
           }
         ]
       },
@@ -171,7 +171,7 @@
           "key": "FileDialog::SetFileTypes",
           "kind": "method",
           "doc": {
-            "summary": "Extensions such as .txt or .png; * allowed for Open, not Save. OpenHarmony cannot represent a literal comma within one extension; Open fails explicitly for that configuration."
+            "summary": "Extensions such as .txt or .png; * allowed for Open, not Save. On macOS 11+, extensions map to UniformTypeIdentifiers (UTType) allowedContentTypes. OpenHarmony cannot represent a literal comma within one extension; Open fails explicitly for that configuration."
           },
           "signatures": {
             "cpp": {
@@ -243,6 +243,285 @@
             "swift": {
               "name": "setSuggestedFileName",
               "signature": "func setSuggestedFileName(_ name: String) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "FileDialog::SetPrompt",
+          "kind": "method",
+          "doc": {
+            "summary": "Custom label for the confirm button; empty restores the platform default. Rejects changes while open or strings containing NUL or line breaks.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Sets NSSavePanel/NSOpenPanel prompt.\n- Windows: ✅ Sets IFileDialog OK button label or WinRT CommitButtonText.\n- Linux: ✅ Sets GtkFileChooserNative / GtkFileDialog accept label.\n- Android: ❌ Not implemented.\n- iOS: ❌ Not implemented.\n- OpenHarmony: ⚠️ Stored and returned by GetPrompt(), but ignored by DocumentViewPicker."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetPrompt",
+              "signature": "bool SetPrompt(std::string prompt)"
+            },
+            "csharp": {
+              "name": "SetPrompt",
+              "signature": "public bool SetPrompt(string prompt)"
+            },
+            "dart": {
+              "name": "setPrompt",
+              "signature": "bool setPrompt(String prompt)"
+            },
+            "go": {
+              "name": "SetPrompt",
+              "signature": "func (fd *FileDialog) SetPrompt(prompt string) error"
+            },
+            "js": {
+              "name": "setPrompt",
+              "signature": "setPrompt(prompt: string): boolean"
+            },
+            "python": {
+              "name": "set_prompt",
+              "signature": "def set_prompt(self, prompt: str) -> bool:"
+            },
+            "rust": {
+              "name": "set_prompt",
+              "signature": "pub fn set_prompt(&self, prompt: &str) -> bool"
+            },
+            "swift": {
+              "name": "setPrompt",
+              "signature": "func setPrompt(_ prompt: String) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "FileDialog::GetPrompt",
+          "kind": "method",
+          "doc": {
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetPrompt"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetPrompt",
+              "signature": "std::string GetPrompt() const"
+            },
+            "csharp": {
+              "name": "Prompt",
+              "signature": "public string? Prompt"
+            },
+            "dart": {
+              "name": "prompt",
+              "signature": "String? get prompt"
+            },
+            "go": {
+              "name": "Prompt",
+              "signature": "func (fd *FileDialog) Prompt() string"
+            },
+            "js": {
+              "name": "prompt",
+              "signature": "get prompt(): string"
+            },
+            "python": {
+              "name": "prompt",
+              "signature": "@property\ndef prompt(self) -> str:"
+            },
+            "rust": {
+              "name": "prompt",
+              "signature": "pub fn prompt(&self) -> Option<String>"
+            },
+            "swift": {
+              "name": "prompt",
+              "signature": "var prompt: String?"
+            }
+          }
+        },
+        {
+          "key": "FileDialog::SetMessage",
+          "kind": "method",
+          "doc": {
+            "summary": "Informative message shown inside the picker panel; empty omits it. Rejects changes while open or strings containing NUL.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Sets NSSavePanel/NSOpenPanel message.\n- Windows: ⚠️ Stored and returned by GetMessage(), but ignored; native pickers have no message field.\n- Linux: ⚠️ Stored and returned by GetMessage(), but ignored; GTK file choosers have no message field.\n- Android: ❌ Not implemented.\n- iOS: ❌ Not implemented.\n- OpenHarmony: ⚠️ Stored and returned by GetMessage(), but ignored by DocumentViewPicker."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetMessage",
+              "signature": "bool SetMessage(std::string message)"
+            },
+            "csharp": {
+              "name": "SetMessage",
+              "signature": "public bool SetMessage(string message)"
+            },
+            "dart": {
+              "name": "setMessage",
+              "signature": "bool setMessage(String message)"
+            },
+            "go": {
+              "name": "SetMessage",
+              "signature": "func (fd *FileDialog) SetMessage(message string) error"
+            },
+            "js": {
+              "name": "setMessage",
+              "signature": "setMessage(message: string): boolean"
+            },
+            "python": {
+              "name": "set_message",
+              "signature": "def set_message(self, message: str) -> bool:"
+            },
+            "rust": {
+              "name": "set_message",
+              "signature": "pub fn set_message(&self, message: &str) -> bool"
+            },
+            "swift": {
+              "name": "setMessage",
+              "signature": "func setMessage(_ message: String) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "FileDialog::GetMessage",
+          "kind": "method",
+          "doc": {
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetMessage"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetMessage",
+              "signature": "std::string GetMessage() const"
+            },
+            "csharp": {
+              "name": "Message",
+              "signature": "public string? Message"
+            },
+            "dart": {
+              "name": "message",
+              "signature": "String? get message"
+            },
+            "go": {
+              "name": "Message",
+              "signature": "func (fd *FileDialog) Message() string"
+            },
+            "js": {
+              "name": "message",
+              "signature": "get message(): string"
+            },
+            "python": {
+              "name": "message",
+              "signature": "@property\ndef message(self) -> str:"
+            },
+            "rust": {
+              "name": "message",
+              "signature": "pub fn message(&self) -> Option<String>"
+            },
+            "swift": {
+              "name": "message",
+              "signature": "var message: String?"
+            }
+          }
+        },
+        {
+          "key": "FileDialog::SetCanCreateDirectories",
+          "kind": "method",
+          "doc": {
+            "summary": "Whether the picker allows creating new directories. Defaults to true for SaveFile and SelectFolder, false for OpenFile and OpenFiles. Rejects changes while open.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Sets NSSavePanel/NSOpenPanel canCreateDirectories.\n- Windows: ⚠️ Stored and returned by GetCanCreateDirectories(), but ignored; Windows Explorer pickers always allow folder creation.\n- Linux: ⚠️ Sets gtk_file_chooser_set_create_folders on GTK 3 for SaveFile and SelectFolder; GTK 4 GtkFileDialog and portals manage folder creation natively.\n- Android: ❌ Not implemented.\n- iOS: ❌ Not implemented.\n- OpenHarmony: ⚠️ Stored and returned by GetCanCreateDirectories(), but ignored by DocumentViewPicker."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetCanCreateDirectories",
+              "signature": "bool SetCanCreateDirectories(bool can_create_directories)"
+            },
+            "csharp": {
+              "name": "SetCanCreateDirectories",
+              "signature": "public bool SetCanCreateDirectories(bool canCreateDirectories)"
+            },
+            "dart": {
+              "name": "setCanCreateDirectories",
+              "signature": "bool setCanCreateDirectories(bool canCreateDirectories)"
+            },
+            "go": {
+              "name": "SetCanCreateDirectories",
+              "signature": "func (fd *FileDialog) SetCanCreateDirectories(canCreateDirectories bool) error"
+            },
+            "js": {
+              "name": "setCanCreateDirectories",
+              "signature": "setCanCreateDirectories(canCreateDirectories: boolean): boolean"
+            },
+            "python": {
+              "name": "set_can_create_directories",
+              "signature": "def set_can_create_directories(self, can_create_directories: bool) -> bool:"
+            },
+            "rust": {
+              "name": "set_can_create_directories",
+              "signature": "pub fn set_can_create_directories(&self, can_create_directories: bool) -> bool"
+            },
+            "swift": {
+              "name": "setCanCreateDirectories",
+              "signature": "func setCanCreateDirectories(_ canCreateDirectories: Bool) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "FileDialog::GetCanCreateDirectories",
+          "kind": "method",
+          "doc": {
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetCanCreateDirectories"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetCanCreateDirectories",
+              "signature": "bool GetCanCreateDirectories() const"
+            },
+            "csharp": {
+              "name": "CanCreateDirectories",
+              "signature": "public bool CanCreateDirectories"
+            },
+            "dart": {
+              "name": "canCreateDirectories",
+              "signature": "bool get canCreateDirectories"
+            },
+            "go": {
+              "name": "CanCreateDirectories",
+              "signature": "func (fd *FileDialog) CanCreateDirectories() error"
+            },
+            "js": {
+              "name": "canCreateDirectories",
+              "signature": "get canCreateDirectories(): boolean"
+            },
+            "python": {
+              "name": "can_create_directories",
+              "signature": "@property\ndef can_create_directories(self) -> bool:"
+            },
+            "rust": {
+              "name": "can_create_directories",
+              "signature": "pub fn can_create_directories(&self) -> bool"
+            },
+            "swift": {
+              "name": "canCreateDirectories",
+              "signature": "var canCreateDirectories: Bool"
             }
           }
         },

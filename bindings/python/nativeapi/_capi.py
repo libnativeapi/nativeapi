@@ -1928,6 +1928,51 @@ native_file_dialog_set_suggested_file_name = function(
         c_char_p,
     ],
 )
+native_file_dialog_set_prompt = function(
+    "native_file_dialog_set_prompt",
+    c_bool,
+    [
+        c_uint64,
+        c_char_p,
+    ],
+)
+native_file_dialog_get_prompt = function(
+    "native_file_dialog_get_prompt",
+    c_void_p,
+    [
+        c_uint64,
+    ],
+)
+native_file_dialog_set_message = function(
+    "native_file_dialog_set_message",
+    c_bool,
+    [
+        c_uint64,
+        c_char_p,
+    ],
+)
+native_file_dialog_get_message = function(
+    "native_file_dialog_get_message",
+    c_void_p,
+    [
+        c_uint64,
+    ],
+)
+native_file_dialog_set_can_create_directories = function(
+    "native_file_dialog_set_can_create_directories",
+    c_bool,
+    [
+        c_uint64,
+        c_bool,
+    ],
+)
+native_file_dialog_get_can_create_directories = function(
+    "native_file_dialog_get_can_create_directories",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
 native_file_dialog_get_modality = function(
     "native_file_dialog_get_modality",
     c_int,

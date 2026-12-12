@@ -126,6 +126,56 @@ impl FileDialog {
         }
     }
 
+    pub fn set_prompt(&self, prompt: &str) -> bool {
+        let prompt_native = CString::new(prompt).expect("string argument contains interior nul byte");
+        unsafe {
+            cnativeapi::native_file_dialog_set_prompt(self.handle, prompt_native.as_ptr())
+        }
+    }
+
+    pub fn prompt(&self) -> Option<String> {
+        unsafe {
+            let ptr = cnativeapi::native_file_dialog_get_prompt(self.handle);
+            if ptr.is_null() {
+                return None;
+            }
+            let value = CStr::from_ptr(ptr).to_string_lossy().into_owned();
+            cnativeapi::free_c_str(ptr);
+            Some(value)
+        }
+    }
+
+    pub fn set_message(&self, message: &str) -> bool {
+        let message_native = CString::new(message).expect("string argument contains interior nul byte");
+        unsafe {
+            cnativeapi::native_file_dialog_set_message(self.handle, message_native.as_ptr())
+        }
+    }
+
+    pub fn message(&self) -> Option<String> {
+        unsafe {
+            let ptr = cnativeapi::native_file_dialog_get_message(self.handle);
+            if ptr.is_null() {
+                return None;
+            }
+            let value = CStr::from_ptr(ptr).to_string_lossy().into_owned();
+            cnativeapi::free_c_str(ptr);
+            Some(value)
+        }
+    }
+
+    pub fn set_can_create_directories(&self, can_create_directories: bool) -> bool {
+        unsafe {
+            cnativeapi::native_file_dialog_set_can_create_directories(self.handle, can_create_directories)
+        }
+    }
+
+    pub fn can_create_directories(&self) -> bool {
+        unsafe {
+            cnativeapi::native_file_dialog_get_can_create_directories(self.handle)
+        }
+    }
+
     pub fn modality(&self) -> DialogModality {
         unsafe {
             DialogModality::from_raw(cnativeapi::native_file_dialog_get_modality(self.handle))
