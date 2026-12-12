@@ -1,5 +1,6 @@
 .DS_Store
 /.zcode/
+.dazzbuild/*.local.*
 tools/codegen/target/
 *.mp4
 __pycache__/

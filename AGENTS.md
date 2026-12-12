@@ -103,13 +103,21 @@ work on a real desktop. Read the relevant `SKILL.md` before doing any of this by
 | Skill | Use it to |
 | --- | --- |
 | `core-api-change` | carry a public API change from `core/src/*.h` through codegen, every binding and the commits in core and this repo — including the pre-flight before `./codegen sync` |
+| `dazzbuild` | sync code (`dazzbuild host sync`), build/test/verify on remote machines (`dazzbuild host exec <host> --sync`), and run cross-platform UI/Golden tests (`dazzbuild -H <host> test ...`) |
 | `flutter-ui-probe` | find where texts/widgets are in a running debug Flutter app (VM service) |
 | `gui-test` | end-to-end test an app: launch, drive with guarded synthetic mouse input (read its safety rules first), assert on real window geometry and state |
-| `remote-hosts` | build and run on another machine over SSH — Windows today, Linux/macOS prepared (SSH session vs. logged-on desktop) |
 | `record-demo` | record a scripted demo of an app and cut it into an X-ready MP4 |
 
 Skills hold only generic harnesses, recorders, and templates. The GUI tests and demo
 scenarios for *this project's* examples live in [tools/gui/](tools/gui/README.md).
+
+## Remote verification (DazzBuild)
+
+Always use `dazzbuild` for remote syncing, builds, tests, and cross-platform verification — never fall back to ad-hoc `scp` or raw `ssh` against remote checkouts:
+
+- Sync code incrementally without dirtying remote git checkouts: `dazzbuild host sync <host> --json` or `dazzbuild host exec <host> --sync -T --timeout <sec> --json -- <cmd>` (per-host `remote_dir` overrides live in the gitignored `.dazzbuild/hosts.local.yaml`). Because `core/` is a git submodule and root `host sync` skips nested git repos, also sync `core/` via `dazzbuild host sync <host> --dir core --json` (or `dazzbuild host exec <host> --sync --dir core ...`, configured in `core/.dazzbuild/hosts.local.yaml`) whenever `core/` changes.
+- Run cross-platform integration / UI / Golden suites via `dazzbuild -H <host> test targets|doctor|run --json`.
+- For Windows remote desktop tests that require Session 1 (e.g., `Shell_TrayWnd` / WinEvents), check `dazzbuild -H <host> test doctor --json` first; when the remote daemon is running in Session 0 over SSH, run the test command through `dazzbuild host exec <host> --sync` using an interactive Scheduled Task bridge against the synced directory.
 
 ## Conventions
 
