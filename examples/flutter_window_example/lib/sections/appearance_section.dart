@@ -1,6 +1,6 @@
 import 'package:dazzui_host/dazzui_host.dart';
 import 'package:nativeapi_flutter/nativeapi_flutter.dart'
-    hide Button, Menu, MenuItem, Preferences;
+    hide Button, Menu, MenuItem, Preferences, Toggle;
 
 import 'pane.dart';
 
