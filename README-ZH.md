@@ -26,7 +26,7 @@
 | 绑定 | 包 / 模块 | 状态 |
 | --- | --- | --- |
 | [Dart / Flutter](bindings/dart) | pub.dev 上的 [`cnativeapi`](https://pub.dev/packages/cnativeapi)、[`nativeapi`](https://pub.dev/packages/nativeapi)、[`nativeapi_flutter`](https://pub.dev/packages/nativeapi_flutter) | 已发布 |
-| [Rust](bindings/rust) | crates.io 上的 [`cnativeapi`](https://crates.io/crates/cnativeapi)、[`nativeapi`](https://crates.io/crates/nativeapi)；`nativeapi_gpui`（尚未发布） | 已发布 |
+| [Rust](bindings/rust) | crates.io 上的 [`cnativeapi`](https://crates.io/crates/cnativeapi)、[`nativeapi`](https://crates.io/crates/nativeapi)、[`nativeapi_gpui`](https://crates.io/crates/nativeapi_gpui) | 已发布 |
 | [C#](bindings/csharp) | `CNativeAPI`、`NativeAPI` | 尚未发布到 NuGet；需从源码构建 |
 | [JavaScript / TypeScript](bindings/js) | `nativeapi`（适用于 Node.js、Deno 与 Bun 的 Node-API 插件） | 尚未发布到 npm |
 | [Python](bindings/python) | `nativeapi`（`ctypes`，Python 3.10+） | 原型阶段，尚未发布到 PyPI |
@@ -101,7 +101,7 @@ make bump     # 暂存更新后的 core submodule 指针
 
 ## 发布
 
-各语言绑定通过各自的标签触发发布：`v<version>` 会将 Dart 包（`cnativeapi`、`nativeapi`、`nativeapi_flutter`）发布到 pub.dev（`dart-release.yml`），`rust-v<version>` 会将 Rust crate（`cnativeapi`、`nativeapi`）发布到 crates.io（`rust-release.yml`）。PyPI 发布工作流已就绪（`python-release.yml`，标签 `python-v<version>`），但 C#、JS、Python、Go 与 Swift 绑定（以及 `nativeapi_gpui`）尚未发布。
+各语言绑定通过各自的标签触发发布：`v<version>` 会将 Dart 包（`cnativeapi`、`nativeapi`、`nativeapi_flutter`）发布到 pub.dev（`dart-release.yml`），`rust-v<version>` 会将 Rust crate（`cnativeapi`、`nativeapi`、`nativeapi_gpui`）发布到 crates.io（`rust-release.yml`）。PyPI 发布工作流已就绪（`python-release.yml`，标签 `python-v<version>`），但 C#、JS、Python、Go 与 Swift 绑定尚未发布。
 
 ## 许可证
 

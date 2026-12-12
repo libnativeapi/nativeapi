@@ -26,7 +26,7 @@ This repository is the home of every binding: the Dart, Rust, C#, JS, Python, Go
 | Binding | Packages | Status |
 | --- | --- | --- |
 | [Dart / Flutter](bindings/dart) | [`cnativeapi`](https://pub.dev/packages/cnativeapi), [`nativeapi`](https://pub.dev/packages/nativeapi), [`nativeapi_flutter`](https://pub.dev/packages/nativeapi_flutter) on pub.dev | published |
-| [Rust](bindings/rust) | [`cnativeapi`](https://crates.io/crates/cnativeapi), [`nativeapi`](https://crates.io/crates/nativeapi) on crates.io; `nativeapi_gpui` (not yet published) | published |
+| [Rust](bindings/rust) | [`cnativeapi`](https://crates.io/crates/cnativeapi), [`nativeapi`](https://crates.io/crates/nativeapi), [`nativeapi_gpui`](https://crates.io/crates/nativeapi_gpui) on crates.io | published |
 | [C#](bindings/csharp) | `CNativeAPI`, `NativeAPI` | not yet on NuGet; build from source |
 | [JavaScript / TypeScript](bindings/js) | `nativeapi` (Node-API addon for Node.js, Deno and Bun) | not yet on npm |
 | [Python](bindings/python) | `nativeapi` (`ctypes`, Python 3.10+) | prototype, not yet on PyPI |
@@ -103,7 +103,7 @@ Report all bugs and feature requests in [nativeapi issues](https://github.com/li
 
 ## Releases
 
-Each binding is released from a tag of its own: `v<version>` publishes the Dart packages (`cnativeapi`, `nativeapi`, `nativeapi_flutter`) to pub.dev (`dart-release.yml`), and `rust-v<version>` publishes the Rust crates (`cnativeapi`, `nativeapi`) to crates.io (`rust-release.yml`). `python-release.yml` (`python-v<version>`) is prepared for PyPI, while the C#, JS, Python, Go and Swift bindings (as well as `nativeapi_gpui`) are not published yet.
+Each binding is released from a tag of its own: `v<version>` publishes the Dart packages (`cnativeapi`, `nativeapi`, `nativeapi_flutter`) to pub.dev (`dart-release.yml`), and `rust-v<version>` publishes the Rust crates (`cnativeapi`, `nativeapi`, `nativeapi_gpui`) to crates.io (`rust-release.yml`). `python-release.yml` (`python-v<version>`) is prepared for PyPI, while the C#, JS, Python, Go and Swift bindings are not published yet.
 
 ## License
 

@@ -1,5 +1,5 @@
 name: Rust Release
-# Requires CARGO_REGISTRY_TOKEN with publish access to both crates.
+# Requires CARGO_REGISTRY_TOKEN with publish access to cnativeapi, nativeapi, and nativeapi_gpui.
 # Push rust-v<crate version> to publish; manual runs only validate.
 
 on:
@@ -34,19 +34,36 @@ jobs:
         run: |
           python - <<'PY'
           import os, pathlib, re, tomllib
-          crates = [tomllib.loads(pathlib.Path(f'bindings/rust/{name}/Cargo.toml').read_text()) for name in ('cnativeapi', 'nativeapi')]
-          version = crates[0]['package']['version']
+          crates = {
+              name: tomllib.loads(pathlib.Path(f'bindings/rust/{name}/Cargo.toml').read_text())
+              for name in ('cnativeapi', 'nativeapi', 'nativeapi_gpui')
+          }
+          version = crates['cnativeapi']['package']['version']
           assert re.fullmatch(r'\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?', version), version
-          assert crates[1]['package']['version'] == version, 'Crate versions must match'
-          assert crates[1]['dependencies']['cnativeapi']['version'] == version, 'Update the cnativeapi dependency version'
+          assert crates['nativeapi']['package']['version'] == version, 'nativeapi version must match'
+          assert crates['nativeapi']['dependencies']['cnativeapi']['version'] == version, 'Update the cnativeapi dependency version'
+          assert crates['nativeapi_gpui']['package']['version'] == version, 'nativeapi_gpui version must match'
+          assert crates['nativeapi_gpui']['dependencies']['nativeapi']['version'] == version, 'Update the nativeapi dependency version'
           tag = os.environ['RELEASE_TAG']
           assert not tag or tag == f'rust-v{version}', 'Tag does not match crate versions'
           PY
       - name: Install native dependencies
-        run: sudo apt-get update && sudo apt-get install -y cmake pkg-config libgtk-4-dev libx11-dev libxi-dev
+        run: |
+          sudo apt-get update && sudo apt-get install -y \
+            cmake pkg-config libgtk-4-dev libx11-dev libxi-dev \
+            libfontconfig1-dev libfreetype-dev libwayland-dev \
+            libxkbcommon-dev libxkbcommon-x11-dev \
+            libxcb1-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev \
+            libvulkan-dev
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            . -> target
+            bindings/rust/nativeapi_gpui -> bindings/rust/nativeapi_gpui/target
       - name: Test release sources
-        run: cargo test --workspace --release --locked
+        run: |
+          cargo test --workspace --release --locked
+          cargo test --manifest-path bindings/rust/nativeapi_gpui/Cargo.toml --release
       # A published crate cannot reach the repository's core/, so cnativeapi
       # carries a copy in cxx_impl/ (build.rs prefers it when present). It is
       # untracked, hence --allow-dirty for that crate.
@@ -64,6 +81,7 @@ jobs:
           test -n "$CARGO_REGISTRY_TOKEN"
           cargo publish -p cnativeapi --locked --allow-dirty
           cargo publish -p nativeapi --locked
+          cargo publish --manifest-path bindings/rust/nativeapi_gpui/Cargo.toml
       - uses: actions/upload-artifact@v4
         with:
           name: crates
@@ -82,4 +100,6 @@ jobs:
       # package, whose vendored core has its own tests/ tree.
       - name: Remove unpacked packages before caching
         if: always()
-        run: test ! -d target/package || find target/package -mindepth 1 -maxdepth 1 -type d -exec rm -rf {} +
+        run: |
+          test ! -d target/package || find target/package -mindepth 1 -maxdepth 1 -type d -exec rm -rf {} +
+          test ! -d bindings/rust/nativeapi_gpui/target/package || find bindings/rust/nativeapi_gpui/target/package -mindepth 1 -maxdepth 1 -type d -exec rm -rf {} +
