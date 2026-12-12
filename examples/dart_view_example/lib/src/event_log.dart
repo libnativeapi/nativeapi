@@ -72,6 +72,15 @@ final class EventLog {
           source,
           'resized → ${newSize.width.round()}×${newSize.height.round()}',
         );
+      case ViewPointerEvent(:final kind, :final rootX, :final rootY):
+        _add(
+          source,
+          'pointer ${kind.name} @ ${rootX.round()},${rootY.round()}',
+        );
+      case ViewScrollEvent(:final deltaX, :final deltaY):
+        _add(source, 'scroll Δ${deltaX.round()},${deltaY.round()}');
+      case ViewKeyEvent(:final keyCode, :final keyDown):
+        _add(source, 'key ${keyDown ? "down" : "up"} #$keyCode');
     }
   }
 
