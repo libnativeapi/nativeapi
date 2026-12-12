@@ -23,6 +23,16 @@ uintptr_t native_swift_timer_start(uint32_t milliseconds,
 // release. Safe to call from inside the timer callback or from any thread.
 void native_swift_timer_stop(uintptr_t timer_id);
 
+#if defined(__linux__) && !defined(__OHOS__)
+// GTK owns the callback until the widget is destroyed or the frame source
+// is stopped. The returned handle must be stopped exactly once.
+uintptr_t native_swift_frame_start(void* widget,
+                                   void (*callback)(void*),
+                                   void* user_data,
+                                   void (*release_user_data)(void*));
+void native_swift_frame_stop(uintptr_t handle);
+#endif
+
 #ifdef __cplusplus
 }
 #endif

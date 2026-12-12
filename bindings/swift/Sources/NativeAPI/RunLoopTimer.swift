@@ -16,6 +16,28 @@ public final class RunLoopTimer {
 
   private var identifier: UInt = 0
 
+  #if SWIFT_PACKAGE && os(Linux) && !NATIVEAPI_EXCLUDE_VIEW
+  private var usesFrameClock = false
+
+  /// Runs once per GTK frame while the view is mapped. Unmapping pauses the
+  /// callback. Call invalidate() as soon as animation work is complete.
+  public init?(frameOf view: View, action: @escaping @MainActor () -> Void) {
+    guard let widget = view.nativeObject else { return nil }
+    usesFrameClock = true
+    identifier = native_swift_frame_start(
+      widget,
+      { userData in
+        guard let userData else { return }
+        let box = Unmanaged<Box>.fromOpaque(userData).takeUnretainedValue()
+        MainActor.assumeIsolated { box.action() }
+      },
+      Unmanaged.passRetained(Box(action)).toOpaque(),
+      nativeapiReleaseUserData
+    )
+    guard identifier != 0 else { return nil }
+  }
+  #endif
+
   public init(milliseconds: UInt32, action: @escaping @MainActor () -> Void) {
     let context = Unmanaged.passRetained(Box(action)).toOpaque()
     identifier = native_swift_timer_start(
@@ -36,13 +58,24 @@ public final class RunLoopTimer {
     guard identifier != 0 else { return }
     let current = identifier
     identifier = 0
+    #if SWIFT_PACKAGE && os(Linux) && !NATIVEAPI_EXCLUDE_VIEW
+    if usesFrameClock {
+      native_swift_frame_stop(current)
+      return
+    }
+    #endif
     native_swift_timer_stop(current)
   }
 
   deinit {
-    if identifier != 0 {
-      native_swift_timer_stop(identifier)
+    guard identifier != 0 else { return }
+    #if SWIFT_PACKAGE && os(Linux) && !NATIVEAPI_EXCLUDE_VIEW
+    if usesFrameClock {
+      native_swift_frame_stop(identifier)
+      return
     }
+    #endif
+    native_swift_timer_stop(identifier)
   }
 }
 

@@ -354,6 +354,7 @@ void native_swift_timer_stop(uintptr_t timer_id) {
 #include <dlfcn.h>
 #include <errno.h>
 #include <glib.h>
+#include <gtk/gtk.h>
 #include <pthread.h>
 #include <unistd.h>
 
@@ -444,6 +445,68 @@ uintptr_t native_swift_timer_start(uint32_t milliseconds,
 void native_swift_timer_stop(uintptr_t timer_id) {
   if (timer_id == 0) return;
   g_source_remove((guint)timer_id);
+}
+
+// A GTK tick id belongs to one widget, not to the GLib source namespace.
+// Keep its cancellation handle separate from GTK's callback data so the
+// widget can disappear first without leaving a dangling Swift handle.
+typedef struct {
+  GWeakRef widget;
+  pthread_t owner;
+  guint id;
+} GtkFrameHandle;
+
+static gboolean OnGtkFrame(GtkWidget* widget, GdkFrameClock* clock, gpointer data) {
+  (void)widget;
+  (void)clock;
+  return OnGlibTimerTick(data);
+}
+
+uintptr_t native_swift_frame_start(void* widget,
+                                   void (*callback)(void*),
+                                   void* user_data,
+                                   void (*release_user_data)(void*)) {
+  if (!GTK_IS_WIDGET(widget) || !callback) {
+    if (release_user_data) release_user_data(user_data);
+    return 0;
+  }
+  GlibTimerBox* box = g_new0(GlibTimerBox, 1);
+  box->callback = callback;
+  box->user_data = user_data;
+  box->release_user_data = release_user_data;
+  guint id = gtk_widget_add_tick_callback(widget, OnGtkFrame, box, FreeGlibTimerBox);
+  if (!id) {
+    FreeGlibTimerBox(box);
+    return 0;
+  }
+  GtkFrameHandle* handle = g_new0(GtkFrameHandle, 1);
+  g_weak_ref_init(&handle->widget, widget);
+  handle->owner = pthread_self();
+  handle->id = id;
+  return (uintptr_t)handle;
+}
+
+static gboolean StopGtkFrame(gpointer data) {
+  GtkFrameHandle* handle = data;
+  GtkWidget* widget = g_weak_ref_get(&handle->widget);
+  if (widget) {
+    gtk_widget_remove_tick_callback(widget, handle->id);
+    g_object_unref(widget);
+  }
+  g_weak_ref_clear(&handle->widget);
+  g_free(handle);
+  return G_SOURCE_REMOVE;
+}
+
+void native_swift_frame_stop(uintptr_t identifier) {
+  GtkFrameHandle* handle = (GtkFrameHandle*)identifier;
+  if (!handle) return;
+  if (pthread_equal(handle->owner, pthread_self())) {
+    StopGtkFrame(handle);
+  } else {
+    // A Swift object's last reference may be released off the UI thread.
+    g_idle_add_full(G_PRIORITY_HIGH, StopGtkFrame, handle, NULL);
+  }
 }
 
 #else
