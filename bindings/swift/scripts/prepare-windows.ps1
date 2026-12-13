@@ -41,7 +41,7 @@ foreach ($rel in $relativeLinks) {
     Remove-Item -LiteralPath $linkPath
   }
   try {
-    New-Item -ItemType SymbolicLink -Path $linkPath -Target '../../../../core' | Out-Null
+    New-Item -ItemType SymbolicLink -Path $linkPath -Target $coreRoot | Out-Null
   } catch {
     try {
       # Directory junctions do not require Windows Developer Mode or admin rights.
