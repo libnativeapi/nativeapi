@@ -1,4 +1,8 @@
 import XCTest
+#if os(macOS)
+  import AppKit
+  import SwiftUI
+#endif
 
 @testable import NativeAPI
 
@@ -146,4 +150,105 @@ final class NativeAPITests: XCTestCase {
     XCTAssertEqual(field.fontFamily, "Menlo")
     XCTAssertEqual(field.fontWeight, 500)
   }
+
+  #if os(macOS)
+    @MainActor
+    func testSetNonActivatingPreservesKVOForHostingViewsAndPanels() throws {
+      _ = NSApplication.shared
+
+      // 1. Plain NSWindow subclass with an attached NSHostingView (mirroring frameless
+      //    overlays): SetNonActivating(true) must disable main-window eligibility without
+      //    corrupting KVO bookkeeping when contentView is later replaced or deallocated.
+      final class KeyCapableWindow: NSWindow {
+        override var canBecomeKey: Bool { true }
+        override var canBecomeMain: Bool { true }
+      }
+      try autoreleasepool {
+        let nsWindow = KeyCapableWindow(
+          contentRect: NSRect(x: 0, y: 0, width: 240, height: 160),
+          styleMask: [.borderless],
+          backing: .buffered,
+          defer: false
+        )
+        nsWindow.isReleasedWhenClosed = false
+        nsWindow.contentView = NSHostingView(rootView: Text("First"))
+
+        let native = try XCTUnwrap(
+          Window.createWithNativeWindow(Unmanaged.passUnretained(nsWindow).toOpaque()))
+        defer { native.dispose() }
+
+        let asNSWindow: NSWindow = nsWindow
+        XCTAssertFalse(native.isNonActivating)
+        XCTAssertTrue(asNSWindow.canBecomeMain)
+        native.setNonActivating(true)
+        XCTAssertTrue(native.isNonActivating)
+        XCTAssertFalse(asNSWindow.canBecomeMain)
+
+        // Previously threw NSRangeException inside NSHostingView.viewWillMove(toWindow:).
+        nsWindow.contentView = NSHostingView(rootView: Text("Second"))
+        nsWindow.contentView = nil
+
+        native.setNonActivating(false)
+        XCTAssertFalse(native.isNonActivating)
+        XCTAssertTrue(asNSWindow.canBecomeMain)
+        nsWindow.close()
+      }
+
+      // 2. Caller-supplied NSPanel keeps full NSWindowStyleMaskNonactivatingPanel and KVO intact.
+      try autoreleasepool {
+        let panel = NSPanel(
+          contentRect: NSRect(x: 0, y: 0, width: 240, height: 160),
+          styleMask: [.borderless],
+          backing: .buffered,
+          defer: false
+        )
+        panel.isReleasedWhenClosed = false
+        panel.contentView = NSHostingView(rootView: Text("Panel A"))
+
+        let native = try XCTUnwrap(
+          Window.createWithNativeWindow(Unmanaged.passUnretained(panel).toOpaque()))
+        defer { native.dispose() }
+
+        native.setNonActivating(true)
+        XCTAssertTrue(native.isNonActivating)
+        XCTAssertTrue(panel.styleMask.contains(.nonactivatingPanel))
+        XCTAssertFalse(panel.hidesOnDeactivate)
+        XCTAssertFalse(panel.canBecomeMain)
+
+        panel.contentView = NSHostingView(rootView: Text("Panel B"))
+        panel.contentView = nil
+
+        native.setNonActivating(false)
+        XCTAssertFalse(native.isNonActivating)
+        XCTAssertFalse(panel.styleMask.contains(.nonactivatingPanel))
+        panel.close()
+      }
+
+      // 3. NativeAPI-created Window supports full non-activating panel style without class swaps.
+      try autoreleasepool {
+        let native = try XCTUnwrap(Window.create())
+        defer { native.dispose() }
+        let raw = try XCTUnwrap(native.nativeObject)
+        let nsWindow = Unmanaged<NSWindow>.fromOpaque(raw).takeUnretainedValue()
+        nsWindow.isReleasedWhenClosed = false
+        nsWindow.contentView = NSHostingView(rootView: Text("Created A"))
+
+        XCTAssertFalse(native.isNonActivating)
+        XCTAssertFalse(nsWindow.styleMask.contains(.nonactivatingPanel))
+
+        native.setNonActivating(true)
+        XCTAssertTrue(native.isNonActivating)
+        XCTAssertTrue(nsWindow.styleMask.contains(.nonactivatingPanel))
+        XCTAssertFalse(nsWindow.canBecomeMain)
+
+        nsWindow.contentView = NSHostingView(rootView: Text("Created B"))
+        nsWindow.contentView = nil
+
+        native.setNonActivating(false)
+        XCTAssertFalse(native.isNonActivating)
+        XCTAssertFalse(nsWindow.styleMask.contains(.nonactivatingPanel))
+        nsWindow.close()
+      }
+    }
+  #endif
 }
