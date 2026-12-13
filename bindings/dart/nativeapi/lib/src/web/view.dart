@@ -1173,6 +1173,26 @@ class Label extends View {
   /// **See also:** SetLineLimit() for platform availability.
   int get lineLimit => unsupported();
 
+  /// Sets a fixed line height before additional line spacing.
+  ///
+  /// A small height may cause glyphs to overlap or be clipped. This setting affects the label, not independent calls to View::MeasureText.
+  ///
+  /// - `value`: Height in logical points. Zero restores natural line height. Negative or non-finite values are ignored. The default is zero.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fixed minimum and maximum paragraph line heights
+  /// - Windows: ⚠️ WinUI 3 baseline distance after the first line. Stored only on Win32
+  /// - Linux: ⚠️ Requires Pango 1.50 or newer. Stored only on older versions
+  /// - Android: ⚠️ No-op - Views are unsupported
+  /// - iOS: ⚠️ No-op - Views are unsupported
+  /// - OpenHarmony: ⚠️ Stored only
+  set lineHeight(double value) => unsupported();
+
+  /// Gets the requested line height, or zero for automatic sizing.
+  ///
+  /// **See also:** SetLineHeight() for platform availability.
+  double get lineHeight => unsupported();
+
   /// Sets additional vertical spacing between lines in logical points.
   ///
   /// - `value`: Extra line spacing in logical points (0.0 by default).

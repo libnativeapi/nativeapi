@@ -91,7 +91,7 @@ View                      具体类：无外观的容器，唯一能有子 View 
 | 类 | 自己的方法 | 自己的事件 | macOS | Windows | Linux (GTK 3) |
 |---|---|---|---|---|---|
 | `View` | 树、几何、布局、可见 / 启用 / 背景 / tooltip / accessibilityLabel / 焦点（§6） | `ViewFocusedEvent`、`ViewBlurredEvent`、`ViewResizedEvent`、`ViewUpdatingEvent` | 翻转坐标的 `NSView` 子类 | 注册一个窗口类的子 `HWND` | `GtkFixed` |
-| `Label` | `Text`、`TextColor`、`FontSize`、`FontFamily`、`FontWeight`、`TextAlignment` | — | 不可编辑 `NSTextField` | `STATIC` | `GtkLabel` |
+| `Label` | `Text`、`TextColor`、`FontSize`、`FontFamily`、`FontWeight`、`TextAlignment`、`LineHeight`、`LineSpacing` | — | 不可编辑 `NSTextField` | `STATIC` | `GtkLabel` |
 | `Button` | `Text`、`FontSize`、`FontFamily`、`FontWeight` | `ButtonClickedEvent` | `NSButton`（push） | `BUTTON` / `BS_PUSHBUTTON` | `GtkButton` |
 | `TextField` | `Text`、`TextColor`、`FontSize`、`FontFamily`、`FontWeight`、`TextAlignment`、`Placeholder`、`Editable`、`Secure`、`Multiline`、`Bordered` | `TextFieldChangedEvent`、`TextFieldSubmittedEvent` | `NSTextField` / `NSSecureTextField` / `NSTextView` | `EDIT` | `GtkEntry` / `GtkTextView` |
 | `ImageView` | `Image` | — | `NSImageView` | `STATIC` / `SS_BITMAP` | `GtkImage` |

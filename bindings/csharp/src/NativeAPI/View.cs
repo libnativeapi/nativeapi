@@ -938,6 +938,20 @@ public partial class Label : View
         }
     }
 
+    public void SetLineHeight(double height)
+    {
+        Interop.native_label_set_line_height(NativeHandle, height);
+    }
+
+    public double LineHeight
+    {
+        get
+        {
+            var rawResult = Interop.native_label_get_line_height(NativeHandle);
+            return rawResult;
+        }
+    }
+
     public void SetLineSpacing(double spacing)
     {
         Interop.native_label_set_line_spacing(NativeHandle, spacing);

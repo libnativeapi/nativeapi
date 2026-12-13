@@ -475,6 +475,14 @@ export class Label extends View {
     return native.native_label_get_line_limit(this.nativeHandle);
   }
 
+  setLineHeight(height: number): void {
+    native.native_label_set_line_height(this.nativeHandle, height);
+  }
+
+  get lineHeight(): number {
+    return native.native_label_get_line_height(this.nativeHandle);
+  }
+
   setLineSpacing(spacing: number): void {
     native.native_label_set_line_spacing(this.nativeHandle, spacing);
   }

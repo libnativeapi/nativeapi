@@ -1551,6 +1551,40 @@ napi_value Js_native_label_get_line_limit(napi_env env, napi_callback_info info)
   return Value::Number(static_cast<double>(result)).ToJs(env);
 }
 
+napi_value Js_native_label_set_line_height(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  double p0 = {};
+  if (!GetNumber(env, args[1], &p0)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_label_set_line_height(self, p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_label_get_line_height(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_label_get_line_height(self); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
 napi_value Js_native_label_set_line_spacing(napi_env env, napi_callback_info info) {
   Args args(env, info);
   if (!args.ok()) {
@@ -2450,6 +2484,8 @@ void RegisterView(napi_env env, napi_value exports) {
   Export(env, exports, "native_label_get_text_alignment", Js_native_label_get_text_alignment);
   Export(env, exports, "native_label_set_line_limit", Js_native_label_set_line_limit);
   Export(env, exports, "native_label_get_line_limit", Js_native_label_get_line_limit);
+  Export(env, exports, "native_label_set_line_height", Js_native_label_set_line_height);
+  Export(env, exports, "native_label_get_line_height", Js_native_label_get_line_height);
   Export(env, exports, "native_label_set_line_spacing", Js_native_label_set_line_spacing);
   Export(env, exports, "native_label_get_line_spacing", Js_native_label_get_line_spacing);
   Export(env, exports, "native_label_set_tracking", Js_native_label_set_tracking);

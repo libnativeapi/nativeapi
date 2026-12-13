@@ -2843,6 +2843,21 @@ native_label_set_line_limit = function(
     ],
 )
 native_label_get_line_limit = function("native_label_get_line_limit", c_int, [c_uint64])
+native_label_set_line_height = function(
+    "native_label_set_line_height",
+    None,
+    [
+        c_uint64,
+        c_double,
+    ],
+)
+native_label_get_line_height = function(
+    "native_label_get_line_height",
+    c_double,
+    [
+        c_uint64,
+    ],
+)
 native_label_set_line_spacing = function(
     "native_label_set_line_spacing",
     None,

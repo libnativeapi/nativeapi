@@ -1,3 +1,7 @@
+## Unreleased
+
+- Add optional fixed line height to desktop labels on macOS, WinUI 3 and Linux with Pango 1.50 or newer. Setting the height to zero restores natural line height. Additional line spacing remains independent.
+
 ## 0.6.3
 
 - Add cross-platform single-instance locking and IPC (`Application.requestSingleInstanceLock`, `ApplicationSecondInstanceEvent`) and Windows `WindowTaskbar` support (progress, overlay icons, thumbnail toolbar buttons, and custom thumbnails with Aero Peek live preview). **Breaking for exhaustive switches:** handle the new `ApplicationSecondInstanceEvent` case when switching on `ApplicationEvent`.

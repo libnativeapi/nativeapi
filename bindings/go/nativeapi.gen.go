@@ -3840,6 +3840,17 @@ func (l *Label) LineLimit() int32 {
 	return int32(result)
 }
 
+// SetLineHeight invokes the native SetLineHeight operation.
+func (l *Label) SetLineHeight(height float64) {
+	C.native_label_set_line_height(C.native_label_t(l.nativeHandleValue()), C.double(height))
+}
+
+// LineHeight invokes the native GetLineHeight operation.
+func (l *Label) LineHeight() float64 {
+	result := C.native_label_get_line_height(C.native_label_t(l.nativeHandleValue()))
+	return float64(result)
+}
+
 // SetLineSpacing invokes the native SetLineSpacing operation.
 func (l *Label) SetLineSpacing(spacing float64) {
 	C.native_label_set_line_spacing(C.native_label_t(l.nativeHandleValue()), C.double(spacing))

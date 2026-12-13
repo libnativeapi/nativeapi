@@ -4123,6 +4123,107 @@
           }
         },
         {
+          "key": "Label::SetLineHeight",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets a fixed line height before additional line spacing.",
+            "details": "A small height may cause glyphs to overlap or be clipped. This setting affects the label, not independent calls to View::MeasureText.",
+            "params": [
+              {
+                "name": "height",
+                "text": "Height in logical points. Zero restores natural line height. Negative or non-finite values are ignored. The default is zero."
+              }
+            ],
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fixed minimum and maximum paragraph line heights\n- Windows: ⚠️ WinUI 3 baseline distance after the first line. Stored only on Win32\n- Linux: ⚠️ Requires Pango 1.50 or newer. Stored only on older versions\n- Android: ⚠️ No-op - Views are unsupported\n- iOS: ⚠️ No-op - Views are unsupported\n- OpenHarmony: ⚠️ Stored only"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetLineHeight",
+              "signature": "void SetLineHeight(double height)"
+            },
+            "csharp": {
+              "name": "SetLineHeight",
+              "signature": "public void SetLineHeight(double height)"
+            },
+            "dart": {
+              "name": "lineHeight",
+              "signature": "set lineHeight(double value)"
+            },
+            "go": {
+              "name": "SetLineHeight",
+              "signature": "func (l *Label) SetLineHeight(height float64)"
+            },
+            "js": {
+              "name": "setLineHeight",
+              "signature": "setLineHeight(height: number): void"
+            },
+            "python": {
+              "name": "set_line_height",
+              "signature": "def set_line_height(self, height: float) -> None:\n@line_height.setter\ndef line_height(self, value: float) -> None:"
+            },
+            "rust": {
+              "name": "set_line_height",
+              "signature": "pub fn set_line_height(&self, height: f64)"
+            },
+            "swift": {
+              "name": "setLineHeight",
+              "signature": "func setLineHeight(_ height: Double) -> Void"
+            }
+          }
+        },
+        {
+          "key": "Label::GetLineHeight",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the requested line height, or zero for automatic sizing.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetLineHeight() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetLineHeight",
+              "signature": "double GetLineHeight() const"
+            },
+            "csharp": {
+              "name": "LineHeight",
+              "signature": "public double LineHeight"
+            },
+            "dart": {
+              "name": "lineHeight",
+              "signature": "double get lineHeight"
+            },
+            "go": {
+              "name": "LineHeight",
+              "signature": "func (l *Label) LineHeight() float64"
+            },
+            "js": {
+              "name": "lineHeight",
+              "signature": "get lineHeight(): number"
+            },
+            "python": {
+              "name": "line_height",
+              "signature": "@property\ndef line_height(self) -> float:"
+            },
+            "rust": {
+              "name": "line_height",
+              "signature": "pub fn line_height(&self) -> f64"
+            },
+            "swift": {
+              "name": "lineHeight",
+              "signature": "var lineHeight: Double"
+            }
+          }
+        },
+        {
           "key": "Label::SetLineSpacing",
           "kind": "method",
           "doc": {

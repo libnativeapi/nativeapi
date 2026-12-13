@@ -1353,6 +1353,9 @@ external double native_label_get_font_size(int label);
 @ffi.Native<ffi.Int Function(native_label_t)>()
 external int native_label_get_font_weight(int label);
 
+@ffi.Native<ffi.Double Function(native_label_t)>()
+external double native_label_get_line_height(int label);
+
 @ffi.Native<ffi.Int Function(native_label_t)>()
 external int native_label_get_line_limit(int label);
 
@@ -1393,6 +1396,9 @@ external void native_label_set_font_size(int label, double size);
 
 @ffi.Native<ffi.Void Function(native_label_t, ffi.Int)>()
 external void native_label_set_font_weight(int label, int weight);
+
+@ffi.Native<ffi.Void Function(native_label_t, ffi.Double)>()
+external void native_label_set_line_height(int label, double height);
 
 @ffi.Native<ffi.Void Function(native_label_t, ffi.Int)>()
 external void native_label_set_line_limit(int label, int limit);

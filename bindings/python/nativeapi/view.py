@@ -767,6 +767,14 @@ class Label(View):
         raw = _C.native_label_get_line_limit(self._handle)
         return raw
 
+    def set_line_height(self, height: float) -> None:
+        _C.native_label_set_line_height(self._handle, height)
+
+    @property
+    def line_height(self) -> float:
+        raw = _C.native_label_get_line_height(self._handle)
+        return raw
+
     def set_line_spacing(self, spacing: float) -> None:
         _C.native_label_set_line_spacing(self._handle, spacing)
 
@@ -823,6 +831,10 @@ class Label(View):
     @line_limit.setter
     def line_limit(self, value: int) -> None:
         self.set_line_limit(value)
+
+    @line_height.setter
+    def line_height(self, value: float) -> None:
+        self.set_line_height(value)
 
     @line_spacing.setter
     def line_spacing(self, value: float) -> None:

@@ -985,6 +985,12 @@ unsafe extern "C" {
     pub fn native_label_get_line_limit(label: native_label_t) -> ::std::os::raw::c_int;
 }
 unsafe extern "C" {
+    pub fn native_label_set_line_height(label: native_label_t, height: f64);
+}
+unsafe extern "C" {
+    pub fn native_label_get_line_height(label: native_label_t) -> f64;
+}
+unsafe extern "C" {
     pub fn native_label_set_line_spacing(label: native_label_t, spacing: f64);
 }
 unsafe extern "C" {

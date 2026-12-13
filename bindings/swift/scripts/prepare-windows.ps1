@@ -24,14 +24,14 @@ foreach ($rel in $relativeLinks) {
   $item = Get-Item -LiteralPath $linkPath -Force -ErrorAction SilentlyContinue
   if ($item -and $item.LinkType) {
     $targets = @($item.Target)
-    if ($targets.Count -ne 1) { throw "Unexpected core link targets at $rel: $($item.Target)" }
+    if ($targets.Count -ne 1) { throw "Unexpected core link targets at ${rel}: $($item.Target)" }
     $target = [string]$targets[0]
     $resolved = if ([IO.Path]::IsPathRooted($target)) {
       [IO.Path]::GetFullPath($target)
     } else {
       [IO.Path]::GetFullPath((Join-Path (Split-Path $linkPath -Parent) $target))
     }
-    if ($resolved -ne $coreRoot) { throw "Unexpected core link target at $rel: $resolved" }
+    if ($resolved -ne $coreRoot) { throw "Unexpected core link target at ${rel}: $resolved" }
     continue
   }
   if ($item) {

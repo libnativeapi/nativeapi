@@ -1048,6 +1048,18 @@ impl Label {
         }
     }
 
+    pub fn set_line_height(&self, height: f64) {
+        unsafe {
+            cnativeapi::native_label_set_line_height(self.handle, height);
+        }
+    }
+
+    pub fn line_height(&self) -> f64 {
+        unsafe {
+            cnativeapi::native_label_get_line_height(self.handle)
+        }
+    }
+
     pub fn set_line_spacing(&self, spacing: f64) {
         unsafe {
             cnativeapi::native_label_set_line_spacing(self.handle, spacing);

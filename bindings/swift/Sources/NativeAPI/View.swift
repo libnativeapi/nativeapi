@@ -761,6 +761,14 @@ public class Label: View {
     return native_label_get_line_limit(nativeHandle)
   }
 
+  public func setLineHeight(_ height: Double) -> Void {
+    native_label_set_line_height(nativeHandle, height)
+  }
+
+  public var lineHeight: Double {
+    return native_label_get_line_height(nativeHandle)
+  }
+
   public func setLineSpacing(_ spacing: Double) -> Void {
     native_label_set_line_spacing(nativeHandle, spacing)
   }
