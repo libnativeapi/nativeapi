@@ -1,4 +1,6 @@
 import 'package:dazzui/dazzui.dart';
+// Keep compatibility with Flutter releases before cupertino_ui was split out.
+// ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart' show DefaultCupertinoLocalizations;
 
 import 'omarchy_theme.dart';
