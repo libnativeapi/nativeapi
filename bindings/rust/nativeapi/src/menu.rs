@@ -20,6 +20,81 @@ pub type MenuItemId = u32;
 
 #[repr(i32)]
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub enum MenuItemRole {
+    None = 0,
+    About = 1,
+    Services = 2,
+    Hide = 3,
+    HideOthers = 4,
+    ShowAll = 5,
+    Quit = 6,
+    Undo = 7,
+    Redo = 8,
+    Cut = 9,
+    Copy = 10,
+    Paste = 11,
+    PasteAndMatchStyle = 12,
+    Delete = 13,
+    SelectAll = 14,
+    Find = 15,
+    FindNext = 16,
+    FindPrevious = 17,
+    UseSelectionForFind = 18,
+    Spelling = 19,
+    CheckSpelling = 20,
+    CheckSpellingWhileTyping = 21,
+    CloseWindow = 22,
+    Minimize = 23,
+    Zoom = 24,
+    ToggleFullScreen = 25,
+    BringAllToFront = 26,
+    Windows = 27,
+    Help = 28,
+}
+
+impl MenuItemRole {
+    pub(crate) fn from_raw(raw: cnativeapi::native_menu_item_role_t) -> Self {
+        match raw {
+            cnativeapi::NATIVE_MENU_ITEM_ROLE_NONE => Self::None,
+            cnativeapi::NATIVE_MENU_ITEM_ROLE_ABOUT => Self::About,
+            cnativeapi::NATIVE_MENU_ITEM_ROLE_SERVICES => Self::Services,
+            cnativeapi::NATIVE_MENU_ITEM_ROLE_HIDE => Self::Hide,
+            cnativeapi::NATIVE_MENU_ITEM_ROLE_HIDE_OTHERS => Self::HideOthers,
+            cnativeapi::NATIVE_MENU_ITEM_ROLE_SHOW_ALL => Self::ShowAll,
+            cnativeapi::NATIVE_MENU_ITEM_ROLE_QUIT => Self::Quit,
+            cnativeapi::NATIVE_MENU_ITEM_ROLE_UNDO => Self::Undo,
+            cnativeapi::NATIVE_MENU_ITEM_ROLE_REDO => Self::Redo,
+            cnativeapi::NATIVE_MENU_ITEM_ROLE_CUT => Self::Cut,
+            cnativeapi::NATIVE_MENU_ITEM_ROLE_COPY => Self::Copy,
+            cnativeapi::NATIVE_MENU_ITEM_ROLE_PASTE => Self::Paste,
+            cnativeapi::NATIVE_MENU_ITEM_ROLE_PASTE_AND_MATCH_STYLE => Self::PasteAndMatchStyle,
+            cnativeapi::NATIVE_MENU_ITEM_ROLE_DELETE => Self::Delete,
+            cnativeapi::NATIVE_MENU_ITEM_ROLE_SELECT_ALL => Self::SelectAll,
+            cnativeapi::NATIVE_MENU_ITEM_ROLE_FIND => Self::Find,
+            cnativeapi::NATIVE_MENU_ITEM_ROLE_FIND_NEXT => Self::FindNext,
+            cnativeapi::NATIVE_MENU_ITEM_ROLE_FIND_PREVIOUS => Self::FindPrevious,
+            cnativeapi::NATIVE_MENU_ITEM_ROLE_USE_SELECTION_FOR_FIND => Self::UseSelectionForFind,
+            cnativeapi::NATIVE_MENU_ITEM_ROLE_SPELLING => Self::Spelling,
+            cnativeapi::NATIVE_MENU_ITEM_ROLE_CHECK_SPELLING => Self::CheckSpelling,
+            cnativeapi::NATIVE_MENU_ITEM_ROLE_CHECK_SPELLING_WHILE_TYPING => Self::CheckSpellingWhileTyping,
+            cnativeapi::NATIVE_MENU_ITEM_ROLE_CLOSE_WINDOW => Self::CloseWindow,
+            cnativeapi::NATIVE_MENU_ITEM_ROLE_MINIMIZE => Self::Minimize,
+            cnativeapi::NATIVE_MENU_ITEM_ROLE_ZOOM => Self::Zoom,
+            cnativeapi::NATIVE_MENU_ITEM_ROLE_TOGGLE_FULL_SCREEN => Self::ToggleFullScreen,
+            cnativeapi::NATIVE_MENU_ITEM_ROLE_BRING_ALL_TO_FRONT => Self::BringAllToFront,
+            cnativeapi::NATIVE_MENU_ITEM_ROLE_WINDOWS => Self::Windows,
+            cnativeapi::NATIVE_MENU_ITEM_ROLE_HELP => Self::Help,
+            _ => Self::None,
+        }
+    }
+
+    pub(crate) fn to_raw(self) -> cnativeapi::native_menu_item_role_t {
+        self as cnativeapi::native_menu_item_role_t
+    }
+}
+
+#[repr(i32)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum MenuBackend {
     Native = 0,
     WinUi3 = 1,
@@ -97,6 +172,7 @@ pub enum MenuEvent {
     ItemClicked { item_id: MenuItemId },
     ItemSubmenuOpened { item_id: MenuItemId },
     ItemSubmenuClosed { item_id: MenuItemId },
+    ItemValidating { item_id: MenuItemId },
 }
 
 impl MenuEvent {
@@ -107,6 +183,7 @@ impl MenuEvent {
             cnativeapi::NATIVE_MENU_EVENT_TYPE_ITEM_CLICKED => Self::ItemClicked { item_id: raw.data.item_clicked.item_id },
             cnativeapi::NATIVE_MENU_EVENT_TYPE_ITEM_SUBMENU_OPENED => Self::ItemSubmenuOpened { item_id: raw.data.item_submenu_opened.item_id },
             cnativeapi::NATIVE_MENU_EVENT_TYPE_ITEM_SUBMENU_CLOSED => Self::ItemSubmenuClosed { item_id: raw.data.item_submenu_closed.item_id },
+            cnativeapi::NATIVE_MENU_EVENT_TYPE_ITEM_VALIDATING => Self::ItemValidating { item_id: raw.data.item_validating.item_id },
             _ => return None,
         })
     }
@@ -242,6 +319,18 @@ impl MenuItem {
     pub fn is_enabled(&self) -> bool {
         unsafe {
             cnativeapi::native_menu_item_is_enabled(self.handle)
+        }
+    }
+
+    pub fn set_role(&self, role: MenuItemRole) -> bool {
+        unsafe {
+            cnativeapi::native_menu_item_set_role(self.handle, role.to_raw())
+        }
+    }
+
+    pub fn role(&self) -> MenuItemRole {
+        unsafe {
+            MenuItemRole::from_raw(cnativeapi::native_menu_item_get_role(self.handle))
         }
     }
 

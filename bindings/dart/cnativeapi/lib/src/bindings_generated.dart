@@ -1734,6 +1734,19 @@ external ffi.Pointer<ffi.Void> native_menu_item_get_native_object(
 external int native_menu_item_get_radio_group(int menu_item);
 
 @ffi.Native<ffi.UnsignedInt Function(native_menu_item_t)>(
+  symbol: 'native_menu_item_get_role',
+)
+external int _native_menu_item_get_role(int menu_item);
+
+native_menu_item_role_t native_menu_item_get_role(
+  Dartnative_menu_item_t menu_item,
+) {
+  return native_menu_item_role_t.fromValue(
+    _native_menu_item_get_role(menu_item),
+  );
+}
+
+@ffi.Native<ffi.UnsignedInt Function(native_menu_item_t)>(
   symbol: 'native_menu_item_get_state',
 )
 external int _native_menu_item_get_state(int menu_item);
@@ -1811,6 +1824,18 @@ external void native_menu_item_set_label(
 
 @ffi.Native<ffi.Void Function(native_menu_item_t, ffi.Int)>()
 external void native_menu_item_set_radio_group(int menu_item, int group_id);
+
+@ffi.Native<ffi.Bool Function(native_menu_item_t, ffi.UnsignedInt)>(
+  symbol: 'native_menu_item_set_role',
+)
+external bool _native_menu_item_set_role(int menu_item, int role);
+
+bool native_menu_item_set_role(
+  Dartnative_menu_item_t menu_item,
+  native_menu_item_role_t role,
+) {
+  return _native_menu_item_set_role(menu_item, role.value);
+}
 
 @ffi.Native<ffi.Void Function(native_menu_item_t, ffi.UnsignedInt)>(
   symbol: 'native_menu_item_set_state',
@@ -5394,64 +5419,64 @@ final class UnnamedStruct$13 extends ffi.Struct {
 }
 
 final class UnnamedStruct$14 extends ffi.Struct {
-  external ffi.Pointer<ffi.Char> argument;
+  @native_menu_item_id_t()
+  external int item_id;
 
   static ffi.Pointer<UnnamedStruct$14> $allocate(
     ffi.Allocator $allocator, {
-    required ffi.Pointer<ffi.Char> argument,
-  }) => $allocator<UnnamedStruct$14>()..ref.argument = argument;
+    required int item_id,
+  }) => $allocator<UnnamedStruct$14>()..ref.item_id = item_id;
 }
 
 final class UnnamedStruct$15 extends ffi.Struct {
-  external ffi.Pointer<ffi.Char> url;
+  external ffi.Pointer<ffi.Char> argument;
 
   static ffi.Pointer<UnnamedStruct$15> $allocate(
     ffi.Allocator $allocator, {
-    required ffi.Pointer<ffi.Char> url,
-  }) => $allocator<UnnamedStruct$15>()..ref.url = url;
+    required ffi.Pointer<ffi.Char> argument,
+  }) => $allocator<UnnamedStruct$15>()..ref.argument = argument;
 }
 
 final class UnnamedStruct$16 extends ffi.Struct {
+  external ffi.Pointer<ffi.Char> url;
+
+  static ffi.Pointer<UnnamedStruct$16> $allocate(
+    ffi.Allocator $allocator, {
+    required ffi.Pointer<ffi.Char> url,
+  }) => $allocator<UnnamedStruct$16>()..ref.url = url;
+}
+
+final class UnnamedStruct$17 extends ffi.Struct {
   external ffi.Pointer<ffi.Char> file_path;
 
   @ffi.Double()
   external double duration;
 
-  static ffi.Pointer<UnnamedStruct$16> $allocate(
+  static ffi.Pointer<UnnamedStruct$17> $allocate(
     ffi.Allocator $allocator, {
     required ffi.Pointer<ffi.Char> file_path,
     required double duration,
-  }) => $allocator<UnnamedStruct$16>()
+  }) => $allocator<UnnamedStruct$17>()
     ..ref.file_path = file_path
     ..ref.duration = duration;
 }
 
-final class UnnamedStruct$17 extends ffi.Struct {
-  external ffi.Pointer<ffi.Char> message;
-
-  static ffi.Pointer<UnnamedStruct$17> $allocate(
-    ffi.Allocator $allocator, {
-    required ffi.Pointer<ffi.Char> message,
-  }) => $allocator<UnnamedStruct$17>()..ref.message = message;
-}
-
 final class UnnamedStruct$18 extends ffi.Struct {
-  external ffi.Pointer<ffi.Char> error_message;
+  external ffi.Pointer<ffi.Char> message;
 
   static ffi.Pointer<UnnamedStruct$18> $allocate(
     ffi.Allocator $allocator, {
-    required ffi.Pointer<ffi.Char> error_message,
-  }) => $allocator<UnnamedStruct$18>()..ref.error_message = error_message;
+    required ffi.Pointer<ffi.Char> message,
+  }) => $allocator<UnnamedStruct$18>()..ref.message = message;
 }
 
 final class UnnamedStruct$19 extends ffi.Struct {
-  @native_taskbar_thumbnail_button_id_t()
-  external int button_id;
+  external ffi.Pointer<ffi.Char> error_message;
 
   static ffi.Pointer<UnnamedStruct$19> $allocate(
     ffi.Allocator $allocator, {
-    required int button_id,
-  }) => $allocator<UnnamedStruct$19>()..ref.button_id = button_id;
+    required ffi.Pointer<ffi.Char> error_message,
+  }) => $allocator<UnnamedStruct$19>()..ref.error_message = error_message;
 }
 
 final class UnnamedStruct$2 extends ffi.Struct {
@@ -5469,13 +5494,13 @@ final class UnnamedStruct$2 extends ffi.Struct {
 }
 
 final class UnnamedStruct$20 extends ffi.Struct {
-  @native_tray_icon_id_t()
-  external int tray_icon_id;
+  @native_taskbar_thumbnail_button_id_t()
+  external int button_id;
 
   static ffi.Pointer<UnnamedStruct$20> $allocate(
     ffi.Allocator $allocator, {
-    required int tray_icon_id,
-  }) => $allocator<UnnamedStruct$20>()..ref.tray_icon_id = tray_icon_id;
+    required int button_id,
+  }) => $allocator<UnnamedStruct$20>()..ref.button_id = button_id;
 }
 
 final class UnnamedStruct$21 extends ffi.Struct {
@@ -5499,19 +5524,29 @@ final class UnnamedStruct$22 extends ffi.Struct {
 }
 
 final class UnnamedStruct$23 extends ffi.Struct {
-  external ffi.Pointer<ffi.Char> text;
+  @native_tray_icon_id_t()
+  external int tray_icon_id;
 
   static ffi.Pointer<UnnamedStruct$23> $allocate(
     ffi.Allocator $allocator, {
-    required ffi.Pointer<ffi.Char> text,
-  }) => $allocator<UnnamedStruct$23>()..ref.text = text;
+    required int tray_icon_id,
+  }) => $allocator<UnnamedStruct$23>()..ref.tray_icon_id = tray_icon_id;
 }
 
 final class UnnamedStruct$24 extends ffi.Struct {
-  external native_size_t new_size;
+  external ffi.Pointer<ffi.Char> text;
+
+  static ffi.Pointer<UnnamedStruct$24> $allocate(
+    ffi.Allocator $allocator, {
+    required ffi.Pointer<ffi.Char> text,
+  }) => $allocator<UnnamedStruct$24>()..ref.text = text;
 }
 
 final class UnnamedStruct$25 extends ffi.Struct {
+  external native_size_t new_size;
+}
+
+final class UnnamedStruct$26 extends ffi.Struct {
   @ffi.UnsignedInt()
   external int kindAsInt;
 
@@ -5528,20 +5563,20 @@ final class UnnamedStruct$25 extends ffi.Struct {
   @ffi.Int()
   external int modifiers;
 
-  static ffi.Pointer<UnnamedStruct$25> $allocate(
+  static ffi.Pointer<UnnamedStruct$26> $allocate(
     ffi.Allocator $allocator, {
     required native_view_pointer_event_kind_t kind,
     required double root_x,
     required double root_y,
     required int modifiers,
-  }) => $allocator<UnnamedStruct$25>()
+  }) => $allocator<UnnamedStruct$26>()
     ..ref.kind = kind
     ..ref.root_x = root_x
     ..ref.root_y = root_y
     ..ref.modifiers = modifiers;
 }
 
-final class UnnamedStruct$26 extends ffi.Struct {
+final class UnnamedStruct$27 extends ffi.Struct {
   @ffi.Double()
   external double root_x;
 
@@ -5557,14 +5592,14 @@ final class UnnamedStruct$26 extends ffi.Struct {
   @ffi.Int()
   external int modifiers;
 
-  static ffi.Pointer<UnnamedStruct$26> $allocate(
+  static ffi.Pointer<UnnamedStruct$27> $allocate(
     ffi.Allocator $allocator, {
     required double root_x,
     required double root_y,
     required double delta_x,
     required double delta_y,
     required int modifiers,
-  }) => $allocator<UnnamedStruct$26>()
+  }) => $allocator<UnnamedStruct$27>()
     ..ref.root_x = root_x
     ..ref.root_y = root_y
     ..ref.delta_x = delta_x
@@ -5572,7 +5607,7 @@ final class UnnamedStruct$26 extends ffi.Struct {
     ..ref.modifiers = modifiers;
 }
 
-final class UnnamedStruct$27 extends ffi.Struct {
+final class UnnamedStruct$28 extends ffi.Struct {
   @ffi.Int()
   external int key_code;
 
@@ -5584,25 +5619,21 @@ final class UnnamedStruct$27 extends ffi.Struct {
 
   external ffi.Pointer<ffi.Char> characters;
 
-  static ffi.Pointer<UnnamedStruct$27> $allocate(
+  static ffi.Pointer<UnnamedStruct$28> $allocate(
     ffi.Allocator $allocator, {
     required int key_code,
     required bool key_down,
     required int modifiers,
     required ffi.Pointer<ffi.Char> characters,
-  }) => $allocator<UnnamedStruct$27>()
+  }) => $allocator<UnnamedStruct$28>()
     ..ref.key_code = key_code
     ..ref.key_down = key_down
     ..ref.modifiers = modifiers
     ..ref.characters = characters;
 }
 
-final class UnnamedStruct$28 extends ffi.Struct {
-  external native_point_t new_position;
-}
-
 final class UnnamedStruct$29 extends ffi.Struct {
-  external native_size_t new_size;
+  external native_point_t new_position;
 }
 
 final class UnnamedStruct$3 extends ffi.Struct {
@@ -5612,16 +5643,20 @@ final class UnnamedStruct$3 extends ffi.Struct {
 }
 
 final class UnnamedStruct$30 extends ffi.Struct {
-  @native_event_request_t()
-  external int request;
-
-  static ffi.Pointer<UnnamedStruct$30> $allocate(
-    ffi.Allocator $allocator, {
-    required int request,
-  }) => $allocator<UnnamedStruct$30>()..ref.request = request;
+  external native_size_t new_size;
 }
 
 final class UnnamedStruct$31 extends ffi.Struct {
+  @native_event_request_t()
+  external int request;
+
+  static ffi.Pointer<UnnamedStruct$31> $allocate(
+    ffi.Allocator $allocator, {
+    required int request,
+  }) => $allocator<UnnamedStruct$31>()..ref.request = request;
+}
+
+final class UnnamedStruct$32 extends ffi.Struct {
   @ffi.UnsignedInt()
   external int propertyAsInt;
 
@@ -5629,13 +5664,13 @@ final class UnnamedStruct$31 extends ffi.Struct {
       native_window_property_t.fromValue(propertyAsInt);
   set property(native_window_property_t value) => propertyAsInt = value.value;
 
-  static ffi.Pointer<UnnamedStruct$31> $allocate(
+  static ffi.Pointer<UnnamedStruct$32> $allocate(
     ffi.Allocator $allocator, {
     required native_window_property_t property,
-  }) => $allocator<UnnamedStruct$31>()..ref.property = property;
+  }) => $allocator<UnnamedStruct$32>()..ref.property = property;
 }
 
-final class UnnamedStruct$32 extends ffi.Struct {
+final class UnnamedStruct$33 extends ffi.Struct {
   @ffi.UnsignedInt()
   external int occlusion_stateAsInt;
 
@@ -5644,13 +5679,13 @@ final class UnnamedStruct$32 extends ffi.Struct {
   set occlusion_state(native_window_occlusion_state_t value) =>
       occlusion_stateAsInt = value.value;
 
-  static ffi.Pointer<UnnamedStruct$32> $allocate(
+  static ffi.Pointer<UnnamedStruct$33> $allocate(
     ffi.Allocator $allocator, {
     required native_window_occlusion_state_t occlusion_state,
-  }) => $allocator<UnnamedStruct$32>()..ref.occlusion_state = occlusion_state;
+  }) => $allocator<UnnamedStruct$33>()..ref.occlusion_state = occlusion_state;
 }
 
-final class UnnamedStruct$33 extends ffi.Struct {
+final class UnnamedStruct$34 extends ffi.Struct {
   @ffi.UnsignedInt()
   external int sideAsInt;
 
@@ -5658,20 +5693,20 @@ final class UnnamedStruct$33 extends ffi.Struct {
       native_window_dock_side_t.fromValue(sideAsInt);
   set side(native_window_dock_side_t value) => sideAsInt = value.value;
 
-  static ffi.Pointer<UnnamedStruct$33> $allocate(
+  static ffi.Pointer<UnnamedStruct$34> $allocate(
     ffi.Allocator $allocator, {
     required native_window_dock_side_t side,
-  }) => $allocator<UnnamedStruct$33>()..ref.side = side;
+  }) => $allocator<UnnamedStruct$34>()..ref.side = side;
 }
 
-final class UnnamedStruct$34 extends ffi.Struct {
+final class UnnamedStruct$35 extends ffi.Struct {
   @ffi.Double()
   external double scale_factor;
 
-  static ffi.Pointer<UnnamedStruct$34> $allocate(
+  static ffi.Pointer<UnnamedStruct$35> $allocate(
     ffi.Allocator $allocator, {
     required double scale_factor,
-  }) => $allocator<UnnamedStruct$34>()..ref.scale_factor = scale_factor;
+  }) => $allocator<UnnamedStruct$35>()..ref.scale_factor = scale_factor;
 }
 
 final class UnnamedStruct$4 extends ffi.Struct {
@@ -5752,39 +5787,39 @@ final class UnnamedUnion$1 extends ffi.Union {
 }
 
 final class UnnamedUnion$10 extends ffi.Union {
-  external UnnamedStruct$20 clicked;
+  external UnnamedStruct$21 clicked;
 
-  external UnnamedStruct$21 right_clicked;
+  external UnnamedStruct$22 right_clicked;
 
-  external UnnamedStruct$22 double_clicked;
+  external UnnamedStruct$23 double_clicked;
 }
 
 final class UnnamedUnion$11 extends ffi.Union {
-  external UnnamedStruct$23 text_field_changed;
+  external UnnamedStruct$24 text_field_changed;
 
-  external UnnamedStruct$24 resized;
+  external UnnamedStruct$25 resized;
 
-  external UnnamedStruct$25 pointer;
+  external UnnamedStruct$26 pointer;
 
-  external UnnamedStruct$26 scroll;
+  external UnnamedStruct$27 scroll;
 
-  external UnnamedStruct$27 key;
+  external UnnamedStruct$28 key;
 }
 
 final class UnnamedUnion$12 extends ffi.Union {
-  external UnnamedStruct$28 moved;
+  external UnnamedStruct$29 moved;
 
-  external UnnamedStruct$29 resized;
+  external UnnamedStruct$30 resized;
 
-  external UnnamedStruct$30 close_requested;
+  external UnnamedStruct$31 close_requested;
 
-  external UnnamedStruct$31 property_changed;
+  external UnnamedStruct$32 property_changed;
 
-  external UnnamedStruct$32 occlusion_changed;
+  external UnnamedStruct$33 occlusion_changed;
 
-  external UnnamedStruct$33 docked;
+  external UnnamedStruct$34 docked;
 
-  external UnnamedStruct$34 scale_factor_changed;
+  external UnnamedStruct$35 scale_factor_changed;
 }
 
 final class UnnamedUnion$2 extends ffi.Union {
@@ -5807,28 +5842,30 @@ final class UnnamedUnion$4 extends ffi.Union {
   external UnnamedStruct$12 item_submenu_opened;
 
   external UnnamedStruct$13 item_submenu_closed;
+
+  external UnnamedStruct$14 item_validating;
 }
 
 final class UnnamedUnion$5 extends ffi.Union {
-  external UnnamedStruct$14 activated;
+  external UnnamedStruct$15 activated;
 }
 
 final class UnnamedUnion$6 extends ffi.Union {
-  external UnnamedStruct$15 protocol_url_received;
+  external UnnamedStruct$16 protocol_url_received;
 }
 
 final class UnnamedUnion$7 extends ffi.Union {
-  external UnnamedStruct$16 completed;
+  external UnnamedStruct$17 completed;
 
-  external UnnamedStruct$17 failed;
+  external UnnamedStruct$18 failed;
 }
 
 final class UnnamedUnion$8 extends ffi.Union {
-  external UnnamedStruct$18 registration_failed;
+  external UnnamedStruct$19 registration_failed;
 }
 
 final class UnnamedUnion$9 extends ffi.Union {
-  external UnnamedStruct$19 thumbnail_button_clicked;
+  external UnnamedStruct$20 thumbnail_button_clicked;
 }
 
 typedef native_application_event_callback_t =
@@ -6913,7 +6950,8 @@ enum native_menu_event_type_t {
   NATIVE_MENU_EVENT_TYPE_CLOSED(1),
   NATIVE_MENU_EVENT_TYPE_ITEM_CLICKED(2),
   NATIVE_MENU_EVENT_TYPE_ITEM_SUBMENU_OPENED(3),
-  NATIVE_MENU_EVENT_TYPE_ITEM_SUBMENU_CLOSED(4);
+  NATIVE_MENU_EVENT_TYPE_ITEM_SUBMENU_CLOSED(4),
+  NATIVE_MENU_EVENT_TYPE_ITEM_VALIDATING(5);
 
   final int value;
   const native_menu_event_type_t(this.value);
@@ -6924,6 +6962,7 @@ enum native_menu_event_type_t {
     2 => NATIVE_MENU_EVENT_TYPE_ITEM_CLICKED,
     3 => NATIVE_MENU_EVENT_TYPE_ITEM_SUBMENU_OPENED,
     4 => NATIVE_MENU_EVENT_TYPE_ITEM_SUBMENU_CLOSED,
+    5 => NATIVE_MENU_EVENT_TYPE_ITEM_VALIDATING,
     _ => throw ArgumentError(
       'Unknown value for native_menu_event_type_t: $value',
     ),
@@ -6949,6 +6988,76 @@ final class native_menu_item_list_t extends ffi.Struct {
   }) => $allocator<native_menu_item_list_t>()
     ..ref.menu_items = menu_items
     ..ref.count = count;
+}
+
+enum native_menu_item_role_t {
+  NATIVE_MENU_ITEM_ROLE_NONE(0),
+  NATIVE_MENU_ITEM_ROLE_ABOUT(1),
+  NATIVE_MENU_ITEM_ROLE_SERVICES(2),
+  NATIVE_MENU_ITEM_ROLE_HIDE(3),
+  NATIVE_MENU_ITEM_ROLE_HIDE_OTHERS(4),
+  NATIVE_MENU_ITEM_ROLE_SHOW_ALL(5),
+  NATIVE_MENU_ITEM_ROLE_QUIT(6),
+  NATIVE_MENU_ITEM_ROLE_UNDO(7),
+  NATIVE_MENU_ITEM_ROLE_REDO(8),
+  NATIVE_MENU_ITEM_ROLE_CUT(9),
+  NATIVE_MENU_ITEM_ROLE_COPY(10),
+  NATIVE_MENU_ITEM_ROLE_PASTE(11),
+  NATIVE_MENU_ITEM_ROLE_PASTE_AND_MATCH_STYLE(12),
+  NATIVE_MENU_ITEM_ROLE_DELETE(13),
+  NATIVE_MENU_ITEM_ROLE_SELECT_ALL(14),
+  NATIVE_MENU_ITEM_ROLE_FIND(15),
+  NATIVE_MENU_ITEM_ROLE_FIND_NEXT(16),
+  NATIVE_MENU_ITEM_ROLE_FIND_PREVIOUS(17),
+  NATIVE_MENU_ITEM_ROLE_USE_SELECTION_FOR_FIND(18),
+  NATIVE_MENU_ITEM_ROLE_SPELLING(19),
+  NATIVE_MENU_ITEM_ROLE_CHECK_SPELLING(20),
+  NATIVE_MENU_ITEM_ROLE_CHECK_SPELLING_WHILE_TYPING(21),
+  NATIVE_MENU_ITEM_ROLE_CLOSE_WINDOW(22),
+  NATIVE_MENU_ITEM_ROLE_MINIMIZE(23),
+  NATIVE_MENU_ITEM_ROLE_ZOOM(24),
+  NATIVE_MENU_ITEM_ROLE_TOGGLE_FULL_SCREEN(25),
+  NATIVE_MENU_ITEM_ROLE_BRING_ALL_TO_FRONT(26),
+  NATIVE_MENU_ITEM_ROLE_WINDOWS(27),
+  NATIVE_MENU_ITEM_ROLE_HELP(28);
+
+  final int value;
+  const native_menu_item_role_t(this.value);
+
+  static native_menu_item_role_t fromValue(int value) => switch (value) {
+    0 => NATIVE_MENU_ITEM_ROLE_NONE,
+    1 => NATIVE_MENU_ITEM_ROLE_ABOUT,
+    2 => NATIVE_MENU_ITEM_ROLE_SERVICES,
+    3 => NATIVE_MENU_ITEM_ROLE_HIDE,
+    4 => NATIVE_MENU_ITEM_ROLE_HIDE_OTHERS,
+    5 => NATIVE_MENU_ITEM_ROLE_SHOW_ALL,
+    6 => NATIVE_MENU_ITEM_ROLE_QUIT,
+    7 => NATIVE_MENU_ITEM_ROLE_UNDO,
+    8 => NATIVE_MENU_ITEM_ROLE_REDO,
+    9 => NATIVE_MENU_ITEM_ROLE_CUT,
+    10 => NATIVE_MENU_ITEM_ROLE_COPY,
+    11 => NATIVE_MENU_ITEM_ROLE_PASTE,
+    12 => NATIVE_MENU_ITEM_ROLE_PASTE_AND_MATCH_STYLE,
+    13 => NATIVE_MENU_ITEM_ROLE_DELETE,
+    14 => NATIVE_MENU_ITEM_ROLE_SELECT_ALL,
+    15 => NATIVE_MENU_ITEM_ROLE_FIND,
+    16 => NATIVE_MENU_ITEM_ROLE_FIND_NEXT,
+    17 => NATIVE_MENU_ITEM_ROLE_FIND_PREVIOUS,
+    18 => NATIVE_MENU_ITEM_ROLE_USE_SELECTION_FOR_FIND,
+    19 => NATIVE_MENU_ITEM_ROLE_SPELLING,
+    20 => NATIVE_MENU_ITEM_ROLE_CHECK_SPELLING,
+    21 => NATIVE_MENU_ITEM_ROLE_CHECK_SPELLING_WHILE_TYPING,
+    22 => NATIVE_MENU_ITEM_ROLE_CLOSE_WINDOW,
+    23 => NATIVE_MENU_ITEM_ROLE_MINIMIZE,
+    24 => NATIVE_MENU_ITEM_ROLE_ZOOM,
+    25 => NATIVE_MENU_ITEM_ROLE_TOGGLE_FULL_SCREEN,
+    26 => NATIVE_MENU_ITEM_ROLE_BRING_ALL_TO_FRONT,
+    27 => NATIVE_MENU_ITEM_ROLE_WINDOWS,
+    28 => NATIVE_MENU_ITEM_ROLE_HELP,
+    _ => throw ArgumentError(
+      'Unknown value for native_menu_item_role_t: $value',
+    ),
+  };
 }
 
 enum native_menu_item_state_t {

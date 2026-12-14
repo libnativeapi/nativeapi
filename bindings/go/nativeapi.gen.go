@@ -7489,6 +7489,41 @@ type MenuID uint32
 // MenuItemID identifies a native object.
 type MenuItemID uint32
 
+// MenuItemRole represents native MenuItemRole values.
+type MenuItemRole int32
+
+const (
+	MenuItemRoleNone                     MenuItemRole = 0
+	MenuItemRoleAbout                    MenuItemRole = 1
+	MenuItemRoleServices                 MenuItemRole = 2
+	MenuItemRoleHide                     MenuItemRole = 3
+	MenuItemRoleHideOthers               MenuItemRole = 4
+	MenuItemRoleShowAll                  MenuItemRole = 5
+	MenuItemRoleQuit                     MenuItemRole = 6
+	MenuItemRoleUndo                     MenuItemRole = 7
+	MenuItemRoleRedo                     MenuItemRole = 8
+	MenuItemRoleCut                      MenuItemRole = 9
+	MenuItemRoleCopy                     MenuItemRole = 10
+	MenuItemRolePaste                    MenuItemRole = 11
+	MenuItemRolePasteAndMatchStyle       MenuItemRole = 12
+	MenuItemRoleDelete                   MenuItemRole = 13
+	MenuItemRoleSelectAll                MenuItemRole = 14
+	MenuItemRoleFind                     MenuItemRole = 15
+	MenuItemRoleFindNext                 MenuItemRole = 16
+	MenuItemRoleFindPrevious             MenuItemRole = 17
+	MenuItemRoleUseSelectionForFind      MenuItemRole = 18
+	MenuItemRoleSpelling                 MenuItemRole = 19
+	MenuItemRoleCheckSpelling            MenuItemRole = 20
+	MenuItemRoleCheckSpellingWhileTyping MenuItemRole = 21
+	MenuItemRoleCloseWindow              MenuItemRole = 22
+	MenuItemRoleMinimize                 MenuItemRole = 23
+	MenuItemRoleZoom                     MenuItemRole = 24
+	MenuItemRoleToggleFullScreen         MenuItemRole = 25
+	MenuItemRoleBringAllToFront          MenuItemRole = 26
+	MenuItemRoleWindows                  MenuItemRole = 27
+	MenuItemRoleHelp                     MenuItemRole = 28
+)
+
 // MenuBackend represents native MenuBackend values.
 type MenuBackend int32
 
@@ -7526,6 +7561,7 @@ const (
 	MenuEventItemClicked       MenuEventType = 2
 	MenuEventItemSubmenuOpened MenuEventType = 3
 	MenuEventItemSubmenuClosed MenuEventType = 4
+	MenuEventItemValidating    MenuEventType = 5
 )
 
 // MenuEvent copies an event payload. Handle fields are borrowed until the callback returns.
@@ -7549,6 +7585,8 @@ func fromCMenuEvent(raw *C.native_menu_event_t) MenuEvent {
 		value.ItemID = MenuItemID(C.go_native_menu_event_t_item_submenu_opened_ItemId(raw))
 	case MenuEventItemSubmenuClosed:
 		value.ItemID = MenuItemID(C.go_native_menu_event_t_item_submenu_closed_ItemId(raw))
+	case MenuEventItemValidating:
+		value.ItemID = MenuItemID(C.go_native_menu_event_t_item_validating_ItemId(raw))
 	}
 	return value
 }
@@ -7694,6 +7732,22 @@ func (mi *MenuItem) SetEnabled(enabled bool) {
 func (mi *MenuItem) IsEnabled() bool {
 	result := C.native_menu_item_is_enabled(C.native_menu_item_t(mi.nativeHandleValue()))
 	return bool(result)
+}
+
+// SetRole invokes the native SetRole operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (mi *MenuItem) SetRole(role MenuItemRole) error {
+	result := C.native_menu_item_set_role(C.native_menu_item_t(mi.nativeHandleValue()), C.native_menu_item_role_t(role))
+	if !bool(result) {
+		return nativeError("MenuItem.SetRole")
+	}
+	return nil
+}
+
+// Role invokes the native GetRole operation.
+func (mi *MenuItem) Role() MenuItemRole {
+	result := C.native_menu_item_get_role(C.native_menu_item_t(mi.nativeHandleValue()))
+	return MenuItemRole(result)
 }
 
 // SetState invokes the native SetState operation.

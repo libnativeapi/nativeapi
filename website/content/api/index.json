@@ -1899,6 +1899,21 @@
           ]
         },
         {
+          "key": "MenuItemRole",
+          "kind": "enum",
+          "summary": "Standard actions and system submenus. Labels and shortcuts remain customizable.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
           "key": "MenuBackend",
           "kind": "enum",
           "summary": "Presentation backend. WinUI3 is the Windows default when enabled at build time.",

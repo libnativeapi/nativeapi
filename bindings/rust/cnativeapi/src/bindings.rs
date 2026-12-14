@@ -2469,6 +2469,36 @@ unsafe extern "C" {
 }
 pub type native_menu_id_t = ::std::os::raw::c_uint;
 pub type native_menu_item_id_t = ::std::os::raw::c_uint;
+pub const NATIVE_MENU_ITEM_ROLE_NONE: native_menu_item_role_t = 0;
+pub const NATIVE_MENU_ITEM_ROLE_ABOUT: native_menu_item_role_t = 1;
+pub const NATIVE_MENU_ITEM_ROLE_SERVICES: native_menu_item_role_t = 2;
+pub const NATIVE_MENU_ITEM_ROLE_HIDE: native_menu_item_role_t = 3;
+pub const NATIVE_MENU_ITEM_ROLE_HIDE_OTHERS: native_menu_item_role_t = 4;
+pub const NATIVE_MENU_ITEM_ROLE_SHOW_ALL: native_menu_item_role_t = 5;
+pub const NATIVE_MENU_ITEM_ROLE_QUIT: native_menu_item_role_t = 6;
+pub const NATIVE_MENU_ITEM_ROLE_UNDO: native_menu_item_role_t = 7;
+pub const NATIVE_MENU_ITEM_ROLE_REDO: native_menu_item_role_t = 8;
+pub const NATIVE_MENU_ITEM_ROLE_CUT: native_menu_item_role_t = 9;
+pub const NATIVE_MENU_ITEM_ROLE_COPY: native_menu_item_role_t = 10;
+pub const NATIVE_MENU_ITEM_ROLE_PASTE: native_menu_item_role_t = 11;
+pub const NATIVE_MENU_ITEM_ROLE_PASTE_AND_MATCH_STYLE: native_menu_item_role_t = 12;
+pub const NATIVE_MENU_ITEM_ROLE_DELETE: native_menu_item_role_t = 13;
+pub const NATIVE_MENU_ITEM_ROLE_SELECT_ALL: native_menu_item_role_t = 14;
+pub const NATIVE_MENU_ITEM_ROLE_FIND: native_menu_item_role_t = 15;
+pub const NATIVE_MENU_ITEM_ROLE_FIND_NEXT: native_menu_item_role_t = 16;
+pub const NATIVE_MENU_ITEM_ROLE_FIND_PREVIOUS: native_menu_item_role_t = 17;
+pub const NATIVE_MENU_ITEM_ROLE_USE_SELECTION_FOR_FIND: native_menu_item_role_t = 18;
+pub const NATIVE_MENU_ITEM_ROLE_SPELLING: native_menu_item_role_t = 19;
+pub const NATIVE_MENU_ITEM_ROLE_CHECK_SPELLING: native_menu_item_role_t = 20;
+pub const NATIVE_MENU_ITEM_ROLE_CHECK_SPELLING_WHILE_TYPING: native_menu_item_role_t = 21;
+pub const NATIVE_MENU_ITEM_ROLE_CLOSE_WINDOW: native_menu_item_role_t = 22;
+pub const NATIVE_MENU_ITEM_ROLE_MINIMIZE: native_menu_item_role_t = 23;
+pub const NATIVE_MENU_ITEM_ROLE_ZOOM: native_menu_item_role_t = 24;
+pub const NATIVE_MENU_ITEM_ROLE_TOGGLE_FULL_SCREEN: native_menu_item_role_t = 25;
+pub const NATIVE_MENU_ITEM_ROLE_BRING_ALL_TO_FRONT: native_menu_item_role_t = 26;
+pub const NATIVE_MENU_ITEM_ROLE_WINDOWS: native_menu_item_role_t = 27;
+pub const NATIVE_MENU_ITEM_ROLE_HELP: native_menu_item_role_t = 28;
+pub type native_menu_item_role_t = ::std::os::raw::c_uint;
 pub const NATIVE_MENU_BACKEND_NATIVE: native_menu_backend_t = 0;
 pub const NATIVE_MENU_BACKEND_WIN_UI3: native_menu_backend_t = 1;
 pub type native_menu_backend_t = ::std::os::raw::c_uint;
@@ -2505,6 +2535,7 @@ pub const NATIVE_MENU_EVENT_TYPE_CLOSED: native_menu_event_type_t = 1;
 pub const NATIVE_MENU_EVENT_TYPE_ITEM_CLICKED: native_menu_event_type_t = 2;
 pub const NATIVE_MENU_EVENT_TYPE_ITEM_SUBMENU_OPENED: native_menu_event_type_t = 3;
 pub const NATIVE_MENU_EVENT_TYPE_ITEM_SUBMENU_CLOSED: native_menu_event_type_t = 4;
+pub const NATIVE_MENU_EVENT_TYPE_ITEM_VALIDATING: native_menu_event_type_t = 5;
 #[doc = " Which concrete MenuEvent arrived."]
 pub type native_menu_event_type_t = ::std::os::raw::c_uint;
 #[doc = " One MenuEvent, tagged by its concrete type.\n\n Synchronous callbacks borrow this payload until they return. Async callbacks\n borrow it until event_delivery_complete. Copy anything needed after that."]
@@ -2522,6 +2553,7 @@ pub union native_menu_event_t__bindgen_ty_1 {
     pub item_clicked: native_menu_event_t__bindgen_ty_1__bindgen_ty_3,
     pub item_submenu_opened: native_menu_event_t__bindgen_ty_1__bindgen_ty_4,
     pub item_submenu_closed: native_menu_event_t__bindgen_ty_1__bindgen_ty_5,
+    pub item_validating: native_menu_event_t__bindgen_ty_1__bindgen_ty_6,
 }
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone)]
@@ -2546,6 +2578,11 @@ pub struct native_menu_event_t__bindgen_ty_1__bindgen_ty_4 {
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone)]
 pub struct native_menu_event_t__bindgen_ty_1__bindgen_ty_5 {
+    pub item_id: native_menu_item_id_t,
+}
+#[repr(C)]
+#[derive(Debug, Default, Copy, Clone)]
+pub struct native_menu_event_t__bindgen_ty_1__bindgen_ty_6 {
     pub item_id: native_menu_item_id_t,
 }
 impl Default for native_menu_event_t__bindgen_ty_1 {
@@ -2641,6 +2678,15 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn native_menu_item_is_enabled(menu_item: native_menu_item_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_menu_item_set_role(
+        menu_item: native_menu_item_t,
+        role: native_menu_item_role_t,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_menu_item_get_role(menu_item: native_menu_item_t) -> native_menu_item_role_t;
 }
 unsafe extern "C" {
     pub fn native_menu_item_set_state(

@@ -1375,6 +1375,10 @@ inline Value ToValue(const native_menu_event_t& event) {
       result.Set("type", Value::String("itemSubmenuClosed"));
       result.Set("itemId", Value::Number(static_cast<double>(event.data.item_submenu_closed.item_id)));
       break;
+    case NATIVE_MENU_EVENT_TYPE_ITEM_VALIDATING:
+      result.Set("type", Value::String("itemValidating"));
+      result.Set("itemId", Value::Number(static_cast<double>(event.data.item_validating.item_id)));
+      break;
     default:
       return Value::Null();
   }

@@ -323,6 +323,10 @@ class native_menu_event_item_submenu_closed_t(Structure):
     pass
 
 
+class native_menu_event_item_validating_t(Structure):
+    pass
+
+
 class native_menu_event_data_t(Union):
     pass
 
@@ -842,12 +846,16 @@ native_menu_event_item_submenu_opened_t._fields_ = [
 native_menu_event_item_submenu_closed_t._fields_ = [
     ("item_id", c_uint),
 ]
+native_menu_event_item_validating_t._fields_ = [
+    ("item_id", c_uint),
+]
 native_menu_event_data_t._fields_ = [
     ("opened", native_menu_event_opened_t),
     ("closed", native_menu_event_closed_t),
     ("item_clicked", native_menu_event_item_clicked_t),
     ("item_submenu_opened", native_menu_event_item_submenu_opened_t),
     ("item_submenu_closed", native_menu_event_item_submenu_closed_t),
+    ("item_validating", native_menu_event_item_validating_t),
 ]
 native_menu_event_t._fields_ = [
     ("type", c_int),
@@ -5455,6 +5463,15 @@ native_menu_item_is_enabled = function(
         c_uint64,
     ],
 )
+native_menu_item_set_role = function(
+    "native_menu_item_set_role",
+    c_bool,
+    [
+        c_uint64,
+        c_int,
+    ],
+)
+native_menu_item_get_role = function("native_menu_item_get_role", c_int, [c_uint64])
 native_menu_item_set_state = function(
     "native_menu_item_set_state",
     None,

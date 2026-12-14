@@ -11,6 +11,39 @@ export type MenuId = number;
 
 export type MenuItemId = number;
 
+export const MenuItemRole = {
+  None: 0,
+  About: 1,
+  Services: 2,
+  Hide: 3,
+  HideOthers: 4,
+  ShowAll: 5,
+  Quit: 6,
+  Undo: 7,
+  Redo: 8,
+  Cut: 9,
+  Copy: 10,
+  Paste: 11,
+  PasteAndMatchStyle: 12,
+  Delete: 13,
+  SelectAll: 14,
+  Find: 15,
+  FindNext: 16,
+  FindPrevious: 17,
+  UseSelectionForFind: 18,
+  Spelling: 19,
+  CheckSpelling: 20,
+  CheckSpellingWhileTyping: 21,
+  CloseWindow: 22,
+  Minimize: 23,
+  Zoom: 24,
+  ToggleFullScreen: 25,
+  BringAllToFront: 26,
+  Windows: 27,
+  Help: 28,
+} as const;
+export type MenuItemRole = (typeof MenuItemRole)[keyof typeof MenuItemRole];
+
 export const MenuBackend = {
   Native: 0,
   WinUi3: 1,
@@ -38,7 +71,8 @@ export type MenuEvent =
   | { type: "closed"; menuId: MenuId }
   | { type: "itemClicked"; itemId: MenuItemId }
   | { type: "itemSubmenuOpened"; itemId: MenuItemId }
-  | { type: "itemSubmenuClosed"; itemId: MenuItemId };
+  | { type: "itemSubmenuClosed"; itemId: MenuItemId }
+  | { type: "itemValidating"; itemId: MenuItemId };
 
 /** A native MenuItem, held through an owned handle. */
 export class MenuItem extends NativeObject {
@@ -103,6 +137,14 @@ export class MenuItem extends NativeObject {
 
   get isEnabled(): boolean {
     return native.native_menu_item_is_enabled(this.nativeHandle);
+  }
+
+  setRole(role: MenuItemRole): boolean {
+    return native.native_menu_item_set_role(this.nativeHandle, role);
+  }
+
+  get role(): MenuItemRole {
+    return native.native_menu_item_get_role(this.nativeHandle);
   }
 
   setState(state: MenuItemState): void {

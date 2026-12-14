@@ -73,7 +73,7 @@ pub use image::{Image, ImageRef};
 pub use keyboard::{ModifierKey, KeyboardAccelerator, KeyboardEvent};
 pub use keyboard_monitor::{KeyboardMonitor, KeyboardMonitorRef};
 pub use launch_at_login::{LaunchAtLogin, LaunchAtLoginRef};
-pub use menu::{MenuId, MenuItemId, MenuBackend, MenuItemType, MenuItemState, MenuEvent, MenuItem, MenuItemRef, Menu, MenuRef};
+pub use menu::{MenuId, MenuItemId, MenuItemRole, MenuBackend, MenuItemType, MenuItemState, MenuEvent, MenuItem, MenuItemRef, Menu, MenuRef};
 pub use message_dialog::{MessageDialogResult, MessageDialog, MessageDialogRef};
 pub use notification_manager::{NotificationEvent, NotificationManager};
 pub use placement::{Placement};

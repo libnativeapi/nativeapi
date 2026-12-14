@@ -22,6 +22,7 @@ public struct native_menu_event_t
         [FieldOffset(0)] public ItemClickedData item_clicked;
         [FieldOffset(0)] public ItemSubmenuOpenedData item_submenu_opened;
         [FieldOffset(0)] public ItemSubmenuClosedData item_submenu_closed;
+        [FieldOffset(0)] public ItemValidatingData item_validating;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -50,6 +51,12 @@ public struct native_menu_event_t
 
     [StructLayout(LayoutKind.Sequential)]
     public struct ItemSubmenuClosedData
+    {
+        public uint item_id;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct ItemValidatingData
     {
         public uint item_id;
     }
@@ -82,6 +89,10 @@ public static partial class Interop
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
     public static extern bool native_menu_item_remove_listener(ulong self, ulong listenerId);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool native_menu_item_set_role(ulong self, int role);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
@@ -127,6 +138,9 @@ public static partial class Interop
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern int native_menu_item_get_radio_group(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int native_menu_item_get_role(ulong self);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern int native_menu_item_get_state(ulong self);

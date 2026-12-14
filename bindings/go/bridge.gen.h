@@ -85,6 +85,7 @@ static inline native_menu_id_t go_native_menu_event_t_closed_MenuId(const native
 static inline native_menu_item_id_t go_native_menu_event_t_item_clicked_ItemId(const native_menu_event_t* event) { return event->data.item_clicked.item_id; }
 static inline native_menu_item_id_t go_native_menu_event_t_item_submenu_opened_ItemId(const native_menu_event_t* event) { return event->data.item_submenu_opened.item_id; }
 static inline native_menu_item_id_t go_native_menu_event_t_item_submenu_closed_ItemId(const native_menu_event_t* event) { return event->data.item_submenu_closed.item_id; }
+static inline native_menu_item_id_t go_native_menu_event_t_item_validating_ItemId(const native_menu_event_t* event) { return event->data.item_validating.item_id; }
 extern void goEvent_native_menu_event_t(uintptr_t handle, native_menu_event_t* event);
 static inline void go_native_menu_event_callback_t(const native_menu_event_t* event, void* data) { goEvent_native_menu_event_t(*(uintptr_t*)data, (native_menu_event_t*)event); }
 static inline native_menu_event_callback_t go_get_native_menu_event_callback_t(void) { return go_native_menu_event_callback_t; }
