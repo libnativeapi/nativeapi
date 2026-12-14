@@ -1285,6 +1285,16 @@ inline Value ToValue(const native_drop_target_event_t& event) {
       result.Set("filePaths", CopyStringList(event.data.dropped.file_paths));
       result.Set("text", Value::String(event.data.dropped.text));
       break;
+    case NATIVE_DROP_TARGET_EVENT_TYPE_VALIDATING:
+      result.Set("type", Value::String("validating"));
+      break;
+    case NATIVE_DROP_TARGET_EVENT_TYPE_RECEIVING:
+      result.Set("type", Value::String("receiving"));
+      break;
+    case NATIVE_DROP_TARGET_EVENT_TYPE_FAILED:
+      result.Set("type", Value::String("failed"));
+      result.Set("message", Value::String(event.data.failed.message));
+      break;
     default:
       return Value::Null();
   }

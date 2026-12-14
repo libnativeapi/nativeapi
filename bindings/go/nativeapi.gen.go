@@ -7176,10 +7176,13 @@ func (ds *DragSource) RemoveListener(id ListenerID) error {
 type DropTargetEventType int32
 
 const (
-	DropTargetEventEntered DropTargetEventType = 0
-	DropTargetEventMoved   DropTargetEventType = 1
-	DropTargetEventExited  DropTargetEventType = 2
-	DropTargetEventDropped DropTargetEventType = 3
+	DropTargetEventEntered    DropTargetEventType = 0
+	DropTargetEventMoved      DropTargetEventType = 1
+	DropTargetEventExited     DropTargetEventType = 2
+	DropTargetEventDropped    DropTargetEventType = 3
+	DropTargetEventValidating DropTargetEventType = 4
+	DropTargetEventReceiving  DropTargetEventType = 5
+	DropTargetEventFailed     DropTargetEventType = 6
 )
 
 // DropTargetEvent copies an event payload. Handle fields are borrowed until the callback returns.
@@ -7190,6 +7193,7 @@ type DropTargetEvent struct {
 	Position  Point
 	FilePaths []string
 	Text      string
+	Message   string
 }
 
 func fromCDropTargetEvent(raw *C.native_drop_target_event_t) DropTargetEvent {
@@ -7203,6 +7207,10 @@ func fromCDropTargetEvent(raw *C.native_drop_target_event_t) DropTargetEvent {
 	case DropTargetEventDropped:
 		value.FilePaths = stringsFromC(C.go_native_drop_target_event_t_dropped_FilePaths(raw))
 		value.Text = C.GoString(C.go_native_drop_target_event_t_dropped_Text(raw))
+	case DropTargetEventValidating:
+	case DropTargetEventReceiving:
+	case DropTargetEventFailed:
+		value.Message = C.GoString(C.go_native_drop_target_event_t_failed_Message(raw))
 	}
 	return value
 }
@@ -7272,6 +7280,17 @@ func (dt *DropTarget) SetDropOperation(operation DragOperation) {
 func (dt *DropTarget) DropOperation() DragOperation {
 	result := C.native_drop_target_get_drop_operation(C.native_drop_target_t(dt.nativeHandleValue()))
 	return DragOperation(result)
+}
+
+// SetEnabled invokes the native SetEnabled operation.
+func (dt *DropTarget) SetEnabled(isEnabled bool) {
+	C.native_drop_target_set_enabled(C.native_drop_target_t(dt.nativeHandleValue()), C.bool(isEnabled))
+}
+
+// IsEnabled invokes the native IsEnabled operation.
+func (dt *DropTarget) IsEnabled() bool {
+	result := C.native_drop_target_is_enabled(C.native_drop_target_t(dt.nativeHandleValue()))
+	return bool(result)
 }
 
 // IsActive invokes the native IsActive operation.

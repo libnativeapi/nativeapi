@@ -76,6 +76,7 @@ static inline void go_native_drag_source_event_callback_t(const native_drag_sour
 static inline native_drag_source_event_callback_t go_get_native_drag_source_event_callback_t(void) { return go_native_drag_source_event_callback_t; }
 static inline native_string_list_t go_native_drop_target_event_t_dropped_FilePaths(const native_drop_target_event_t* event) { return event->data.dropped.file_paths; }
 static inline char* go_native_drop_target_event_t_dropped_Text(const native_drop_target_event_t* event) { return event->data.dropped.text; }
+static inline char* go_native_drop_target_event_t_failed_Message(const native_drop_target_event_t* event) { return event->data.failed.message; }
 extern void goEvent_native_drop_target_event_t(uintptr_t handle, native_drop_target_event_t* event);
 static inline void go_native_drop_target_event_callback_t(const native_drop_target_event_t* event, void* data) { goEvent_native_drop_target_event_t(*(uintptr_t*)data, (native_drop_target_event_t*)event); }
 static inline native_drop_target_event_callback_t go_get_native_drop_target_event_callback_t(void) { return go_native_drop_target_event_callback_t; }

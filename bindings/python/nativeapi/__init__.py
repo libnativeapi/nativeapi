@@ -75,7 +75,10 @@ from .drop_target import (
     DropTargetEnteredEvent,
     DropTargetEvent,
     DropTargetExitedEvent,
+    DropTargetFailedEvent,
     DropTargetMovedEvent,
+    DropTargetReceivingEvent,
+    DropTargetValidatingEvent,
 )
 from .event_request import (
     EventDecision,
@@ -348,7 +351,10 @@ __all__ = [
     "DropTargetEnteredEvent",
     "DropTargetEvent",
     "DropTargetExitedEvent",
+    "DropTargetFailedEvent",
     "DropTargetMovedEvent",
+    "DropTargetReceivingEvent",
+    "DropTargetValidatingEvent",
     "EdgeInsets",
     "EventDecision",
     "EventRequest",

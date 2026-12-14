@@ -3746,6 +3746,9 @@ pub const NATIVE_DROP_TARGET_EVENT_TYPE_ENTERED: native_drop_target_event_type_t
 pub const NATIVE_DROP_TARGET_EVENT_TYPE_MOVED: native_drop_target_event_type_t = 1;
 pub const NATIVE_DROP_TARGET_EVENT_TYPE_EXITED: native_drop_target_event_type_t = 2;
 pub const NATIVE_DROP_TARGET_EVENT_TYPE_DROPPED: native_drop_target_event_type_t = 3;
+pub const NATIVE_DROP_TARGET_EVENT_TYPE_VALIDATING: native_drop_target_event_type_t = 4;
+pub const NATIVE_DROP_TARGET_EVENT_TYPE_RECEIVING: native_drop_target_event_type_t = 5;
+pub const NATIVE_DROP_TARGET_EVENT_TYPE_FAILED: native_drop_target_event_type_t = 6;
 #[doc = " Which concrete DropTargetEvent arrived."]
 pub type native_drop_target_event_type_t = ::std::os::raw::c_uint;
 #[doc = " One DropTargetEvent, tagged by its concrete type.\n\n Synchronous callbacks borrow this payload until they return. Async callbacks\n borrow it until event_delivery_complete. Copy anything needed after that."]
@@ -3761,6 +3764,7 @@ pub struct native_drop_target_event_t {
 #[derive(Copy, Clone)]
 pub union native_drop_target_event_t__bindgen_ty_1 {
     pub dropped: native_drop_target_event_t__bindgen_ty_1__bindgen_ty_1,
+    pub failed: native_drop_target_event_t__bindgen_ty_1__bindgen_ty_2,
 }
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
@@ -3769,6 +3773,20 @@ pub struct native_drop_target_event_t__bindgen_ty_1__bindgen_ty_1 {
     pub text: *mut ::std::os::raw::c_char,
 }
 impl Default for native_drop_target_event_t__bindgen_ty_1__bindgen_ty_1 {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_drop_target_event_t__bindgen_ty_1__bindgen_ty_2 {
+    pub message: *mut ::std::os::raw::c_char,
+}
+impl Default for native_drop_target_event_t__bindgen_ty_1__bindgen_ty_2 {
     fn default() -> Self {
         let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
         unsafe {
@@ -3830,6 +3848,12 @@ unsafe extern "C" {
     pub fn native_drop_target_get_drop_operation(
         drop_target: native_drop_target_t,
     ) -> native_drag_operation_t;
+}
+unsafe extern "C" {
+    pub fn native_drop_target_set_enabled(drop_target: native_drop_target_t, is_enabled: bool);
+}
+unsafe extern "C" {
+    pub fn native_drop_target_is_enabled(drop_target: native_drop_target_t) -> bool;
 }
 unsafe extern "C" {
     pub fn native_drop_target_is_active(drop_target: native_drop_target_t) -> bool;

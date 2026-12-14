@@ -45,6 +45,22 @@ class DropTargetEvent:
                 _rt.read_str_list(raw.data.dropped.file_paths),
                 _rt.decode(raw.data.dropped.text),
             )
+        if raw.type == 4:
+            return DropTargetValidatingEvent(
+                raw.window_id,
+                _geometry.Point._from_c(raw.position),
+            )
+        if raw.type == 5:
+            return DropTargetReceivingEvent(
+                raw.window_id,
+                _geometry.Point._from_c(raw.position),
+            )
+        if raw.type == 6:
+            return DropTargetFailedEvent(
+                raw.window_id,
+                _geometry.Point._from_c(raw.position),
+                _rt.decode(raw.data.failed.message),
+            )
         return None
 
 
@@ -67,6 +83,21 @@ class DropTargetExitedEvent(DropTargetEvent):
 class DropTargetDroppedEvent(DropTargetEvent):
     file_paths: list[str]
     text: str
+
+
+@dataclass(frozen=True)
+class DropTargetValidatingEvent(DropTargetEvent):
+    pass
+
+
+@dataclass(frozen=True)
+class DropTargetReceivingEvent(DropTargetEvent):
+    pass
+
+
+@dataclass(frozen=True)
+class DropTargetFailedEvent(DropTargetEvent):
+    message: str
 
 
 class DropTarget(_rt.NativeObject):
@@ -102,6 +133,14 @@ class DropTarget(_rt.NativeObject):
     def drop_operation(self) -> _drag_source.DragOperation:
         raw = _C.native_drop_target_get_drop_operation(self._handle)
         return _rt.to_enum(_drag_source.DragOperation, raw)
+
+    def set_enabled(self, is_enabled: bool) -> None:
+        _C.native_drop_target_set_enabled(self._handle, is_enabled)
+
+    @property
+    def is_enabled(self) -> bool:
+        raw = _C.native_drop_target_is_enabled(self._handle)
+        return raw
 
     @property
     def is_active(self) -> bool:

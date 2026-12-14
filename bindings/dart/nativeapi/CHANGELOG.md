@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Add drop validation and macOS image and file promise delivery. Handle the new validating, receiving and failed events in exhaustive switches.
+
 - Support macOS file pickers with extension filters, prompts, messages and folder creation options. A parent window must be visible and available for a sheet.
 
 - Add optional fixed line height to desktop labels on macOS, WinUI 3 and Linux with Pango 1.50 or newer. Setting the height to zero restores natural line height. Additional line spacing remains independent.

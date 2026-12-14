@@ -287,6 +287,10 @@ class native_drop_target_event_dropped_t(Structure):
     pass
 
 
+class native_drop_target_event_failed_t(Structure):
+    pass
+
+
 class native_drop_target_event_data_t(Union):
     pass
 
@@ -800,8 +804,12 @@ native_drop_target_event_dropped_t._fields_ = [
     ("file_paths", native_string_list_t),
     ("text", c_char_p),
 ]
+native_drop_target_event_failed_t._fields_ = [
+    ("message", c_char_p),
+]
 native_drop_target_event_data_t._fields_ = [
     ("dropped", native_drop_target_event_dropped_t),
+    ("failed", native_drop_target_event_failed_t),
 ]
 native_drop_target_event_t._fields_ = [
     ("type", c_int),
@@ -5191,6 +5199,21 @@ native_drop_target_set_drop_operation = function(
 native_drop_target_get_drop_operation = function(
     "native_drop_target_get_drop_operation",
     c_int,
+    [
+        c_uint64,
+    ],
+)
+native_drop_target_set_enabled = function(
+    "native_drop_target_set_enabled",
+    None,
+    [
+        c_uint64,
+        c_bool,
+    ],
+)
+native_drop_target_is_enabled = function(
+    "native_drop_target_is_enabled",
+    c_bool,
     [
         c_uint64,
     ],
