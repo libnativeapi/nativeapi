@@ -1,3 +1,7 @@
+## Unreleased
+
+- Windows builds now include GDI+ consistently with and without `NOMINMAX`, including the default Win32 backend ([#105](https://github.com/libnativeapi/nativeapi/issues/105)).
+
 ## 0.6.3
 
 - Add FFI bindings for cross-platform single-instance locking and IPC (`Application`), Windows `WindowTaskbar` (progress, overlay icons, thumbnail toolbar buttons, and custom thumbnails with Aero Peek live preview), and extended desktop `MessageDialog` options.
