@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Add the macOS reopen event, resident app policy, active state and deactivation. Handle the new reopened case in exhaustive application event switches.
+
 - Add drop validation and macOS image and file promise delivery. Handle the new validating, receiving and failed events in exhaustive switches.
 
 - Support macOS file pickers with extension filters, prompts, messages and folder creation options. A parent window must be visible and available for a sheet.

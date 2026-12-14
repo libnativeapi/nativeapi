@@ -8838,17 +8838,19 @@ const (
 	ApplicationEventQuitRequested           ApplicationEventType = 4
 	ApplicationEventSystemBrightnessChanged ApplicationEventType = 5
 	ApplicationEventSecondInstance          ApplicationEventType = 6
+	ApplicationEventReopened                ApplicationEventType = 7
 )
 
 // ApplicationEvent copies an event payload. Handle fields are borrowed until the callback returns.
 // Only fields belonging to Type are populated.
 type ApplicationEvent struct {
-	Type             ApplicationEventType
-	ExitCode         int32
-	Request          *EventRequest
-	Brightness       Brightness
-	Arguments        []string
-	WorkingDirectory string
+	Type              ApplicationEventType
+	ExitCode          int32
+	Request           *EventRequest
+	Brightness        Brightness
+	Arguments         []string
+	WorkingDirectory  string
+	HasVisibleWindows bool
 }
 
 func fromCApplicationEvent(raw *C.native_application_event_t) ApplicationEvent {
@@ -8866,6 +8868,8 @@ func fromCApplicationEvent(raw *C.native_application_event_t) ApplicationEvent {
 	case ApplicationEventSecondInstance:
 		value.Arguments = stringsFromC(C.go_native_application_event_t_second_instance_Arguments(raw))
 		value.WorkingDirectory = C.GoString(C.go_native_application_event_t_second_instance_WorkingDirectory(raw))
+	case ApplicationEventReopened:
+		value.HasVisibleWindows = bool(C.go_native_application_event_t_reopened_HasVisibleWindows(raw))
 	}
 	return value
 }
@@ -8969,6 +8973,42 @@ func (a application) SetIcon(iconPath string) error {
 	result := C.native_application_set_icon(cArg0)
 	if !bool(result) {
 		return nativeError("Application.SetIcon")
+	}
+	return nil
+}
+
+// SetTerminateAfterLastWindowClosed invokes the native SetTerminateAfterLastWindowClosed operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (a application) SetTerminateAfterLastWindowClosed(isEnabled bool) error {
+	result := C.native_application_set_terminate_after_last_window_closed(C.bool(isEnabled))
+	if !bool(result) {
+		return nativeError("Application.SetTerminateAfterLastWindowClosed")
+	}
+	return nil
+}
+
+// ShouldTerminateAfterLastWindowClosed invokes the native ShouldTerminateAfterLastWindowClosed operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (a application) ShouldTerminateAfterLastWindowClosed() error {
+	result := C.native_application_should_terminate_after_last_window_closed()
+	if !bool(result) {
+		return nativeError("Application.ShouldTerminateAfterLastWindowClosed")
+	}
+	return nil
+}
+
+// IsActive invokes the native IsActive operation.
+func (a application) IsActive() bool {
+	result := C.native_application_is_active()
+	return bool(result)
+}
+
+// Deactivate invokes the native Deactivate operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (a application) Deactivate() error {
+	result := C.native_application_deactivate()
+	if !bool(result) {
+		return nativeError("Application.Deactivate")
 	}
 	return nil
 }

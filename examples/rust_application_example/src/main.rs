@@ -29,6 +29,9 @@ fn main() {
         ApplicationEvent::SystemBrightnessChanged { brightness } => {
             println!("[app] system brightness changed: {brightness:?}");
         }
+        ApplicationEvent::Reopened { has_visible_windows } => {
+            println!("[app] reopened, visible windows: {has_visible_windows}");
+        }
         ApplicationEvent::SecondInstance {
             arguments,
             working_directory,

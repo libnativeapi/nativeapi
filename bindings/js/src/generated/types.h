@@ -1519,6 +1519,10 @@ inline Value ToValue(const native_application_event_t& event) {
       result.Set("arguments", CopyStringList(event.data.second_instance.arguments));
       result.Set("workingDirectory", Value::String(event.data.second_instance.working_directory));
       break;
+    case NATIVE_APPLICATION_EVENT_TYPE_REOPENED:
+      result.Set("type", Value::String("reopened"));
+      result.Set("hasVisibleWindows", Value::Bool(event.data.reopened.has_visible_windows));
+      break;
     default:
       return Value::Null();
   }

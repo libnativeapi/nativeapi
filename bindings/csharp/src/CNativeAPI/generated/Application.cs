@@ -21,6 +21,7 @@ public struct native_application_event_t
         [FieldOffset(0)] public QuitRequestedData quit_requested;
         [FieldOffset(0)] public SystemBrightnessChangedData system_brightness_changed;
         [FieldOffset(0)] public SecondInstanceData second_instance;
+        [FieldOffset(0)] public ReopenedData reopened;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -47,6 +48,12 @@ public struct native_application_event_t
         public native_string_list_t arguments;
         public IntPtr working_directory;
     }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct ReopenedData
+    {
+        public byte has_visible_windows;
+    }
 }
 
 [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -56,11 +63,19 @@ public static partial class Interop
 {
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool native_application_deactivate();
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
     public static extern bool native_application_has_single_instance_lock();
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
     public static extern bool native_application_hide();
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool native_application_is_active();
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
@@ -109,6 +124,14 @@ public static partial class Interop
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
     public static extern bool native_application_set_progress_bar(double progress);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool native_application_set_terminate_after_last_window_closed([MarshalAs(UnmanagedType.I1)] bool isEnabled);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool native_application_should_terminate_after_last_window_closed();
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]

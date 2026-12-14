@@ -38,6 +38,7 @@ public abstract record ApplicationEvent
     public sealed record QuitRequested(EventRequest Request) : ApplicationEvent;
     public sealed record SystemBrightnessChanged(Brightness Brightness) : ApplicationEvent;
     public sealed record SecondInstance(string?[] Arguments, string? WorkingDirectory) : ApplicationEvent;
+    public sealed record Reopened(bool HasVisibleWindows) : ApplicationEvent;
 
     internal static ApplicationEvent? FromRaw(in native_application_event_t raw)
     {
@@ -50,6 +51,7 @@ public abstract record ApplicationEvent
             case 4: return new QuitRequested(new EventRequest(raw.data.quit_requested.request, ownsHandle: false));
             case 5: return new SystemBrightnessChanged((Brightness)raw.data.system_brightness_changed.brightness);
             case 6: return new SecondInstance(Interop.ReadStringList(in raw.data.second_instance.arguments), Marshal.PtrToStringUTF8(raw.data.second_instance.working_directory));
+            case 7: return new Reopened(raw.data.reopened.has_visible_windows != 0);
             default: return null;
         }
     }
@@ -134,6 +136,30 @@ public sealed partial class Application
     public bool SetIcon(string iconPath)
     {
         var rawResult = Interop.native_application_set_icon(iconPath);
+        return rawResult;
+    }
+
+    public bool SetTerminateAfterLastWindowClosed(bool isEnabled)
+    {
+        var rawResult = Interop.native_application_set_terminate_after_last_window_closed(isEnabled);
+        return rawResult;
+    }
+
+    public bool ShouldTerminateAfterLastWindowClosed()
+    {
+        var rawResult = Interop.native_application_should_terminate_after_last_window_closed();
+        return rawResult;
+    }
+
+    public bool IsActive()
+    {
+        var rawResult = Interop.native_application_is_active();
+        return rawResult;
+    }
+
+    public bool Deactivate()
+    {
+        var rawResult = Interop.native_application_deactivate();
         return rawResult;
     }
 

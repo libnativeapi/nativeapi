@@ -383,6 +383,10 @@ class native_application_event_second_instance_t(Structure):
     pass
 
 
+class native_application_event_reopened_t(Structure):
+    pass
+
+
 class native_application_event_data_t(Union):
     pass
 
@@ -901,11 +905,15 @@ native_application_event_second_instance_t._fields_ = [
     ("arguments", native_string_list_t),
     ("working_directory", c_char_p),
 ]
+native_application_event_reopened_t._fields_ = [
+    ("has_visible_windows", c_bool),
+]
 native_application_event_data_t._fields_ = [
     ("exiting", native_application_event_exiting_t),
     ("quit_requested", native_application_event_quit_requested_t),
     ("system_brightness_changed", native_application_event_system_brightness_changed_t),
     ("second_instance", native_application_event_second_instance_t),
+    ("reopened", native_application_event_reopened_t),
 ]
 native_application_event_t._fields_ = [
     ("type", c_int),
@@ -6224,6 +6232,21 @@ native_application_set_icon = function(
         c_char_p,
     ],
 )
+native_application_set_terminate_after_last_window_closed = function(
+    "native_application_set_terminate_after_last_window_closed",
+    c_bool,
+    [
+        c_bool,
+    ],
+)
+native_application_should_terminate_after_last_window_closed = function(
+    "native_application_should_terminate_after_last_window_closed",
+    c_bool,
+    [
+    ],
+)
+native_application_is_active = function("native_application_is_active", c_bool, [])
+native_application_deactivate = function("native_application_deactivate", c_bool, [])
 native_application_set_dock_icon_visible = function(
     "native_application_set_dock_icon_visible",
     c_bool,

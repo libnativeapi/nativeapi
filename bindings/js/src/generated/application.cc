@@ -158,6 +158,54 @@ napi_value Js_native_application_set_icon(napi_env env, napi_callback_info info)
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_application_set_terminate_after_last_window_closed(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  bool p0 = {};
+  if (!GetBool(env, args[0], &p0)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_application_set_terminate_after_last_window_closed(p0); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_application_should_terminate_after_last_window_closed(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  auto result = OnMainThread([&] { return native_application_should_terminate_after_last_window_closed(); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_application_is_active(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  auto result = OnMainThread([&] { return native_application_is_active(); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_application_deactivate(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  auto result = OnMainThread([&] { return native_application_deactivate(); });
+  return Value::Bool(result).ToJs(env);
+}
+
 napi_value Js_native_application_set_dock_icon_visible(napi_env env, napi_callback_info info) {
   Args args(env, info);
   if (!args.ok()) {
@@ -389,6 +437,10 @@ void RegisterApplication(napi_env env, napi_value exports) {
   Export(env, exports, "native_application_hide", Js_native_application_hide);
   Export(env, exports, "native_application_is_visible", Js_native_application_is_visible);
   Export(env, exports, "native_application_set_icon", Js_native_application_set_icon);
+  Export(env, exports, "native_application_set_terminate_after_last_window_closed", Js_native_application_set_terminate_after_last_window_closed);
+  Export(env, exports, "native_application_should_terminate_after_last_window_closed", Js_native_application_should_terminate_after_last_window_closed);
+  Export(env, exports, "native_application_is_active", Js_native_application_is_active);
+  Export(env, exports, "native_application_deactivate", Js_native_application_deactivate);
   Export(env, exports, "native_application_set_dock_icon_visible", Js_native_application_set_dock_icon_visible);
   Export(env, exports, "native_application_set_progress_bar", Js_native_application_set_progress_bar);
   Export(env, exports, "native_application_set_badge_label", Js_native_application_set_badge_label);

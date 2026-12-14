@@ -58,6 +58,7 @@ public enum ApplicationEvent {
   case quitRequested(request: EventRequest?)
   case systemBrightnessChanged(brightness: Brightness)
   case secondInstance(arguments: [String], workingDirectory: String?)
+  case reopened(hasVisibleWindows: Bool)
 
   init?(raw: native_application_event_t) {
     switch raw.type {
@@ -68,6 +69,7 @@ public enum ApplicationEvent {
     case NATIVE_APPLICATION_EVENT_TYPE_QUIT_REQUESTED: self = .quitRequested(request: nativeapiOwned(raw.data.quit_requested.request) { EventRequest(nativeHandle: $0) })
     case NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_BRIGHTNESS_CHANGED: self = .systemBrightnessChanged(brightness: Brightness(raw: raw.data.system_brightness_changed.brightness))
     case NATIVE_APPLICATION_EVENT_TYPE_SECOND_INSTANCE: self = .secondInstance(arguments: nativeapiStringList(raw.data.second_instance.arguments), workingDirectory: raw.data.second_instance.working_directory.map { String(cString: $0) })
+    case NATIVE_APPLICATION_EVENT_TYPE_REOPENED: self = .reopened(hasVisibleWindows: raw.data.reopened.has_visible_windows)
     default: return nil
     }
   }
@@ -140,6 +142,22 @@ public final class Application: Sendable {
     let iconPathCString = strdup(iconPath)
     defer { free(iconPathCString) }
     return native_application_set_icon(iconPathCString)
+  }
+
+  public func setTerminateAfterLastWindowClosed(_ isEnabled: Bool) -> Bool {
+    return native_application_set_terminate_after_last_window_closed(isEnabled)
+  }
+
+  public func shouldTerminateAfterLastWindowClosed() -> Bool {
+    return native_application_should_terminate_after_last_window_closed()
+  }
+
+  public func isActive() -> Bool {
+    return native_application_is_active()
+  }
+
+  public func deactivate() -> Bool {
+    return native_application_deactivate()
   }
 
   public func setDockIconVisible(_ visible: Bool) -> Bool {

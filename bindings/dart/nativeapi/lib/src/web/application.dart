@@ -156,6 +156,15 @@ final class ApplicationSecondInstanceEvent extends ApplicationEvent {
   final String? workingDirectory;
 }
 
+/// AppKit received a reopen request, for example a click on the Dock icon. The host delegate keeps its normal handling. Only macOS emits this event.
+final class ApplicationReopenedEvent extends ApplicationEvent {
+  /// Creates a [ApplicationReopenedEvent].
+  const ApplicationReopenedEvent({required this.hasVisibleWindows});
+
+  /// Returns false if no windows were visible when the app reopened.
+  final bool hasVisibleWindows;
+}
+
 /// Application is a singleton class that manages the application lifecycle
 ///
 /// The Application class provides centralized management of application-wide state, lifecycle events, and coordination between different managers. It follows the singleton pattern to ensure there's only one application instance throughout the application lifetime.
@@ -335,9 +344,57 @@ class Application {
   /// - OpenHarmony: ⚠️ Desktop UIAbilityContext.setMissionWindowIcon updates the owning Ability's window, mission card and shortcut-bar snapshot icon. It does not change the installed launcher icon or another Ability's icon. Requires an initialized owning context and loaded main window. Images must be square, decodable and at most 128 MB as RGBA. Invalid paths/images and phone profiles return false. UI calls report submission; workers wait for SDK success. The original Image data is isolated from SDK ownership.
   bool setIcon(String iconPath) => unsupported();
 
+  /// Sets whether closing the last window ends the application. Call on the UI thread.
+  ///
+  /// - `isEnabled`: Set false to stay resident until explicit quit.
+  ///
+  /// Returns: false if the policy could not be applied.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Overrides the delegate policy. Standalone default is false.
+  /// - Windows: ⚠️ Controls primary-window destruction in Run(window), default true.
+  /// - Linux: ✅ Controls the GTK application hold for Run(window), default true.
+  /// - Android: ❌ Host controlled.
+  /// - iOS: ❌ Host controlled.
+  /// - OpenHarmony: ❌ Host controlled.
+  bool setTerminateAfterLastWindowClosed(bool isEnabled) => unsupported();
+
+  /// Checks whether closing the last window terminates the application.
+  ///
+  /// Returns: false for resident applications and unsupported platforms.
+  ///
+  /// **See also:** SetTerminateAfterLastWindowClosed() for platform availability.
+  bool shouldTerminateAfterLastWindowClosed() => unsupported();
+
+  /// Checks current foreground activity on the UI thread, even before any events.
+  ///
+  /// Returns: false when inactive or unavailable.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ AppKit activation state.
+  /// - Windows: ✅ Foreground window belongs to this process.
+  /// - Linux: ✅ At least one active GTK top-level window.
+  /// - Android: ❌ Returns false.
+  /// - iOS: ❌ Returns false.
+  /// - OpenHarmony: ❌ Returns false.
+  bool isActive() => unsupported();
+
+  /// Relinquishes application activation without hiding windows on the UI thread.
+  ///
+  /// Returns: false when unsupported or called off the macOS main thread.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Deactivates the application.
+  /// - Windows: ❌ Foreground activation is managed by the system.
+  /// - Linux: ❌ Activation is managed by the compositor.
+  /// - Android: ❌ Not available.
+  /// - iOS: ❌ Not available.
+  /// - OpenHarmony: ❌ Not available.
+  bool deactivate() => unsupported();
+
   /// Show or hide the dock icon (macOS only)
   ///
-  /// Controls whether the application appears in the macOS dock. This method has no effect on other platforms.
+  /// On macOS, switching to regular policy activates the app to restore its menu bar. Switching to accessory policy relinquishes activation when no visible, non-minimized window can become key. This method has no effect on other platforms.
   ///
   /// - `visible`: true to show the dock icon, false to hide it
   ///

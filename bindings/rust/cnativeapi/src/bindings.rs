@@ -2846,6 +2846,7 @@ pub const NATIVE_APPLICATION_EVENT_TYPE_QUIT_REQUESTED: native_application_event
 pub const NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_BRIGHTNESS_CHANGED: native_application_event_type_t =
     5;
 pub const NATIVE_APPLICATION_EVENT_TYPE_SECOND_INSTANCE: native_application_event_type_t = 6;
+pub const NATIVE_APPLICATION_EVENT_TYPE_REOPENED: native_application_event_type_t = 7;
 #[doc = " Which concrete ApplicationEvent arrived."]
 pub type native_application_event_type_t = ::std::os::raw::c_uint;
 #[doc = " One ApplicationEvent, tagged by its concrete type.\n\n Synchronous callbacks borrow this payload until they return. Async callbacks\n borrow it until event_delivery_complete. Copy anything needed after that."]
@@ -2862,6 +2863,7 @@ pub union native_application_event_t__bindgen_ty_1 {
     pub quit_requested: native_application_event_t__bindgen_ty_1__bindgen_ty_2,
     pub system_brightness_changed: native_application_event_t__bindgen_ty_1__bindgen_ty_3,
     pub second_instance: native_application_event_t__bindgen_ty_1__bindgen_ty_4,
+    pub reopened: native_application_event_t__bindgen_ty_1__bindgen_ty_5,
 }
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone)]
@@ -2901,6 +2903,11 @@ impl Default for native_application_event_t__bindgen_ty_1__bindgen_ty_4 {
             s.assume_init()
         }
     }
+}
+#[repr(C)]
+#[derive(Debug, Default, Copy, Clone)]
+pub struct native_application_event_t__bindgen_ty_1__bindgen_ty_5 {
+    pub has_visible_windows: bool,
 }
 impl Default for native_application_event_t__bindgen_ty_1 {
     fn default() -> Self {
@@ -2971,6 +2978,18 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn native_application_set_icon(icon_path: *const ::std::os::raw::c_char) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_application_set_terminate_after_last_window_closed(is_enabled: bool) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_application_should_terminate_after_last_window_closed() -> bool;
+}
+unsafe extern "C" {
+    pub fn native_application_is_active() -> bool;
+}
+unsafe extern "C" {
+    pub fn native_application_deactivate() -> bool;
 }
 unsafe extern "C" {
     pub fn native_application_set_dock_icon_visible(visible: bool) -> bool;
