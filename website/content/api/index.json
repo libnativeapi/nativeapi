@@ -1021,6 +1021,21 @@
           ]
         },
         {
+          "key": "TextView",
+          "kind": "class",
+          "summary": "A wrapping, scrolling plain-text editor. Tab and Shift+Tab navigate focus and Escape stays available to the host. Use SetAccessibilityLabel for the spoken name and SetAccessibilityIdentifier for automation.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
           "key": "ImageView",
           "kind": "class",
           "summary": "Shows an Image, scaled to fit while keeping its aspect ratio.",
@@ -1159,6 +1174,21 @@
           "key": "ViewPointerEventKind",
           "kind": "enum",
           "summary": "Kind of pointer interaction reported by ViewPointerEvent.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "TextViewSubmitMode",
+          "kind": "enum",
+          "summary": "Return key handling outside marked text.",
           "languages": [
             "cpp",
             "csharp",

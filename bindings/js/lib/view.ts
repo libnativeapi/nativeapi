@@ -3,6 +3,7 @@
 
 import { native, NativeObject, wrapHandle, deliverEvent } from "./runtime.ts";
 import { Color } from "./color.ts";
+import { EventRequest } from "./event_request.ts";
 import { EdgeInsets, type Rectangle, type Size } from "./geometry.ts";
 import { Image } from "./image.ts";
 import { Window } from "./window.ts";
@@ -47,6 +48,13 @@ export const ViewPointerEventKind = {
   SecondaryDown: 6,
 } as const;
 export type ViewPointerEventKind = (typeof ViewPointerEventKind)[keyof typeof ViewPointerEventKind];
+
+export const TextViewSubmitMode = {
+  Newline: 0,
+  Return: 1,
+  CommandReturn: 2,
+} as const;
+export type TextViewSubmitMode = (typeof TextViewSubmitMode)[keyof typeof TextViewSubmitMode];
 
 export interface TextRange {
   start: number;
@@ -93,7 +101,11 @@ export type ViewEvent =
   | { type: "resized"; viewId: ViewId; newSize: Size }
   | { type: "pointer"; viewId: ViewId; kind: ViewPointerEventKind; rootX: number; rootY: number; modifiers: number }
   | { type: "scroll"; viewId: ViewId; rootX: number; rootY: number; deltaX: number; deltaY: number; modifiers: number }
-  | { type: "key"; viewId: ViewId; keyCode: number; keyDown: boolean; modifiers: number; characters: string | null };
+  | { type: "key"; viewId: ViewId; keyCode: number; keyDown: boolean; modifiers: number; characters: string | null }
+  | { type: "textViewChanged"; viewId: ViewId; text: string | null }
+  | { type: "textViewSubmitted"; viewId: ViewId }
+  | { type: "textViewContentHeightChanged"; viewId: ViewId; contentHeight: number }
+  | { type: "textViewPasteRequested"; viewId: ViewId; request: EventRequest | null };
 
 /** A native View, held through an owned handle. */
 export class View extends NativeObject {
@@ -397,6 +409,9 @@ export class View extends NativeObject {
   addListener(listener: (event: ViewEvent) => void | Promise<void>): number {
     return native.native_view_add_listener(this.nativeHandle, (event: Record<string, unknown>, delivery: bigint) =>
       deliverEvent(delivery, () => {
+        if (typeof event.request === "bigint") {
+          event.request = event.request ? new EventRequest(event.request, false) : null;
+        }
         return event as unknown as ViewEvent;
       }, listener));
   }
@@ -663,6 +678,119 @@ export class TextField extends View {
 
   get isComposing(): boolean {
     return native.native_text_field_is_composing(this.nativeHandle);
+  }
+}
+
+/** A native TextView, held through an owned handle. */
+export class TextView extends View {
+  /** Wraps a raw handle; an owned one is released on `dispose()` or collection. */
+  constructor(handle: bigint, owned = true) {
+    super(handle, owned);
+  }
+
+  static override create(text: string = ""): TextView | null {
+    const handle: bigint = native.native_text_view_create(text);
+    return handle ? new TextView(handle) : null;
+  }
+
+  setText(text: string): void {
+    native.native_text_view_set_text(this.nativeHandle, text);
+  }
+
+  get text(): string {
+    return native.native_text_view_get_text(this.nativeHandle);
+  }
+
+  setEditable(isEditable: boolean): void {
+    native.native_text_view_set_editable(this.nativeHandle, isEditable);
+  }
+
+  get isEditable(): boolean {
+    return native.native_text_view_is_editable(this.nativeHandle);
+  }
+
+  setSelectable(isSelectable: boolean): void {
+    native.native_text_view_set_selectable(this.nativeHandle, isSelectable);
+  }
+
+  get isSelectable(): boolean {
+    return native.native_text_view_is_selectable(this.nativeHandle);
+  }
+
+  setFontSize(fontSize: number): void {
+    native.native_text_view_set_font_size(this.nativeHandle, fontSize);
+  }
+
+  get fontSize(): number {
+    return native.native_text_view_get_font_size(this.nativeHandle);
+  }
+
+  setLineHeight(lineHeight: number): void {
+    native.native_text_view_set_line_height(this.nativeHandle, lineHeight);
+  }
+
+  get lineHeight(): number {
+    return native.native_text_view_get_line_height(this.nativeHandle);
+  }
+
+  setSelectionColor(selectionColor: Color): void {
+    native.native_text_view_set_selection_color(this.nativeHandle, selectionColor);
+  }
+
+  get selectionColor(): Color {
+    return native.native_text_view_get_selection_color(this.nativeHandle);
+  }
+
+  setPlaceholder(placeholder: string | null): void {
+    native.native_text_view_set_placeholder(this.nativeHandle, placeholder);
+  }
+
+  get placeholder(): string | null {
+    return native.native_text_view_get_placeholder(this.nativeHandle);
+  }
+
+  setPlaceholderColor(placeholderColor: Color): void {
+    native.native_text_view_set_placeholder_color(this.nativeHandle, placeholderColor);
+  }
+
+  get placeholderColor(): Color {
+    return native.native_text_view_get_placeholder_color(this.nativeHandle);
+  }
+
+  setPlaceholderWrapped(isPlaceholderWrapped: boolean): void {
+    native.native_text_view_set_placeholder_wrapped(this.nativeHandle, isPlaceholderWrapped);
+  }
+
+  get isPlaceholderWrapped(): boolean {
+    return native.native_text_view_is_placeholder_wrapped(this.nativeHandle);
+  }
+
+  setSubmitMode(submitMode: TextViewSubmitMode): void {
+    native.native_text_view_set_submit_mode(this.nativeHandle, submitMode);
+  }
+
+  get submitMode(): TextViewSubmitMode {
+    return native.native_text_view_get_submit_mode(this.nativeHandle);
+  }
+
+  setAccessibilityIdentifier(accessibilityIdentifier: string | null): void {
+    native.native_text_view_set_accessibility_identifier(this.nativeHandle, accessibilityIdentifier);
+  }
+
+  get accessibilityIdentifier(): string | null {
+    return native.native_text_view_get_accessibility_identifier(this.nativeHandle);
+  }
+
+  get isComposing(): boolean {
+    return native.native_text_view_is_composing(this.nativeHandle);
+  }
+
+  selectAll(): void {
+    native.native_text_view_select_all(this.nativeHandle);
+  }
+
+  get contentHeight(): number {
+    return native.native_text_view_get_content_height(this.nativeHandle);
   }
 }
 

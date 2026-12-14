@@ -10,6 +10,7 @@ import 'package:cnativeapi/cnativeapi.dart' as c;
 import 'package:ffi/ffi.dart' as pkg_ffi;
 
 import 'foundation/color.dart';
+import 'foundation/event_request.dart';
 import 'foundation/geometry.dart';
 import 'image.dart';
 import 'window.dart';
@@ -185,6 +186,36 @@ enum ViewPointerEventKind {
   /// The corresponding raw C enum value.
   c.native_view_pointer_event_kind_t get raw =>
       c.native_view_pointer_event_kind_t.fromValue(value);
+}
+
+/// Return key handling outside marked text.
+enum TextViewSubmitMode {
+  /// Always insert a newline.
+  newline(0),
+
+  /// Plain Return submits. Shift+Return inserts a newline.
+  return_(1),
+
+  /// Command+Return on macOS, Ctrl+Return elsewhere.
+  commandReturn(2);
+
+  /// Creates a [TextViewSubmitMode] with its native integer [value].
+  const TextViewSubmitMode(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [TextViewSubmitMode] matching [value], falling back to [TextViewSubmitMode.newline].
+  static TextViewSubmitMode fromValue(int value) => switch (value) {
+    0 => TextViewSubmitMode.newline,
+    1 => TextViewSubmitMode.return_,
+    2 => TextViewSubmitMode.commandReturn,
+    _ => TextViewSubmitMode.newline,
+  };
+
+  /// The corresponding raw C enum value.
+  c.native_text_view_submit_mode_t get raw =>
+      c.native_text_view_submit_mode_t.fromValue(value);
 }
 
 /// A UTF-16 code-unit selection or caret range inside a TextField.
@@ -614,6 +645,49 @@ sealed class ViewEvent {
             : raw.data.key.characters.cast<pkg_ffi.Utf8>().toDartString(),
       );
     }
+    if (raw.typeAsInt ==
+        c
+            .native_view_event_type_t
+            .NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CHANGED
+            .value) {
+      return TextViewChangedEvent(
+        viewId: raw.view_id,
+        text: raw.data.text_view_changed.text == ffi.nullptr
+            ? null
+            : raw.data.text_view_changed.text
+                  .cast<pkg_ffi.Utf8>()
+                  .toDartString(),
+      );
+    }
+    if (raw.typeAsInt ==
+        c
+            .native_view_event_type_t
+            .NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_SUBMITTED
+            .value) {
+      return TextViewSubmittedEvent(viewId: raw.view_id);
+    }
+    if (raw.typeAsInt ==
+        c
+            .native_view_event_type_t
+            .NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CONTENT_HEIGHT_CHANGED
+            .value) {
+      return TextViewContentHeightChangedEvent(
+        viewId: raw.view_id,
+        contentHeight: raw.data.text_view_content_height_changed.content_height,
+      );
+    }
+    if (raw.typeAsInt ==
+        c
+            .native_view_event_type_t
+            .NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_PASTE_REQUESTED
+            .value) {
+      return TextViewPasteRequestedEvent(
+        viewId: raw.view_id,
+        request: EventRequest.borrowed(
+          raw.data.text_view_paste_requested.request,
+        ),
+      );
+    }
     return null;
   }
 }
@@ -752,6 +826,57 @@ final class ViewKeyEvent extends ViewEvent {
   final bool keyDown;
   final int modifiers;
   final String? characters;
+}
+
+/// User edits in a multiline editor. Programmatic SetText is silent.
+final class TextViewChangedEvent extends ViewEvent {
+  /// Creates a [TextViewChangedEvent].
+  const TextViewChangedEvent({required this.viewId, required this.text});
+
+  @override
+  final ViewId viewId;
+
+  /// Returns the new UTF-8 text.
+  final String? text;
+}
+
+/// The configured submit shortcut was pressed outside IME composition.
+final class TextViewSubmittedEvent extends ViewEvent {
+  /// Creates a [TextViewSubmittedEvent].
+  const TextViewSubmittedEvent({required this.viewId});
+
+  @override
+  final ViewId viewId;
+}
+
+/// The measured document height changed after editing or wrapping.
+final class TextViewContentHeightChangedEvent extends ViewEvent {
+  /// Creates a [TextViewContentHeightChangedEvent].
+  const TextViewContentHeightChangedEvent({
+    required this.viewId,
+    required this.contentHeight,
+  });
+
+  @override
+  final ViewId viewId;
+
+  /// Returns the new content height in logical pixels.
+  final double contentHeight;
+}
+
+/// Cancel the request to replace the native paste with custom clipboard handling.
+final class TextViewPasteRequestedEvent extends ViewEvent {
+  /// Creates a [TextViewPasteRequestedEvent].
+  const TextViewPasteRequestedEvent({
+    required this.viewId,
+    required this.request,
+  });
+
+  @override
+  final ViewId viewId;
+
+  /// Returns the shared decision for this paste.
+  final EventRequest request;
 }
 
 /// A rectangle inside a window that can hold other views.
@@ -2209,6 +2334,198 @@ class TextField extends View {
   /// - OpenHarmony: ❌ Always false.
   bool get isComposing {
     return c.native_text_field_is_composing(nativeHandle);
+  }
+}
+
+/// A wrapping, scrolling plain-text editor. Tab and Shift+Tab navigate focus and Escape stays available to the host. Use SetAccessibilityLabel for the spoken name and SetAccessibilityIdentifier for automation.
+///
+/// ```cpp
+/// auto editor = std::make_shared<TextView>("Notes");
+/// editor->SetSubmitMode(TextViewSubmitMode::CommandReturn);
+/// editor->Focus();
+/// editor->SelectAll();
+/// ```
+///
+/// **Note:** Platform availability:
+/// - macOS: ✅ NSTextView in a scrolling document.
+/// - Windows: ⚠️ WinUI 3 TextBox or multiline EDIT with native line spacing. Classic EDIT uses system selection colors and lacks automation identifiers.
+/// - Linux: ✅ GtkTextView with GTK 4. GTK 3 uses native line spacing.
+/// - Android: ❌ No editor.
+/// - iOS: ❌ No editor.
+/// - OpenHarmony: ❌ No editor.
+class TextView extends View {
+  /// Adopts a handle returned by the C API and releases it when this
+  /// object becomes unreachable.
+  TextView.fromHandle(super.nativeHandle) : super.fromHandle();
+
+  /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
+  TextView.borrowed(super.nativeHandle) : super.borrowed();
+
+  /// Creates a multiline editor with initial UTF-8 text.
+  ///
+  /// Returns `null` if the native side failed.
+  static TextView? create(String text) {
+    final textNative = text.toNativeUtf8().cast<ffi.Char>();
+    final handle = c.native_text_view_create(textNative);
+    pkg_ffi.calloc.free(textNative);
+    if (handle == 0) return null;
+    return TextView.fromHandle(handle);
+  }
+
+  /// Replaces the document without emitting a user edit.
+  set text(String value) {
+    final valueNative = value.toNativeUtf8().cast<ffi.Char>();
+    c.native_text_view_set_text(nativeHandle, valueNative);
+    pkg_ffi.calloc.free(valueNative);
+  }
+
+  /// Returns the UTF-8 document.
+  String? get text {
+    final resultPointer = c.native_text_view_get_text(nativeHandle);
+    if (resultPointer == ffi.nullptr) return null;
+    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
+    c.free_c_str(resultPointer);
+    return result;
+  }
+
+  /// Sets whether typing and pasting are allowed.
+  set isEditable(bool value) {
+    c.native_text_view_set_editable(nativeHandle, value);
+  }
+
+  /// Returns whether typing and pasting are allowed.
+  bool get isEditable {
+    return c.native_text_view_is_editable(nativeHandle);
+  }
+
+  /// Sets whether read-only text can be focused and selected.
+  set isSelectable(bool value) {
+    c.native_text_view_set_selectable(nativeHandle, value);
+  }
+
+  /// Returns whether read-only text can be focused and selected.
+  bool get isSelectable {
+    return c.native_text_view_is_selectable(nativeHandle);
+  }
+
+  /// Sets the font size in logical pixels, greater than zero.
+  set fontSize(double value) {
+    c.native_text_view_set_font_size(nativeHandle, value);
+  }
+
+  /// Returns the font size in logical pixels, greater than zero.
+  double get fontSize {
+    return c.native_text_view_get_font_size(nativeHandle);
+  }
+
+  /// Sets the line height in logical pixels, zero for natural spacing.
+  set lineHeight(double value) {
+    c.native_text_view_set_line_height(nativeHandle, value);
+  }
+
+  /// Returns the line height in logical pixels, zero for natural spacing.
+  double get lineHeight {
+    return c.native_text_view_get_line_height(nativeHandle);
+  }
+
+  /// Sets the selection background color.
+  set selectionColor(Color value) {
+    final valuePointer = value.allocNative();
+    c.native_text_view_set_selection_color(nativeHandle, valuePointer.ref);
+    Color.freeNative(valuePointer);
+  }
+
+  /// Returns the selection background color.
+  Color get selectionColor {
+    final raw = c.native_text_view_get_selection_color(nativeHandle);
+    return Color.fromNative(raw);
+  }
+
+  /// Sets the hint, hidden during composition.
+  set placeholder(String? value) {
+    final valueNative = value == null
+        ? ffi.nullptr
+        : value.toNativeUtf8().cast<ffi.Char>();
+    c.native_text_view_set_placeholder(nativeHandle, valueNative);
+    if (valueNative != ffi.nullptr) pkg_ffi.calloc.free(valueNative);
+  }
+
+  /// Returns the hint, hidden during composition.
+  String? get placeholder {
+    final resultPointer = c.native_text_view_get_placeholder(nativeHandle);
+    if (resultPointer == ffi.nullptr) return null;
+    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
+    c.free_c_str(resultPointer);
+    return result;
+  }
+
+  /// Sets the hint text color.
+  set placeholderColor(Color value) {
+    final valuePointer = value.allocNative();
+    c.native_text_view_set_placeholder_color(nativeHandle, valuePointer.ref);
+    Color.freeNative(valuePointer);
+  }
+
+  /// Returns the hint text color.
+  Color get placeholderColor {
+    final raw = c.native_text_view_get_placeholder_color(nativeHandle);
+    return Color.fromNative(raw);
+  }
+
+  /// Sets whether the hint wraps or truncates to one line.
+  set isPlaceholderWrapped(bool value) {
+    c.native_text_view_set_placeholder_wrapped(nativeHandle, value);
+  }
+
+  /// Returns whether the hint wraps or truncates to one line.
+  bool get isPlaceholderWrapped {
+    return c.native_text_view_is_placeholder_wrapped(nativeHandle);
+  }
+
+  /// Sets which Return shortcut submits outside IME composition.
+  set submitMode(TextViewSubmitMode value) {
+    c.native_text_view_set_submit_mode(nativeHandle, value.raw);
+  }
+
+  /// Returns which Return shortcut submits outside IME composition.
+  TextViewSubmitMode get submitMode {
+    final raw = c.native_text_view_get_submit_mode(nativeHandle);
+    return TextViewSubmitMode.fromValue(raw.value);
+  }
+
+  /// Sets the automation identifier, independent of the accessibility label.
+  set accessibilityIdentifier(String? value) {
+    final valueNative = value == null
+        ? ffi.nullptr
+        : value.toNativeUtf8().cast<ffi.Char>();
+    c.native_text_view_set_accessibility_identifier(nativeHandle, valueNative);
+    if (valueNative != ffi.nullptr) pkg_ffi.calloc.free(valueNative);
+  }
+
+  /// Returns the automation identifier, independent of the accessibility label.
+  String? get accessibilityIdentifier {
+    final resultPointer = c.native_text_view_get_accessibility_identifier(
+      nativeHandle,
+    );
+    if (resultPointer == ffi.nullptr) return null;
+    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
+    c.free_c_str(resultPointer);
+    return result;
+  }
+
+  /// Returns false when the input method has no marked text.
+  bool get isComposing {
+    return c.native_text_view_is_composing(nativeHandle);
+  }
+
+  /// Selects all text when selectable, including in read-only mode.
+  void selectAll() {
+    c.native_text_view_select_all(nativeHandle);
+  }
+
+  /// Returns the laid-out content height in logical pixels.
+  double get contentHeight {
+    return c.native_text_view_get_content_height(nativeHandle);
   }
 }
 

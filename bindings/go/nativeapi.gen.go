@@ -2969,6 +2969,15 @@ const (
 	ViewPointerEventKindSecondaryDown ViewPointerEventKind = 6
 )
 
+// TextViewSubmitMode represents native TextViewSubmitMode values.
+type TextViewSubmitMode int32
+
+const (
+	TextViewSubmitModeNewline       TextViewSubmitMode = 0
+	TextViewSubmitModeReturn        TextViewSubmitMode = 1
+	TextViewSubmitModeCommandReturn TextViewSubmitMode = 2
+)
+
 // TextRange holds the native TextRange value.
 type TextRange struct {
 	Start  uint64
@@ -3124,34 +3133,40 @@ func toCTextRun(value TextRun) (C.native_text_run_t, func()) {
 type ViewEventType int32
 
 const (
-	ViewEventFocused            ViewEventType = 0
-	ViewEventBlurred            ViewEventType = 1
-	ViewEventButtonClicked      ViewEventType = 2
-	ViewEventTextFieldChanged   ViewEventType = 3
-	ViewEventTextFieldSubmitted ViewEventType = 4
-	ViewEventUpdating           ViewEventType = 5
-	ViewEventResized            ViewEventType = 6
-	ViewEventPointer            ViewEventType = 7
-	ViewEventScroll             ViewEventType = 8
-	ViewEventKey                ViewEventType = 9
+	ViewEventFocused                      ViewEventType = 0
+	ViewEventBlurred                      ViewEventType = 1
+	ViewEventButtonClicked                ViewEventType = 2
+	ViewEventTextFieldChanged             ViewEventType = 3
+	ViewEventTextFieldSubmitted           ViewEventType = 4
+	ViewEventUpdating                     ViewEventType = 5
+	ViewEventResized                      ViewEventType = 6
+	ViewEventPointer                      ViewEventType = 7
+	ViewEventScroll                       ViewEventType = 8
+	ViewEventKey                          ViewEventType = 9
+	ViewEventTextViewChanged              ViewEventType = 10
+	ViewEventTextViewSubmitted            ViewEventType = 11
+	ViewEventTextViewContentHeightChanged ViewEventType = 12
+	ViewEventTextViewPasteRequested       ViewEventType = 13
 )
 
 // ViewEvent copies an event payload. Handle fields are borrowed until the callback returns.
 // Only fields belonging to Type are populated.
 type ViewEvent struct {
-	Type       ViewEventType
-	ViewID     ViewID
-	Text       string
-	NewSize    Size
-	Kind       ViewPointerEventKind
-	RootX      float64
-	RootY      float64
-	Modifiers  int32
-	DeltaX     float64
-	DeltaY     float64
-	KeyCode    int32
-	KeyDown    bool
-	Characters string
+	Type          ViewEventType
+	ViewID        ViewID
+	Text          string
+	NewSize       Size
+	Kind          ViewPointerEventKind
+	RootX         float64
+	RootY         float64
+	Modifiers     int32
+	DeltaX        float64
+	DeltaY        float64
+	KeyCode       int32
+	KeyDown       bool
+	Characters    string
+	ContentHeight float64
+	Request       *EventRequest
 }
 
 func fromCViewEvent(raw *C.native_view_event_t) ViewEvent {
@@ -3183,6 +3198,13 @@ func fromCViewEvent(raw *C.native_view_event_t) ViewEvent {
 		value.KeyDown = bool(C.go_native_view_event_t_key_KeyDown(raw))
 		value.Modifiers = int32(C.go_native_view_event_t_key_Modifiers(raw))
 		value.Characters = C.GoString(C.go_native_view_event_t_key_Characters(raw))
+	case ViewEventTextViewChanged:
+		value.Text = C.GoString(C.go_native_view_event_t_text_view_changed_Text(raw))
+	case ViewEventTextViewSubmitted:
+	case ViewEventTextViewContentHeightChanged:
+		value.ContentHeight = float64(C.go_native_view_event_t_text_view_content_height_changed_ContentHeight(raw))
+	case ViewEventTextViewPasteRequested:
+		value.Request = wrapEventRequest(uint64(C.go_native_view_event_t_text_view_paste_requested_Request(raw)), true)
 	}
 	return value
 }
@@ -4184,6 +4206,204 @@ func (tf *TextField) Selection() TextRange {
 func (tf *TextField) IsComposing() bool {
 	result := C.native_text_field_is_composing(C.native_text_field_t(tf.nativeHandleValue()))
 	return bool(result)
+}
+
+// TextView owns a native handle. Call Release on the UI thread when done.
+// Copies share ownership state; borrowed event handles must not outlive their callback.
+type TextView struct{ *View }
+
+func wrapTextView(value uint64, borrowed bool) *TextView {
+	if value == 0 {
+		return nil
+	}
+	return wrapTextViewState(&nativeHandle{value: value, borrowed: borrowed})
+}
+func wrapTextViewState(state *nativeHandle) *TextView {
+	return &TextView{wrapViewState(state)}
+}
+func (tv *TextView) nativeHandleValue() uint64 {
+	if tv == nil || tv.View == nil {
+		return 0
+	}
+	return tv.View.nativeHandleValue()
+}
+
+// Release drops this owned reference. Repeated calls and nil receivers are safe.
+func (tv *TextView) Release() {
+	if tv.nativeHandleValue() == 0 || tv.borrowed {
+		return
+	}
+	C.native_text_view_free(C.native_text_view_t(tv.value))
+	tv.value = 0
+}
+
+// NewTextView creates an owned TextView.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func NewTextView(text string) (*TextView, error) {
+	cArg0 := C.CString(text)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_text_view_create(cArg0)
+	if result == 0 {
+		return nil, nativeError("NewTextView")
+	}
+	return wrapTextView(uint64(result), false), nil
+}
+
+// SetText invokes the native SetText operation.
+func (tv *TextView) SetText(text string) {
+	cArg0 := C.CString(text)
+	defer C.free(unsafe.Pointer(cArg0))
+	C.native_text_view_set_text(C.native_text_view_t(tv.nativeHandleValue()), cArg0)
+}
+
+// Text invokes the native GetText operation.
+func (tv *TextView) Text() string {
+	result := C.native_text_view_get_text(C.native_text_view_t(tv.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+
+// SetEditable invokes the native SetEditable operation.
+func (tv *TextView) SetEditable(isEditable bool) {
+	C.native_text_view_set_editable(C.native_text_view_t(tv.nativeHandleValue()), C.bool(isEditable))
+}
+
+// IsEditable invokes the native IsEditable operation.
+func (tv *TextView) IsEditable() bool {
+	result := C.native_text_view_is_editable(C.native_text_view_t(tv.nativeHandleValue()))
+	return bool(result)
+}
+
+// SetSelectable invokes the native SetSelectable operation.
+func (tv *TextView) SetSelectable(isSelectable bool) {
+	C.native_text_view_set_selectable(C.native_text_view_t(tv.nativeHandleValue()), C.bool(isSelectable))
+}
+
+// IsSelectable invokes the native IsSelectable operation.
+func (tv *TextView) IsSelectable() bool {
+	result := C.native_text_view_is_selectable(C.native_text_view_t(tv.nativeHandleValue()))
+	return bool(result)
+}
+
+// SetFontSize invokes the native SetFontSize operation.
+func (tv *TextView) SetFontSize(fontSize float64) {
+	C.native_text_view_set_font_size(C.native_text_view_t(tv.nativeHandleValue()), C.double(fontSize))
+}
+
+// FontSize invokes the native GetFontSize operation.
+func (tv *TextView) FontSize() float64 {
+	result := C.native_text_view_get_font_size(C.native_text_view_t(tv.nativeHandleValue()))
+	return float64(result)
+}
+
+// SetLineHeight invokes the native SetLineHeight operation.
+func (tv *TextView) SetLineHeight(lineHeight float64) {
+	C.native_text_view_set_line_height(C.native_text_view_t(tv.nativeHandleValue()), C.double(lineHeight))
+}
+
+// LineHeight invokes the native GetLineHeight operation.
+func (tv *TextView) LineHeight() float64 {
+	result := C.native_text_view_get_line_height(C.native_text_view_t(tv.nativeHandleValue()))
+	return float64(result)
+}
+
+// SetSelectionColor invokes the native SetSelectionColor operation.
+func (tv *TextView) SetSelectionColor(selectionColor Color) {
+	cArg0, cArg0Cleanup := toCColor(selectionColor)
+	defer cArg0Cleanup()
+	C.native_text_view_set_selection_color(C.native_text_view_t(tv.nativeHandleValue()), cArg0)
+}
+
+// SelectionColor invokes the native GetSelectionColor operation.
+func (tv *TextView) SelectionColor() Color {
+	result := C.native_text_view_get_selection_color(C.native_text_view_t(tv.nativeHandleValue()))
+	return fromCColor(result)
+}
+
+// SetPlaceholder invokes the native SetPlaceholder operation.
+func (tv *TextView) SetPlaceholder(placeholder *string) {
+	var cArg0 *C.char
+	if placeholder != nil {
+		cArg0 = C.CString(*placeholder)
+		defer C.free(unsafe.Pointer(cArg0))
+	}
+	C.native_text_view_set_placeholder(C.native_text_view_t(tv.nativeHandleValue()), cArg0)
+}
+
+// Placeholder invokes the native GetPlaceholder operation.
+func (tv *TextView) Placeholder() *string {
+	result := C.native_text_view_get_placeholder(C.native_text_view_t(tv.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return optionalStringFromC(result)
+}
+
+// SetPlaceholderColor invokes the native SetPlaceholderColor operation.
+func (tv *TextView) SetPlaceholderColor(placeholderColor Color) {
+	cArg0, cArg0Cleanup := toCColor(placeholderColor)
+	defer cArg0Cleanup()
+	C.native_text_view_set_placeholder_color(C.native_text_view_t(tv.nativeHandleValue()), cArg0)
+}
+
+// PlaceholderColor invokes the native GetPlaceholderColor operation.
+func (tv *TextView) PlaceholderColor() Color {
+	result := C.native_text_view_get_placeholder_color(C.native_text_view_t(tv.nativeHandleValue()))
+	return fromCColor(result)
+}
+
+// SetPlaceholderWrapped invokes the native SetPlaceholderWrapped operation.
+func (tv *TextView) SetPlaceholderWrapped(isPlaceholderWrapped bool) {
+	C.native_text_view_set_placeholder_wrapped(C.native_text_view_t(tv.nativeHandleValue()), C.bool(isPlaceholderWrapped))
+}
+
+// IsPlaceholderWrapped invokes the native IsPlaceholderWrapped operation.
+func (tv *TextView) IsPlaceholderWrapped() bool {
+	result := C.native_text_view_is_placeholder_wrapped(C.native_text_view_t(tv.nativeHandleValue()))
+	return bool(result)
+}
+
+// SetSubmitMode invokes the native SetSubmitMode operation.
+func (tv *TextView) SetSubmitMode(submitMode TextViewSubmitMode) {
+	C.native_text_view_set_submit_mode(C.native_text_view_t(tv.nativeHandleValue()), C.native_text_view_submit_mode_t(submitMode))
+}
+
+// SubmitMode invokes the native GetSubmitMode operation.
+func (tv *TextView) SubmitMode() TextViewSubmitMode {
+	result := C.native_text_view_get_submit_mode(C.native_text_view_t(tv.nativeHandleValue()))
+	return TextViewSubmitMode(result)
+}
+
+// SetAccessibilityIdentifier invokes the native SetAccessibilityIdentifier operation.
+func (tv *TextView) SetAccessibilityIdentifier(accessibilityIdentifier *string) {
+	var cArg0 *C.char
+	if accessibilityIdentifier != nil {
+		cArg0 = C.CString(*accessibilityIdentifier)
+		defer C.free(unsafe.Pointer(cArg0))
+	}
+	C.native_text_view_set_accessibility_identifier(C.native_text_view_t(tv.nativeHandleValue()), cArg0)
+}
+
+// AccessibilityIdentifier invokes the native GetAccessibilityIdentifier operation.
+func (tv *TextView) AccessibilityIdentifier() *string {
+	result := C.native_text_view_get_accessibility_identifier(C.native_text_view_t(tv.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return optionalStringFromC(result)
+}
+
+// IsComposing invokes the native IsComposing operation.
+func (tv *TextView) IsComposing() bool {
+	result := C.native_text_view_is_composing(C.native_text_view_t(tv.nativeHandleValue()))
+	return bool(result)
+}
+
+// SelectAll invokes the native SelectAll operation.
+func (tv *TextView) SelectAll() {
+	C.native_text_view_select_all(C.native_text_view_t(tv.nativeHandleValue()))
+}
+
+// ContentHeight invokes the native GetContentHeight operation.
+func (tv *TextView) ContentHeight() float64 {
+	result := C.native_text_view_get_content_height(C.native_text_view_t(tv.nativeHandleValue()))
+	return float64(result)
 }
 
 // ImageView owns a native handle. Call Release on the UI thread when done.

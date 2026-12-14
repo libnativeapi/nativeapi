@@ -2330,6 +2330,463 @@ napi_value Js_native_text_field_is_composing(napi_env env, napi_callback_info in
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_text_view_create(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  const char* p0 = {};
+  if (!GetString(env, args[0], arena, &p0)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_text_view_create(p0); });
+  return Value::BigInt(result).ToJs(env);
+}
+
+napi_value Js_native_text_view_free(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_text_view_free(self); });
+  return Undefined(env);
+}
+
+napi_value Js_native_text_view_set_text(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  const char* p0 = {};
+  if (!GetString(env, args[1], arena, &p0)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_text_view_set_text(self, p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_text_view_get_text(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_text_view_get_text(self); });
+  Value value = Value::String(result ? result : "");
+  free_c_str(result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_text_view_set_editable(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  bool p0 = {};
+  if (!GetBool(env, args[1], &p0)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_text_view_set_editable(self, p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_text_view_is_editable(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_text_view_is_editable(self); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_text_view_set_selectable(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  bool p0 = {};
+  if (!GetBool(env, args[1], &p0)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_text_view_set_selectable(self, p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_text_view_is_selectable(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_text_view_is_selectable(self); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_text_view_set_font_size(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  double p0 = {};
+  if (!GetNumber(env, args[1], &p0)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_text_view_set_font_size(self, p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_text_view_get_font_size(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_text_view_get_font_size(self); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
+napi_value Js_native_text_view_set_line_height(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  double p0 = {};
+  if (!GetNumber(env, args[1], &p0)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_text_view_set_line_height(self, p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_text_view_get_line_height(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_text_view_get_line_height(self); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
+napi_value Js_native_text_view_set_selection_color(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  native_color_t p0 = {};
+  if (!FromJs(env, args[1], &p0, arena)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_text_view_set_selection_color(self, p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_text_view_get_selection_color(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_text_view_get_selection_color(self); });
+  Value value = ToValue(result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_text_view_set_placeholder(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  const char* p0 = {};
+  if (!GetOptionalString(env, args[1], arena, &p0)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_text_view_set_placeholder(self, p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_text_view_get_placeholder(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_text_view_get_placeholder(self); });
+  Value value = Value::String(result);
+  free_c_str(result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_text_view_set_placeholder_color(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  native_color_t p0 = {};
+  if (!FromJs(env, args[1], &p0, arena)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_text_view_set_placeholder_color(self, p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_text_view_get_placeholder_color(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_text_view_get_placeholder_color(self); });
+  Value value = ToValue(result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_text_view_set_placeholder_wrapped(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  bool p0 = {};
+  if (!GetBool(env, args[1], &p0)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_text_view_set_placeholder_wrapped(self, p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_text_view_is_placeholder_wrapped(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_text_view_is_placeholder_wrapped(self); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_text_view_set_submit_mode(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  native_text_view_submit_mode_t p0 = {};
+  if (!GetNumber(env, args[1], &p0)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_text_view_set_submit_mode(self, p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_text_view_get_submit_mode(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_text_view_get_submit_mode(self); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
+napi_value Js_native_text_view_set_accessibility_identifier(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  const char* p0 = {};
+  if (!GetOptionalString(env, args[1], arena, &p0)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_text_view_set_accessibility_identifier(self, p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_text_view_get_accessibility_identifier(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_text_view_get_accessibility_identifier(self); });
+  Value value = Value::String(result);
+  free_c_str(result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_text_view_is_composing(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_text_view_is_composing(self); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_text_view_select_all(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_text_view_select_all(self); });
+  return Undefined(env);
+}
+
+napi_value Js_native_text_view_get_content_height(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_text_view_get_content_height(self); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
 napi_value Js_native_image_view_create(napi_env env, napi_callback_info info) {
   Args args(env, info);
   if (!args.ok()) {
@@ -2529,6 +2986,33 @@ void RegisterView(napi_env env, napi_value exports) {
   Export(env, exports, "native_text_field_set_selection", Js_native_text_field_set_selection);
   Export(env, exports, "native_text_field_get_selection", Js_native_text_field_get_selection);
   Export(env, exports, "native_text_field_is_composing", Js_native_text_field_is_composing);
+  Export(env, exports, "native_text_view_create", Js_native_text_view_create);
+  Export(env, exports, "native_text_view_free", Js_native_text_view_free);
+  Export(env, exports, "native_text_view_set_text", Js_native_text_view_set_text);
+  Export(env, exports, "native_text_view_get_text", Js_native_text_view_get_text);
+  Export(env, exports, "native_text_view_set_editable", Js_native_text_view_set_editable);
+  Export(env, exports, "native_text_view_is_editable", Js_native_text_view_is_editable);
+  Export(env, exports, "native_text_view_set_selectable", Js_native_text_view_set_selectable);
+  Export(env, exports, "native_text_view_is_selectable", Js_native_text_view_is_selectable);
+  Export(env, exports, "native_text_view_set_font_size", Js_native_text_view_set_font_size);
+  Export(env, exports, "native_text_view_get_font_size", Js_native_text_view_get_font_size);
+  Export(env, exports, "native_text_view_set_line_height", Js_native_text_view_set_line_height);
+  Export(env, exports, "native_text_view_get_line_height", Js_native_text_view_get_line_height);
+  Export(env, exports, "native_text_view_set_selection_color", Js_native_text_view_set_selection_color);
+  Export(env, exports, "native_text_view_get_selection_color", Js_native_text_view_get_selection_color);
+  Export(env, exports, "native_text_view_set_placeholder", Js_native_text_view_set_placeholder);
+  Export(env, exports, "native_text_view_get_placeholder", Js_native_text_view_get_placeholder);
+  Export(env, exports, "native_text_view_set_placeholder_color", Js_native_text_view_set_placeholder_color);
+  Export(env, exports, "native_text_view_get_placeholder_color", Js_native_text_view_get_placeholder_color);
+  Export(env, exports, "native_text_view_set_placeholder_wrapped", Js_native_text_view_set_placeholder_wrapped);
+  Export(env, exports, "native_text_view_is_placeholder_wrapped", Js_native_text_view_is_placeholder_wrapped);
+  Export(env, exports, "native_text_view_set_submit_mode", Js_native_text_view_set_submit_mode);
+  Export(env, exports, "native_text_view_get_submit_mode", Js_native_text_view_get_submit_mode);
+  Export(env, exports, "native_text_view_set_accessibility_identifier", Js_native_text_view_set_accessibility_identifier);
+  Export(env, exports, "native_text_view_get_accessibility_identifier", Js_native_text_view_get_accessibility_identifier);
+  Export(env, exports, "native_text_view_is_composing", Js_native_text_view_is_composing);
+  Export(env, exports, "native_text_view_select_all", Js_native_text_view_select_all);
+  Export(env, exports, "native_text_view_get_content_height", Js_native_text_view_get_content_height);
   Export(env, exports, "native_image_view_create", Js_native_image_view_create);
   Export(env, exports, "native_image_view_free", Js_native_image_view_free);
   Export(env, exports, "native_image_view_set_image", Js_native_image_view_set_image);

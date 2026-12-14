@@ -84,7 +84,8 @@ root.add_subview(button)          # Button 是 View，直接传
 View                      具体类：无外观的容器，唯一能有子 View 的类型
 ├── Label                 只读文本
 ├── Button                按钮
-├── TextField             单行 / 多行 / 密码输入
+├── TextField             单行 / 兼容多行 / 密码输入
+├── TextView              原生多行文档编辑、滚动与只读选择
 └── ImageView             显示一张 Image
 ```
 
@@ -109,6 +110,24 @@ View                      具体类：无外观的容器，唯一能有子 View 
   `ViewEvent`，基类存 `ViewId`，所以监听 `ViewEvent` 仍能收到一切。
 - **不进 v1** 的类（`Checkbox`、`Dropdown`、`Slider`、`ProgressBar`、`Separator`、`Switch`、
   `RadioGroup`、`WebView`、`Table`）见 §9。
+
+#### TextView 多行编辑
+
+`TextView` 直接继承 `View`，与 `TextField` 平级。它使用滚动的纯文本编辑器
+（AppKit NSTextView、Windows TextBox / EDIT、GTK GtkTextView）。默认自动换行，
+可编辑且可选择。关闭编辑仍可聚焦、复制和全选。无障碍名称沿用
+`SetAccessibilityLabel`，自动化标识符独立设置。占位文本可单行截断或换行，
+在有内容或输入法预编辑时隐藏。
+
+`TextViewSubmitMode` 默认回车换行，可切换为普通 Return 提交或 Command+Return
+（Windows / Linux 为 Ctrl+Return）提交。组合输入先交给输入法，Shift+Return
+保留换行，Tab / Shift+Tab 遍历焦点，Escape 留给宿主。用户编辑触发
+`TextViewChangedEvent`，程序设置文本不触发。文档高度以逻辑像素计，按实际
+排版宽度测量，变化时发 `TextViewContentHeightChangedEvent`。
+
+粘贴前发出带共享 `EventRequest` 的 `TextViewPasteRequestedEvent`。监听器可取消
+并自行处理图片或 HTML，也可延后表决。全部同意且编辑器仍存活并可编辑时才执行
+一次系统粘贴，销毁控件后迟到的决定无效。
 
 ### 3.2 `ViewLayout`、`ViewAlignment`、`TextAlignment`
 

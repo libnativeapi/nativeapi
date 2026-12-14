@@ -424,6 +424,10 @@ pub const NATIVE_VIEW_POINTER_EVENT_KIND_ENTER: native_view_pointer_event_kind_t
 pub const NATIVE_VIEW_POINTER_EVENT_KIND_LEAVE: native_view_pointer_event_kind_t = 5;
 pub const NATIVE_VIEW_POINTER_EVENT_KIND_SECONDARY_DOWN: native_view_pointer_event_kind_t = 6;
 pub type native_view_pointer_event_kind_t = ::std::os::raw::c_uint;
+pub const NATIVE_TEXT_VIEW_SUBMIT_MODE_NEWLINE: native_text_view_submit_mode_t = 0;
+pub const NATIVE_TEXT_VIEW_SUBMIT_MODE_RETURN: native_text_view_submit_mode_t = 1;
+pub const NATIVE_TEXT_VIEW_SUBMIT_MODE_COMMAND_RETURN: native_text_view_submit_mode_t = 2;
+pub type native_text_view_submit_mode_t = ::std::os::raw::c_uint;
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone)]
 pub struct native_text_range_t {
@@ -503,6 +507,8 @@ pub type native_label_t = u64;
 pub type native_button_t = u64;
 #[doc = " Opaque TextField handle.\n\n A generational index into the library's handle table, NOT a pointer:\n never dereference it, and compare it against NATIVE_INVALID_TEXT_FIELD rather than NULL.\n Releasing a handle invalidates it; later calls fail safely instead of\n touching freed memory.\n\n A TextField is a View: this handle is accepted wherever a native_view_t is,\n including its listener registration."]
 pub type native_text_field_t = u64;
+#[doc = " Opaque TextView handle.\n\n A generational index into the library's handle table, NOT a pointer:\n never dereference it, and compare it against NATIVE_INVALID_TEXT_VIEW rather than NULL.\n Releasing a handle invalidates it; later calls fail safely instead of\n touching freed memory.\n\n A TextView is a View: this handle is accepted wherever a native_view_t is,\n including its listener registration."]
+pub type native_text_view_t = u64;
 #[doc = " Opaque ImageView handle.\n\n A generational index into the library's handle table, NOT a pointer:\n never dereference it, and compare it against NATIVE_INVALID_IMAGE_VIEW rather than NULL.\n Releasing a handle invalidates it; later calls fail safely instead of\n touching freed memory.\n\n A ImageView is a View: this handle is accepted wherever a native_view_t is,\n including its listener registration."]
 pub type native_image_view_t = u64;
 pub const NATIVE_VIEW_EVENT_TYPE_FOCUSED: native_view_event_type_t = 0;
@@ -515,6 +521,10 @@ pub const NATIVE_VIEW_EVENT_TYPE_RESIZED: native_view_event_type_t = 6;
 pub const NATIVE_VIEW_EVENT_TYPE_POINTER: native_view_event_type_t = 7;
 pub const NATIVE_VIEW_EVENT_TYPE_SCROLL: native_view_event_type_t = 8;
 pub const NATIVE_VIEW_EVENT_TYPE_KEY: native_view_event_type_t = 9;
+pub const NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CHANGED: native_view_event_type_t = 10;
+pub const NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_SUBMITTED: native_view_event_type_t = 11;
+pub const NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CONTENT_HEIGHT_CHANGED: native_view_event_type_t = 12;
+pub const NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_PASTE_REQUESTED: native_view_event_type_t = 13;
 #[doc = " Which concrete ViewEvent arrived."]
 pub type native_view_event_type_t = ::std::os::raw::c_uint;
 #[doc = " One ViewEvent, tagged by its concrete type.\n\n Synchronous callbacks borrow this payload until they return. Async callbacks\n borrow it until event_delivery_complete. Copy anything needed after that."]
@@ -533,6 +543,9 @@ pub union native_view_event_t__bindgen_ty_1 {
     pub pointer: native_view_event_t__bindgen_ty_1__bindgen_ty_3,
     pub scroll: native_view_event_t__bindgen_ty_1__bindgen_ty_4,
     pub key: native_view_event_t__bindgen_ty_1__bindgen_ty_5,
+    pub text_view_changed: native_view_event_t__bindgen_ty_1__bindgen_ty_6,
+    pub text_view_content_height_changed: native_view_event_t__bindgen_ty_1__bindgen_ty_7,
+    pub text_view_paste_requested: native_view_event_t__bindgen_ty_1__bindgen_ty_8,
 }
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
@@ -595,6 +608,30 @@ impl Default for native_view_event_t__bindgen_ty_1__bindgen_ty_5 {
             s.assume_init()
         }
     }
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_view_event_t__bindgen_ty_1__bindgen_ty_6 {
+    pub text: *mut ::std::os::raw::c_char,
+}
+impl Default for native_view_event_t__bindgen_ty_1__bindgen_ty_6 {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+#[repr(C)]
+#[derive(Debug, Default, Copy, Clone)]
+pub struct native_view_event_t__bindgen_ty_1__bindgen_ty_7 {
+    pub content_height: f64,
+}
+#[repr(C)]
+#[derive(Debug, Default, Copy, Clone)]
+pub struct native_view_event_t__bindgen_ty_1__bindgen_ty_8 {
+    pub request: native_event_request_t,
 }
 impl Default for native_view_event_t__bindgen_ty_1 {
     fn default() -> Self {
@@ -1166,6 +1203,119 @@ unsafe extern "C" {
 unsafe extern "C" {
     #[doc = " Releases the caller's reference. Safe to call with an invalid or\n already-released handle."]
     pub fn native_text_field_free(text_field: native_text_field_t);
+}
+unsafe extern "C" {
+    #[doc = " Creates a TextView instance; release it with native_text_view_free()."]
+    pub fn native_text_view_create(text: *const ::std::os::raw::c_char) -> native_text_view_t;
+}
+unsafe extern "C" {
+    pub fn native_text_view_set_text(
+        text_view: native_text_view_t,
+        text: *const ::std::os::raw::c_char,
+    );
+}
+unsafe extern "C" {
+    #[doc = " Caller owns the returned string; free it with free_c_str()."]
+    pub fn native_text_view_get_text(text_view: native_text_view_t) -> *mut ::std::os::raw::c_char;
+}
+unsafe extern "C" {
+    pub fn native_text_view_set_editable(text_view: native_text_view_t, is_editable: bool);
+}
+unsafe extern "C" {
+    pub fn native_text_view_is_editable(text_view: native_text_view_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_text_view_set_selectable(text_view: native_text_view_t, is_selectable: bool);
+}
+unsafe extern "C" {
+    pub fn native_text_view_is_selectable(text_view: native_text_view_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_text_view_set_font_size(text_view: native_text_view_t, font_size: f64);
+}
+unsafe extern "C" {
+    pub fn native_text_view_get_font_size(text_view: native_text_view_t) -> f64;
+}
+unsafe extern "C" {
+    pub fn native_text_view_set_line_height(text_view: native_text_view_t, line_height: f64);
+}
+unsafe extern "C" {
+    pub fn native_text_view_get_line_height(text_view: native_text_view_t) -> f64;
+}
+unsafe extern "C" {
+    pub fn native_text_view_set_selection_color(
+        text_view: native_text_view_t,
+        selection_color: native_color_t,
+    );
+}
+unsafe extern "C" {
+    pub fn native_text_view_get_selection_color(text_view: native_text_view_t) -> native_color_t;
+}
+unsafe extern "C" {
+    pub fn native_text_view_set_placeholder(
+        text_view: native_text_view_t,
+        placeholder: *const ::std::os::raw::c_char,
+    );
+}
+unsafe extern "C" {
+    #[doc = " Caller owns the returned string; free it with free_c_str()."]
+    pub fn native_text_view_get_placeholder(
+        text_view: native_text_view_t,
+    ) -> *mut ::std::os::raw::c_char;
+}
+unsafe extern "C" {
+    pub fn native_text_view_set_placeholder_color(
+        text_view: native_text_view_t,
+        placeholder_color: native_color_t,
+    );
+}
+unsafe extern "C" {
+    pub fn native_text_view_get_placeholder_color(text_view: native_text_view_t) -> native_color_t;
+}
+unsafe extern "C" {
+    pub fn native_text_view_set_placeholder_wrapped(
+        text_view: native_text_view_t,
+        is_placeholder_wrapped: bool,
+    );
+}
+unsafe extern "C" {
+    pub fn native_text_view_is_placeholder_wrapped(text_view: native_text_view_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_text_view_set_submit_mode(
+        text_view: native_text_view_t,
+        submit_mode: native_text_view_submit_mode_t,
+    );
+}
+unsafe extern "C" {
+    pub fn native_text_view_get_submit_mode(
+        text_view: native_text_view_t,
+    ) -> native_text_view_submit_mode_t;
+}
+unsafe extern "C" {
+    pub fn native_text_view_set_accessibility_identifier(
+        text_view: native_text_view_t,
+        accessibility_identifier: *const ::std::os::raw::c_char,
+    );
+}
+unsafe extern "C" {
+    #[doc = " Caller owns the returned string; free it with free_c_str()."]
+    pub fn native_text_view_get_accessibility_identifier(
+        text_view: native_text_view_t,
+    ) -> *mut ::std::os::raw::c_char;
+}
+unsafe extern "C" {
+    pub fn native_text_view_is_composing(text_view: native_text_view_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_text_view_select_all(text_view: native_text_view_t);
+}
+unsafe extern "C" {
+    pub fn native_text_view_get_content_height(text_view: native_text_view_t) -> f64;
+}
+unsafe extern "C" {
+    #[doc = " Releases the caller's reference. Safe to call with an invalid or\n already-released handle."]
+    pub fn native_text_view_free(text_view: native_text_view_t);
 }
 unsafe extern "C" {
     #[doc = " Creates a ImageView instance; release it with native_image_view_free()."]

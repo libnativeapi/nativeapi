@@ -89,7 +89,7 @@ pub use shortcut_manager::{ShortcutManager};
 pub use tray_icon::{TrayIconId, ContextMenuTrigger, TrayIconPosition, TrayIconEvent, TrayIcon, TrayIconRef};
 pub use tray_manager::{TrayManager};
 pub use url_opener::{UrlOpenErrorCode, UrlOpenResult, UrlOpener};
-pub use view::{ViewId, ViewLayout, ViewAlignment, TextAlignment, ViewBackend, ViewPointerEventKind, TextRange, TextMeasureOptions, ViewFrameUpdate, TextRun, ViewEvent, View, ViewRef, Label, LabelRef, Button, ButtonRef, TextField, TextFieldRef, ImageView, ImageViewRef};
+pub use view::{ViewId, ViewLayout, ViewAlignment, TextAlignment, ViewBackend, ViewPointerEventKind, TextViewSubmitMode, TextRange, TextMeasureOptions, ViewFrameUpdate, TextRun, ViewEvent, View, ViewRef, Label, LabelRef, Button, ButtonRef, TextField, TextFieldRef, TextView, TextViewRef, ImageView, ImageViewRef};
 pub use view_controls::{Toggle, ToggleRef, Checkbox, CheckboxRef, Slider, SliderRef, Picker, PickerRef, ProgressBar, ProgressBarRef};
 pub use virtual_list::{VirtualList, VirtualListRef};
 pub use window::{WindowId, WindowNumber, TitleBarStyle, WindowDockSide, WindowCornerPreference, WindowLevel, WindowProperty, WindowOcclusionState, VisualEffect, ResizeEdge, WindowEvent, Window, WindowRef};

@@ -3382,6 +3382,138 @@ external void native_text_range_free(ffi.Pointer<native_text_range_t> value);
 @ffi.Native<ffi.Void Function(ffi.Pointer<native_text_run_t>)>()
 external void native_text_run_free(ffi.Pointer<native_text_run_t> value);
 
+/// Creates a TextView instance; release it with native_text_view_free().
+@ffi.Native<native_text_view_t Function(ffi.Pointer<ffi.Char>)>()
+external int native_text_view_create(ffi.Pointer<ffi.Char> text);
+
+/// Releases the caller's reference. Safe to call with an invalid or
+/// already-released handle.
+@ffi.Native<ffi.Void Function(native_text_view_t)>()
+external void native_text_view_free(int text_view);
+
+/// Caller owns the returned string; free it with free_c_str().
+@ffi.Native<ffi.Pointer<ffi.Char> Function(native_text_view_t)>()
+external ffi.Pointer<ffi.Char> native_text_view_get_accessibility_identifier(
+  int text_view,
+);
+
+@ffi.Native<ffi.Double Function(native_text_view_t)>()
+external double native_text_view_get_content_height(int text_view);
+
+@ffi.Native<ffi.Double Function(native_text_view_t)>()
+external double native_text_view_get_font_size(int text_view);
+
+@ffi.Native<ffi.Double Function(native_text_view_t)>()
+external double native_text_view_get_line_height(int text_view);
+
+/// Caller owns the returned string; free it with free_c_str().
+@ffi.Native<ffi.Pointer<ffi.Char> Function(native_text_view_t)>()
+external ffi.Pointer<ffi.Char> native_text_view_get_placeholder(int text_view);
+
+@ffi.Native<native_color_t Function(native_text_view_t)>()
+external native_color_t native_text_view_get_placeholder_color(int text_view);
+
+@ffi.Native<native_color_t Function(native_text_view_t)>()
+external native_color_t native_text_view_get_selection_color(int text_view);
+
+@ffi.Native<ffi.UnsignedInt Function(native_text_view_t)>(
+  symbol: 'native_text_view_get_submit_mode',
+)
+external int _native_text_view_get_submit_mode(int text_view);
+
+native_text_view_submit_mode_t native_text_view_get_submit_mode(
+  Dartnative_text_view_t text_view,
+) {
+  return native_text_view_submit_mode_t.fromValue(
+    _native_text_view_get_submit_mode(text_view),
+  );
+}
+
+/// Caller owns the returned string; free it with free_c_str().
+@ffi.Native<ffi.Pointer<ffi.Char> Function(native_text_view_t)>()
+external ffi.Pointer<ffi.Char> native_text_view_get_text(int text_view);
+
+@ffi.Native<ffi.Bool Function(native_text_view_t)>()
+external bool native_text_view_is_composing(int text_view);
+
+@ffi.Native<ffi.Bool Function(native_text_view_t)>()
+external bool native_text_view_is_editable(int text_view);
+
+@ffi.Native<ffi.Bool Function(native_text_view_t)>()
+external bool native_text_view_is_placeholder_wrapped(int text_view);
+
+@ffi.Native<ffi.Bool Function(native_text_view_t)>()
+external bool native_text_view_is_selectable(int text_view);
+
+@ffi.Native<ffi.Void Function(native_text_view_t)>()
+external void native_text_view_select_all(int text_view);
+
+@ffi.Native<ffi.Void Function(native_text_view_t, ffi.Pointer<ffi.Char>)>()
+external void native_text_view_set_accessibility_identifier(
+  int text_view,
+  ffi.Pointer<ffi.Char> accessibility_identifier,
+);
+
+@ffi.Native<ffi.Void Function(native_text_view_t, ffi.Bool)>()
+external void native_text_view_set_editable(int text_view, bool is_editable);
+
+@ffi.Native<ffi.Void Function(native_text_view_t, ffi.Double)>()
+external void native_text_view_set_font_size(int text_view, double font_size);
+
+@ffi.Native<ffi.Void Function(native_text_view_t, ffi.Double)>()
+external void native_text_view_set_line_height(
+  int text_view,
+  double line_height,
+);
+
+@ffi.Native<ffi.Void Function(native_text_view_t, ffi.Pointer<ffi.Char>)>()
+external void native_text_view_set_placeholder(
+  int text_view,
+  ffi.Pointer<ffi.Char> placeholder,
+);
+
+@ffi.Native<ffi.Void Function(native_text_view_t, native_color_t)>()
+external void native_text_view_set_placeholder_color(
+  int text_view,
+  native_color_t placeholder_color,
+);
+
+@ffi.Native<ffi.Void Function(native_text_view_t, ffi.Bool)>()
+external void native_text_view_set_placeholder_wrapped(
+  int text_view,
+  bool is_placeholder_wrapped,
+);
+
+@ffi.Native<ffi.Void Function(native_text_view_t, ffi.Bool)>()
+external void native_text_view_set_selectable(
+  int text_view,
+  bool is_selectable,
+);
+
+@ffi.Native<ffi.Void Function(native_text_view_t, native_color_t)>()
+external void native_text_view_set_selection_color(
+  int text_view,
+  native_color_t selection_color,
+);
+
+@ffi.Native<ffi.Void Function(native_text_view_t, ffi.UnsignedInt)>(
+  symbol: 'native_text_view_set_submit_mode',
+)
+external void _native_text_view_set_submit_mode(int text_view, int submit_mode);
+
+void native_text_view_set_submit_mode(
+  Dartnative_text_view_t text_view,
+  native_text_view_submit_mode_t submit_mode,
+) {
+  return _native_text_view_set_submit_mode(text_view, submit_mode.value);
+}
+
+@ffi.Native<ffi.Void Function(native_text_view_t, ffi.Pointer<ffi.Char>)>()
+external void native_text_view_set_text(
+  int text_view,
+  ffi.Pointer<ffi.Char> text,
+);
+
 /// Creates a Toggle instance; release it with native_toggle_free().
 @ffi.Native<native_toggle_t Function(ffi.Bool)>()
 external int native_toggle_create(bool is_checked);
@@ -5340,6 +5472,8 @@ const int NATIVE_INVALID_TASKBAR_THUMBNAIL_BUTTON = 0;
 
 const int NATIVE_INVALID_TEXT_FIELD = 0;
 
+const int NATIVE_INVALID_TEXT_VIEW = 0;
+
 const int NATIVE_INVALID_TOGGLE = 0;
 
 const int NATIVE_INVALID_TRAY_ICON = 0;
@@ -5633,7 +5767,12 @@ final class UnnamedStruct$28 extends ffi.Struct {
 }
 
 final class UnnamedStruct$29 extends ffi.Struct {
-  external native_point_t new_position;
+  external ffi.Pointer<ffi.Char> text;
+
+  static ffi.Pointer<UnnamedStruct$29> $allocate(
+    ffi.Allocator $allocator, {
+    required ffi.Pointer<ffi.Char> text,
+  }) => $allocator<UnnamedStruct$29>()..ref.text = text;
 }
 
 final class UnnamedStruct$3 extends ffi.Struct {
@@ -5643,7 +5782,13 @@ final class UnnamedStruct$3 extends ffi.Struct {
 }
 
 final class UnnamedStruct$30 extends ffi.Struct {
-  external native_size_t new_size;
+  @ffi.Double()
+  external double content_height;
+
+  static ffi.Pointer<UnnamedStruct$30> $allocate(
+    ffi.Allocator $allocator, {
+    required double content_height,
+  }) => $allocator<UnnamedStruct$30>()..ref.content_height = content_height;
 }
 
 final class UnnamedStruct$31 extends ffi.Struct {
@@ -5657,6 +5802,24 @@ final class UnnamedStruct$31 extends ffi.Struct {
 }
 
 final class UnnamedStruct$32 extends ffi.Struct {
+  external native_point_t new_position;
+}
+
+final class UnnamedStruct$33 extends ffi.Struct {
+  external native_size_t new_size;
+}
+
+final class UnnamedStruct$34 extends ffi.Struct {
+  @native_event_request_t()
+  external int request;
+
+  static ffi.Pointer<UnnamedStruct$34> $allocate(
+    ffi.Allocator $allocator, {
+    required int request,
+  }) => $allocator<UnnamedStruct$34>()..ref.request = request;
+}
+
+final class UnnamedStruct$35 extends ffi.Struct {
   @ffi.UnsignedInt()
   external int propertyAsInt;
 
@@ -5664,13 +5827,13 @@ final class UnnamedStruct$32 extends ffi.Struct {
       native_window_property_t.fromValue(propertyAsInt);
   set property(native_window_property_t value) => propertyAsInt = value.value;
 
-  static ffi.Pointer<UnnamedStruct$32> $allocate(
+  static ffi.Pointer<UnnamedStruct$35> $allocate(
     ffi.Allocator $allocator, {
     required native_window_property_t property,
-  }) => $allocator<UnnamedStruct$32>()..ref.property = property;
+  }) => $allocator<UnnamedStruct$35>()..ref.property = property;
 }
 
-final class UnnamedStruct$33 extends ffi.Struct {
+final class UnnamedStruct$36 extends ffi.Struct {
   @ffi.UnsignedInt()
   external int occlusion_stateAsInt;
 
@@ -5679,13 +5842,13 @@ final class UnnamedStruct$33 extends ffi.Struct {
   set occlusion_state(native_window_occlusion_state_t value) =>
       occlusion_stateAsInt = value.value;
 
-  static ffi.Pointer<UnnamedStruct$33> $allocate(
+  static ffi.Pointer<UnnamedStruct$36> $allocate(
     ffi.Allocator $allocator, {
     required native_window_occlusion_state_t occlusion_state,
-  }) => $allocator<UnnamedStruct$33>()..ref.occlusion_state = occlusion_state;
+  }) => $allocator<UnnamedStruct$36>()..ref.occlusion_state = occlusion_state;
 }
 
-final class UnnamedStruct$34 extends ffi.Struct {
+final class UnnamedStruct$37 extends ffi.Struct {
   @ffi.UnsignedInt()
   external int sideAsInt;
 
@@ -5693,20 +5856,20 @@ final class UnnamedStruct$34 extends ffi.Struct {
       native_window_dock_side_t.fromValue(sideAsInt);
   set side(native_window_dock_side_t value) => sideAsInt = value.value;
 
-  static ffi.Pointer<UnnamedStruct$34> $allocate(
+  static ffi.Pointer<UnnamedStruct$37> $allocate(
     ffi.Allocator $allocator, {
     required native_window_dock_side_t side,
-  }) => $allocator<UnnamedStruct$34>()..ref.side = side;
+  }) => $allocator<UnnamedStruct$37>()..ref.side = side;
 }
 
-final class UnnamedStruct$35 extends ffi.Struct {
+final class UnnamedStruct$38 extends ffi.Struct {
   @ffi.Double()
   external double scale_factor;
 
-  static ffi.Pointer<UnnamedStruct$35> $allocate(
+  static ffi.Pointer<UnnamedStruct$38> $allocate(
     ffi.Allocator $allocator, {
     required double scale_factor,
-  }) => $allocator<UnnamedStruct$35>()..ref.scale_factor = scale_factor;
+  }) => $allocator<UnnamedStruct$38>()..ref.scale_factor = scale_factor;
 }
 
 final class UnnamedStruct$4 extends ffi.Struct {
@@ -5804,22 +5967,28 @@ final class UnnamedUnion$11 extends ffi.Union {
   external UnnamedStruct$27 scroll;
 
   external UnnamedStruct$28 key;
+
+  external UnnamedStruct$29 text_view_changed;
+
+  external UnnamedStruct$30 text_view_content_height_changed;
+
+  external UnnamedStruct$31 text_view_paste_requested;
 }
 
 final class UnnamedUnion$12 extends ffi.Union {
-  external UnnamedStruct$29 moved;
+  external UnnamedStruct$32 moved;
 
-  external UnnamedStruct$30 resized;
+  external UnnamedStruct$33 resized;
 
-  external UnnamedStruct$31 close_requested;
+  external UnnamedStruct$34 close_requested;
 
-  external UnnamedStruct$32 property_changed;
+  external UnnamedStruct$35 property_changed;
 
-  external UnnamedStruct$33 occlusion_changed;
+  external UnnamedStruct$36 occlusion_changed;
 
-  external UnnamedStruct$34 docked;
+  external UnnamedStruct$37 docked;
 
-  external UnnamedStruct$35 scale_factor_changed;
+  external UnnamedStruct$38 scale_factor_changed;
 }
 
 final class UnnamedUnion$2 extends ffi.Union {
@@ -6662,6 +6831,8 @@ typedef native_event_request_t$1 = ffi.Uint64;
 typedef Dartnative_event_request_t$1 = int;
 typedef native_event_request_t$2 = ffi.Uint64;
 typedef Dartnative_event_request_t$2 = int;
+typedef native_event_request_t$3 = ffi.Uint64;
+typedef Dartnative_event_request_t$3 = int;
 
 enum native_file_dialog_mode_t {
   NATIVE_FILE_DIALOG_MODE_OPEN_FILE(0),
@@ -8300,6 +8471,36 @@ final class native_text_run_t extends ffi.Struct {
   external int link_index;
 }
 
+enum native_text_view_submit_mode_t {
+  NATIVE_TEXT_VIEW_SUBMIT_MODE_NEWLINE(0),
+  NATIVE_TEXT_VIEW_SUBMIT_MODE_RETURN(1),
+  NATIVE_TEXT_VIEW_SUBMIT_MODE_COMMAND_RETURN(2);
+
+  final int value;
+  const native_text_view_submit_mode_t(this.value);
+
+  static native_text_view_submit_mode_t fromValue(int value) => switch (value) {
+    0 => NATIVE_TEXT_VIEW_SUBMIT_MODE_NEWLINE,
+    1 => NATIVE_TEXT_VIEW_SUBMIT_MODE_RETURN,
+    2 => NATIVE_TEXT_VIEW_SUBMIT_MODE_COMMAND_RETURN,
+    _ => throw ArgumentError(
+      'Unknown value for native_text_view_submit_mode_t: $value',
+    ),
+  };
+}
+
+/// Opaque TextView handle.
+///
+/// A generational index into the library's handle table, NOT a pointer:
+/// never dereference it, and compare it against NATIVE_INVALID_TEXT_VIEW rather than NULL.
+/// Releasing a handle invalidates it; later calls fail safely instead of
+/// touching freed memory.
+///
+/// A TextView is a View: this handle is accepted wherever a native_view_t is,
+/// including its listener registration.
+typedef native_text_view_t = ffi.Uint64;
+typedef Dartnative_text_view_t = int;
+
 enum native_title_bar_style_t {
   NATIVE_TITLE_BAR_STYLE_NORMAL(0),
   NATIVE_TITLE_BAR_STYLE_HIDDEN(1);
@@ -8576,7 +8777,11 @@ enum native_view_event_type_t {
   NATIVE_VIEW_EVENT_TYPE_RESIZED(6),
   NATIVE_VIEW_EVENT_TYPE_POINTER(7),
   NATIVE_VIEW_EVENT_TYPE_SCROLL(8),
-  NATIVE_VIEW_EVENT_TYPE_KEY(9);
+  NATIVE_VIEW_EVENT_TYPE_KEY(9),
+  NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CHANGED(10),
+  NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_SUBMITTED(11),
+  NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CONTENT_HEIGHT_CHANGED(12),
+  NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_PASTE_REQUESTED(13);
 
   final int value;
   const native_view_event_type_t(this.value);
@@ -8592,6 +8797,10 @@ enum native_view_event_type_t {
     7 => NATIVE_VIEW_EVENT_TYPE_POINTER,
     8 => NATIVE_VIEW_EVENT_TYPE_SCROLL,
     9 => NATIVE_VIEW_EVENT_TYPE_KEY,
+    10 => NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CHANGED,
+    11 => NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_SUBMITTED,
+    12 => NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CONTENT_HEIGHT_CHANGED,
+    13 => NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_PASTE_REQUESTED,
     _ => throw ArgumentError(
       'Unknown value for native_view_event_type_t: $value',
     ),

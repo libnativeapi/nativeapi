@@ -6,6 +6,7 @@
 import 'dart:async';
 
 import 'foundation/color.dart';
+import 'foundation/event_request.dart';
 import 'foundation/geometry.dart';
 import 'image.dart';
 import 'window.dart';
@@ -160,6 +161,32 @@ enum ViewPointerEventKind {
     5 => ViewPointerEventKind.leave,
     6 => ViewPointerEventKind.secondaryDown,
     _ => ViewPointerEventKind.down,
+  };
+}
+
+/// Return key handling outside marked text.
+enum TextViewSubmitMode {
+  /// Always insert a newline.
+  newline(0),
+
+  /// Plain Return submits. Shift+Return inserts a newline.
+  return_(1),
+
+  /// Command+Return on macOS, Ctrl+Return elsewhere.
+  commandReturn(2);
+
+  /// Creates a [TextViewSubmitMode] with its native integer [value].
+  const TextViewSubmitMode(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [TextViewSubmitMode] matching [value], falling back to [TextViewSubmitMode.newline].
+  static TextViewSubmitMode fromValue(int value) => switch (value) {
+    0 => TextViewSubmitMode.newline,
+    1 => TextViewSubmitMode.return_,
+    2 => TextViewSubmitMode.commandReturn,
+    _ => TextViewSubmitMode.newline,
   };
 }
 
@@ -511,6 +538,57 @@ final class ViewKeyEvent extends ViewEvent {
   final bool keyDown;
   final int modifiers;
   final String? characters;
+}
+
+/// User edits in a multiline editor. Programmatic SetText is silent.
+final class TextViewChangedEvent extends ViewEvent {
+  /// Creates a [TextViewChangedEvent].
+  const TextViewChangedEvent({required this.viewId, required this.text});
+
+  @override
+  final ViewId viewId;
+
+  /// Returns the new UTF-8 text.
+  final String? text;
+}
+
+/// The configured submit shortcut was pressed outside IME composition.
+final class TextViewSubmittedEvent extends ViewEvent {
+  /// Creates a [TextViewSubmittedEvent].
+  const TextViewSubmittedEvent({required this.viewId});
+
+  @override
+  final ViewId viewId;
+}
+
+/// The measured document height changed after editing or wrapping.
+final class TextViewContentHeightChangedEvent extends ViewEvent {
+  /// Creates a [TextViewContentHeightChangedEvent].
+  const TextViewContentHeightChangedEvent({
+    required this.viewId,
+    required this.contentHeight,
+  });
+
+  @override
+  final ViewId viewId;
+
+  /// Returns the new content height in logical pixels.
+  final double contentHeight;
+}
+
+/// Cancel the request to replace the native paste with custom clipboard handling.
+final class TextViewPasteRequestedEvent extends ViewEvent {
+  /// Creates a [TextViewPasteRequestedEvent].
+  const TextViewPasteRequestedEvent({
+    required this.viewId,
+    required this.request,
+  });
+
+  @override
+  final ViewId viewId;
+
+  /// Returns the shared decision for this paste.
+  final EventRequest request;
 }
 
 /// A rectangle inside a window that can hold other views.
@@ -1475,6 +1553,111 @@ class TextField extends View {
   /// - iOS: ❌ Always false.
   /// - OpenHarmony: ❌ Always false.
   bool get isComposing => unsupported();
+}
+
+/// A wrapping, scrolling plain-text editor. Tab and Shift+Tab navigate focus and Escape stays available to the host. Use SetAccessibilityLabel for the spoken name and SetAccessibilityIdentifier for automation.
+///
+/// ```cpp
+/// auto editor = std::make_shared<TextView>("Notes");
+/// editor->SetSubmitMode(TextViewSubmitMode::CommandReturn);
+/// editor->Focus();
+/// editor->SelectAll();
+/// ```
+///
+/// **Note:** Platform availability:
+/// - macOS: ✅ NSTextView in a scrolling document.
+/// - Windows: ⚠️ WinUI 3 TextBox or multiline EDIT with native line spacing. Classic EDIT uses system selection colors and lacks automation identifiers.
+/// - Linux: ✅ GtkTextView with GTK 4. GTK 3 uses native line spacing.
+/// - Android: ❌ No editor.
+/// - iOS: ❌ No editor.
+/// - OpenHarmony: ❌ No editor.
+class TextView extends View {
+  /// Adopts a handle returned by the C API and releases it when this
+  /// object becomes unreachable.
+  TextView.fromHandle(super.nativeHandle) : super.fromHandle();
+
+  /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
+  TextView.borrowed(super.nativeHandle) : super.borrowed();
+
+  /// Creates a multiline editor with initial UTF-8 text.
+  ///
+  /// Returns `null` if the native side failed.
+  static TextView? create(String text) => unsupported();
+
+  /// Replaces the document without emitting a user edit.
+  set text(String value) => unsupported();
+
+  /// Returns the UTF-8 document.
+  String? get text => unsupported();
+
+  /// Sets whether typing and pasting are allowed.
+  set isEditable(bool value) => unsupported();
+
+  /// Returns whether typing and pasting are allowed.
+  bool get isEditable => unsupported();
+
+  /// Sets whether read-only text can be focused and selected.
+  set isSelectable(bool value) => unsupported();
+
+  /// Returns whether read-only text can be focused and selected.
+  bool get isSelectable => unsupported();
+
+  /// Sets the font size in logical pixels, greater than zero.
+  set fontSize(double value) => unsupported();
+
+  /// Returns the font size in logical pixels, greater than zero.
+  double get fontSize => unsupported();
+
+  /// Sets the line height in logical pixels, zero for natural spacing.
+  set lineHeight(double value) => unsupported();
+
+  /// Returns the line height in logical pixels, zero for natural spacing.
+  double get lineHeight => unsupported();
+
+  /// Sets the selection background color.
+  set selectionColor(Color value) => unsupported();
+
+  /// Returns the selection background color.
+  Color get selectionColor => unsupported();
+
+  /// Sets the hint, hidden during composition.
+  set placeholder(String? value) => unsupported();
+
+  /// Returns the hint, hidden during composition.
+  String? get placeholder => unsupported();
+
+  /// Sets the hint text color.
+  set placeholderColor(Color value) => unsupported();
+
+  /// Returns the hint text color.
+  Color get placeholderColor => unsupported();
+
+  /// Sets whether the hint wraps or truncates to one line.
+  set isPlaceholderWrapped(bool value) => unsupported();
+
+  /// Returns whether the hint wraps or truncates to one line.
+  bool get isPlaceholderWrapped => unsupported();
+
+  /// Sets which Return shortcut submits outside IME composition.
+  set submitMode(TextViewSubmitMode value) => unsupported();
+
+  /// Returns which Return shortcut submits outside IME composition.
+  TextViewSubmitMode get submitMode => unsupported();
+
+  /// Sets the automation identifier, independent of the accessibility label.
+  set accessibilityIdentifier(String? value) => unsupported();
+
+  /// Returns the automation identifier, independent of the accessibility label.
+  String? get accessibilityIdentifier => unsupported();
+
+  /// Returns false when the input method has no marked text.
+  bool get isComposing => unsupported();
+
+  /// Selects all text when selectable, including in read-only mode.
+  void selectAll() => unsupported();
+
+  /// Returns the laid-out content height in logical pixels.
+  double get contentHeight => unsupported();
 }
 
 /// Shows an Image, scaled to fit while keeping its aspect ratio.

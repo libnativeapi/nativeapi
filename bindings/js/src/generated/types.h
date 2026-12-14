@@ -986,6 +986,21 @@ inline Value ToValue(const native_view_event_t& event) {
       result.Set("modifiers", Value::Number(static_cast<double>(event.data.key.modifiers)));
       result.Set("characters", Value::String(event.data.key.characters));
       break;
+    case NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CHANGED:
+      result.Set("type", Value::String("textViewChanged"));
+      result.Set("text", Value::String(event.data.text_view_changed.text));
+      break;
+    case NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_SUBMITTED:
+      result.Set("type", Value::String("textViewSubmitted"));
+      break;
+    case NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CONTENT_HEIGHT_CHANGED:
+      result.Set("type", Value::String("textViewContentHeightChanged"));
+      result.Set("contentHeight", Value::Number(static_cast<double>(event.data.text_view_content_height_changed.content_height)));
+      break;
+    case NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_PASTE_REQUESTED:
+      result.Set("type", Value::String("textViewPasteRequested"));
+      result.Set("request", Value::BigInt(event.data.text_view_paste_requested.request));
+      break;
     default:
       return Value::Null();
   }

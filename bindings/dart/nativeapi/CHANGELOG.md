@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Add a scrolling multiline TextView with composition-aware submission, cancellable paste and document height events. Handle the new cases in exhaustive ViewEvent switches.
+
 - Add macOS standard menu roles and desktop menu item validation. Handle the new validating case in exhaustive menu event switches.
 
 - Add the macOS reopen event, resident app policy, active state and deactivation. Handle the new reopened case in exhaustive application event switches.

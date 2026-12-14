@@ -199,6 +199,18 @@ class native_view_event_key_t(Structure):
     pass
 
 
+class native_view_event_text_view_changed_t(Structure):
+    pass
+
+
+class native_view_event_text_view_content_height_changed_t(Structure):
+    pass
+
+
+class native_view_event_text_view_paste_requested_t(Structure):
+    pass
+
+
 class native_view_event_data_t(Union):
     pass
 
@@ -715,12 +727,24 @@ native_view_event_key_t._fields_ = [
     ("modifiers", c_int),
     ("characters", c_char_p),
 ]
+native_view_event_text_view_changed_t._fields_ = [
+    ("text", c_char_p),
+]
+native_view_event_text_view_content_height_changed_t._fields_ = [
+    ("content_height", c_double),
+]
+native_view_event_text_view_paste_requested_t._fields_ = [
+    ("request", c_uint64),
+]
 native_view_event_data_t._fields_ = [
     ("text_field_changed", native_view_event_text_field_changed_t),
     ("resized", native_view_event_resized_t),
     ("pointer", native_view_event_pointer_t),
     ("scroll", native_view_event_scroll_t),
     ("key", native_view_event_key_t),
+    ("text_view_changed", native_view_event_text_view_changed_t),
+    ("text_view_content_height_changed", native_view_event_text_view_content_height_changed_t),
+    ("text_view_paste_requested", native_view_event_text_view_paste_requested_t),
 ]
 native_view_event_t._fields_ = [
     ("type", c_int),
@@ -3156,6 +3180,182 @@ native_text_field_get_selection = function(
 native_text_field_is_composing = function(
     "native_text_field_is_composing",
     c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_text_view_free = function("native_text_view_free", None, [c_uint64])
+native_text_view_create = function("native_text_view_create", c_uint64, [c_char_p])
+native_text_view_set_text = function(
+    "native_text_view_set_text",
+    None,
+    [
+        c_uint64,
+        c_char_p,
+    ],
+)
+native_text_view_get_text = function("native_text_view_get_text", c_void_p, [c_uint64])
+native_text_view_set_editable = function(
+    "native_text_view_set_editable",
+    None,
+    [
+        c_uint64,
+        c_bool,
+    ],
+)
+native_text_view_is_editable = function(
+    "native_text_view_is_editable",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_text_view_set_selectable = function(
+    "native_text_view_set_selectable",
+    None,
+    [
+        c_uint64,
+        c_bool,
+    ],
+)
+native_text_view_is_selectable = function(
+    "native_text_view_is_selectable",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_text_view_set_font_size = function(
+    "native_text_view_set_font_size",
+    None,
+    [
+        c_uint64,
+        c_double,
+    ],
+)
+native_text_view_get_font_size = function(
+    "native_text_view_get_font_size",
+    c_double,
+    [
+        c_uint64,
+    ],
+)
+native_text_view_set_line_height = function(
+    "native_text_view_set_line_height",
+    None,
+    [
+        c_uint64,
+        c_double,
+    ],
+)
+native_text_view_get_line_height = function(
+    "native_text_view_get_line_height",
+    c_double,
+    [
+        c_uint64,
+    ],
+)
+native_text_view_set_selection_color = function(
+    "native_text_view_set_selection_color",
+    None,
+    [
+        c_uint64,
+        native_color_t,
+    ],
+)
+native_text_view_get_selection_color = function(
+    "native_text_view_get_selection_color",
+    native_color_t,
+    [
+        c_uint64,
+    ],
+)
+native_text_view_set_placeholder = function(
+    "native_text_view_set_placeholder",
+    None,
+    [
+        c_uint64,
+        c_char_p,
+    ],
+)
+native_text_view_get_placeholder = function(
+    "native_text_view_get_placeholder",
+    c_void_p,
+    [
+        c_uint64,
+    ],
+)
+native_text_view_set_placeholder_color = function(
+    "native_text_view_set_placeholder_color",
+    None,
+    [
+        c_uint64,
+        native_color_t,
+    ],
+)
+native_text_view_get_placeholder_color = function(
+    "native_text_view_get_placeholder_color",
+    native_color_t,
+    [
+        c_uint64,
+    ],
+)
+native_text_view_set_placeholder_wrapped = function(
+    "native_text_view_set_placeholder_wrapped",
+    None,
+    [
+        c_uint64,
+        c_bool,
+    ],
+)
+native_text_view_is_placeholder_wrapped = function(
+    "native_text_view_is_placeholder_wrapped",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_text_view_set_submit_mode = function(
+    "native_text_view_set_submit_mode",
+    None,
+    [
+        c_uint64,
+        c_int,
+    ],
+)
+native_text_view_get_submit_mode = function(
+    "native_text_view_get_submit_mode",
+    c_int,
+    [
+        c_uint64,
+    ],
+)
+native_text_view_set_accessibility_identifier = function(
+    "native_text_view_set_accessibility_identifier",
+    None,
+    [
+        c_uint64,
+        c_char_p,
+    ],
+)
+native_text_view_get_accessibility_identifier = function(
+    "native_text_view_get_accessibility_identifier",
+    c_void_p,
+    [
+        c_uint64,
+    ],
+)
+native_text_view_is_composing = function(
+    "native_text_view_is_composing",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_text_view_select_all = function("native_text_view_select_all", None, [c_uint64])
+native_text_view_get_content_height = function(
+    "native_text_view_get_content_height",
+    c_double,
     [
         c_uint64,
     ],
