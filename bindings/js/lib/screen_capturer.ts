@@ -27,6 +27,18 @@ export class ScreenCapturer {
     return native.native_screen_capturer_is_supported();
   }
 
+  static hasPermission(): boolean {
+    return native.native_screen_capturer_has_permission();
+  }
+
+  static requestPermission(): boolean {
+    return native.native_screen_capturer_request_permission();
+  }
+
+  static openPermissionSettings(): boolean {
+    return native.native_screen_capturer_open_permission_settings();
+  }
+
   static isSourceSelectionSupported(): boolean {
     return native.native_screen_capturer_is_source_selection_supported();
   }

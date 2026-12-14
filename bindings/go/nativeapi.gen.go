@@ -2515,6 +2515,32 @@ func ScreenCapturerIsSupported() bool {
 	return bool(result)
 }
 
+// ScreenCapturerHasPermission invokes the native HasPermission operation.
+func ScreenCapturerHasPermission() bool {
+	result := C.native_screen_capturer_has_permission()
+	return bool(result)
+}
+
+// ScreenCapturerRequestPermission invokes the native RequestPermission operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func ScreenCapturerRequestPermission() error {
+	result := C.native_screen_capturer_request_permission()
+	if !bool(result) {
+		return nativeError("ScreenCapturerRequestPermission")
+	}
+	return nil
+}
+
+// ScreenCapturerOpenPermissionSettings invokes the native OpenPermissionSettings operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func ScreenCapturerOpenPermissionSettings() error {
+	result := C.native_screen_capturer_open_permission_settings()
+	if !bool(result) {
+		return nativeError("ScreenCapturerOpenPermissionSettings")
+	}
+	return nil
+}
+
 // ScreenCapturerIsSourceSelectionSupported invokes the native IsSourceSelectionSupported operation.
 func ScreenCapturerIsSourceSelectionSupported() bool {
 	result := C.native_screen_capturer_is_source_selection_supported()
@@ -2759,6 +2785,238 @@ func (sr *ScreenRecorder) AddListener(callback func(ScreenRecordingEvent)) (List
 func (sr *ScreenRecorder) RemoveListener(id ListenerID) error {
 	if !bool(C.native_screen_recorder_remove_listener(C.native_screen_recorder_t(sr.nativeHandleValue()), C.native_listener_id_t(id))) {
 		return nativeError("ScreenRecorder.RemoveListener")
+	}
+	return nil
+}
+
+// AudioCaptureEventType identifies the active event variant.
+type AudioCaptureEventType int32
+
+const (
+	AudioCaptureEventSamples AudioCaptureEventType = 0
+	AudioCaptureEventStopped AudioCaptureEventType = 1
+)
+
+// AudioCaptureEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type AudioCaptureEvent struct {
+	Type      AudioCaptureEventType
+	PcmBase64 string
+	Message   string
+}
+
+func fromCAudioCaptureEvent(raw *C.native_audio_capture_event_t) AudioCaptureEvent {
+	value := AudioCaptureEvent{Type: AudioCaptureEventType(raw._type)}
+	switch value.Type {
+	case AudioCaptureEventSamples:
+		value.PcmBase64 = C.GoString(C.go_native_audio_capture_event_t_samples_PcmBase64(raw))
+	case AudioCaptureEventStopped:
+		value.Message = C.GoString(C.go_native_audio_capture_event_t_stopped_Message(raw))
+	}
+	return value
+}
+
+//export goEvent_native_audio_capture_event_t
+func goEvent_native_audio_capture_event_t(handle C.uintptr_t, event *C.native_audio_capture_event_t) {
+	cgo.Handle(handle).Value().(func(AudioCaptureEvent))(fromCAudioCaptureEvent(event))
+}
+
+// RunningApplication owns a native handle. Call Release on the UI thread when done.
+// Copies share ownership state; borrowed event handles must not outlive their callback.
+type RunningApplication struct{ *nativeHandle }
+
+func wrapRunningApplication(value uint64, borrowed bool) *RunningApplication {
+	if value == 0 {
+		return nil
+	}
+	return wrapRunningApplicationState(&nativeHandle{value: value, borrowed: borrowed})
+}
+func wrapRunningApplicationState(state *nativeHandle) *RunningApplication {
+	return &RunningApplication{state}
+}
+func (ra *RunningApplication) nativeHandleValue() uint64 {
+	if ra == nil || ra.nativeHandle == nil {
+		return 0
+	}
+	return ra.nativeHandle.nativeHandleValue()
+}
+
+// Release drops this owned reference. Repeated calls and nil receivers are safe.
+func (ra *RunningApplication) Release() {
+	if ra.nativeHandleValue() == 0 || ra.borrowed {
+		return
+	}
+	C.native_running_application_free(C.native_running_application_t(ra.value))
+	ra.value = 0
+}
+
+// ProcessID invokes the native GetProcessId operation.
+func (ra *RunningApplication) ProcessID() uint64 {
+	result := C.native_running_application_get_process_id(C.native_running_application_t(ra.nativeHandleValue()))
+	return uint64(result)
+}
+
+// Identifier invokes the native GetIdentifier operation.
+func (ra *RunningApplication) Identifier() string {
+	result := C.native_running_application_get_identifier(C.native_running_application_t(ra.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+
+// Name invokes the native GetName operation.
+func (ra *RunningApplication) Name() string {
+	result := C.native_running_application_get_name(C.native_running_application_t(ra.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+
+// Icon invokes the native GetIcon operation.
+// The returned reference is owned; nil means no object is available.
+func (ra *RunningApplication) Icon() *Image {
+	result := C.native_running_application_get_icon(C.native_running_application_t(ra.nativeHandleValue()))
+	return wrapImage(uint64(result), false)
+}
+
+// IsFrontmost invokes the native IsFrontmost operation.
+func (ra *RunningApplication) IsFrontmost() bool {
+	result := C.native_running_application_is_frontmost(C.native_running_application_t(ra.nativeHandleValue()))
+	return bool(result)
+}
+
+// AudioCapturer owns a native handle. Call Release on the UI thread when done.
+// Copies share ownership state; borrowed event handles must not outlive their callback.
+type AudioCapturer struct{ *nativeHandle }
+
+func wrapAudioCapturer(value uint64, borrowed bool) *AudioCapturer {
+	if value == 0 {
+		return nil
+	}
+	return wrapAudioCapturerState(&nativeHandle{value: value, borrowed: borrowed})
+}
+func wrapAudioCapturerState(state *nativeHandle) *AudioCapturer {
+	return &AudioCapturer{state}
+}
+func (ac *AudioCapturer) nativeHandleValue() uint64 {
+	if ac == nil || ac.nativeHandle == nil {
+		return 0
+	}
+	return ac.nativeHandle.nativeHandleValue()
+}
+
+// Release drops this owned reference. Repeated calls and nil receivers are safe.
+func (ac *AudioCapturer) Release() {
+	if ac.nativeHandleValue() == 0 || ac.borrowed {
+		return
+	}
+	C.native_audio_capturer_free(C.native_audio_capturer_t(ac.value))
+	ac.value = 0
+}
+
+// NewAudioCapturer creates an owned AudioCapturer.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func NewAudioCapturer() (*AudioCapturer, error) {
+	result := C.native_audio_capturer_create()
+	if result == 0 {
+		return nil, nativeError("NewAudioCapturer")
+	}
+	return wrapAudioCapturer(uint64(result), false), nil
+}
+
+// AudioCapturerIsSupported invokes the native IsSupported operation.
+func AudioCapturerIsSupported() bool {
+	result := C.native_audio_capturer_is_supported()
+	return bool(result)
+}
+
+// AudioCapturerIsApplicationCaptureSupported invokes the native IsApplicationCaptureSupported operation.
+func AudioCapturerIsApplicationCaptureSupported() bool {
+	result := C.native_audio_capturer_is_application_capture_supported()
+	return bool(result)
+}
+
+// AudioCapturerIsOwnAudioExclusionSupported invokes the native IsOwnAudioExclusionSupported operation.
+func AudioCapturerIsOwnAudioExclusionSupported() bool {
+	result := C.native_audio_capturer_is_own_audio_exclusion_supported()
+	return bool(result)
+}
+
+// AudioCapturerRunningApplications invokes the native GetRunningApplications operation.
+func AudioCapturerRunningApplications() []*RunningApplication {
+	result := C.native_audio_capturer_get_running_applications()
+	defer C.native_running_application_list_release(&result)
+	return listRunningApplicationFromC(result, false)
+}
+
+// Start invokes the native Start operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (ac *AudioCapturer) Start(processID uint64, excludeOwnAudio bool) error {
+	result := C.native_audio_capturer_start(C.native_audio_capturer_t(ac.nativeHandleValue()), C.ulong(processID), C.bool(excludeOwnAudio))
+	if !bool(result) {
+		return nativeError("AudioCapturer.Start")
+	}
+	return nil
+}
+
+// Pause invokes the native Pause operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (ac *AudioCapturer) Pause() error {
+	result := C.native_audio_capturer_pause(C.native_audio_capturer_t(ac.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("AudioCapturer.Pause")
+	}
+	return nil
+}
+
+// Resume invokes the native Resume operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (ac *AudioCapturer) Resume() error {
+	result := C.native_audio_capturer_resume(C.native_audio_capturer_t(ac.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("AudioCapturer.Resume")
+	}
+	return nil
+}
+
+// Stop invokes the native Stop operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (ac *AudioCapturer) Stop() error {
+	result := C.native_audio_capturer_stop(C.native_audio_capturer_t(ac.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("AudioCapturer.Stop")
+	}
+	return nil
+}
+
+// IsActive invokes the native IsActive operation.
+func (ac *AudioCapturer) IsActive() bool {
+	result := C.native_audio_capturer_is_active(C.native_audio_capturer_t(ac.nativeHandleValue()))
+	return bool(result)
+}
+
+// IsPaused invokes the native IsPaused operation.
+func (ac *AudioCapturer) IsPaused() bool {
+	result := C.native_audio_capturer_is_paused(C.native_audio_capturer_t(ac.nativeHandleValue()))
+	return bool(result)
+}
+
+// AddListener invokes callback synchronously on the native UI thread.
+// Remove the listener before releasing its owner. A nil callback is invalid.
+func (ac *AudioCapturer) AddListener(callback func(AudioCaptureEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("AudioCapturer.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_audio_capturer_add_listener(C.native_audio_capturer_t(ac.nativeHandleValue()), C.native_audio_capture_event_callback_t(C.go_get_native_audio_capture_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("AudioCapturer.AddListener")
+	}
+	return ListenerID(id), nil
+}
+
+// RemoveListener unregisters id; an unknown id returns an error.
+func (ac *AudioCapturer) RemoveListener(id ListenerID) error {
+	if !bool(C.native_audio_capturer_remove_listener(C.native_audio_capturer_t(ac.nativeHandleValue()), C.native_listener_id_t(id))) {
+		return nativeError("AudioCapturer.RemoveListener")
 	}
 	return nil
 }
@@ -9426,6 +9684,13 @@ func listMenuItemFromC(raw C.native_menu_item_list_t, borrowed bool) []*MenuItem
 	result := make([]*MenuItem, int(raw.count))
 	for i, handle := range unsafe.Slice(raw.menu_items, int(raw.count)) {
 		result[i] = wrapMenuItem(uint64(handle), borrowed)
+	}
+	return result
+}
+func listRunningApplicationFromC(raw C.native_running_application_list_t, borrowed bool) []*RunningApplication {
+	result := make([]*RunningApplication, int(raw.count))
+	for i, handle := range unsafe.Slice(raw.running_applications, int(raw.count)) {
+		result[i] = wrapRunningApplication(uint64(handle), borrowed)
 	}
 	return result
 }

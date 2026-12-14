@@ -75,6 +75,21 @@ class ScreenCapturer:
         return raw
 
     @staticmethod
+    def has_permission() -> bool:
+        raw = _C.native_screen_capturer_has_permission()
+        return raw
+
+    @staticmethod
+    def request_permission() -> bool:
+        raw = _C.native_screen_capturer_request_permission()
+        return raw
+
+    @staticmethod
+    def open_permission_settings() -> bool:
+        raw = _C.native_screen_capturer_open_permission_settings()
+        return raw
+
+    @staticmethod
     def is_source_selection_supported() -> bool:
         raw = _C.native_screen_capturer_is_source_selection_supported()
         return raw

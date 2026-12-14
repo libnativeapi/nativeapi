@@ -6,6 +6,7 @@
 pub mod accessibility_manager;
 pub mod app_info;
 pub mod application;
+pub mod audio_capturer;
 pub mod canvas_view;
 pub mod capture_source;
 pub mod clipboard;
@@ -55,6 +56,7 @@ pub mod window_taskbar;
 pub use accessibility_manager::{AccessibilityManager};
 pub use app_info::{AppInfo};
 pub use application::{Brightness, LogLevel, ApplicationEvent, Application};
+pub use audio_capturer::{AudioCaptureEvent, RunningApplication, RunningApplicationRef, AudioCapturer, AudioCapturerRef};
 pub use canvas_view::{PathCommand, GradientStop, CanvasView, CanvasViewRef};
 pub use capture_source::{CaptureSourceType, CaptureSource, CaptureSourceRef};
 pub use clipboard::{ClipboardData, ClipboardEvent, Clipboard};

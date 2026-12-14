@@ -30,6 +30,7 @@
 #include "capi/capture_source_c.h"
 #include "capi/screen_capturer_c.h"
 #include "capi/screen_recorder_c.h"
+#include "capi/audio_capturer_c.h"
 #include "capi/window_shape_c.h"
 #include "capi/window_shadow_c.h"
 #include "capi/view_c.h"
@@ -82,6 +83,7 @@ inline bool FromJs(napi_env env, napi_value value, native_screen_capture_options
 inline Value ToValue(const native_screen_recording_options_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_screen_recording_options_t* out, Arena& arena);
 inline Value ToValue(const native_screen_recording_event_t& event);
+inline Value ToValue(const native_audio_capture_event_t& event);
 inline Value ToValue(const native_text_range_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_text_range_t* out, Arena& arena);
 inline Value ToValue(const native_text_measure_options_t& value);
@@ -672,6 +674,23 @@ inline Value ToValue(const native_screen_recording_event_t& event) {
     case NATIVE_SCREEN_RECORDING_EVENT_TYPE_FAILED:
       result.Set("type", Value::String("failed"));
       result.Set("message", Value::String(event.data.failed.message));
+      break;
+    default:
+      return Value::Null();
+  }
+  return result;
+}
+
+inline Value ToValue(const native_audio_capture_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_AUDIO_CAPTURE_EVENT_TYPE_SAMPLES:
+      result.Set("type", Value::String("samples"));
+      result.Set("pcmBase64", Value::String(event.data.samples.pcm_base64));
+      break;
+    case NATIVE_AUDIO_CAPTURE_EVENT_TYPE_STOPPED:
+      result.Set("type", Value::String("stopped"));
+      result.Set("message", Value::String(event.data.stopped.message));
       break;
     default:
       return Value::Null();

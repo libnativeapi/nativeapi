@@ -65,6 +65,18 @@ public enum ScreenCapturer {
     return native_screen_capturer_is_supported()
   }
 
+  public static func hasPermission() -> Bool {
+    return native_screen_capturer_has_permission()
+  }
+
+  public static func requestPermission() -> Bool {
+    return native_screen_capturer_request_permission()
+  }
+
+  public static func openPermissionSettings() -> Bool {
+    return native_screen_capturer_open_permission_settings()
+  }
+
   public static func isSourceSelectionSupported() -> Bool {
     return native_screen_capturer_is_source_selection_supported()
   }

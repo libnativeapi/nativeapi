@@ -574,7 +574,7 @@ C# 可以沿用已有 Future / Promise / awaitable / Task 便利层：选源取�
    明确跨平台语义时添加 `IsAuthorized` 一类误导性 getter。
 5. **统一错误模型。** 第一版仅使用既有 bool/nullptr、失败回调和失败事件。若产品必须
    区分权限、取消、编码器缺失等错误，需要先推进全库错误规范，再同步本接口。
-6. **暂停与音频。** 暂停需要排除暂停段的媒体时间轴；音频需要分别定义系统音频与
+6. **录屏文件的暂停与音轨。** 实时音频流见第 14 节。 暂停需要排除暂停段的媒体时间轴；音频需要分别定义系统音频与
    麦克风、授权、混音及音画同步，不能简单增加两个开关后宣称跨平台支持。
 7. **帧流和预览。** 单独设计帧对象、像素格式、时间戳、缓冲所有权、背压与绑定线程。
    不通过每帧生成一个公共 `Image` 事件来扩充本接口。
@@ -626,3 +626,47 @@ Flutter 示例 `examples/flutter_screen_capture_example` 已在 macOS 启动，�
 - [ ] `./codegen` 无新 API 的 skipped，核对 C ABI、七绑定（含 Swift）和 API reference 输出。
 - [ ] 绑定覆盖异步负载 lease/retain、线程切换、用户取消与热重启/运行时关闭。
 - [ ] 实施完成后更新本文状态、核实日期及剩余平台限制，不提前把设计目标标为已实施。
+
+## 14. 实时系统音频与应用选择
+
+实时音频独立于无音轨的 `ScreenRecorder`。它不写文件，不订阅麦克风，不输出
+视频帧，也不承诺与录屏文件的时间轴同步。应用应先展示采集范围，由用户明确选择
+来源和启动时机，再保持 `AudioCapturer` 与 UI 循环存活到终止事件。
+
+### 来源与权限
+
+`AudioCapturer::GetRunningApplications()` 返回只读的 `RunningApplication` 快照。
+`GetProcessId()` 是单次选择使用的进程号。进程退出后系统可以复用该号码，启动前
+应刷新列表。应用标识可以为空或重复，名称使用平台可用的本地化名称，图标缺失时
+返回空指针。前台状态未知时 `IsFrontmost()` 返回 false。枚举不弹授权框。
+
+`ScreenCapturer::HasPermission()` 在 macOS 通过 Core Graphics 静默预检。
+`RequestPermission()` 只应在 UI 线程响应用户操作时调用。用户拒绝后可以调用
+`OpenPermissionSettings()` 打开系统录屏隐私页，返回应用后再次预检。授权与
+Accessibility 无关，不请求辅助功能或麦克风权限。沙盒中仍须遵守系统授权和
+所选内容范围。Windows 和 Linux 没有对应的统一持久授权，前两个接口返回 false，
+不能据此阻止用户使用可用的会话。Windows 尝试打开图形捕获隐私页，Linux 返回 false。
+
+| 后端 | 系统输出 | 指定进程 | 枚举与限制 |
+|---|---|---|---|
+| macOS 13+ | ScreenCaptureKit，支持排除自身 | 按 PID 过滤应用 | NSWorkspace 常规应用、bundle ID、图标和前台标志 |
+| Windows | WASAPI 默认渲染端点 | 进程树包含或排除模式要求系统 build 20348+ 和相应 SDK | 可见顶层窗口的标题、可获取的进程路径和前台标志，图标为空 |
+| Linux | PipeWire 默认输出的监视端口 | 指定 PID 的首个播放流 | 需 pw-dump、pw-cat 和 libjson-c.so.5。仅列出有进程号的播放客户端，图标和焦点未知，不支持从系统输出排除自身 |
+| 其他 | 不支持 | 不支持 | 空列表 |
+
+### 流与事件
+
+- 分别通过 `IsSupported()`、`IsApplicationCaptureSupported()` 和
+  `IsOwnAudioExclusionSupported()` 探测系统输出、指定进程和系统输出排除自身。
+  后端存在不保证设备和权限可用。指定目标丢失时不得切换到整机输出。
+- `Start(process_id, exclude_own_audio)` 中 0 表示系统输出。自身进程不能同时
+  作为指定目标和排除目标。参数、授权预检或能力不满足时同步返回 false，不发事件。
+  受理后每个实例只能使用一次，包含异步启动阶段。启动失败、设备中断、权限失效、
+  目标退出和主动停止都结束会话。Linux 连续 5 秒无数据时报告流中断。
+- `AudioCaptureSamplesEvent::GetPcmBase64()` 使用无前缀 Base64 跨越 C ABI。
+  解码后是 48 kHz、16 位有符号小端、左右声道交错 PCM，每帧四字节。块长可变。
+  UI 队列最多积压 16 块，拥塞时丢弃新块。调用方应尽快转交处理并自行限制下游队列。
+- `Pause()` 丢弃采样及未送达的旧块，设备会话保持活动。`Resume()` 继续实时交付，
+  不补发暂停期间的内容。`Stop()` 异步请求结束。仅活动或暂停期间 `IsActive()` 为真。
+- 对象和宿主仍存活时，在 UI 线程交付一次 `AudioCaptureStoppedEvent`，主动停止的
+  `GetMessage()` 为空，其他情况包含诊断。析构请求停止并撤销后续交付。

@@ -93,6 +93,150 @@
           }
         },
         {
+          "key": "ScreenCapturer::HasPermission",
+          "kind": "static",
+          "doc": {
+            "summary": "Checks screen and system audio capture access without prompting.",
+            "returns": "false for denied, undetermined or unavailable permission.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Screen Recording preflight, independent of Accessibility.\n- Windows: ⚠️ No shared grant. Returns false, check backend support separately.\n- Linux: ⚠️ No shared grant. Returns false, portal grants are per session.\n- Android: ❌ Unsupported.\n- iOS: ❌ Unsupported.\n- OpenHarmony: ❌ Unsupported."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "HasPermission",
+              "signature": "static bool HasPermission()"
+            },
+            "csharp": {
+              "name": "HasPermission",
+              "signature": "public static bool HasPermission()"
+            },
+            "dart": {
+              "name": "hasPermission",
+              "signature": "static bool hasPermission()"
+            },
+            "go": {
+              "name": "ScreenCapturerHasPermission",
+              "signature": "func ScreenCapturerHasPermission() bool"
+            },
+            "js": {
+              "name": "hasPermission",
+              "signature": "static hasPermission(): boolean"
+            },
+            "python": {
+              "name": "has_permission",
+              "signature": "@staticmethod\ndef has_permission() -> bool:"
+            },
+            "rust": {
+              "name": "has_permission",
+              "signature": "pub fn has_permission() -> bool"
+            },
+            "swift": {
+              "name": "hasPermission",
+              "signature": "static func hasPermission() -> Bool"
+            }
+          }
+        },
+        {
+          "key": "ScreenCapturer::RequestPermission",
+          "kind": "static",
+          "doc": {
+            "summary": "Requests system capture permission from the UI thread.",
+            "returns": "false when not granted or no shared permission exists.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "HasPermission() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "RequestPermission",
+              "signature": "static bool RequestPermission()"
+            },
+            "csharp": {
+              "name": "RequestPermission",
+              "signature": "public static bool RequestPermission()"
+            },
+            "dart": {
+              "name": "requestPermission",
+              "signature": "static bool requestPermission()"
+            },
+            "go": {
+              "name": "ScreenCapturerRequestPermission",
+              "signature": "func ScreenCapturerRequestPermission() error"
+            },
+            "js": {
+              "name": "requestPermission",
+              "signature": "static requestPermission(): boolean"
+            },
+            "python": {
+              "name": "request_permission",
+              "signature": "@staticmethod\ndef request_permission() -> bool:"
+            },
+            "rust": {
+              "name": "request_permission",
+              "signature": "pub fn request_permission() -> bool"
+            },
+            "swift": {
+              "name": "requestPermission",
+              "signature": "static func requestPermission() -> Bool"
+            }
+          }
+        },
+        {
+          "key": "ScreenCapturer::OpenPermissionSettings",
+          "kind": "static",
+          "doc": {
+            "summary": "Opens the system recording privacy settings.",
+            "returns": "false when no corresponding page exists or opening it failed.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "HasPermission() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "OpenPermissionSettings",
+              "signature": "static bool OpenPermissionSettings()"
+            },
+            "csharp": {
+              "name": "OpenPermissionSettings",
+              "signature": "public static bool OpenPermissionSettings()"
+            },
+            "dart": {
+              "name": "openPermissionSettings",
+              "signature": "static bool openPermissionSettings()"
+            },
+            "go": {
+              "name": "ScreenCapturerOpenPermissionSettings",
+              "signature": "func ScreenCapturerOpenPermissionSettings() error"
+            },
+            "js": {
+              "name": "openPermissionSettings",
+              "signature": "static openPermissionSettings(): boolean"
+            },
+            "python": {
+              "name": "open_permission_settings",
+              "signature": "@staticmethod\ndef open_permission_settings() -> bool:"
+            },
+            "rust": {
+              "name": "open_permission_settings",
+              "signature": "pub fn open_permission_settings() -> bool"
+            },
+            "swift": {
+              "name": "openPermissionSettings",
+              "signature": "static func openPermissionSettings() -> Bool"
+            }
+          }
+        },
+        {
           "key": "ScreenCapturer::IsSourceSelectionSupported",
           "kind": "static",
           "doc": {

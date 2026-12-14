@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Add live output audio capture, application source enumeration and screen recording permission controls.
+
 - Add a scrolling multiline TextView with composition-aware submission, cancellable paste and document height events. Handle the new cases in exhaustive ViewEvent switches.
 
 - Add macOS standard menu roles and desktop menu item validation. Handle the new validating case in exhaustive menu event switches.

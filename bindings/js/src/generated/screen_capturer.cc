@@ -17,6 +17,39 @@ napi_value Js_native_screen_capturer_is_supported(napi_env env, napi_callback_in
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_screen_capturer_has_permission(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  auto result = OnMainThread([&] { return native_screen_capturer_has_permission(); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_screen_capturer_request_permission(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  auto result = OnMainThread([&] { return native_screen_capturer_request_permission(); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_screen_capturer_open_permission_settings(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  auto result = OnMainThread([&] { return native_screen_capturer_open_permission_settings(); });
+  return Value::Bool(result).ToJs(env);
+}
+
 napi_value Js_native_screen_capturer_is_source_selection_supported(napi_env env, napi_callback_info info) {
   Args args(env, info);
   if (!args.ok()) {
@@ -89,6 +122,9 @@ napi_value Js_native_screen_capturer_capture(napi_env env, napi_callback_info in
 
 void RegisterScreenCapturer(napi_env env, napi_value exports) {
   Export(env, exports, "native_screen_capturer_is_supported", Js_native_screen_capturer_is_supported);
+  Export(env, exports, "native_screen_capturer_has_permission", Js_native_screen_capturer_has_permission);
+  Export(env, exports, "native_screen_capturer_request_permission", Js_native_screen_capturer_request_permission);
+  Export(env, exports, "native_screen_capturer_open_permission_settings", Js_native_screen_capturer_open_permission_settings);
   Export(env, exports, "native_screen_capturer_is_source_selection_supported", Js_native_screen_capturer_is_source_selection_supported);
   Export(env, exports, "native_screen_capturer_is_direct_capture_supported", Js_native_screen_capturer_is_direct_capture_supported);
   Export(env, exports, "native_screen_capturer_select_source", Js_native_screen_capturer_select_source);

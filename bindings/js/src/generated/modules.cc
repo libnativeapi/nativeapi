@@ -30,6 +30,7 @@ void RegisterImage(napi_env env, napi_value exports);
 void RegisterCaptureSource(napi_env env, napi_value exports);
 void RegisterScreenCapturer(napi_env env, napi_value exports);
 void RegisterScreenRecorder(napi_env env, napi_value exports);
+void RegisterAudioCapturer(napi_env env, napi_value exports);
 void RegisterWindowShape(napi_env env, napi_value exports);
 void RegisterWindowShadow(napi_env env, napi_value exports);
 void RegisterView(napi_env env, napi_value exports);
@@ -78,6 +79,7 @@ void RegisterGenerated(napi_env env, napi_value exports) {
   RegisterCaptureSource(env, exports);
   RegisterScreenCapturer(env, exports);
   RegisterScreenRecorder(env, exports);
+  RegisterAudioCapturer(env, exports);
   RegisterWindowShape(env, exports);
   RegisterWindowShadow(env, exports);
   RegisterView(env, exports);

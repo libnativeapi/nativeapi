@@ -3248,6 +3248,209 @@ unsafe extern "C" {
     #[doc = " Unregisters a listener. Returns false if unknown."]
     pub fn native_application_remove_listener(listener_id: native_listener_id_t) -> bool;
 }
+#[doc = " Opaque RunningApplication handle.\n\n A generational index into the library's handle table, NOT a pointer:\n never dereference it, and compare it against NATIVE_INVALID_RUNNING_APPLICATION rather than NULL.\n Releasing a handle invalidates it; later calls fail safely instead of\n touching freed memory."]
+pub type native_running_application_t = u64;
+#[doc = " Owning list of RunningApplication handles."]
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_running_application_list_t {
+    pub running_applications: *mut native_running_application_t,
+    pub count: ::std::os::raw::c_long,
+}
+impl Default for native_running_application_list_t {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+#[doc = " Opaque AudioCapturer handle.\n\n A generational index into the library's handle table, NOT a pointer:\n never dereference it, and compare it against NATIVE_INVALID_AUDIO_CAPTURER rather than NULL.\n Releasing a handle invalidates it; later calls fail safely instead of\n touching freed memory."]
+pub type native_audio_capturer_t = u64;
+pub const NATIVE_AUDIO_CAPTURE_EVENT_TYPE_SAMPLES: native_audio_capture_event_type_t = 0;
+pub const NATIVE_AUDIO_CAPTURE_EVENT_TYPE_STOPPED: native_audio_capture_event_type_t = 1;
+#[doc = " Which concrete AudioCaptureEvent arrived."]
+pub type native_audio_capture_event_type_t = ::std::os::raw::c_uint;
+#[doc = " One AudioCaptureEvent, tagged by its concrete type.\n\n Synchronous callbacks borrow this payload until they return. Async callbacks\n borrow it until event_delivery_complete. Copy anything needed after that."]
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct native_audio_capture_event_t {
+    pub type_: native_audio_capture_event_type_t,
+    pub data: native_audio_capture_event_t__bindgen_ty_1,
+}
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub union native_audio_capture_event_t__bindgen_ty_1 {
+    pub samples: native_audio_capture_event_t__bindgen_ty_1__bindgen_ty_1,
+    pub stopped: native_audio_capture_event_t__bindgen_ty_1__bindgen_ty_2,
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_audio_capture_event_t__bindgen_ty_1__bindgen_ty_1 {
+    pub pcm_base64: *mut ::std::os::raw::c_char,
+}
+impl Default for native_audio_capture_event_t__bindgen_ty_1__bindgen_ty_1 {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_audio_capture_event_t__bindgen_ty_1__bindgen_ty_2 {
+    pub message: *mut ::std::os::raw::c_char,
+}
+impl Default for native_audio_capture_event_t__bindgen_ty_1__bindgen_ty_2 {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+impl Default for native_audio_capture_event_t__bindgen_ty_1 {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+impl Default for native_audio_capture_event_t {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+pub type native_audio_capture_event_callback_t = ::std::option::Option<
+    unsafe extern "C" fn(
+        event: *const native_audio_capture_event_t,
+        user_data: *mut ::std::os::raw::c_void,
+    ),
+>;
+pub type native_audio_capture_event_callback_t_async = ::std::option::Option<
+    unsafe extern "C" fn(
+        event: *const native_audio_capture_event_t,
+        delivery: native_event_delivery_t,
+        user_data: *mut ::std::os::raw::c_void,
+    ),
+>;
+unsafe extern "C" {
+    pub fn native_running_application_get_process_id(
+        running_application: native_running_application_t,
+    ) -> ::std::os::raw::c_ulong;
+}
+unsafe extern "C" {
+    #[doc = " Caller owns the returned string; free it with free_c_str()."]
+    pub fn native_running_application_get_identifier(
+        running_application: native_running_application_t,
+    ) -> *mut ::std::os::raw::c_char;
+}
+unsafe extern "C" {
+    #[doc = " Caller owns the returned string; free it with free_c_str()."]
+    pub fn native_running_application_get_name(
+        running_application: native_running_application_t,
+    ) -> *mut ::std::os::raw::c_char;
+}
+unsafe extern "C" {
+    #[doc = " Caller owns the returned handle; release it with native_image_free()."]
+    pub fn native_running_application_get_icon(
+        running_application: native_running_application_t,
+    ) -> native_image_t;
+}
+unsafe extern "C" {
+    pub fn native_running_application_is_frontmost(
+        running_application: native_running_application_t,
+    ) -> bool;
+}
+unsafe extern "C" {
+    #[doc = " Releases the caller's reference. Safe to call with an invalid or\n already-released handle."]
+    pub fn native_running_application_free(running_application: native_running_application_t);
+}
+unsafe extern "C" {
+    #[doc = " Frees the array and releases every handle it contains."]
+    pub fn native_running_application_list_free(list: *mut native_running_application_list_t);
+}
+unsafe extern "C" {
+    #[doc = " Frees only the array; the caller takes over the handles."]
+    pub fn native_running_application_list_release(list: *mut native_running_application_list_t);
+}
+unsafe extern "C" {
+    #[doc = " Creates a AudioCapturer instance; release it with native_audio_capturer_free()."]
+    pub fn native_audio_capturer_create() -> native_audio_capturer_t;
+}
+unsafe extern "C" {
+    pub fn native_audio_capturer_is_supported() -> bool;
+}
+unsafe extern "C" {
+    pub fn native_audio_capturer_is_application_capture_supported() -> bool;
+}
+unsafe extern "C" {
+    pub fn native_audio_capturer_is_own_audio_exclusion_supported() -> bool;
+}
+unsafe extern "C" {
+    pub fn native_audio_capturer_get_running_applications() -> native_running_application_list_t;
+}
+unsafe extern "C" {
+    pub fn native_audio_capturer_start(
+        audio_capturer: native_audio_capturer_t,
+        process_id: ::std::os::raw::c_ulong,
+        exclude_own_audio: bool,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_audio_capturer_pause(audio_capturer: native_audio_capturer_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_audio_capturer_resume(audio_capturer: native_audio_capturer_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_audio_capturer_stop(audio_capturer: native_audio_capturer_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_audio_capturer_is_active(audio_capturer: native_audio_capturer_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_audio_capturer_is_paused(audio_capturer: native_audio_capturer_t) -> bool;
+}
+unsafe extern "C" {
+    #[doc = " Releases the caller's reference. Safe to call with an invalid or\n already-released handle."]
+    pub fn native_audio_capturer_free(audio_capturer: native_audio_capturer_t);
+}
+unsafe extern "C" {
+    #[doc = " Registers @p callback for every AudioCaptureEvent this AudioCapturer emits.\n @return the listener id, or NATIVE_INVALID_LISTENER_ID on failure."]
+    pub fn native_audio_capturer_add_listener(
+        audio_capturer: native_audio_capturer_t,
+        callback: native_audio_capture_event_callback_t,
+        user_data: *mut ::std::os::raw::c_void,
+        release_user_data: native_release_user_data_t,
+    ) -> native_listener_id_t;
+}
+unsafe extern "C" {
+    #[doc = " Registers an asynchronous callback. Its event, borrowed handles and user_data\n remain valid until event_delivery_complete is called, including after removal.\n Every delivered payload must be acknowledged. Check is_active before invoking a queued callback."]
+    pub fn native_audio_capturer_add_listener_async(
+        audio_capturer: native_audio_capturer_t,
+        callback: native_audio_capture_event_callback_t_async,
+        user_data: *mut ::std::os::raw::c_void,
+        release_user_data: native_release_user_data_t,
+    ) -> native_listener_id_t;
+}
+unsafe extern "C" {
+    #[doc = " Unregisters a listener. Returns false if unknown."]
+    pub fn native_audio_capturer_remove_listener(
+        audio_capturer: native_audio_capturer_t,
+        listener_id: native_listener_id_t,
+    ) -> bool;
+}
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone)]
 pub struct native_path_command_t {
@@ -4763,6 +4966,15 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn native_screen_capturer_is_supported() -> bool;
+}
+unsafe extern "C" {
+    pub fn native_screen_capturer_has_permission() -> bool;
+}
+unsafe extern "C" {
+    pub fn native_screen_capturer_request_permission() -> bool;
+}
+unsafe extern "C" {
+    pub fn native_screen_capturer_open_permission_settings() -> bool;
 }
 unsafe extern "C" {
     pub fn native_screen_capturer_is_source_selection_supported() -> bool;

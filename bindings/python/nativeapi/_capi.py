@@ -163,6 +163,22 @@ class native_screen_recording_event_t(Structure):
     pass
 
 
+class native_audio_capture_event_samples_t(Structure):
+    pass
+
+
+class native_audio_capture_event_stopped_t(Structure):
+    pass
+
+
+class native_audio_capture_event_data_t(Union):
+    pass
+
+
+class native_audio_capture_event_t(Structure):
+    pass
+
+
 class native_text_range_t(Structure):
     pass
 
@@ -419,6 +435,10 @@ class native_menu_item_list_t(Structure):
     pass
 
 
+class native_running_application_list_t(Structure):
+    pass
+
+
 class native_shortcut_list_t(Structure):
     pass
 
@@ -444,6 +464,11 @@ class native_window_list_t(Structure):
 native_application_event_callback_t = CFUNCTYPE(
     None,
     POINTER(native_application_event_t),
+    c_void_p,
+)
+native_audio_capture_event_callback_t = CFUNCTYPE(
+    None,
+    POINTER(native_audio_capture_event_t),
     c_void_p,
 )
 native_bool_callback_t = CFUNCTYPE(None, c_bool, c_void_p)
@@ -671,6 +696,20 @@ native_screen_recording_event_t._fields_ = [
     ("type", c_int),
     ("data", native_screen_recording_event_data_t),
 ]
+native_audio_capture_event_samples_t._fields_ = [
+    ("pcm_base64", c_char_p),
+]
+native_audio_capture_event_stopped_t._fields_ = [
+    ("message", c_char_p),
+]
+native_audio_capture_event_data_t._fields_ = [
+    ("samples", native_audio_capture_event_samples_t),
+    ("stopped", native_audio_capture_event_stopped_t),
+]
+native_audio_capture_event_t._fields_ = [
+    ("type", c_int),
+    ("data", native_audio_capture_event_data_t),
+]
 native_text_range_t._fields_ = [
     ("start", c_ulong),
     ("length", c_ulong),
@@ -743,7 +782,10 @@ native_view_event_data_t._fields_ = [
     ("scroll", native_view_event_scroll_t),
     ("key", native_view_event_key_t),
     ("text_view_changed", native_view_event_text_view_changed_t),
-    ("text_view_content_height_changed", native_view_event_text_view_content_height_changed_t),
+    (
+        "text_view_content_height_changed",
+        native_view_event_text_view_content_height_changed_t,
+    ),
     ("text_view_paste_requested", native_view_event_text_view_paste_requested_t),
 ]
 native_view_event_t._fields_ = [
@@ -957,6 +999,10 @@ native_display_list_t._fields_ = [
 ]
 native_menu_item_list_t._fields_ = [
     ("menu_items", POINTER(c_uint64)),
+    ("count", c_long),
+]
+native_running_application_list_t._fields_ = [
+    ("running_applications", POINTER(c_uint64)),
     ("count", c_long),
 ]
 native_shortcut_list_t._fields_ = [
@@ -2198,6 +2244,24 @@ native_screen_capturer_is_supported = function(
     [
     ],
 )
+native_screen_capturer_has_permission = function(
+    "native_screen_capturer_has_permission",
+    c_bool,
+    [
+    ],
+)
+native_screen_capturer_request_permission = function(
+    "native_screen_capturer_request_permission",
+    c_bool,
+    [
+    ],
+)
+native_screen_capturer_open_permission_settings = function(
+    "native_screen_capturer_open_permission_settings",
+    c_bool,
+    [
+    ],
+)
 native_screen_capturer_is_source_selection_supported = function(
     "native_screen_capturer_is_source_selection_supported",
     c_bool,
@@ -2314,6 +2378,147 @@ native_screen_recorder_add_listener = function(
 )
 native_screen_recorder_remove_listener = function(
     "native_screen_recorder_remove_listener",
+    c_bool,
+    [
+        c_uint64,
+        c_uint64,
+    ],
+)
+
+# audio_capturer.h
+
+native_running_application_list_free = function(
+    "native_running_application_list_free",
+    None,
+    [
+        POINTER(native_running_application_list_t),
+    ],
+)
+native_running_application_list_release = function(
+    "native_running_application_list_release",
+    None,
+    [
+        POINTER(native_running_application_list_t),
+    ],
+)
+native_running_application_free = function(
+    "native_running_application_free",
+    None,
+    [
+        c_uint64,
+    ],
+)
+native_running_application_get_process_id = function(
+    "native_running_application_get_process_id",
+    c_ulong,
+    [
+        c_uint64,
+    ],
+)
+native_running_application_get_identifier = function(
+    "native_running_application_get_identifier",
+    c_void_p,
+    [
+        c_uint64,
+    ],
+)
+native_running_application_get_name = function(
+    "native_running_application_get_name",
+    c_void_p,
+    [
+        c_uint64,
+    ],
+)
+native_running_application_get_icon = function(
+    "native_running_application_get_icon",
+    c_uint64,
+    [
+        c_uint64,
+    ],
+)
+native_running_application_is_frontmost = function(
+    "native_running_application_is_frontmost",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_audio_capturer_free = function("native_audio_capturer_free", None, [c_uint64])
+native_audio_capturer_create = function("native_audio_capturer_create", c_uint64, [])
+native_audio_capturer_is_supported = function(
+    "native_audio_capturer_is_supported",
+    c_bool,
+    [
+    ],
+)
+native_audio_capturer_is_application_capture_supported = function(
+    "native_audio_capturer_is_application_capture_supported",
+    c_bool,
+    [
+    ],
+)
+native_audio_capturer_is_own_audio_exclusion_supported = function(
+    "native_audio_capturer_is_own_audio_exclusion_supported",
+    c_bool,
+    [
+    ],
+)
+native_audio_capturer_get_running_applications = function(
+    "native_audio_capturer_get_running_applications",
+    native_running_application_list_t,
+    [
+    ],
+)
+native_audio_capturer_start = function(
+    "native_audio_capturer_start",
+    c_bool,
+    [
+        c_uint64,
+        c_ulong,
+        c_bool,
+    ],
+)
+native_audio_capturer_pause = function(
+    "native_audio_capturer_pause",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_audio_capturer_resume = function(
+    "native_audio_capturer_resume",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_audio_capturer_stop = function("native_audio_capturer_stop", c_bool, [c_uint64])
+native_audio_capturer_is_active = function(
+    "native_audio_capturer_is_active",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_audio_capturer_is_paused = function(
+    "native_audio_capturer_is_paused",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_audio_capturer_add_listener = function(
+    "native_audio_capturer_add_listener",
+    c_uint64,
+    [
+        c_uint64,
+        native_audio_capture_event_callback_t,
+        c_void_p,
+        native_release_user_data_t,
+    ],
+)
+native_audio_capturer_remove_listener = function(
+    "native_audio_capturer_remove_listener",
     c_bool,
     [
         c_uint64,

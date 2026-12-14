@@ -35,6 +35,11 @@ static inline char* go_native_screen_recording_event_t_failed_Message(const nati
 extern void goEvent_native_screen_recording_event_t(uintptr_t handle, native_screen_recording_event_t* event);
 static inline void go_native_screen_recording_event_callback_t(const native_screen_recording_event_t* event, void* data) { goEvent_native_screen_recording_event_t(*(uintptr_t*)data, (native_screen_recording_event_t*)event); }
 static inline native_screen_recording_event_callback_t go_get_native_screen_recording_event_callback_t(void) { return go_native_screen_recording_event_callback_t; }
+static inline char* go_native_audio_capture_event_t_samples_PcmBase64(const native_audio_capture_event_t* event) { return event->data.samples.pcm_base64; }
+static inline char* go_native_audio_capture_event_t_stopped_Message(const native_audio_capture_event_t* event) { return event->data.stopped.message; }
+extern void goEvent_native_audio_capture_event_t(uintptr_t handle, native_audio_capture_event_t* event);
+static inline void go_native_audio_capture_event_callback_t(const native_audio_capture_event_t* event, void* data) { goEvent_native_audio_capture_event_t(*(uintptr_t*)data, (native_audio_capture_event_t*)event); }
+static inline native_audio_capture_event_callback_t go_get_native_audio_capture_event_callback_t(void) { return go_native_audio_capture_event_callback_t; }
 static inline char* go_native_view_event_t_text_field_changed_Text(const native_view_event_t* event) { return event->data.text_field_changed.text; }
 static inline native_size_t go_native_view_event_t_resized_NewSize(const native_view_event_t* event) { return event->data.resized.new_size; }
 static inline native_view_pointer_event_kind_t go_native_view_event_t_pointer_Kind(const native_view_event_t* event) { return event->data.pointer.kind; }

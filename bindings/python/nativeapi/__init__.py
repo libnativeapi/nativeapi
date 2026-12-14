@@ -28,6 +28,13 @@ from .application import (
     Brightness,
     LogLevel,
 )
+from .audio_capturer import (
+    AudioCaptureEvent,
+    AudioCapturer,
+    AudioCaptureSamplesEvent,
+    AudioCaptureStoppedEvent,
+    RunningApplication,
+)
 from .canvas_view import (
     CanvasView,
     GradientStop,
@@ -328,6 +335,10 @@ __all__ = [
     "ApplicationSecondInstanceEvent",
     "ApplicationStartedEvent",
     "ApplicationSystemBrightnessChangedEvent",
+    "AudioCaptureEvent",
+    "AudioCaptureSamplesEvent",
+    "AudioCaptureStoppedEvent",
+    "AudioCapturer",
     "Brightness",
     "Button",
     "ButtonClickedEvent",
@@ -421,6 +432,7 @@ __all__ = [
     "ProtocolUrlReceivedEvent",
     "Rectangle",
     "ResizeEdge",
+    "RunningApplication",
     "ScreenCaptureOptions",
     "ScreenCapturer",
     "ScreenRecorder",
