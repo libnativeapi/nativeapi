@@ -42,6 +42,7 @@ final class EventLog {
     final source = registry.nameOf(event.viewId);
     switch (event) {
       case TextFieldChangedEvent(:final text):
+      case TextViewChangedEvent(:final text):
         final typed = _clip(text ?? '');
         // Typing sends one event per keystroke: fold a run of them into the
         // latest text.
@@ -58,7 +59,12 @@ final class EventLog {
         }
         _add(source, 'changed → "$typed"');
       case TextFieldSubmittedEvent():
+      case TextViewSubmittedEvent():
         _add(source, 'submitted');
+      case TextViewContentHeightChangedEvent(:final contentHeight):
+        _add(source, 'content height → ${contentHeight.round()}');
+      case TextViewPasteRequestedEvent():
+        _add(source, 'paste requested');
       case ButtonClickedEvent():
         _add(source, 'clicked');
       case ViewFocusedEvent():
