@@ -111,7 +111,8 @@ dependencies or unsafe compiler flags. The resulting standard WASI Preview 1
 both in WASI runtimes (`wasmkit`, `wasmtime`, Node.js `node:wasi`) and in
 standard browsers through a `wasi_snapshot_preview1` shim without COOP/COEP
 headers. See [examples/swift_wasi_example](../../examples/swift_wasi_example)
-for a runnable WASI + browser example.
+for the portable command and the optional browser reactor with multiple DOM
+windows. The reactor uses the [NativeAPI window host](../../core/docs/wasi.md#browser-windows-opt-in).
 
 ## Build for HarmonyOS PC
 
@@ -150,7 +151,8 @@ NDK for the native host. The desktop SwiftPM workflow above uses the host SDK.
   list owns one reference. `dispose()` releases it immediately (call it on the
   UI thread). `deinit` otherwise hands the handle to
   `native_handle_finalize`, which returns to the UI thread before releasing,
-  so dropping a reference from another thread is safe.
+  so dropping a reference from another thread is safe. Single-threaded WASI
+  releases directly because a wasm32 pointer cannot hold a 64-bit handle.
 - **Derived views** subclass their base: `Label`, `Button`, `TextField` and
   `ImageView` are `View` subclasses, and `Label` can be passed to
   `View.addSubview`. Each subclass releases with its own C function.

@@ -35,6 +35,7 @@
     </style>
   </head>
   <body>
+    <div id="desktop" hidden style="height: min(60vh, 520px); min-height: 320px"></div>
     <h1>NativeAPI Swift WASI in Browser</h1>
     <div id="status" data-status="running">Running SwiftWasiExample.wasm...</div>
     <pre id="output"></pre>
@@ -78,11 +79,17 @@
         if (!response.ok) {
           throw new Error(`Failed to fetch ${wasmUrl}: HTTP ${response.status}`);
         }
-        const bytes = await response.arrayBuffer();
-        const { instance } = await WebAssembly.instantiate(bytes, {
-          wasi_snapshot_preview1: wasi.wasiImport,
-        });
-        const exitCode = wasi.start(instance);
+        const module = await WebAssembly.compile(await response.arrayBuffer());
+        let exitCode;
+        if (WebAssembly.Module.exports(module).some(entry => entry.name === 'nativeapi_window_attach')) {
+          const { runWindows } = await import('./windows.js');
+          exitCode = await runWindows(module, wasi, reportResult);
+        } else {
+          const instance = await WebAssembly.instantiate(module, {
+            wasi_snapshot_preview1: wasi.wasiImport,
+          });
+          exitCode = wasi.start(instance);
+        }
         const passed = exitCode === 0 && stdout.includes('ALL CHECKS PASSED');
         statusEl.dataset.status = passed ? 'pass' : 'fail';
         statusEl.dataset.exitCode = String(exitCode);

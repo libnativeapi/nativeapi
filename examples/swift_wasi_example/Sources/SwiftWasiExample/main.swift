@@ -45,7 +45,7 @@ if let prefs = Preferences.createWithScope("swift-wasi-example") {
 
 // 4. Desktop services report unavailable cleanly without crashing
 #if os(WASI)
-check(WindowManager.shared.getAll().isEmpty, "WindowManager.getAll is empty on WASI")
+check(WindowManager.shared.getAll().isEmpty, "No windows before creation")
 check(DisplayManager.shared.getAll().isEmpty, "DisplayManager.getAll is empty on WASI")
 check(!Clipboard.shared.isSupported(), "Clipboard reports unsupported on WASI")
 check(!TrayManager.shared.isSupported(), "TrayManager reports unsupported on WASI")
@@ -67,7 +67,27 @@ Clipboard.shared.readText { success, text in
 check(clipboardCallbackRan, "Clipboard.readText delivers failure callback cleanly on WASI")
 
 // 6. Window handle creation & disposal
-if let window = Window.create() {
+if Window.isCloseSupported() {
+  let main = Window.create()!
+  main.setTitle("Workspace")
+  _ = main.setFrameless(true)
+  main.setAlwaysOnBottom(true)
+  main.maximize()
+  main.show()
+
+  let panel = Window.create()!
+  panel.setTitle("Settings · 设置")
+  panel.setSize(Size(width: min(340, main.bounds.width), height: 220), animate: false)
+  panel.center()
+  panel.show()
+  let manager = WindowManager.shared
+  check(main.id != panel.id && manager.getAll().count == 2, "Two hosted windows")
+  check(manager.getCurrent()?.id == panel.id && !main.isFocused, "Panel is active")
+  check(manager.get(panel.id)?.title == panel.title, "Title shared across wrappers")
+  panel.hide()
+  check(main.isFocused && !panel.isVisible, "Hide returns focus to the main window")
+  panel.show()
+} else if let window = Window.create() {
   defer { window.dispose() }
   check(!window.isVisible && !window.close(), "Window wrapper reports unavailable on WASI")
 } else {
@@ -77,7 +97,7 @@ if let window = Window.create() {
 
 if failures.isEmpty {
   print("ALL CHECKS PASSED")
-  exit(0)
+  // A WASI reactor returns control to the host and continues handling DOM events.
 } else {
   print("FAILED CHECKS: \(failures.count)")
   exit(1)

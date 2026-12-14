@@ -260,7 +260,11 @@ public class Window {
 
   deinit {
     guard ownsHandle, !disposed else { return }
+    #if os(WASI)
+    releaseNativeHandle()
+    #else
     native_handle_finalize(UnsafeMutableRawPointer(bitPattern: UInt(nativeHandle)))
+    #endif
   }
 
   /// Releases this reference now; call on the UI thread.

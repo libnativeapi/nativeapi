@@ -85,6 +85,9 @@ jobs:
         run: |
           node scripts/run-wasi.mjs
           node scripts/verify-browser.mjs
+      - name: Verify Swift window reactor in Headless Chrome
+        working-directory: examples/swift_wasi_example
+        run: ./scripts/windows.sh
 
   generated:
     name: Check generated Swift API

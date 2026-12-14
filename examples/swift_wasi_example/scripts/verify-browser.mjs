@@ -2,7 +2,7 @@
 import { createServer } from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
-import { resolve, dirname, extname } from 'node:path';
+import { delimiter, resolve, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -10,8 +10,9 @@ const exampleDir = resolve(__dirname, '..');
 const webDir = resolve(exampleDir, 'web');
 
 function resolveWasmPath() {
-  if (process.argv[2]) {
-    return resolve(process.cwd(), process.argv[2]);
+  const file = process.argv.slice(2).find(arg => arg !== '--serve');
+  if (file) {
+    return resolve(process.cwd(), file);
   }
   const candidates = [
     resolve(exampleDir, '.build/out/Products/Release-webassembly-wasm32/SwiftWasiExample.wasm'),
@@ -34,16 +35,20 @@ function findChrome() {
     'chromium',
     'chromium-browser',
   ].filter(Boolean);
+  const paths = (process.env.PATH || '').split(delimiter);
   for (const bin of candidates) {
-    if (bin.startsWith('/') && existsSync(bin)) return bin;
+    if (bin.includes('/') ? existsSync(bin) : paths.some(dir => existsSync(resolve(dir, bin)))) {
+      return bin;
+    }
   }
-  return candidates[0];
+  throw new Error('Chrome not found. Set CHROME_BIN to its executable path.');
 }
 
 const wasmPath = resolveWasmPath();
 const mimeTypes = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
   '.wasm': 'application/wasm',
 };
 
@@ -75,8 +80,10 @@ const server = createServer((req, res) => {
   let filePath;
   if (urlPath === '/' || urlPath === '/index.html') {
     filePath = resolve(webDir, 'index.html');
-  } else if (urlPath === '/wasi-shim.js') {
-    filePath = resolve(webDir, 'wasi-shim.js');
+  } else if (['/wasi-shim.js', '/windows.js'].includes(urlPath)) {
+    filePath = resolve(webDir, urlPath.slice(1));
+  } else if (['/window-host.js', '/window-host.css'].includes(urlPath)) {
+    filePath = resolve(exampleDir, '../../core/web', urlPath.slice(1));
   } else if (urlPath === '/SwiftWasiExample.wasm') {
     filePath = wasmPath;
   } else {
@@ -91,6 +98,11 @@ const server = createServer((req, res) => {
 
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const { port } = server.address();
+if (process.argv.includes('--serve')) {
+  console.log(`http://127.0.0.1:${port}/`);
+  await new Promise(resolve => server.once('close', resolve));
+  process.exit(0);
+}
 const url = `http://127.0.0.1:${port}/?report=1`;
 
 const chrome = findChrome();

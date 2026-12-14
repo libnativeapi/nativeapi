@@ -34,3 +34,27 @@ node scripts/verify-browser.mjs
 ```
 
 The browser runner (`web/index.html` + `web/wasi-shim.js`) loads the exact same `SwiftWasiExample.wasm` binary using a minimal zero-dependency `wasi_snapshot_preview1` shim.
+
+## Interactive multi-window example
+
+With the same toolchain and SDK, run this from the example directory.
+
+```bash
+swiftly run +6.4.2 bash scripts/windows.sh --serve
+```
+
+Open the printed local URL. Swift creates a full-size workspace and a floating
+settings window in one WASM instance. Drag the title bar, resize from the lower
+right, or minimize and restore the panel. The checkbox keeps its state. The
+example mounts HTML in each frame using the window ID. Reload to start over.
+
+Run the headless browser checks with the same command without `--serve`.
+
+```bash
+swiftly run +6.4.2 bash scripts/windows.sh
+```
+
+The script builds the interactive reactor under `.build/windows` and leaves the
+default command binary available for Node and wasmkit. The browser provides the
+[window host](../../core/docs/wasi.md#browser-windows-opt-in) and drives the event
+loop after Swift returns. This reactor requires the host imports.

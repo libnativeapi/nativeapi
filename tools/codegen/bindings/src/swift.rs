@@ -2,7 +2,8 @@
 //!
 //! Handles become ARC-managed references: `dispose()` releases immediately on
 //! the UI thread, while `deinit` hands the handle to `native_handle_finalize`,
-//! which hops to the UI thread first. Callback closures travel through a
+//! which hops to the UI thread first. Single-threaded WASI releases directly:
+//! a wasm32 pointer cannot carry a 64-bit handle. Callback closures travel through a
 //! retained `CallbackBox` released by the C ABI's `release_user_data` hook.
 use std::fmt::Write;
 use std::path::Path;
@@ -609,11 +610,15 @@ fn generate_swift_handle_class(out: &mut String, api: &Api, class: &Class, prefi
         writeln!(out).unwrap();
         writeln!(out, "  deinit {{").unwrap();
         writeln!(out, "    guard ownsHandle, !disposed else {{ return }}").unwrap();
+        writeln!(out, "    #if os(WASI)").unwrap();
+        writeln!(out, "    releaseNativeHandle()").unwrap();
+        writeln!(out, "    #else").unwrap();
         writeln!(
             out,
             "    native_handle_finalize(UnsafeMutableRawPointer(bitPattern: UInt(nativeHandle)))"
         )
         .unwrap();
+        writeln!(out, "    #endif").unwrap();
         writeln!(out, "  }}").unwrap();
         writeln!(out).unwrap();
         writeln!(

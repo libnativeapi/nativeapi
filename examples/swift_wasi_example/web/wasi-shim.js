@@ -213,6 +213,10 @@ export function createBrowserWasi({ args = ['app.wasm'], env = {}, onStdout, onS
 
   return {
     wasiImport: imports,
+    initialize(instance) {
+      memory = instance.exports.memory;
+      instance.exports._initialize();
+    },
     start(instance) {
       memory = instance.exports.memory;
       try {
