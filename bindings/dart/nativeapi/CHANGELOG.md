@@ -1,5 +1,17 @@
 ## Unreleased
 
+- Add live output audio capture, application source enumeration and screen recording permission controls.
+
+- Add a scrolling multiline TextView with composition-aware submission, cancellable paste and document height events. Handle the new cases in exhaustive ViewEvent switches.
+
+- Add macOS standard menu roles and desktop menu item validation. Handle the new validating case in exhaustive menu event switches.
+
+- Add the macOS reopen event, resident app policy, active state and deactivation. Handle the new reopened case in exhaustive application event switches.
+
+- Add drop validation and macOS image and file promise delivery. Handle the new validating, receiving and failed events in exhaustive switches.
+
+- Support macOS file pickers with extension filters, prompts, messages and folder creation options. A parent window must be visible and available for a sheet.
+
 - Add optional fixed line height to desktop labels on macOS, WinUI 3 and Linux with Pango 1.50 or newer. Setting the height to zero restores natural line height. Additional line spacing remains independent.
 
 ## 0.6.3

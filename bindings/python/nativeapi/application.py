@@ -57,6 +57,8 @@ class ApplicationEvent:
                 _rt.read_str_list(raw.data.second_instance.arguments),
                 _rt.decode(raw.data.second_instance.working_directory),
             )
+        if raw.type == 7:
+            return ApplicationReopenedEvent(bool(raw.data.reopened.has_visible_windows))
         return None
 
 
@@ -94,6 +96,11 @@ class ApplicationSystemBrightnessChangedEvent(ApplicationEvent):
 class ApplicationSecondInstanceEvent(ApplicationEvent):
     arguments: list[str]
     working_directory: str
+
+
+@dataclass(frozen=True)
+class ApplicationReopenedEvent(ApplicationEvent):
+    has_visible_windows: bool
 
 
 class Application:
@@ -177,6 +184,26 @@ class Application:
     @staticmethod
     def set_icon(icon_path: str) -> bool:
         raw = _C.native_application_set_icon(_rt.encode(icon_path))
+        return raw
+
+    @staticmethod
+    def set_terminate_after_last_window_closed(is_enabled: bool) -> bool:
+        raw = _C.native_application_set_terminate_after_last_window_closed(is_enabled)
+        return raw
+
+    @staticmethod
+    def should_terminate_after_last_window_closed() -> bool:
+        raw = _C.native_application_should_terminate_after_last_window_closed()
+        return raw
+
+    @staticmethod
+    def is_active() -> bool:
+        raw = _C.native_application_is_active()
+        return raw
+
+    @staticmethod
+    def deactivate() -> bool:
+        raw = _C.native_application_deactivate()
         return raw
 
     @staticmethod

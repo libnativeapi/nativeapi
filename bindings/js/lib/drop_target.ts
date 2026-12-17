@@ -10,7 +10,10 @@ export type DropTargetEvent =
   | { type: "entered"; windowId: WindowId; position: Point }
   | { type: "moved"; windowId: WindowId; position: Point }
   | { type: "exited"; windowId: WindowId; position: Point }
-  | { type: "dropped"; windowId: WindowId; position: Point; filePaths: string[]; text: string | null };
+  | { type: "dropped"; windowId: WindowId; position: Point; filePaths: string[]; text: string | null }
+  | { type: "validating"; windowId: WindowId; position: Point }
+  | { type: "receiving"; windowId: WindowId; position: Point }
+  | { type: "failed"; windowId: WindowId; position: Point; message: string | null };
 
 /** A native DropTarget, held through an owned handle. */
 export class DropTarget extends NativeObject {
@@ -38,6 +41,14 @@ export class DropTarget extends NativeObject {
 
   get dropOperation(): DragOperation {
     return native.native_drop_target_get_drop_operation(this.nativeHandle);
+  }
+
+  setEnabled(isEnabled: boolean): void {
+    native.native_drop_target_set_enabled(this.nativeHandle, isEnabled);
+  }
+
+  get isEnabled(): boolean {
+    return native.native_drop_target_is_enabled(this.nativeHandle);
   }
 
   get isActive(): boolean {

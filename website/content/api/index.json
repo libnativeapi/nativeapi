@@ -915,6 +915,57 @@
       ]
     },
     {
+      "id": "audio_capturer",
+      "header": "audio_capturer.h",
+      "items": [
+        {
+          "key": "RunningApplication",
+          "kind": "class",
+          "summary": "Immutable process snapshot from AudioCapturer::GetRunningApplications(). Refresh before starting capture. Identifiers can repeat across processes and process IDs can be reused after exit.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "AudioCapturer",
+          "kind": "class",
+          "summary": "Streams system output or one application to the UI thread. No microphone or video data is requested. Keep the capturer alive until the stopped event. Use a new instance for each stream. Pausing discards incoming samples.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "AudioCaptureEvent",
+          "kind": "event",
+          "summary": "Events delivered on the host UI loop.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "window_shape",
       "header": "window_shape.h",
       "items": [
@@ -1009,6 +1060,21 @@
           "key": "TextField",
           "kind": "class",
           "summary": "Text entry. Emits TextFieldChangedEvent as the user types and TextFieldSubmittedEvent on Enter (single-line only).",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "TextView",
+          "kind": "class",
+          "summary": "A wrapping, scrolling plain-text editor. Tab and Shift+Tab navigate focus and Escape stays available to the host. Use SetAccessibilityLabel for the spoken name and SetAccessibilityIdentifier for automation.",
           "languages": [
             "cpp",
             "csharp",
@@ -1159,6 +1225,21 @@
           "key": "ViewPointerEventKind",
           "kind": "enum",
           "summary": "Kind of pointer interaction reported by ViewPointerEvent.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "TextViewSubmitMode",
+          "kind": "enum",
+          "summary": "Return key handling outside marked text.",
           "languages": [
             "cpp",
             "csharp",
@@ -1887,6 +1968,21 @@
           "key": "Menu",
           "kind": "class",
           "summary": "Menu represents a collection of menu items.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "MenuItemRole",
+          "kind": "enum",
+          "summary": "Standard actions and system submenus. Labels and shortcuts remain customizable.",
           "languages": [
             "cpp",
             "csharp",

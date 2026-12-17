@@ -168,6 +168,15 @@ sealed class ApplicationEvent {
                   .toDartString(),
       );
     }
+    if (raw.typeAsInt ==
+        c
+            .native_application_event_type_t
+            .NATIVE_APPLICATION_EVENT_TYPE_REOPENED
+            .value) {
+      return ApplicationReopenedEvent(
+        hasVisibleWindows: raw.data.reopened.has_visible_windows,
+      );
+    }
     return null;
   }
 }
@@ -241,6 +250,15 @@ final class ApplicationSecondInstanceEvent extends ApplicationEvent {
   ///
   /// Returns: UTF-8 working directory path, or empty string if unavailable.
   final String? workingDirectory;
+}
+
+/// AppKit received a reopen request, for example a click on the Dock icon. The host delegate keeps its normal handling. Only macOS emits this event.
+final class ApplicationReopenedEvent extends ApplicationEvent {
+  /// Creates a [ApplicationReopenedEvent].
+  const ApplicationReopenedEvent({required this.hasVisibleWindows});
+
+  /// Returns false if no windows were visible when the app reopened.
+  final bool hasVisibleWindows;
 }
 
 /// Application is a singleton class that manages the application lifecycle
@@ -468,9 +486,67 @@ class Application {
     return result;
   }
 
+  /// Sets whether closing the last window ends the application. Call on the UI thread.
+  ///
+  /// - `isEnabled`: Set false to stay resident until explicit quit.
+  ///
+  /// Returns: false if the policy could not be applied.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Overrides the delegate policy. Standalone default is false.
+  /// - Windows: ⚠️ Controls primary-window destruction in Run(window), default true.
+  /// - Linux: ✅ Controls the GTK application hold for Run(window), default true.
+  /// - Android: ❌ Host controlled.
+  /// - iOS: ❌ Host controlled.
+  /// - OpenHarmony: ❌ Host controlled.
+  bool setTerminateAfterLastWindowClosed(bool isEnabled) {
+    return c.native_application_set_terminate_after_last_window_closed(
+      isEnabled,
+    );
+  }
+
+  /// Checks whether closing the last window terminates the application.
+  ///
+  /// Returns: false for resident applications and unsupported platforms.
+  ///
+  /// **See also:** SetTerminateAfterLastWindowClosed() for platform availability.
+  bool shouldTerminateAfterLastWindowClosed() {
+    return c.native_application_should_terminate_after_last_window_closed();
+  }
+
+  /// Checks current foreground activity on the UI thread, even before any events.
+  ///
+  /// Returns: false when inactive or unavailable.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ AppKit activation state.
+  /// - Windows: ✅ Foreground window belongs to this process.
+  /// - Linux: ✅ At least one active GTK top-level window.
+  /// - Android: ❌ Returns false.
+  /// - iOS: ❌ Returns false.
+  /// - OpenHarmony: ❌ Returns false.
+  bool isActive() {
+    return c.native_application_is_active();
+  }
+
+  /// Relinquishes application activation without hiding windows on the UI thread.
+  ///
+  /// Returns: false when unsupported or called off the macOS main thread.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Deactivates the application.
+  /// - Windows: ❌ Foreground activation is managed by the system.
+  /// - Linux: ❌ Activation is managed by the compositor.
+  /// - Android: ❌ Not available.
+  /// - iOS: ❌ Not available.
+  /// - OpenHarmony: ❌ Not available.
+  bool deactivate() {
+    return c.native_application_deactivate();
+  }
+
   /// Show or hide the dock icon (macOS only)
   ///
-  /// Controls whether the application appears in the macOS dock. This method has no effect on other platforms.
+  /// On macOS, switching to regular policy activates the app to restore its menu bar. Switching to accessory policy relinquishes activation when no visible, non-minimized window can become key. This method has no effect on other platforms.
   ///
   /// - `visible`: true to show the dock icon, false to hide it
   ///

@@ -729,6 +729,107 @@
           }
         },
         {
+          "key": "MenuItem::SetRole",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets a system action or registers a special submenu. None restores custom clicks.",
+            "params": [
+              {
+                "name": "role",
+                "text": "Use Services, Windows or Help on items with an attached submenu."
+              }
+            ],
+            "returns": "false if unsupported or AppKit still owns the installed Windows submenu. Use a separate item for each system submenu. Unsupported platforms keep custom clicks.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ AppKit validates standard actions via the responder chain and emits MenuItemValidatingEvent for custom actions before dispatch.\n- Windows: ⚠️ Custom clicks and menu opening validation only.\n- Linux: ⚠️ Custom clicks and menu opening validation only.\n- Android: ❌ No standard actions.\n- iOS: ❌ No standard actions.\n- OpenHarmony: ❌ No standard actions."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetRole",
+              "signature": "bool SetRole(MenuItemRole role)"
+            },
+            "csharp": {
+              "name": "SetRole",
+              "signature": "public bool SetRole(MenuItemRole role)"
+            },
+            "dart": {
+              "name": "setRole",
+              "signature": "bool setRole(MenuItemRole role)"
+            },
+            "go": {
+              "name": "SetRole",
+              "signature": "func (mi *MenuItem) SetRole(role MenuItemRole) error"
+            },
+            "js": {
+              "name": "setRole",
+              "signature": "setRole(role: MenuItemRole): boolean"
+            },
+            "python": {
+              "name": "set_role",
+              "signature": "def set_role(self, role: MenuItemRole) -> bool:"
+            },
+            "rust": {
+              "name": "set_role",
+              "signature": "pub fn set_role(&self, role: MenuItemRole) -> bool"
+            },
+            "swift": {
+              "name": "setRole",
+              "signature": "func setRole(_ role: MenuItemRole) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "MenuItem::GetRole",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns the active role, or None for custom actions.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetRole() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetRole",
+              "signature": "MenuItemRole GetRole() const"
+            },
+            "csharp": {
+              "name": "Role",
+              "signature": "public MenuItemRole Role"
+            },
+            "dart": {
+              "name": "role",
+              "signature": "MenuItemRole get role"
+            },
+            "go": {
+              "name": "Role",
+              "signature": "func (mi *MenuItem) Role() MenuItemRole"
+            },
+            "js": {
+              "name": "role",
+              "signature": "get role(): MenuItemRole"
+            },
+            "python": {
+              "name": "role",
+              "signature": "@property\ndef role(self) -> MenuItemRole:"
+            },
+            "rust": {
+              "name": "role",
+              "signature": "pub fn role(&self) -> MenuItemRole"
+            },
+            "swift": {
+              "name": "role",
+              "signature": "var role: MenuItemRole"
+            }
+          }
+        },
+        {
           "key": "MenuItem::SetState",
           "kind": "method",
           "doc": {
@@ -2014,6 +2115,1238 @@
       ]
     },
     {
+      "key": "MenuItemRole",
+      "kind": "enum",
+      "doc": {
+        "summary": "Standard actions and system submenus. Labels and shortcuts remain customizable."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "MenuItemRole",
+          "signature": "enum class MenuItemRole"
+        },
+        "csharp": {
+          "name": "MenuItemRole",
+          "signature": "public enum MenuItemRole"
+        },
+        "dart": {
+          "name": "MenuItemRole",
+          "signature": "enum MenuItemRole"
+        },
+        "go": {
+          "name": "MenuItemRole",
+          "signature": "type MenuItemRole int32"
+        },
+        "js": {
+          "name": "MenuItemRole",
+          "signature": "export const MenuItemRole =\nexport type MenuItemRole = (typeof MenuItemRole)[keyof typeof MenuItemRole]"
+        },
+        "python": {
+          "name": "MenuItemRole",
+          "signature": "class MenuItemRole(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "MenuItemRole",
+          "signature": "pub enum MenuItemRole"
+        },
+        "swift": {
+          "name": "MenuItemRole",
+          "signature": "enum MenuItemRole: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "MenuItemRole::None",
+          "kind": "variant",
+          "doc": {
+            "summary": "Custom action."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "None",
+              "signature": "None = 0"
+            },
+            "csharp": {
+              "name": "MenuItemRole.None",
+              "signature": "None = 0"
+            },
+            "dart": {
+              "name": "MenuItemRole.none",
+              "signature": "none(0)"
+            },
+            "go": {
+              "name": "MenuItemRoleNone",
+              "signature": "const MenuItemRoleNone MenuItemRole = 0"
+            },
+            "js": {
+              "name": "MenuItemRole.None",
+              "signature": "None: 0"
+            },
+            "python": {
+              "name": "NONE",
+              "signature": "NONE = 0"
+            },
+            "rust": {
+              "name": "MenuItemRole::None",
+              "signature": "None = 0"
+            },
+            "swift": {
+              "name": "none",
+              "signature": "case none = 0"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::About",
+          "kind": "variant",
+          "doc": {
+            "summary": "Show the application About panel."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "About",
+              "signature": "About = 1"
+            },
+            "csharp": {
+              "name": "MenuItemRole.About",
+              "signature": "About = 1"
+            },
+            "dart": {
+              "name": "MenuItemRole.about",
+              "signature": "about(1)"
+            },
+            "go": {
+              "name": "MenuItemRoleAbout",
+              "signature": "const MenuItemRoleAbout MenuItemRole = 1"
+            },
+            "js": {
+              "name": "MenuItemRole.About",
+              "signature": "About: 1"
+            },
+            "python": {
+              "name": "ABOUT",
+              "signature": "ABOUT = 1"
+            },
+            "rust": {
+              "name": "MenuItemRole::About",
+              "signature": "About = 1"
+            },
+            "swift": {
+              "name": "about",
+              "signature": "case about = 1"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::Services",
+          "kind": "variant",
+          "doc": {
+            "summary": "Register the attached Services submenu."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Services",
+              "signature": "Services = 2"
+            },
+            "csharp": {
+              "name": "MenuItemRole.Services",
+              "signature": "Services = 2"
+            },
+            "dart": {
+              "name": "MenuItemRole.services",
+              "signature": "services(2)"
+            },
+            "go": {
+              "name": "MenuItemRoleServices",
+              "signature": "const MenuItemRoleServices MenuItemRole = 2"
+            },
+            "js": {
+              "name": "MenuItemRole.Services",
+              "signature": "Services: 2"
+            },
+            "python": {
+              "name": "SERVICES",
+              "signature": "SERVICES = 2"
+            },
+            "rust": {
+              "name": "MenuItemRole::Services",
+              "signature": "Services = 2"
+            },
+            "swift": {
+              "name": "services",
+              "signature": "case services = 2"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::Hide",
+          "kind": "variant",
+          "doc": {
+            "summary": "Hide this application."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Hide",
+              "signature": "Hide = 3"
+            },
+            "csharp": {
+              "name": "MenuItemRole.Hide",
+              "signature": "Hide = 3"
+            },
+            "dart": {
+              "name": "MenuItemRole.hide",
+              "signature": "hide(3)"
+            },
+            "go": {
+              "name": "MenuItemRoleHide",
+              "signature": "const MenuItemRoleHide MenuItemRole = 3"
+            },
+            "js": {
+              "name": "MenuItemRole.Hide",
+              "signature": "Hide: 3"
+            },
+            "python": {
+              "name": "HIDE",
+              "signature": "HIDE = 3"
+            },
+            "rust": {
+              "name": "MenuItemRole::Hide",
+              "signature": "Hide = 3"
+            },
+            "swift": {
+              "name": "hide",
+              "signature": "case hide = 3"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::HideOthers",
+          "kind": "variant",
+          "doc": {
+            "summary": "Hide other applications."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "HideOthers",
+              "signature": "HideOthers = 4"
+            },
+            "csharp": {
+              "name": "MenuItemRole.HideOthers",
+              "signature": "HideOthers = 4"
+            },
+            "dart": {
+              "name": "MenuItemRole.hideOthers",
+              "signature": "hideOthers(4)"
+            },
+            "go": {
+              "name": "MenuItemRoleHideOthers",
+              "signature": "const MenuItemRoleHideOthers MenuItemRole = 4"
+            },
+            "js": {
+              "name": "MenuItemRole.HideOthers",
+              "signature": "HideOthers: 4"
+            },
+            "python": {
+              "name": "HIDE_OTHERS",
+              "signature": "HIDE_OTHERS = 4"
+            },
+            "rust": {
+              "name": "MenuItemRole::HideOthers",
+              "signature": "HideOthers = 4"
+            },
+            "swift": {
+              "name": "hideOthers",
+              "signature": "case hideOthers = 4"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::ShowAll",
+          "kind": "variant",
+          "doc": {
+            "summary": "Unhide other applications."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ShowAll",
+              "signature": "ShowAll = 5"
+            },
+            "csharp": {
+              "name": "MenuItemRole.ShowAll",
+              "signature": "ShowAll = 5"
+            },
+            "dart": {
+              "name": "MenuItemRole.showAll",
+              "signature": "showAll(5)"
+            },
+            "go": {
+              "name": "MenuItemRoleShowAll",
+              "signature": "const MenuItemRoleShowAll MenuItemRole = 5"
+            },
+            "js": {
+              "name": "MenuItemRole.ShowAll",
+              "signature": "ShowAll: 5"
+            },
+            "python": {
+              "name": "SHOW_ALL",
+              "signature": "SHOW_ALL = 5"
+            },
+            "rust": {
+              "name": "MenuItemRole::ShowAll",
+              "signature": "ShowAll = 5"
+            },
+            "swift": {
+              "name": "showAll",
+              "signature": "case showAll = 5"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::Quit",
+          "kind": "variant",
+          "doc": {
+            "summary": "Request termination."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Quit",
+              "signature": "Quit = 6"
+            },
+            "csharp": {
+              "name": "MenuItemRole.Quit",
+              "signature": "Quit = 6"
+            },
+            "dart": {
+              "name": "MenuItemRole.quit",
+              "signature": "quit(6)"
+            },
+            "go": {
+              "name": "MenuItemRoleQuit",
+              "signature": "const MenuItemRoleQuit MenuItemRole = 6"
+            },
+            "js": {
+              "name": "MenuItemRole.Quit",
+              "signature": "Quit: 6"
+            },
+            "python": {
+              "name": "QUIT",
+              "signature": "QUIT = 6"
+            },
+            "rust": {
+              "name": "MenuItemRole::Quit",
+              "signature": "Quit = 6"
+            },
+            "swift": {
+              "name": "quit",
+              "signature": "case quit = 6"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::Undo",
+          "kind": "variant",
+          "doc": {
+            "summary": "Undo the last edit."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Undo",
+              "signature": "Undo = 7"
+            },
+            "csharp": {
+              "name": "MenuItemRole.Undo",
+              "signature": "Undo = 7"
+            },
+            "dart": {
+              "name": "MenuItemRole.undo",
+              "signature": "undo(7)"
+            },
+            "go": {
+              "name": "MenuItemRoleUndo",
+              "signature": "const MenuItemRoleUndo MenuItemRole = 7"
+            },
+            "js": {
+              "name": "MenuItemRole.Undo",
+              "signature": "Undo: 7"
+            },
+            "python": {
+              "name": "UNDO",
+              "signature": "UNDO = 7"
+            },
+            "rust": {
+              "name": "MenuItemRole::Undo",
+              "signature": "Undo = 7"
+            },
+            "swift": {
+              "name": "undo",
+              "signature": "case undo = 7"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::Redo",
+          "kind": "variant",
+          "doc": {
+            "summary": "Redo the last undone edit."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Redo",
+              "signature": "Redo = 8"
+            },
+            "csharp": {
+              "name": "MenuItemRole.Redo",
+              "signature": "Redo = 8"
+            },
+            "dart": {
+              "name": "MenuItemRole.redo",
+              "signature": "redo(8)"
+            },
+            "go": {
+              "name": "MenuItemRoleRedo",
+              "signature": "const MenuItemRoleRedo MenuItemRole = 8"
+            },
+            "js": {
+              "name": "MenuItemRole.Redo",
+              "signature": "Redo: 8"
+            },
+            "python": {
+              "name": "REDO",
+              "signature": "REDO = 8"
+            },
+            "rust": {
+              "name": "MenuItemRole::Redo",
+              "signature": "Redo = 8"
+            },
+            "swift": {
+              "name": "redo",
+              "signature": "case redo = 8"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::Cut",
+          "kind": "variant",
+          "doc": {
+            "summary": "Cut the selection."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Cut",
+              "signature": "Cut = 9"
+            },
+            "csharp": {
+              "name": "MenuItemRole.Cut",
+              "signature": "Cut = 9"
+            },
+            "dart": {
+              "name": "MenuItemRole.cut",
+              "signature": "cut(9)"
+            },
+            "go": {
+              "name": "MenuItemRoleCut",
+              "signature": "const MenuItemRoleCut MenuItemRole = 9"
+            },
+            "js": {
+              "name": "MenuItemRole.Cut",
+              "signature": "Cut: 9"
+            },
+            "python": {
+              "name": "CUT",
+              "signature": "CUT = 9"
+            },
+            "rust": {
+              "name": "MenuItemRole::Cut",
+              "signature": "Cut = 9"
+            },
+            "swift": {
+              "name": "cut",
+              "signature": "case cut = 9"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::Copy",
+          "kind": "variant",
+          "doc": {
+            "summary": "Copy the selection."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Copy",
+              "signature": "Copy = 10"
+            },
+            "csharp": {
+              "name": "MenuItemRole.Copy",
+              "signature": "Copy = 10"
+            },
+            "dart": {
+              "name": "MenuItemRole.copy",
+              "signature": "copy(10)"
+            },
+            "go": {
+              "name": "MenuItemRoleCopy",
+              "signature": "const MenuItemRoleCopy MenuItemRole = 10"
+            },
+            "js": {
+              "name": "MenuItemRole.Copy",
+              "signature": "Copy: 10"
+            },
+            "python": {
+              "name": "COPY",
+              "signature": "COPY = 10"
+            },
+            "rust": {
+              "name": "MenuItemRole::Copy",
+              "signature": "Copy = 10"
+            },
+            "swift": {
+              "name": "copy",
+              "signature": "case copy = 10"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::Paste",
+          "kind": "variant",
+          "doc": {
+            "summary": "Paste the clipboard."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Paste",
+              "signature": "Paste = 11"
+            },
+            "csharp": {
+              "name": "MenuItemRole.Paste",
+              "signature": "Paste = 11"
+            },
+            "dart": {
+              "name": "MenuItemRole.paste",
+              "signature": "paste(11)"
+            },
+            "go": {
+              "name": "MenuItemRolePaste",
+              "signature": "const MenuItemRolePaste MenuItemRole = 11"
+            },
+            "js": {
+              "name": "MenuItemRole.Paste",
+              "signature": "Paste: 11"
+            },
+            "python": {
+              "name": "PASTE",
+              "signature": "PASTE = 11"
+            },
+            "rust": {
+              "name": "MenuItemRole::Paste",
+              "signature": "Paste = 11"
+            },
+            "swift": {
+              "name": "paste",
+              "signature": "case paste = 11"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::PasteAndMatchStyle",
+          "kind": "variant",
+          "doc": {
+            "summary": "Paste using the destination style."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "PasteAndMatchStyle",
+              "signature": "PasteAndMatchStyle = 12"
+            },
+            "csharp": {
+              "name": "MenuItemRole.PasteAndMatchStyle",
+              "signature": "PasteAndMatchStyle = 12"
+            },
+            "dart": {
+              "name": "MenuItemRole.pasteAndMatchStyle",
+              "signature": "pasteAndMatchStyle(12)"
+            },
+            "go": {
+              "name": "MenuItemRolePasteAndMatchStyle",
+              "signature": "const MenuItemRolePasteAndMatchStyle MenuItemRole = 12"
+            },
+            "js": {
+              "name": "MenuItemRole.PasteAndMatchStyle",
+              "signature": "PasteAndMatchStyle: 12"
+            },
+            "python": {
+              "name": "PASTE_AND_MATCH_STYLE",
+              "signature": "PASTE_AND_MATCH_STYLE = 12"
+            },
+            "rust": {
+              "name": "MenuItemRole::PasteAndMatchStyle",
+              "signature": "PasteAndMatchStyle = 12"
+            },
+            "swift": {
+              "name": "pasteAndMatchStyle",
+              "signature": "case pasteAndMatchStyle = 12"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::Delete",
+          "kind": "variant",
+          "doc": {
+            "summary": "Delete the selection."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Delete",
+              "signature": "Delete = 13"
+            },
+            "csharp": {
+              "name": "MenuItemRole.Delete",
+              "signature": "Delete = 13"
+            },
+            "dart": {
+              "name": "MenuItemRole.delete",
+              "signature": "delete(13)"
+            },
+            "go": {
+              "name": "MenuItemRoleDelete",
+              "signature": "const MenuItemRoleDelete MenuItemRole = 13"
+            },
+            "js": {
+              "name": "MenuItemRole.Delete",
+              "signature": "Delete: 13"
+            },
+            "python": {
+              "name": "DELETE",
+              "signature": "DELETE = 13"
+            },
+            "rust": {
+              "name": "MenuItemRole::Delete",
+              "signature": "Delete = 13"
+            },
+            "swift": {
+              "name": "delete",
+              "signature": "case delete = 13"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::SelectAll",
+          "kind": "variant",
+          "doc": {
+            "summary": "Select all content."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SelectAll",
+              "signature": "SelectAll = 14"
+            },
+            "csharp": {
+              "name": "MenuItemRole.SelectAll",
+              "signature": "SelectAll = 14"
+            },
+            "dart": {
+              "name": "MenuItemRole.selectAll",
+              "signature": "selectAll(14)"
+            },
+            "go": {
+              "name": "MenuItemRoleSelectAll",
+              "signature": "const MenuItemRoleSelectAll MenuItemRole = 14"
+            },
+            "js": {
+              "name": "MenuItemRole.SelectAll",
+              "signature": "SelectAll: 14"
+            },
+            "python": {
+              "name": "SELECT_ALL",
+              "signature": "SELECT_ALL = 14"
+            },
+            "rust": {
+              "name": "MenuItemRole::SelectAll",
+              "signature": "SelectAll = 14"
+            },
+            "swift": {
+              "name": "selectAll",
+              "signature": "case selectAll = 14"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::Find",
+          "kind": "variant",
+          "doc": {
+            "summary": "Show the text finder."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Find",
+              "signature": "Find = 15"
+            },
+            "csharp": {
+              "name": "MenuItemRole.Find",
+              "signature": "Find = 15"
+            },
+            "dart": {
+              "name": "MenuItemRole.find",
+              "signature": "find(15)"
+            },
+            "go": {
+              "name": "MenuItemRoleFind",
+              "signature": "const MenuItemRoleFind MenuItemRole = 15"
+            },
+            "js": {
+              "name": "MenuItemRole.Find",
+              "signature": "Find: 15"
+            },
+            "python": {
+              "name": "FIND",
+              "signature": "FIND = 15"
+            },
+            "rust": {
+              "name": "MenuItemRole::Find",
+              "signature": "Find = 15"
+            },
+            "swift": {
+              "name": "find",
+              "signature": "case find = 15"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::FindNext",
+          "kind": "variant",
+          "doc": {
+            "summary": "Find the next occurrence."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "FindNext",
+              "signature": "FindNext = 16"
+            },
+            "csharp": {
+              "name": "MenuItemRole.FindNext",
+              "signature": "FindNext = 16"
+            },
+            "dart": {
+              "name": "MenuItemRole.findNext",
+              "signature": "findNext(16)"
+            },
+            "go": {
+              "name": "MenuItemRoleFindNext",
+              "signature": "const MenuItemRoleFindNext MenuItemRole = 16"
+            },
+            "js": {
+              "name": "MenuItemRole.FindNext",
+              "signature": "FindNext: 16"
+            },
+            "python": {
+              "name": "FIND_NEXT",
+              "signature": "FIND_NEXT = 16"
+            },
+            "rust": {
+              "name": "MenuItemRole::FindNext",
+              "signature": "FindNext = 16"
+            },
+            "swift": {
+              "name": "findNext",
+              "signature": "case findNext = 16"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::FindPrevious",
+          "kind": "variant",
+          "doc": {
+            "summary": "Find the previous occurrence."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "FindPrevious",
+              "signature": "FindPrevious = 17"
+            },
+            "csharp": {
+              "name": "MenuItemRole.FindPrevious",
+              "signature": "FindPrevious = 17"
+            },
+            "dart": {
+              "name": "MenuItemRole.findPrevious",
+              "signature": "findPrevious(17)"
+            },
+            "go": {
+              "name": "MenuItemRoleFindPrevious",
+              "signature": "const MenuItemRoleFindPrevious MenuItemRole = 17"
+            },
+            "js": {
+              "name": "MenuItemRole.FindPrevious",
+              "signature": "FindPrevious: 17"
+            },
+            "python": {
+              "name": "FIND_PREVIOUS",
+              "signature": "FIND_PREVIOUS = 17"
+            },
+            "rust": {
+              "name": "MenuItemRole::FindPrevious",
+              "signature": "FindPrevious = 17"
+            },
+            "swift": {
+              "name": "findPrevious",
+              "signature": "case findPrevious = 17"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::UseSelectionForFind",
+          "kind": "variant",
+          "doc": {
+            "summary": "Use the selection as the search string."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "UseSelectionForFind",
+              "signature": "UseSelectionForFind = 18"
+            },
+            "csharp": {
+              "name": "MenuItemRole.UseSelectionForFind",
+              "signature": "UseSelectionForFind = 18"
+            },
+            "dart": {
+              "name": "MenuItemRole.useSelectionForFind",
+              "signature": "useSelectionForFind(18)"
+            },
+            "go": {
+              "name": "MenuItemRoleUseSelectionForFind",
+              "signature": "const MenuItemRoleUseSelectionForFind MenuItemRole = 18"
+            },
+            "js": {
+              "name": "MenuItemRole.UseSelectionForFind",
+              "signature": "UseSelectionForFind: 18"
+            },
+            "python": {
+              "name": "USE_SELECTION_FOR_FIND",
+              "signature": "USE_SELECTION_FOR_FIND = 18"
+            },
+            "rust": {
+              "name": "MenuItemRole::UseSelectionForFind",
+              "signature": "UseSelectionForFind = 18"
+            },
+            "swift": {
+              "name": "useSelectionForFind",
+              "signature": "case useSelectionForFind = 18"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::Spelling",
+          "kind": "variant",
+          "doc": {
+            "summary": "Show spelling and grammar."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Spelling",
+              "signature": "Spelling = 19"
+            },
+            "csharp": {
+              "name": "MenuItemRole.Spelling",
+              "signature": "Spelling = 19"
+            },
+            "dart": {
+              "name": "MenuItemRole.spelling",
+              "signature": "spelling(19)"
+            },
+            "go": {
+              "name": "MenuItemRoleSpelling",
+              "signature": "const MenuItemRoleSpelling MenuItemRole = 19"
+            },
+            "js": {
+              "name": "MenuItemRole.Spelling",
+              "signature": "Spelling: 19"
+            },
+            "python": {
+              "name": "SPELLING",
+              "signature": "SPELLING = 19"
+            },
+            "rust": {
+              "name": "MenuItemRole::Spelling",
+              "signature": "Spelling = 19"
+            },
+            "swift": {
+              "name": "spelling",
+              "signature": "case spelling = 19"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::CheckSpelling",
+          "kind": "variant",
+          "doc": {
+            "summary": "Check spelling."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "CheckSpelling",
+              "signature": "CheckSpelling = 20"
+            },
+            "csharp": {
+              "name": "MenuItemRole.CheckSpelling",
+              "signature": "CheckSpelling = 20"
+            },
+            "dart": {
+              "name": "MenuItemRole.checkSpelling",
+              "signature": "checkSpelling(20)"
+            },
+            "go": {
+              "name": "MenuItemRoleCheckSpelling",
+              "signature": "const MenuItemRoleCheckSpelling MenuItemRole = 20"
+            },
+            "js": {
+              "name": "MenuItemRole.CheckSpelling",
+              "signature": "CheckSpelling: 20"
+            },
+            "python": {
+              "name": "CHECK_SPELLING",
+              "signature": "CHECK_SPELLING = 20"
+            },
+            "rust": {
+              "name": "MenuItemRole::CheckSpelling",
+              "signature": "CheckSpelling = 20"
+            },
+            "swift": {
+              "name": "checkSpelling",
+              "signature": "case checkSpelling = 20"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::CheckSpellingWhileTyping",
+          "kind": "variant",
+          "doc": {
+            "summary": "Toggle continuous spell checking."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "CheckSpellingWhileTyping",
+              "signature": "CheckSpellingWhileTyping = 21"
+            },
+            "csharp": {
+              "name": "MenuItemRole.CheckSpellingWhileTyping",
+              "signature": "CheckSpellingWhileTyping = 21"
+            },
+            "dart": {
+              "name": "MenuItemRole.checkSpellingWhileTyping",
+              "signature": "checkSpellingWhileTyping(21)"
+            },
+            "go": {
+              "name": "MenuItemRoleCheckSpellingWhileTyping",
+              "signature": "const MenuItemRoleCheckSpellingWhileTyping MenuItemRole = 21"
+            },
+            "js": {
+              "name": "MenuItemRole.CheckSpellingWhileTyping",
+              "signature": "CheckSpellingWhileTyping: 21"
+            },
+            "python": {
+              "name": "CHECK_SPELLING_WHILE_TYPING",
+              "signature": "CHECK_SPELLING_WHILE_TYPING = 21"
+            },
+            "rust": {
+              "name": "MenuItemRole::CheckSpellingWhileTyping",
+              "signature": "CheckSpellingWhileTyping = 21"
+            },
+            "swift": {
+              "name": "checkSpellingWhileTyping",
+              "signature": "case checkSpellingWhileTyping = 21"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::CloseWindow",
+          "kind": "variant",
+          "doc": {
+            "summary": "Close the current window."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "CloseWindow",
+              "signature": "CloseWindow = 22"
+            },
+            "csharp": {
+              "name": "MenuItemRole.CloseWindow",
+              "signature": "CloseWindow = 22"
+            },
+            "dart": {
+              "name": "MenuItemRole.closeWindow",
+              "signature": "closeWindow(22)"
+            },
+            "go": {
+              "name": "MenuItemRoleCloseWindow",
+              "signature": "const MenuItemRoleCloseWindow MenuItemRole = 22"
+            },
+            "js": {
+              "name": "MenuItemRole.CloseWindow",
+              "signature": "CloseWindow: 22"
+            },
+            "python": {
+              "name": "CLOSE_WINDOW",
+              "signature": "CLOSE_WINDOW = 22"
+            },
+            "rust": {
+              "name": "MenuItemRole::CloseWindow",
+              "signature": "CloseWindow = 22"
+            },
+            "swift": {
+              "name": "closeWindow",
+              "signature": "case closeWindow = 22"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::Minimize",
+          "kind": "variant",
+          "doc": {
+            "summary": "Minimize the current window."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Minimize",
+              "signature": "Minimize = 23"
+            },
+            "csharp": {
+              "name": "MenuItemRole.Minimize",
+              "signature": "Minimize = 23"
+            },
+            "dart": {
+              "name": "MenuItemRole.minimize",
+              "signature": "minimize(23)"
+            },
+            "go": {
+              "name": "MenuItemRoleMinimize",
+              "signature": "const MenuItemRoleMinimize MenuItemRole = 23"
+            },
+            "js": {
+              "name": "MenuItemRole.Minimize",
+              "signature": "Minimize: 23"
+            },
+            "python": {
+              "name": "MINIMIZE",
+              "signature": "MINIMIZE = 23"
+            },
+            "rust": {
+              "name": "MenuItemRole::Minimize",
+              "signature": "Minimize = 23"
+            },
+            "swift": {
+              "name": "minimize",
+              "signature": "case minimize = 23"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::Zoom",
+          "kind": "variant",
+          "doc": {
+            "summary": "Zoom the current window."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Zoom",
+              "signature": "Zoom = 24"
+            },
+            "csharp": {
+              "name": "MenuItemRole.Zoom",
+              "signature": "Zoom = 24"
+            },
+            "dart": {
+              "name": "MenuItemRole.zoom",
+              "signature": "zoom(24)"
+            },
+            "go": {
+              "name": "MenuItemRoleZoom",
+              "signature": "const MenuItemRoleZoom MenuItemRole = 24"
+            },
+            "js": {
+              "name": "MenuItemRole.Zoom",
+              "signature": "Zoom: 24"
+            },
+            "python": {
+              "name": "ZOOM",
+              "signature": "ZOOM = 24"
+            },
+            "rust": {
+              "name": "MenuItemRole::Zoom",
+              "signature": "Zoom = 24"
+            },
+            "swift": {
+              "name": "zoom",
+              "signature": "case zoom = 24"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::ToggleFullScreen",
+          "kind": "variant",
+          "doc": {
+            "summary": "Toggle full screen."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ToggleFullScreen",
+              "signature": "ToggleFullScreen = 25"
+            },
+            "csharp": {
+              "name": "MenuItemRole.ToggleFullScreen",
+              "signature": "ToggleFullScreen = 25"
+            },
+            "dart": {
+              "name": "MenuItemRole.toggleFullScreen",
+              "signature": "toggleFullScreen(25)"
+            },
+            "go": {
+              "name": "MenuItemRoleToggleFullScreen",
+              "signature": "const MenuItemRoleToggleFullScreen MenuItemRole = 25"
+            },
+            "js": {
+              "name": "MenuItemRole.ToggleFullScreen",
+              "signature": "ToggleFullScreen: 25"
+            },
+            "python": {
+              "name": "TOGGLE_FULL_SCREEN",
+              "signature": "TOGGLE_FULL_SCREEN = 25"
+            },
+            "rust": {
+              "name": "MenuItemRole::ToggleFullScreen",
+              "signature": "ToggleFullScreen = 25"
+            },
+            "swift": {
+              "name": "toggleFullScreen",
+              "signature": "case toggleFullScreen = 25"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::BringAllToFront",
+          "kind": "variant",
+          "doc": {
+            "summary": "Bring application windows to the front."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "BringAllToFront",
+              "signature": "BringAllToFront = 26"
+            },
+            "csharp": {
+              "name": "MenuItemRole.BringAllToFront",
+              "signature": "BringAllToFront = 26"
+            },
+            "dart": {
+              "name": "MenuItemRole.bringAllToFront",
+              "signature": "bringAllToFront(26)"
+            },
+            "go": {
+              "name": "MenuItemRoleBringAllToFront",
+              "signature": "const MenuItemRoleBringAllToFront MenuItemRole = 26"
+            },
+            "js": {
+              "name": "MenuItemRole.BringAllToFront",
+              "signature": "BringAllToFront: 26"
+            },
+            "python": {
+              "name": "BRING_ALL_TO_FRONT",
+              "signature": "BRING_ALL_TO_FRONT = 26"
+            },
+            "rust": {
+              "name": "MenuItemRole::BringAllToFront",
+              "signature": "BringAllToFront = 26"
+            },
+            "swift": {
+              "name": "bringAllToFront",
+              "signature": "case bringAllToFront = 26"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::Windows",
+          "kind": "variant",
+          "doc": {
+            "summary": "Register the attached Window submenu."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Windows",
+              "signature": "Windows = 27"
+            },
+            "csharp": {
+              "name": "MenuItemRole.Windows",
+              "signature": "Windows = 27"
+            },
+            "dart": {
+              "name": "MenuItemRole.windows",
+              "signature": "windows(27)"
+            },
+            "go": {
+              "name": "MenuItemRoleWindows",
+              "signature": "const MenuItemRoleWindows MenuItemRole = 27"
+            },
+            "js": {
+              "name": "MenuItemRole.Windows",
+              "signature": "Windows: 27"
+            },
+            "python": {
+              "name": "WINDOWS",
+              "signature": "WINDOWS = 27"
+            },
+            "rust": {
+              "name": "MenuItemRole::Windows",
+              "signature": "Windows = 27"
+            },
+            "swift": {
+              "name": "windows",
+              "signature": "case windows = 27"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::Help",
+          "kind": "variant",
+          "doc": {
+            "summary": "Register the attached Help submenu."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Help",
+              "signature": "Help = 28"
+            },
+            "csharp": {
+              "name": "MenuItemRole.Help",
+              "signature": "Help = 28"
+            },
+            "dart": {
+              "name": "MenuItemRole.help",
+              "signature": "help(28)"
+            },
+            "go": {
+              "name": "MenuItemRoleHelp",
+              "signature": "const MenuItemRoleHelp MenuItemRole = 28"
+            },
+            "js": {
+              "name": "MenuItemRole.Help",
+              "signature": "Help: 28"
+            },
+            "python": {
+              "name": "HELP",
+              "signature": "HELP = 28"
+            },
+            "rust": {
+              "name": "MenuItemRole::Help",
+              "signature": "Help = 28"
+            },
+            "swift": {
+              "name": "help",
+              "signature": "case help = 28"
+            }
+          }
+        }
+      ]
+    },
+    {
       "key": "MenuBackend",
       "kind": "enum",
       "doc": {
@@ -2960,6 +4293,89 @@
           "key": "MenuItemSubmenuClosedEvent::ItemId",
           "kind": "field",
           "parent": "MenuItemSubmenuClosedEvent",
+          "signatures": {
+            "cpp": {
+              "name": "ItemId",
+              "signature": "MenuItemId GetItemId() const"
+            },
+            "csharp": {
+              "name": "ItemId",
+              "signature": "uint ItemId"
+            },
+            "dart": {
+              "name": "itemId",
+              "signature": "final MenuItemId itemId"
+            },
+            "go": {
+              "name": "ItemID",
+              "signature": "ItemID MenuItemID"
+            },
+            "js": {
+              "name": "itemId",
+              "signature": "itemId: MenuItemId"
+            },
+            "python": {
+              "name": "item_id",
+              "signature": "item_id: MenuItemId"
+            },
+            "rust": {
+              "name": "item_id",
+              "signature": "item_id: MenuItemId"
+            },
+            "swift": {
+              "name": "itemId",
+              "signature": "var itemId: MenuItemId"
+            }
+          }
+        },
+        {
+          "key": "MenuItemValidatingEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "A menu item is about to be validated. Synchronous listeners can update SetEnabled here. Asynchronous hosts should push changes as their context changes, before the menu opens or a shortcut is pressed."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "MenuItemValidatingEvent",
+              "signature": "class MenuItemValidatingEvent : public MenuEvent"
+            },
+            "csharp": {
+              "name": "MenuEvent.ItemValidating",
+              "signature": "public sealed record ItemValidating(uint ItemId) : MenuEvent;"
+            },
+            "dart": {
+              "name": "MenuItemValidatingEvent",
+              "signature": "final class MenuItemValidatingEvent extends MenuEvent"
+            },
+            "go": {
+              "name": "MenuEventItemValidating",
+              "signature": "const MenuEventItemValidating MenuEventType = 5"
+            },
+            "js": {
+              "name": "Extract<MenuEvent, { type: \"itemValidating\" }>",
+              "signature": "| { type: \"itemValidating\"; itemId: MenuItemId }"
+            },
+            "python": {
+              "name": "MenuItemValidatingEvent",
+              "signature": "@dataclass(frozen=True)\nclass MenuItemValidatingEvent(MenuEvent):"
+            },
+            "rust": {
+              "name": "MenuEvent::ItemValidating",
+              "signature": "ItemValidating { item_id: MenuItemId }"
+            },
+            "swift": {
+              "name": "itemValidating",
+              "signature": "case itemValidating(itemId: MenuItemId)"
+            }
+          }
+        },
+        {
+          "key": "MenuItemValidatingEvent::ItemId",
+          "kind": "field",
+          "parent": "MenuItemValidatingEvent",
+          "doc": {
+            "summary": "Returns the item being validated."
+          },
           "signatures": {
             "cpp": {
               "name": "ItemId",

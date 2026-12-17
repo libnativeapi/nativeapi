@@ -16,6 +16,136 @@ typedef MenuId = int;
 
 typedef MenuItemId = int;
 
+/// Standard actions and system submenus. Labels and shortcuts remain customizable.
+enum MenuItemRole {
+  /// Custom action.
+  none(0),
+
+  /// Show the application About panel.
+  about(1),
+
+  /// Register the attached Services submenu.
+  services(2),
+
+  /// Hide this application.
+  hide(3),
+
+  /// Hide other applications.
+  hideOthers(4),
+
+  /// Unhide other applications.
+  showAll(5),
+
+  /// Request termination.
+  quit(6),
+
+  /// Undo the last edit.
+  undo(7),
+
+  /// Redo the last undone edit.
+  redo(8),
+
+  /// Cut the selection.
+  cut(9),
+
+  /// Copy the selection.
+  copy(10),
+
+  /// Paste the clipboard.
+  paste(11),
+
+  /// Paste using the destination style.
+  pasteAndMatchStyle(12),
+
+  /// Delete the selection.
+  delete(13),
+
+  /// Select all content.
+  selectAll(14),
+
+  /// Show the text finder.
+  find(15),
+
+  /// Find the next occurrence.
+  findNext(16),
+
+  /// Find the previous occurrence.
+  findPrevious(17),
+
+  /// Use the selection as the search string.
+  useSelectionForFind(18),
+
+  /// Show spelling and grammar.
+  spelling(19),
+
+  /// Check spelling.
+  checkSpelling(20),
+
+  /// Toggle continuous spell checking.
+  checkSpellingWhileTyping(21),
+
+  /// Close the current window.
+  closeWindow(22),
+
+  /// Minimize the current window.
+  minimize(23),
+
+  /// Zoom the current window.
+  zoom(24),
+
+  /// Toggle full screen.
+  toggleFullScreen(25),
+
+  /// Bring application windows to the front.
+  bringAllToFront(26),
+
+  /// Register the attached Window submenu.
+  windows(27),
+
+  /// Register the attached Help submenu.
+  help(28);
+
+  /// Creates a [MenuItemRole] with its native integer [value].
+  const MenuItemRole(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [MenuItemRole] matching [value], falling back to [MenuItemRole.none].
+  static MenuItemRole fromValue(int value) => switch (value) {
+    0 => MenuItemRole.none,
+    1 => MenuItemRole.about,
+    2 => MenuItemRole.services,
+    3 => MenuItemRole.hide,
+    4 => MenuItemRole.hideOthers,
+    5 => MenuItemRole.showAll,
+    6 => MenuItemRole.quit,
+    7 => MenuItemRole.undo,
+    8 => MenuItemRole.redo,
+    9 => MenuItemRole.cut,
+    10 => MenuItemRole.copy,
+    11 => MenuItemRole.paste,
+    12 => MenuItemRole.pasteAndMatchStyle,
+    13 => MenuItemRole.delete,
+    14 => MenuItemRole.selectAll,
+    15 => MenuItemRole.find,
+    16 => MenuItemRole.findNext,
+    17 => MenuItemRole.findPrevious,
+    18 => MenuItemRole.useSelectionForFind,
+    19 => MenuItemRole.spelling,
+    20 => MenuItemRole.checkSpelling,
+    21 => MenuItemRole.checkSpellingWhileTyping,
+    22 => MenuItemRole.closeWindow,
+    23 => MenuItemRole.minimize,
+    24 => MenuItemRole.zoom,
+    25 => MenuItemRole.toggleFullScreen,
+    26 => MenuItemRole.bringAllToFront,
+    27 => MenuItemRole.windows,
+    28 => MenuItemRole.help,
+    _ => MenuItemRole.none,
+  };
+}
+
 /// Presentation backend. WinUI3 is the Windows default when enabled at build time.
 enum MenuBackend {
   native(0),
@@ -154,6 +284,15 @@ final class MenuItemSubmenuClosedEvent extends MenuEvent {
   /// Creates a [MenuItemSubmenuClosedEvent].
   const MenuItemSubmenuClosedEvent({required this.itemId});
 
+  final MenuItemId itemId;
+}
+
+/// A menu item is about to be validated. Synchronous listeners can update SetEnabled here. Asynchronous hosts should push changes as their context changes, before the menu opens or a shortcut is pressed.
+final class MenuItemValidatingEvent extends MenuEvent {
+  /// Creates a [MenuItemValidatingEvent].
+  const MenuItemValidatingEvent({required this.itemId});
+
+  /// Returns the item being validated.
   final MenuItemId itemId;
 }
 
@@ -342,6 +481,26 @@ class MenuItem {
   ///
   /// Returns: true if the item is enabled, false if disabled
   bool get isEnabled => unsupported();
+
+  /// Sets a system action or registers a special submenu. None restores custom clicks.
+  ///
+  /// - `role`: Use Services, Windows or Help on items with an attached submenu.
+  ///
+  /// Returns: false if unsupported or AppKit still owns the installed Windows submenu. Use a separate item for each system submenu. Unsupported platforms keep custom clicks.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ AppKit validates standard actions via the responder chain and emits MenuItemValidatingEvent for custom actions before dispatch.
+  /// - Windows: ⚠️ Custom clicks and menu opening validation only.
+  /// - Linux: ⚠️ Custom clicks and menu opening validation only.
+  /// - Android: ❌ No standard actions.
+  /// - iOS: ❌ No standard actions.
+  /// - OpenHarmony: ❌ No standard actions.
+  bool setRole(MenuItemRole role) => unsupported();
+
+  /// Returns the active role, or None for custom actions.
+  ///
+  /// **See also:** SetRole() for platform availability.
+  MenuItemRole get role => unsupported();
 
   /// Set the state of a checkbox or radio menu item.
   ///

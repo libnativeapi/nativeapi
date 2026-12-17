@@ -11,6 +11,9 @@ public enum DropTargetEvent {
   case moved(windowId: WindowId, position: Point)
   case exited(windowId: WindowId, position: Point)
   case dropped(windowId: WindowId, position: Point, filePaths: [String], text: String?)
+  case validating(windowId: WindowId, position: Point)
+  case receiving(windowId: WindowId, position: Point)
+  case failed(windowId: WindowId, position: Point, message: String?)
 
   init?(raw: native_drop_target_event_t) {
     switch raw.type {
@@ -18,6 +21,9 @@ public enum DropTargetEvent {
     case NATIVE_DROP_TARGET_EVENT_TYPE_MOVED: self = .moved(windowId: raw.window_id, position: Point(raw: raw.position))
     case NATIVE_DROP_TARGET_EVENT_TYPE_EXITED: self = .exited(windowId: raw.window_id, position: Point(raw: raw.position))
     case NATIVE_DROP_TARGET_EVENT_TYPE_DROPPED: self = .dropped(windowId: raw.window_id, position: Point(raw: raw.position), filePaths: nativeapiStringList(raw.data.dropped.file_paths), text: raw.data.dropped.text.map { String(cString: $0) })
+    case NATIVE_DROP_TARGET_EVENT_TYPE_VALIDATING: self = .validating(windowId: raw.window_id, position: Point(raw: raw.position))
+    case NATIVE_DROP_TARGET_EVENT_TYPE_RECEIVING: self = .receiving(windowId: raw.window_id, position: Point(raw: raw.position))
+    case NATIVE_DROP_TARGET_EVENT_TYPE_FAILED: self = .failed(windowId: raw.window_id, position: Point(raw: raw.position), message: raw.data.failed.message.map { String(cString: $0) })
     default: return nil
     }
   }
@@ -76,6 +82,14 @@ public class DropTarget {
 
   public var dropOperation: DragOperation {
     return DragOperation(raw: native_drop_target_get_drop_operation(nativeHandle))
+  }
+
+  public func setEnabled(_ isEnabled: Bool) -> Void {
+    native_drop_target_set_enabled(nativeHandle, isEnabled)
+  }
+
+  public var isEnabled: Bool {
+    return native_drop_target_is_enabled(nativeHandle)
   }
 
   public var isActive: Bool {

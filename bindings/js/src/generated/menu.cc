@@ -280,6 +280,40 @@ napi_value Js_native_menu_item_is_enabled(napi_env env, napi_callback_info info)
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_menu_item_set_role(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  native_menu_item_role_t p0 = {};
+  if (!GetNumber(env, args[1], &p0)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_menu_item_set_role(self, p0); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_menu_item_get_role(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_menu_item_get_role(self); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
 napi_value Js_native_menu_item_set_state(napi_env env, napi_callback_info info) {
   Args args(env, info);
   if (!args.ok()) {
@@ -859,6 +893,8 @@ void RegisterMenu(napi_env env, napi_value exports) {
   Export(env, exports, "native_menu_item_get_accelerator", Js_native_menu_item_get_accelerator);
   Export(env, exports, "native_menu_item_set_enabled", Js_native_menu_item_set_enabled);
   Export(env, exports, "native_menu_item_is_enabled", Js_native_menu_item_is_enabled);
+  Export(env, exports, "native_menu_item_set_role", Js_native_menu_item_set_role);
+  Export(env, exports, "native_menu_item_get_role", Js_native_menu_item_get_role);
   Export(env, exports, "native_menu_item_set_state", Js_native_menu_item_set_state);
   Export(env, exports, "native_menu_item_get_state", Js_native_menu_item_get_state);
   Export(env, exports, "native_menu_item_set_radio_group", Js_native_menu_item_set_radio_group);

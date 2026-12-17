@@ -8,7 +8,7 @@
       "kind": "class",
       "doc": {
         "summary": "Makes a window accept files and text dragged onto it — from a file manager, another application, or another window of this one.",
-        "details": "The target is live while it has listeners: adding the first listener registers the window as a drop destination, removing the last one (or destroying the target) unregisters it. A window without a live target refuses drops.\n\nA drag produces DropTargetEnteredEvent, any number of DropTargetMovedEvent, and then either DropTargetExitedEvent or DropTargetDroppedEvent. The dropped data is only delivered with DropTargetDroppedEvent; platforms do not reliably expose it earlier.\n\n```cpp\nauto target = std::make_shared<DropTarget>(window);\ntarget->AddListener<DropTargetDroppedEvent>([](const DropTargetDroppedEvent& event) {\n  for (const auto& path : event.GetFilePaths()) {\n    std::cout << \"Dropped \" << path << std::endl;\n  }\n});\n```\n\nEvents are emitted on the main thread.\n\nPlatform notes:\n- macOS: a transparent view is layered over the content view; it takes no mouse events.\n- Windows: the top-level window is registered with OLE (RegisterDragDrop), which also covers child windows such as a Flutter view. Registration fails if another component already registered the same window.\n- Linux: the GTK window is made a drag destination; child widgets that are drag destinations themselves take precedence.\n- OpenHarmony: public native ArkUI events accept Copy drops on a mounted NativeAPI content root (ContentSlot); children with their own destination handlers take precedence. Create the listener after mounting the root. Arbitrary ArkTS-only/Flutter content is not automatically wrapped. Move and Link are refused. Files require a locally readable SDK-granted URI.\n- Android and iOS: IsSupported() returns false and no events are emitted."
+        "details": "The target is live while it has listeners: adding the first listener registers the window as a drop destination, removing the last one (or destroying the target) unregisters it. A window without a live target refuses drops.\n\nA supported drag first produces DropTargetValidatingEvent. An accepted drag produces DropTargetEnteredEvent, any number of DropTargetMovedEvent, and then either DropTargetExitedEvent or DropTargetDroppedEvent. The dropped data is only delivered with DropTargetDroppedEvent; platforms do not reliably expose it earlier.\n\n```cpp\nauto target = std::make_shared<DropTarget>(window);\ntarget->AddListener<DropTargetDroppedEvent>([](const DropTargetDroppedEvent& event) {\n  for (const auto& path : event.GetFilePaths()) {\n    std::cout << \"Dropped \" << path << std::endl;\n  }\n});\n```\n\nEvents are emitted on the main thread.\n\nPlatform notes:\n- macOS: a mouse-transparent overlay also accepts raw images and file promises. Images and fulfilled files arrive as temporary file paths valid until target destruction. Copy files before then for continued use. Receiving replaces the synchronous drop for promises. It ends in Dropped or Failed (including a 60-second timeout). Removing the last listener abandons pending deliveries and removes their partial files.\n- Windows: the top-level window is registered with OLE (RegisterDragDrop), which also covers child windows such as a Flutter view. Registration fails if another component already registered the same window.\n- Linux: the GTK window is made a drag destination; child widgets that are drag destinations themselves take precedence.\n- OpenHarmony: public native ArkUI events accept Copy drops on a mounted NativeAPI content root (ContentSlot); children with their own destination handlers take precedence. Create the listener after mounting the root. Arbitrary ArkTS-only/Flutter content is not automatically wrapped. Move and Link are refused. Files require a locally readable SDK-granted URI.\n- Android and iOS: IsSupported() returns false and no events are emitted."
       },
       "signatures": {
         "cpp": {
@@ -313,6 +313,95 @@
           }
         },
         {
+          "key": "DropTarget::SetEnabled",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets whether new drags may enter (enabled by default).",
+            "params": [
+              {
+                "name": "is_enabled",
+                "text": "Set false to refuse entry without showing a drop cursor."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetEnabled",
+              "signature": "void SetEnabled(bool is_enabled)"
+            },
+            "csharp": {
+              "name": "SetEnabled",
+              "signature": "public void SetEnabled(bool isEnabled)"
+            },
+            "dart": {
+              "name": "isEnabled",
+              "signature": "set isEnabled(bool value)"
+            },
+            "go": {
+              "name": "SetEnabled",
+              "signature": "func (dt *DropTarget) SetEnabled(isEnabled bool)"
+            },
+            "js": {
+              "name": "setEnabled",
+              "signature": "setEnabled(isEnabled: boolean): void"
+            },
+            "python": {
+              "name": "set_enabled",
+              "signature": "def set_enabled(self, is_enabled: bool) -> None:"
+            },
+            "rust": {
+              "name": "set_enabled",
+              "signature": "pub fn set_enabled(&self, is_enabled: bool)"
+            },
+            "swift": {
+              "name": "setEnabled",
+              "signature": "func setEnabled(_ isEnabled: Bool) -> Void"
+            }
+          }
+        },
+        {
+          "key": "DropTarget::IsEnabled",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks if new drags are enabled.",
+            "returns": "false when disabled, independent of listener registration."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsEnabled",
+              "signature": "bool IsEnabled() const"
+            },
+            "csharp": {
+              "name": "IsEnabled",
+              "signature": "public bool IsEnabled"
+            },
+            "dart": {
+              "name": "isEnabled",
+              "signature": "bool get isEnabled"
+            },
+            "go": {
+              "name": "IsEnabled",
+              "signature": "func (dt *DropTarget) IsEnabled() bool"
+            },
+            "js": {
+              "name": "isEnabled",
+              "signature": "get isEnabled(): boolean"
+            },
+            "python": {
+              "name": "is_enabled",
+              "signature": "@property\ndef is_enabled(self) -> bool:"
+            },
+            "rust": {
+              "name": "is_enabled",
+              "signature": "pub fn is_enabled(&self) -> bool"
+            },
+            "swift": {
+              "name": "isEnabled",
+              "signature": "var isEnabled: Bool"
+            }
+          }
+        },
+        {
           "key": "DropTarget::IsActive",
           "kind": "method",
           "doc": {
@@ -485,7 +574,7 @@
           "kind": "variant",
           "doc": {
             "summary": "A drag carrying files or text entered the window, and the target accepted it.",
-            "details": "Drags the target does not accept (no files or text, or an operation the source does not offer) produce no events at all."
+            "details": "Drags the target does not support (no usable data, or an operation the source does not offer) produce no events at all."
           },
           "signatures": {
             "cpp": {
@@ -727,6 +816,171 @@
             "swift": {
               "name": "text",
               "signature": "var text: String?"
+            }
+          }
+        },
+        {
+          "key": "DropTargetValidatingEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "A supported drag is being evaluated, before highlighting the target. Synchronous listeners may call SetEnabled(false) to refuse it. Asynchronous listeners should update the enabled state when the page changes instead."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "DropTargetValidatingEvent",
+              "signature": "class DropTargetValidatingEvent : public DropTargetEvent"
+            },
+            "csharp": {
+              "name": "DropTargetEvent.Validating",
+              "signature": "public sealed record Validating(uint WindowId, Point Position) : DropTargetEvent;"
+            },
+            "dart": {
+              "name": "DropTargetValidatingEvent",
+              "signature": "final class DropTargetValidatingEvent extends DropTargetEvent"
+            },
+            "go": {
+              "name": "DropTargetEventValidating",
+              "signature": "const DropTargetEventValidating DropTargetEventType = 4"
+            },
+            "js": {
+              "name": "Extract<DropTargetEvent, { type: \"validating\" }>",
+              "signature": "| { type: \"validating\"; windowId: WindowId; position: Point }"
+            },
+            "python": {
+              "name": "DropTargetValidatingEvent",
+              "signature": "@dataclass(frozen=True)\nclass DropTargetValidatingEvent(DropTargetEvent):"
+            },
+            "rust": {
+              "name": "DropTargetEvent::Validating",
+              "signature": "Validating { window_id: WindowId, position: Point }"
+            },
+            "swift": {
+              "name": "validating",
+              "signature": "case validating(windowId: WindowId, position: Point)"
+            }
+          }
+        },
+        {
+          "key": "DropTargetReceivingEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "A macOS file promise was accepted. Wait for Dropped or Failed."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "DropTargetReceivingEvent",
+              "signature": "class DropTargetReceivingEvent : public DropTargetEvent"
+            },
+            "csharp": {
+              "name": "DropTargetEvent.Receiving",
+              "signature": "public sealed record Receiving(uint WindowId, Point Position) : DropTargetEvent;"
+            },
+            "dart": {
+              "name": "DropTargetReceivingEvent",
+              "signature": "final class DropTargetReceivingEvent extends DropTargetEvent"
+            },
+            "go": {
+              "name": "DropTargetEventReceiving",
+              "signature": "const DropTargetEventReceiving DropTargetEventType = 5"
+            },
+            "js": {
+              "name": "Extract<DropTargetEvent, { type: \"receiving\" }>",
+              "signature": "| { type: \"receiving\"; windowId: WindowId; position: Point }"
+            },
+            "python": {
+              "name": "DropTargetReceivingEvent",
+              "signature": "@dataclass(frozen=True)\nclass DropTargetReceivingEvent(DropTargetEvent):"
+            },
+            "rust": {
+              "name": "DropTargetEvent::Receiving",
+              "signature": "Receiving { window_id: WindowId, position: Point }"
+            },
+            "swift": {
+              "name": "receiving",
+              "signature": "case receiving(windowId: WindowId, position: Point)"
+            }
+          }
+        },
+        {
+          "key": "DropTargetFailedEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "A macOS image or promised file could not be materialized."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "DropTargetFailedEvent",
+              "signature": "class DropTargetFailedEvent : public DropTargetEvent"
+            },
+            "csharp": {
+              "name": "DropTargetEvent.Failed",
+              "signature": "public sealed record Failed(uint WindowId, Point Position, string? Message) : DropTargetEvent;"
+            },
+            "dart": {
+              "name": "DropTargetFailedEvent",
+              "signature": "final class DropTargetFailedEvent extends DropTargetEvent"
+            },
+            "go": {
+              "name": "DropTargetEventFailed",
+              "signature": "const DropTargetEventFailed DropTargetEventType = 6"
+            },
+            "js": {
+              "name": "Extract<DropTargetEvent, { type: \"failed\" }>",
+              "signature": "| { type: \"failed\"; windowId: WindowId; position: Point; message: string | null }"
+            },
+            "python": {
+              "name": "DropTargetFailedEvent",
+              "signature": "@dataclass(frozen=True)\nclass DropTargetFailedEvent(DropTargetEvent):"
+            },
+            "rust": {
+              "name": "DropTargetEvent::Failed",
+              "signature": "Failed { window_id: WindowId, position: Point, message: Option<String> }"
+            },
+            "swift": {
+              "name": "failed",
+              "signature": "case failed(windowId: WindowId, position: Point, message: String?)"
+            }
+          }
+        },
+        {
+          "key": "DropTargetFailedEvent::Message",
+          "kind": "field",
+          "parent": "DropTargetFailedEvent",
+          "doc": {
+            "summary": "Returns the failure description, including timeouts."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Message",
+              "signature": "std::string GetMessage() const"
+            },
+            "csharp": {
+              "name": "Message",
+              "signature": "string? Message"
+            },
+            "dart": {
+              "name": "message",
+              "signature": "final String? message"
+            },
+            "go": {
+              "name": "Message",
+              "signature": "Message string"
+            },
+            "js": {
+              "name": "message",
+              "signature": "message: string | null"
+            },
+            "python": {
+              "name": "message",
+              "signature": "message: str"
+            },
+            "rust": {
+              "name": "message",
+              "signature": "message: Option<String>"
+            },
+            "swift": {
+              "name": "message",
+              "signature": "var message: String?"
             }
           }
         }

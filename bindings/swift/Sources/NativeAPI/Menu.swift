@@ -9,6 +9,77 @@ public typealias MenuId = UInt32
 
 public typealias MenuItemId = UInt32
 
+public enum MenuItemRole: CInt {
+  case none = 0
+  case about = 1
+  case services = 2
+  case hide = 3
+  case hideOthers = 4
+  case showAll = 5
+  case quit = 6
+  case undo = 7
+  case redo = 8
+  case cut = 9
+  case copy = 10
+  case paste = 11
+  case pasteAndMatchStyle = 12
+  case delete = 13
+  case selectAll = 14
+  case find = 15
+  case findNext = 16
+  case findPrevious = 17
+  case useSelectionForFind = 18
+  case spelling = 19
+  case checkSpelling = 20
+  case checkSpellingWhileTyping = 21
+  case closeWindow = 22
+  case minimize = 23
+  case zoom = 24
+  case toggleFullScreen = 25
+  case bringAllToFront = 26
+  case windows = 27
+  case help = 28
+
+  init(raw: native_menu_item_role_t) {
+    switch raw {
+    case NATIVE_MENU_ITEM_ROLE_NONE: self = .none
+    case NATIVE_MENU_ITEM_ROLE_ABOUT: self = .about
+    case NATIVE_MENU_ITEM_ROLE_SERVICES: self = .services
+    case NATIVE_MENU_ITEM_ROLE_HIDE: self = .hide
+    case NATIVE_MENU_ITEM_ROLE_HIDE_OTHERS: self = .hideOthers
+    case NATIVE_MENU_ITEM_ROLE_SHOW_ALL: self = .showAll
+    case NATIVE_MENU_ITEM_ROLE_QUIT: self = .quit
+    case NATIVE_MENU_ITEM_ROLE_UNDO: self = .undo
+    case NATIVE_MENU_ITEM_ROLE_REDO: self = .redo
+    case NATIVE_MENU_ITEM_ROLE_CUT: self = .cut
+    case NATIVE_MENU_ITEM_ROLE_COPY: self = .copy
+    case NATIVE_MENU_ITEM_ROLE_PASTE: self = .paste
+    case NATIVE_MENU_ITEM_ROLE_PASTE_AND_MATCH_STYLE: self = .pasteAndMatchStyle
+    case NATIVE_MENU_ITEM_ROLE_DELETE: self = .delete
+    case NATIVE_MENU_ITEM_ROLE_SELECT_ALL: self = .selectAll
+    case NATIVE_MENU_ITEM_ROLE_FIND: self = .find
+    case NATIVE_MENU_ITEM_ROLE_FIND_NEXT: self = .findNext
+    case NATIVE_MENU_ITEM_ROLE_FIND_PREVIOUS: self = .findPrevious
+    case NATIVE_MENU_ITEM_ROLE_USE_SELECTION_FOR_FIND: self = .useSelectionForFind
+    case NATIVE_MENU_ITEM_ROLE_SPELLING: self = .spelling
+    case NATIVE_MENU_ITEM_ROLE_CHECK_SPELLING: self = .checkSpelling
+    case NATIVE_MENU_ITEM_ROLE_CHECK_SPELLING_WHILE_TYPING: self = .checkSpellingWhileTyping
+    case NATIVE_MENU_ITEM_ROLE_CLOSE_WINDOW: self = .closeWindow
+    case NATIVE_MENU_ITEM_ROLE_MINIMIZE: self = .minimize
+    case NATIVE_MENU_ITEM_ROLE_ZOOM: self = .zoom
+    case NATIVE_MENU_ITEM_ROLE_TOGGLE_FULL_SCREEN: self = .toggleFullScreen
+    case NATIVE_MENU_ITEM_ROLE_BRING_ALL_TO_FRONT: self = .bringAllToFront
+    case NATIVE_MENU_ITEM_ROLE_WINDOWS: self = .windows
+    case NATIVE_MENU_ITEM_ROLE_HELP: self = .help
+    default: self = .none
+    }
+  }
+
+  var raw: native_menu_item_role_t {
+    native_menu_item_role_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
 public enum MenuBackend: CInt {
   case native = 0
   case winUi3 = 1
@@ -75,6 +146,7 @@ public enum MenuEvent {
   case itemClicked(itemId: MenuItemId)
   case itemSubmenuOpened(itemId: MenuItemId)
   case itemSubmenuClosed(itemId: MenuItemId)
+  case itemValidating(itemId: MenuItemId)
 
   init?(raw: native_menu_event_t) {
     switch raw.type {
@@ -83,6 +155,7 @@ public enum MenuEvent {
     case NATIVE_MENU_EVENT_TYPE_ITEM_CLICKED: self = .itemClicked(itemId: raw.data.item_clicked.item_id)
     case NATIVE_MENU_EVENT_TYPE_ITEM_SUBMENU_OPENED: self = .itemSubmenuOpened(itemId: raw.data.item_submenu_opened.item_id)
     case NATIVE_MENU_EVENT_TYPE_ITEM_SUBMENU_CLOSED: self = .itemSubmenuClosed(itemId: raw.data.item_submenu_closed.item_id)
+    case NATIVE_MENU_EVENT_TYPE_ITEM_VALIDATING: self = .itemValidating(itemId: raw.data.item_validating.item_id)
     default: return nil
     }
   }
@@ -207,6 +280,14 @@ public class MenuItem {
 
   public var isEnabled: Bool {
     return native_menu_item_is_enabled(nativeHandle)
+  }
+
+  public func setRole(_ role: MenuItemRole) -> Bool {
+    return native_menu_item_set_role(nativeHandle, role.raw)
+  }
+
+  public var role: MenuItemRole {
+    return MenuItemRole(raw: native_menu_item_get_role(nativeHandle))
   }
 
   public func setState(_ state: MenuItemState) -> Void {

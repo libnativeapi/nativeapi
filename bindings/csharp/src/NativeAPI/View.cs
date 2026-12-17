@@ -48,6 +48,13 @@ public enum ViewPointerEventKind
     SecondaryDown = 6,
 }
 
+public enum TextViewSubmitMode
+{
+    Newline = 0,
+    Return = 1,
+    CommandReturn = 2,
+}
+
 public struct TextRange
 {
     public ulong Start;
@@ -226,6 +233,10 @@ public abstract record ViewEvent
     public sealed record Pointer(uint ViewId, ViewPointerEventKind Kind, double RootX, double RootY, int Modifiers) : ViewEvent;
     public sealed record Scroll(uint ViewId, double RootX, double RootY, double DeltaX, double DeltaY, int Modifiers) : ViewEvent;
     public sealed record Key(uint ViewId, int KeyCode, bool KeyDown, int Modifiers, string? Characters) : ViewEvent;
+    public sealed record TextViewChanged(uint ViewId, string? Text) : ViewEvent;
+    public sealed record TextViewSubmitted(uint ViewId) : ViewEvent;
+    public sealed record TextViewContentHeightChanged(uint ViewId, double ContentHeight) : ViewEvent;
+    public sealed record TextViewPasteRequested(uint ViewId, EventRequest Request) : ViewEvent;
 
     internal static ViewEvent? FromRaw(in native_view_event_t raw)
     {
@@ -241,6 +252,10 @@ public abstract record ViewEvent
             case 7: return new Pointer(raw.view_id, (ViewPointerEventKind)raw.data.pointer.kind, raw.data.pointer.root_x, raw.data.pointer.root_y, raw.data.pointer.modifiers);
             case 8: return new Scroll(raw.view_id, raw.data.scroll.root_x, raw.data.scroll.root_y, raw.data.scroll.delta_x, raw.data.scroll.delta_y, raw.data.scroll.modifiers);
             case 9: return new Key(raw.view_id, raw.data.key.key_code, raw.data.key.key_down != 0, raw.data.key.modifiers, Marshal.PtrToStringUTF8(raw.data.key.characters));
+            case 10: return new TextViewChanged(raw.view_id, Marshal.PtrToStringUTF8(raw.data.text_view_changed.text));
+            case 11: return new TextViewSubmitted(raw.view_id);
+            case 12: return new TextViewContentHeightChanged(raw.view_id, raw.data.text_view_content_height_changed.content_height);
+            case 13: return new TextViewPasteRequested(raw.view_id, new EventRequest(raw.data.text_view_paste_requested.request, ownsHandle: false));
             default: return null;
         }
     }
@@ -1267,6 +1282,199 @@ public partial class TextField : View
         get
         {
             var rawResult = Interop.native_text_field_is_composing(NativeHandle);
+            return rawResult;
+        }
+    }
+
+}
+
+/// <summary>Owned handle to a native TextView.</summary>
+public partial class TextView : View
+{
+    public TextView(ulong nativeHandle, bool ownsHandle = true) : base(nativeHandle, ownsHandle) { }
+
+    /// <summary>Creates a new TextView; returns null if the native side failed.</summary>
+    public static TextView? Create(string text)
+    {
+        var handle = Interop.native_text_view_create(text);
+        return handle == 0 ? null : new TextView(handle);
+    }
+
+    public void SetText(string text)
+    {
+        Interop.native_text_view_set_text(NativeHandle, text);
+    }
+
+    public string? Text
+    {
+        get
+        {
+            var rawResult = Interop.native_text_view_get_text(NativeHandle);
+            return Interop.ConsumeString(rawResult);
+        }
+    }
+
+    public void SetEditable(bool isEditable)
+    {
+        Interop.native_text_view_set_editable(NativeHandle, isEditable);
+    }
+
+    public bool IsEditable
+    {
+        get
+        {
+            var rawResult = Interop.native_text_view_is_editable(NativeHandle);
+            return rawResult;
+        }
+    }
+
+    public void SetSelectable(bool isSelectable)
+    {
+        Interop.native_text_view_set_selectable(NativeHandle, isSelectable);
+    }
+
+    public bool IsSelectable
+    {
+        get
+        {
+            var rawResult = Interop.native_text_view_is_selectable(NativeHandle);
+            return rawResult;
+        }
+    }
+
+    public void SetFontSize(double fontSize)
+    {
+        Interop.native_text_view_set_font_size(NativeHandle, fontSize);
+    }
+
+    public double FontSize
+    {
+        get
+        {
+            var rawResult = Interop.native_text_view_get_font_size(NativeHandle);
+            return rawResult;
+        }
+    }
+
+    public void SetLineHeight(double lineHeight)
+    {
+        Interop.native_text_view_set_line_height(NativeHandle, lineHeight);
+    }
+
+    public double LineHeight
+    {
+        get
+        {
+            var rawResult = Interop.native_text_view_get_line_height(NativeHandle);
+            return rawResult;
+        }
+    }
+
+    public void SetSelectionColor(Color selectionColor)
+    {
+        var rawSelectionColor = selectionColor.ToRaw();
+        Interop.native_text_view_set_selection_color(NativeHandle, rawSelectionColor);
+    }
+
+    public Color SelectionColor
+    {
+        get
+        {
+            var rawResult = Interop.native_text_view_get_selection_color(NativeHandle);
+            return Color.FromRaw(in rawResult);
+        }
+    }
+
+    public void SetPlaceholder(string? placeholder)
+    {
+        Interop.native_text_view_set_placeholder(NativeHandle, placeholder);
+    }
+
+    public string? Placeholder
+    {
+        get
+        {
+            var rawResult = Interop.native_text_view_get_placeholder(NativeHandle);
+            return Interop.ConsumeString(rawResult);
+        }
+    }
+
+    public void SetPlaceholderColor(Color placeholderColor)
+    {
+        var rawPlaceholderColor = placeholderColor.ToRaw();
+        Interop.native_text_view_set_placeholder_color(NativeHandle, rawPlaceholderColor);
+    }
+
+    public Color PlaceholderColor
+    {
+        get
+        {
+            var rawResult = Interop.native_text_view_get_placeholder_color(NativeHandle);
+            return Color.FromRaw(in rawResult);
+        }
+    }
+
+    public void SetPlaceholderWrapped(bool isPlaceholderWrapped)
+    {
+        Interop.native_text_view_set_placeholder_wrapped(NativeHandle, isPlaceholderWrapped);
+    }
+
+    public bool IsPlaceholderWrapped
+    {
+        get
+        {
+            var rawResult = Interop.native_text_view_is_placeholder_wrapped(NativeHandle);
+            return rawResult;
+        }
+    }
+
+    public void SetSubmitMode(TextViewSubmitMode submitMode)
+    {
+        Interop.native_text_view_set_submit_mode(NativeHandle, (int)submitMode);
+    }
+
+    public TextViewSubmitMode SubmitMode
+    {
+        get
+        {
+            var rawResult = Interop.native_text_view_get_submit_mode(NativeHandle);
+            return (TextViewSubmitMode)rawResult;
+        }
+    }
+
+    public void SetAccessibilityIdentifier(string? accessibilityIdentifier)
+    {
+        Interop.native_text_view_set_accessibility_identifier(NativeHandle, accessibilityIdentifier);
+    }
+
+    public string? AccessibilityIdentifier
+    {
+        get
+        {
+            var rawResult = Interop.native_text_view_get_accessibility_identifier(NativeHandle);
+            return Interop.ConsumeString(rawResult);
+        }
+    }
+
+    public bool IsComposing
+    {
+        get
+        {
+            var rawResult = Interop.native_text_view_is_composing(NativeHandle);
+            return rawResult;
+        }
+    }
+
+    public void SelectAll()
+    {
+        Interop.native_text_view_select_all(NativeHandle);
+    }
+
+    public double ContentHeight
+    {
+        get
+        {
+            var rawResult = Interop.native_text_view_get_content_height(NativeHandle);
             return rawResult;
         }
     }

@@ -6216,6 +6216,1122 @@
       ]
     },
     {
+      "key": "TextView",
+      "kind": "class",
+      "doc": {
+        "summary": "A wrapping, scrolling plain-text editor. Tab and Shift+Tab navigate focus and Escape stays available to the host. Use SetAccessibilityLabel for the spoken name and SetAccessibilityIdentifier for automation.",
+        "details": "```cpp\nauto editor = std::make_shared<TextView>(\"Notes\");\neditor->SetSubmitMode(TextViewSubmitMode::CommandReturn);\neditor->Focus();\neditor->SelectAll();\n```",
+        "notes": [
+          {
+            "kind": "note",
+            "text": "Platform availability:\n- macOS: ✅ NSTextView in a scrolling document.\n- Windows: ⚠️ WinUI 3 TextBox or multiline EDIT with native line spacing. Classic EDIT uses system selection colors and lacks automation identifiers.\n- Linux: ✅ GtkTextView with GTK 4. GTK 3 uses native line spacing.\n- Android: ❌ No editor.\n- iOS: ❌ No editor.\n- OpenHarmony: ❌ No editor."
+          }
+        ]
+      },
+      "signatures": {
+        "cpp": {
+          "name": "TextView",
+          "signature": "class TextView : public View"
+        },
+        "csharp": {
+          "name": "TextView",
+          "signature": "public partial class TextView : View"
+        },
+        "dart": {
+          "name": "TextView",
+          "signature": "class TextView extends View"
+        },
+        "go": {
+          "name": "TextView",
+          "signature": "type TextView struct"
+        },
+        "js": {
+          "name": "TextView",
+          "signature": "export class TextView extends View"
+        },
+        "python": {
+          "name": "TextView",
+          "signature": "class TextView(View):"
+        },
+        "rust": {
+          "name": "TextView",
+          "signature": "pub struct TextView\nimpl std::ops::Deref for TextView\ntype Target = View;"
+        },
+        "swift": {
+          "name": "TextView",
+          "signature": "class TextView: View"
+        }
+      },
+      "members": [
+        {
+          "key": "TextView::new",
+          "kind": "constructor",
+          "doc": {
+            "summary": "Creates a multiline editor with initial UTF-8 text."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "new",
+              "signature": "TextView(std::string text)"
+            },
+            "csharp": {
+              "name": "Create",
+              "signature": "public static TextView? Create(string text)"
+            },
+            "dart": {
+              "name": "create",
+              "signature": "static TextView? create(String text)"
+            },
+            "go": {
+              "name": "NewTextView",
+              "signature": "func NewTextView(text string) (*TextView, error)"
+            },
+            "js": {
+              "name": "create",
+              "signature": "static override create(text: string = \"\"): TextView | null"
+            },
+            "python": {
+              "name": "__init__",
+              "signature": "def __init__(self, text: str) -> None:"
+            },
+            "rust": {
+              "name": "new",
+              "signature": "pub fn new(text: &str) -> Option<Self>"
+            },
+            "swift": {
+              "name": "create",
+              "signature": "class func create(_ text: String) -> TextView?"
+            }
+          }
+        },
+        {
+          "key": "TextView::SetText",
+          "kind": "method",
+          "doc": {
+            "summary": "Replaces the document without emitting a user edit."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetText",
+              "signature": "void SetText(std::string text)"
+            },
+            "csharp": {
+              "name": "SetText",
+              "signature": "public void SetText(string text)"
+            },
+            "dart": {
+              "name": "text",
+              "signature": "set text(String value)"
+            },
+            "go": {
+              "name": "SetText",
+              "signature": "func (tv *TextView) SetText(text string)"
+            },
+            "js": {
+              "name": "setText",
+              "signature": "setText(text: string): void"
+            },
+            "python": {
+              "name": "set_text",
+              "signature": "def set_text(self, text: str) -> None:\n@text.setter\ndef text(self, value: str) -> None:"
+            },
+            "rust": {
+              "name": "set_text",
+              "signature": "pub fn set_text(&self, text: &str)"
+            },
+            "swift": {
+              "name": "setText",
+              "signature": "func setText(_ text: String) -> Void"
+            }
+          }
+        },
+        {
+          "key": "TextView::GetText",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns the UTF-8 document."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetText",
+              "signature": "std::string GetText() const"
+            },
+            "csharp": {
+              "name": "Text",
+              "signature": "public string? Text"
+            },
+            "dart": {
+              "name": "text",
+              "signature": "String? get text"
+            },
+            "go": {
+              "name": "Text",
+              "signature": "func (tv *TextView) Text() string"
+            },
+            "js": {
+              "name": "text",
+              "signature": "get text(): string"
+            },
+            "python": {
+              "name": "text",
+              "signature": "@property\ndef text(self) -> str:"
+            },
+            "rust": {
+              "name": "text",
+              "signature": "pub fn text(&self) -> Option<String>"
+            },
+            "swift": {
+              "name": "text",
+              "signature": "var text: String?"
+            }
+          }
+        },
+        {
+          "key": "TextView::SetEditable",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets whether typing and pasting are allowed."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetEditable",
+              "signature": "void SetEditable(bool is_editable)"
+            },
+            "csharp": {
+              "name": "SetEditable",
+              "signature": "public void SetEditable(bool isEditable)"
+            },
+            "dart": {
+              "name": "isEditable",
+              "signature": "set isEditable(bool value)"
+            },
+            "go": {
+              "name": "SetEditable",
+              "signature": "func (tv *TextView) SetEditable(isEditable bool)"
+            },
+            "js": {
+              "name": "setEditable",
+              "signature": "setEditable(isEditable: boolean): void"
+            },
+            "python": {
+              "name": "set_editable",
+              "signature": "def set_editable(self, is_editable: bool) -> None:"
+            },
+            "rust": {
+              "name": "set_editable",
+              "signature": "pub fn set_editable(&self, is_editable: bool)"
+            },
+            "swift": {
+              "name": "setEditable",
+              "signature": "func setEditable(_ isEditable: Bool) -> Void"
+            }
+          }
+        },
+        {
+          "key": "TextView::IsEditable",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns whether typing and pasting are allowed."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsEditable",
+              "signature": "bool IsEditable() const"
+            },
+            "csharp": {
+              "name": "IsEditable",
+              "signature": "public bool IsEditable"
+            },
+            "dart": {
+              "name": "isEditable",
+              "signature": "bool get isEditable"
+            },
+            "go": {
+              "name": "IsEditable",
+              "signature": "func (tv *TextView) IsEditable() bool"
+            },
+            "js": {
+              "name": "isEditable",
+              "signature": "get isEditable(): boolean"
+            },
+            "python": {
+              "name": "is_editable",
+              "signature": "@property\ndef is_editable(self) -> bool:"
+            },
+            "rust": {
+              "name": "is_editable",
+              "signature": "pub fn is_editable(&self) -> bool"
+            },
+            "swift": {
+              "name": "isEditable",
+              "signature": "var isEditable: Bool"
+            }
+          }
+        },
+        {
+          "key": "TextView::SetSelectable",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets whether read-only text can be focused and selected."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetSelectable",
+              "signature": "void SetSelectable(bool is_selectable)"
+            },
+            "csharp": {
+              "name": "SetSelectable",
+              "signature": "public void SetSelectable(bool isSelectable)"
+            },
+            "dart": {
+              "name": "isSelectable",
+              "signature": "set isSelectable(bool value)"
+            },
+            "go": {
+              "name": "SetSelectable",
+              "signature": "func (tv *TextView) SetSelectable(isSelectable bool)"
+            },
+            "js": {
+              "name": "setSelectable",
+              "signature": "setSelectable(isSelectable: boolean): void"
+            },
+            "python": {
+              "name": "set_selectable",
+              "signature": "def set_selectable(self, is_selectable: bool) -> None:"
+            },
+            "rust": {
+              "name": "set_selectable",
+              "signature": "pub fn set_selectable(&self, is_selectable: bool)"
+            },
+            "swift": {
+              "name": "setSelectable",
+              "signature": "func setSelectable(_ isSelectable: Bool) -> Void"
+            }
+          }
+        },
+        {
+          "key": "TextView::IsSelectable",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns whether read-only text can be focused and selected."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsSelectable",
+              "signature": "bool IsSelectable() const"
+            },
+            "csharp": {
+              "name": "IsSelectable",
+              "signature": "public bool IsSelectable"
+            },
+            "dart": {
+              "name": "isSelectable",
+              "signature": "bool get isSelectable"
+            },
+            "go": {
+              "name": "IsSelectable",
+              "signature": "func (tv *TextView) IsSelectable() bool"
+            },
+            "js": {
+              "name": "isSelectable",
+              "signature": "get isSelectable(): boolean"
+            },
+            "python": {
+              "name": "is_selectable",
+              "signature": "@property\ndef is_selectable(self) -> bool:"
+            },
+            "rust": {
+              "name": "is_selectable",
+              "signature": "pub fn is_selectable(&self) -> bool"
+            },
+            "swift": {
+              "name": "isSelectable",
+              "signature": "var isSelectable: Bool"
+            }
+          }
+        },
+        {
+          "key": "TextView::SetFontSize",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets the font size in logical pixels, greater than zero."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetFontSize",
+              "signature": "void SetFontSize(double font_size)"
+            },
+            "csharp": {
+              "name": "SetFontSize",
+              "signature": "public void SetFontSize(double fontSize)"
+            },
+            "dart": {
+              "name": "fontSize",
+              "signature": "set fontSize(double value)"
+            },
+            "go": {
+              "name": "SetFontSize",
+              "signature": "func (tv *TextView) SetFontSize(fontSize float64)"
+            },
+            "js": {
+              "name": "setFontSize",
+              "signature": "setFontSize(fontSize: number): void"
+            },
+            "python": {
+              "name": "set_font_size",
+              "signature": "def set_font_size(self, font_size: float) -> None:\n@font_size.setter\ndef font_size(self, value: float) -> None:"
+            },
+            "rust": {
+              "name": "set_font_size",
+              "signature": "pub fn set_font_size(&self, font_size: f64)"
+            },
+            "swift": {
+              "name": "setFontSize",
+              "signature": "func setFontSize(_ fontSize: Double) -> Void"
+            }
+          }
+        },
+        {
+          "key": "TextView::GetFontSize",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns the font size in logical pixels, greater than zero."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetFontSize",
+              "signature": "double GetFontSize() const"
+            },
+            "csharp": {
+              "name": "FontSize",
+              "signature": "public double FontSize"
+            },
+            "dart": {
+              "name": "fontSize",
+              "signature": "double get fontSize"
+            },
+            "go": {
+              "name": "FontSize",
+              "signature": "func (tv *TextView) FontSize() float64"
+            },
+            "js": {
+              "name": "fontSize",
+              "signature": "get fontSize(): number"
+            },
+            "python": {
+              "name": "font_size",
+              "signature": "@property\ndef font_size(self) -> float:"
+            },
+            "rust": {
+              "name": "font_size",
+              "signature": "pub fn font_size(&self) -> f64"
+            },
+            "swift": {
+              "name": "fontSize",
+              "signature": "var fontSize: Double"
+            }
+          }
+        },
+        {
+          "key": "TextView::SetLineHeight",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets the line height in logical pixels, zero for natural spacing."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetLineHeight",
+              "signature": "void SetLineHeight(double line_height)"
+            },
+            "csharp": {
+              "name": "SetLineHeight",
+              "signature": "public void SetLineHeight(double lineHeight)"
+            },
+            "dart": {
+              "name": "lineHeight",
+              "signature": "set lineHeight(double value)"
+            },
+            "go": {
+              "name": "SetLineHeight",
+              "signature": "func (tv *TextView) SetLineHeight(lineHeight float64)"
+            },
+            "js": {
+              "name": "setLineHeight",
+              "signature": "setLineHeight(lineHeight: number): void"
+            },
+            "python": {
+              "name": "set_line_height",
+              "signature": "def set_line_height(self, line_height: float) -> None:\n@line_height.setter\ndef line_height(self, value: float) -> None:"
+            },
+            "rust": {
+              "name": "set_line_height",
+              "signature": "pub fn set_line_height(&self, line_height: f64)"
+            },
+            "swift": {
+              "name": "setLineHeight",
+              "signature": "func setLineHeight(_ lineHeight: Double) -> Void"
+            }
+          }
+        },
+        {
+          "key": "TextView::GetLineHeight",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns the line height in logical pixels, zero for natural spacing."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetLineHeight",
+              "signature": "double GetLineHeight() const"
+            },
+            "csharp": {
+              "name": "LineHeight",
+              "signature": "public double LineHeight"
+            },
+            "dart": {
+              "name": "lineHeight",
+              "signature": "double get lineHeight"
+            },
+            "go": {
+              "name": "LineHeight",
+              "signature": "func (tv *TextView) LineHeight() float64"
+            },
+            "js": {
+              "name": "lineHeight",
+              "signature": "get lineHeight(): number"
+            },
+            "python": {
+              "name": "line_height",
+              "signature": "@property\ndef line_height(self) -> float:"
+            },
+            "rust": {
+              "name": "line_height",
+              "signature": "pub fn line_height(&self) -> f64"
+            },
+            "swift": {
+              "name": "lineHeight",
+              "signature": "var lineHeight: Double"
+            }
+          }
+        },
+        {
+          "key": "TextView::SetSelectionColor",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets the selection background color."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetSelectionColor",
+              "signature": "void SetSelectionColor(Color selection_color)"
+            },
+            "csharp": {
+              "name": "SetSelectionColor",
+              "signature": "public void SetSelectionColor(Color selectionColor)"
+            },
+            "dart": {
+              "name": "selectionColor",
+              "signature": "set selectionColor(Color value)"
+            },
+            "go": {
+              "name": "SetSelectionColor",
+              "signature": "func (tv *TextView) SetSelectionColor(selectionColor Color)"
+            },
+            "js": {
+              "name": "setSelectionColor",
+              "signature": "setSelectionColor(selectionColor: Color): void"
+            },
+            "python": {
+              "name": "set_selection_color",
+              "signature": "def set_selection_color(self, selection_color: _color.Color) -> None:\n@selection_color.setter\ndef selection_color(self, value: _color.Color) -> None:"
+            },
+            "rust": {
+              "name": "set_selection_color",
+              "signature": "pub fn set_selection_color(&self, selection_color: &Color)"
+            },
+            "swift": {
+              "name": "setSelectionColor",
+              "signature": "func setSelectionColor(_ selectionColor: Color) -> Void"
+            }
+          }
+        },
+        {
+          "key": "TextView::GetSelectionColor",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns the selection background color."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetSelectionColor",
+              "signature": "Color GetSelectionColor() const"
+            },
+            "csharp": {
+              "name": "SelectionColor",
+              "signature": "public Color SelectionColor"
+            },
+            "dart": {
+              "name": "selectionColor",
+              "signature": "Color get selectionColor"
+            },
+            "go": {
+              "name": "SelectionColor",
+              "signature": "func (tv *TextView) SelectionColor() Color"
+            },
+            "js": {
+              "name": "selectionColor",
+              "signature": "get selectionColor(): Color"
+            },
+            "python": {
+              "name": "selection_color",
+              "signature": "@property\ndef selection_color(self) -> _color.Color:"
+            },
+            "rust": {
+              "name": "selection_color",
+              "signature": "pub fn selection_color(&self) -> Color"
+            },
+            "swift": {
+              "name": "selectionColor",
+              "signature": "var selectionColor: Color"
+            }
+          }
+        },
+        {
+          "key": "TextView::SetPlaceholder",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets the hint, hidden during composition."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetPlaceholder",
+              "signature": "void SetPlaceholder(std::optional<std::string> placeholder)"
+            },
+            "csharp": {
+              "name": "SetPlaceholder",
+              "signature": "public void SetPlaceholder(string? placeholder)"
+            },
+            "dart": {
+              "name": "placeholder",
+              "signature": "set placeholder(String? value)"
+            },
+            "go": {
+              "name": "SetPlaceholder",
+              "signature": "func (tv *TextView) SetPlaceholder(placeholder *string)"
+            },
+            "js": {
+              "name": "setPlaceholder",
+              "signature": "setPlaceholder(placeholder: string | null): void"
+            },
+            "python": {
+              "name": "set_placeholder",
+              "signature": "def set_placeholder(self, placeholder: str | None) -> None:\n@placeholder.setter\ndef placeholder(self, value: str | None) -> None:"
+            },
+            "rust": {
+              "name": "set_placeholder",
+              "signature": "pub fn set_placeholder(&self, placeholder: Option<&str>)"
+            },
+            "swift": {
+              "name": "setPlaceholder",
+              "signature": "func setPlaceholder(_ placeholder: String?) -> Void"
+            }
+          }
+        },
+        {
+          "key": "TextView::GetPlaceholder",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns the hint, hidden during composition."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetPlaceholder",
+              "signature": "std::optional<std::string> GetPlaceholder() const"
+            },
+            "csharp": {
+              "name": "Placeholder",
+              "signature": "public string? Placeholder"
+            },
+            "dart": {
+              "name": "placeholder",
+              "signature": "String? get placeholder"
+            },
+            "go": {
+              "name": "Placeholder",
+              "signature": "func (tv *TextView) Placeholder() *string"
+            },
+            "js": {
+              "name": "placeholder",
+              "signature": "get placeholder(): string | null"
+            },
+            "python": {
+              "name": "placeholder",
+              "signature": "@property\ndef placeholder(self) -> str | None:"
+            },
+            "rust": {
+              "name": "placeholder",
+              "signature": "pub fn placeholder(&self) -> Option<String>"
+            },
+            "swift": {
+              "name": "placeholder",
+              "signature": "var placeholder: String?"
+            }
+          }
+        },
+        {
+          "key": "TextView::SetPlaceholderColor",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets the hint text color."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetPlaceholderColor",
+              "signature": "void SetPlaceholderColor(Color placeholder_color)"
+            },
+            "csharp": {
+              "name": "SetPlaceholderColor",
+              "signature": "public void SetPlaceholderColor(Color placeholderColor)"
+            },
+            "dart": {
+              "name": "placeholderColor",
+              "signature": "set placeholderColor(Color value)"
+            },
+            "go": {
+              "name": "SetPlaceholderColor",
+              "signature": "func (tv *TextView) SetPlaceholderColor(placeholderColor Color)"
+            },
+            "js": {
+              "name": "setPlaceholderColor",
+              "signature": "setPlaceholderColor(placeholderColor: Color): void"
+            },
+            "python": {
+              "name": "set_placeholder_color",
+              "signature": "def set_placeholder_color(self, placeholder_color: _color.Color) -> None:\n@placeholder_color.setter\ndef placeholder_color(self, value: _color.Color) -> None:"
+            },
+            "rust": {
+              "name": "set_placeholder_color",
+              "signature": "pub fn set_placeholder_color(&self, placeholder_color: &Color)"
+            },
+            "swift": {
+              "name": "setPlaceholderColor",
+              "signature": "func setPlaceholderColor(_ placeholderColor: Color) -> Void"
+            }
+          }
+        },
+        {
+          "key": "TextView::GetPlaceholderColor",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns the hint text color."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetPlaceholderColor",
+              "signature": "Color GetPlaceholderColor() const"
+            },
+            "csharp": {
+              "name": "PlaceholderColor",
+              "signature": "public Color PlaceholderColor"
+            },
+            "dart": {
+              "name": "placeholderColor",
+              "signature": "Color get placeholderColor"
+            },
+            "go": {
+              "name": "PlaceholderColor",
+              "signature": "func (tv *TextView) PlaceholderColor() Color"
+            },
+            "js": {
+              "name": "placeholderColor",
+              "signature": "get placeholderColor(): Color"
+            },
+            "python": {
+              "name": "placeholder_color",
+              "signature": "@property\ndef placeholder_color(self) -> _color.Color:"
+            },
+            "rust": {
+              "name": "placeholder_color",
+              "signature": "pub fn placeholder_color(&self) -> Color"
+            },
+            "swift": {
+              "name": "placeholderColor",
+              "signature": "var placeholderColor: Color"
+            }
+          }
+        },
+        {
+          "key": "TextView::SetPlaceholderWrapped",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets whether the hint wraps or truncates to one line."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetPlaceholderWrapped",
+              "signature": "void SetPlaceholderWrapped(bool is_placeholder_wrapped)"
+            },
+            "csharp": {
+              "name": "SetPlaceholderWrapped",
+              "signature": "public void SetPlaceholderWrapped(bool isPlaceholderWrapped)"
+            },
+            "dart": {
+              "name": "isPlaceholderWrapped",
+              "signature": "set isPlaceholderWrapped(bool value)"
+            },
+            "go": {
+              "name": "SetPlaceholderWrapped",
+              "signature": "func (tv *TextView) SetPlaceholderWrapped(isPlaceholderWrapped bool)"
+            },
+            "js": {
+              "name": "setPlaceholderWrapped",
+              "signature": "setPlaceholderWrapped(isPlaceholderWrapped: boolean): void"
+            },
+            "python": {
+              "name": "set_placeholder_wrapped",
+              "signature": "def set_placeholder_wrapped(self, is_placeholder_wrapped: bool) -> None:"
+            },
+            "rust": {
+              "name": "set_placeholder_wrapped",
+              "signature": "pub fn set_placeholder_wrapped(&self, is_placeholder_wrapped: bool)"
+            },
+            "swift": {
+              "name": "setPlaceholderWrapped",
+              "signature": "func setPlaceholderWrapped(_ isPlaceholderWrapped: Bool) -> Void"
+            }
+          }
+        },
+        {
+          "key": "TextView::IsPlaceholderWrapped",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns whether the hint wraps or truncates to one line."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsPlaceholderWrapped",
+              "signature": "bool IsPlaceholderWrapped() const"
+            },
+            "csharp": {
+              "name": "IsPlaceholderWrapped",
+              "signature": "public bool IsPlaceholderWrapped"
+            },
+            "dart": {
+              "name": "isPlaceholderWrapped",
+              "signature": "bool get isPlaceholderWrapped"
+            },
+            "go": {
+              "name": "IsPlaceholderWrapped",
+              "signature": "func (tv *TextView) IsPlaceholderWrapped() bool"
+            },
+            "js": {
+              "name": "isPlaceholderWrapped",
+              "signature": "get isPlaceholderWrapped(): boolean"
+            },
+            "python": {
+              "name": "is_placeholder_wrapped",
+              "signature": "@property\ndef is_placeholder_wrapped(self) -> bool:"
+            },
+            "rust": {
+              "name": "is_placeholder_wrapped",
+              "signature": "pub fn is_placeholder_wrapped(&self) -> bool"
+            },
+            "swift": {
+              "name": "isPlaceholderWrapped",
+              "signature": "var isPlaceholderWrapped: Bool"
+            }
+          }
+        },
+        {
+          "key": "TextView::SetSubmitMode",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets which Return shortcut submits outside IME composition."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetSubmitMode",
+              "signature": "void SetSubmitMode(TextViewSubmitMode submit_mode)"
+            },
+            "csharp": {
+              "name": "SetSubmitMode",
+              "signature": "public void SetSubmitMode(TextViewSubmitMode submitMode)"
+            },
+            "dart": {
+              "name": "submitMode",
+              "signature": "set submitMode(TextViewSubmitMode value)"
+            },
+            "go": {
+              "name": "SetSubmitMode",
+              "signature": "func (tv *TextView) SetSubmitMode(submitMode TextViewSubmitMode)"
+            },
+            "js": {
+              "name": "setSubmitMode",
+              "signature": "setSubmitMode(submitMode: TextViewSubmitMode): void"
+            },
+            "python": {
+              "name": "set_submit_mode",
+              "signature": "def set_submit_mode(self, submit_mode: TextViewSubmitMode) -> None:\n@submit_mode.setter\ndef submit_mode(self, value: TextViewSubmitMode) -> None:"
+            },
+            "rust": {
+              "name": "set_submit_mode",
+              "signature": "pub fn set_submit_mode(&self, submit_mode: TextViewSubmitMode)"
+            },
+            "swift": {
+              "name": "setSubmitMode",
+              "signature": "func setSubmitMode(_ submitMode: TextViewSubmitMode) -> Void"
+            }
+          }
+        },
+        {
+          "key": "TextView::GetSubmitMode",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns which Return shortcut submits outside IME composition."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetSubmitMode",
+              "signature": "TextViewSubmitMode GetSubmitMode() const"
+            },
+            "csharp": {
+              "name": "SubmitMode",
+              "signature": "public TextViewSubmitMode SubmitMode"
+            },
+            "dart": {
+              "name": "submitMode",
+              "signature": "TextViewSubmitMode get submitMode"
+            },
+            "go": {
+              "name": "SubmitMode",
+              "signature": "func (tv *TextView) SubmitMode() TextViewSubmitMode"
+            },
+            "js": {
+              "name": "submitMode",
+              "signature": "get submitMode(): TextViewSubmitMode"
+            },
+            "python": {
+              "name": "submit_mode",
+              "signature": "@property\ndef submit_mode(self) -> TextViewSubmitMode:"
+            },
+            "rust": {
+              "name": "submit_mode",
+              "signature": "pub fn submit_mode(&self) -> TextViewSubmitMode"
+            },
+            "swift": {
+              "name": "submitMode",
+              "signature": "var submitMode: TextViewSubmitMode"
+            }
+          }
+        },
+        {
+          "key": "TextView::SetAccessibilityIdentifier",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets the automation identifier, independent of the accessibility label."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetAccessibilityIdentifier",
+              "signature": "void SetAccessibilityIdentifier(std::optional<std::string> accessibility_identifier)"
+            },
+            "csharp": {
+              "name": "SetAccessibilityIdentifier",
+              "signature": "public void SetAccessibilityIdentifier(string? accessibilityIdentifier)"
+            },
+            "dart": {
+              "name": "accessibilityIdentifier",
+              "signature": "set accessibilityIdentifier(String? value)"
+            },
+            "go": {
+              "name": "SetAccessibilityIdentifier",
+              "signature": "func (tv *TextView) SetAccessibilityIdentifier(accessibilityIdentifier *string)"
+            },
+            "js": {
+              "name": "setAccessibilityIdentifier",
+              "signature": "setAccessibilityIdentifier(accessibilityIdentifier: string | null): void"
+            },
+            "python": {
+              "name": "set_accessibility_identifier",
+              "signature": "def set_accessibility_identifier(\n    self,\n    accessibility_identifier: str | None,\n) -> None:\n@accessibility_identifier.setter\ndef accessibility_identifier(self, value: str | None) -> None:"
+            },
+            "rust": {
+              "name": "set_accessibility_identifier",
+              "signature": "pub fn set_accessibility_identifier(&self, accessibility_identifier: Option<&str>)"
+            },
+            "swift": {
+              "name": "setAccessibilityIdentifier",
+              "signature": "func setAccessibilityIdentifier(_ accessibilityIdentifier: String?) -> Void"
+            }
+          }
+        },
+        {
+          "key": "TextView::GetAccessibilityIdentifier",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns the automation identifier, independent of the accessibility label."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetAccessibilityIdentifier",
+              "signature": "std::optional<std::string> GetAccessibilityIdentifier() const"
+            },
+            "csharp": {
+              "name": "AccessibilityIdentifier",
+              "signature": "public string? AccessibilityIdentifier"
+            },
+            "dart": {
+              "name": "accessibilityIdentifier",
+              "signature": "String? get accessibilityIdentifier"
+            },
+            "go": {
+              "name": "AccessibilityIdentifier",
+              "signature": "func (tv *TextView) AccessibilityIdentifier() *string"
+            },
+            "js": {
+              "name": "accessibilityIdentifier",
+              "signature": "get accessibilityIdentifier(): string | null"
+            },
+            "python": {
+              "name": "accessibility_identifier",
+              "signature": "@property\ndef accessibility_identifier(self) -> str | None:"
+            },
+            "rust": {
+              "name": "accessibility_identifier",
+              "signature": "pub fn accessibility_identifier(&self) -> Option<String>"
+            },
+            "swift": {
+              "name": "accessibilityIdentifier",
+              "signature": "var accessibilityIdentifier: String?"
+            }
+          }
+        },
+        {
+          "key": "TextView::IsComposing",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns false when the input method has no marked text."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsComposing",
+              "signature": "bool IsComposing() const"
+            },
+            "csharp": {
+              "name": "IsComposing",
+              "signature": "public bool IsComposing"
+            },
+            "dart": {
+              "name": "isComposing",
+              "signature": "bool get isComposing"
+            },
+            "go": {
+              "name": "IsComposing",
+              "signature": "func (tv *TextView) IsComposing() bool"
+            },
+            "js": {
+              "name": "isComposing",
+              "signature": "get isComposing(): boolean"
+            },
+            "python": {
+              "name": "is_composing",
+              "signature": "@property\ndef is_composing(self) -> bool:"
+            },
+            "rust": {
+              "name": "is_composing",
+              "signature": "pub fn is_composing(&self) -> bool"
+            },
+            "swift": {
+              "name": "isComposing",
+              "signature": "var isComposing: Bool"
+            }
+          }
+        },
+        {
+          "key": "TextView::SelectAll",
+          "kind": "method",
+          "doc": {
+            "summary": "Selects all text when selectable, including in read-only mode."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SelectAll",
+              "signature": "void SelectAll()"
+            },
+            "csharp": {
+              "name": "SelectAll",
+              "signature": "public void SelectAll()"
+            },
+            "dart": {
+              "name": "selectAll",
+              "signature": "void selectAll()"
+            },
+            "go": {
+              "name": "SelectAll",
+              "signature": "func (tv *TextView) SelectAll()"
+            },
+            "js": {
+              "name": "selectAll",
+              "signature": "selectAll(): void"
+            },
+            "python": {
+              "name": "select_all",
+              "signature": "def select_all(self) -> None:"
+            },
+            "rust": {
+              "name": "select_all",
+              "signature": "pub fn select_all(&self)"
+            },
+            "swift": {
+              "name": "selectAll",
+              "signature": "func selectAll() -> Void"
+            }
+          }
+        },
+        {
+          "key": "TextView::GetContentHeight",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns the laid-out content height in logical pixels."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetContentHeight",
+              "signature": "double GetContentHeight() const"
+            },
+            "csharp": {
+              "name": "ContentHeight",
+              "signature": "public double ContentHeight"
+            },
+            "dart": {
+              "name": "contentHeight",
+              "signature": "double get contentHeight"
+            },
+            "go": {
+              "name": "ContentHeight",
+              "signature": "func (tv *TextView) ContentHeight() float64"
+            },
+            "js": {
+              "name": "contentHeight",
+              "signature": "get contentHeight(): number"
+            },
+            "python": {
+              "name": "content_height",
+              "signature": "@property\ndef content_height(self) -> float:"
+            },
+            "rust": {
+              "name": "content_height",
+              "signature": "pub fn content_height(&self) -> f64"
+            },
+            "swift": {
+              "name": "contentHeight",
+              "signature": "var contentHeight: Double"
+            }
+          }
+        }
+      ]
+    },
+    {
       "key": "ImageView",
       "kind": "class",
       "doc": {
@@ -8507,6 +9623,172 @@
       ]
     },
     {
+      "key": "TextViewSubmitMode",
+      "kind": "enum",
+      "doc": {
+        "summary": "Return key handling outside marked text."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "TextViewSubmitMode",
+          "signature": "enum class TextViewSubmitMode"
+        },
+        "csharp": {
+          "name": "TextViewSubmitMode",
+          "signature": "public enum TextViewSubmitMode"
+        },
+        "dart": {
+          "name": "TextViewSubmitMode",
+          "signature": "enum TextViewSubmitMode"
+        },
+        "go": {
+          "name": "TextViewSubmitMode",
+          "signature": "type TextViewSubmitMode int32"
+        },
+        "js": {
+          "name": "TextViewSubmitMode",
+          "signature": "export const TextViewSubmitMode =\nexport type TextViewSubmitMode = (typeof TextViewSubmitMode)[keyof typeof TextViewSubmitMode]"
+        },
+        "python": {
+          "name": "TextViewSubmitMode",
+          "signature": "class TextViewSubmitMode(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "TextViewSubmitMode",
+          "signature": "pub enum TextViewSubmitMode"
+        },
+        "swift": {
+          "name": "TextViewSubmitMode",
+          "signature": "enum TextViewSubmitMode: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "TextViewSubmitMode::Newline",
+          "kind": "variant",
+          "doc": {
+            "summary": "Always insert a newline."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Newline",
+              "signature": "Newline = 0"
+            },
+            "csharp": {
+              "name": "TextViewSubmitMode.Newline",
+              "signature": "Newline = 0"
+            },
+            "dart": {
+              "name": "TextViewSubmitMode.newline",
+              "signature": "newline(0)"
+            },
+            "go": {
+              "name": "TextViewSubmitModeNewline",
+              "signature": "const TextViewSubmitModeNewline TextViewSubmitMode = 0"
+            },
+            "js": {
+              "name": "TextViewSubmitMode.Newline",
+              "signature": "Newline: 0"
+            },
+            "python": {
+              "name": "NEWLINE",
+              "signature": "NEWLINE = 0"
+            },
+            "rust": {
+              "name": "TextViewSubmitMode::Newline",
+              "signature": "Newline = 0"
+            },
+            "swift": {
+              "name": "newline",
+              "signature": "case newline = 0"
+            }
+          }
+        },
+        {
+          "key": "TextViewSubmitMode::Return",
+          "kind": "variant",
+          "doc": {
+            "summary": "Plain Return submits. Shift+Return inserts a newline."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Return",
+              "signature": "Return = 1"
+            },
+            "csharp": {
+              "name": "TextViewSubmitMode.Return",
+              "signature": "Return = 1"
+            },
+            "dart": {
+              "name": "TextViewSubmitMode.return_",
+              "signature": "return_(1)"
+            },
+            "go": {
+              "name": "TextViewSubmitModeReturn",
+              "signature": "const TextViewSubmitModeReturn TextViewSubmitMode = 1"
+            },
+            "js": {
+              "name": "TextViewSubmitMode.Return",
+              "signature": "Return: 1"
+            },
+            "python": {
+              "name": "RETURN",
+              "signature": "RETURN = 1"
+            },
+            "rust": {
+              "name": "TextViewSubmitMode::Return",
+              "signature": "Return = 1"
+            },
+            "swift": {
+              "name": "`return`",
+              "signature": "case `return` = 1"
+            }
+          }
+        },
+        {
+          "key": "TextViewSubmitMode::CommandReturn",
+          "kind": "variant",
+          "doc": {
+            "summary": "Command+Return on macOS, Ctrl+Return elsewhere."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "CommandReturn",
+              "signature": "CommandReturn = 2"
+            },
+            "csharp": {
+              "name": "TextViewSubmitMode.CommandReturn",
+              "signature": "CommandReturn = 2"
+            },
+            "dart": {
+              "name": "TextViewSubmitMode.commandReturn",
+              "signature": "commandReturn(2)"
+            },
+            "go": {
+              "name": "TextViewSubmitModeCommandReturn",
+              "signature": "const TextViewSubmitModeCommandReturn TextViewSubmitMode = 2"
+            },
+            "js": {
+              "name": "TextViewSubmitMode.CommandReturn",
+              "signature": "CommandReturn: 2"
+            },
+            "python": {
+              "name": "COMMAND_RETURN",
+              "signature": "COMMAND_RETURN = 2"
+            },
+            "rust": {
+              "name": "TextViewSubmitMode::CommandReturn",
+              "signature": "CommandReturn = 2"
+            },
+            "swift": {
+              "name": "commandReturn",
+              "signature": "case commandReturn = 2"
+            }
+          }
+        }
+      ]
+    },
+    {
       "key": "ViewEvent",
       "kind": "event",
       "doc": {
@@ -9583,6 +10865,296 @@
             "swift": {
               "name": "characters",
               "signature": "var characters: String?"
+            }
+          }
+        },
+        {
+          "key": "TextViewChangedEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "User edits in a multiline editor. Programmatic SetText is silent."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "TextViewChangedEvent",
+              "signature": "class TextViewChangedEvent : public ViewEvent"
+            },
+            "csharp": {
+              "name": "ViewEvent.TextViewChanged",
+              "signature": "public sealed record TextViewChanged(uint ViewId, string? Text) : ViewEvent;"
+            },
+            "dart": {
+              "name": "TextViewChangedEvent",
+              "signature": "final class TextViewChangedEvent extends ViewEvent"
+            },
+            "go": {
+              "name": "ViewEventTextViewChanged",
+              "signature": "const ViewEventTextViewChanged ViewEventType = 10"
+            },
+            "js": {
+              "name": "Extract<ViewEvent, { type: \"textViewChanged\" }>",
+              "signature": "| { type: \"textViewChanged\"; viewId: ViewId; text: string | null }"
+            },
+            "python": {
+              "name": "TextViewChangedEvent",
+              "signature": "@dataclass(frozen=True)\nclass TextViewChangedEvent(ViewEvent):"
+            },
+            "rust": {
+              "name": "ViewEvent::TextViewChanged",
+              "signature": "TextViewChanged { view_id: ViewId, text: Option<String> }"
+            },
+            "swift": {
+              "name": "textViewChanged",
+              "signature": "case textViewChanged(viewId: ViewId, text: String?)"
+            }
+          }
+        },
+        {
+          "key": "TextViewChangedEvent::Text",
+          "kind": "field",
+          "parent": "TextViewChangedEvent",
+          "doc": {
+            "summary": "Returns the new UTF-8 text."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Text",
+              "signature": "std::string GetText() const"
+            },
+            "csharp": {
+              "name": "Text",
+              "signature": "string? Text"
+            },
+            "dart": {
+              "name": "text",
+              "signature": "final String? text"
+            },
+            "go": {
+              "name": "Text",
+              "signature": "Text string"
+            },
+            "js": {
+              "name": "text",
+              "signature": "text: string | null"
+            },
+            "python": {
+              "name": "text",
+              "signature": "text: str"
+            },
+            "rust": {
+              "name": "text",
+              "signature": "text: Option<String>"
+            },
+            "swift": {
+              "name": "text",
+              "signature": "var text: String?"
+            }
+          }
+        },
+        {
+          "key": "TextViewSubmittedEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "The configured submit shortcut was pressed outside IME composition."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "TextViewSubmittedEvent",
+              "signature": "class TextViewSubmittedEvent : public ViewEvent"
+            },
+            "csharp": {
+              "name": "ViewEvent.TextViewSubmitted",
+              "signature": "public sealed record TextViewSubmitted(uint ViewId) : ViewEvent;"
+            },
+            "dart": {
+              "name": "TextViewSubmittedEvent",
+              "signature": "final class TextViewSubmittedEvent extends ViewEvent"
+            },
+            "go": {
+              "name": "ViewEventTextViewSubmitted",
+              "signature": "const ViewEventTextViewSubmitted ViewEventType = 11"
+            },
+            "js": {
+              "name": "Extract<ViewEvent, { type: \"textViewSubmitted\" }>",
+              "signature": "| { type: \"textViewSubmitted\"; viewId: ViewId }"
+            },
+            "python": {
+              "name": "TextViewSubmittedEvent",
+              "signature": "@dataclass(frozen=True)\nclass TextViewSubmittedEvent(ViewEvent):"
+            },
+            "rust": {
+              "name": "ViewEvent::TextViewSubmitted",
+              "signature": "TextViewSubmitted { view_id: ViewId }"
+            },
+            "swift": {
+              "name": "textViewSubmitted",
+              "signature": "case textViewSubmitted(viewId: ViewId)"
+            }
+          }
+        },
+        {
+          "key": "TextViewContentHeightChangedEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "The measured document height changed after editing or wrapping."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "TextViewContentHeightChangedEvent",
+              "signature": "class TextViewContentHeightChangedEvent : public ViewEvent"
+            },
+            "csharp": {
+              "name": "ViewEvent.TextViewContentHeightChanged",
+              "signature": "public sealed record TextViewContentHeightChanged(uint ViewId, double ContentHeight) : ViewEvent;"
+            },
+            "dart": {
+              "name": "TextViewContentHeightChangedEvent",
+              "signature": "final class TextViewContentHeightChangedEvent extends ViewEvent"
+            },
+            "go": {
+              "name": "ViewEventTextViewContentHeightChanged",
+              "signature": "const ViewEventTextViewContentHeightChanged ViewEventType = 12"
+            },
+            "js": {
+              "name": "Extract<ViewEvent, { type: \"textViewContentHeightChanged\" }>",
+              "signature": "| { type: \"textViewContentHeightChanged\"; viewId: ViewId; contentHeight: number }"
+            },
+            "python": {
+              "name": "TextViewContentHeightChangedEvent",
+              "signature": "@dataclass(frozen=True)\nclass TextViewContentHeightChangedEvent(ViewEvent):"
+            },
+            "rust": {
+              "name": "ViewEvent::TextViewContentHeightChanged",
+              "signature": "TextViewContentHeightChanged { view_id: ViewId, content_height: f64 }"
+            },
+            "swift": {
+              "name": "textViewContentHeightChanged",
+              "signature": "case textViewContentHeightChanged(viewId: ViewId, contentHeight: Double)"
+            }
+          }
+        },
+        {
+          "key": "TextViewContentHeightChangedEvent::ContentHeight",
+          "kind": "field",
+          "parent": "TextViewContentHeightChangedEvent",
+          "doc": {
+            "summary": "Returns the new content height in logical pixels."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ContentHeight",
+              "signature": "double GetContentHeight() const"
+            },
+            "csharp": {
+              "name": "ContentHeight",
+              "signature": "double ContentHeight"
+            },
+            "dart": {
+              "name": "contentHeight",
+              "signature": "final double contentHeight"
+            },
+            "go": {
+              "name": "ContentHeight",
+              "signature": "ContentHeight float64"
+            },
+            "js": {
+              "name": "contentHeight",
+              "signature": "contentHeight: number"
+            },
+            "python": {
+              "name": "content_height",
+              "signature": "content_height: float"
+            },
+            "rust": {
+              "name": "content_height",
+              "signature": "content_height: f64"
+            },
+            "swift": {
+              "name": "contentHeight",
+              "signature": "var contentHeight: Double"
+            }
+          }
+        },
+        {
+          "key": "TextViewPasteRequestedEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "Cancel the request to replace the native paste with custom clipboard handling."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "TextViewPasteRequestedEvent",
+              "signature": "class TextViewPasteRequestedEvent : public ViewEvent"
+            },
+            "csharp": {
+              "name": "ViewEvent.TextViewPasteRequested",
+              "signature": "public sealed record TextViewPasteRequested(uint ViewId, EventRequest Request) : ViewEvent;"
+            },
+            "dart": {
+              "name": "TextViewPasteRequestedEvent",
+              "signature": "final class TextViewPasteRequestedEvent extends ViewEvent"
+            },
+            "go": {
+              "name": "ViewEventTextViewPasteRequested",
+              "signature": "const ViewEventTextViewPasteRequested ViewEventType = 13"
+            },
+            "js": {
+              "name": "Extract<ViewEvent, { type: \"textViewPasteRequested\" }>",
+              "signature": "| { type: \"textViewPasteRequested\"; viewId: ViewId; request: EventRequest | null }"
+            },
+            "python": {
+              "name": "TextViewPasteRequestedEvent",
+              "signature": "@dataclass(frozen=True)\nclass TextViewPasteRequestedEvent(ViewEvent):"
+            },
+            "rust": {
+              "name": "ViewEvent::TextViewPasteRequested",
+              "signature": "TextViewPasteRequested { view_id: ViewId, request: EventRequestRef }"
+            },
+            "swift": {
+              "name": "textViewPasteRequested",
+              "signature": "case textViewPasteRequested(viewId: ViewId, request: EventRequest?)"
+            }
+          }
+        },
+        {
+          "key": "TextViewPasteRequestedEvent::Request",
+          "kind": "field",
+          "parent": "TextViewPasteRequestedEvent",
+          "doc": {
+            "summary": "Returns the shared decision for this paste."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Request",
+              "signature": "std::shared_ptr<EventRequest> GetRequest() const"
+            },
+            "csharp": {
+              "name": "Request",
+              "signature": "EventRequest Request"
+            },
+            "dart": {
+              "name": "request",
+              "signature": "final EventRequest request"
+            },
+            "go": {
+              "name": "Request",
+              "signature": "Request *EventRequest"
+            },
+            "js": {
+              "name": "request",
+              "signature": "request: EventRequest | null"
+            },
+            "python": {
+              "name": "request",
+              "signature": "request: _event_request.EventRequest | None"
+            },
+            "rust": {
+              "name": "request",
+              "signature": "request: EventRequestRef"
+            },
+            "swift": {
+              "name": "request",
+              "signature": "var request: EventRequest?"
             }
           }
         }

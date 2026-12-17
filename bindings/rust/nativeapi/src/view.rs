@@ -7,6 +7,7 @@ use cnativeapi;
 use std::ffi::{CStr, CString};
 
 use crate::color::{Color, RawOfColor};
+use crate::event_request::{EventRequest, EventRequestRef};
 use crate::geometry::{EdgeInsets, RawOfRectangle, Rectangle, Size};
 use crate::image::Image;
 use crate::window::Window;
@@ -136,6 +137,29 @@ impl ViewPointerEventKind {
 
     pub(crate) fn to_raw(self) -> cnativeapi::native_view_pointer_event_kind_t {
         self as cnativeapi::native_view_pointer_event_kind_t
+    }
+}
+
+#[repr(i32)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub enum TextViewSubmitMode {
+    Newline = 0,
+    Return = 1,
+    CommandReturn = 2,
+}
+
+impl TextViewSubmitMode {
+    pub(crate) fn from_raw(raw: cnativeapi::native_text_view_submit_mode_t) -> Self {
+        match raw {
+            cnativeapi::NATIVE_TEXT_VIEW_SUBMIT_MODE_NEWLINE => Self::Newline,
+            cnativeapi::NATIVE_TEXT_VIEW_SUBMIT_MODE_RETURN => Self::Return,
+            cnativeapi::NATIVE_TEXT_VIEW_SUBMIT_MODE_COMMAND_RETURN => Self::CommandReturn,
+            _ => Self::Newline,
+        }
+    }
+
+    pub(crate) fn to_raw(self) -> cnativeapi::native_text_view_submit_mode_t {
+        self as cnativeapi::native_text_view_submit_mode_t
     }
 }
 
@@ -314,6 +338,10 @@ pub enum ViewEvent {
     Pointer { view_id: ViewId, kind: ViewPointerEventKind, root_x: f64, root_y: f64, modifiers: i32 },
     Scroll { view_id: ViewId, root_x: f64, root_y: f64, delta_x: f64, delta_y: f64, modifiers: i32 },
     Key { view_id: ViewId, key_code: i32, key_down: bool, modifiers: i32, characters: Option<String> },
+    TextViewChanged { view_id: ViewId, text: Option<String> },
+    TextViewSubmitted { view_id: ViewId },
+    TextViewContentHeightChanged { view_id: ViewId, content_height: f64 },
+    TextViewPasteRequested { view_id: ViewId, request: EventRequestRef },
 }
 
 impl ViewEvent {
@@ -329,6 +357,10 @@ impl ViewEvent {
             cnativeapi::NATIVE_VIEW_EVENT_TYPE_POINTER => Self::Pointer { view_id: raw.view_id, kind: ViewPointerEventKind::from_raw(raw.data.pointer.kind), root_x: raw.data.pointer.root_x, root_y: raw.data.pointer.root_y, modifiers: raw.data.pointer.modifiers },
             cnativeapi::NATIVE_VIEW_EVENT_TYPE_SCROLL => Self::Scroll { view_id: raw.view_id, root_x: raw.data.scroll.root_x, root_y: raw.data.scroll.root_y, delta_x: raw.data.scroll.delta_x, delta_y: raw.data.scroll.delta_y, modifiers: raw.data.scroll.modifiers },
             cnativeapi::NATIVE_VIEW_EVENT_TYPE_KEY => Self::Key { view_id: raw.view_id, key_code: raw.data.key.key_code, key_down: raw.data.key.key_down, modifiers: raw.data.key.modifiers, characters: if raw.data.key.characters.is_null() { None } else { Some(CStr::from_ptr(raw.data.key.characters).to_string_lossy().into_owned()) } },
+            cnativeapi::NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CHANGED => Self::TextViewChanged { view_id: raw.view_id, text: if raw.data.text_view_changed.text.is_null() { None } else { Some(CStr::from_ptr(raw.data.text_view_changed.text).to_string_lossy().into_owned()) } },
+            cnativeapi::NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_SUBMITTED => Self::TextViewSubmitted { view_id: raw.view_id },
+            cnativeapi::NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CONTENT_HEIGHT_CHANGED => Self::TextViewContentHeightChanged { view_id: raw.view_id, content_height: raw.data.text_view_content_height_changed.content_height },
+            cnativeapi::NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_PASTE_REQUESTED => Self::TextViewPasteRequested { view_id: raw.view_id, request: EventRequestRef::from_raw(raw.data.text_view_paste_requested.request) },
             _ => return None,
         })
     }
@@ -1524,6 +1556,262 @@ impl TextFieldRef {
     /// must not outlive the call.
     pub fn with<R>(&self, f: impl FnOnce(&TextField) -> R) -> R {
         let borrowed = std::mem::ManuallyDrop::new(TextField { handle: self.0 });
+        f(&borrowed)
+    }
+}
+
+/// Owned handle to a native `TextView`.
+///
+/// Derefs to [`View`]: the C ABI resolves this handle as a `View` too, so
+/// every `View` method is available and a `&TextView` coerces to `&View`.
+#[derive(Debug)]
+#[repr(transparent)]
+pub struct TextView {
+    handle: cnativeapi::native_text_view_t,
+}
+
+impl std::ops::Deref for TextView {
+    type Target = View;
+    fn deref(&self) -> &View {
+        // Both are #[repr(transparent)] over the same handle type.
+        unsafe { &*(self as *const TextView as *const View) }
+    }
+}
+
+impl AsRef<View> for TextView {
+    fn as_ref(&self) -> &View {
+        self
+    }
+}
+
+impl TextView {
+    /// Adopts a handle returned by the C API.
+    ///
+    /// # Safety
+    /// `handle` must be a live handle that is not owned elsewhere.
+    pub unsafe fn from_raw(handle: cnativeapi::native_text_view_t) -> Option<Self> {
+        if handle == 0 {
+            None
+        } else {
+            Some(Self { handle })
+        }
+    }
+
+    /// Borrows the underlying C handle.
+    pub fn as_raw(&self) -> cnativeapi::native_text_view_t {
+        self.handle
+    }
+
+    /// Creates a new `TextView`; returns `None` if the native side failed.
+    pub fn new(text: &str) -> Option<Self> {
+        let text_native = CString::new(text).expect("string argument contains interior nul byte");
+        unsafe {
+            Self::from_raw(cnativeapi::native_text_view_create(text_native.as_ptr()))
+        }
+    }
+
+    pub fn set_text(&self, text: &str) {
+        let text_native = CString::new(text).expect("string argument contains interior nul byte");
+        unsafe {
+            cnativeapi::native_text_view_set_text(self.handle, text_native.as_ptr());
+        }
+    }
+
+    pub fn text(&self) -> Option<String> {
+        unsafe {
+            let ptr = cnativeapi::native_text_view_get_text(self.handle);
+            if ptr.is_null() {
+                return None;
+            }
+            let value = CStr::from_ptr(ptr).to_string_lossy().into_owned();
+            cnativeapi::free_c_str(ptr);
+            Some(value)
+        }
+    }
+
+    pub fn set_editable(&self, is_editable: bool) {
+        unsafe {
+            cnativeapi::native_text_view_set_editable(self.handle, is_editable);
+        }
+    }
+
+    pub fn is_editable(&self) -> bool {
+        unsafe {
+            cnativeapi::native_text_view_is_editable(self.handle)
+        }
+    }
+
+    pub fn set_selectable(&self, is_selectable: bool) {
+        unsafe {
+            cnativeapi::native_text_view_set_selectable(self.handle, is_selectable);
+        }
+    }
+
+    pub fn is_selectable(&self) -> bool {
+        unsafe {
+            cnativeapi::native_text_view_is_selectable(self.handle)
+        }
+    }
+
+    pub fn set_font_size(&self, font_size: f64) {
+        unsafe {
+            cnativeapi::native_text_view_set_font_size(self.handle, font_size);
+        }
+    }
+
+    pub fn font_size(&self) -> f64 {
+        unsafe {
+            cnativeapi::native_text_view_get_font_size(self.handle)
+        }
+    }
+
+    pub fn set_line_height(&self, line_height: f64) {
+        unsafe {
+            cnativeapi::native_text_view_set_line_height(self.handle, line_height);
+        }
+    }
+
+    pub fn line_height(&self) -> f64 {
+        unsafe {
+            cnativeapi::native_text_view_get_line_height(self.handle)
+        }
+    }
+
+    pub fn set_selection_color(&self, selection_color: &Color) {
+        let selection_color_raw = selection_color.to_raw();
+        unsafe {
+            cnativeapi::native_text_view_set_selection_color(self.handle, selection_color_raw.raw);
+        }
+    }
+
+    pub fn selection_color(&self) -> Color {
+        unsafe {
+            let raw = cnativeapi::native_text_view_get_selection_color(self.handle);
+            Color::from_raw(&raw)
+        }
+    }
+
+    pub fn set_placeholder(&self, placeholder: Option<&str>) {
+        let placeholder_native = placeholder.map(|value| CString::new(value).expect("string argument contains interior nul byte"));
+        unsafe {
+            cnativeapi::native_text_view_set_placeholder(self.handle, placeholder_native.as_ref().map_or(std::ptr::null(), |value| value.as_ptr()));
+        }
+    }
+
+    pub fn placeholder(&self) -> Option<String> {
+        unsafe {
+            let ptr = cnativeapi::native_text_view_get_placeholder(self.handle);
+            if ptr.is_null() {
+                return None;
+            }
+            let value = CStr::from_ptr(ptr).to_string_lossy().into_owned();
+            cnativeapi::free_c_str(ptr);
+            Some(value)
+        }
+    }
+
+    pub fn set_placeholder_color(&self, placeholder_color: &Color) {
+        let placeholder_color_raw = placeholder_color.to_raw();
+        unsafe {
+            cnativeapi::native_text_view_set_placeholder_color(self.handle, placeholder_color_raw.raw);
+        }
+    }
+
+    pub fn placeholder_color(&self) -> Color {
+        unsafe {
+            let raw = cnativeapi::native_text_view_get_placeholder_color(self.handle);
+            Color::from_raw(&raw)
+        }
+    }
+
+    pub fn set_placeholder_wrapped(&self, is_placeholder_wrapped: bool) {
+        unsafe {
+            cnativeapi::native_text_view_set_placeholder_wrapped(self.handle, is_placeholder_wrapped);
+        }
+    }
+
+    pub fn is_placeholder_wrapped(&self) -> bool {
+        unsafe {
+            cnativeapi::native_text_view_is_placeholder_wrapped(self.handle)
+        }
+    }
+
+    pub fn set_submit_mode(&self, submit_mode: TextViewSubmitMode) {
+        unsafe {
+            cnativeapi::native_text_view_set_submit_mode(self.handle, submit_mode.to_raw());
+        }
+    }
+
+    pub fn submit_mode(&self) -> TextViewSubmitMode {
+        unsafe {
+            TextViewSubmitMode::from_raw(cnativeapi::native_text_view_get_submit_mode(self.handle))
+        }
+    }
+
+    pub fn set_accessibility_identifier(&self, accessibility_identifier: Option<&str>) {
+        let accessibility_identifier_native = accessibility_identifier.map(|value| CString::new(value).expect("string argument contains interior nul byte"));
+        unsafe {
+            cnativeapi::native_text_view_set_accessibility_identifier(self.handle, accessibility_identifier_native.as_ref().map_or(std::ptr::null(), |value| value.as_ptr()));
+        }
+    }
+
+    pub fn accessibility_identifier(&self) -> Option<String> {
+        unsafe {
+            let ptr = cnativeapi::native_text_view_get_accessibility_identifier(self.handle);
+            if ptr.is_null() {
+                return None;
+            }
+            let value = CStr::from_ptr(ptr).to_string_lossy().into_owned();
+            cnativeapi::free_c_str(ptr);
+            Some(value)
+        }
+    }
+
+    pub fn is_composing(&self) -> bool {
+        unsafe {
+            cnativeapi::native_text_view_is_composing(self.handle)
+        }
+    }
+
+    pub fn select_all(&self) {
+        unsafe {
+            cnativeapi::native_text_view_select_all(self.handle);
+        }
+    }
+
+    pub fn content_height(&self) -> f64 {
+        unsafe {
+            cnativeapi::native_text_view_get_content_height(self.handle)
+        }
+    }
+
+}
+
+impl Drop for TextView {
+    fn drop(&mut self) {
+        if self.handle != 0 {
+            unsafe { cnativeapi::native_text_view_free(self.handle) };
+        }
+    }
+}
+
+/// A `TextView` owned elsewhere; using it does not release it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TextViewRef(cnativeapi::native_text_view_t);
+
+impl TextViewRef {
+    pub(crate) fn from_raw(handle: cnativeapi::native_text_view_t) -> Self {
+        Self(handle)
+    }
+
+    pub fn as_raw(&self) -> cnativeapi::native_text_view_t {
+        self.0
+    }
+
+    /// Runs `f` against the borrowed handle. The `TextView` it receives
+    /// must not outlive the call.
+    pub fn with<R>(&self, f: impl FnOnce(&TextView) -> R) -> R {
+        let borrowed = std::mem::ManuallyDrop::new(TextView { handle: self.0 });
         f(&borrowed)
     }
 }

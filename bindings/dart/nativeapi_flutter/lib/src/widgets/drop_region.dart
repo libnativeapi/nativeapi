@@ -221,11 +221,16 @@ class _DropTargetHub {
 
   void _handle(DropTargetEvent event) {
     switch (event) {
+      case DropTargetValidatingEvent():
+      case DropTargetReceivingEvent():
+        // Wait for entry or final delivery before notifying the region.
+        break;
       case DropTargetEnteredEvent(:final position):
         _current = null;
         _moveTo(_regionAt(position.toOffset()), position.toOffset());
       case DropTargetMovedEvent(:final position):
         _moveTo(_regionAt(position.toOffset()), position.toOffset());
+      case DropTargetFailedEvent():
       case DropTargetExitedEvent():
         _current?.widget.onDragExited?.call();
         _current = null;

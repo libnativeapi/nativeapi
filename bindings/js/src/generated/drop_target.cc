@@ -96,6 +96,40 @@ napi_value Js_native_drop_target_get_drop_operation(napi_env env, napi_callback_
   return Value::Number(static_cast<double>(result)).ToJs(env);
 }
 
+napi_value Js_native_drop_target_set_enabled(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  bool p0 = {};
+  if (!GetBool(env, args[1], &p0)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_drop_target_set_enabled(self, p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_drop_target_is_enabled(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_drop_target_is_enabled(self); });
+  return Value::Bool(result).ToJs(env);
+}
+
 napi_value Js_native_drop_target_is_active(napi_env env, napi_callback_info info) {
   Args args(env, info);
   if (!args.ok()) {
@@ -159,6 +193,8 @@ void RegisterDropTarget(napi_env env, napi_value exports) {
   Export(env, exports, "native_drop_target_get_window_id", Js_native_drop_target_get_window_id);
   Export(env, exports, "native_drop_target_set_drop_operation", Js_native_drop_target_set_drop_operation);
   Export(env, exports, "native_drop_target_get_drop_operation", Js_native_drop_target_get_drop_operation);
+  Export(env, exports, "native_drop_target_set_enabled", Js_native_drop_target_set_enabled);
+  Export(env, exports, "native_drop_target_is_enabled", Js_native_drop_target_is_enabled);
   Export(env, exports, "native_drop_target_is_active", Js_native_drop_target_is_active);
   Export(env, exports, "native_drop_target_add_listener", Js_native_drop_target_add_listener);
   Export(env, exports, "native_drop_target_remove_listener", Js_native_drop_target_remove_listener);

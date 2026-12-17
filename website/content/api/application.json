@@ -709,11 +709,209 @@
           }
         },
         {
+          "key": "Application::SetTerminateAfterLastWindowClosed",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets whether closing the last window ends the application. Call on the UI thread.",
+            "params": [
+              {
+                "name": "is_enabled",
+                "text": "Set false to stay resident until explicit quit."
+              }
+            ],
+            "returns": "false if the policy could not be applied.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Overrides the delegate policy. Standalone default is false.\n- Windows: ⚠️ Controls primary-window destruction in Run(window), default true.\n- Linux: ✅ Controls the GTK application hold for Run(window), default true.\n- Android: ❌ Host controlled.\n- iOS: ❌ Host controlled.\n- OpenHarmony: ❌ Host controlled."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetTerminateAfterLastWindowClosed",
+              "signature": "bool SetTerminateAfterLastWindowClosed(bool is_enabled)"
+            },
+            "csharp": {
+              "name": "SetTerminateAfterLastWindowClosed",
+              "signature": "public bool SetTerminateAfterLastWindowClosed(bool isEnabled)"
+            },
+            "dart": {
+              "name": "setTerminateAfterLastWindowClosed",
+              "signature": "bool setTerminateAfterLastWindowClosed(bool isEnabled)"
+            },
+            "go": {
+              "name": "SetTerminateAfterLastWindowClosed",
+              "signature": "func (a application) SetTerminateAfterLastWindowClosed(isEnabled bool) error"
+            },
+            "js": {
+              "name": "setTerminateAfterLastWindowClosed",
+              "signature": "static setTerminateAfterLastWindowClosed(isEnabled: boolean): boolean"
+            },
+            "python": {
+              "name": "set_terminate_after_last_window_closed",
+              "signature": "@staticmethod\ndef set_terminate_after_last_window_closed(is_enabled: bool) -> bool:"
+            },
+            "rust": {
+              "name": "set_terminate_after_last_window_closed",
+              "signature": "pub fn set_terminate_after_last_window_closed(is_enabled: bool) -> bool"
+            },
+            "swift": {
+              "name": "setTerminateAfterLastWindowClosed",
+              "signature": "func setTerminateAfterLastWindowClosed(_ isEnabled: Bool) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "Application::ShouldTerminateAfterLastWindowClosed",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks whether closing the last window terminates the application.",
+            "returns": "false for resident applications and unsupported platforms.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetTerminateAfterLastWindowClosed() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ShouldTerminateAfterLastWindowClosed",
+              "signature": "bool ShouldTerminateAfterLastWindowClosed() const"
+            },
+            "csharp": {
+              "name": "ShouldTerminateAfterLastWindowClosed",
+              "signature": "public bool ShouldTerminateAfterLastWindowClosed()"
+            },
+            "dart": {
+              "name": "shouldTerminateAfterLastWindowClosed",
+              "signature": "bool shouldTerminateAfterLastWindowClosed()"
+            },
+            "go": {
+              "name": "ShouldTerminateAfterLastWindowClosed",
+              "signature": "func (a application) ShouldTerminateAfterLastWindowClosed() error"
+            },
+            "js": {
+              "name": "shouldTerminateAfterLastWindowClosed",
+              "signature": "static shouldTerminateAfterLastWindowClosed(): boolean"
+            },
+            "python": {
+              "name": "should_terminate_after_last_window_closed",
+              "signature": "@staticmethod\ndef should_terminate_after_last_window_closed() -> bool:"
+            },
+            "rust": {
+              "name": "should_terminate_after_last_window_closed",
+              "signature": "pub fn should_terminate_after_last_window_closed() -> bool"
+            },
+            "swift": {
+              "name": "shouldTerminateAfterLastWindowClosed",
+              "signature": "func shouldTerminateAfterLastWindowClosed() -> Bool"
+            }
+          }
+        },
+        {
+          "key": "Application::IsActive",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks current foreground activity on the UI thread, even before any events.",
+            "returns": "false when inactive or unavailable.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ AppKit activation state.\n- Windows: ✅ Foreground window belongs to this process.\n- Linux: ✅ At least one active GTK top-level window.\n- Android: ❌ Returns false.\n- iOS: ❌ Returns false.\n- OpenHarmony: ❌ Returns false."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsActive",
+              "signature": "bool IsActive() const"
+            },
+            "csharp": {
+              "name": "IsActive",
+              "signature": "public bool IsActive()"
+            },
+            "dart": {
+              "name": "isActive",
+              "signature": "bool isActive()"
+            },
+            "go": {
+              "name": "IsActive",
+              "signature": "func (a application) IsActive() bool"
+            },
+            "js": {
+              "name": "isActive",
+              "signature": "static isActive(): boolean"
+            },
+            "python": {
+              "name": "is_active",
+              "signature": "@staticmethod\ndef is_active() -> bool:"
+            },
+            "rust": {
+              "name": "is_active",
+              "signature": "pub fn is_active() -> bool"
+            },
+            "swift": {
+              "name": "isActive",
+              "signature": "func isActive() -> Bool"
+            }
+          }
+        },
+        {
+          "key": "Application::Deactivate",
+          "kind": "method",
+          "doc": {
+            "summary": "Relinquishes application activation without hiding windows on the UI thread.",
+            "returns": "false when unsupported or called off the macOS main thread.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Deactivates the application.\n- Windows: ❌ Foreground activation is managed by the system.\n- Linux: ❌ Activation is managed by the compositor.\n- Android: ❌ Not available.\n- iOS: ❌ Not available.\n- OpenHarmony: ❌ Not available."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Deactivate",
+              "signature": "bool Deactivate()"
+            },
+            "csharp": {
+              "name": "Deactivate",
+              "signature": "public bool Deactivate()"
+            },
+            "dart": {
+              "name": "deactivate",
+              "signature": "bool deactivate()"
+            },
+            "go": {
+              "name": "Deactivate",
+              "signature": "func (a application) Deactivate() error"
+            },
+            "js": {
+              "name": "deactivate",
+              "signature": "static deactivate(): boolean"
+            },
+            "python": {
+              "name": "deactivate",
+              "signature": "@staticmethod\ndef deactivate() -> bool:"
+            },
+            "rust": {
+              "name": "deactivate",
+              "signature": "pub fn deactivate() -> bool"
+            },
+            "swift": {
+              "name": "deactivate",
+              "signature": "func deactivate() -> Bool"
+            }
+          }
+        },
+        {
           "key": "Application::SetDockIconVisible",
           "kind": "method",
           "doc": {
             "summary": "Show or hide the dock icon (macOS only)",
-            "details": "Controls whether the application appears in the macOS dock. This method has no effect on other platforms.",
+            "details": "On macOS, switching to regular policy activates the app to restore its menu bar. Switching to accessory policy relinquishes activation when no visible, non-minimized window can become key. This method has no effect on other platforms.",
             "params": [
               {
                 "name": "visible",
@@ -2341,6 +2539,89 @@
             "swift": {
               "name": "workingDirectory",
               "signature": "var workingDirectory: String?"
+            }
+          }
+        },
+        {
+          "key": "ApplicationReopenedEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "AppKit received a reopen request, for example a click on the Dock icon. The host delegate keeps its normal handling. Only macOS emits this event."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ApplicationReopenedEvent",
+              "signature": "class ApplicationReopenedEvent : public ApplicationEvent"
+            },
+            "csharp": {
+              "name": "ApplicationEvent.Reopened",
+              "signature": "public sealed record Reopened(bool HasVisibleWindows) : ApplicationEvent;"
+            },
+            "dart": {
+              "name": "ApplicationReopenedEvent",
+              "signature": "final class ApplicationReopenedEvent extends ApplicationEvent"
+            },
+            "go": {
+              "name": "ApplicationEventReopened",
+              "signature": "const ApplicationEventReopened ApplicationEventType = 7"
+            },
+            "js": {
+              "name": "Extract<ApplicationEvent, { type: \"reopened\" }>",
+              "signature": "| { type: \"reopened\"; hasVisibleWindows: boolean }"
+            },
+            "python": {
+              "name": "ApplicationReopenedEvent",
+              "signature": "@dataclass(frozen=True)\nclass ApplicationReopenedEvent(ApplicationEvent):"
+            },
+            "rust": {
+              "name": "ApplicationEvent::Reopened",
+              "signature": "Reopened { has_visible_windows: bool }"
+            },
+            "swift": {
+              "name": "reopened",
+              "signature": "case reopened(hasVisibleWindows: Bool)"
+            }
+          }
+        },
+        {
+          "key": "ApplicationReopenedEvent::HasVisibleWindows",
+          "kind": "field",
+          "parent": "ApplicationReopenedEvent",
+          "doc": {
+            "summary": "Returns false if no windows were visible when the app reopened."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "HasVisibleWindows",
+              "signature": "bool GetHasVisibleWindows() const"
+            },
+            "csharp": {
+              "name": "HasVisibleWindows",
+              "signature": "bool HasVisibleWindows"
+            },
+            "dart": {
+              "name": "hasVisibleWindows",
+              "signature": "final bool hasVisibleWindows"
+            },
+            "go": {
+              "name": "HasVisibleWindows",
+              "signature": "HasVisibleWindows bool"
+            },
+            "js": {
+              "name": "hasVisibleWindows",
+              "signature": "hasVisibleWindows: boolean"
+            },
+            "python": {
+              "name": "has_visible_windows",
+              "signature": "has_visible_windows: bool"
+            },
+            "rust": {
+              "name": "has_visible_windows",
+              "signature": "has_visible_windows: bool"
+            },
+            "swift": {
+              "name": "hasVisibleWindows",
+              "signature": "var hasVisibleWindows: Bool"
             }
           }
         }

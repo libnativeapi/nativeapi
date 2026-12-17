@@ -75,6 +75,7 @@ pub enum ApplicationEvent {
     QuitRequested { request: EventRequestRef },
     SystemBrightnessChanged { brightness: Brightness },
     SecondInstance { arguments: Vec<String>, working_directory: Option<String> },
+    Reopened { has_visible_windows: bool },
 }
 
 impl ApplicationEvent {
@@ -87,6 +88,7 @@ impl ApplicationEvent {
             cnativeapi::NATIVE_APPLICATION_EVENT_TYPE_QUIT_REQUESTED => Self::QuitRequested { request: EventRequestRef::from_raw(raw.data.quit_requested.request) },
             cnativeapi::NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_BRIGHTNESS_CHANGED => Self::SystemBrightnessChanged { brightness: Brightness::from_raw(raw.data.system_brightness_changed.brightness) },
             cnativeapi::NATIVE_APPLICATION_EVENT_TYPE_SECOND_INSTANCE => Self::SecondInstance { arguments: if raw.data.second_instance.arguments.items.is_null() { Vec::new() } else { (0..raw.data.second_instance.arguments.count as usize).filter_map(|index| { let ptr = *raw.data.second_instance.arguments.items.add(index); if ptr.is_null() { None } else { Some(CStr::from_ptr(ptr).to_string_lossy().into_owned()) } }).collect() }, working_directory: if raw.data.second_instance.working_directory.is_null() { None } else { Some(CStr::from_ptr(raw.data.second_instance.working_directory).to_string_lossy().into_owned()) } },
+            cnativeapi::NATIVE_APPLICATION_EVENT_TYPE_REOPENED => Self::Reopened { has_visible_windows: raw.data.reopened.has_visible_windows },
             _ => return None,
         })
     }
@@ -176,6 +178,30 @@ impl Application {
         let icon_path_native = CString::new(icon_path).expect("string argument contains interior nul byte");
         unsafe {
             cnativeapi::native_application_set_icon(icon_path_native.as_ptr())
+        }
+    }
+
+    pub fn set_terminate_after_last_window_closed(is_enabled: bool) -> bool {
+        unsafe {
+            cnativeapi::native_application_set_terminate_after_last_window_closed(is_enabled)
+        }
+    }
+
+    pub fn should_terminate_after_last_window_closed() -> bool {
+        unsafe {
+            cnativeapi::native_application_should_terminate_after_last_window_closed()
+        }
+    }
+
+    pub fn is_active() -> bool {
+        unsafe {
+            cnativeapi::native_application_is_active()
+        }
+    }
+
+    pub fn deactivate() -> bool {
+        unsafe {
+            cnativeapi::native_application_deactivate()
         }
     }
 

@@ -30,6 +30,7 @@
 #include "capi/capture_source_c.h"
 #include "capi/screen_capturer_c.h"
 #include "capi/screen_recorder_c.h"
+#include "capi/audio_capturer_c.h"
 #include "capi/window_shape_c.h"
 #include "capi/window_shadow_c.h"
 #include "capi/view_c.h"
@@ -82,6 +83,7 @@ inline bool FromJs(napi_env env, napi_value value, native_screen_capture_options
 inline Value ToValue(const native_screen_recording_options_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_screen_recording_options_t* out, Arena& arena);
 inline Value ToValue(const native_screen_recording_event_t& event);
+inline Value ToValue(const native_audio_capture_event_t& event);
 inline Value ToValue(const native_text_range_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_text_range_t* out, Arena& arena);
 inline Value ToValue(const native_text_measure_options_t& value);
@@ -679,6 +681,23 @@ inline Value ToValue(const native_screen_recording_event_t& event) {
   return result;
 }
 
+inline Value ToValue(const native_audio_capture_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_AUDIO_CAPTURE_EVENT_TYPE_SAMPLES:
+      result.Set("type", Value::String("samples"));
+      result.Set("pcmBase64", Value::String(event.data.samples.pcm_base64));
+      break;
+    case NATIVE_AUDIO_CAPTURE_EVENT_TYPE_STOPPED:
+      result.Set("type", Value::String("stopped"));
+      result.Set("message", Value::String(event.data.stopped.message));
+      break;
+    default:
+      return Value::Null();
+  }
+  return result;
+}
+
 inline Value ToValue(const native_text_range_t& value) {
   Value result = Value::Object();
   result.Set("start", Value::Number(static_cast<double>(value.start)));
@@ -986,6 +1005,21 @@ inline Value ToValue(const native_view_event_t& event) {
       result.Set("modifiers", Value::Number(static_cast<double>(event.data.key.modifiers)));
       result.Set("characters", Value::String(event.data.key.characters));
       break;
+    case NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CHANGED:
+      result.Set("type", Value::String("textViewChanged"));
+      result.Set("text", Value::String(event.data.text_view_changed.text));
+      break;
+    case NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_SUBMITTED:
+      result.Set("type", Value::String("textViewSubmitted"));
+      break;
+    case NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CONTENT_HEIGHT_CHANGED:
+      result.Set("type", Value::String("textViewContentHeightChanged"));
+      result.Set("contentHeight", Value::Number(static_cast<double>(event.data.text_view_content_height_changed.content_height)));
+      break;
+    case NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_PASTE_REQUESTED:
+      result.Set("type", Value::String("textViewPasteRequested"));
+      result.Set("request", Value::BigInt(event.data.text_view_paste_requested.request));
+      break;
     default:
       return Value::Null();
   }
@@ -1285,6 +1319,16 @@ inline Value ToValue(const native_drop_target_event_t& event) {
       result.Set("filePaths", CopyStringList(event.data.dropped.file_paths));
       result.Set("text", Value::String(event.data.dropped.text));
       break;
+    case NATIVE_DROP_TARGET_EVENT_TYPE_VALIDATING:
+      result.Set("type", Value::String("validating"));
+      break;
+    case NATIVE_DROP_TARGET_EVENT_TYPE_RECEIVING:
+      result.Set("type", Value::String("receiving"));
+      break;
+    case NATIVE_DROP_TARGET_EVENT_TYPE_FAILED:
+      result.Set("type", Value::String("failed"));
+      result.Set("message", Value::String(event.data.failed.message));
+      break;
     default:
       return Value::Null();
   }
@@ -1364,6 +1408,10 @@ inline Value ToValue(const native_menu_event_t& event) {
     case NATIVE_MENU_EVENT_TYPE_ITEM_SUBMENU_CLOSED:
       result.Set("type", Value::String("itemSubmenuClosed"));
       result.Set("itemId", Value::Number(static_cast<double>(event.data.item_submenu_closed.item_id)));
+      break;
+    case NATIVE_MENU_EVENT_TYPE_ITEM_VALIDATING:
+      result.Set("type", Value::String("itemValidating"));
+      result.Set("itemId", Value::Number(static_cast<double>(event.data.item_validating.item_id)));
       break;
     default:
       return Value::Null();
@@ -1508,6 +1556,10 @@ inline Value ToValue(const native_application_event_t& event) {
       result.Set("type", Value::String("secondInstance"));
       result.Set("arguments", CopyStringList(event.data.second_instance.arguments));
       result.Set("workingDirectory", Value::String(event.data.second_instance.working_directory));
+      break;
+    case NATIVE_APPLICATION_EVENT_TYPE_REOPENED:
+      result.Set("type", Value::String("reopened"));
+      result.Set("hasVisibleWindows", Value::Bool(event.data.reopened.has_visible_windows));
       break;
     default:
       return Value::Null();

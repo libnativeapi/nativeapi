@@ -110,6 +110,25 @@ public enum ViewPointerEventKind: CInt {
   }
 }
 
+public enum TextViewSubmitMode: CInt {
+  case newline = 0
+  case `return` = 1
+  case commandReturn = 2
+
+  init(raw: native_text_view_submit_mode_t) {
+    switch raw {
+    case NATIVE_TEXT_VIEW_SUBMIT_MODE_NEWLINE: self = .newline
+    case NATIVE_TEXT_VIEW_SUBMIT_MODE_RETURN: self = .`return`
+    case NATIVE_TEXT_VIEW_SUBMIT_MODE_COMMAND_RETURN: self = .commandReturn
+    default: self = .newline
+    }
+  }
+
+  var raw: native_text_view_submit_mode_t {
+    native_text_view_submit_mode_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
 public struct TextRange {
   public var start: CUnsignedLong
   public var length: CUnsignedLong
@@ -271,6 +290,10 @@ public enum ViewEvent {
   case pointer(viewId: ViewId, kind: ViewPointerEventKind, rootX: Double, rootY: Double, modifiers: CInt)
   case scroll(viewId: ViewId, rootX: Double, rootY: Double, deltaX: Double, deltaY: Double, modifiers: CInt)
   case key(viewId: ViewId, keyCode: CInt, keyDown: Bool, modifiers: CInt, characters: String?)
+  case textViewChanged(viewId: ViewId, text: String?)
+  case textViewSubmitted(viewId: ViewId)
+  case textViewContentHeightChanged(viewId: ViewId, contentHeight: Double)
+  case textViewPasteRequested(viewId: ViewId, request: EventRequest?)
 
   init?(raw: native_view_event_t) {
     switch raw.type {
@@ -284,6 +307,10 @@ public enum ViewEvent {
     case NATIVE_VIEW_EVENT_TYPE_POINTER: self = .pointer(viewId: raw.view_id, kind: ViewPointerEventKind(raw: raw.data.pointer.kind), rootX: raw.data.pointer.root_x, rootY: raw.data.pointer.root_y, modifiers: raw.data.pointer.modifiers)
     case NATIVE_VIEW_EVENT_TYPE_SCROLL: self = .scroll(viewId: raw.view_id, rootX: raw.data.scroll.root_x, rootY: raw.data.scroll.root_y, deltaX: raw.data.scroll.delta_x, deltaY: raw.data.scroll.delta_y, modifiers: raw.data.scroll.modifiers)
     case NATIVE_VIEW_EVENT_TYPE_KEY: self = .key(viewId: raw.view_id, keyCode: raw.data.key.key_code, keyDown: raw.data.key.key_down, modifiers: raw.data.key.modifiers, characters: raw.data.key.characters.map { String(cString: $0) })
+    case NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CHANGED: self = .textViewChanged(viewId: raw.view_id, text: raw.data.text_view_changed.text.map { String(cString: $0) })
+    case NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_SUBMITTED: self = .textViewSubmitted(viewId: raw.view_id)
+    case NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CONTENT_HEIGHT_CHANGED: self = .textViewContentHeightChanged(viewId: raw.view_id, contentHeight: raw.data.text_view_content_height_changed.content_height)
+    case NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_PASTE_REQUESTED: self = .textViewPasteRequested(viewId: raw.view_id, request: nativeapiOwned(raw.data.text_view_paste_requested.request) { EventRequest(nativeHandle: $0) })
     default: return nil
     }
   }
@@ -999,6 +1026,137 @@ public class TextField: View {
 
   public var isComposing: Bool {
     return native_text_field_is_composing(nativeHandle)
+  }
+
+}
+
+/// Owned handle to a native `TextView`.
+public class TextView: View {
+  public override func releaseNativeHandle() {
+    native_text_view_free(nativeHandle)
+  }
+
+  /// Creates a new `TextView`; returns nil if the native side failed.
+  public class func create(_ text: String) -> TextView? {
+    let textCString = strdup(text)
+    defer { free(textCString) }
+    let handle = native_text_view_create(textCString)
+    guard handle != NATIVE_INVALID_TEXT_VIEW else { return nil }
+    return TextView(nativeHandle: handle)
+  }
+
+  public func setText(_ text: String) -> Void {
+    let textCString = strdup(text)
+    defer { free(textCString) }
+    native_text_view_set_text(nativeHandle, textCString)
+  }
+
+  public var text: String? {
+    guard let value = native_text_view_get_text(nativeHandle) else { return nil }
+    defer { free_c_str(value) }
+    return String(cString: value)
+  }
+
+  public func setEditable(_ isEditable: Bool) -> Void {
+    native_text_view_set_editable(nativeHandle, isEditable)
+  }
+
+  public var isEditable: Bool {
+    return native_text_view_is_editable(nativeHandle)
+  }
+
+  public func setSelectable(_ isSelectable: Bool) -> Void {
+    native_text_view_set_selectable(nativeHandle, isSelectable)
+  }
+
+  public var isSelectable: Bool {
+    return native_text_view_is_selectable(nativeHandle)
+  }
+
+  public func setFontSize(_ fontSize: Double) -> Void {
+    native_text_view_set_font_size(nativeHandle, fontSize)
+  }
+
+  public var fontSize: Double {
+    return native_text_view_get_font_size(nativeHandle)
+  }
+
+  public func setLineHeight(_ lineHeight: Double) -> Void {
+    native_text_view_set_line_height(nativeHandle, lineHeight)
+  }
+
+  public var lineHeight: Double {
+    return native_text_view_get_line_height(nativeHandle)
+  }
+
+  public func setSelectionColor(_ selectionColor: Color) -> Void {
+    let selectionColorRaw = selectionColor.toRaw()
+    native_text_view_set_selection_color(nativeHandle, selectionColorRaw)
+  }
+
+  public var selectionColor: Color {
+    return Color(raw: native_text_view_get_selection_color(nativeHandle))
+  }
+
+  public func setPlaceholder(_ placeholder: String?) -> Void {
+    let placeholderCString = placeholder.map { strdup($0) } ?? nil
+    defer { free(placeholderCString) }
+    native_text_view_set_placeholder(nativeHandle, placeholderCString)
+  }
+
+  public var placeholder: String? {
+    guard let value = native_text_view_get_placeholder(nativeHandle) else { return nil }
+    defer { free_c_str(value) }
+    return String(cString: value)
+  }
+
+  public func setPlaceholderColor(_ placeholderColor: Color) -> Void {
+    let placeholderColorRaw = placeholderColor.toRaw()
+    native_text_view_set_placeholder_color(nativeHandle, placeholderColorRaw)
+  }
+
+  public var placeholderColor: Color {
+    return Color(raw: native_text_view_get_placeholder_color(nativeHandle))
+  }
+
+  public func setPlaceholderWrapped(_ isPlaceholderWrapped: Bool) -> Void {
+    native_text_view_set_placeholder_wrapped(nativeHandle, isPlaceholderWrapped)
+  }
+
+  public var isPlaceholderWrapped: Bool {
+    return native_text_view_is_placeholder_wrapped(nativeHandle)
+  }
+
+  public func setSubmitMode(_ submitMode: TextViewSubmitMode) -> Void {
+    native_text_view_set_submit_mode(nativeHandle, submitMode.raw)
+  }
+
+  public var submitMode: TextViewSubmitMode {
+    return TextViewSubmitMode(raw: native_text_view_get_submit_mode(nativeHandle))
+  }
+
+  public func setAccessibilityIdentifier(_ accessibilityIdentifier: String?) -> Void {
+    let accessibilityIdentifierCString = accessibilityIdentifier.map { strdup($0) } ?? nil
+    defer { free(accessibilityIdentifierCString) }
+    native_text_view_set_accessibility_identifier(nativeHandle, accessibilityIdentifierCString)
+  }
+
+  public var accessibilityIdentifier: String? {
+    guard let value = native_text_view_get_accessibility_identifier(nativeHandle) else { return nil }
+    defer { free_c_str(value) }
+    return String(cString: value)
+  }
+
+  public var isComposing: Bool {
+    return native_text_view_is_composing(nativeHandle)
+  }
+
+  public func selectAll() -> Void {
+    native_text_view_select_all(nativeHandle)
+  }
+
+  public var contentHeight: Double {
+    return native_text_view_get_content_height(nativeHandle)
   }
 
 }

@@ -20,6 +20,9 @@ pub enum DropTargetEvent {
     Moved { window_id: WindowId, position: Point },
     Exited { window_id: WindowId, position: Point },
     Dropped { window_id: WindowId, position: Point, file_paths: Vec<String>, text: Option<String> },
+    Validating { window_id: WindowId, position: Point },
+    Receiving { window_id: WindowId, position: Point },
+    Failed { window_id: WindowId, position: Point, message: Option<String> },
 }
 
 impl DropTargetEvent {
@@ -29,6 +32,9 @@ impl DropTargetEvent {
             cnativeapi::NATIVE_DROP_TARGET_EVENT_TYPE_MOVED => Self::Moved { window_id: raw.window_id, position: Point::from_raw(&raw.position) },
             cnativeapi::NATIVE_DROP_TARGET_EVENT_TYPE_EXITED => Self::Exited { window_id: raw.window_id, position: Point::from_raw(&raw.position) },
             cnativeapi::NATIVE_DROP_TARGET_EVENT_TYPE_DROPPED => Self::Dropped { window_id: raw.window_id, position: Point::from_raw(&raw.position), file_paths: if raw.data.dropped.file_paths.items.is_null() { Vec::new() } else { (0..raw.data.dropped.file_paths.count as usize).filter_map(|index| { let ptr = *raw.data.dropped.file_paths.items.add(index); if ptr.is_null() { None } else { Some(CStr::from_ptr(ptr).to_string_lossy().into_owned()) } }).collect() }, text: if raw.data.dropped.text.is_null() { None } else { Some(CStr::from_ptr(raw.data.dropped.text).to_string_lossy().into_owned()) } },
+            cnativeapi::NATIVE_DROP_TARGET_EVENT_TYPE_VALIDATING => Self::Validating { window_id: raw.window_id, position: Point::from_raw(&raw.position) },
+            cnativeapi::NATIVE_DROP_TARGET_EVENT_TYPE_RECEIVING => Self::Receiving { window_id: raw.window_id, position: Point::from_raw(&raw.position) },
+            cnativeapi::NATIVE_DROP_TARGET_EVENT_TYPE_FAILED => Self::Failed { window_id: raw.window_id, position: Point::from_raw(&raw.position), message: if raw.data.failed.message.is_null() { None } else { Some(CStr::from_ptr(raw.data.failed.message).to_string_lossy().into_owned()) } },
             _ => return None,
         })
     }
@@ -87,6 +93,18 @@ impl DropTarget {
     pub fn drop_operation(&self) -> DragOperation {
         unsafe {
             DragOperation::from_raw(cnativeapi::native_drop_target_get_drop_operation(self.handle))
+        }
+    }
+
+    pub fn set_enabled(&self, is_enabled: bool) {
+        unsafe {
+            cnativeapi::native_drop_target_set_enabled(self.handle, is_enabled);
+        }
+    }
+
+    pub fn is_enabled(&self) -> bool {
+        unsafe {
+            cnativeapi::native_drop_target_is_enabled(self.handle)
         }
     }
 

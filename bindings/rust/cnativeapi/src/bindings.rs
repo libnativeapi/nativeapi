@@ -424,6 +424,10 @@ pub const NATIVE_VIEW_POINTER_EVENT_KIND_ENTER: native_view_pointer_event_kind_t
 pub const NATIVE_VIEW_POINTER_EVENT_KIND_LEAVE: native_view_pointer_event_kind_t = 5;
 pub const NATIVE_VIEW_POINTER_EVENT_KIND_SECONDARY_DOWN: native_view_pointer_event_kind_t = 6;
 pub type native_view_pointer_event_kind_t = ::std::os::raw::c_uint;
+pub const NATIVE_TEXT_VIEW_SUBMIT_MODE_NEWLINE: native_text_view_submit_mode_t = 0;
+pub const NATIVE_TEXT_VIEW_SUBMIT_MODE_RETURN: native_text_view_submit_mode_t = 1;
+pub const NATIVE_TEXT_VIEW_SUBMIT_MODE_COMMAND_RETURN: native_text_view_submit_mode_t = 2;
+pub type native_text_view_submit_mode_t = ::std::os::raw::c_uint;
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone)]
 pub struct native_text_range_t {
@@ -503,6 +507,8 @@ pub type native_label_t = u64;
 pub type native_button_t = u64;
 #[doc = " Opaque TextField handle.\n\n A generational index into the library's handle table, NOT a pointer:\n never dereference it, and compare it against NATIVE_INVALID_TEXT_FIELD rather than NULL.\n Releasing a handle invalidates it; later calls fail safely instead of\n touching freed memory.\n\n A TextField is a View: this handle is accepted wherever a native_view_t is,\n including its listener registration."]
 pub type native_text_field_t = u64;
+#[doc = " Opaque TextView handle.\n\n A generational index into the library's handle table, NOT a pointer:\n never dereference it, and compare it against NATIVE_INVALID_TEXT_VIEW rather than NULL.\n Releasing a handle invalidates it; later calls fail safely instead of\n touching freed memory.\n\n A TextView is a View: this handle is accepted wherever a native_view_t is,\n including its listener registration."]
+pub type native_text_view_t = u64;
 #[doc = " Opaque ImageView handle.\n\n A generational index into the library's handle table, NOT a pointer:\n never dereference it, and compare it against NATIVE_INVALID_IMAGE_VIEW rather than NULL.\n Releasing a handle invalidates it; later calls fail safely instead of\n touching freed memory.\n\n A ImageView is a View: this handle is accepted wherever a native_view_t is,\n including its listener registration."]
 pub type native_image_view_t = u64;
 pub const NATIVE_VIEW_EVENT_TYPE_FOCUSED: native_view_event_type_t = 0;
@@ -515,6 +521,10 @@ pub const NATIVE_VIEW_EVENT_TYPE_RESIZED: native_view_event_type_t = 6;
 pub const NATIVE_VIEW_EVENT_TYPE_POINTER: native_view_event_type_t = 7;
 pub const NATIVE_VIEW_EVENT_TYPE_SCROLL: native_view_event_type_t = 8;
 pub const NATIVE_VIEW_EVENT_TYPE_KEY: native_view_event_type_t = 9;
+pub const NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CHANGED: native_view_event_type_t = 10;
+pub const NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_SUBMITTED: native_view_event_type_t = 11;
+pub const NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CONTENT_HEIGHT_CHANGED: native_view_event_type_t = 12;
+pub const NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_PASTE_REQUESTED: native_view_event_type_t = 13;
 #[doc = " Which concrete ViewEvent arrived."]
 pub type native_view_event_type_t = ::std::os::raw::c_uint;
 #[doc = " One ViewEvent, tagged by its concrete type.\n\n Synchronous callbacks borrow this payload until they return. Async callbacks\n borrow it until event_delivery_complete. Copy anything needed after that."]
@@ -533,6 +543,9 @@ pub union native_view_event_t__bindgen_ty_1 {
     pub pointer: native_view_event_t__bindgen_ty_1__bindgen_ty_3,
     pub scroll: native_view_event_t__bindgen_ty_1__bindgen_ty_4,
     pub key: native_view_event_t__bindgen_ty_1__bindgen_ty_5,
+    pub text_view_changed: native_view_event_t__bindgen_ty_1__bindgen_ty_6,
+    pub text_view_content_height_changed: native_view_event_t__bindgen_ty_1__bindgen_ty_7,
+    pub text_view_paste_requested: native_view_event_t__bindgen_ty_1__bindgen_ty_8,
 }
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
@@ -595,6 +608,30 @@ impl Default for native_view_event_t__bindgen_ty_1__bindgen_ty_5 {
             s.assume_init()
         }
     }
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_view_event_t__bindgen_ty_1__bindgen_ty_6 {
+    pub text: *mut ::std::os::raw::c_char,
+}
+impl Default for native_view_event_t__bindgen_ty_1__bindgen_ty_6 {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+#[repr(C)]
+#[derive(Debug, Default, Copy, Clone)]
+pub struct native_view_event_t__bindgen_ty_1__bindgen_ty_7 {
+    pub content_height: f64,
+}
+#[repr(C)]
+#[derive(Debug, Default, Copy, Clone)]
+pub struct native_view_event_t__bindgen_ty_1__bindgen_ty_8 {
+    pub request: native_event_request_t,
 }
 impl Default for native_view_event_t__bindgen_ty_1 {
     fn default() -> Self {
@@ -1166,6 +1203,119 @@ unsafe extern "C" {
 unsafe extern "C" {
     #[doc = " Releases the caller's reference. Safe to call with an invalid or\n already-released handle."]
     pub fn native_text_field_free(text_field: native_text_field_t);
+}
+unsafe extern "C" {
+    #[doc = " Creates a TextView instance; release it with native_text_view_free()."]
+    pub fn native_text_view_create(text: *const ::std::os::raw::c_char) -> native_text_view_t;
+}
+unsafe extern "C" {
+    pub fn native_text_view_set_text(
+        text_view: native_text_view_t,
+        text: *const ::std::os::raw::c_char,
+    );
+}
+unsafe extern "C" {
+    #[doc = " Caller owns the returned string; free it with free_c_str()."]
+    pub fn native_text_view_get_text(text_view: native_text_view_t) -> *mut ::std::os::raw::c_char;
+}
+unsafe extern "C" {
+    pub fn native_text_view_set_editable(text_view: native_text_view_t, is_editable: bool);
+}
+unsafe extern "C" {
+    pub fn native_text_view_is_editable(text_view: native_text_view_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_text_view_set_selectable(text_view: native_text_view_t, is_selectable: bool);
+}
+unsafe extern "C" {
+    pub fn native_text_view_is_selectable(text_view: native_text_view_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_text_view_set_font_size(text_view: native_text_view_t, font_size: f64);
+}
+unsafe extern "C" {
+    pub fn native_text_view_get_font_size(text_view: native_text_view_t) -> f64;
+}
+unsafe extern "C" {
+    pub fn native_text_view_set_line_height(text_view: native_text_view_t, line_height: f64);
+}
+unsafe extern "C" {
+    pub fn native_text_view_get_line_height(text_view: native_text_view_t) -> f64;
+}
+unsafe extern "C" {
+    pub fn native_text_view_set_selection_color(
+        text_view: native_text_view_t,
+        selection_color: native_color_t,
+    );
+}
+unsafe extern "C" {
+    pub fn native_text_view_get_selection_color(text_view: native_text_view_t) -> native_color_t;
+}
+unsafe extern "C" {
+    pub fn native_text_view_set_placeholder(
+        text_view: native_text_view_t,
+        placeholder: *const ::std::os::raw::c_char,
+    );
+}
+unsafe extern "C" {
+    #[doc = " Caller owns the returned string; free it with free_c_str()."]
+    pub fn native_text_view_get_placeholder(
+        text_view: native_text_view_t,
+    ) -> *mut ::std::os::raw::c_char;
+}
+unsafe extern "C" {
+    pub fn native_text_view_set_placeholder_color(
+        text_view: native_text_view_t,
+        placeholder_color: native_color_t,
+    );
+}
+unsafe extern "C" {
+    pub fn native_text_view_get_placeholder_color(text_view: native_text_view_t) -> native_color_t;
+}
+unsafe extern "C" {
+    pub fn native_text_view_set_placeholder_wrapped(
+        text_view: native_text_view_t,
+        is_placeholder_wrapped: bool,
+    );
+}
+unsafe extern "C" {
+    pub fn native_text_view_is_placeholder_wrapped(text_view: native_text_view_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_text_view_set_submit_mode(
+        text_view: native_text_view_t,
+        submit_mode: native_text_view_submit_mode_t,
+    );
+}
+unsafe extern "C" {
+    pub fn native_text_view_get_submit_mode(
+        text_view: native_text_view_t,
+    ) -> native_text_view_submit_mode_t;
+}
+unsafe extern "C" {
+    pub fn native_text_view_set_accessibility_identifier(
+        text_view: native_text_view_t,
+        accessibility_identifier: *const ::std::os::raw::c_char,
+    );
+}
+unsafe extern "C" {
+    #[doc = " Caller owns the returned string; free it with free_c_str()."]
+    pub fn native_text_view_get_accessibility_identifier(
+        text_view: native_text_view_t,
+    ) -> *mut ::std::os::raw::c_char;
+}
+unsafe extern "C" {
+    pub fn native_text_view_is_composing(text_view: native_text_view_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_text_view_select_all(text_view: native_text_view_t);
+}
+unsafe extern "C" {
+    pub fn native_text_view_get_content_height(text_view: native_text_view_t) -> f64;
+}
+unsafe extern "C" {
+    #[doc = " Releases the caller's reference. Safe to call with an invalid or\n already-released handle."]
+    pub fn native_text_view_free(text_view: native_text_view_t);
 }
 unsafe extern "C" {
     #[doc = " Creates a ImageView instance; release it with native_image_view_free()."]
@@ -2469,6 +2619,36 @@ unsafe extern "C" {
 }
 pub type native_menu_id_t = ::std::os::raw::c_uint;
 pub type native_menu_item_id_t = ::std::os::raw::c_uint;
+pub const NATIVE_MENU_ITEM_ROLE_NONE: native_menu_item_role_t = 0;
+pub const NATIVE_MENU_ITEM_ROLE_ABOUT: native_menu_item_role_t = 1;
+pub const NATIVE_MENU_ITEM_ROLE_SERVICES: native_menu_item_role_t = 2;
+pub const NATIVE_MENU_ITEM_ROLE_HIDE: native_menu_item_role_t = 3;
+pub const NATIVE_MENU_ITEM_ROLE_HIDE_OTHERS: native_menu_item_role_t = 4;
+pub const NATIVE_MENU_ITEM_ROLE_SHOW_ALL: native_menu_item_role_t = 5;
+pub const NATIVE_MENU_ITEM_ROLE_QUIT: native_menu_item_role_t = 6;
+pub const NATIVE_MENU_ITEM_ROLE_UNDO: native_menu_item_role_t = 7;
+pub const NATIVE_MENU_ITEM_ROLE_REDO: native_menu_item_role_t = 8;
+pub const NATIVE_MENU_ITEM_ROLE_CUT: native_menu_item_role_t = 9;
+pub const NATIVE_MENU_ITEM_ROLE_COPY: native_menu_item_role_t = 10;
+pub const NATIVE_MENU_ITEM_ROLE_PASTE: native_menu_item_role_t = 11;
+pub const NATIVE_MENU_ITEM_ROLE_PASTE_AND_MATCH_STYLE: native_menu_item_role_t = 12;
+pub const NATIVE_MENU_ITEM_ROLE_DELETE: native_menu_item_role_t = 13;
+pub const NATIVE_MENU_ITEM_ROLE_SELECT_ALL: native_menu_item_role_t = 14;
+pub const NATIVE_MENU_ITEM_ROLE_FIND: native_menu_item_role_t = 15;
+pub const NATIVE_MENU_ITEM_ROLE_FIND_NEXT: native_menu_item_role_t = 16;
+pub const NATIVE_MENU_ITEM_ROLE_FIND_PREVIOUS: native_menu_item_role_t = 17;
+pub const NATIVE_MENU_ITEM_ROLE_USE_SELECTION_FOR_FIND: native_menu_item_role_t = 18;
+pub const NATIVE_MENU_ITEM_ROLE_SPELLING: native_menu_item_role_t = 19;
+pub const NATIVE_MENU_ITEM_ROLE_CHECK_SPELLING: native_menu_item_role_t = 20;
+pub const NATIVE_MENU_ITEM_ROLE_CHECK_SPELLING_WHILE_TYPING: native_menu_item_role_t = 21;
+pub const NATIVE_MENU_ITEM_ROLE_CLOSE_WINDOW: native_menu_item_role_t = 22;
+pub const NATIVE_MENU_ITEM_ROLE_MINIMIZE: native_menu_item_role_t = 23;
+pub const NATIVE_MENU_ITEM_ROLE_ZOOM: native_menu_item_role_t = 24;
+pub const NATIVE_MENU_ITEM_ROLE_TOGGLE_FULL_SCREEN: native_menu_item_role_t = 25;
+pub const NATIVE_MENU_ITEM_ROLE_BRING_ALL_TO_FRONT: native_menu_item_role_t = 26;
+pub const NATIVE_MENU_ITEM_ROLE_WINDOWS: native_menu_item_role_t = 27;
+pub const NATIVE_MENU_ITEM_ROLE_HELP: native_menu_item_role_t = 28;
+pub type native_menu_item_role_t = ::std::os::raw::c_uint;
 pub const NATIVE_MENU_BACKEND_NATIVE: native_menu_backend_t = 0;
 pub const NATIVE_MENU_BACKEND_WIN_UI3: native_menu_backend_t = 1;
 pub type native_menu_backend_t = ::std::os::raw::c_uint;
@@ -2505,6 +2685,7 @@ pub const NATIVE_MENU_EVENT_TYPE_CLOSED: native_menu_event_type_t = 1;
 pub const NATIVE_MENU_EVENT_TYPE_ITEM_CLICKED: native_menu_event_type_t = 2;
 pub const NATIVE_MENU_EVENT_TYPE_ITEM_SUBMENU_OPENED: native_menu_event_type_t = 3;
 pub const NATIVE_MENU_EVENT_TYPE_ITEM_SUBMENU_CLOSED: native_menu_event_type_t = 4;
+pub const NATIVE_MENU_EVENT_TYPE_ITEM_VALIDATING: native_menu_event_type_t = 5;
 #[doc = " Which concrete MenuEvent arrived."]
 pub type native_menu_event_type_t = ::std::os::raw::c_uint;
 #[doc = " One MenuEvent, tagged by its concrete type.\n\n Synchronous callbacks borrow this payload until they return. Async callbacks\n borrow it until event_delivery_complete. Copy anything needed after that."]
@@ -2522,6 +2703,7 @@ pub union native_menu_event_t__bindgen_ty_1 {
     pub item_clicked: native_menu_event_t__bindgen_ty_1__bindgen_ty_3,
     pub item_submenu_opened: native_menu_event_t__bindgen_ty_1__bindgen_ty_4,
     pub item_submenu_closed: native_menu_event_t__bindgen_ty_1__bindgen_ty_5,
+    pub item_validating: native_menu_event_t__bindgen_ty_1__bindgen_ty_6,
 }
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone)]
@@ -2546,6 +2728,11 @@ pub struct native_menu_event_t__bindgen_ty_1__bindgen_ty_4 {
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone)]
 pub struct native_menu_event_t__bindgen_ty_1__bindgen_ty_5 {
+    pub item_id: native_menu_item_id_t,
+}
+#[repr(C)]
+#[derive(Debug, Default, Copy, Clone)]
+pub struct native_menu_event_t__bindgen_ty_1__bindgen_ty_6 {
     pub item_id: native_menu_item_id_t,
 }
 impl Default for native_menu_event_t__bindgen_ty_1 {
@@ -2641,6 +2828,15 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn native_menu_item_is_enabled(menu_item: native_menu_item_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_menu_item_set_role(
+        menu_item: native_menu_item_t,
+        role: native_menu_item_role_t,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_menu_item_get_role(menu_item: native_menu_item_t) -> native_menu_item_role_t;
 }
 unsafe extern "C" {
     pub fn native_menu_item_set_state(
@@ -2846,6 +3042,7 @@ pub const NATIVE_APPLICATION_EVENT_TYPE_QUIT_REQUESTED: native_application_event
 pub const NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_BRIGHTNESS_CHANGED: native_application_event_type_t =
     5;
 pub const NATIVE_APPLICATION_EVENT_TYPE_SECOND_INSTANCE: native_application_event_type_t = 6;
+pub const NATIVE_APPLICATION_EVENT_TYPE_REOPENED: native_application_event_type_t = 7;
 #[doc = " Which concrete ApplicationEvent arrived."]
 pub type native_application_event_type_t = ::std::os::raw::c_uint;
 #[doc = " One ApplicationEvent, tagged by its concrete type.\n\n Synchronous callbacks borrow this payload until they return. Async callbacks\n borrow it until event_delivery_complete. Copy anything needed after that."]
@@ -2862,6 +3059,7 @@ pub union native_application_event_t__bindgen_ty_1 {
     pub quit_requested: native_application_event_t__bindgen_ty_1__bindgen_ty_2,
     pub system_brightness_changed: native_application_event_t__bindgen_ty_1__bindgen_ty_3,
     pub second_instance: native_application_event_t__bindgen_ty_1__bindgen_ty_4,
+    pub reopened: native_application_event_t__bindgen_ty_1__bindgen_ty_5,
 }
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone)]
@@ -2901,6 +3099,11 @@ impl Default for native_application_event_t__bindgen_ty_1__bindgen_ty_4 {
             s.assume_init()
         }
     }
+}
+#[repr(C)]
+#[derive(Debug, Default, Copy, Clone)]
+pub struct native_application_event_t__bindgen_ty_1__bindgen_ty_5 {
+    pub has_visible_windows: bool,
 }
 impl Default for native_application_event_t__bindgen_ty_1 {
     fn default() -> Self {
@@ -2973,6 +3176,18 @@ unsafe extern "C" {
     pub fn native_application_set_icon(icon_path: *const ::std::os::raw::c_char) -> bool;
 }
 unsafe extern "C" {
+    pub fn native_application_set_terminate_after_last_window_closed(is_enabled: bool) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_application_should_terminate_after_last_window_closed() -> bool;
+}
+unsafe extern "C" {
+    pub fn native_application_is_active() -> bool;
+}
+unsafe extern "C" {
+    pub fn native_application_deactivate() -> bool;
+}
+unsafe extern "C" {
     pub fn native_application_set_dock_icon_visible(visible: bool) -> bool;
 }
 unsafe extern "C" {
@@ -3032,6 +3247,209 @@ unsafe extern "C" {
 unsafe extern "C" {
     #[doc = " Unregisters a listener. Returns false if unknown."]
     pub fn native_application_remove_listener(listener_id: native_listener_id_t) -> bool;
+}
+#[doc = " Opaque RunningApplication handle.\n\n A generational index into the library's handle table, NOT a pointer:\n never dereference it, and compare it against NATIVE_INVALID_RUNNING_APPLICATION rather than NULL.\n Releasing a handle invalidates it; later calls fail safely instead of\n touching freed memory."]
+pub type native_running_application_t = u64;
+#[doc = " Owning list of RunningApplication handles."]
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_running_application_list_t {
+    pub running_applications: *mut native_running_application_t,
+    pub count: ::std::os::raw::c_long,
+}
+impl Default for native_running_application_list_t {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+#[doc = " Opaque AudioCapturer handle.\n\n A generational index into the library's handle table, NOT a pointer:\n never dereference it, and compare it against NATIVE_INVALID_AUDIO_CAPTURER rather than NULL.\n Releasing a handle invalidates it; later calls fail safely instead of\n touching freed memory."]
+pub type native_audio_capturer_t = u64;
+pub const NATIVE_AUDIO_CAPTURE_EVENT_TYPE_SAMPLES: native_audio_capture_event_type_t = 0;
+pub const NATIVE_AUDIO_CAPTURE_EVENT_TYPE_STOPPED: native_audio_capture_event_type_t = 1;
+#[doc = " Which concrete AudioCaptureEvent arrived."]
+pub type native_audio_capture_event_type_t = ::std::os::raw::c_uint;
+#[doc = " One AudioCaptureEvent, tagged by its concrete type.\n\n Synchronous callbacks borrow this payload until they return. Async callbacks\n borrow it until event_delivery_complete. Copy anything needed after that."]
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct native_audio_capture_event_t {
+    pub type_: native_audio_capture_event_type_t,
+    pub data: native_audio_capture_event_t__bindgen_ty_1,
+}
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub union native_audio_capture_event_t__bindgen_ty_1 {
+    pub samples: native_audio_capture_event_t__bindgen_ty_1__bindgen_ty_1,
+    pub stopped: native_audio_capture_event_t__bindgen_ty_1__bindgen_ty_2,
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_audio_capture_event_t__bindgen_ty_1__bindgen_ty_1 {
+    pub pcm_base64: *mut ::std::os::raw::c_char,
+}
+impl Default for native_audio_capture_event_t__bindgen_ty_1__bindgen_ty_1 {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_audio_capture_event_t__bindgen_ty_1__bindgen_ty_2 {
+    pub message: *mut ::std::os::raw::c_char,
+}
+impl Default for native_audio_capture_event_t__bindgen_ty_1__bindgen_ty_2 {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+impl Default for native_audio_capture_event_t__bindgen_ty_1 {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+impl Default for native_audio_capture_event_t {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+pub type native_audio_capture_event_callback_t = ::std::option::Option<
+    unsafe extern "C" fn(
+        event: *const native_audio_capture_event_t,
+        user_data: *mut ::std::os::raw::c_void,
+    ),
+>;
+pub type native_audio_capture_event_callback_t_async = ::std::option::Option<
+    unsafe extern "C" fn(
+        event: *const native_audio_capture_event_t,
+        delivery: native_event_delivery_t,
+        user_data: *mut ::std::os::raw::c_void,
+    ),
+>;
+unsafe extern "C" {
+    pub fn native_running_application_get_process_id(
+        running_application: native_running_application_t,
+    ) -> ::std::os::raw::c_ulong;
+}
+unsafe extern "C" {
+    #[doc = " Caller owns the returned string; free it with free_c_str()."]
+    pub fn native_running_application_get_identifier(
+        running_application: native_running_application_t,
+    ) -> *mut ::std::os::raw::c_char;
+}
+unsafe extern "C" {
+    #[doc = " Caller owns the returned string; free it with free_c_str()."]
+    pub fn native_running_application_get_name(
+        running_application: native_running_application_t,
+    ) -> *mut ::std::os::raw::c_char;
+}
+unsafe extern "C" {
+    #[doc = " Caller owns the returned handle; release it with native_image_free()."]
+    pub fn native_running_application_get_icon(
+        running_application: native_running_application_t,
+    ) -> native_image_t;
+}
+unsafe extern "C" {
+    pub fn native_running_application_is_frontmost(
+        running_application: native_running_application_t,
+    ) -> bool;
+}
+unsafe extern "C" {
+    #[doc = " Releases the caller's reference. Safe to call with an invalid or\n already-released handle."]
+    pub fn native_running_application_free(running_application: native_running_application_t);
+}
+unsafe extern "C" {
+    #[doc = " Frees the array and releases every handle it contains."]
+    pub fn native_running_application_list_free(list: *mut native_running_application_list_t);
+}
+unsafe extern "C" {
+    #[doc = " Frees only the array; the caller takes over the handles."]
+    pub fn native_running_application_list_release(list: *mut native_running_application_list_t);
+}
+unsafe extern "C" {
+    #[doc = " Creates a AudioCapturer instance; release it with native_audio_capturer_free()."]
+    pub fn native_audio_capturer_create() -> native_audio_capturer_t;
+}
+unsafe extern "C" {
+    pub fn native_audio_capturer_is_supported() -> bool;
+}
+unsafe extern "C" {
+    pub fn native_audio_capturer_is_application_capture_supported() -> bool;
+}
+unsafe extern "C" {
+    pub fn native_audio_capturer_is_own_audio_exclusion_supported() -> bool;
+}
+unsafe extern "C" {
+    pub fn native_audio_capturer_get_running_applications() -> native_running_application_list_t;
+}
+unsafe extern "C" {
+    pub fn native_audio_capturer_start(
+        audio_capturer: native_audio_capturer_t,
+        process_id: ::std::os::raw::c_ulong,
+        exclude_own_audio: bool,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_audio_capturer_pause(audio_capturer: native_audio_capturer_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_audio_capturer_resume(audio_capturer: native_audio_capturer_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_audio_capturer_stop(audio_capturer: native_audio_capturer_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_audio_capturer_is_active(audio_capturer: native_audio_capturer_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_audio_capturer_is_paused(audio_capturer: native_audio_capturer_t) -> bool;
+}
+unsafe extern "C" {
+    #[doc = " Releases the caller's reference. Safe to call with an invalid or\n already-released handle."]
+    pub fn native_audio_capturer_free(audio_capturer: native_audio_capturer_t);
+}
+unsafe extern "C" {
+    #[doc = " Registers @p callback for every AudioCaptureEvent this AudioCapturer emits.\n @return the listener id, or NATIVE_INVALID_LISTENER_ID on failure."]
+    pub fn native_audio_capturer_add_listener(
+        audio_capturer: native_audio_capturer_t,
+        callback: native_audio_capture_event_callback_t,
+        user_data: *mut ::std::os::raw::c_void,
+        release_user_data: native_release_user_data_t,
+    ) -> native_listener_id_t;
+}
+unsafe extern "C" {
+    #[doc = " Registers an asynchronous callback. Its event, borrowed handles and user_data\n remain valid until event_delivery_complete is called, including after removal.\n Every delivered payload must be acknowledged. Check is_active before invoking a queued callback."]
+    pub fn native_audio_capturer_add_listener_async(
+        audio_capturer: native_audio_capturer_t,
+        callback: native_audio_capture_event_callback_t_async,
+        user_data: *mut ::std::os::raw::c_void,
+        release_user_data: native_release_user_data_t,
+    ) -> native_listener_id_t;
+}
+unsafe extern "C" {
+    #[doc = " Unregisters a listener. Returns false if unknown."]
+    pub fn native_audio_capturer_remove_listener(
+        audio_capturer: native_audio_capturer_t,
+        listener_id: native_listener_id_t,
+    ) -> bool;
 }
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone)]
@@ -3746,6 +4164,9 @@ pub const NATIVE_DROP_TARGET_EVENT_TYPE_ENTERED: native_drop_target_event_type_t
 pub const NATIVE_DROP_TARGET_EVENT_TYPE_MOVED: native_drop_target_event_type_t = 1;
 pub const NATIVE_DROP_TARGET_EVENT_TYPE_EXITED: native_drop_target_event_type_t = 2;
 pub const NATIVE_DROP_TARGET_EVENT_TYPE_DROPPED: native_drop_target_event_type_t = 3;
+pub const NATIVE_DROP_TARGET_EVENT_TYPE_VALIDATING: native_drop_target_event_type_t = 4;
+pub const NATIVE_DROP_TARGET_EVENT_TYPE_RECEIVING: native_drop_target_event_type_t = 5;
+pub const NATIVE_DROP_TARGET_EVENT_TYPE_FAILED: native_drop_target_event_type_t = 6;
 #[doc = " Which concrete DropTargetEvent arrived."]
 pub type native_drop_target_event_type_t = ::std::os::raw::c_uint;
 #[doc = " One DropTargetEvent, tagged by its concrete type.\n\n Synchronous callbacks borrow this payload until they return. Async callbacks\n borrow it until event_delivery_complete. Copy anything needed after that."]
@@ -3761,6 +4182,7 @@ pub struct native_drop_target_event_t {
 #[derive(Copy, Clone)]
 pub union native_drop_target_event_t__bindgen_ty_1 {
     pub dropped: native_drop_target_event_t__bindgen_ty_1__bindgen_ty_1,
+    pub failed: native_drop_target_event_t__bindgen_ty_1__bindgen_ty_2,
 }
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
@@ -3769,6 +4191,20 @@ pub struct native_drop_target_event_t__bindgen_ty_1__bindgen_ty_1 {
     pub text: *mut ::std::os::raw::c_char,
 }
 impl Default for native_drop_target_event_t__bindgen_ty_1__bindgen_ty_1 {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_drop_target_event_t__bindgen_ty_1__bindgen_ty_2 {
+    pub message: *mut ::std::os::raw::c_char,
+}
+impl Default for native_drop_target_event_t__bindgen_ty_1__bindgen_ty_2 {
     fn default() -> Self {
         let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
         unsafe {
@@ -3830,6 +4266,12 @@ unsafe extern "C" {
     pub fn native_drop_target_get_drop_operation(
         drop_target: native_drop_target_t,
     ) -> native_drag_operation_t;
+}
+unsafe extern "C" {
+    pub fn native_drop_target_set_enabled(drop_target: native_drop_target_t, is_enabled: bool);
+}
+unsafe extern "C" {
+    pub fn native_drop_target_is_enabled(drop_target: native_drop_target_t) -> bool;
 }
 unsafe extern "C" {
     pub fn native_drop_target_is_active(drop_target: native_drop_target_t) -> bool;
@@ -4524,6 +4966,15 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn native_screen_capturer_is_supported() -> bool;
+}
+unsafe extern "C" {
+    pub fn native_screen_capturer_has_permission() -> bool;
+}
+unsafe extern "C" {
+    pub fn native_screen_capturer_request_permission() -> bool;
+}
+unsafe extern "C" {
+    pub fn native_screen_capturer_open_permission_settings() -> bool;
 }
 unsafe extern "C" {
     pub fn native_screen_capturer_is_source_selection_supported() -> bool;

@@ -27,7 +27,7 @@ sealed class DropTargetEvent {
 
 /// A drag carrying files or text entered the window, and the target accepted it.
 ///
-/// Drags the target does not accept (no files or text, or an operation the source does not offer) produce no events at all.
+/// Drags the target does not support (no usable data, or an operation the source does not offer) produce no events at all.
 final class DropTargetEnteredEvent extends DropTargetEvent {
   /// Creates a [DropTargetEnteredEvent].
   const DropTargetEnteredEvent({
@@ -87,11 +87,57 @@ final class DropTargetDroppedEvent extends DropTargetEvent {
   final String? text;
 }
 
+/// A supported drag is being evaluated, before highlighting the target. Synchronous listeners may call SetEnabled(false) to refuse it. Asynchronous listeners should update the enabled state when the page changes instead.
+final class DropTargetValidatingEvent extends DropTargetEvent {
+  /// Creates a [DropTargetValidatingEvent].
+  const DropTargetValidatingEvent({
+    required this.windowId,
+    required this.position,
+  });
+
+  @override
+  final WindowId windowId;
+  @override
+  final Point position;
+}
+
+/// A macOS file promise was accepted. Wait for Dropped or Failed.
+final class DropTargetReceivingEvent extends DropTargetEvent {
+  /// Creates a [DropTargetReceivingEvent].
+  const DropTargetReceivingEvent({
+    required this.windowId,
+    required this.position,
+  });
+
+  @override
+  final WindowId windowId;
+  @override
+  final Point position;
+}
+
+/// A macOS image or promised file could not be materialized.
+final class DropTargetFailedEvent extends DropTargetEvent {
+  /// Creates a [DropTargetFailedEvent].
+  const DropTargetFailedEvent({
+    required this.windowId,
+    required this.position,
+    required this.message,
+  });
+
+  @override
+  final WindowId windowId;
+  @override
+  final Point position;
+
+  /// Returns the failure description, including timeouts.
+  final String? message;
+}
+
 /// Makes a window accept files and text dragged onto it — from a file manager, another application, or another window of this one.
 ///
 /// The target is live while it has listeners: adding the first listener registers the window as a drop destination, removing the last one (or destroying the target) unregisters it. A window without a live target refuses drops.
 ///
-/// A drag produces DropTargetEnteredEvent, any number of DropTargetMovedEvent, and then either DropTargetExitedEvent or DropTargetDroppedEvent. The dropped data is only delivered with DropTargetDroppedEvent; platforms do not reliably expose it earlier.
+/// A supported drag first produces DropTargetValidatingEvent. An accepted drag produces DropTargetEnteredEvent, any number of DropTargetMovedEvent, and then either DropTargetExitedEvent or DropTargetDroppedEvent. The dropped data is only delivered with DropTargetDroppedEvent; platforms do not reliably expose it earlier.
 ///
 /// ```cpp
 /// auto target = std::make_shared<DropTarget>(window);
@@ -105,7 +151,7 @@ final class DropTargetDroppedEvent extends DropTargetEvent {
 /// Events are emitted on the main thread.
 ///
 /// Platform notes:
-/// - macOS: a transparent view is layered over the content view; it takes no mouse events.
+/// - macOS: a mouse-transparent overlay also accepts raw images and file promises. Images and fulfilled files arrive as temporary file paths valid until target destruction. Copy files before then for continued use. Receiving replaces the synchronous drop for promises. It ends in Dropped or Failed (including a 60-second timeout). Removing the last listener abandons pending deliveries and removes their partial files.
 /// - Windows: the top-level window is registered with OLE (RegisterDragDrop), which also covers child windows such as a Flutter view. Registration fails if another component already registered the same window.
 /// - Linux: the GTK window is made a drag destination; child widgets that are drag destinations themselves take precedence.
 /// - OpenHarmony: public native ArkUI events accept Copy drops on a mounted NativeAPI content root (ContentSlot); children with their own destination handlers take precedence. Create the listener after mounting the root. Arbitrary ArkTS-only/Flutter content is not automatically wrapped. Move and Link are refused. Files require a locally readable SDK-granted URI.
@@ -160,6 +206,16 @@ class DropTarget {
 
   /// The operation the target performs on a drop.
   DragOperation get dropOperation => unsupported();
+
+  /// Sets whether new drags may enter (enabled by default).
+  ///
+  /// - `value`: Set false to refuse entry without showing a drop cursor.
+  set isEnabled(bool value) => unsupported();
+
+  /// Checks if new drags are enabled.
+  ///
+  /// Returns: false when disabled, independent of listener registration.
+  bool get isEnabled => unsupported();
 
   /// Checks if the window is currently registered as a drop destination.
   ///

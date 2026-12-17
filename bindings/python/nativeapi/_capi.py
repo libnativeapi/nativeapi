@@ -163,6 +163,22 @@ class native_screen_recording_event_t(Structure):
     pass
 
 
+class native_audio_capture_event_samples_t(Structure):
+    pass
+
+
+class native_audio_capture_event_stopped_t(Structure):
+    pass
+
+
+class native_audio_capture_event_data_t(Union):
+    pass
+
+
+class native_audio_capture_event_t(Structure):
+    pass
+
+
 class native_text_range_t(Structure):
     pass
 
@@ -196,6 +212,18 @@ class native_view_event_scroll_t(Structure):
 
 
 class native_view_event_key_t(Structure):
+    pass
+
+
+class native_view_event_text_view_changed_t(Structure):
+    pass
+
+
+class native_view_event_text_view_content_height_changed_t(Structure):
+    pass
+
+
+class native_view_event_text_view_paste_requested_t(Structure):
     pass
 
 
@@ -287,6 +315,10 @@ class native_drop_target_event_dropped_t(Structure):
     pass
 
 
+class native_drop_target_event_failed_t(Structure):
+    pass
+
+
 class native_drop_target_event_data_t(Union):
     pass
 
@@ -316,6 +348,10 @@ class native_menu_event_item_submenu_opened_t(Structure):
 
 
 class native_menu_event_item_submenu_closed_t(Structure):
+    pass
+
+
+class native_menu_event_item_validating_t(Structure):
     pass
 
 
@@ -379,6 +415,10 @@ class native_application_event_second_instance_t(Structure):
     pass
 
 
+class native_application_event_reopened_t(Structure):
+    pass
+
+
 class native_application_event_data_t(Union):
     pass
 
@@ -392,6 +432,10 @@ class native_display_list_t(Structure):
 
 
 class native_menu_item_list_t(Structure):
+    pass
+
+
+class native_running_application_list_t(Structure):
     pass
 
 
@@ -420,6 +464,11 @@ class native_window_list_t(Structure):
 native_application_event_callback_t = CFUNCTYPE(
     None,
     POINTER(native_application_event_t),
+    c_void_p,
+)
+native_audio_capture_event_callback_t = CFUNCTYPE(
+    None,
+    POINTER(native_audio_capture_event_t),
     c_void_p,
 )
 native_bool_callback_t = CFUNCTYPE(None, c_bool, c_void_p)
@@ -647,6 +696,20 @@ native_screen_recording_event_t._fields_ = [
     ("type", c_int),
     ("data", native_screen_recording_event_data_t),
 ]
+native_audio_capture_event_samples_t._fields_ = [
+    ("pcm_base64", c_char_p),
+]
+native_audio_capture_event_stopped_t._fields_ = [
+    ("message", c_char_p),
+]
+native_audio_capture_event_data_t._fields_ = [
+    ("samples", native_audio_capture_event_samples_t),
+    ("stopped", native_audio_capture_event_stopped_t),
+]
+native_audio_capture_event_t._fields_ = [
+    ("type", c_int),
+    ("data", native_audio_capture_event_data_t),
+]
 native_text_range_t._fields_ = [
     ("start", c_ulong),
     ("length", c_ulong),
@@ -703,12 +766,27 @@ native_view_event_key_t._fields_ = [
     ("modifiers", c_int),
     ("characters", c_char_p),
 ]
+native_view_event_text_view_changed_t._fields_ = [
+    ("text", c_char_p),
+]
+native_view_event_text_view_content_height_changed_t._fields_ = [
+    ("content_height", c_double),
+]
+native_view_event_text_view_paste_requested_t._fields_ = [
+    ("request", c_uint64),
+]
 native_view_event_data_t._fields_ = [
     ("text_field_changed", native_view_event_text_field_changed_t),
     ("resized", native_view_event_resized_t),
     ("pointer", native_view_event_pointer_t),
     ("scroll", native_view_event_scroll_t),
     ("key", native_view_event_key_t),
+    ("text_view_changed", native_view_event_text_view_changed_t),
+    (
+        "text_view_content_height_changed",
+        native_view_event_text_view_content_height_changed_t,
+    ),
+    ("text_view_paste_requested", native_view_event_text_view_paste_requested_t),
 ]
 native_view_event_t._fields_ = [
     ("type", c_int),
@@ -800,8 +878,12 @@ native_drop_target_event_dropped_t._fields_ = [
     ("file_paths", native_string_list_t),
     ("text", c_char_p),
 ]
+native_drop_target_event_failed_t._fields_ = [
+    ("message", c_char_p),
+]
 native_drop_target_event_data_t._fields_ = [
     ("dropped", native_drop_target_event_dropped_t),
+    ("failed", native_drop_target_event_failed_t),
 ]
 native_drop_target_event_t._fields_ = [
     ("type", c_int),
@@ -830,12 +912,16 @@ native_menu_event_item_submenu_opened_t._fields_ = [
 native_menu_event_item_submenu_closed_t._fields_ = [
     ("item_id", c_uint),
 ]
+native_menu_event_item_validating_t._fields_ = [
+    ("item_id", c_uint),
+]
 native_menu_event_data_t._fields_ = [
     ("opened", native_menu_event_opened_t),
     ("closed", native_menu_event_closed_t),
     ("item_clicked", native_menu_event_item_clicked_t),
     ("item_submenu_opened", native_menu_event_item_submenu_opened_t),
     ("item_submenu_closed", native_menu_event_item_submenu_closed_t),
+    ("item_validating", native_menu_event_item_validating_t),
 ]
 native_menu_event_t._fields_ = [
     ("type", c_int),
@@ -893,11 +979,15 @@ native_application_event_second_instance_t._fields_ = [
     ("arguments", native_string_list_t),
     ("working_directory", c_char_p),
 ]
+native_application_event_reopened_t._fields_ = [
+    ("has_visible_windows", c_bool),
+]
 native_application_event_data_t._fields_ = [
     ("exiting", native_application_event_exiting_t),
     ("quit_requested", native_application_event_quit_requested_t),
     ("system_brightness_changed", native_application_event_system_brightness_changed_t),
     ("second_instance", native_application_event_second_instance_t),
+    ("reopened", native_application_event_reopened_t),
 ]
 native_application_event_t._fields_ = [
     ("type", c_int),
@@ -909,6 +999,10 @@ native_display_list_t._fields_ = [
 ]
 native_menu_item_list_t._fields_ = [
     ("menu_items", POINTER(c_uint64)),
+    ("count", c_long),
+]
+native_running_application_list_t._fields_ = [
+    ("running_applications", POINTER(c_uint64)),
     ("count", c_long),
 ]
 native_shortcut_list_t._fields_ = [
@@ -2150,6 +2244,24 @@ native_screen_capturer_is_supported = function(
     [
     ],
 )
+native_screen_capturer_has_permission = function(
+    "native_screen_capturer_has_permission",
+    c_bool,
+    [
+    ],
+)
+native_screen_capturer_request_permission = function(
+    "native_screen_capturer_request_permission",
+    c_bool,
+    [
+    ],
+)
+native_screen_capturer_open_permission_settings = function(
+    "native_screen_capturer_open_permission_settings",
+    c_bool,
+    [
+    ],
+)
 native_screen_capturer_is_source_selection_supported = function(
     "native_screen_capturer_is_source_selection_supported",
     c_bool,
@@ -2266,6 +2378,147 @@ native_screen_recorder_add_listener = function(
 )
 native_screen_recorder_remove_listener = function(
     "native_screen_recorder_remove_listener",
+    c_bool,
+    [
+        c_uint64,
+        c_uint64,
+    ],
+)
+
+# audio_capturer.h
+
+native_running_application_list_free = function(
+    "native_running_application_list_free",
+    None,
+    [
+        POINTER(native_running_application_list_t),
+    ],
+)
+native_running_application_list_release = function(
+    "native_running_application_list_release",
+    None,
+    [
+        POINTER(native_running_application_list_t),
+    ],
+)
+native_running_application_free = function(
+    "native_running_application_free",
+    None,
+    [
+        c_uint64,
+    ],
+)
+native_running_application_get_process_id = function(
+    "native_running_application_get_process_id",
+    c_ulong,
+    [
+        c_uint64,
+    ],
+)
+native_running_application_get_identifier = function(
+    "native_running_application_get_identifier",
+    c_void_p,
+    [
+        c_uint64,
+    ],
+)
+native_running_application_get_name = function(
+    "native_running_application_get_name",
+    c_void_p,
+    [
+        c_uint64,
+    ],
+)
+native_running_application_get_icon = function(
+    "native_running_application_get_icon",
+    c_uint64,
+    [
+        c_uint64,
+    ],
+)
+native_running_application_is_frontmost = function(
+    "native_running_application_is_frontmost",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_audio_capturer_free = function("native_audio_capturer_free", None, [c_uint64])
+native_audio_capturer_create = function("native_audio_capturer_create", c_uint64, [])
+native_audio_capturer_is_supported = function(
+    "native_audio_capturer_is_supported",
+    c_bool,
+    [
+    ],
+)
+native_audio_capturer_is_application_capture_supported = function(
+    "native_audio_capturer_is_application_capture_supported",
+    c_bool,
+    [
+    ],
+)
+native_audio_capturer_is_own_audio_exclusion_supported = function(
+    "native_audio_capturer_is_own_audio_exclusion_supported",
+    c_bool,
+    [
+    ],
+)
+native_audio_capturer_get_running_applications = function(
+    "native_audio_capturer_get_running_applications",
+    native_running_application_list_t,
+    [
+    ],
+)
+native_audio_capturer_start = function(
+    "native_audio_capturer_start",
+    c_bool,
+    [
+        c_uint64,
+        c_ulong,
+        c_bool,
+    ],
+)
+native_audio_capturer_pause = function(
+    "native_audio_capturer_pause",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_audio_capturer_resume = function(
+    "native_audio_capturer_resume",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_audio_capturer_stop = function("native_audio_capturer_stop", c_bool, [c_uint64])
+native_audio_capturer_is_active = function(
+    "native_audio_capturer_is_active",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_audio_capturer_is_paused = function(
+    "native_audio_capturer_is_paused",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_audio_capturer_add_listener = function(
+    "native_audio_capturer_add_listener",
+    c_uint64,
+    [
+        c_uint64,
+        native_audio_capture_event_callback_t,
+        c_void_p,
+        native_release_user_data_t,
+    ],
+)
+native_audio_capturer_remove_listener = function(
+    "native_audio_capturer_remove_listener",
     c_bool,
     [
         c_uint64,
@@ -3132,6 +3385,182 @@ native_text_field_get_selection = function(
 native_text_field_is_composing = function(
     "native_text_field_is_composing",
     c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_text_view_free = function("native_text_view_free", None, [c_uint64])
+native_text_view_create = function("native_text_view_create", c_uint64, [c_char_p])
+native_text_view_set_text = function(
+    "native_text_view_set_text",
+    None,
+    [
+        c_uint64,
+        c_char_p,
+    ],
+)
+native_text_view_get_text = function("native_text_view_get_text", c_void_p, [c_uint64])
+native_text_view_set_editable = function(
+    "native_text_view_set_editable",
+    None,
+    [
+        c_uint64,
+        c_bool,
+    ],
+)
+native_text_view_is_editable = function(
+    "native_text_view_is_editable",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_text_view_set_selectable = function(
+    "native_text_view_set_selectable",
+    None,
+    [
+        c_uint64,
+        c_bool,
+    ],
+)
+native_text_view_is_selectable = function(
+    "native_text_view_is_selectable",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_text_view_set_font_size = function(
+    "native_text_view_set_font_size",
+    None,
+    [
+        c_uint64,
+        c_double,
+    ],
+)
+native_text_view_get_font_size = function(
+    "native_text_view_get_font_size",
+    c_double,
+    [
+        c_uint64,
+    ],
+)
+native_text_view_set_line_height = function(
+    "native_text_view_set_line_height",
+    None,
+    [
+        c_uint64,
+        c_double,
+    ],
+)
+native_text_view_get_line_height = function(
+    "native_text_view_get_line_height",
+    c_double,
+    [
+        c_uint64,
+    ],
+)
+native_text_view_set_selection_color = function(
+    "native_text_view_set_selection_color",
+    None,
+    [
+        c_uint64,
+        native_color_t,
+    ],
+)
+native_text_view_get_selection_color = function(
+    "native_text_view_get_selection_color",
+    native_color_t,
+    [
+        c_uint64,
+    ],
+)
+native_text_view_set_placeholder = function(
+    "native_text_view_set_placeholder",
+    None,
+    [
+        c_uint64,
+        c_char_p,
+    ],
+)
+native_text_view_get_placeholder = function(
+    "native_text_view_get_placeholder",
+    c_void_p,
+    [
+        c_uint64,
+    ],
+)
+native_text_view_set_placeholder_color = function(
+    "native_text_view_set_placeholder_color",
+    None,
+    [
+        c_uint64,
+        native_color_t,
+    ],
+)
+native_text_view_get_placeholder_color = function(
+    "native_text_view_get_placeholder_color",
+    native_color_t,
+    [
+        c_uint64,
+    ],
+)
+native_text_view_set_placeholder_wrapped = function(
+    "native_text_view_set_placeholder_wrapped",
+    None,
+    [
+        c_uint64,
+        c_bool,
+    ],
+)
+native_text_view_is_placeholder_wrapped = function(
+    "native_text_view_is_placeholder_wrapped",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_text_view_set_submit_mode = function(
+    "native_text_view_set_submit_mode",
+    None,
+    [
+        c_uint64,
+        c_int,
+    ],
+)
+native_text_view_get_submit_mode = function(
+    "native_text_view_get_submit_mode",
+    c_int,
+    [
+        c_uint64,
+    ],
+)
+native_text_view_set_accessibility_identifier = function(
+    "native_text_view_set_accessibility_identifier",
+    None,
+    [
+        c_uint64,
+        c_char_p,
+    ],
+)
+native_text_view_get_accessibility_identifier = function(
+    "native_text_view_get_accessibility_identifier",
+    c_void_p,
+    [
+        c_uint64,
+    ],
+)
+native_text_view_is_composing = function(
+    "native_text_view_is_composing",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_text_view_select_all = function("native_text_view_select_all", None, [c_uint64])
+native_text_view_get_content_height = function(
+    "native_text_view_get_content_height",
+    c_double,
     [
         c_uint64,
     ],
@@ -5195,6 +5624,21 @@ native_drop_target_get_drop_operation = function(
         c_uint64,
     ],
 )
+native_drop_target_set_enabled = function(
+    "native_drop_target_set_enabled",
+    None,
+    [
+        c_uint64,
+        c_bool,
+    ],
+)
+native_drop_target_is_enabled = function(
+    "native_drop_target_is_enabled",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
 native_drop_target_is_active = function(
     "native_drop_target_is_active",
     c_bool,
@@ -5424,6 +5868,15 @@ native_menu_item_is_enabled = function(
         c_uint64,
     ],
 )
+native_menu_item_set_role = function(
+    "native_menu_item_set_role",
+    c_bool,
+    [
+        c_uint64,
+        c_int,
+    ],
+)
+native_menu_item_get_role = function("native_menu_item_get_role", c_int, [c_uint64])
 native_menu_item_set_state = function(
     "native_menu_item_set_state",
     None,
@@ -6201,6 +6654,21 @@ native_application_set_icon = function(
         c_char_p,
     ],
 )
+native_application_set_terminate_after_last_window_closed = function(
+    "native_application_set_terminate_after_last_window_closed",
+    c_bool,
+    [
+        c_bool,
+    ],
+)
+native_application_should_terminate_after_last_window_closed = function(
+    "native_application_should_terminate_after_last_window_closed",
+    c_bool,
+    [
+    ],
+)
+native_application_is_active = function("native_application_is_active", c_bool, [])
+native_application_deactivate = function("native_application_deactivate", c_bool, [])
 native_application_set_dock_icon_visible = function(
     "native_application_set_dock_icon_visible",
     c_bool,

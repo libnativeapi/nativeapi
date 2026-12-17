@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from . import _capi as _C
 from . import _runtime as _rt
 from . import color as _color
+from . import event_request as _event_request
 from . import geometry as _geometry
 from . import image as _image
 from . import window as _window
@@ -50,6 +51,12 @@ class ViewPointerEventKind(enum.IntEnum):
     ENTER = 4
     LEAVE = 5
     SECONDARY_DOWN = 6
+
+
+class TextViewSubmitMode(enum.IntEnum):
+    NEWLINE = 0
+    RETURN = 1
+    COMMAND_RETURN = 2
 
 
 @dataclass
@@ -220,6 +227,24 @@ class ViewEvent:
                 raw.data.key.modifiers,
                 _rt.decode(raw.data.key.characters),
             )
+        if raw.type == 10:
+            return TextViewChangedEvent(
+                raw.view_id,
+                _rt.decode(raw.data.text_view_changed.text),
+            )
+        if raw.type == 11:
+            return TextViewSubmittedEvent(raw.view_id)
+        if raw.type == 12:
+            return TextViewContentHeightChangedEvent(
+                raw.view_id,
+                raw.data.text_view_content_height_changed.content_height,
+            )
+        if raw.type == 13:
+            data = raw.data.text_view_paste_requested
+            return TextViewPasteRequestedEvent(
+                raw.view_id,
+                _event_request.EventRequest._borrowed(data.request),
+            )
         return None
 
 
@@ -281,6 +306,26 @@ class ViewKeyEvent(ViewEvent):
     key_down: bool
     modifiers: int
     characters: str
+
+
+@dataclass(frozen=True)
+class TextViewChangedEvent(ViewEvent):
+    text: str
+
+
+@dataclass(frozen=True)
+class TextViewSubmittedEvent(ViewEvent):
+    pass
+
+
+@dataclass(frozen=True)
+class TextViewContentHeightChangedEvent(ViewEvent):
+    content_height: float
+
+
+@dataclass(frozen=True)
+class TextViewPasteRequestedEvent(ViewEvent):
+    request: _event_request.EventRequest | None
 
 
 class View(_rt.NativeObject):
@@ -1059,6 +1104,170 @@ class TextField(View):
     @selection.setter
     def selection(self, value: TextRange) -> None:
         self.set_selection(value)
+
+
+class TextView(View):
+    """Owned reference to a native TextView.
+
+    `dispose()` (or `with`) releases it; otherwise it is released when the
+    wrapper is garbage collected.
+    """
+
+    __slots__ = ()
+
+    def __init__(self, text: str) -> None:
+        handle = _C.native_text_view_create(_rt.encode(text))
+        if not handle:
+            raise _rt.NativeApiError("failed to create a TextView")
+        self._adopt(handle)
+
+    def set_text(self, text: str) -> None:
+        _C.native_text_view_set_text(self._handle, _rt.encode(text))
+
+    @property
+    def text(self) -> str:
+        raw = _C.native_text_view_get_text(self._handle)
+        return _rt.take_str(raw)
+
+    def set_editable(self, is_editable: bool) -> None:
+        _C.native_text_view_set_editable(self._handle, is_editable)
+
+    @property
+    def is_editable(self) -> bool:
+        raw = _C.native_text_view_is_editable(self._handle)
+        return raw
+
+    def set_selectable(self, is_selectable: bool) -> None:
+        _C.native_text_view_set_selectable(self._handle, is_selectable)
+
+    @property
+    def is_selectable(self) -> bool:
+        raw = _C.native_text_view_is_selectable(self._handle)
+        return raw
+
+    def set_font_size(self, font_size: float) -> None:
+        _C.native_text_view_set_font_size(self._handle, font_size)
+
+    @property
+    def font_size(self) -> float:
+        raw = _C.native_text_view_get_font_size(self._handle)
+        return raw
+
+    def set_line_height(self, line_height: float) -> None:
+        _C.native_text_view_set_line_height(self._handle, line_height)
+
+    @property
+    def line_height(self) -> float:
+        raw = _C.native_text_view_get_line_height(self._handle)
+        return raw
+
+    def set_selection_color(self, selection_color: _color.Color) -> None:
+        _C.native_text_view_set_selection_color(self._handle, selection_color._to_c())
+
+    @property
+    def selection_color(self) -> _color.Color:
+        raw = _C.native_text_view_get_selection_color(self._handle)
+        return _color.Color._from_c(raw)
+
+    def set_placeholder(self, placeholder: str | None) -> None:
+        _C.native_text_view_set_placeholder(
+            self._handle,
+            _rt.encode_optional(placeholder),
+        )
+
+    @property
+    def placeholder(self) -> str | None:
+        raw = _C.native_text_view_get_placeholder(self._handle)
+        return _rt.take_optional_str(raw)
+
+    def set_placeholder_color(self, placeholder_color: _color.Color) -> None:
+        _C.native_text_view_set_placeholder_color(
+            self._handle,
+            placeholder_color._to_c(),
+        )
+
+    @property
+    def placeholder_color(self) -> _color.Color:
+        raw = _C.native_text_view_get_placeholder_color(self._handle)
+        return _color.Color._from_c(raw)
+
+    def set_placeholder_wrapped(self, is_placeholder_wrapped: bool) -> None:
+        _C.native_text_view_set_placeholder_wrapped(
+            self._handle,
+            is_placeholder_wrapped,
+        )
+
+    @property
+    def is_placeholder_wrapped(self) -> bool:
+        raw = _C.native_text_view_is_placeholder_wrapped(self._handle)
+        return raw
+
+    def set_submit_mode(self, submit_mode: TextViewSubmitMode) -> None:
+        _C.native_text_view_set_submit_mode(self._handle, int(submit_mode))
+
+    @property
+    def submit_mode(self) -> TextViewSubmitMode:
+        raw = _C.native_text_view_get_submit_mode(self._handle)
+        return _rt.to_enum(TextViewSubmitMode, raw)
+
+    def set_accessibility_identifier(
+        self,
+        accessibility_identifier: str | None,
+    ) -> None:
+        _C.native_text_view_set_accessibility_identifier(
+            self._handle,
+            _rt.encode_optional(accessibility_identifier),
+        )
+
+    @property
+    def accessibility_identifier(self) -> str | None:
+        raw = _C.native_text_view_get_accessibility_identifier(self._handle)
+        return _rt.take_optional_str(raw)
+
+    @property
+    def is_composing(self) -> bool:
+        raw = _C.native_text_view_is_composing(self._handle)
+        return raw
+
+    def select_all(self) -> None:
+        _C.native_text_view_select_all(self._handle)
+
+    @property
+    def content_height(self) -> float:
+        raw = _C.native_text_view_get_content_height(self._handle)
+        return raw
+
+    @text.setter
+    def text(self, value: str) -> None:
+        self.set_text(value)
+
+    @font_size.setter
+    def font_size(self, value: float) -> None:
+        self.set_font_size(value)
+
+    @line_height.setter
+    def line_height(self, value: float) -> None:
+        self.set_line_height(value)
+
+    @selection_color.setter
+    def selection_color(self, value: _color.Color) -> None:
+        self.set_selection_color(value)
+
+    @placeholder.setter
+    def placeholder(self, value: str | None) -> None:
+        self.set_placeholder(value)
+
+    @placeholder_color.setter
+    def placeholder_color(self, value: _color.Color) -> None:
+        self.set_placeholder_color(value)
+
+    @submit_mode.setter
+    def submit_mode(self, value: TextViewSubmitMode) -> None:
+        self.set_submit_mode(value)
+
+    @accessibility_identifier.setter
+    def accessibility_identifier(self, value: str | None) -> None:
+        self.set_accessibility_identifier(value)
 
 
 class ImageView(View):

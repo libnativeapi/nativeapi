@@ -18,6 +18,9 @@ public abstract record DropTargetEvent
     public sealed record Moved(uint WindowId, Point Position) : DropTargetEvent;
     public sealed record Exited(uint WindowId, Point Position) : DropTargetEvent;
     public sealed record Dropped(uint WindowId, Point Position, string?[] FilePaths, string? Text) : DropTargetEvent;
+    public sealed record Validating(uint WindowId, Point Position) : DropTargetEvent;
+    public sealed record Receiving(uint WindowId, Point Position) : DropTargetEvent;
+    public sealed record Failed(uint WindowId, Point Position, string? Message) : DropTargetEvent;
 
     internal static DropTargetEvent? FromRaw(in native_drop_target_event_t raw)
     {
@@ -27,6 +30,9 @@ public abstract record DropTargetEvent
             case 1: return new Moved(raw.window_id, Point.FromRaw(in raw.position));
             case 2: return new Exited(raw.window_id, Point.FromRaw(in raw.position));
             case 3: return new Dropped(raw.window_id, Point.FromRaw(in raw.position), Interop.ReadStringList(in raw.data.dropped.file_paths), Marshal.PtrToStringUTF8(raw.data.dropped.text));
+            case 4: return new Validating(raw.window_id, Point.FromRaw(in raw.position));
+            case 5: return new Receiving(raw.window_id, Point.FromRaw(in raw.position));
+            case 6: return new Failed(raw.window_id, Point.FromRaw(in raw.position), Marshal.PtrToStringUTF8(raw.data.failed.message));
             default: return null;
         }
     }
@@ -94,6 +100,20 @@ public sealed partial class DropTarget : IDisposable
         {
             var rawResult = Interop.native_drop_target_get_drop_operation(NativeHandle);
             return (DragOperation)rawResult;
+        }
+    }
+
+    public void SetEnabled(bool isEnabled)
+    {
+        Interop.native_drop_target_set_enabled(NativeHandle, isEnabled);
+    }
+
+    public bool IsEnabled
+    {
+        get
+        {
+            var rawResult = Interop.native_drop_target_is_enabled(NativeHandle);
+            return rawResult;
         }
     }
 

@@ -20,6 +20,38 @@ MenuId = int
 MenuItemId = int
 
 
+class MenuItemRole(enum.IntEnum):
+    NONE = 0
+    ABOUT = 1
+    SERVICES = 2
+    HIDE = 3
+    HIDE_OTHERS = 4
+    SHOW_ALL = 5
+    QUIT = 6
+    UNDO = 7
+    REDO = 8
+    CUT = 9
+    COPY = 10
+    PASTE = 11
+    PASTE_AND_MATCH_STYLE = 12
+    DELETE = 13
+    SELECT_ALL = 14
+    FIND = 15
+    FIND_NEXT = 16
+    FIND_PREVIOUS = 17
+    USE_SELECTION_FOR_FIND = 18
+    SPELLING = 19
+    CHECK_SPELLING = 20
+    CHECK_SPELLING_WHILE_TYPING = 21
+    CLOSE_WINDOW = 22
+    MINIMIZE = 23
+    ZOOM = 24
+    TOGGLE_FULL_SCREEN = 25
+    BRING_ALL_TO_FRONT = 26
+    WINDOWS = 27
+    HELP = 28
+
+
 class MenuBackend(enum.IntEnum):
     NATIVE = 0
     WIN_UI3 = 1
@@ -55,6 +87,8 @@ class MenuEvent:
             return MenuItemSubmenuOpenedEvent(raw.data.item_submenu_opened.item_id)
         if raw.type == 4:
             return MenuItemSubmenuClosedEvent(raw.data.item_submenu_closed.item_id)
+        if raw.type == 5:
+            return MenuItemValidatingEvent(raw.data.item_validating.item_id)
         return None
 
 
@@ -80,6 +114,11 @@ class MenuItemSubmenuOpenedEvent(MenuEvent):
 
 @dataclass(frozen=True)
 class MenuItemSubmenuClosedEvent(MenuEvent):
+    item_id: MenuItemId
+
+
+@dataclass(frozen=True)
+class MenuItemValidatingEvent(MenuEvent):
     item_id: MenuItemId
 
 
@@ -167,6 +206,15 @@ class MenuItem(_rt.NativeObject):
     def is_enabled(self) -> bool:
         raw = _C.native_menu_item_is_enabled(self._handle)
         return raw
+
+    def set_role(self, role: MenuItemRole) -> bool:
+        raw = _C.native_menu_item_set_role(self._handle, int(role))
+        return raw
+
+    @property
+    def role(self) -> MenuItemRole:
+        raw = _C.native_menu_item_get_role(self._handle)
+        return _rt.to_enum(MenuItemRole, raw)
 
     def set_state(self, state: MenuItemState) -> None:
         _C.native_menu_item_set_state(self._handle, int(state))

@@ -9,6 +9,39 @@ using CNativeAPI;
 
 namespace NativeAPI;
 
+public enum MenuItemRole
+{
+    None = 0,
+    About = 1,
+    Services = 2,
+    Hide = 3,
+    HideOthers = 4,
+    ShowAll = 5,
+    Quit = 6,
+    Undo = 7,
+    Redo = 8,
+    Cut = 9,
+    Copy = 10,
+    Paste = 11,
+    PasteAndMatchStyle = 12,
+    Delete = 13,
+    SelectAll = 14,
+    Find = 15,
+    FindNext = 16,
+    FindPrevious = 17,
+    UseSelectionForFind = 18,
+    Spelling = 19,
+    CheckSpelling = 20,
+    CheckSpellingWhileTyping = 21,
+    CloseWindow = 22,
+    Minimize = 23,
+    Zoom = 24,
+    ToggleFullScreen = 25,
+    BringAllToFront = 26,
+    Windows = 27,
+    Help = 28,
+}
+
 public enum MenuBackend
 {
     Native = 0,
@@ -41,6 +74,7 @@ public abstract record MenuEvent
     public sealed record ItemClicked(uint ItemId) : MenuEvent;
     public sealed record ItemSubmenuOpened(uint ItemId) : MenuEvent;
     public sealed record ItemSubmenuClosed(uint ItemId) : MenuEvent;
+    public sealed record ItemValidating(uint ItemId) : MenuEvent;
 
     internal static MenuEvent? FromRaw(in native_menu_event_t raw)
     {
@@ -51,6 +85,7 @@ public abstract record MenuEvent
             case 2: return new ItemClicked(raw.data.item_clicked.item_id);
             case 3: return new ItemSubmenuOpened(raw.data.item_submenu_opened.item_id);
             case 4: return new ItemSubmenuClosed(raw.data.item_submenu_closed.item_id);
+            case 5: return new ItemValidating(raw.data.item_validating.item_id);
             default: return null;
         }
     }
@@ -199,6 +234,21 @@ public sealed partial class MenuItem : IDisposable
         {
             var rawResult = Interop.native_menu_item_is_enabled(NativeHandle);
             return rawResult;
+        }
+    }
+
+    public bool SetRole(MenuItemRole role)
+    {
+        var rawResult = Interop.native_menu_item_set_role(NativeHandle, (int)role);
+        return rawResult;
+    }
+
+    public MenuItemRole Role
+    {
+        get
+        {
+            var rawResult = Interop.native_menu_item_get_role(NativeHandle);
+            return (MenuItemRole)rawResult;
         }
     }
 

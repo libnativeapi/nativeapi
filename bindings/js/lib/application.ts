@@ -30,7 +30,8 @@ export type ApplicationEvent =
   | { type: "deactivated" }
   | { type: "quitRequested"; request: EventRequest | null }
   | { type: "systemBrightnessChanged"; brightness: Brightness }
-  | { type: "secondInstance"; arguments: string[]; workingDirectory: string | null };
+  | { type: "secondInstance"; arguments: string[]; workingDirectory: string | null }
+  | { type: "reopened"; hasVisibleWindows: boolean };
 
 export class Application {
   private constructor() {}
@@ -84,6 +85,22 @@ export class Application {
 
   static setIcon(iconPath: string): boolean {
     return native.native_application_set_icon(iconPath);
+  }
+
+  static setTerminateAfterLastWindowClosed(isEnabled: boolean): boolean {
+    return native.native_application_set_terminate_after_last_window_closed(isEnabled);
+  }
+
+  static shouldTerminateAfterLastWindowClosed(): boolean {
+    return native.native_application_should_terminate_after_last_window_closed();
+  }
+
+  static isActive(): boolean {
+    return native.native_application_is_active();
+  }
+
+  static deactivate(): boolean {
+    return native.native_application_deactivate();
   }
 
   static setDockIconVisible(visible: boolean): boolean {

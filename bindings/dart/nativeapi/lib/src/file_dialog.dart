@@ -112,7 +112,11 @@ class FileDialog implements ffi.Finalizable {
     return c.native_file_dialog_is_supported();
   }
 
-  /// Configuration setters reject changes while open.
+  /// Sets the parent window, or clears it with nullptr.
+  ///
+  /// On macOS, Open requires a visible, non-minimized parent without another sheet. Only a parentless picker runs application-modal. Sandboxed hosts need the user-selected file read-only or read-write entitlement matching the intended access. Paths do not grant access across app launches.
+  ///
+  /// Returns: false if the picker is already open.
   bool setParentWindow(Window? window) {
     return c.native_file_dialog_set_parent_window(
       nativeHandle,

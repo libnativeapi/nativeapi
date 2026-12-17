@@ -110,6 +110,33 @@ class ScreenCapturer {
   /// Checks for a usable capture backend, not permission or target validity.
   static bool isSupported() => unsupported();
 
+  /// Checks screen and system audio capture access without prompting.
+  ///
+  /// Returns: false for denied, undetermined or unavailable permission.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Screen Recording preflight, independent of Accessibility.
+  /// - Windows: ⚠️ No shared grant. Returns false, check backend support separately.
+  /// - Linux: ⚠️ No shared grant. Returns false, portal grants are per session.
+  /// - Android: ❌ Unsupported.
+  /// - iOS: ❌ Unsupported.
+  /// - OpenHarmony: ❌ Unsupported.
+  static bool hasPermission() => unsupported();
+
+  /// Requests system capture permission from the UI thread.
+  ///
+  /// Returns: false when not granted or no shared permission exists.
+  ///
+  /// **See also:** HasPermission() for platform availability.
+  static bool requestPermission() => unsupported();
+
+  /// Opens the system recording privacy settings.
+  ///
+  /// Returns: false when no corresponding page exists or opening it failed.
+  ///
+  /// **See also:** HasPermission() for platform availability.
+  static bool openPermissionSettings() => unsupported();
+
   /// Checks for an available interactive source selection backend.
   static bool isSourceSelectionSupported() => unsupported();
 

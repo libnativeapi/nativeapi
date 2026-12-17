@@ -86,6 +86,24 @@ impl ScreenCapturer {
         }
     }
 
+    pub fn has_permission() -> bool {
+        unsafe {
+            cnativeapi::native_screen_capturer_has_permission()
+        }
+    }
+
+    pub fn request_permission() -> bool {
+        unsafe {
+            cnativeapi::native_screen_capturer_request_permission()
+        }
+    }
+
+    pub fn open_permission_settings() -> bool {
+        unsafe {
+            cnativeapi::native_screen_capturer_open_permission_settings()
+        }
+    }
+
     pub fn is_source_selection_supported() -> bool {
         unsafe {
             cnativeapi::native_screen_capturer_is_source_selection_supported()

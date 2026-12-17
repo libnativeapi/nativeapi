@@ -391,7 +391,12 @@ fn emit_fields(
     }
     writeln!(out, "{}._fields_ = [", aggregate.name).unwrap();
     for (name, ty) in &aggregate.fields {
-        writeln!(out, "    (\"{name}\", {ty}),").unwrap();
+        let field = format!("    (\"{name}\", {ty}),");
+        if field.len() <= 88 {
+            writeln!(out, "{field}").unwrap();
+        } else {
+            writeln!(out, "    (\n        \"{name}\",\n        {ty},\n    ),").unwrap();
+        }
     }
     writeln!(out, "]").unwrap();
 }

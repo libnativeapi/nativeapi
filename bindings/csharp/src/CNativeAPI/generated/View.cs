@@ -66,6 +66,9 @@ public struct native_view_event_t
         [FieldOffset(0)] public PointerData pointer;
         [FieldOffset(0)] public ScrollData scroll;
         [FieldOffset(0)] public KeyData key;
+        [FieldOffset(0)] public TextViewChangedData text_view_changed;
+        [FieldOffset(0)] public TextViewContentHeightChangedData text_view_content_height_changed;
+        [FieldOffset(0)] public TextViewPasteRequestedData text_view_paste_requested;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -107,6 +110,24 @@ public struct native_view_event_t
         public int modifiers;
         public IntPtr characters;
     }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct TextViewChangedData
+    {
+        public IntPtr text;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct TextViewContentHeightChangedData
+    {
+        public double content_height;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct TextViewPasteRequestedData
+    {
+        public ulong request;
+    }
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -140,6 +161,22 @@ public static partial class Interop
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
     public static extern bool native_text_field_is_secure(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool native_text_view_is_composing(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool native_text_view_is_editable(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool native_text_view_is_placeholder_wrapped(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool native_text_view_is_selectable(ulong self);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
@@ -226,6 +263,15 @@ public static partial class Interop
     public static extern IntPtr native_text_field_get_text(ulong self);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr native_text_view_get_accessibility_identifier(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr native_text_view_get_placeholder(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr native_text_view_get_text(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern IntPtr native_view_get_accessibility_label(ulong self);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
@@ -251,6 +297,15 @@ public static partial class Interop
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern double native_text_field_get_font_size(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern double native_text_view_get_content_height(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern double native_text_view_get_font_size(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern double native_text_view_get_line_height(ulong self);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern double native_view_get_border_width(ulong self);
@@ -286,6 +341,9 @@ public static partial class Interop
     public static extern int native_text_field_get_text_alignment(ulong self);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int native_text_view_get_submit_mode(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern int native_view_get_alignment(ulong self);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
@@ -302,6 +360,12 @@ public static partial class Interop
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern native_color_t native_text_field_get_text_color(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern native_color_t native_text_view_get_placeholder_color(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern native_color_t native_text_view_get_selection_color(ulong self);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern native_color_t native_view_get_background_color(ulong self);
@@ -350,6 +414,9 @@ public static partial class Interop
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern ulong native_text_field_create([MarshalAs(UnmanagedType.LPUTF8Str)] string? text);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern ulong native_text_view_create([MarshalAs(UnmanagedType.LPUTF8Str)] string? text);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern ulong native_view_add_listener(ulong self, ViewEventNativeCallback callback, IntPtr userData, ReleaseUserDataNativeCallback releaseUserData);
@@ -473,6 +540,45 @@ public static partial class Interop
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void native_text_run_free(ref native_text_run_t value);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_text_view_free(ulong handle);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_text_view_select_all(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_text_view_set_accessibility_identifier(ulong self, [MarshalAs(UnmanagedType.LPUTF8Str)] string? accessibilityIdentifier);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_text_view_set_editable(ulong self, [MarshalAs(UnmanagedType.I1)] bool isEditable);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_text_view_set_font_size(ulong self, double fontSize);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_text_view_set_line_height(ulong self, double lineHeight);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_text_view_set_placeholder(ulong self, [MarshalAs(UnmanagedType.LPUTF8Str)] string? placeholder);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_text_view_set_placeholder_color(ulong self, native_color_t placeholderColor);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_text_view_set_placeholder_wrapped(ulong self, [MarshalAs(UnmanagedType.I1)] bool isPlaceholderWrapped);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_text_view_set_selectable(ulong self, [MarshalAs(UnmanagedType.I1)] bool isSelectable);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_text_view_set_selection_color(ulong self, native_color_t selectionColor);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_text_view_set_submit_mode(ulong self, int submitMode);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_text_view_set_text(ulong self, [MarshalAs(UnmanagedType.LPUTF8Str)] string? text);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void native_view_add_subview(ulong self, ulong subview);

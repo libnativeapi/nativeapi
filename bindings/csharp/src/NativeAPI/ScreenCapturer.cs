@@ -84,6 +84,24 @@ public static partial class ScreenCapturer
         return rawResult;
     }
 
+    public static bool HasPermission()
+    {
+        var rawResult = Interop.native_screen_capturer_has_permission();
+        return rawResult;
+    }
+
+    public static bool RequestPermission()
+    {
+        var rawResult = Interop.native_screen_capturer_request_permission();
+        return rawResult;
+    }
+
+    public static bool OpenPermissionSettings()
+    {
+        var rawResult = Interop.native_screen_capturer_open_permission_settings();
+        return rawResult;
+    }
+
     public static bool IsSourceSelectionSupported()
     {
         var rawResult = Interop.native_screen_capturer_is_source_selection_supported();

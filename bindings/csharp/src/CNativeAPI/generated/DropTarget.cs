@@ -20,6 +20,7 @@ public struct native_drop_target_event_t
     public struct DataUnion
     {
         [FieldOffset(0)] public DroppedData dropped;
+        [FieldOffset(0)] public FailedData failed;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -27,6 +28,12 @@ public struct native_drop_target_event_t
     {
         public native_string_list_t file_paths;
         public IntPtr text;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct FailedData
+    {
+        public IntPtr message;
     }
 }
 
@@ -38,6 +45,10 @@ public static partial class Interop
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
     public static extern bool native_drop_target_is_active(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool native_drop_target_is_enabled(ulong self);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
@@ -64,5 +75,8 @@ public static partial class Interop
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void native_drop_target_set_drop_operation(ulong self, int operation);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_drop_target_set_enabled(ulong self, [MarshalAs(UnmanagedType.I1)] bool isEnabled);
 }
 
