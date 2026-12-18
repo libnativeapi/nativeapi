@@ -4663,7 +4663,20 @@ unsafe extern "C" {
     #[doc = " Releases the caller's reference. Safe to call with an invalid or\n already-released handle."]
     pub fn native_message_dialog_free(message_dialog: native_message_dialog_t);
 }
+pub const NATIVE_NOTIFICATION_SHORTCUT_POLICY_REQUIRE_CREATE:
+    native_notification_shortcut_policy_t = 0;
+pub const NATIVE_NOTIFICATION_SHORTCUT_POLICY_REQUIRE_NO_CREATE:
+    native_notification_shortcut_policy_t = 1;
+pub const NATIVE_NOTIFICATION_SHORTCUT_POLICY_IGNORE: native_notification_shortcut_policy_t = 2;
+pub type native_notification_shortcut_policy_t = ::std::os::raw::c_uint;
+pub const NATIVE_NOTIFICATION_CLOSE_REASON_UNKNOWN: native_notification_close_reason_t = 0;
+pub const NATIVE_NOTIFICATION_CLOSE_REASON_USER_CANCELED: native_notification_close_reason_t = 1;
+pub const NATIVE_NOTIFICATION_CLOSE_REASON_TIMED_OUT: native_notification_close_reason_t = 2;
+pub type native_notification_close_reason_t = ::std::os::raw::c_uint;
 pub const NATIVE_NOTIFICATION_EVENT_TYPE_ACTIVATED: native_notification_event_type_t = 0;
+pub const NATIVE_NOTIFICATION_EVENT_TYPE_SHOWN: native_notification_event_type_t = 1;
+pub const NATIVE_NOTIFICATION_EVENT_TYPE_CLOSED: native_notification_event_type_t = 2;
+pub const NATIVE_NOTIFICATION_EVENT_TYPE_FAILED: native_notification_event_type_t = 3;
 #[doc = " Which concrete NotificationEvent arrived."]
 pub type native_notification_event_type_t = ::std::os::raw::c_uint;
 #[doc = " One NotificationEvent, tagged by its concrete type.\n\n Synchronous callbacks borrow this payload until they return. Async callbacks\n borrow it until event_delivery_complete. Copy anything needed after that."]
@@ -4677,6 +4690,9 @@ pub struct native_notification_event_t {
 #[derive(Copy, Clone)]
 pub union native_notification_event_t__bindgen_ty_1 {
     pub activated: native_notification_event_t__bindgen_ty_1__bindgen_ty_1,
+    pub shown: native_notification_event_t__bindgen_ty_1__bindgen_ty_2,
+    pub closed: native_notification_event_t__bindgen_ty_1__bindgen_ty_3,
+    pub failed: native_notification_event_t__bindgen_ty_1__bindgen_ty_4,
 }
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
@@ -4684,6 +4700,50 @@ pub struct native_notification_event_t__bindgen_ty_1__bindgen_ty_1 {
     pub argument: *mut ::std::os::raw::c_char,
 }
 impl Default for native_notification_event_t__bindgen_ty_1__bindgen_ty_1 {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_notification_event_t__bindgen_ty_1__bindgen_ty_2 {
+    pub tag: *mut ::std::os::raw::c_char,
+}
+impl Default for native_notification_event_t__bindgen_ty_1__bindgen_ty_2 {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_notification_event_t__bindgen_ty_1__bindgen_ty_3 {
+    pub tag: *mut ::std::os::raw::c_char,
+    pub reason: native_notification_close_reason_t,
+}
+impl Default for native_notification_event_t__bindgen_ty_1__bindgen_ty_3 {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_notification_event_t__bindgen_ty_1__bindgen_ty_4 {
+    pub tag: *mut ::std::os::raw::c_char,
+    pub message: *mut ::std::os::raw::c_char,
+}
+impl Default for native_notification_event_t__bindgen_ty_1__bindgen_ty_4 {
     fn default() -> Self {
         let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
         unsafe {
@@ -4730,6 +4790,12 @@ unsafe extern "C" {
     pub fn native_notification_manager_initialize() -> bool;
 }
 unsafe extern "C" {
+    pub fn native_notification_manager_initialize_for_app(
+        app_name: *const ::std::os::raw::c_char,
+        shortcut_policy: native_notification_shortcut_policy_t,
+    ) -> bool;
+}
+unsafe extern "C" {
     pub fn native_notification_manager_shutdown();
 }
 unsafe extern "C" {
@@ -4738,6 +4804,16 @@ unsafe extern "C" {
         message: *const ::std::os::raw::c_char,
         tag: *const ::std::os::raw::c_char,
         button_label: *const ::std::os::raw::c_char,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_notification_manager_show_local(
+        tag: *const ::std::os::raw::c_char,
+        title: *const ::std::os::raw::c_char,
+        subtitle: *const ::std::os::raw::c_char,
+        message: *const ::std::os::raw::c_char,
+        is_silent: bool,
+        actions: native_string_list_t,
     ) -> bool;
 }
 unsafe extern "C" {

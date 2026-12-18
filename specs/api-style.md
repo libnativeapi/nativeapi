@@ -168,8 +168,7 @@ C 没有重载，codegen 给重载方法加参数后缀：`Run(window)` →
    可清空属性 get/set 必须对称：`MenuItem::SetAccelerator` 收
    optional 而 `GetAccelerator` 返回裸值是反例。入参形式 `MenuItem` 用 `const&`（3 处）、
    `TrayIcon` 按值（2 处），以前者为准——与字符串规则一致。
-5. **getter 不返回引用。** 身份对象属性活读，没有可供引用的稳定存储；事件 getter 也按值，
-   `NotificationActivatedEvent::GetArgument()` 返回 `const std::string&` 是唯一例外，别学。
+5. **getter 不返回引用。** 身份对象属性活读，没有可供引用的稳定存储；事件 getter 也按值。
 6. **浮点统一 `double`。** `Window::SetOpacity(float)` 是全库唯一的 `float`。
 7. **布尔 setter 的参数名** 用 `is_` 前缀，与 getter 对应：`SetResizable(bool is_resizable)`。
    14 处如此；`enabled`（4）、`visible`（2）是存量。`SetHasShadow(bool has_shadow)` 同理。
@@ -339,7 +338,7 @@ class Foo : public EventEmitter<FooEvent>, public NativeObjectProvider {
   `WindowManager::Create(options)`（`window_manager.h`、`application.h`、
   `positioning_strategy.h`）、`Menu::CreateItem`（`tray_icon.h`）、`Image::FromRawData` /
   `FromSystemIcon` / `IsValid`（`tray_icon.h`、`menu.h`、`image.h`）。改签名时 grep 一遍旧名字。
-- `file_dialog.h`、`notification_manager.h` 的单行注释、缺 `@param` / `@return`、缺命名空间
+- `file_dialog.h` 的单行注释、缺 `@param` / `@return`、缺命名空间
   结尾注释，是存量缺口，不是可选的简写风格。
 
 ## 7. codegen 硬约束

@@ -2174,11 +2174,32 @@ func (fd *FileDialog) LastError() string {
 	return C.GoString(result)
 }
 
+// NotificationShortcutPolicy represents native NotificationShortcutPolicy values.
+type NotificationShortcutPolicy int32
+
+const (
+	NotificationShortcutPolicyRequireCreate   NotificationShortcutPolicy = 0
+	NotificationShortcutPolicyRequireNoCreate NotificationShortcutPolicy = 1
+	NotificationShortcutPolicyIgnore          NotificationShortcutPolicy = 2
+)
+
+// NotificationCloseReason represents native NotificationCloseReason values.
+type NotificationCloseReason int32
+
+const (
+	NotificationCloseReasonUnknown      NotificationCloseReason = 0
+	NotificationCloseReasonUserCanceled NotificationCloseReason = 1
+	NotificationCloseReasonTimedOut     NotificationCloseReason = 2
+)
+
 // NotificationEventType identifies the active event variant.
 type NotificationEventType int32
 
 const (
 	NotificationEventActivated NotificationEventType = 0
+	NotificationEventShown     NotificationEventType = 1
+	NotificationEventClosed    NotificationEventType = 2
+	NotificationEventFailed    NotificationEventType = 3
 )
 
 // NotificationEvent copies an event payload. Handle fields are borrowed until the callback returns.
@@ -2186,6 +2207,9 @@ const (
 type NotificationEvent struct {
 	Type     NotificationEventType
 	Argument string
+	Tag      string
+	Reason   NotificationCloseReason
+	Message  string
 }
 
 func fromCNotificationEvent(raw *C.native_notification_event_t) NotificationEvent {
@@ -2193,6 +2217,14 @@ func fromCNotificationEvent(raw *C.native_notification_event_t) NotificationEven
 	switch value.Type {
 	case NotificationEventActivated:
 		value.Argument = C.GoString(C.go_native_notification_event_t_activated_Argument(raw))
+	case NotificationEventShown:
+		value.Tag = C.GoString(C.go_native_notification_event_t_shown_Tag(raw))
+	case NotificationEventClosed:
+		value.Tag = C.GoString(C.go_native_notification_event_t_closed_Tag(raw))
+		value.Reason = NotificationCloseReason(C.go_native_notification_event_t_closed_Reason(raw))
+	case NotificationEventFailed:
+		value.Tag = C.GoString(C.go_native_notification_event_t_failed_Tag(raw))
+		value.Message = C.GoString(C.go_native_notification_event_t_failed_Message(raw))
 	}
 	return value
 }
@@ -2224,6 +2256,18 @@ func (nm notificationManager) Initialize() error {
 	return nil
 }
 
+// InitializeForApp invokes the native InitializeForApp operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (nm notificationManager) InitializeForApp(appName string, shortcutPolicy NotificationShortcutPolicy) error {
+	cArg0 := C.CString(appName)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_notification_manager_initialize_for_app(cArg0, C.native_notification_shortcut_policy_t(shortcutPolicy))
+	if !bool(result) {
+		return nativeError("NotificationManager.InitializeForApp")
+	}
+	return nil
+}
+
 // Shutdown invokes the native Shutdown operation.
 func (nm notificationManager) Shutdown() {
 	C.native_notification_manager_shutdown()
@@ -2243,6 +2287,26 @@ func (nm notificationManager) Show(title, message, tag, buttonLabel string) erro
 	result := C.native_notification_manager_show(cArg0, cArg1, cArg2, cArg3)
 	if !bool(result) {
 		return nativeError("NotificationManager.Show")
+	}
+	return nil
+}
+
+// ShowLocal invokes the native ShowLocal operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (nm notificationManager) ShowLocal(tag, title, subtitle, message string, isSilent bool, actions []string) error {
+	cArg0 := C.CString(tag)
+	defer C.free(unsafe.Pointer(cArg0))
+	cArg1 := C.CString(title)
+	defer C.free(unsafe.Pointer(cArg1))
+	cArg2 := C.CString(subtitle)
+	defer C.free(unsafe.Pointer(cArg2))
+	cArg3 := C.CString(message)
+	defer C.free(unsafe.Pointer(cArg3))
+	cArg5, cArg5Cleanup := stringsToC(actions)
+	defer cArg5Cleanup()
+	result := C.native_notification_manager_show_local(cArg0, cArg1, cArg2, cArg3, C.bool(isSilent), cArg5)
+	if !bool(result) {
+		return nativeError("NotificationManager.ShowLocal")
 	}
 	return nil
 }

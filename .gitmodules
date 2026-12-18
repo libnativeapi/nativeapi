@@ -26,3 +26,7 @@
 	path = bindings/dart/launch_at_startup
 	url = git@github.com:leanflutter/launch_at_startup.git
 	branch = main
+[submodule "bindings/dart/local_notifier"]
+	path = bindings/dart/local_notifier
+	url = git@github.com:leanflutter/local_notifier.git
+	branch = main

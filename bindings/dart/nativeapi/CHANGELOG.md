@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Add desktop local notifications with subtitle, silent delivery, action buttons and Windows shortcut policy. **Breaking for exhaustive switches** on `NotificationEvent` — handle shown, closed and failed events.
+
 - Add live output audio capture, application source enumeration and screen recording permission controls.
 
 - Add a scrolling multiline TextView with composition-aware submission, cancellable paste and document height events. Handle the new cases in exhaustive ViewEvent switches.

@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Add desktop notification setup, local delivery, action labels and lifecycle events to the C ABI.
+
 - Windows builds now include GDI+ consistently with and without `NOMINMAX`, including the default Win32 backend ([#105](https://github.com/libnativeapi/nativeapi/issues/105)).
 
 ## 0.6.3

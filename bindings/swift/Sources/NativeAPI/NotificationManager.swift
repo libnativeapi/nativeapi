@@ -5,13 +5,57 @@
 import CNativeAPI
 import Foundation
 
+public enum NotificationShortcutPolicy: CInt {
+  case requireCreate = 0
+  case requireNoCreate = 1
+  case ignore = 2
+
+  init(raw: native_notification_shortcut_policy_t) {
+    switch raw {
+    case NATIVE_NOTIFICATION_SHORTCUT_POLICY_REQUIRE_CREATE: self = .requireCreate
+    case NATIVE_NOTIFICATION_SHORTCUT_POLICY_REQUIRE_NO_CREATE: self = .requireNoCreate
+    case NATIVE_NOTIFICATION_SHORTCUT_POLICY_IGNORE: self = .ignore
+    default: self = .requireCreate
+    }
+  }
+
+  var raw: native_notification_shortcut_policy_t {
+    native_notification_shortcut_policy_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
+public enum NotificationCloseReason: CInt {
+  case unknown = 0
+  case userCanceled = 1
+  case timedOut = 2
+
+  init(raw: native_notification_close_reason_t) {
+    switch raw {
+    case NATIVE_NOTIFICATION_CLOSE_REASON_UNKNOWN: self = .unknown
+    case NATIVE_NOTIFICATION_CLOSE_REASON_USER_CANCELED: self = .userCanceled
+    case NATIVE_NOTIFICATION_CLOSE_REASON_TIMED_OUT: self = .timedOut
+    default: self = .unknown
+    }
+  }
+
+  var raw: native_notification_close_reason_t {
+    native_notification_close_reason_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
 /// One `NotificationEvent`, in its concrete form.
 public enum NotificationEvent {
   case activated(argument: String?)
+  case shown(tag: String?)
+  case closed(tag: String?, reason: NotificationCloseReason)
+  case failed(tag: String?, message: String?)
 
   init?(raw: native_notification_event_t) {
     switch raw.type {
     case NATIVE_NOTIFICATION_EVENT_TYPE_ACTIVATED: self = .activated(argument: raw.data.activated.argument.map { String(cString: $0) })
+    case NATIVE_NOTIFICATION_EVENT_TYPE_SHOWN: self = .shown(tag: raw.data.shown.tag.map { String(cString: $0) })
+    case NATIVE_NOTIFICATION_EVENT_TYPE_CLOSED: self = .closed(tag: raw.data.closed.tag.map { String(cString: $0) }, reason: NotificationCloseReason(raw: raw.data.closed.reason))
+    case NATIVE_NOTIFICATION_EVENT_TYPE_FAILED: self = .failed(tag: raw.data.failed.tag.map { String(cString: $0) }, message: raw.data.failed.message.map { String(cString: $0) })
     default: return nil
     }
   }
@@ -31,6 +75,12 @@ public final class NotificationManager: Sendable {
     return native_notification_manager_initialize()
   }
 
+  public func initializeForApp(_ appName: String, shortcutPolicy: NotificationShortcutPolicy) -> Bool {
+    let appNameCString = strdup(appName)
+    defer { free(appNameCString) }
+    return native_notification_manager_initialize_for_app(appNameCString, shortcutPolicy.raw)
+  }
+
   public func shutdown() -> Void {
     native_notification_manager_shutdown()
   }
@@ -45,6 +95,27 @@ public final class NotificationManager: Sendable {
     let buttonLabelCString = strdup(buttonLabel)
     defer { free(buttonLabelCString) }
     return native_notification_manager_show(titleCString, messageCString, tagCString, buttonLabelCString)
+  }
+
+  public func showLocal(_ tag: String, title: String, subtitle: String, message: String, isSilent: Bool, actions: [String]) -> Bool {
+    let tagCString = strdup(tag)
+    defer { free(tagCString) }
+    let titleCString = strdup(title)
+    defer { free(titleCString) }
+    let subtitleCString = strdup(subtitle)
+    defer { free(subtitleCString) }
+    let messageCString = strdup(message)
+    defer { free(messageCString) }
+    let actionsPointers = actions.map { strdup($0) }
+    defer { actionsPointers.forEach { free($0) } }
+    var actionsList = native_string_list_t()
+    actionsList.count = numericCast(actionsPointers.count)
+    if !actionsPointers.isEmpty {
+      actionsList.items = UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>.allocate(capacity: actionsPointers.count)
+      for (index, pointer) in actionsPointers.enumerated() { actionsList.items[index] = pointer }
+    }
+    defer { actionsList.items?.deallocate() }
+    return native_notification_manager_show_local(tagCString, titleCString, subtitleCString, messageCString, isSilent, actionsList)
   }
 
   public func remove(_ tag: String) -> Bool {

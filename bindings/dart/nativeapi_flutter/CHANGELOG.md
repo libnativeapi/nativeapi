@@ -1,3 +1,7 @@
+## Unreleased
+
+- Re-export local desktop notifications from `nativeapi`. Exhaustive switches on `NotificationEvent` need shown, closed and failed cases.
+
 ## 0.6.3
 
 - Update the re-exported native API with cross-platform single-instance locking and IPC (`ApplicationSecondInstanceEvent`), Windows `WindowTaskbar` (progress, overlay icons, thumbnail buttons, and custom Aero Peek thumbnails), and extended desktop `MessageDialog` support. **Breaking for exhaustive switches:** handle the new `ApplicationSecondInstanceEvent` case when switching on `ApplicationEvent`.

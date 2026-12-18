@@ -77,7 +77,7 @@ pub use keyboard_monitor::{KeyboardMonitor, KeyboardMonitorRef};
 pub use launch_at_login::{LaunchAtLogin, LaunchAtLoginRef};
 pub use menu::{MenuId, MenuItemId, MenuItemRole, MenuBackend, MenuItemType, MenuItemState, MenuEvent, MenuItem, MenuItemRef, Menu, MenuRef};
 pub use message_dialog::{MessageDialogResult, MessageDialog, MessageDialogRef};
-pub use notification_manager::{NotificationEvent, NotificationManager};
+pub use notification_manager::{NotificationShortcutPolicy, NotificationCloseReason, NotificationEvent, NotificationManager};
 pub use placement::{Placement};
 pub use positioning_strategy::{PositioningStrategyType, PopupLayoutResult, PositioningStrategy, PositioningStrategyRef};
 pub use preferences::{Preferences, PreferencesRef};

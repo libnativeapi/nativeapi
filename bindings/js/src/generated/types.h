@@ -522,6 +522,20 @@ inline Value ToValue(const native_notification_event_t& event) {
       result.Set("type", Value::String("activated"));
       result.Set("argument", Value::String(event.data.activated.argument));
       break;
+    case NATIVE_NOTIFICATION_EVENT_TYPE_SHOWN:
+      result.Set("type", Value::String("shown"));
+      result.Set("tag", Value::String(event.data.shown.tag));
+      break;
+    case NATIVE_NOTIFICATION_EVENT_TYPE_CLOSED:
+      result.Set("type", Value::String("closed"));
+      result.Set("tag", Value::String(event.data.closed.tag));
+      result.Set("reason", Value::Number(static_cast<double>(event.data.closed.reason)));
+      break;
+    case NATIVE_NOTIFICATION_EVENT_TYPE_FAILED:
+      result.Set("type", Value::String("failed"));
+      result.Set("tag", Value::String(event.data.failed.tag));
+      result.Set("message", Value::String(event.data.failed.message));
+      break;
     default:
       return Value::Null();
   }

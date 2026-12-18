@@ -127,6 +127,18 @@ class native_notification_event_activated_t(Structure):
     pass
 
 
+class native_notification_event_shown_t(Structure):
+    pass
+
+
+class native_notification_event_closed_t(Structure):
+    pass
+
+
+class native_notification_event_failed_t(Structure):
+    pass
+
+
 class native_notification_event_data_t(Union):
     pass
 
@@ -658,8 +670,22 @@ native_protocol_handler_event_t._fields_ = [
 native_notification_event_activated_t._fields_ = [
     ("argument", c_char_p),
 ]
+native_notification_event_shown_t._fields_ = [
+    ("tag", c_char_p),
+]
+native_notification_event_closed_t._fields_ = [
+    ("tag", c_char_p),
+    ("reason", c_int),
+]
+native_notification_event_failed_t._fields_ = [
+    ("tag", c_char_p),
+    ("message", c_char_p),
+]
 native_notification_event_data_t._fields_ = [
     ("activated", native_notification_event_activated_t),
+    ("shown", native_notification_event_shown_t),
+    ("closed", native_notification_event_closed_t),
+    ("failed", native_notification_event_failed_t),
 ]
 native_notification_event_t._fields_ = [
     ("type", c_int),
@@ -2120,6 +2146,14 @@ native_notification_manager_initialize = function(
     [
     ],
 )
+native_notification_manager_initialize_for_app = function(
+    "native_notification_manager_initialize_for_app",
+    c_bool,
+    [
+        c_char_p,
+        c_int,
+    ],
+)
 native_notification_manager_shutdown = function(
     "native_notification_manager_shutdown",
     None,
@@ -2134,6 +2168,18 @@ native_notification_manager_show = function(
         c_char_p,
         c_char_p,
         c_char_p,
+    ],
+)
+native_notification_manager_show_local = function(
+    "native_notification_manager_show_local",
+    c_bool,
+    [
+        c_char_p,
+        c_char_p,
+        c_char_p,
+        c_char_p,
+        c_bool,
+        native_string_list_t,
     ],
 )
 native_notification_manager_remove = function(

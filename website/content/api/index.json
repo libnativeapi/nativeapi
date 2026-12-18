@@ -712,7 +712,37 @@
         {
           "key": "NotificationManager",
           "kind": "singleton",
-          "summary": "System notifications. Subscribe before Initialize(), including cold launches. Activation events are delivered on the main dispatcher. Capability does not imply that notification settings allow delivery or that banners will appear.",
+          "summary": "Posts system notifications. Subscribe before initialization for activation events. Desktop calls belong on the UI thread. Events use the main dispatcher.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NotificationShortcutPolicy",
+          "kind": "enum",
+          "summary": "Start menu shortcut handling for unpackaged Windows apps.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NotificationCloseReason",
+          "kind": "enum",
+          "summary": "Reason reported by the desktop notification service.",
           "languages": [
             "cpp",
             "csharp",
@@ -727,6 +757,7 @@
         {
           "key": "NotificationEvent",
           "kind": "event",
+          "summary": "Base event for system notifications.",
           "languages": [
             "cpp",
             "csharp",

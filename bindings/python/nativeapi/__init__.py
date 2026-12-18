@@ -146,8 +146,13 @@ from .message_dialog import (
 )
 from .notification_manager import (
     NotificationActivatedEvent,
+    NotificationClosedEvent,
+    NotificationCloseReason,
     NotificationEvent,
+    NotificationFailedEvent,
     NotificationManager,
+    NotificationShortcutPolicy,
+    NotificationShownEvent,
 )
 from .placement import (
     Placement,
@@ -416,8 +421,13 @@ __all__ = [
     "NativeApiError",
     "NativeObject",
     "NotificationActivatedEvent",
+    "NotificationCloseReason",
+    "NotificationClosedEvent",
     "NotificationEvent",
+    "NotificationFailedEvent",
     "NotificationManager",
+    "NotificationShortcutPolicy",
+    "NotificationShownEvent",
     "PathCommand",
     "Picker",
     "Placement",

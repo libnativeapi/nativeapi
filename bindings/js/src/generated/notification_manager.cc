@@ -28,6 +28,25 @@ napi_value Js_native_notification_manager_initialize(napi_env env, napi_callback
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_notification_manager_initialize_for_app(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  const char* p0 = {};
+  if (!GetString(env, args[0], arena, &p0)) {
+    return nullptr;
+  }
+  native_notification_shortcut_policy_t p1 = {};
+  if (!GetNumber(env, args[1], &p1)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_notification_manager_initialize_for_app(p0, p1); });
+  return Value::Bool(result).ToJs(env);
+}
+
 napi_value Js_native_notification_manager_shutdown(napi_env env, napi_callback_info info) {
   Args args(env, info);
   if (!args.ok()) {
@@ -63,6 +82,41 @@ napi_value Js_native_notification_manager_show(napi_env env, napi_callback_info 
     return nullptr;
   }
   auto result = OnMainThread([&] { return native_notification_manager_show(p0, p1, p2, p3); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_notification_manager_show_local(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  const char* p0 = {};
+  if (!GetString(env, args[0], arena, &p0)) {
+    return nullptr;
+  }
+  const char* p1 = {};
+  if (!GetString(env, args[1], arena, &p1)) {
+    return nullptr;
+  }
+  const char* p2 = {};
+  if (!GetString(env, args[2], arena, &p2)) {
+    return nullptr;
+  }
+  const char* p3 = {};
+  if (!GetString(env, args[3], arena, &p3)) {
+    return nullptr;
+  }
+  bool p4 = {};
+  if (!GetBool(env, args[4], &p4)) {
+    return nullptr;
+  }
+  native_string_list_t p5 = {};
+  if (!GetStringList(env, args[5], arena, &p5)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_notification_manager_show_local(p0, p1, p2, p3, p4, p5); });
   return Value::Bool(result).ToJs(env);
 }
 
@@ -132,8 +186,10 @@ napi_value Js_native_notification_manager_remove_listener(napi_env env, napi_cal
 void RegisterNotificationManager(napi_env env, napi_value exports) {
   Export(env, exports, "native_notification_manager_is_supported", Js_native_notification_manager_is_supported);
   Export(env, exports, "native_notification_manager_initialize", Js_native_notification_manager_initialize);
+  Export(env, exports, "native_notification_manager_initialize_for_app", Js_native_notification_manager_initialize_for_app);
   Export(env, exports, "native_notification_manager_shutdown", Js_native_notification_manager_shutdown);
   Export(env, exports, "native_notification_manager_show", Js_native_notification_manager_show);
+  Export(env, exports, "native_notification_manager_show_local", Js_native_notification_manager_show_local);
   Export(env, exports, "native_notification_manager_remove", Js_native_notification_manager_remove);
   Export(env, exports, "native_notification_manager_get_last_error", Js_native_notification_manager_get_last_error);
   Export(env, exports, "native_notification_manager_add_listener", Js_native_notification_manager_add_listener);

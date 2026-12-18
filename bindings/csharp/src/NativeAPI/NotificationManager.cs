@@ -9,18 +9,38 @@ using CNativeAPI;
 
 namespace NativeAPI;
 
+public enum NotificationShortcutPolicy
+{
+    RequireCreate = 0,
+    RequireNoCreate = 1,
+    Ignore = 2,
+}
+
+public enum NotificationCloseReason
+{
+    Unknown = 0,
+    UserCanceled = 1,
+    TimedOut = 2,
+}
+
 /// <summary>One NotificationEvent, in its concrete form.</summary>
 public abstract record NotificationEvent
 {
     private NotificationEvent() { }
 
     public sealed record Activated(string? Argument) : NotificationEvent;
+    public sealed record Shown(string? Tag) : NotificationEvent;
+    public sealed record Closed(string? Tag, NotificationCloseReason Reason) : NotificationEvent;
+    public sealed record Failed(string? Tag, string? Message) : NotificationEvent;
 
     internal static NotificationEvent? FromRaw(in native_notification_event_t raw)
     {
         switch (raw.type)
         {
             case 0: return new Activated(Marshal.PtrToStringUTF8(raw.data.activated.argument));
+            case 1: return new Shown(Marshal.PtrToStringUTF8(raw.data.shown.tag));
+            case 2: return new Closed(Marshal.PtrToStringUTF8(raw.data.closed.tag), (NotificationCloseReason)raw.data.closed.reason);
+            case 3: return new Failed(Marshal.PtrToStringUTF8(raw.data.failed.tag), Marshal.PtrToStringUTF8(raw.data.failed.message));
             default: return null;
         }
     }
@@ -45,6 +65,12 @@ public sealed partial class NotificationManager
         return rawResult;
     }
 
+    public bool InitializeForApp(string appName, NotificationShortcutPolicy shortcutPolicy)
+    {
+        var rawResult = Interop.native_notification_manager_initialize_for_app(appName, (int)shortcutPolicy);
+        return rawResult;
+    }
+
     public void Shutdown()
     {
         Interop.native_notification_manager_shutdown();
@@ -53,6 +79,17 @@ public sealed partial class NotificationManager
     public bool Show(string title, string message, string tag, string buttonLabel)
     {
         var rawResult = Interop.native_notification_manager_show(title, message, tag, buttonLabel);
+        return rawResult;
+    }
+
+    public bool ShowLocal(string tag, string title, string subtitle, string message, bool isSilent, IReadOnlyList<string> actions)
+    {
+        var itemsActions = Interop.AllocUtf8Array(actions);
+        var blockActions = Interop.AllocPointerArray(itemsActions);
+        var listActions = new native_string_list_t { items = blockActions, count = new CLong(itemsActions.Length) };
+        var rawResult = Interop.native_notification_manager_show_local(tag, title, subtitle, message, isSilent, listActions);
+        Interop.FreeUtf8Array(itemsActions);
+        Marshal.FreeHGlobal(blockActions);
         return rawResult;
     }
 
