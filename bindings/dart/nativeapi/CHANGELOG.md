@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Dismiss lingering Omarchy notification banners on close. The Quickshell integration adds an invisible random suffix to each system notification title so identical titles can be dismissed independently.
+
 - Add desktop local notifications with subtitle, silent delivery, action buttons and Windows shortcut policy. **Breaking for exhaustive switches** on `NotificationEvent` — handle shown, closed and failed events.
 
 - Add live output audio capture, application source enumeration and screen recording permission controls.
