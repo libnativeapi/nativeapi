@@ -51,6 +51,7 @@ static inline native_view_pointer_event_kind_t go_native_view_event_t_pointer_Ki
 static inline double go_native_view_event_t_pointer_RootX(const native_view_event_t* event) { return event->data.pointer.root_x; }
 static inline double go_native_view_event_t_pointer_RootY(const native_view_event_t* event) { return event->data.pointer.root_y; }
 static inline int go_native_view_event_t_pointer_Modifiers(const native_view_event_t* event) { return event->data.pointer.modifiers; }
+static inline int go_native_view_event_t_pointer_ClickCount(const native_view_event_t* event) { return event->data.pointer.click_count; }
 static inline double go_native_view_event_t_scroll_RootX(const native_view_event_t* event) { return event->data.scroll.root_x; }
 static inline double go_native_view_event_t_scroll_RootY(const native_view_event_t* event) { return event->data.scroll.root_y; }
 static inline double go_native_view_event_t_scroll_DeltaX(const native_view_event_t* event) { return event->data.scroll.delta_x; }
@@ -60,6 +61,7 @@ static inline int go_native_view_event_t_key_KeyCode(const native_view_event_t* 
 static inline bool go_native_view_event_t_key_KeyDown(const native_view_event_t* event) { return event->data.key.key_down; }
 static inline int go_native_view_event_t_key_Modifiers(const native_view_event_t* event) { return event->data.key.modifiers; }
 static inline char* go_native_view_event_t_key_Characters(const native_view_event_t* event) { return event->data.key.characters; }
+static inline native_event_request_t go_native_view_event_t_key_Request(const native_view_event_t* event) { return event->data.key.request; }
 static inline char* go_native_view_event_t_text_view_changed_Text(const native_view_event_t* event) { return event->data.text_view_changed.text; }
 static inline double go_native_view_event_t_text_view_content_height_changed_ContentHeight(const native_view_event_t* event) { return event->data.text_view_content_height_changed.content_height; }
 static inline native_event_request_t go_native_view_event_t_text_view_paste_requested_Request(const native_view_event_t* event) { return event->data.text_view_paste_requested.request; }

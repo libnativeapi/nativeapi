@@ -4172,6 +4172,9 @@ external bool native_view_is_focused(int view);
 @ffi.Native<ffi.Bool Function(native_view_t$2)>()
 external bool native_view_is_hit_test_visible(int view);
 
+@ffi.Native<ffi.Bool Function(native_view_t$2)>()
+external bool native_view_is_inactive_hover_enabled(int view);
+
 @ffi.Native<ffi.Bool Function()>()
 external bool native_view_is_supported();
 
@@ -4280,6 +4283,12 @@ external void native_view_set_frames(
 external void native_view_set_hit_test_visible(
   int view,
   bool is_hit_test_visible,
+);
+
+@ffi.Native<ffi.Void Function(native_view_t$2, ffi.Bool)>()
+external void native_view_set_inactive_hover_enabled(
+  int view,
+  bool is_inactive_hover_enabled,
 );
 
 @ffi.Native<ffi.Void Function(native_view_t$2, ffi.UnsignedInt)>(
@@ -5943,17 +5952,22 @@ final class UnnamedStruct$31 extends ffi.Struct {
   @ffi.Int()
   external int modifiers;
 
+  @ffi.Int()
+  external int click_count;
+
   static ffi.Pointer<UnnamedStruct$31> $allocate(
     ffi.Allocator $allocator, {
     required native_view_pointer_event_kind_t kind,
     required double root_x,
     required double root_y,
     required int modifiers,
+    required int click_count,
   }) => $allocator<UnnamedStruct$31>()
     ..ref.kind = kind
     ..ref.root_x = root_x
     ..ref.root_y = root_y
-    ..ref.modifiers = modifiers;
+    ..ref.modifiers = modifiers
+    ..ref.click_count = click_count;
 }
 
 final class UnnamedStruct$32 extends ffi.Struct {
@@ -5999,17 +6013,22 @@ final class UnnamedStruct$33 extends ffi.Struct {
 
   external ffi.Pointer<ffi.Char> characters;
 
+  @native_event_request_t()
+  external int request;
+
   static ffi.Pointer<UnnamedStruct$33> $allocate(
     ffi.Allocator $allocator, {
     required int key_code,
     required bool key_down,
     required int modifiers,
     required ffi.Pointer<ffi.Char> characters,
+    required int request,
   }) => $allocator<UnnamedStruct$33>()
     ..ref.key_code = key_code
     ..ref.key_down = key_down
     ..ref.modifiers = modifiers
-    ..ref.characters = characters;
+    ..ref.characters = characters
+    ..ref.request = request;
 }
 
 final class UnnamedStruct$34 extends ffi.Struct {

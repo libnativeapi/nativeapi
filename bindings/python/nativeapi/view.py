@@ -209,6 +209,7 @@ class ViewEvent:
                 raw.data.pointer.root_x,
                 raw.data.pointer.root_y,
                 raw.data.pointer.modifiers,
+                raw.data.pointer.click_count,
             )
         if raw.type == 8:
             return ViewScrollEvent(
@@ -226,6 +227,7 @@ class ViewEvent:
                 bool(raw.data.key.key_down),
                 raw.data.key.modifiers,
                 _rt.decode(raw.data.key.characters),
+                _event_request.EventRequest._borrowed(raw.data.key.request),
             )
         if raw.type == 10:
             return TextViewChangedEvent(
@@ -289,6 +291,7 @@ class ViewPointerEvent(ViewEvent):
     root_x: float
     root_y: float
     modifiers: int
+    click_count: int
 
 
 @dataclass(frozen=True)
@@ -306,6 +309,7 @@ class ViewKeyEvent(ViewEvent):
     key_down: bool
     modifiers: int
     characters: str
+    request: _event_request.EventRequest | None
 
 
 @dataclass(frozen=True)
@@ -596,6 +600,17 @@ class View(_rt.NativeObject):
     @property
     def is_hit_test_visible(self) -> bool:
         raw = _C.native_view_is_hit_test_visible(self._handle)
+        return raw
+
+    def set_inactive_hover_enabled(self, is_inactive_hover_enabled: bool) -> None:
+        _C.native_view_set_inactive_hover_enabled(
+            self._handle,
+            is_inactive_hover_enabled,
+        )
+
+    @property
+    def is_inactive_hover_enabled(self) -> bool:
+        raw = _C.native_view_is_inactive_hover_enabled(self._handle)
         return raw
 
     def set_shadow(

@@ -620,6 +620,7 @@ sealed class ViewEvent {
         rootX: raw.data.pointer.root_x,
         rootY: raw.data.pointer.root_y,
         modifiers: raw.data.pointer.modifiers,
+        clickCount: raw.data.pointer.click_count,
       );
     }
     if (raw.typeAsInt ==
@@ -643,6 +644,7 @@ sealed class ViewEvent {
         characters: raw.data.key.characters == ffi.nullptr
             ? null
             : raw.data.key.characters.cast<pkg_ffi.Utf8>().toDartString(),
+        request: EventRequest.borrowed(raw.data.key.request),
       );
     }
     if (raw.typeAsInt ==
@@ -765,7 +767,7 @@ final class ViewResizedEvent extends ViewEvent {
 
 /// A raw pointer event reported in owning root-view coordinates.
 ///
-/// Coordinates (`root_x`, `root_y`) are always in logical points relative to the owning window's content view top-left corner (never local to a moving child view). `modifiers` is a bitmask matching ModifierKey values.
+/// Coordinates (`root_x`, `root_y`) are always in logical points relative to the owning window's content view top-left corner (never local to a moving child view). `modifiers` is a bitmask matching ModifierKey values. `click_count` is 1 for a single click, 2 for a double click, etc. on Down, SecondaryDown, and Up events, and 0 on Move, Enter, Leave, and Cancel.
 final class ViewPointerEvent extends ViewEvent {
   /// Creates a [ViewPointerEvent].
   const ViewPointerEvent({
@@ -774,6 +776,7 @@ final class ViewPointerEvent extends ViewEvent {
     required this.rootX,
     required this.rootY,
     required this.modifiers,
+    required this.clickCount,
   });
 
   @override
@@ -782,6 +785,7 @@ final class ViewPointerEvent extends ViewEvent {
   final double rootX;
   final double rootY;
   final int modifiers;
+  final int clickCount;
 }
 
 /// A pointer scroll / wheel event reported in root-view coordinates.
@@ -809,6 +813,8 @@ final class ViewScrollEvent extends ViewEvent {
 
 /// A keyboard key-down or key-up event delivered to a listening view.
 ///
+/// On a window's root view (Window::GetContentView()), key events are delivered in capture phase before focused child controls process them. Synchronous listeners may call GetRequest()-&gt;Cancel() when IsCancelable() is true to intercept and consume the key event.
+///
 /// `modifiers` is a bitmask matching ModifierKey values.
 final class ViewKeyEvent extends ViewEvent {
   /// Creates a [ViewKeyEvent].
@@ -818,6 +824,7 @@ final class ViewKeyEvent extends ViewEvent {
     required this.keyDown,
     required this.modifiers,
     required this.characters,
+    required this.request,
   });
 
   @override
@@ -826,6 +833,7 @@ final class ViewKeyEvent extends ViewEvent {
   final bool keyDown;
   final int modifiers;
   final String? characters;
+  final EventRequest request;
 }
 
 /// User edits in a multiline editor. Programmatic SetText is silent.
@@ -1545,6 +1553,30 @@ class View implements ffi.Finalizable {
   /// **See also:** SetHitTestVisible() for platform availability.
   bool get isHitTestVisible {
     return c.native_view_is_hit_test_visible(nativeHandle);
+  }
+
+  /// Sets whether this view receives hover events while its owning application or window is inactive.
+  ///
+  /// Useful for non-activating floating windows (Window::SetNonActivating(true)) that need ViewPointerEventKind::Enter, Leave, and Move while the app is in the background.
+  ///
+  /// - `value`: true to track hover even when inactive; false by default.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - NSTrackingArea with NSTrackingActiveAlways
+  /// - Windows: ✅ Fully supported - Win32/WinUI 3 deliver hover to inactive windows natively
+  /// - Linux: ✅ Fully supported - GTK motion controllers deliver hover to inactive windows natively
+  /// - Android: ⚠️ Stored only - Views are unsupported
+  /// - iOS: ⚠️ Stored only - Views are unsupported
+  /// - OpenHarmony: ⚠️ Stored only
+  set isInactiveHoverEnabled(bool value) {
+    c.native_view_set_inactive_hover_enabled(nativeHandle, value);
+  }
+
+  /// Checks if this view tracks hover events while inactive.
+  ///
+  /// **See also:** SetInactiveHoverEnabled() for platform availability.
+  bool get isInactiveHoverEnabled {
+    return c.native_view_is_inactive_hover_enabled(nativeHandle);
   }
 
   /// Applies a drop shadow to this view.

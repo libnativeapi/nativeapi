@@ -735,10 +735,35 @@ HWND 容器，反之亦然。所以 `InsertSubview` 在共享代码里直接拒�
    - 排版文本测量：`View::MeasureText(const std::string& text, const TextMeasureOptions& options)`，同进程调用平台同源排版引擎（macOS CoreText/AppKit、Windows DirectWrite、Linux Pango），支持 `max_width` 宽驱动高多行折行、`line_limit`、`line_spacing`、`tracking` 与字族/字重/斜体。
    - 控件固有尺寸：`GetIntrinsicSize()` 覆盖全部新增控件。
    - 批量几何与调试查询：在 `View::BeginUpdates()` / `EndUpdates()` 事务上提供 `ViewFrameUpdate` 与静态批量方法 `View::SetFrames(const std::vector<ViewFrameUpdate>& updates)`（单次跨 ABI 调用批量设置多个 `View` 的绝对 `Rectangle`）以及只读 `View::GetBoundsInRoot()`（返回相对所属窗口内容区的实测逻辑边界盒，供自动化几何一致性校验）。
-4. **统一根内容区坐标的原始输入事件（`core/src/view.h`）**：
-   - `View` 增补 `ViewPointerEventKind`、`ViewPointerEvent`（按下/移动/抬起/悬停/取消，携带根内容区坐标、按键、修饰键与点击次数）、`ViewScrollEvent` 与 `ViewKeyEvent`；所有指针事件坐标**统一转换为所属窗口内容区左上角为原点的逻辑点坐标**，严禁上报相对移动中子节点自身的局部坐标，手势识别与仲裁留给上层控制面。
+4. **统一根内容区坐标的原始输入事件与窗口级按键拦截（`core/src/view.h`）**：
+   - `View` 增补 `ViewPointerEventKind`、`ViewPointerEvent`（按下/移动/抬起/悬停/取消/右键，携带根内容区坐标、修饰键与 `click_count` 点击次数）、`ViewScrollEvent`、`ViewKeyEvent`（携带同步可取消 `EventRequest`），以及非激活窗口悬停属性 `SetInactiveHoverEnabled` / `IsInactiveHoverEnabled`。所有指针事件坐标**统一转换为所属窗口内容区左上角为原点的逻辑点坐标**，严禁上报相对移动中子节点自身的局部坐标，手势识别与仲裁留给上层控制面。
 
-### 11.3 刻意取舍（Why Not）
+### 11.3 窗口级按键拦截、指针/触摸输入与协作边界
+
+1. **统一坐标原点**：
+   - `ViewPointerEvent` 与 `ViewScrollEvent` 的 `(root_x, root_y)` 始终以所属窗口内容区（根 `View`）左上角为 `(0, 0)`、y 轴向下的逻辑点坐标表示，与 `View::GetBoundsInRoot()` 及 `DropTargetEvent::GetPosition()` 保持同一坐标系。
+   - `SetHitTestVisible(false)` 的视图不参与指针命中，也不发射 `ViewPointerEvent` / `ViewScrollEvent`。
+2. **基础指针与触摸事件（点击、双击、悬停、右键/触摸长按、拖拽）**：
+   - `ViewPointerEventKind` 覆盖 `Down`、`Move`、`Up`、`Cancel`、`Enter`、`Leave`、`SecondaryDown`。
+   - `ViewPointerEvent::GetClickCount()` 在 `Down` / `SecondaryDown` / `Up` 上报告连续点击次数（单击为 `1`，双击为 `2`，三击为 `3`…），在 `Move` / `Enter` / `Leave` / `Cancel` 上为 `0`：macOS 读取 `NSEvent.clickCount`；Linux GTK 4 读取 `GtkGestureClick` 的 `n_press`（GTK 3 映射 `GDK_2BUTTON_PRESS` / `GDK_3BUTTON_PRESS`）；Windows Win32 处理 `WM_LBUTTONDBLCLK` / `WM_RBUTTONDBLCLK` 并结合系统双击时间与距离阈值计数（WinUI 3 同理）。
+   - Linux GTK 4 上使用 `GtkGestureClick`、`GtkEventControllerMotion`、`GtkEventControllerScroll`、`GtkGestureDrag`（`touch-only = TRUE`，补齐触摸拖拽的 `Move`）和 `GtkGestureLongPress`（`touch-only = TRUE`，将触摸长按转为 `ViewPointerEventKind::SecondaryDown`）。
+3. **非激活窗口悬停（`SetInactiveHoverEnabled` / `IsInactiveHoverEnabled`）**：
+   - 默认 `false`。设为 `true` 后，即使所属应用或窗口处于非激活状态（例如 `Window::SetNonActivating(true)` 的桌面悬浮条），指针移入/移出/移动仍触发 `Enter` / `Leave` / `Move`。
+   - macOS 通过 `NSTrackingArea`（`NSTrackingInVisibleRect | NSTrackingMouseEnteredAndExited`）实现：`false` 时使用 `NSTrackingActiveInActiveApp`，`true` 时切换为 `NSTrackingActiveAlways | NSTrackingMouseMoved`；同时与本地事件监听器共用 `pointer_inside` 与时间戳去重，避免重复触发并确保鼠标完全移出窗口时稳定发射 `Leave`。
+   - Windows（Win32 `WM_MOUSEMOVE` + `TrackMouseEvent`、WinUI 3 `PointerEntered`/`PointerExited`）与 Linux GTK 4（`GtkEventControllerMotion`）在窗口非激活时原生即可收到悬停事件；该属性在各平台均存储并保持对称。
+4. **窗口级按键捕获与拦截（`ViewKeyEvent` + `EventRequest`）**：
+   - 在 `Window::GetContentView()`（根 `View`）上监听 `ViewKeyEvent` 即为窗口级按键捕获：事件先于焦点子控件到达根视图（捕获阶段）；在子视图上监听则仅在其获焦时收到。
+   - `ViewKeyEvent::GetRequest()` 携带共享 `EventRequest`。同步监听器调用 `request->Cancel()` 即可**拦截并消费**本次按键，阻止其继续传递给原生子控件或触发系统提示音：
+     - macOS：`NSEvent addLocalMonitorForEventsMatchingMask` 在取消时返回 `nil`；
+     - Linux GTK 4：`GtkEventControllerKey`（`GTK_PHASE_CAPTURE`）在 `key-pressed` 取消时返回 `TRUE`（GTK 4 `key-released` 无返回值，其 `request->IsCancelable()` 为 `false`）；GTK 3 在 `key-press-event` / `key-release-event` 取消时返回 `TRUE`；
+     - Windows Win32：`InputSubclassProc` 先向正在监听的根视图派发，再向当前焦点视图派发；取消时返回 `0` 并抑制紧随的 `WM_CHAR` / `WM_SYSCHAR`；
+     - Windows WinUI 3：根岛在 `PreviewKeyDown` / `PreviewKeyUp`（子视图在 `KeyDown` / `KeyUp`）取消时设置 `args.Handled(true)`。
+   - 原生按键派发为严格同步路径：`EventRequest::Defer()` 无法阻塞操作系统按键分发，异步监听器只能观察按键而不能同步拦截（见 [event-system.md](event-system.md) §5.1）。
+5. **与 `WindowDragSession` / `DropTarget` 的协作边界**：
+   - **`WindowDragSession`**：负责跨窗口、跨显示器的全局屏幕坐标拖拽跟踪（如拖拽标签页撕离或自定义标题栏移动窗口）。上层可在 `ViewPointerEventKind::Down` 或超过拖拽阈值的 `Move` 回调中调用 `WindowDragSession::Start(...)` 接管手势；一旦会话启动，由 `WindowDragSession` 独占后续移动与释放事件，源 `View` 可能收到 `Cancel` 或不再收到该手势的 `Move`/`Up`。
+   - **`DropTarget`**：负责操作系统拖放会话（文件、文本、图片、文件 Promise），坐标同样是窗口内容区左上角逻辑点。OS 拖放进行期间应以 `DropTargetEvent` 为唯一通道，不依赖 `ViewPointerEvent` 跟踪外部拖入内容。
+
+### 11.4 刻意取舍（Why Not）
 
 - **为什么在 `nativeapi` 扩充 `View` 家族而不是另建一套独立 `ui_host` C 模块？**
   `nativeapi` 已经具备 WinUI 3（`DesktopWindowXamlSource` + `Canvas`）与 GTK 4（`GtkFixed`）的 `View` 基础设施和句柄基类链；直接扩充 `View` 家族可避免在库内维护两套平行的原生控件封装，同时让 7 门语言绑定一次性共享成果。

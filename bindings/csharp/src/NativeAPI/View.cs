@@ -230,9 +230,9 @@ public abstract record ViewEvent
     public sealed record TextFieldSubmitted(uint ViewId) : ViewEvent;
     public sealed record Updating(uint ViewId) : ViewEvent;
     public sealed record Resized(uint ViewId, Size NewSize) : ViewEvent;
-    public sealed record Pointer(uint ViewId, ViewPointerEventKind Kind, double RootX, double RootY, int Modifiers) : ViewEvent;
+    public sealed record Pointer(uint ViewId, ViewPointerEventKind Kind, double RootX, double RootY, int Modifiers, int ClickCount) : ViewEvent;
     public sealed record Scroll(uint ViewId, double RootX, double RootY, double DeltaX, double DeltaY, int Modifiers) : ViewEvent;
-    public sealed record Key(uint ViewId, int KeyCode, bool KeyDown, int Modifiers, string? Characters) : ViewEvent;
+    public sealed record Key(uint ViewId, int KeyCode, bool KeyDown, int Modifiers, string? Characters, EventRequest Request) : ViewEvent;
     public sealed record TextViewChanged(uint ViewId, string? Text) : ViewEvent;
     public sealed record TextViewSubmitted(uint ViewId) : ViewEvent;
     public sealed record TextViewContentHeightChanged(uint ViewId, double ContentHeight) : ViewEvent;
@@ -249,9 +249,9 @@ public abstract record ViewEvent
             case 4: return new TextFieldSubmitted(raw.view_id);
             case 5: return new Updating(raw.view_id);
             case 6: return new Resized(raw.view_id, Size.FromRaw(in raw.data.resized.new_size));
-            case 7: return new Pointer(raw.view_id, (ViewPointerEventKind)raw.data.pointer.kind, raw.data.pointer.root_x, raw.data.pointer.root_y, raw.data.pointer.modifiers);
+            case 7: return new Pointer(raw.view_id, (ViewPointerEventKind)raw.data.pointer.kind, raw.data.pointer.root_x, raw.data.pointer.root_y, raw.data.pointer.modifiers, raw.data.pointer.click_count);
             case 8: return new Scroll(raw.view_id, raw.data.scroll.root_x, raw.data.scroll.root_y, raw.data.scroll.delta_x, raw.data.scroll.delta_y, raw.data.scroll.modifiers);
-            case 9: return new Key(raw.view_id, raw.data.key.key_code, raw.data.key.key_down != 0, raw.data.key.modifiers, Marshal.PtrToStringUTF8(raw.data.key.characters));
+            case 9: return new Key(raw.view_id, raw.data.key.key_code, raw.data.key.key_down != 0, raw.data.key.modifiers, Marshal.PtrToStringUTF8(raw.data.key.characters), new EventRequest(raw.data.key.request, ownsHandle: false));
             case 10: return new TextViewChanged(raw.view_id, Marshal.PtrToStringUTF8(raw.data.text_view_changed.text));
             case 11: return new TextViewSubmitted(raw.view_id);
             case 12: return new TextViewContentHeightChanged(raw.view_id, raw.data.text_view_content_height_changed.content_height);
@@ -728,6 +728,20 @@ public partial class View : IDisposable
         get
         {
             var rawResult = Interop.native_view_is_hit_test_visible(NativeHandle);
+            return rawResult;
+        }
+    }
+
+    public void SetInactiveHoverEnabled(bool isInactiveHoverEnabled)
+    {
+        Interop.native_view_set_inactive_hover_enabled(NativeHandle, isInactiveHoverEnabled);
+    }
+
+    public bool IsInactiveHoverEnabled
+    {
+        get
+        {
+            var rawResult = Interop.native_view_is_inactive_hover_enabled(NativeHandle);
             return rawResult;
         }
     }

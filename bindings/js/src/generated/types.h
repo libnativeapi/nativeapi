@@ -1003,6 +1003,7 @@ inline Value ToValue(const native_view_event_t& event) {
       result.Set("rootX", Value::Number(static_cast<double>(event.data.pointer.root_x)));
       result.Set("rootY", Value::Number(static_cast<double>(event.data.pointer.root_y)));
       result.Set("modifiers", Value::Number(static_cast<double>(event.data.pointer.modifiers)));
+      result.Set("clickCount", Value::Number(static_cast<double>(event.data.pointer.click_count)));
       break;
     case NATIVE_VIEW_EVENT_TYPE_SCROLL:
       result.Set("type", Value::String("scroll"));
@@ -1018,6 +1019,7 @@ inline Value ToValue(const native_view_event_t& event) {
       result.Set("keyDown", Value::Bool(event.data.key.key_down));
       result.Set("modifiers", Value::Number(static_cast<double>(event.data.key.modifiers)));
       result.Set("characters", Value::String(event.data.key.characters));
+      result.Set("request", Value::BigInt(event.data.key.request));
       break;
     case NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CHANGED:
       result.Set("type", Value::String("textViewChanged"));

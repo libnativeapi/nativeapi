@@ -1019,6 +1019,40 @@ napi_value Js_native_view_is_hit_test_visible(napi_env env, napi_callback_info i
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_view_set_inactive_hover_enabled(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  bool p0 = {};
+  if (!GetBool(env, args[1], &p0)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_view_set_inactive_hover_enabled(self, p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_view_is_inactive_hover_enabled(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_view_is_inactive_hover_enabled(self); });
+  return Value::Bool(result).ToJs(env);
+}
+
 napi_value Js_native_view_set_shadow(napi_env env, napi_callback_info info) {
   Args args(env, info);
   if (!args.ok()) {
@@ -2911,6 +2945,8 @@ void RegisterView(napi_env env, napi_value exports) {
   Export(env, exports, "native_view_is_clip_to_bounds", Js_native_view_is_clip_to_bounds);
   Export(env, exports, "native_view_set_hit_test_visible", Js_native_view_set_hit_test_visible);
   Export(env, exports, "native_view_is_hit_test_visible", Js_native_view_is_hit_test_visible);
+  Export(env, exports, "native_view_set_inactive_hover_enabled", Js_native_view_set_inactive_hover_enabled);
+  Export(env, exports, "native_view_is_inactive_hover_enabled", Js_native_view_is_inactive_hover_enabled);
   Export(env, exports, "native_view_set_shadow", Js_native_view_set_shadow);
   Export(env, exports, "native_view_clear_shadow", Js_native_view_clear_shadow);
   Export(env, exports, "native_view_has_shadow", Js_native_view_has_shadow);

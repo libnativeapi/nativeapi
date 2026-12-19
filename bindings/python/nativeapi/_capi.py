@@ -778,6 +778,7 @@ native_view_event_pointer_t._fields_ = [
     ("root_x", c_double),
     ("root_y", c_double),
     ("modifiers", c_int),
+    ("click_count", c_int),
 ]
 native_view_event_scroll_t._fields_ = [
     ("root_x", c_double),
@@ -791,6 +792,7 @@ native_view_event_key_t._fields_ = [
     ("key_down", c_bool),
     ("modifiers", c_int),
     ("characters", c_char_p),
+    ("request", c_uint64),
 ]
 native_view_event_text_view_changed_t._fields_ = [
     ("text", c_char_p),
@@ -2980,6 +2982,21 @@ native_view_set_hit_test_visible = function(
 )
 native_view_is_hit_test_visible = function(
     "native_view_is_hit_test_visible",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_view_set_inactive_hover_enabled = function(
+    "native_view_set_inactive_hover_enabled",
+    None,
+    [
+        c_uint64,
+        c_bool,
+    ],
+)
+native_view_is_inactive_hover_enabled = function(
+    "native_view_is_inactive_hover_enabled",
     c_bool,
     [
         c_uint64,

@@ -3482,13 +3482,14 @@ type ViewEvent struct {
 	RootX         float64
 	RootY         float64
 	Modifiers     int32
+	ClickCount    int32
 	DeltaX        float64
 	DeltaY        float64
 	KeyCode       int32
 	KeyDown       bool
 	Characters    string
-	ContentHeight float64
 	Request       *EventRequest
+	ContentHeight float64
 }
 
 func fromCViewEvent(raw *C.native_view_event_t) ViewEvent {
@@ -3509,6 +3510,7 @@ func fromCViewEvent(raw *C.native_view_event_t) ViewEvent {
 		value.RootX = float64(C.go_native_view_event_t_pointer_RootX(raw))
 		value.RootY = float64(C.go_native_view_event_t_pointer_RootY(raw))
 		value.Modifiers = int32(C.go_native_view_event_t_pointer_Modifiers(raw))
+		value.ClickCount = int32(C.go_native_view_event_t_pointer_ClickCount(raw))
 	case ViewEventScroll:
 		value.RootX = float64(C.go_native_view_event_t_scroll_RootX(raw))
 		value.RootY = float64(C.go_native_view_event_t_scroll_RootY(raw))
@@ -3520,6 +3522,7 @@ func fromCViewEvent(raw *C.native_view_event_t) ViewEvent {
 		value.KeyDown = bool(C.go_native_view_event_t_key_KeyDown(raw))
 		value.Modifiers = int32(C.go_native_view_event_t_key_Modifiers(raw))
 		value.Characters = C.GoString(C.go_native_view_event_t_key_Characters(raw))
+		value.Request = wrapEventRequest(uint64(C.go_native_view_event_t_key_Request(raw)), true)
 	case ViewEventTextViewChanged:
 		value.Text = C.GoString(C.go_native_view_event_t_text_view_changed_Text(raw))
 	case ViewEventTextViewSubmitted:
@@ -3947,6 +3950,17 @@ func (v *View) SetHitTestVisible(isHitTestVisible bool) {
 // IsHitTestVisible invokes the native IsHitTestVisible operation.
 func (v *View) IsHitTestVisible() bool {
 	result := C.native_view_is_hit_test_visible(C.native_view_t(v.nativeHandleValue()))
+	return bool(result)
+}
+
+// SetInactiveHoverEnabled invokes the native SetInactiveHoverEnabled operation.
+func (v *View) SetInactiveHoverEnabled(isInactiveHoverEnabled bool) {
+	C.native_view_set_inactive_hover_enabled(C.native_view_t(v.nativeHandleValue()), C.bool(isInactiveHoverEnabled))
+}
+
+// IsInactiveHoverEnabled invokes the native IsInactiveHoverEnabled operation.
+func (v *View) IsInactiveHoverEnabled() bool {
+	result := C.native_view_is_inactive_hover_enabled(C.native_view_t(v.nativeHandleValue()))
 	return bool(result)
 }
 

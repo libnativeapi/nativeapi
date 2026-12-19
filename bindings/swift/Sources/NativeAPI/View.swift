@@ -297,9 +297,9 @@ public enum ViewEvent {
   case textFieldSubmitted(viewId: ViewId)
   case updating(viewId: ViewId)
   case resized(viewId: ViewId, newSize: Size)
-  case pointer(viewId: ViewId, kind: ViewPointerEventKind, rootX: Double, rootY: Double, modifiers: CInt)
+  case pointer(viewId: ViewId, kind: ViewPointerEventKind, rootX: Double, rootY: Double, modifiers: CInt, clickCount: CInt)
   case scroll(viewId: ViewId, rootX: Double, rootY: Double, deltaX: Double, deltaY: Double, modifiers: CInt)
-  case key(viewId: ViewId, keyCode: CInt, keyDown: Bool, modifiers: CInt, characters: String?)
+  case key(viewId: ViewId, keyCode: CInt, keyDown: Bool, modifiers: CInt, characters: String?, request: EventRequest?)
   case textViewChanged(viewId: ViewId, text: String?)
   case textViewSubmitted(viewId: ViewId)
   case textViewContentHeightChanged(viewId: ViewId, contentHeight: Double)
@@ -314,9 +314,9 @@ public enum ViewEvent {
     case NATIVE_VIEW_EVENT_TYPE_TEXT_FIELD_SUBMITTED: self = .textFieldSubmitted(viewId: raw.view_id)
     case NATIVE_VIEW_EVENT_TYPE_UPDATING: self = .updating(viewId: raw.view_id)
     case NATIVE_VIEW_EVENT_TYPE_RESIZED: self = .resized(viewId: raw.view_id, newSize: Size(raw: raw.data.resized.new_size))
-    case NATIVE_VIEW_EVENT_TYPE_POINTER: self = .pointer(viewId: raw.view_id, kind: ViewPointerEventKind(raw: raw.data.pointer.kind), rootX: raw.data.pointer.root_x, rootY: raw.data.pointer.root_y, modifiers: raw.data.pointer.modifiers)
+    case NATIVE_VIEW_EVENT_TYPE_POINTER: self = .pointer(viewId: raw.view_id, kind: ViewPointerEventKind(raw: raw.data.pointer.kind), rootX: raw.data.pointer.root_x, rootY: raw.data.pointer.root_y, modifiers: raw.data.pointer.modifiers, clickCount: raw.data.pointer.click_count)
     case NATIVE_VIEW_EVENT_TYPE_SCROLL: self = .scroll(viewId: raw.view_id, rootX: raw.data.scroll.root_x, rootY: raw.data.scroll.root_y, deltaX: raw.data.scroll.delta_x, deltaY: raw.data.scroll.delta_y, modifiers: raw.data.scroll.modifiers)
-    case NATIVE_VIEW_EVENT_TYPE_KEY: self = .key(viewId: raw.view_id, keyCode: raw.data.key.key_code, keyDown: raw.data.key.key_down, modifiers: raw.data.key.modifiers, characters: raw.data.key.characters.map { String(cString: $0) })
+    case NATIVE_VIEW_EVENT_TYPE_KEY: self = .key(viewId: raw.view_id, keyCode: raw.data.key.key_code, keyDown: raw.data.key.key_down, modifiers: raw.data.key.modifiers, characters: raw.data.key.characters.map { String(cString: $0) }, request: nativeapiOwned(raw.data.key.request) { EventRequest(nativeHandle: $0) })
     case NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CHANGED: self = .textViewChanged(viewId: raw.view_id, text: raw.data.text_view_changed.text.map { String(cString: $0) })
     case NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_SUBMITTED: self = .textViewSubmitted(viewId: raw.view_id)
     case NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CONTENT_HEIGHT_CHANGED: self = .textViewContentHeightChanged(viewId: raw.view_id, contentHeight: raw.data.text_view_content_height_changed.content_height)
@@ -638,6 +638,14 @@ public class View {
 
   public var isHitTestVisible: Bool {
     return native_view_is_hit_test_visible(nativeHandle)
+  }
+
+  public func setInactiveHoverEnabled(_ isInactiveHoverEnabled: Bool) -> Void {
+    native_view_set_inactive_hover_enabled(nativeHandle, isInactiveHoverEnabled)
+  }
+
+  public var isInactiveHoverEnabled: Bool {
+    return native_view_is_inactive_hover_enabled(nativeHandle)
   }
 
   public func setShadow(_ color: Color, radius: Double, offsetX: Double, offsetY: Double) -> Void {

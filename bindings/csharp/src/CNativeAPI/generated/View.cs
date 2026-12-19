@@ -90,6 +90,7 @@ public struct native_view_event_t
         public double root_x;
         public double root_y;
         public int modifiers;
+        public int click_count;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -109,6 +110,7 @@ public struct native_view_event_t
         public byte key_down;
         public int modifiers;
         public IntPtr characters;
+        public ulong request;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -201,6 +203,10 @@ public static partial class Interop
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
     public static extern bool native_view_is_hit_test_visible(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool native_view_is_inactive_hover_enabled(ulong self);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
@@ -651,6 +657,9 @@ public static partial class Interop
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void native_view_set_hit_test_visible(ulong self, [MarshalAs(UnmanagedType.I1)] bool isHitTestVisible);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_view_set_inactive_hover_enabled(ulong self, [MarshalAs(UnmanagedType.I1)] bool isInactiveHoverEnabled);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void native_view_set_layout(ulong self, int layout);

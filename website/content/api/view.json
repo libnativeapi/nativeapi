@@ -2812,6 +2812,107 @@
           }
         },
         {
+          "key": "View::SetInactiveHoverEnabled",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets whether this view receives hover events while its owning application or window is inactive.",
+            "details": "Useful for non-activating floating windows (Window::SetNonActivating(true)) that need ViewPointerEventKind::Enter, Leave, and Move while the app is in the background.",
+            "params": [
+              {
+                "name": "is_inactive_hover_enabled",
+                "text": "true to track hover even when inactive; false by default."
+              }
+            ],
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - NSTrackingArea with NSTrackingActiveAlways\n- Windows: ✅ Fully supported - Win32/WinUI 3 deliver hover to inactive windows natively\n- Linux: ✅ Fully supported - GTK motion controllers deliver hover to inactive windows natively\n- Android: ⚠️ Stored only - Views are unsupported\n- iOS: ⚠️ Stored only - Views are unsupported\n- OpenHarmony: ⚠️ Stored only"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetInactiveHoverEnabled",
+              "signature": "void SetInactiveHoverEnabled(bool is_inactive_hover_enabled)"
+            },
+            "csharp": {
+              "name": "SetInactiveHoverEnabled",
+              "signature": "public void SetInactiveHoverEnabled(bool isInactiveHoverEnabled)"
+            },
+            "dart": {
+              "name": "isInactiveHoverEnabled",
+              "signature": "set isInactiveHoverEnabled(bool value)"
+            },
+            "go": {
+              "name": "SetInactiveHoverEnabled",
+              "signature": "func (v *View) SetInactiveHoverEnabled(isInactiveHoverEnabled bool)"
+            },
+            "js": {
+              "name": "setInactiveHoverEnabled",
+              "signature": "setInactiveHoverEnabled(isInactiveHoverEnabled: boolean): void"
+            },
+            "python": {
+              "name": "set_inactive_hover_enabled",
+              "signature": "def set_inactive_hover_enabled(self, is_inactive_hover_enabled: bool) -> None:"
+            },
+            "rust": {
+              "name": "set_inactive_hover_enabled",
+              "signature": "pub fn set_inactive_hover_enabled(&self, is_inactive_hover_enabled: bool)"
+            },
+            "swift": {
+              "name": "setInactiveHoverEnabled",
+              "signature": "func setInactiveHoverEnabled(_ isInactiveHoverEnabled: Bool) -> Void"
+            }
+          }
+        },
+        {
+          "key": "View::IsInactiveHoverEnabled",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks if this view tracks hover events while inactive.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetInactiveHoverEnabled() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsInactiveHoverEnabled",
+              "signature": "bool IsInactiveHoverEnabled() const"
+            },
+            "csharp": {
+              "name": "IsInactiveHoverEnabled",
+              "signature": "public bool IsInactiveHoverEnabled"
+            },
+            "dart": {
+              "name": "isInactiveHoverEnabled",
+              "signature": "bool get isInactiveHoverEnabled"
+            },
+            "go": {
+              "name": "IsInactiveHoverEnabled",
+              "signature": "func (v *View) IsInactiveHoverEnabled() bool"
+            },
+            "js": {
+              "name": "isInactiveHoverEnabled",
+              "signature": "get isInactiveHoverEnabled(): boolean"
+            },
+            "python": {
+              "name": "is_inactive_hover_enabled",
+              "signature": "@property\ndef is_inactive_hover_enabled(self) -> bool:"
+            },
+            "rust": {
+              "name": "is_inactive_hover_enabled",
+              "signature": "pub fn is_inactive_hover_enabled(&self) -> bool"
+            },
+            "swift": {
+              "name": "isInactiveHoverEnabled",
+              "signature": "var isInactiveHoverEnabled: Bool"
+            }
+          }
+        },
+        {
           "key": "View::SetShadow",
           "kind": "method",
           "doc": {
@@ -10240,7 +10341,7 @@
           "kind": "variant",
           "doc": {
             "summary": "A raw pointer event reported in owning root-view coordinates.",
-            "details": "Coordinates (`root_x`, `root_y`) are always in logical points relative to the owning window's content view top-left corner (never local to a moving child view). `modifiers` is a bitmask matching ModifierKey values."
+            "details": "Coordinates (`root_x`, `root_y`) are always in logical points relative to the owning window's content view top-left corner (never local to a moving child view). `modifiers` is a bitmask matching ModifierKey values. `click_count` is 1 for a single click, 2 for a double click, etc. on Down, SecondaryDown, and Up events, and 0 on Move, Enter, Leave, and Cancel."
           },
           "signatures": {
             "cpp": {
@@ -10249,7 +10350,7 @@
             },
             "csharp": {
               "name": "ViewEvent.Pointer",
-              "signature": "public sealed record Pointer(uint ViewId, ViewPointerEventKind Kind, double RootX, double RootY, int Modifiers) : ViewEvent;"
+              "signature": "public sealed record Pointer(uint ViewId, ViewPointerEventKind Kind, double RootX, double RootY, int Modifiers, int ClickCount) : ViewEvent;"
             },
             "dart": {
               "name": "ViewPointerEvent",
@@ -10261,7 +10362,7 @@
             },
             "js": {
               "name": "Extract<ViewEvent, { type: \"pointer\" }>",
-              "signature": "| { type: \"pointer\"; viewId: ViewId; kind: ViewPointerEventKind; rootX: number; rootY: number; modifiers: number }"
+              "signature": "| { type: \"pointer\"; viewId: ViewId; kind: ViewPointerEventKind; rootX: number; rootY: number; modifiers: number; clickCount: number }"
             },
             "python": {
               "name": "ViewPointerEvent",
@@ -10269,11 +10370,11 @@
             },
             "rust": {
               "name": "ViewEvent::Pointer",
-              "signature": "Pointer { view_id: ViewId, kind: ViewPointerEventKind, root_x: f64, root_y: f64, modifiers: i32 }"
+              "signature": "Pointer { view_id: ViewId, kind: ViewPointerEventKind, root_x: f64, root_y: f64, modifiers: i32, click_count: i32 }"
             },
             "swift": {
               "name": "pointer",
-              "signature": "case pointer(viewId: ViewId, kind: ViewPointerEventKind, rootX: Double, rootY: Double, modifiers: CInt)"
+              "signature": "case pointer(viewId: ViewId, kind: ViewPointerEventKind, rootX: Double, rootY: Double, modifiers: CInt, clickCount: CInt)"
             }
           }
         },
@@ -10430,6 +10531,45 @@
             "swift": {
               "name": "modifiers",
               "signature": "var modifiers: CInt"
+            }
+          }
+        },
+        {
+          "key": "ViewPointerEvent::ClickCount",
+          "kind": "field",
+          "parent": "ViewPointerEvent",
+          "signatures": {
+            "cpp": {
+              "name": "ClickCount",
+              "signature": "int GetClickCount() const"
+            },
+            "csharp": {
+              "name": "ClickCount",
+              "signature": "int ClickCount"
+            },
+            "dart": {
+              "name": "clickCount",
+              "signature": "final int clickCount"
+            },
+            "go": {
+              "name": "ClickCount",
+              "signature": "ClickCount int32"
+            },
+            "js": {
+              "name": "clickCount",
+              "signature": "clickCount: number"
+            },
+            "python": {
+              "name": "click_count",
+              "signature": "click_count: int"
+            },
+            "rust": {
+              "name": "click_count",
+              "signature": "click_count: i32"
+            },
+            "swift": {
+              "name": "clickCount",
+              "signature": "var clickCount: CInt"
             }
           }
         },
@@ -10675,7 +10815,7 @@
           "kind": "variant",
           "doc": {
             "summary": "A keyboard key-down or key-up event delivered to a listening view.",
-            "details": "`modifiers` is a bitmask matching ModifierKey values."
+            "details": "On a window's root view (Window::GetContentView()), key events are delivered in capture phase before focused child controls process them. Synchronous listeners may call GetRequest()->Cancel() when IsCancelable() is true to intercept and consume the key event.\n\n`modifiers` is a bitmask matching ModifierKey values."
           },
           "signatures": {
             "cpp": {
@@ -10684,7 +10824,7 @@
             },
             "csharp": {
               "name": "ViewEvent.Key",
-              "signature": "public sealed record Key(uint ViewId, int KeyCode, bool KeyDown, int Modifiers, string? Characters) : ViewEvent;"
+              "signature": "public sealed record Key(uint ViewId, int KeyCode, bool KeyDown, int Modifiers, string? Characters, EventRequest Request) : ViewEvent;"
             },
             "dart": {
               "name": "ViewKeyEvent",
@@ -10696,7 +10836,7 @@
             },
             "js": {
               "name": "Extract<ViewEvent, { type: \"key\" }>",
-              "signature": "| { type: \"key\"; viewId: ViewId; keyCode: number; keyDown: boolean; modifiers: number; characters: string | null }"
+              "signature": "| { type: \"key\"; viewId: ViewId; keyCode: number; keyDown: boolean; modifiers: number; characters: string | null; request: EventRequest | null }"
             },
             "python": {
               "name": "ViewKeyEvent",
@@ -10704,11 +10844,11 @@
             },
             "rust": {
               "name": "ViewEvent::Key",
-              "signature": "Key { view_id: ViewId, key_code: i32, key_down: bool, modifiers: i32, characters: Option<String> }"
+              "signature": "Key { view_id: ViewId, key_code: i32, key_down: bool, modifiers: i32, characters: Option<String>, request: EventRequestRef }"
             },
             "swift": {
               "name": "key",
-              "signature": "case key(viewId: ViewId, keyCode: CInt, keyDown: Bool, modifiers: CInt, characters: String?)"
+              "signature": "case key(viewId: ViewId, keyCode: CInt, keyDown: Bool, modifiers: CInt, characters: String?, request: EventRequest?)"
             }
           }
         },
@@ -10865,6 +11005,45 @@
             "swift": {
               "name": "characters",
               "signature": "var characters: String?"
+            }
+          }
+        },
+        {
+          "key": "ViewKeyEvent::Request",
+          "kind": "field",
+          "parent": "ViewKeyEvent",
+          "signatures": {
+            "cpp": {
+              "name": "Request",
+              "signature": "std::shared_ptr<EventRequest> GetRequest() const"
+            },
+            "csharp": {
+              "name": "Request",
+              "signature": "EventRequest Request"
+            },
+            "dart": {
+              "name": "request",
+              "signature": "final EventRequest request"
+            },
+            "go": {
+              "name": "Request",
+              "signature": "Request *EventRequest"
+            },
+            "js": {
+              "name": "request",
+              "signature": "request: EventRequest | null"
+            },
+            "python": {
+              "name": "request",
+              "signature": "request: _event_request.EventRequest | None"
+            },
+            "rust": {
+              "name": "request",
+              "signature": "request: EventRequestRef"
+            },
+            "swift": {
+              "name": "request",
+              "signature": "var request: EventRequest?"
             }
           }
         },

@@ -573,6 +573,7 @@ pub struct native_view_event_t__bindgen_ty_1__bindgen_ty_3 {
     pub root_x: f64,
     pub root_y: f64,
     pub modifiers: ::std::os::raw::c_int,
+    pub click_count: ::std::os::raw::c_int,
 }
 impl Default for native_view_event_t__bindgen_ty_1__bindgen_ty_3 {
     fn default() -> Self {
@@ -599,6 +600,7 @@ pub struct native_view_event_t__bindgen_ty_1__bindgen_ty_5 {
     pub key_down: bool,
     pub modifiers: ::std::os::raw::c_int,
     pub characters: *mut ::std::os::raw::c_char,
+    pub request: native_event_request_t,
 }
 impl Default for native_view_event_t__bindgen_ty_1__bindgen_ty_5 {
     fn default() -> Self {
@@ -873,6 +875,15 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn native_view_is_hit_test_visible(view: native_view_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_view_set_inactive_hover_enabled(
+        view: native_view_t,
+        is_inactive_hover_enabled: bool,
+    );
+}
+unsafe extern "C" {
+    pub fn native_view_is_inactive_hover_enabled(view: native_view_t) -> bool;
 }
 unsafe extern "C" {
     pub fn native_view_set_shadow(
