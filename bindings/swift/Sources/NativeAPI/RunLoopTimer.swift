@@ -1,5 +1,4 @@
 import CNativeAPI
-import Foundation
 
 /// A repeating timer driven directly by the platform's native UI message loop.
 ///

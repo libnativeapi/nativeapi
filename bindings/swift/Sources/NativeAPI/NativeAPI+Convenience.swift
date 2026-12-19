@@ -1,4 +1,8 @@
-import Foundation
+#if canImport(FoundationEssentials) && !canImport(Darwin)
+  import FoundationEssentials
+#else
+  import Foundation
+#endif
 
 #if os(macOS) || os(iOS)
   import CoreGraphics
@@ -162,7 +166,11 @@ extension AppInfo {
     linuxName: String,
     suffix: String = ""
   ) -> String {
-    let fileManager = Foundation.FileManager.default
+    #if canImport(FoundationEssentials) && !canImport(Darwin)
+      let fileManager = FoundationEssentials.FileManager.default
+    #else
+      let fileManager = Foundation.FileManager.default
+    #endif
     let base: URL
     let directoryName: String
     #if os(macOS)
@@ -237,7 +245,7 @@ extension TrayIcon {
     #endif
   }
 
-  #if !NATIVEAPI_EXCLUDE_DISPLAY_MANAGER
+  #if !NATIVEAPI_EXCLUDE_DISPLAY_MANAGER && (os(macOS) || os(iOS) || !canImport(FoundationEssentials))
   /// Screen-space frame of the tray icon button in bottom-left origin coordinates
   /// (suitable for anchoring a popover below the macOS menu bar), or `nil` when
   /// unavailable.

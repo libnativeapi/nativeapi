@@ -59,7 +59,17 @@ pub fn generate_support(api: &Api, swift_out: &Path) -> GeneratedFile {
     let mut out = String::new();
     write!(out, "{BANNER}").unwrap();
     writeln!(out, "import CNativeAPI").unwrap();
-    writeln!(out, "import Foundation").unwrap();
+    writeln!(out, "#if canImport(Darwin)").unwrap();
+    writeln!(out, "import Darwin").unwrap();
+    writeln!(out, "#elseif canImport(ucrt)").unwrap();
+    writeln!(out, "import ucrt").unwrap();
+    writeln!(out, "#elseif canImport(Glibc)").unwrap();
+    writeln!(out, "import Glibc").unwrap();
+    writeln!(out, "#elseif canImport(Musl)").unwrap();
+    writeln!(out, "import Musl").unwrap();
+    writeln!(out, "#elseif canImport(WASILibc)").unwrap();
+    writeln!(out, "import WASILibc").unwrap();
+    writeln!(out, "#endif").unwrap();
     writeln!(out).unwrap();
     writeln!(out, "/// Identifies one registered event listener.").unwrap();
     writeln!(out, "public typealias ListenerId = native_listener_id_t").unwrap();
@@ -166,7 +176,17 @@ fn generate_swift(api: &Api, header: &Header, origins: &TypeOrigins, prefix: &st
     let mut out = String::new();
     write!(out, "{BANNER}").unwrap();
     writeln!(out, "import CNativeAPI").unwrap();
-    writeln!(out, "import Foundation").unwrap();
+    writeln!(out, "#if canImport(Darwin)").unwrap();
+    writeln!(out, "import Darwin").unwrap();
+    writeln!(out, "#elseif canImport(ucrt)").unwrap();
+    writeln!(out, "import ucrt").unwrap();
+    writeln!(out, "#elseif canImport(Glibc)").unwrap();
+    writeln!(out, "import Glibc").unwrap();
+    writeln!(out, "#elseif canImport(Musl)").unwrap();
+    writeln!(out, "import Musl").unwrap();
+    writeln!(out, "#elseif canImport(WASILibc)").unwrap();
+    writeln!(out, "import WASILibc").unwrap();
+    writeln!(out, "#endif").unwrap();
     writeln!(out).unwrap();
 
     for alias in &header.aliases {

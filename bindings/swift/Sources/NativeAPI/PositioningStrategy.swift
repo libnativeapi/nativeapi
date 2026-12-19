@@ -3,7 +3,17 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import CNativeAPI
-import Foundation
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(ucrt)
+import ucrt
+#elseif canImport(Glibc)
+import Glibc
+#elseif canImport(Musl)
+import Musl
+#elseif canImport(WASILibc)
+import WASILibc
+#endif
 
 public enum PositioningStrategyType: CInt {
   case absolute = 0
