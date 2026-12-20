@@ -3,7 +3,7 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import CNativeAPI
-#if canImport(Darwin)
+#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
 import Darwin
 #elseif canImport(ucrt)
 import ucrt
