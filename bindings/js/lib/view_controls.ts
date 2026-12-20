@@ -4,6 +4,12 @@
 import { native } from "./runtime.ts";
 import { View } from "./view.ts";
 
+export const SeparatorOrientation = {
+  Horizontal: 0,
+  Vertical: 1,
+} as const;
+export type SeparatorOrientation = (typeof SeparatorOrientation)[keyof typeof SeparatorOrientation];
+
 /** A native Toggle, held through an owned handle. */
 export class Toggle extends View {
   /** Wraps a raw handle; an owned one is released on `dispose()` or collection. */
@@ -166,5 +172,26 @@ export class ProgressBar extends View {
 
   get isIndeterminate(): boolean {
     return native.native_progress_bar_is_indeterminate(this.nativeHandle);
+  }
+}
+
+/** A native Separator, held through an owned handle. */
+export class Separator extends View {
+  /** Wraps a raw handle; an owned one is released on `dispose()` or collection. */
+  constructor(handle: bigint, owned = true) {
+    super(handle, owned);
+  }
+
+  static override create(orientation: SeparatorOrientation = SeparatorOrientation.Horizontal): Separator | null {
+    const handle: bigint = native.native_separator_create(orientation);
+    return handle ? new Separator(handle) : null;
+  }
+
+  setOrientation(orientation: SeparatorOrientation): void {
+    native.native_separator_set_orientation(this.nativeHandle, orientation);
+  }
+
+  get orientation(): SeparatorOrientation {
+    return native.native_separator_get_orientation(this.nativeHandle);
   }
 }

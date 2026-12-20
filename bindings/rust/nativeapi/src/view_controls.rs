@@ -8,6 +8,27 @@ use std::ffi::{CStr, CString};
 
 use crate::view::View;
 
+#[repr(i32)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub enum SeparatorOrientation {
+    Horizontal = 0,
+    Vertical = 1,
+}
+
+impl SeparatorOrientation {
+    pub(crate) fn from_raw(raw: cnativeapi::native_separator_orientation_t) -> Self {
+        match raw {
+            cnativeapi::NATIVE_SEPARATOR_ORIENTATION_HORIZONTAL => Self::Horizontal,
+            cnativeapi::NATIVE_SEPARATOR_ORIENTATION_VERTICAL => Self::Vertical,
+            _ => Self::Horizontal,
+        }
+    }
+
+    pub(crate) fn to_raw(self) -> cnativeapi::native_separator_orientation_t {
+        self as cnativeapi::native_separator_orientation_t
+    }
+}
+
 /// Owned handle to a native `Toggle`.
 ///
 /// Derefs to [`View`]: the C ABI resolves this handle as a `View` too, so
@@ -655,6 +676,98 @@ impl ProgressBarRef {
     /// must not outlive the call.
     pub fn with<R>(&self, f: impl FnOnce(&ProgressBar) -> R) -> R {
         let borrowed = std::mem::ManuallyDrop::new(ProgressBar { handle: self.0 });
+        f(&borrowed)
+    }
+}
+
+/// Owned handle to a native `Separator`.
+///
+/// Derefs to [`View`]: the C ABI resolves this handle as a `View` too, so
+/// every `View` method is available and a `&Separator` coerces to `&View`.
+#[derive(Debug)]
+#[repr(transparent)]
+pub struct Separator {
+    handle: cnativeapi::native_separator_t,
+}
+
+impl std::ops::Deref for Separator {
+    type Target = View;
+    fn deref(&self) -> &View {
+        // Both are #[repr(transparent)] over the same handle type.
+        unsafe { &*(self as *const Separator as *const View) }
+    }
+}
+
+impl AsRef<View> for Separator {
+    fn as_ref(&self) -> &View {
+        self
+    }
+}
+
+impl Separator {
+    /// Adopts a handle returned by the C API.
+    ///
+    /// # Safety
+    /// `handle` must be a live handle that is not owned elsewhere.
+    pub unsafe fn from_raw(handle: cnativeapi::native_separator_t) -> Option<Self> {
+        if handle == 0 {
+            None
+        } else {
+            Some(Self { handle })
+        }
+    }
+
+    /// Borrows the underlying C handle.
+    pub fn as_raw(&self) -> cnativeapi::native_separator_t {
+        self.handle
+    }
+
+    /// Creates a new `Separator`; returns `None` if the native side failed.
+    pub fn new(orientation: SeparatorOrientation) -> Option<Self> {
+        unsafe {
+            Self::from_raw(cnativeapi::native_separator_create(orientation.to_raw()))
+        }
+    }
+
+    pub fn set_orientation(&self, orientation: SeparatorOrientation) {
+        unsafe {
+            cnativeapi::native_separator_set_orientation(self.handle, orientation.to_raw());
+        }
+    }
+
+    pub fn orientation(&self) -> SeparatorOrientation {
+        unsafe {
+            SeparatorOrientation::from_raw(cnativeapi::native_separator_get_orientation(self.handle))
+        }
+    }
+
+}
+
+impl Drop for Separator {
+    fn drop(&mut self) {
+        if self.handle != 0 {
+            unsafe { cnativeapi::native_separator_free(self.handle) };
+        }
+    }
+}
+
+/// A `Separator` owned elsewhere; using it does not release it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SeparatorRef(cnativeapi::native_separator_t);
+
+impl SeparatorRef {
+    pub(crate) fn from_raw(handle: cnativeapi::native_separator_t) -> Self {
+        Self(handle)
+    }
+
+    pub fn as_raw(&self) -> cnativeapi::native_separator_t {
+        self.0
+    }
+
+    /// Runs `f` against the borrowed handle. The `Separator` it receives
+    /// must not outlive the call.
+    pub fn with<R>(&self, f: impl FnOnce(&Separator) -> R) -> R {
+        let borrowed = std::mem::ManuallyDrop::new(Separator { handle: self.0 });
         f(&borrowed)
     }
 }

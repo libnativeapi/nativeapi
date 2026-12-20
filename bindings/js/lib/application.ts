@@ -16,6 +16,27 @@ export const LogLevel = {
 } as const;
 export type LogLevel = (typeof LogLevel)[keyof typeof LogLevel];
 
+export const SystemShutdownReason = {
+  Unknown: 0,
+  Shutdown: 1,
+  Logoff: 2,
+} as const;
+export type SystemShutdownReason = (typeof SystemShutdownReason)[keyof typeof SystemShutdownReason];
+
+export const SystemSessionChangeReason = {
+  Unknown: 0,
+  ConsoleConnect: 1,
+  ConsoleDisconnect: 2,
+  RemoteConnect: 3,
+  RemoteDisconnect: 4,
+  SessionLogon: 5,
+  SessionLogoff: 6,
+  SessionLock: 7,
+  SessionUnlock: 8,
+  RemoteControl: 9,
+} as const;
+export type SystemSessionChangeReason = (typeof SystemSessionChangeReason)[keyof typeof SystemSessionChangeReason];
+
 export type ApplicationEvent =
   | { type: "started" }
   | { type: "exiting"; exitCode: number }
@@ -24,7 +45,9 @@ export type ApplicationEvent =
   | { type: "quitRequested"; request: EventRequest | null }
   | { type: "systemBrightnessChanged"; brightness: Brightness }
   | { type: "secondInstance"; arguments: string[]; workingDirectory: string | null }
-  | { type: "reopened"; hasVisibleWindows: boolean };
+  | { type: "reopened"; hasVisibleWindows: boolean }
+  | { type: "systemShutdown"; shutdownReason: SystemShutdownReason }
+  | { type: "systemSessionChanged"; sessionChangeReason: SystemSessionChangeReason; sessionId: number };
 
 export class Application {
   private constructor() {}

@@ -12,6 +12,32 @@ import 'view.dart';
 
 import 'callbacks.dart';
 
+/// Orientation of a visual Separator line.
+enum SeparatorOrientation {
+  /// Horizontal divider line (default).
+  horizontal(0),
+
+  /// Vertical divider line.
+  vertical(1);
+
+  /// Creates a [SeparatorOrientation] with its native integer [value].
+  const SeparatorOrientation(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [SeparatorOrientation] matching [value], falling back to [SeparatorOrientation.horizontal].
+  static SeparatorOrientation fromValue(int value) => switch (value) {
+    0 => SeparatorOrientation.horizontal,
+    1 => SeparatorOrientation.vertical,
+    _ => SeparatorOrientation.horizontal,
+  };
+
+  /// The corresponding raw C enum value.
+  c.native_separator_orientation_t get raw =>
+      c.native_separator_orientation_t.fromValue(value);
+}
+
 /// On/off switch control.
 ///
 /// Emits ToggleChangedEvent (and invokes SetChangedHandler() if installed) when toggled by the user. Programmatic SetChecked() updates the state without emitting an event.
@@ -418,5 +444,49 @@ class ProgressBar extends View {
   /// Returns: true when indeterminate, false when determinate.
   bool get isIndeterminate {
     return c.native_progress_bar_is_indeterminate(nativeHandle);
+  }
+}
+
+/// Visual divider line separating adjacent content sections.
+///
+/// **Note:** Platform availability:
+/// - macOS: ✅ Fully supported - AppKit NSBox (NSBoxSeparator)
+/// - Windows: ✅ Fully supported - WinUI 3 Border hairline or Win32 STATIC (SS_ETCHEDHORZ / SS_ETCHEDVERT)
+/// - Linux: ✅ Fully supported - GTK GtkSeparator
+/// - Android: ❌ Not applicable - Stores state only
+/// - iOS: ❌ Not applicable - Stores state only
+/// - OpenHarmony: ❌ Not supported - Stores state only
+class Separator extends View {
+  /// Adopts a handle returned by the C API and releases it when this
+  /// object becomes unreachable.
+  Separator.fromHandle(super.nativeHandle) : super.fromHandle();
+
+  /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
+  Separator.borrowed(super.nativeHandle) : super.borrowed();
+
+  /// Creates a separator line.
+  ///
+  /// - `orientation`: Horizontal or vertical orientation (Horizontal by default).
+  ///
+  /// Returns `null` if the native side failed.
+  static Separator? create(SeparatorOrientation orientation) {
+    final handle = c.native_separator_create(orientation.raw);
+    if (handle == 0) return null;
+    return Separator.fromHandle(handle);
+  }
+
+  /// Sets the separator's orientation.
+  ///
+  /// - `value`: Horizontal or vertical orientation.
+  set orientation(SeparatorOrientation value) {
+    c.native_separator_set_orientation(nativeHandle, value.raw);
+  }
+
+  /// Gets the separator's current orientation.
+  ///
+  /// Returns: Current orientation.
+  SeparatorOrientation get orientation {
+    final raw = c.native_separator_get_orientation(nativeHandle);
+    return SeparatorOrientation.fromValue(raw.value);
   }
 }

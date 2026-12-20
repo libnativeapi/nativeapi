@@ -40,6 +40,17 @@ fn main() {
         } => {
             println!("[app] second instance: args={arguments:?}, cwd={working_directory:?}");
         }
+        ApplicationEvent::SystemShutdown { shutdown_reason } => {
+            println!("[app] system shutdown: {shutdown_reason:?}");
+        }
+        ApplicationEvent::SystemSessionChanged {
+            session_change_reason,
+            session_id,
+        } => {
+            println!(
+                "[app] system session changed: {session_change_reason:?} (session={session_id:?})"
+            );
+        }
     });
 
     println!("Single instance: {}", Application::is_single_instance());

@@ -24,6 +24,25 @@ class LogLevel(enum.IntEnum):
     TRACE = 5
 
 
+class SystemShutdownReason(enum.IntEnum):
+    UNKNOWN = 0
+    SHUTDOWN = 1
+    LOGOFF = 2
+
+
+class SystemSessionChangeReason(enum.IntEnum):
+    UNKNOWN = 0
+    CONSOLE_CONNECT = 1
+    CONSOLE_DISCONNECT = 2
+    REMOTE_CONNECT = 3
+    REMOTE_DISCONNECT = 4
+    SESSION_LOGON = 5
+    SESSION_LOGOFF = 6
+    SESSION_LOCK = 7
+    SESSION_UNLOCK = 8
+    REMOTE_CONTROL = 9
+
+
 @dataclass(frozen=True)
 class ApplicationEvent:
     """Base of every ApplicationEvent; listeners receive one of its subclasses."""
@@ -54,6 +73,17 @@ class ApplicationEvent:
             )
         if raw.type == 7:
             return ApplicationReopenedEvent(bool(raw.data.reopened.has_visible_windows))
+        if raw.type == 8:
+            data = raw.data.system_shutdown
+            return ApplicationSystemShutdownEvent(
+                _rt.to_enum(SystemShutdownReason, data.shutdown_reason),
+            )
+        if raw.type == 9:
+            data = raw.data.system_session_changed
+            return ApplicationSystemSessionChangedEvent(
+                _rt.to_enum(SystemSessionChangeReason, data.session_change_reason),
+                data.session_id,
+            )
         return None
 
 
@@ -96,6 +126,17 @@ class ApplicationSecondInstanceEvent(ApplicationEvent):
 @dataclass(frozen=True)
 class ApplicationReopenedEvent(ApplicationEvent):
     has_visible_windows: bool
+
+
+@dataclass(frozen=True)
+class ApplicationSystemShutdownEvent(ApplicationEvent):
+    shutdown_reason: SystemShutdownReason
+
+
+@dataclass(frozen=True)
+class ApplicationSystemSessionChangedEvent(ApplicationEvent):
+    session_change_reason: SystemSessionChangeReason
+    session_id: int
 
 
 class Application:

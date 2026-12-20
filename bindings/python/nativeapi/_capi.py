@@ -507,6 +507,14 @@ class native_application_event_reopened_t(Structure):
     pass
 
 
+class native_application_event_system_shutdown_t(Structure):
+    pass
+
+
+class native_application_event_system_session_changed_t(Structure):
+    pass
+
+
 class native_application_event_data_t(Union):
     pass
 
@@ -1209,12 +1217,21 @@ native_application_event_second_instance_t._fields_ = [
 native_application_event_reopened_t._fields_ = [
     ("has_visible_windows", c_bool),
 ]
+native_application_event_system_shutdown_t._fields_ = [
+    ("shutdown_reason", c_int),
+]
+native_application_event_system_session_changed_t._fields_ = [
+    ("session_change_reason", c_int),
+    ("session_id", c_int),
+]
 native_application_event_data_t._fields_ = [
     ("exiting", native_application_event_exiting_t),
     ("quit_requested", native_application_event_quit_requested_t),
     ("system_brightness_changed", native_application_event_system_brightness_changed_t),
     ("second_instance", native_application_event_second_instance_t),
     ("reopened", native_application_event_reopened_t),
+    ("system_shutdown", native_application_event_system_shutdown_t),
+    ("system_session_changed", native_application_event_system_session_changed_t),
 ]
 native_application_event_t._fields_ = [
     ("type", c_int),
@@ -4650,6 +4667,23 @@ native_progress_bar_set_indeterminate = function(
 native_progress_bar_is_indeterminate = function(
     "native_progress_bar_is_indeterminate",
     c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_separator_free = function("native_separator_free", None, [c_uint64])
+native_separator_create = function("native_separator_create", c_uint64, [c_int])
+native_separator_set_orientation = function(
+    "native_separator_set_orientation",
+    None,
+    [
+        c_uint64,
+        c_int,
+    ],
+)
+native_separator_get_orientation = function(
+    "native_separator_get_orientation",
+    c_int,
     [
         c_uint64,
     ],

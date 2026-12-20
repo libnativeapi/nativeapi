@@ -22,6 +22,8 @@ public struct native_application_event_t
         [FieldOffset(0)] public SystemBrightnessChangedData system_brightness_changed;
         [FieldOffset(0)] public SecondInstanceData second_instance;
         [FieldOffset(0)] public ReopenedData reopened;
+        [FieldOffset(0)] public SystemShutdownData system_shutdown;
+        [FieldOffset(0)] public SystemSessionChangedData system_session_changed;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -53,6 +55,19 @@ public struct native_application_event_t
     public struct ReopenedData
     {
         public byte has_visible_windows;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct SystemShutdownData
+    {
+        public int shutdown_reason;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct SystemSessionChangedData
+    {
+        public int session_change_reason;
+        public int session_id;
     }
 }
 

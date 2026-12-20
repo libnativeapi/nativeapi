@@ -57,7 +57,7 @@ pub mod window_taskbar;
 // `use nativeapi::display::Display;`.
 pub use accessibility_manager::{AccessibilityPreferenceState, AccessibilityAnnouncementPriority, AccessibilityDisplayPreferences, AccessibilityEvent, AccessibilityManager};
 pub use app_info::{AppInfo};
-pub use application::{LogLevel, ApplicationEvent, Application};
+pub use application::{LogLevel, SystemShutdownReason, SystemSessionChangeReason, ApplicationEvent, Application};
 pub use audio_capturer::{AudioCaptureEvent, RunningApplication, RunningApplicationRef, AudioCapturer, AudioCapturerRef};
 pub use canvas_view::{PathCommand, GradientStop, CanvasView, CanvasViewRef};
 pub use capture_source::{CaptureSourceType, CaptureSource, CaptureSourceRef};
@@ -96,7 +96,7 @@ pub use tray_icon::{TrayIconId, ContextMenuTrigger, TrayIconPosition, TrayIconEv
 pub use tray_manager::{TrayManager};
 pub use url_opener::{UrlOpenErrorCode, UrlOpenResult, UrlOpener};
 pub use view::{ViewId, ViewLayout, ViewAlignment, TextAlignment, ViewCursor, ViewBackend, ViewPointerEventKind, TextViewSubmitMode, TextRange, TextMeasureOptions, FontMetricsOptions, FontMetrics, ViewFrameUpdate, TextRun, ViewEvent, View, ViewRef, Label, LabelRef, Button, ButtonRef, TextField, TextFieldRef, TextView, TextViewRef, ImageView, ImageViewRef};
-pub use view_controls::{Toggle, ToggleRef, Checkbox, CheckboxRef, Slider, SliderRef, Picker, PickerRef, ProgressBar, ProgressBarRef};
+pub use view_controls::{SeparatorOrientation, Toggle, ToggleRef, Checkbox, CheckboxRef, Slider, SliderRef, Picker, PickerRef, ProgressBar, ProgressBarRef, Separator, SeparatorRef};
 pub use virtual_list::{VirtualList, VirtualListRef};
 pub use window::{WindowId, WindowFocusId, WindowNumber, Brightness, TitleBarStyle, WindowDockSide, WindowCornerPreference, WindowLevel, WindowProperty, WindowOcclusionState, VisualEffect, ResizeEdge, WindowEvent, Window, WindowRef};
 pub use window_drag_session::{WindowDragEvent, WindowDragSession, WindowDragSessionRef};

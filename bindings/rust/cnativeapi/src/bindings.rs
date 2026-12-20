@@ -3298,6 +3298,30 @@ pub const NATIVE_LOG_LEVEL_INFO: native_log_level_t = 3;
 pub const NATIVE_LOG_LEVEL_DEBUG: native_log_level_t = 4;
 pub const NATIVE_LOG_LEVEL_TRACE: native_log_level_t = 5;
 pub type native_log_level_t = ::std::os::raw::c_uint;
+pub const NATIVE_SYSTEM_SHUTDOWN_REASON_UNKNOWN: native_system_shutdown_reason_t = 0;
+pub const NATIVE_SYSTEM_SHUTDOWN_REASON_SHUTDOWN: native_system_shutdown_reason_t = 1;
+pub const NATIVE_SYSTEM_SHUTDOWN_REASON_LOGOFF: native_system_shutdown_reason_t = 2;
+pub type native_system_shutdown_reason_t = ::std::os::raw::c_uint;
+pub const NATIVE_SYSTEM_SESSION_CHANGE_REASON_UNKNOWN: native_system_session_change_reason_t = 0;
+pub const NATIVE_SYSTEM_SESSION_CHANGE_REASON_CONSOLE_CONNECT:
+    native_system_session_change_reason_t = 1;
+pub const NATIVE_SYSTEM_SESSION_CHANGE_REASON_CONSOLE_DISCONNECT:
+    native_system_session_change_reason_t = 2;
+pub const NATIVE_SYSTEM_SESSION_CHANGE_REASON_REMOTE_CONNECT:
+    native_system_session_change_reason_t = 3;
+pub const NATIVE_SYSTEM_SESSION_CHANGE_REASON_REMOTE_DISCONNECT:
+    native_system_session_change_reason_t = 4;
+pub const NATIVE_SYSTEM_SESSION_CHANGE_REASON_SESSION_LOGON: native_system_session_change_reason_t =
+    5;
+pub const NATIVE_SYSTEM_SESSION_CHANGE_REASON_SESSION_LOGOFF:
+    native_system_session_change_reason_t = 6;
+pub const NATIVE_SYSTEM_SESSION_CHANGE_REASON_SESSION_LOCK: native_system_session_change_reason_t =
+    7;
+pub const NATIVE_SYSTEM_SESSION_CHANGE_REASON_SESSION_UNLOCK:
+    native_system_session_change_reason_t = 8;
+pub const NATIVE_SYSTEM_SESSION_CHANGE_REASON_REMOTE_CONTROL:
+    native_system_session_change_reason_t = 9;
+pub type native_system_session_change_reason_t = ::std::os::raw::c_uint;
 pub const NATIVE_APPLICATION_EVENT_TYPE_STARTED: native_application_event_type_t = 0;
 pub const NATIVE_APPLICATION_EVENT_TYPE_EXITING: native_application_event_type_t = 1;
 pub const NATIVE_APPLICATION_EVENT_TYPE_ACTIVATED: native_application_event_type_t = 2;
@@ -3307,6 +3331,8 @@ pub const NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_BRIGHTNESS_CHANGED: native_applic
     5;
 pub const NATIVE_APPLICATION_EVENT_TYPE_SECOND_INSTANCE: native_application_event_type_t = 6;
 pub const NATIVE_APPLICATION_EVENT_TYPE_REOPENED: native_application_event_type_t = 7;
+pub const NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_SHUTDOWN: native_application_event_type_t = 8;
+pub const NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_SESSION_CHANGED: native_application_event_type_t = 9;
 #[doc = " Which concrete ApplicationEvent arrived."]
 pub type native_application_event_type_t = ::std::os::raw::c_uint;
 #[doc = " One ApplicationEvent, tagged by its concrete type.\n\n Synchronous callbacks borrow this payload until they return. Async callbacks\n borrow it until event_delivery_complete. Copy anything needed after that."]
@@ -3324,6 +3350,8 @@ pub union native_application_event_t__bindgen_ty_1 {
     pub system_brightness_changed: native_application_event_t__bindgen_ty_1__bindgen_ty_3,
     pub second_instance: native_application_event_t__bindgen_ty_1__bindgen_ty_4,
     pub reopened: native_application_event_t__bindgen_ty_1__bindgen_ty_5,
+    pub system_shutdown: native_application_event_t__bindgen_ty_1__bindgen_ty_6,
+    pub system_session_changed: native_application_event_t__bindgen_ty_1__bindgen_ty_7,
 }
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone)]
@@ -3368,6 +3396,35 @@ impl Default for native_application_event_t__bindgen_ty_1__bindgen_ty_4 {
 #[derive(Debug, Default, Copy, Clone)]
 pub struct native_application_event_t__bindgen_ty_1__bindgen_ty_5 {
     pub has_visible_windows: bool,
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_application_event_t__bindgen_ty_1__bindgen_ty_6 {
+    pub shutdown_reason: native_system_shutdown_reason_t,
+}
+impl Default for native_application_event_t__bindgen_ty_1__bindgen_ty_6 {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_application_event_t__bindgen_ty_1__bindgen_ty_7 {
+    pub session_change_reason: native_system_session_change_reason_t,
+    pub session_id: ::std::os::raw::c_int,
+}
+impl Default for native_application_event_t__bindgen_ty_1__bindgen_ty_7 {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
 }
 impl Default for native_application_event_t__bindgen_ty_1 {
     fn default() -> Self {
@@ -7010,6 +7067,9 @@ unsafe extern "C" {
 unsafe extern "C" {
     pub fn native_url_opener_open(url: *const ::std::os::raw::c_char) -> native_url_open_result_t;
 }
+pub const NATIVE_SEPARATOR_ORIENTATION_HORIZONTAL: native_separator_orientation_t = 0;
+pub const NATIVE_SEPARATOR_ORIENTATION_VERTICAL: native_separator_orientation_t = 1;
+pub type native_separator_orientation_t = ::std::os::raw::c_uint;
 pub type native_toggle_set_changed_handler_callback_t =
     ::std::option::Option<unsafe extern "C" fn(arg0: bool, user_data: *mut ::std::os::raw::c_void)>;
 pub type native_checkbox_set_changed_handler_callback_t =
@@ -7029,6 +7089,8 @@ pub type native_slider_t = u64;
 pub type native_picker_t = u64;
 #[doc = " Opaque ProgressBar handle.\n\n A generational index into the library's handle table, NOT a pointer:\n never dereference it, and compare it against NATIVE_INVALID_PROGRESS_BAR rather than NULL.\n Releasing a handle invalidates it; later calls fail safely instead of\n touching freed memory.\n\n A ProgressBar is a View: this handle is accepted wherever a native_view_t is,\n including its listener registration."]
 pub type native_progress_bar_t = u64;
+#[doc = " Opaque Separator handle.\n\n A generational index into the library's handle table, NOT a pointer:\n never dereference it, and compare it against NATIVE_INVALID_SEPARATOR rather than NULL.\n Releasing a handle invalidates it; later calls fail safely instead of\n touching freed memory.\n\n A Separator is a View: this handle is accepted wherever a native_view_t is,\n including its listener registration."]
+pub type native_separator_t = u64;
 unsafe extern "C" {
     #[doc = " Creates a Toggle instance; release it with native_toggle_free()."]
     pub fn native_toggle_create(is_checked: bool) -> native_toggle_t;
@@ -7173,6 +7235,27 @@ unsafe extern "C" {
 unsafe extern "C" {
     #[doc = " Releases the caller's reference. Safe to call with an invalid or\n already-released handle."]
     pub fn native_progress_bar_free(progress_bar: native_progress_bar_t);
+}
+unsafe extern "C" {
+    #[doc = " Creates a Separator instance; release it with native_separator_free()."]
+    pub fn native_separator_create(
+        orientation: native_separator_orientation_t,
+    ) -> native_separator_t;
+}
+unsafe extern "C" {
+    pub fn native_separator_set_orientation(
+        separator: native_separator_t,
+        orientation: native_separator_orientation_t,
+    );
+}
+unsafe extern "C" {
+    pub fn native_separator_get_orientation(
+        separator: native_separator_t,
+    ) -> native_separator_orientation_t;
+}
+unsafe extern "C" {
+    #[doc = " Releases the caller's reference. Safe to call with an invalid or\n already-released handle."]
+    pub fn native_separator_free(separator: native_separator_t);
 }
 pub type native_virtual_list_set_bind_slot_handler_callback_t = ::std::option::Option<
     unsafe extern "C" fn(

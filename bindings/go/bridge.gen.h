@@ -137,6 +137,9 @@ static inline native_brightness_t go_native_application_event_t_system_brightnes
 static inline native_string_list_t go_native_application_event_t_second_instance_Arguments(const native_application_event_t* event) { return event->data.second_instance.arguments; }
 static inline char* go_native_application_event_t_second_instance_WorkingDirectory(const native_application_event_t* event) { return event->data.second_instance.working_directory; }
 static inline bool go_native_application_event_t_reopened_HasVisibleWindows(const native_application_event_t* event) { return event->data.reopened.has_visible_windows; }
+static inline native_system_shutdown_reason_t go_native_application_event_t_system_shutdown_ShutdownReason(const native_application_event_t* event) { return event->data.system_shutdown.shutdown_reason; }
+static inline native_system_session_change_reason_t go_native_application_event_t_system_session_changed_SessionChangeReason(const native_application_event_t* event) { return event->data.system_session_changed.session_change_reason; }
+static inline int go_native_application_event_t_system_session_changed_SessionId(const native_application_event_t* event) { return event->data.system_session_changed.session_id; }
 extern void goEvent_native_application_event_t(uintptr_t handle, native_application_event_t* event);
 static inline void go_native_application_event_callback_t(const native_application_event_t* event, void* data) { goEvent_native_application_event_t(*(uintptr_t*)data, (native_application_event_t*)event); }
 static inline native_application_event_callback_t go_get_native_application_event_callback_t(void) { return go_native_application_event_callback_t; }

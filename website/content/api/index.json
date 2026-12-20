@@ -1717,6 +1717,36 @@
             "rust",
             "swift"
           ]
+        },
+        {
+          "key": "Separator",
+          "kind": "class",
+          "summary": "Visual divider line separating adjacent content sections.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "SeparatorOrientation",
+          "kind": "enum",
+          "summary": "Orientation of a visual Separator line.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
         }
       ]
     },
@@ -2725,6 +2755,36 @@
           "key": "LogLevel",
           "kind": "enum",
           "summary": "Severity threshold for NativeAPI's internal diagnostic log.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "SystemShutdownReason",
+          "kind": "enum",
+          "summary": "Reason the operating system is ending the user session or shutting down.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "SystemSessionChangeReason",
+          "kind": "enum",
+          "summary": "Reason a user session changed state, such as switching accounts or locking/unlocking.",
           "languages": [
             "cpp",
             "csharp",
