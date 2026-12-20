@@ -51,6 +51,7 @@ jobs:
         run: |
           xcrun swift build --package-path examples/swift_window_example
           xcrun swift build --package-path examples/swift_display_example
+          xcrun swift build --package-path examples/swift_host_example
           xcrun swift run --package-path examples/swift_wasi_example
 
   wasi:

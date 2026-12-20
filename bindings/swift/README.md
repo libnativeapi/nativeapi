@@ -72,6 +72,14 @@ system libraries.
 Use a Swift version compatible with the installed MSVC headers. Swift 6.4.2
 has been used for the Windows source build.
 
+### SwiftUI hosts on macOS
+
+Run `swift run --package-path examples/swift_host_example` from the workspace root.
+The [SwiftUI host example](../../examples/swift_host_example/README.md) covers
+window-local anchors, non-activating overlays, shortcut recording, and rendering
+one icon for a native menu and its submenu. Its component code imports only
+`SwiftUI` and `NativeAPI`.
+
 ### Filtering modules
 
 `Package.swift` reads `NATIVEAPI_INCLUDE_MODULES` and `NATIVEAPI_EXCLUDE_MODULES`
