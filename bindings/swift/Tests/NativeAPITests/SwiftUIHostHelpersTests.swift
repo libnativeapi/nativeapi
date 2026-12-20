@@ -104,11 +104,13 @@ import XCTest
 
       let hostingA = NSHostingView(
         rootView: SwiftUI.Color.clear
+          .environment(\.displayScale, 1)
           .frame(width: 80, height: 30)
           .nativeWindowAnchor(anchorA)
       )
       let hostingB = NSHostingView(
         rootView: SwiftUI.Color.clear
+          .environment(\.displayScale, 2)
           .frame(width: 90, height: 32)
           .nativeWindowAnchor(anchorB)
       )
@@ -209,7 +211,10 @@ import XCTest
         defer: false
       )
       parentNS.isReleasedWhenClosed = false
+      let editor = NSTextView(frame: NSRect(x: 0, y: 0, width: 220, height: 80))
+      parentNS.contentView = editor
       parentNS.orderFront(nil)
+      XCTAssertTrue(parentNS.makeFirstResponder(editor))
       let parent = try XCTUnwrap(
         NativeAPI.Window.createWithNativeWindow(Unmanaged.passUnretained(parentNS).toOpaque()))
       defer {
@@ -235,6 +240,7 @@ import XCTest
         }
       )
 
+      XCTAssertTrue(parentNS.firstResponder === editor)
       XCTAssertTrue(tooltip.isPresented)
       let tooltipWindow = try XCTUnwrap(tooltip.window)
       let tooltipWindowId = tooltipWindow.id
@@ -280,6 +286,8 @@ import XCTest
         }
       )
 
+      XCTAssertTrue(parentNS.firstResponder === editor)
+      XCTAssertFalse(try XCTUnwrap(listOverlay.window).isIgnoreMouseEvents)
       let submenu1 = try XCTUnwrap(
         listOverlay.presentChild(
           configuration: NativeOverlayConfiguration(
@@ -291,6 +299,7 @@ import XCTest
         }
       )
 
+      XCTAssertTrue(parentNS.firstResponder === editor)
       XCTAssertTrue(submenu1.parentOverlay === listOverlay)
       XCTAssertEqual(listOverlay.childOverlays.count, 1)
       XCTAssertEqual(submenu1.window?.parentWindow?.id, listOverlay.window?.id)
@@ -324,6 +333,41 @@ import XCTest
       XCTAssertFalse(listOverlay.isPresented)
       XCTAssertNil(listOverlay.window)
       XCTAssertTrue(listClosed)
+    }
+
+    @MainActor
+    func testRemovingSwiftUIAnchorClosesOverlayOnce() throws {
+      _ = NSApplication.shared
+      let parent = KeyCapableWindow(
+        contentRect: NSRect(x: 100, y: 120, width: 300, height: 200),
+        styleMask: [.titled, .closable], backing: .buffered, defer: false
+      )
+      parent.isReleasedWhenClosed = false
+      defer { parent.close() }
+      var showing = true
+      var closes = 0
+      let host = NSHostingView(rootView: SwiftUI.Color.clear.nativeOverlay(
+        isPresented: Binding(get: { showing }, set: { showing = $0 }),
+        configuration: NativeOverlayConfiguration(
+          frame: NativeAPI.Rectangle(x: 80, y: 80, width: 120, height: 40)
+        ),
+        onClose: { closes += 1 }
+      ) { Text("Anchored") })
+      let container = NSView(frame: parent.contentLayoutRect)
+      parent.contentView = container
+      host.frame = container.bounds
+      container.addSubview(host)
+      parent.orderFront(nil)
+      container.layoutSubtreeIfNeeded()
+      pumpRunLoop()
+      let child = try XCTUnwrap(parent.childWindows?.first)
+      XCTAssertTrue(child.isVisible)
+      host.removeFromSuperview()
+      pumpRunLoop()
+      XCTAssertFalse(child.isVisible)
+      XCTAssertFalse(showing)
+      XCTAssertEqual(closes, 1)
+      XCTAssertTrue(parent.childWindows?.isEmpty ?? true)
     }
 
     // MARK: - #114: WindowShortcutRecorder
@@ -510,7 +554,8 @@ import XCTest
         NSApplication.shared.sendEvent(event)
       }
 
-      // Ensure windows are ordered and have valid windowNumbers before dispatching.
+      // Set the in-process key window without activating the test app.
+      windowA.makeKey()
       pumpRunLoop()
 
       // 1. Cmd+K in windowA is recorded and synchronously consumed (request.isCancelled == true).
@@ -543,6 +588,9 @@ import XCTest
       XCTAssertEqual(probeEventsA.last?.keyCode, 53)
       XCTAssertEqual(probeEventsA.last?.cancelled, true)
 
+      XCTAssertEqual(windowA.dispatchedKeyCodes, [0])
+      XCTAssertEqual(responderA.receivedKeyCodes, [0])
+
       // 5. Key event in windowB is NOT intercepted by windowA's recorder.
       let countBeforeB = observedActions.count
       try dispatchKey(to: windowB, keyCode: 40, characters: "k", modifiers: [.command])
@@ -561,6 +609,46 @@ import XCTest
       XCTAssertEqual(observedActions.count, countAfterStop)
       XCTAssertEqual(probeEventsA.last?.keyCode, 40)
       XCTAssertEqual(probeEventsA.last?.cancelled, false)
+
+      // A stopped recorder can be reused. Only the active session should fire onStop.
+      XCTAssertTrue(recorder.start(in: nativeA, onStop: { stopCount += 1 }) { _ in .consume })
+      recorder.stop()
+      recorder.stop()
+      XCTAssertEqual(stopCount, 2)
+      XCTAssertTrue(recorder.start(in: nativeA, onStop: { stopCount += 1 }) { _ in .consume })
+      windowA.close()
+      pumpRunLoop()
+      XCTAssertFalse(recorder.isRecording)
+      XCTAssertEqual(stopCount, 3)
+    }
+
+    @MainActor
+    func testDroppingRecorderReleasesHandlerWhileWindowIsAlive() throws {
+      _ = NSApplication.shared
+      let window = KeyCapableWindow(
+        contentRect: NSRect(x: 80, y: 100, width: 220, height: 120),
+        styleMask: [.titled, .closable], backing: .buffered, defer: false
+      )
+      window.isReleasedWhenClosed = false
+      let owner = try XCTUnwrap(
+        NativeAPI.Window.createWithNativeWindow(Unmanaged.passUnretained(window).toOpaque()))
+      let retainedView = try XCTUnwrap(owner.contentView)
+      defer {
+        retainedView.dispose()
+        owner.dispose()
+        window.close()
+      }
+      weak var captured: NSObject?
+      do {
+        let token = NSObject()
+        captured = token
+        let recorder = WindowShortcutRecorder()
+        XCTAssertTrue(recorder.start(in: owner) { [token] _ in
+          withExtendedLifetime(token) { .consume }
+        })
+      }
+      pumpRunLoop()
+      XCTAssertNil(captured)
     }
 
     // MARK: - #129: SwiftUI View -> NativeAPI.Image
@@ -579,6 +667,10 @@ import XCTest
           SwiftUI.Color.red
         }
       )
+
+      XCTAssertNil(NativeAPI.Image.fromSwiftUIView(
+        size: NativeAPI.Size(width: .greatestFiniteMagnitude, height: 16), scale: 2
+      ) { SwiftUI.Color.red })
 
       // 2. Render a circle with transparent corners at 16x16 @2x (32x32 px).
       let circleImage2x = try XCTUnwrap(
@@ -691,6 +783,16 @@ import XCTest
       XCTAssertNotNil(subItem.icon)
       XCTAssertNil(fallbackItem.icon)
       XCTAssertEqual(fallbackItem.label, "Text Only")
+      XCTAssertTrue(fallbackItem.isEnabled)
+      var selected = false
+      let listener = fallbackItem.addListener { event in
+        if case .itemClicked = event { selected = true }
+      }
+      defer { _ = fallbackItem.removeListener(listener) }
+      let raw = try XCTUnwrap(rootMenu.nativeObject)
+      let menu = Unmanaged<NSMenu>.fromOpaque(raw).takeUnretainedValue()
+      menu.performActionForItem(at: 1)
+      XCTAssertTrue(selected)
     }
   }
 #endif

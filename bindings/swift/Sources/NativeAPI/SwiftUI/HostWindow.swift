@@ -57,6 +57,7 @@
     #if os(macOS) && canImport(AppKit)
       fileprivate weak var probeView: _HostWindowProbeNSView?
       private weak var trackedNSWindow: NSWindow?
+      private weak var closedNSWindow: NSWindow?
       private var windowCloseObserver: NSObjectProtocol?
     #endif
 
@@ -180,16 +181,16 @@
       }
 
       fileprivate func updateOwningNSWindow(_ nsWindow: NSWindow?) {
-        if let nsWindow, nsWindow === trackedNSWindow, window != nil {
-          return
-        }
+        // A retained NSHostingView can receive updates after willClose, while
+        // probe.window still points to the closed NSWindow.
+        if let nsWindow, nsWindow === closedNSWindow { return }
+        if nsWindow === trackedNSWindow && (nsWindow != nil || window == nil) { return }
 
         if let observer = windowCloseObserver {
           NotificationCenter.default.removeObserver(observer)
           windowCloseObserver = nil
         }
 
-        let previousWindow = window
         trackedNSWindow = nsWindow
 
         if let nsWindow {
@@ -204,6 +205,7 @@
             guard let self else { return }
             let handleClose = { @MainActor [weak self, weak nsWindow] in
               guard let self, self.trackedNSWindow === nsWindow else { return }
+              self.closedNSWindow = nsWindow
               self.updateOwningNSWindow(nil)
             }
             if Thread.isMainThread {
@@ -220,8 +222,8 @@
           window = nil
         }
 
-        previousWindow?.dispose()
-
+        // Listeners may still need the previous wrapper to unsubscribe during
+        // teardown. Let its last owner release it.
         let current = window
         DispatchQueue.main.async { [weak self] in
           self?.objectWillChange.send()
@@ -251,9 +253,6 @@
         anchor?.attach(probe: self)
       }
 
-      deinit {
-        // Detachment is also driven by dismantleNSView on the MainActor.
-      }
     }
 
     private struct _HostWindowProbeRepresentable: NSViewRepresentable {

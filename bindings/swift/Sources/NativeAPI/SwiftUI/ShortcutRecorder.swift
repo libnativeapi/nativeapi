@@ -56,7 +56,7 @@
 
     private var observedView: NativeAPI.View?
     private var viewListenerId: ListenerId?
-    private weak var observedWindow: NativeAPI.Window?
+    fileprivate var observedWindow: NativeAPI.Window?
     private var windowListenerId: ListenerId?
     private var onStop: (() -> Void)?
 
@@ -68,6 +68,17 @@
     public init() {}
 
     deinit {
+      // The event sources can outlive this recorder. Removing the observers
+      // alone would leave the native callbacks and their captures installed.
+      if let view = observedView, let viewID = viewListenerId {
+        let window = observedWindow
+        let windowID = windowListenerId
+        Task { @MainActor in
+          _ = view.removeListener(viewID)
+          if let windowID { _ = window?.removeListener(windowID) }
+          view.dispose()
+        }
+      }
       #if os(macOS) && canImport(AppKit)
         if let observer = resignKeyObserver {
           NotificationCenter.default.removeObserver(observer)
@@ -97,9 +108,6 @@
 
       self.observedView = contentView
       self.observedWindow = window
-      self.onStop = onStop
-      self.isRecording = true
-
       self.viewListenerId = contentView.addListener { [weak self] event in
         guard let self, self.isRecording else { return }
         guard case let .key(_, keyCode, keyDown, rawModifiers, characters, request) = event else {
@@ -129,6 +137,13 @@
           break
         }
       }
+
+      guard viewListenerId != 0, windowListenerId != 0 else {
+        stop()
+        return false
+      }
+      self.onStop = onStop
+      isRecording = true
 
       #if os(macOS) && canImport(AppKit)
         if let raw = window.nativeObject {
@@ -408,14 +423,16 @@
         recorder.stop()
         return
       }
+      if recorder.isRecording && recorder.observedWindow !== window {
+        recorder.stop()
+        return
+      }
       if !recorder.isRecording {
         let started = recorder.start(
           in: window,
           stopOnBlur: stopOnBlur,
-          onStop: {
-            if isRecording {
-              isRecording = false
-            }
+          onStop: { [binding = $isRecording] in
+            if binding.wrappedValue { binding.wrappedValue = false }
           },
           handler: handler
         )

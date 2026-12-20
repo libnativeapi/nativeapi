@@ -24,7 +24,9 @@
     ) -> NativeAPI.Image? {
       guard
         size.width.isFinite, size.height.isFinite, scale.isFinite,
-        size.width > 0, size.height > 0, scale > 0
+        size.width > 0, size.height > 0, scale > 0,
+        Int(exactly: (size.width * scale).rounded()) != nil,
+        Int(exactly: (size.height * scale).rounded()) != nil
       else {
         return nil
       }

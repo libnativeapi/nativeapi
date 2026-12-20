@@ -96,14 +96,13 @@
     /// Active nested child overlays attached to this overlay.
     public private(set) var childOverlays: [NativeOverlay] = []
 
-    private weak var parentWindow: NativeAPI.Window?
+    fileprivate var parentWindow: NativeAPI.Window?
     private var parentWindowListenerId: ListenerId?
     private var overlayWindowListenerId: ListenerId?
     private var onClose: (() -> Void)?
 
     #if os(macOS) && canImport(AppKit)
       private var hostingView: NSHostingView<AnyView>?
-      private weak var nativeOverlayWindow: NSWindow?
       private var parentCloseObserver: NSObjectProtocol?
       private var overlayCloseObserver: NSObjectProtocol?
     #endif
@@ -114,6 +113,18 @@
     }
 
     deinit {
+      if let window {
+        let parent = parentWindow
+        let parentID = parentWindowListenerId
+        let windowID = overlayWindowListenerId
+        let children = childOverlays
+        Task { @MainActor in
+          for child in children.reversed() { child.close() }
+          if let parentID { _ = parent?.removeListener(parentID) }
+          if let windowID { _ = window.removeListener(windowID) }
+          NativeOverlay.releaseWindow(window)
+        }
+      }
       #if os(macOS) && canImport(AppKit)
         if let observer = parentCloseObserver {
           NotificationCenter.default.removeObserver(observer)
@@ -125,8 +136,8 @@
     }
 
     /// Presents a non-activating floating overlay attached to `parent`.
+    /// Retain the result while the overlay is visible and call `close()` to dismiss it.
     /// Returns `nil` if the platform cannot create or host the overlay window.
-    @discardableResult
     public static func present<Content: SwiftUI.View>(
       parent: NativeAPI.Window,
       configuration: NativeOverlayConfiguration,
@@ -149,13 +160,16 @@
         let overlay = NativeOverlay(configuration: configuration, onClose: onClose)
         overlay.window = overlayWindow
         overlay.parentWindow = parent
-        overlay.nativeOverlayWindow = nsOverlay
 
         // Configure window geometry and non-activating overlay properties.
         _ = overlayWindow.setFrameless(true)
         overlayWindow.setNonActivating(true)
         overlay.applyConfiguration(configuration, to: overlayWindow)
-        _ = overlayWindow.setParentWindow(parent)
+        guard overlayWindow.setParentWindow(parent) else {
+          overlay.window = nil
+          releaseWindow(overlayWindow)
+          return nil
+        }
 
         // Attach SwiftUI content via NSHostingView.
         let rootView = AnyView(content().nativeWindow(overlayWindow))
@@ -189,8 +203,10 @@
         // Observe overlay dismiss / close events.
         overlay.overlayWindowListenerId = overlayWindow.addListener { [weak overlay] event in
           switch event {
-          case .dismissRequested, .closed:
+          case .dismissRequested:
             overlay?.closeFromNotification()
+          case .closed:
+            overlay?.closeFromNotification(alreadyClosing: true)
           default:
             break
           }
@@ -200,7 +216,7 @@
           object: nsOverlay,
           queue: nil
         ) { [weak overlay] _ in
-          overlay?.closeFromNotification()
+          overlay?.closeFromNotification(alreadyClosing: true)
         }
 
         overlay.isPresented = true
@@ -258,7 +274,11 @@
     /// Closes this overlay and all nested child overlays, releasing the hosting view,
     /// native window handle, and all registered listeners. Safe to call multiple times.
     public func close() {
-      guard isPresented || window != nil else { return }
+      close(alreadyClosing: false)
+    }
+
+    private func close(alreadyClosing: Bool) {
+      guard isPresented else { return }
       isPresented = false
 
       // Close nested child overlays first (inner-to-outer).
@@ -296,23 +316,31 @@
           overlayCloseObserver = nil
         }
 
-        if let nsOverlay = nativeOverlayWindow {
-          nsOverlay.contentView = nil
-          nativeOverlayWindow = nil
-        }
         hostingView = nil
       #endif
 
       if let overlayWindow = window {
         window = nil
-        _ = overlayWindow.setParentWindow(nil)
-        _ = overlayWindow.close()
-        overlayWindow.dispose()
+        Self.releaseWindow(overlayWindow, alreadyClosing: alreadyClosing)
       }
 
       let callback = onClose
       onClose = nil
       callback?()
+    }
+
+    private static func releaseWindow(_ window: NativeAPI.Window, alreadyClosing: Bool = false) {
+      _ = window.setParentWindow(nil)
+      #if os(macOS) && canImport(AppKit)
+        if let raw = window.nativeObject {
+          let panel = Unmanaged<NSWindow>.fromOpaque(raw).takeUnretainedValue()
+          panel.contentView = nil
+          // The overlay owns a borderless panel. performClose: requires a close
+          // button and can leave the panel visible after its parent detaches.
+          if !alreadyClosing { panel.close() }
+        }
+      #endif
+      window.dispose()
     }
 
     private func applyConfiguration(
@@ -331,14 +359,14 @@
       _ = overlayWindow.setLightDismiss(config.lightDismiss)
     }
 
-    private nonisolated func closeFromNotification() {
+    private nonisolated func closeFromNotification(alreadyClosing: Bool = false) {
       if Thread.isMainThread {
         MainActor.assumeIsolated {
-          self.close()
+          self.close(alreadyClosing: alreadyClosing)
         }
       } else {
         DispatchQueue.main.async {
-          self.close()
+          self.close(alreadyClosing: alreadyClosing)
         }
       }
     }
@@ -362,6 +390,10 @@
         return
       }
       if let existing = overlay, existing.isPresented {
+        guard existing.parentWindow === parent else {
+          teardown()
+          return
+        }
         existing.update(configuration: configuration)
         existing.updateContent(content)
       } else {
@@ -406,10 +438,8 @@
         isPresented: isPresented,
         parent: anchor.window,
         configuration: configuration,
-        onDismiss: {
-          if isPresented {
-            isPresented = false
-          }
+        onDismiss: { [binding = $isPresented, onClose] in
+          if binding.wrappedValue { binding.wrappedValue = false }
           onClose?()
         },
         content: overlayContent
