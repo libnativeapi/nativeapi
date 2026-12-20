@@ -53,13 +53,17 @@ pub fn generate(
     }
 }
 
-/// Swift has one namespace per module, so anything shared between generated
-/// files is declared exactly once here.
-pub fn generate_support(api: &Api, swift_out: &Path) -> GeneratedFile {
+fn swift_preamble() -> String {
     let mut out = String::new();
     write!(out, "{BANNER}").unwrap();
     writeln!(out, "import CNativeAPI").unwrap();
-    writeln!(out, "#if canImport(Darwin)").unwrap();
+    // A cross-platform SDK may supply a Darwin compatibility module. Only
+    // Apple's libc exposes the Darwin API expected by these bindings.
+    writeln!(
+        out,
+        "#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)"
+    )
+    .unwrap();
     writeln!(out, "import Darwin").unwrap();
     writeln!(out, "#elseif canImport(ucrt)").unwrap();
     writeln!(out, "import ucrt").unwrap();
@@ -71,6 +75,13 @@ pub fn generate_support(api: &Api, swift_out: &Path) -> GeneratedFile {
     writeln!(out, "import WASILibc").unwrap();
     writeln!(out, "#endif").unwrap();
     writeln!(out).unwrap();
+    out
+}
+
+/// Swift has one namespace per module, so anything shared between generated
+/// files is declared exactly once here.
+pub fn generate_support(api: &Api, swift_out: &Path) -> GeneratedFile {
+    let mut out = swift_preamble();
     writeln!(out, "/// Identifies one registered event listener.").unwrap();
     writeln!(out, "public typealias ListenerId = native_listener_id_t").unwrap();
     writeln!(out).unwrap();
@@ -173,21 +184,7 @@ fn trim_trailing_newlines(mut text: String) -> String {
 }
 
 fn generate_swift(api: &Api, header: &Header, origins: &TypeOrigins, prefix: &str) -> String {
-    let mut out = String::new();
-    write!(out, "{BANNER}").unwrap();
-    writeln!(out, "import CNativeAPI").unwrap();
-    writeln!(out, "#if canImport(Darwin)").unwrap();
-    writeln!(out, "import Darwin").unwrap();
-    writeln!(out, "#elseif canImport(ucrt)").unwrap();
-    writeln!(out, "import ucrt").unwrap();
-    writeln!(out, "#elseif canImport(Glibc)").unwrap();
-    writeln!(out, "import Glibc").unwrap();
-    writeln!(out, "#elseif canImport(Musl)").unwrap();
-    writeln!(out, "import Musl").unwrap();
-    writeln!(out, "#elseif canImport(WASILibc)").unwrap();
-    writeln!(out, "import WASILibc").unwrap();
-    writeln!(out, "#endif").unwrap();
-    writeln!(out).unwrap();
+    let mut out = swift_preamble();
 
     for alias in &header.aliases {
         if origins.get(&alias.name).map(String::as_str) != Some(header.stem.as_str()) {
