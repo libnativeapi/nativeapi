@@ -180,6 +180,28 @@ public final class Clipboard: Sendable {
     return native_clipboard_write_text(textCString)
   }
 
+  public func writeAsync(_ data: ClipboardData, callback: @escaping (Bool) -> Void) -> Void {
+    var dataRaw = data.toRaw()
+    defer { ClipboardData.releaseRaw(&dataRaw) }
+    let callbackContext = Unmanaged.passRetained(CallbackBox1<Bool>(callback)).toOpaque()
+    let callbackTrampoline: @convention(c) (Bool, UnsafeMutableRawPointer?) -> Void = { arg0, userData in
+      guard let userData else { return }
+      Unmanaged<CallbackBox1<Bool>>.fromOpaque(userData).takeUnretainedValue().body(arg0)
+    }
+    native_clipboard_write_async(dataRaw, callbackTrampoline, callbackContext, nativeapiReleaseUserData)
+  }
+
+  public func writeTextAsync(_ text: String, callback: @escaping (Bool) -> Void) -> Void {
+    let textCString = strdup(text)
+    defer { free(textCString) }
+    let callbackContext = Unmanaged.passRetained(CallbackBox1<Bool>(callback)).toOpaque()
+    let callbackTrampoline: @convention(c) (Bool, UnsafeMutableRawPointer?) -> Void = { arg0, userData in
+      guard let userData else { return }
+      Unmanaged<CallbackBox1<Bool>>.fromOpaque(userData).takeUnretainedValue().body(arg0)
+    }
+    native_clipboard_write_text_async(textCString, callbackTrampoline, callbackContext, nativeapiReleaseUserData)
+  }
+
   public func writeHtml(_ html: String) -> Bool {
     let htmlCString = strdup(html)
     defer { free(htmlCString) }
@@ -275,6 +297,259 @@ public final class Clipboard: Sendable {
   /// Unregisters a listener. Returns false if unknown.
   public func removeListener(_ listenerId: ListenerId) -> Bool {
     native_clipboard_remove_listener(listenerId)
+  }
+
+}
+
+/// Owned handle to a native `ClipboardScope`.
+public class ClipboardScope {
+  public let nativeHandle: native_clipboard_scope_t
+  private let ownsHandle: Bool
+  private var disposed = false
+
+  public init(nativeHandle: native_clipboard_scope_t, ownsHandle: Bool = true) {
+    self.nativeHandle = nativeHandle
+    self.ownsHandle = ownsHandle
+  }
+
+  deinit {
+    guard ownsHandle, !disposed else { return }
+    #if os(WASI)
+    releaseNativeHandle()
+    #else
+    native_handle_finalize(UnsafeMutableRawPointer(bitPattern: UInt(nativeHandle)))
+    #endif
+  }
+
+  /// Releases this reference now; call on the UI thread.
+  public func dispose() {
+    guard ownsHandle, !disposed else { return }
+    disposed = true
+    releaseNativeHandle()
+  }
+
+  /// Releases this reference with its own C ABI function.
+  public func releaseNativeHandle() {
+    native_clipboard_scope_free(nativeHandle)
+  }
+
+  public static func isSupported() -> Bool {
+    return native_clipboard_scope_is_supported()
+  }
+
+  public static func createUnique() -> ClipboardScope? {
+    let handle = native_clipboard_scope_create_unique()
+    guard handle != NATIVE_INVALID_CLIPBOARD_SCOPE else { return nil }
+    return ClipboardScope(nativeHandle: handle)
+  }
+
+  public static func fromName(_ name: String) -> ClipboardScope? {
+    let nameCString = strdup(name)
+    defer { free(nameCString) }
+    let handle = native_clipboard_scope_from_name(nameCString)
+    guard handle != NATIVE_INVALID_CLIPBOARD_SCOPE else { return nil }
+    return ClipboardScope(nativeHandle: handle)
+  }
+
+  public var name: String? {
+    guard let value = native_clipboard_scope_get_name(nativeHandle) else { return nil }
+    defer { free_c_str(value) }
+    return String(cString: value)
+  }
+
+  public var isUnique: Bool {
+    return native_clipboard_scope_is_unique(nativeHandle)
+  }
+
+  public var isReleased: Bool {
+    return native_clipboard_scope_is_released(nativeHandle)
+  }
+
+  public func release() -> Void {
+    native_clipboard_scope_release(nativeHandle)
+  }
+
+  public func read(_ callback: @escaping (Bool, ClipboardData) -> Void) -> Void {
+    let callbackContext = Unmanaged.passRetained(CallbackBox2<Bool, ClipboardData>(callback)).toOpaque()
+    let callbackTrampoline: @convention(c) (Bool, UnsafePointer<native_clipboard_data_t>?, native_event_delivery_t, UnsafeMutableRawPointer?) -> Void = { arg0, arg1, delivery, userData in
+      defer { _ = native_event_delivery_complete(delivery, true) }
+      guard let userData else { return }
+      guard let value = arg1 else { return }
+      Unmanaged<CallbackBox2<Bool, ClipboardData>>.fromOpaque(userData).takeUnretainedValue().body(arg0, ClipboardData(raw: value.pointee))
+    }
+    native_clipboard_scope_read(nativeHandle, callbackTrampoline, callbackContext, nativeapiReleaseUserData)
+  }
+
+  public func readText(_ callback: @escaping (Bool, String?) -> Void) -> Void {
+    let callbackContext = Unmanaged.passRetained(CallbackBox2<Bool, String?>(callback)).toOpaque()
+    let callbackTrampoline: @convention(c) (Bool, UnsafePointer<CChar>?, native_event_delivery_t, UnsafeMutableRawPointer?) -> Void = { arg0, arg1, delivery, userData in
+      defer { _ = native_event_delivery_complete(delivery, true) }
+      guard let userData else { return }
+      Unmanaged<CallbackBox2<Bool, String?>>.fromOpaque(userData).takeUnretainedValue().body(arg0, arg1.map { String(cString: $0) })
+    }
+    native_clipboard_scope_read_text(nativeHandle, callbackTrampoline, callbackContext, nativeapiReleaseUserData)
+  }
+
+  public func readHtml(_ callback: @escaping (Bool, String?) -> Void) -> Void {
+    let callbackContext = Unmanaged.passRetained(CallbackBox2<Bool, String?>(callback)).toOpaque()
+    let callbackTrampoline: @convention(c) (Bool, UnsafePointer<CChar>?, native_event_delivery_t, UnsafeMutableRawPointer?) -> Void = { arg0, arg1, delivery, userData in
+      defer { _ = native_event_delivery_complete(delivery, true) }
+      guard let userData else { return }
+      Unmanaged<CallbackBox2<Bool, String?>>.fromOpaque(userData).takeUnretainedValue().body(arg0, arg1.map { String(cString: $0) })
+    }
+    native_clipboard_scope_read_html(nativeHandle, callbackTrampoline, callbackContext, nativeapiReleaseUserData)
+  }
+
+  public func readRtf(_ callback: @escaping (Bool, String?) -> Void) -> Void {
+    let callbackContext = Unmanaged.passRetained(CallbackBox2<Bool, String?>(callback)).toOpaque()
+    let callbackTrampoline: @convention(c) (Bool, UnsafePointer<CChar>?, native_event_delivery_t, UnsafeMutableRawPointer?) -> Void = { arg0, arg1, delivery, userData in
+      defer { _ = native_event_delivery_complete(delivery, true) }
+      guard let userData else { return }
+      Unmanaged<CallbackBox2<Bool, String?>>.fromOpaque(userData).takeUnretainedValue().body(arg0, arg1.map { String(cString: $0) })
+    }
+    native_clipboard_scope_read_rtf(nativeHandle, callbackTrampoline, callbackContext, nativeapiReleaseUserData)
+  }
+
+  public func readImage(_ callback: @escaping (Bool, Image?) -> Void) -> Void {
+    let callbackContext = Unmanaged.passRetained(CallbackBox2<Bool, Image?>(callback)).toOpaque()
+    let callbackTrampoline: @convention(c) (Bool, native_image_t, native_event_delivery_t, UnsafeMutableRawPointer?) -> Void = { arg0, arg1, delivery, userData in
+      defer { _ = native_event_delivery_complete(delivery, true) }
+      guard let userData else { return }
+      Unmanaged<CallbackBox2<Bool, Image?>>.fromOpaque(userData).takeUnretainedValue().body(arg0, nativeapiOwned(arg1) { Image(nativeHandle: $0) })
+    }
+    native_clipboard_scope_read_image(nativeHandle, callbackTrampoline, callbackContext, nativeapiReleaseUserData)
+  }
+
+  public func readFilePaths(_ callback: @escaping (Bool, [String]) -> Void) -> Void {
+    let callbackContext = Unmanaged.passRetained(CallbackBox2<Bool, [String]>(callback)).toOpaque()
+    let callbackTrampoline: @convention(c) (Bool, UnsafePointer<native_string_list_t>?, native_event_delivery_t, UnsafeMutableRawPointer?) -> Void = { arg0, arg1, delivery, userData in
+      defer { _ = native_event_delivery_complete(delivery, true) }
+      guard let userData else { return }
+      guard let value = arg1 else { return }
+      Unmanaged<CallbackBox2<Bool, [String]>>.fromOpaque(userData).takeUnretainedValue().body(arg0, nativeapiStringList(value.pointee))
+    }
+    native_clipboard_scope_read_file_paths(nativeHandle, callbackTrampoline, callbackContext, nativeapiReleaseUserData)
+  }
+
+  public func readFormatBase64(_ format: String, callback: @escaping (Bool, String?) -> Void) -> Void {
+    let formatCString = strdup(format)
+    defer { free(formatCString) }
+    let callbackContext = Unmanaged.passRetained(CallbackBox2<Bool, String?>(callback)).toOpaque()
+    let callbackTrampoline: @convention(c) (Bool, UnsafePointer<CChar>?, native_event_delivery_t, UnsafeMutableRawPointer?) -> Void = { arg0, arg1, delivery, userData in
+      defer { _ = native_event_delivery_complete(delivery, true) }
+      guard let userData else { return }
+      Unmanaged<CallbackBox2<Bool, String?>>.fromOpaque(userData).takeUnretainedValue().body(arg0, arg1.map { String(cString: $0) })
+    }
+    native_clipboard_scope_read_format_base64(nativeHandle, formatCString, callbackTrampoline, callbackContext, nativeapiReleaseUserData)
+  }
+
+  public func write(_ data: ClipboardData) -> Bool {
+    var dataRaw = data.toRaw()
+    defer { ClipboardData.releaseRaw(&dataRaw) }
+    return native_clipboard_scope_write(nativeHandle, dataRaw)
+  }
+
+  public func writeText(_ text: String) -> Bool {
+    let textCString = strdup(text)
+    defer { free(textCString) }
+    return native_clipboard_scope_write_text(nativeHandle, textCString)
+  }
+
+  public func writeHtml(_ html: String) -> Bool {
+    let htmlCString = strdup(html)
+    defer { free(htmlCString) }
+    return native_clipboard_scope_write_html(nativeHandle, htmlCString)
+  }
+
+  public func writeRtf(_ rtf: String) -> Bool {
+    let rtfCString = strdup(rtf)
+    defer { free(rtfCString) }
+    return native_clipboard_scope_write_rtf(nativeHandle, rtfCString)
+  }
+
+  public func writeImage(_ image: Image?) -> Bool {
+    return native_clipboard_scope_write_image(nativeHandle, image?.nativeHandle ?? 0)
+  }
+
+  public func writeFilePaths(_ filePaths: [String]) -> Bool {
+    let filePathsPointers = filePaths.map { strdup($0) }
+    defer { filePathsPointers.forEach { free($0) } }
+    var filePathsList = native_string_list_t()
+    filePathsList.count = numericCast(filePathsPointers.count)
+    if !filePathsPointers.isEmpty {
+      filePathsList.items = UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>.allocate(capacity: filePathsPointers.count)
+      for (index, pointer) in filePathsPointers.enumerated() { filePathsList.items[index] = pointer }
+    }
+    defer { filePathsList.items?.deallocate() }
+    return native_clipboard_scope_write_file_paths(nativeHandle, filePathsList)
+  }
+
+  public func writeFormatBase64(_ format: String, base64Data: String) -> Bool {
+    let formatCString = strdup(format)
+    defer { free(formatCString) }
+    let base64DataCString = strdup(base64Data)
+    defer { free(base64DataCString) }
+    return native_clipboard_scope_write_format_base64(nativeHandle, formatCString, base64DataCString)
+  }
+
+  public func clear() -> Bool {
+    return native_clipboard_scope_clear(nativeHandle)
+  }
+
+  public var changeCount: Int64 {
+    return native_clipboard_scope_get_change_count(nativeHandle)
+  }
+
+  public var isConcealed: Bool {
+    return native_clipboard_scope_is_concealed(nativeHandle)
+  }
+
+  public var hasText: Bool {
+    return native_clipboard_scope_has_text(nativeHandle)
+  }
+
+  public var hasHtml: Bool {
+    return native_clipboard_scope_has_html(nativeHandle)
+  }
+
+  public var hasRtf: Bool {
+    return native_clipboard_scope_has_rtf(nativeHandle)
+  }
+
+  public var hasImage: Bool {
+    return native_clipboard_scope_has_image(nativeHandle)
+  }
+
+  public var hasFilePaths: Bool {
+    return native_clipboard_scope_has_file_paths(nativeHandle)
+  }
+
+  public func hasFormat(_ format: String) -> Bool {
+    let formatCString = strdup(format)
+    defer { free(formatCString) }
+    return native_clipboard_scope_has_format(nativeHandle, formatCString)
+  }
+
+  public var isMonitoring: Bool {
+    return native_clipboard_scope_is_monitoring(nativeHandle)
+  }
+
+  /// Registers `callback` for every `ClipboardEvent` this `ClipboardScope` emits.
+  ///
+  /// The closure runs synchronously on the UI thread; the context is
+  /// released through the C ABI when the listener is removed.
+  @discardableResult public func addListener(_ callback: @escaping (ClipboardEvent) -> Void) -> ListenerId {
+    let context = Unmanaged.passRetained(CallbackBox1<ClipboardEvent>(callback)).toOpaque()
+    let trampoline: @convention(c) (UnsafePointer<native_clipboard_event_t>?, UnsafeMutableRawPointer?) -> Void = { event, userData in
+      guard let event, let userData, let value = ClipboardEvent(raw: event.pointee) else { return }
+      Unmanaged<CallbackBox1<ClipboardEvent>>.fromOpaque(userData).takeUnretainedValue().body(value)
+    }
+    return native_clipboard_scope_add_listener(nativeHandle, trampoline, context, nativeapiReleaseUserData)
+  }
+
+  /// Unregisters a listener. Returns false if unknown.
+  public func removeListener(_ listenerId: ListenerId) -> Bool {
+    native_clipboard_scope_remove_listener(nativeHandle, listenerId)
   }
 
 }

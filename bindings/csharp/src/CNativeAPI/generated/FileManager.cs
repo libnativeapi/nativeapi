@@ -8,11 +8,37 @@ using System.Runtime.InteropServices;
 
 namespace CNativeAPI;
 
+[StructLayout(LayoutKind.Sequential)]
+public struct native_file_read_text_result_t
+{
+    public int status;
+    public IntPtr content;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct native_file_watch_event_t
+{
+    public int type;
+    public uint watch_id;
+    public IntPtr path;
+}
+
+[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+public delegate void FileWatchEventNativeCallback(IntPtr evt, IntPtr userData);
+
 public static partial class Interop
 {
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool native_file_manager_is_directory_watching_supported();
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
     public static extern bool native_file_manager_is_supported();
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool native_file_manager_is_watching_directory(uint watchId);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
@@ -20,6 +46,32 @@ public static partial class Interop
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool native_file_manager_remove_listener(ulong listenerId);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
     public static extern bool native_file_manager_reveal([MarshalAs(UnmanagedType.LPUTF8Str)] string? path);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool native_file_manager_unwatch_directory(uint watchId);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr native_file_manager_get_user_config_directory();
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr native_file_manager_get_user_state_directory();
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern native_file_read_text_result_t native_file_manager_read_utf8_text_file([MarshalAs(UnmanagedType.LPUTF8Str)] string? path, CULong maxBytes);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern uint native_file_manager_watch_directory([MarshalAs(UnmanagedType.LPUTF8Str)] string? path);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern ulong native_file_manager_add_listener(FileWatchEventNativeCallback callback, IntPtr userData, ReleaseUserDataNativeCallback releaseUserData);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_file_read_text_result_free(ref native_file_read_text_result_t value);
 }
 

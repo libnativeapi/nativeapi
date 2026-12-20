@@ -8,6 +8,9 @@ using System.Runtime.InteropServices;
 
 namespace CNativeAPI;
 
+[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+public delegate void FileDialogOpenAsyncCallbackNativeCallback([MarshalAs(UnmanagedType.I1)] bool arg0, IntPtr userData);
+
 public static partial class Interop
 {
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
@@ -17,6 +20,10 @@ public static partial class Interop
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
     public static extern bool native_file_dialog_get_can_create_directories(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool native_file_dialog_is_mode_supported(int mode);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
@@ -51,6 +58,9 @@ public static partial class Interop
     public static extern bool native_file_dialog_set_suggested_file_name(ulong self, [MarshalAs(UnmanagedType.LPUTF8Str)] string? name);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern CULong native_file_dialog_get_selected_file_count(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern IntPtr native_file_dialog_get_last_error(ulong self);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
@@ -58,6 +68,15 @@ public static partial class Interop
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern IntPtr native_file_dialog_get_prompt(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr native_file_dialog_get_selected_file_data_base64(ulong self, CULong index);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr native_file_dialog_get_selected_file_mime_type(ulong self, CULong index);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr native_file_dialog_get_selected_file_name(ulong self, CULong index);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern int native_file_dialog_get_modality(ulong self);
@@ -72,7 +91,13 @@ public static partial class Interop
     public static extern ulong native_file_dialog_create(int mode);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_file_dialog_clear_selected_files(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void native_file_dialog_free(ulong handle);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_file_dialog_open_async(ulong self, FileDialogOpenAsyncCallbackNativeCallback callback, IntPtr callback_user_data, ReleaseUserDataNativeCallback callback_release_user_data);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void native_file_dialog_set_modality(ulong self, int modality);

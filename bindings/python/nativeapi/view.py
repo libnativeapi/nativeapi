@@ -38,6 +38,19 @@ class TextAlignment(enum.IntEnum):
     END = 2
 
 
+class ViewCursor(enum.IntEnum):
+    INHERIT = 0
+    DEFAULT = 1
+    POINTER = 2
+    TEXT = 3
+    CROSSHAIR = 4
+    GRAB = 5
+    GRABBING = 6
+    RESIZE_HORIZONTAL = 7
+    RESIZE_VERTICAL = 8
+    NOT_ALLOWED = 9
+
+
 class ViewBackend(enum.IntEnum):
     NATIVE = 0
     WIN_UI3 = 1
@@ -109,6 +122,74 @@ class TextMeasureOptions:
         raw.line_limit = self.line_limit
         raw.line_spacing = self.line_spacing
         raw.tracking = self.tracking
+        return raw
+
+
+@dataclass
+class FontMetricsOptions:
+    font_family: str = ""
+    font_size: float = 0.0
+    font_weight: int = 0
+    italic: bool = False
+
+    @classmethod
+    def _from_c(cls, raw: _C.native_font_metrics_options_t) -> FontMetricsOptions:
+        return cls(
+            _rt.decode(raw.font_family),
+            raw.font_size,
+            raw.font_weight,
+            bool(raw.italic),
+        )
+
+    def _to_c(self) -> _C.native_font_metrics_options_t:
+        raw = _C.native_font_metrics_options_t()
+        raw.font_family = _rt.encode(self.font_family)
+        raw.font_size = self.font_size
+        raw.font_weight = self.font_weight
+        raw.italic = self.italic
+        return raw
+
+
+@dataclass
+class FontMetrics:
+    valid: bool = False
+    is_fallback: bool = False
+    resolved_family: str = ""
+    font_size: float = 0.0
+    ascent: float = 0.0
+    descent: float = 0.0
+    leading: float = 0.0
+    line_height: float = 0.0
+    cap_height: float = 0.0
+    x_height: float = 0.0
+
+    @classmethod
+    def _from_c(cls, raw: _C.native_font_metrics_t) -> FontMetrics:
+        return cls(
+            bool(raw.valid),
+            bool(raw.is_fallback),
+            _rt.decode(raw.resolved_family),
+            raw.font_size,
+            raw.ascent,
+            raw.descent,
+            raw.leading,
+            raw.line_height,
+            raw.cap_height,
+            raw.x_height,
+        )
+
+    def _to_c(self) -> _C.native_font_metrics_t:
+        raw = _C.native_font_metrics_t()
+        raw.valid = self.valid
+        raw.is_fallback = self.is_fallback
+        raw.resolved_family = _rt.encode(self.resolved_family)
+        raw.font_size = self.font_size
+        raw.ascent = self.ascent
+        raw.descent = self.descent
+        raw.leading = self.leading
+        raw.line_height = self.line_height
+        raw.cap_height = self.cap_height
+        raw.x_height = self.x_height
         return raw
 
 
@@ -209,6 +290,7 @@ class ViewEvent:
                 raw.data.pointer.root_x,
                 raw.data.pointer.root_y,
                 raw.data.pointer.modifiers,
+                raw.data.pointer.click_count,
             )
         if raw.type == 8:
             return ViewScrollEvent(
@@ -226,6 +308,7 @@ class ViewEvent:
                 bool(raw.data.key.key_down),
                 raw.data.key.modifiers,
                 _rt.decode(raw.data.key.characters),
+                _event_request.EventRequest._borrowed(raw.data.key.request),
             )
         if raw.type == 10:
             return TextViewChangedEvent(
@@ -289,6 +372,7 @@ class ViewPointerEvent(ViewEvent):
     root_x: float
     root_y: float
     modifiers: int
+    click_count: int
 
 
 @dataclass(frozen=True)
@@ -306,6 +390,7 @@ class ViewKeyEvent(ViewEvent):
     key_down: bool
     modifiers: int
     characters: str
+    request: _event_request.EventRequest | None
 
 
 @dataclass(frozen=True)
@@ -399,6 +484,13 @@ class View(_rt.NativeObject):
     def measure_text(text: str, options: TextMeasureOptions) -> _geometry.Size:
         raw = _C.native_view_measure_text(_rt.encode(text), options._to_c())
         return _geometry.Size._from_c(raw)
+
+    @staticmethod
+    def measure_font_metrics(options: FontMetricsOptions) -> FontMetrics:
+        raw = _C.native_view_measure_font_metrics(options._to_c())
+        value = FontMetrics._from_c(raw)
+        _C.native_font_metrics_free(_rt.byref(raw))
+        return value
 
     def request_update(self) -> bool:
         raw = _C.native_view_request_update(self._handle)
@@ -598,6 +690,17 @@ class View(_rt.NativeObject):
         raw = _C.native_view_is_hit_test_visible(self._handle)
         return raw
 
+    def set_inactive_hover_enabled(self, is_inactive_hover_enabled: bool) -> None:
+        _C.native_view_set_inactive_hover_enabled(
+            self._handle,
+            is_inactive_hover_enabled,
+        )
+
+    @property
+    def is_inactive_hover_enabled(self) -> bool:
+        raw = _C.native_view_is_inactive_hover_enabled(self._handle)
+        return raw
+
     def set_shadow(
         self,
         color: _color.Color,
@@ -639,6 +742,14 @@ class View(_rt.NativeObject):
     def tooltip(self) -> str | None:
         raw = _C.native_view_get_tooltip(self._handle)
         return _rt.take_optional_str(raw)
+
+    def set_cursor(self, cursor: ViewCursor) -> None:
+        _C.native_view_set_cursor(self._handle, int(cursor))
+
+    @property
+    def cursor(self) -> ViewCursor:
+        raw = _C.native_view_get_cursor(self._handle)
+        return _rt.to_enum(ViewCursor, raw)
 
     def set_accessibility_label(self, label: str | None) -> None:
         _C.native_view_set_accessibility_label(self._handle, _rt.encode_optional(label))
@@ -707,6 +818,10 @@ class View(_rt.NativeObject):
     @tooltip.setter
     def tooltip(self, value: str | None) -> None:
         self.set_tooltip(value)
+
+    @cursor.setter
+    def cursor(self, value: ViewCursor) -> None:
+        self.set_cursor(value)
 
     @accessibility_label.setter
     def accessibility_label(self, value: str | None) -> None:

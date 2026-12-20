@@ -19,7 +19,32 @@ pub type ListenerId = cnativeapi::native_listener_id_t;
 
 pub type WindowId = u32;
 
+pub type WindowFocusId = u32;
+
 pub type WindowNumber = i64;
+
+#[repr(i32)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub enum Brightness {
+    System = 0,
+    Light = 1,
+    Dark = 2,
+}
+
+impl Brightness {
+    pub(crate) fn from_raw(raw: cnativeapi::native_brightness_t) -> Self {
+        match raw {
+            cnativeapi::NATIVE_BRIGHTNESS_SYSTEM => Self::System,
+            cnativeapi::NATIVE_BRIGHTNESS_LIGHT => Self::Light,
+            cnativeapi::NATIVE_BRIGHTNESS_DARK => Self::Dark,
+            _ => Self::System,
+        }
+    }
+
+    pub(crate) fn to_raw(self) -> cnativeapi::native_brightness_t {
+        self as cnativeapi::native_brightness_t
+    }
+}
 
 #[repr(i32)]
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
@@ -266,6 +291,7 @@ pub enum WindowEvent {
     Undocked { window_id: WindowId },
     ScaleFactorChanged { window_id: WindowId, scale_factor: f64 },
     DismissRequested { window_id: WindowId },
+    ModifiersChanged { window_id: WindowId, modifiers: u32 },
 }
 
 impl WindowEvent {
@@ -289,6 +315,7 @@ impl WindowEvent {
             cnativeapi::NATIVE_WINDOW_EVENT_TYPE_UNDOCKED => Self::Undocked { window_id: raw.window_id },
             cnativeapi::NATIVE_WINDOW_EVENT_TYPE_SCALE_FACTOR_CHANGED => Self::ScaleFactorChanged { window_id: raw.window_id, scale_factor: raw.data.scale_factor_changed.scale_factor },
             cnativeapi::NATIVE_WINDOW_EVENT_TYPE_DISMISS_REQUESTED => Self::DismissRequested { window_id: raw.window_id },
+            cnativeapi::NATIVE_WINDOW_EVENT_TYPE_MODIFIERS_CHANGED => Self::ModifiersChanged { window_id: raw.window_id, modifiers: raw.data.modifiers_changed.modifiers },
             _ => return None,
         })
     }
@@ -383,6 +410,48 @@ impl Window {
     pub fn is_focused(&self) -> bool {
         unsafe {
             cnativeapi::native_window_is_focused(self.handle)
+        }
+    }
+
+    pub fn current_modifiers(&self) -> u32 {
+        unsafe {
+            cnativeapi::native_window_get_current_modifiers(self.handle)
+        }
+    }
+
+    pub fn is_caps_lock_on(&self) -> bool {
+        unsafe {
+            cnativeapi::native_window_is_caps_lock_on(self.handle)
+        }
+    }
+
+    pub fn save_focus(&self) -> WindowFocusId {
+        unsafe {
+            cnativeapi::native_window_save_focus(self.handle)
+        }
+    }
+
+    pub fn clear_focus(&self) {
+        unsafe {
+            cnativeapi::native_window_clear_focus(self.handle);
+        }
+    }
+
+    pub fn restore_focus(&self, focus_id: WindowFocusId) -> bool {
+        unsafe {
+            cnativeapi::native_window_restore_focus(self.handle, focus_id)
+        }
+    }
+
+    pub fn discard_saved_focus(&self, focus_id: WindowFocusId) -> bool {
+        unsafe {
+            cnativeapi::native_window_discard_saved_focus(self.handle, focus_id)
+        }
+    }
+
+    pub fn is_text_composing(&self) -> bool {
+        unsafe {
+            cnativeapi::native_window_is_text_composing(self.handle)
         }
     }
 
@@ -982,6 +1051,30 @@ impl Window {
     pub fn is_visual_effect_supported(effect: VisualEffect) -> bool {
         unsafe {
             cnativeapi::native_window_is_visual_effect_supported(effect.to_raw())
+        }
+    }
+
+    pub fn set_brightness(&self, brightness: Brightness) -> bool {
+        unsafe {
+            cnativeapi::native_window_set_brightness(self.handle, brightness.to_raw())
+        }
+    }
+
+    pub fn brightness(&self) -> Brightness {
+        unsafe {
+            Brightness::from_raw(cnativeapi::native_window_get_brightness(self.handle))
+        }
+    }
+
+    pub fn is_brightness_supported() -> bool {
+        unsafe {
+            cnativeapi::native_window_is_brightness_supported()
+        }
+    }
+
+    pub fn is_status_bar_window(&self) -> bool {
+        unsafe {
+            cnativeapi::native_window_is_status_bar_window(self.handle)
         }
     }
 

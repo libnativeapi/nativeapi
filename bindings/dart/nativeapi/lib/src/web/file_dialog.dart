@@ -8,10 +8,20 @@ import 'window.dart';
 import 'unsupported.dart';
 
 enum FileDialogMode {
+  /// Select a single existing file.
   openFile(0),
+
+  /// Select one or more existing files.
   openFiles(1),
+
+  /// Choose a destination path to save a file.
   saveFile(2),
-  selectFolder(3);
+
+  /// Select a single directory.
+  selectFolder(3),
+
+  /// Select one or more directories.
+  selectFolders(4);
 
   /// Creates a [FileDialogMode] with its native integer [value].
   const FileDialogMode(this.value);
@@ -25,15 +35,29 @@ enum FileDialogMode {
     1 => FileDialogMode.openFiles,
     2 => FileDialogMode.saveFile,
     3 => FileDialogMode.selectFolder,
+    4 => FileDialogMode.selectFolders,
     _ => FileDialogMode.openFile,
   };
 }
 
 enum FileDialogResult {
+  /// No final outcome yet (initial state or picker in progress).
   none(0),
+
+  /// User accepted the picker and selected one or more items.
   accepted(1),
+
+  /// User cancelled or dismissed the picker without selecting.
   cancelled(2),
-  failed(3);
+
+  /// Picker failed due to an invalid request, I/O error, or interruption.
+  failed(3),
+
+  /// Picker was rejected because permission or user activation was denied.
+  permissionDenied(4),
+
+  /// Picker or requested mode is unsupported on the current host.
+  unsupported(5);
 
   /// Creates a [FileDialogResult] with its native integer [value].
   const FileDialogResult(this.value);
@@ -47,6 +71,8 @@ enum FileDialogResult {
     1 => FileDialogResult.accepted,
     2 => FileDialogResult.cancelled,
     3 => FileDialogResult.failed,
+    4 => FileDialogResult.permissionDenied,
+    5 => FileDialogResult.unsupported,
     _ => FileDialogResult.none,
   };
 }
@@ -60,6 +86,7 @@ enum FileDialogResult {
 /// - Android: ❌ Not implemented.
 /// - iOS: ❌ Not implemented.
 /// - OpenHarmony: ✅ Public DocumentViewPicker after host/context initialization; attached visible parent required, current window used when unset. Results are authorized document URIs; programmatic Close is unavailable in the public SDK.
+/// - WASI: ⚠️ Browser host attachment required - Plain WASI reports IsSupported() == false. When a browser file-picker host is attached via the opt-in WASI web adapter, IsSupported() returns true and OpenAsync() supports OpenFile and OpenFiles with extension filters via SetFileTypes(). Selected files are exposed by name, MIME type, and Base64 data (GetSelectedFileCount()/Name/MimeType/DataBase64) without fabricating local paths; GetPaths() stays empty. SaveFile and SelectFolder report Unsupported.
 class FileDialog {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
@@ -78,6 +105,24 @@ class FileDialog {
   static FileDialog? create(FileDialogMode mode) => unsupported();
 
   static bool isSupported() => unsupported();
+
+  /// Checks whether the given file dialog mode is supported on the current platform.
+  ///
+  /// Callers can use this to distinguish unsupported modes (for example, multi-directory selection on platforms that cannot express it) from user cancellation or runtime failures. Opening an unsupported mode fails explicitly rather than silently degrading to single-selection.
+  ///
+  /// - `mode`: The dialog mode to query.
+  ///
+  /// Returns: true if the mode is supported on the current platform; false otherwise.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported for all modes via NSOpenPanel / NSSavePanel.
+  /// - Windows: ✅ Fully supported for all modes (SelectFolders uses IFileOpenDialog with FOS_PICKFOLDERS | FOS_ALLOWMULTISELECT).
+  /// - Linux: ✅ Fully supported for all modes via GtkFileChooserNative (GTK 3) or GtkFileDialog (GTK 4).
+  /// - Android: ❌ Not implemented - Always returns false.
+  /// - iOS: ❌ Not implemented - Always returns false.
+  /// - OpenHarmony: ✅ Supported for all modes when DocumentViewPicker is available.
+  /// - WebAssembly: ❌ Not implemented - Always returns false.
+  static bool isModeSupported(FileDialogMode mode) => unsupported();
 
   /// Sets the parent window, or clears it with nullptr.
   ///
@@ -119,7 +164,7 @@ class FileDialog {
   /// **See also:** SetMessage
   String? get message => unsupported();
 
-  /// Whether the picker allows creating new directories. Defaults to true for SaveFile and SelectFolder, false for OpenFile and OpenFiles. Rejects changes while open.
+  /// Whether the picker allows creating new directories. Defaults to true for SaveFile, SelectFolder, and SelectFolders; false for OpenFile and OpenFiles. Rejects changes while open.
   ///
   /// **Note:** Platform availability:
   /// - macOS: ✅ Sets NSSavePanel/NSOpenPanel canCreateDirectories.
@@ -144,14 +189,52 @@ class FileDialog {
   /// True on acceptance or cancellation; false on failure. Inspect GetResult(). WinRT SaveFile may create an empty selected file as part of the system picker. OpenHarmony SaveFile uses the SDK default that pre-creates an empty selected document.
   bool open() => unsupported();
 
+  /// Asynchronously opens the file picker and reports completion once.
+  ///
+  /// Initiates the picker synchronously so browser hosts preserve transient user activation from a click or key gesture, then invokes `callback` exactly once with true when the user accepted a selection or false otherwise. Inspect GetResult() inside `callback` to distinguish Accepted, Cancelled, PermissionDenied, Unsupported, and Failed. On desktop and mobile platforms this delegates to Open() when supported, or sets Result::Unsupported when IsSupported() is false.
+  ///
+  /// - `callback`: Completion receiving true iff GetResult() == Accepted, or empty to ignore.
+  void openAsync(void Function(bool) callback) => unsupported();
+
   /// Request native cancellation. OpenHarmony returns false: the SDK exposes no close operation; the user can still cancel in the system picker UI.
   bool close() => unsupported();
 
   /// None while Open is pending; final native result after Open returns.
   FileDialogResult get result => unsupported();
 
-  /// Empty while pending or after cancellation/failure. OpenHarmony returns the exact authorized document URIs from the system, for use with @ohos.file.fs; do not strip their scheme or treat them as accessible POSIX paths.
+  /// Empty while pending or after cancellation/failure. OpenHarmony returns the exact authorized document URIs from the system, for use with @ohos.file.fs; do not strip their scheme or treat them as accessible POSIX paths. Browser WASI hosts never fabricate local paths and leave GetPaths() empty; use GetSelectedFileCount(), GetSelectedFileName(), GetSelectedFileMimeType(), and GetSelectedFileDataBase64() instead.
   List<String> get paths => unsupported();
+
+  /// Returns the number of selected files available after acceptance.
+  ///
+  /// Returns: 0 while pending, after cancellation/failure, or after ClearSelectedFiles().
+  int get selectedFileCount => unsupported();
+
+  /// Returns the display file name (not a local path) for a selected file.
+  ///
+  /// - `index`: Zero-based index less than GetSelectedFileCount().
+  ///
+  /// Returns: File name, or empty string if `index` is out of range.
+  String? getSelectedFileName(int index) => unsupported();
+
+  /// Returns the MIME type reported by the host for a selected file.
+  ///
+  /// - `index`: Zero-based index less than GetSelectedFileCount().
+  ///
+  /// Returns: MIME type (e.g. "text/plain"), or empty string if unavailable or out of range.
+  String? getSelectedFileMimeType(int index) => unsupported();
+
+  /// Returns the Base64-encoded contents of a selected file when buffered by the host.
+  ///
+  /// On browser WASI hosts, the buffer remains valid from the OpenAsync() callback until ClearSelectedFiles(), the next Open()/OpenAsync() call, or FileDialog destruction. Desktop and OpenHarmony callers should read directly from GetPaths().
+  ///
+  /// - `index`: Zero-based index less than GetSelectedFileCount().
+  ///
+  /// Returns: Base64-encoded file bytes, or empty string if unavailable or out of range.
+  String? getSelectedFileDataBase64(int index) => unsupported();
+
+  /// Releases any host-buffered selected file entries and resets selected file count to 0.
+  void clearSelectedFiles() => unsupported();
 
   String? get lastError => unsupported();
 }

@@ -20,6 +20,7 @@ public enum FileDialogMode: CInt {
   case openFiles = 1
   case saveFile = 2
   case selectFolder = 3
+  case selectFolders = 4
 
   init(raw: native_file_dialog_mode_t) {
     switch raw {
@@ -27,6 +28,7 @@ public enum FileDialogMode: CInt {
     case NATIVE_FILE_DIALOG_MODE_OPEN_FILES: self = .openFiles
     case NATIVE_FILE_DIALOG_MODE_SAVE_FILE: self = .saveFile
     case NATIVE_FILE_DIALOG_MODE_SELECT_FOLDER: self = .selectFolder
+    case NATIVE_FILE_DIALOG_MODE_SELECT_FOLDERS: self = .selectFolders
     default: self = .openFile
     }
   }
@@ -41,6 +43,8 @@ public enum FileDialogResult: CInt {
   case accepted = 1
   case cancelled = 2
   case failed = 3
+  case permissionDenied = 4
+  case unsupported = 5
 
   init(raw: native_file_dialog_result_t) {
     switch raw {
@@ -48,6 +52,8 @@ public enum FileDialogResult: CInt {
     case NATIVE_FILE_DIALOG_RESULT_ACCEPTED: self = .accepted
     case NATIVE_FILE_DIALOG_RESULT_CANCELLED: self = .cancelled
     case NATIVE_FILE_DIALOG_RESULT_FAILED: self = .failed
+    case NATIVE_FILE_DIALOG_RESULT_PERMISSION_DENIED: self = .permissionDenied
+    case NATIVE_FILE_DIALOG_RESULT_UNSUPPORTED: self = .unsupported
     default: self = .none
     }
   }
@@ -98,6 +104,10 @@ public class FileDialog {
 
   public static func isSupported() -> Bool {
     return native_file_dialog_is_supported()
+  }
+
+  public static func isModeSupported(_ mode: FileDialogMode) -> Bool {
+    return native_file_dialog_is_mode_supported(mode.raw)
   }
 
   public func setParentWindow(_ window: Window?) -> Bool {
@@ -167,6 +177,15 @@ public class FileDialog {
     return native_file_dialog_open(nativeHandle)
   }
 
+  public func openAsync(_ callback: @escaping (Bool) -> Void) -> Void {
+    let callbackContext = Unmanaged.passRetained(CallbackBox1<Bool>(callback)).toOpaque()
+    let callbackTrampoline: @convention(c) (Bool, UnsafeMutableRawPointer?) -> Void = { arg0, userData in
+      guard let userData else { return }
+      Unmanaged<CallbackBox1<Bool>>.fromOpaque(userData).takeUnretainedValue().body(arg0)
+    }
+    native_file_dialog_open_async(nativeHandle, callbackTrampoline, callbackContext, nativeapiReleaseUserData)
+  }
+
   public func close() -> Bool {
     return native_file_dialog_close(nativeHandle)
   }
@@ -180,6 +199,32 @@ public class FileDialog {
     let items = nativeapiStringList(list)
     native_string_list_free(&list)
     return items
+  }
+
+  public var selectedFileCount: CUnsignedLong {
+    return native_file_dialog_get_selected_file_count(nativeHandle)
+  }
+
+  public func getSelectedFileName(_ index: CUnsignedLong) -> String? {
+    guard let value = native_file_dialog_get_selected_file_name(nativeHandle, index) else { return nil }
+    defer { free_c_str(value) }
+    return String(cString: value)
+  }
+
+  public func getSelectedFileMimeType(_ index: CUnsignedLong) -> String? {
+    guard let value = native_file_dialog_get_selected_file_mime_type(nativeHandle, index) else { return nil }
+    defer { free_c_str(value) }
+    return String(cString: value)
+  }
+
+  public func getSelectedFileDataBase64(_ index: CUnsignedLong) -> String? {
+    guard let value = native_file_dialog_get_selected_file_data_base64(nativeHandle, index) else { return nil }
+    defer { free_c_str(value) }
+    return String(cString: value)
+  }
+
+  public func clearSelectedFiles() -> Void {
+    native_file_dialog_clear_selected_files(nativeHandle)
   }
 
   public var lastError: String? {

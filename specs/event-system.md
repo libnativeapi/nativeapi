@@ -39,9 +39,9 @@ class MyEvent : public Event {
 
 ## 2. `EventEmitter<Base>`
 
-发事件的类继承 `EventEmitter<领域基类>`。当前 11 个：`WindowManager`、`WindowDragSession`、`DragSource`、`DropTarget`、
+发事件的类继承 `EventEmitter<领域基类>`。当前包括 `Window`、`WindowManager`、`WindowDragSession`、`DragSource`、`DropTarget`、
 `DisplayManager`、`ShortcutManager`、`KeyboardMonitor`、`Application`、
-`TrayIcon`、`Menu`、`MenuItem`。
+`TrayIcon`、`Menu`、`MenuItem`、`View`（及其派生控件）。
 
 模板内有 `static_assert` 保证 `Base` 派生自 `Event`；`AddListener<T>` 另有
 `static_assert` 保证 `T` 派生自 `Base`。
@@ -294,6 +294,8 @@ Flutter 的 `shouldTerminate` 在发出 Dart 请求时就设为 true，不能作
 Dart cancel 释放对应请求；迟到的已失效响应不能借用新请求的批准。无人监听时保持
 原始 Flutter 路径。未知 Flutter runtime 布局不安装适配器，保留原始宿主行为；新版本
 需要重跑真实 headless engine + Dart AppLifecycleListener 回归，而不是依赖 flag 猜测批准。
+
+**窗口级按键同步拦截（`ViewKeyEvent`）**：`ViewKeyEvent` 复用 `EventRequest` 表达同步拦截。在 `Window::GetContentView()` 上监听 `ViewKeyEvent` 时，事件在捕获阶段同步派发；同步监听器调用 `request->Cancel()` 立即消费原生按键（macOS 本地事件监视器返回 `nil`、GTK 4 `GTK_PHASE_CAPTURE` 的 `key-pressed` 返回 `TRUE`、WinUI 3 `PreviewKeyDown`/`PreviewKeyUp` 设 `Handled(true)`、Win32 返回 `0` 并抑制配对 `WM_CHAR`）。由于操作系统按键分发必须同步返回结果，`ViewKeyEvent` 不等待 `Defer()` 延后投票；GTK 4 `key-released` 等平台不允许消费的时机其 `IsCancelable()` 为 `false`。指针/触摸输入与 `WindowDragSession` / `DropTarget` 的协作边界见 [view.md](view.md) §11.3。
 
 ## 6. 未决：事件归属模型
 

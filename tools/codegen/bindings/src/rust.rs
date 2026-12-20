@@ -10,7 +10,7 @@ use codegen_shared::ir::{
 };
 use codegen_shared::naming::{
     c_add_listener_symbol, c_constructor_symbol, c_event_variant, c_free_symbol, c_list_field,
-    c_list_release_symbol, c_method_symbol, c_native_object_symbol, c_remove_listener_symbol,
+    c_list_free_symbol, c_list_release_symbol, c_method_symbol, c_native_object_symbol, c_remove_listener_symbol,
     c_type_name, foreign_types, rust_constructor_name, rust_enum_variant, rust_ident,
     rust_int_type, rust_method_name, rust_public_type, struct_has_owned_fields, TypeOrigins,
     STRING_FREE_FN, STRING_LIST_FREE_FN, STRING_MAP_FREE_FN,
@@ -1466,6 +1466,27 @@ fn render_rust_list_return(
     ffi_fn: &str,
     args: &str,
 ) {
+    if let TypeRef::Enum { name, .. } = element {
+        writeln!(out, "            let mut list = {ffi_fn}({args});").unwrap();
+        writeln!(out, "            let mut items = Vec::new();").unwrap();
+        writeln!(out, "            if !list.values.is_null() {{").unwrap();
+        writeln!(out, "                for index in 0..list.count as isize {{").unwrap();
+        writeln!(
+            out,
+            "                    items.push({name}::from_raw(*list.values.offset(index)));"
+        )
+        .unwrap();
+        writeln!(out, "                }}").unwrap();
+        writeln!(out, "            }}").unwrap();
+        writeln!(
+            out,
+            "            cnativeapi::{}(&mut list);",
+            c_list_free_symbol(prefix, name)
+        )
+        .unwrap();
+        writeln!(out, "            items").unwrap();
+        return;
+    }
     let name = match element {
         TypeRef::Object { name, .. } => name,
         _ => return,

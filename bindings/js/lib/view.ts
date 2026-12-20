@@ -32,6 +32,20 @@ export const TextAlignment = {
 } as const;
 export type TextAlignment = (typeof TextAlignment)[keyof typeof TextAlignment];
 
+export const ViewCursor = {
+  Inherit: 0,
+  Default: 1,
+  Pointer: 2,
+  Text: 3,
+  Crosshair: 4,
+  Grab: 5,
+  Grabbing: 6,
+  ResizeHorizontal: 7,
+  ResizeVertical: 8,
+  NotAllowed: 9,
+} as const;
+export type ViewCursor = (typeof ViewCursor)[keyof typeof ViewCursor];
+
 export const ViewBackend = {
   Native: 0,
   WinUi3: 1,
@@ -72,6 +86,26 @@ export interface TextMeasureOptions {
   tracking: number;
 }
 
+export interface FontMetricsOptions {
+  fontFamily: string;
+  fontSize: number;
+  fontWeight: number;
+  italic: boolean;
+}
+
+export interface FontMetrics {
+  valid: boolean;
+  isFallback: boolean;
+  resolvedFamily: string;
+  fontSize: number;
+  ascent: number;
+  descent: number;
+  leading: number;
+  lineHeight: number;
+  capHeight: number;
+  xHeight: number;
+}
+
 export interface ViewFrameUpdate {
   viewId: ViewId;
   frame: Rectangle;
@@ -99,9 +133,9 @@ export type ViewEvent =
   | { type: "textFieldSubmitted"; viewId: ViewId }
   | { type: "updating"; viewId: ViewId }
   | { type: "resized"; viewId: ViewId; newSize: Size }
-  | { type: "pointer"; viewId: ViewId; kind: ViewPointerEventKind; rootX: number; rootY: number; modifiers: number }
+  | { type: "pointer"; viewId: ViewId; kind: ViewPointerEventKind; rootX: number; rootY: number; modifiers: number; clickCount: number }
   | { type: "scroll"; viewId: ViewId; rootX: number; rootY: number; deltaX: number; deltaY: number; modifiers: number }
-  | { type: "key"; viewId: ViewId; keyCode: number; keyDown: boolean; modifiers: number; characters: string | null }
+  | { type: "key"; viewId: ViewId; keyCode: number; keyDown: boolean; modifiers: number; characters: string | null; request: EventRequest | null }
   | { type: "textViewChanged"; viewId: ViewId; text: string | null }
   | { type: "textViewSubmitted"; viewId: ViewId }
   | { type: "textViewContentHeightChanged"; viewId: ViewId; contentHeight: number }
@@ -158,6 +192,10 @@ export class View extends NativeObject {
 
   static measureText(text: string, options: TextMeasureOptions): Size {
     return native.native_view_measure_text(text, options);
+  }
+
+  static measureFontMetrics(options: FontMetricsOptions): FontMetrics {
+    return native.native_view_measure_font_metrics(options);
   }
 
   requestUpdate(): boolean {
@@ -352,6 +390,14 @@ export class View extends NativeObject {
     return native.native_view_is_hit_test_visible(this.nativeHandle);
   }
 
+  setInactiveHoverEnabled(isInactiveHoverEnabled: boolean): void {
+    native.native_view_set_inactive_hover_enabled(this.nativeHandle, isInactiveHoverEnabled);
+  }
+
+  get isInactiveHoverEnabled(): boolean {
+    return native.native_view_is_inactive_hover_enabled(this.nativeHandle);
+  }
+
   setShadow(color: Color, radius: number, offsetX: number, offsetY: number): void {
     native.native_view_set_shadow(this.nativeHandle, color, radius, offsetX, offsetY);
   }
@@ -378,6 +424,14 @@ export class View extends NativeObject {
 
   get tooltip(): string | null {
     return native.native_view_get_tooltip(this.nativeHandle);
+  }
+
+  setCursor(cursor: ViewCursor): void {
+    native.native_view_set_cursor(this.nativeHandle, cursor);
+  }
+
+  get cursor(): ViewCursor {
+    return native.native_view_get_cursor(this.nativeHandle);
   }
 
   setAccessibilityLabel(label: string | null): void {
@@ -409,6 +463,9 @@ export class View extends NativeObject {
   addListener(listener: (event: ViewEvent) => void | Promise<void>): number {
     return native.native_view_add_listener(this.nativeHandle, (event: Record<string, unknown>, delivery: bigint) =>
       deliverEvent(delivery, () => {
+        if (typeof event.request === "bigint") {
+          event.request = event.request ? new EventRequest(event.request, false) : null;
+        }
         if (typeof event.request === "bigint") {
           event.request = event.request ? new EventRequest(event.request, false) : null;
         }

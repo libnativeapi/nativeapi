@@ -31,6 +31,20 @@ public enum TextAlignment
     End = 2,
 }
 
+public enum ViewCursor
+{
+    Inherit = 0,
+    Default = 1,
+    Pointer = 2,
+    Text = 3,
+    Crosshair = 4,
+    Grab = 5,
+    Grabbing = 6,
+    ResizeHorizontal = 7,
+    ResizeVertical = 8,
+    NotAllowed = 9,
+}
+
 public enum ViewBackend
 {
     Native = 0,
@@ -126,6 +140,98 @@ public struct TextMeasureOptions
     {
         Marshal.FreeCoTaskMem(raw.font_family);
         raw.font_family = IntPtr.Zero;
+    }
+}
+
+public struct FontMetricsOptions
+{
+    public string? FontFamily;
+    public double FontSize;
+    public int FontWeight;
+    public bool Italic;
+
+    public FontMetricsOptions(string? fontFamily, double fontSize, int fontWeight, bool italic)
+    {
+        FontFamily = fontFamily;
+        FontSize = fontSize;
+        FontWeight = fontWeight;
+        Italic = italic;
+    }
+
+    internal static FontMetricsOptions FromRaw(in native_font_metrics_options_t raw)
+    {
+        return new FontMetricsOptions(Marshal.PtrToStringUTF8(raw.font_family), raw.font_size, raw.font_weight, raw.italic != 0);
+    }
+
+    internal native_font_metrics_options_t ToRaw()
+    {
+        var raw = new native_font_metrics_options_t();
+        raw.font_family = Marshal.StringToCoTaskMemUTF8(FontFamily);
+        raw.font_size = FontSize;
+        raw.font_weight = FontWeight;
+        raw.italic = (byte)(Italic ? 1 : 0);
+        return raw;
+    }
+
+    internal static void ReleaseRaw(ref native_font_metrics_options_t raw)
+    {
+        Marshal.FreeCoTaskMem(raw.font_family);
+        raw.font_family = IntPtr.Zero;
+    }
+}
+
+public struct FontMetrics
+{
+    public bool Valid;
+    public bool IsFallback;
+    public string? ResolvedFamily;
+    public double FontSize;
+    public double Ascent;
+    public double Descent;
+    public double Leading;
+    public double LineHeight;
+    public double CapHeight;
+    public double XHeight;
+
+    public FontMetrics(bool valid, bool isFallback, string? resolvedFamily, double fontSize, double ascent, double descent, double leading, double lineHeight, double capHeight, double xHeight)
+    {
+        Valid = valid;
+        IsFallback = isFallback;
+        ResolvedFamily = resolvedFamily;
+        FontSize = fontSize;
+        Ascent = ascent;
+        Descent = descent;
+        Leading = leading;
+        LineHeight = lineHeight;
+        CapHeight = capHeight;
+        XHeight = xHeight;
+    }
+
+    internal static FontMetrics FromRaw(in native_font_metrics_t raw)
+    {
+        return new FontMetrics(raw.valid != 0, raw.is_fallback != 0, Marshal.PtrToStringUTF8(raw.resolved_family), raw.font_size, raw.ascent, raw.descent, raw.leading, raw.line_height, raw.cap_height, raw.x_height);
+    }
+
+    internal native_font_metrics_t ToRaw()
+    {
+        var raw = new native_font_metrics_t();
+        raw.valid = (byte)(Valid ? 1 : 0);
+        raw.is_fallback = (byte)(IsFallback ? 1 : 0);
+        raw.resolved_family = Marshal.StringToCoTaskMemUTF8(ResolvedFamily);
+        raw.font_size = FontSize;
+        raw.ascent = Ascent;
+        raw.descent = Descent;
+        raw.leading = Leading;
+        raw.line_height = LineHeight;
+        raw.cap_height = CapHeight;
+        raw.x_height = XHeight;
+        return raw;
+    }
+
+    internal static void ReleaseRaw(ref native_font_metrics_t raw)
+    {
+        Marshal.FreeCoTaskMem(raw.resolved_family);
+        raw.resolved_family = IntPtr.Zero;
     }
 }
 
@@ -230,9 +336,9 @@ public abstract record ViewEvent
     public sealed record TextFieldSubmitted(uint ViewId) : ViewEvent;
     public sealed record Updating(uint ViewId) : ViewEvent;
     public sealed record Resized(uint ViewId, Size NewSize) : ViewEvent;
-    public sealed record Pointer(uint ViewId, ViewPointerEventKind Kind, double RootX, double RootY, int Modifiers) : ViewEvent;
+    public sealed record Pointer(uint ViewId, ViewPointerEventKind Kind, double RootX, double RootY, int Modifiers, int ClickCount) : ViewEvent;
     public sealed record Scroll(uint ViewId, double RootX, double RootY, double DeltaX, double DeltaY, int Modifiers) : ViewEvent;
-    public sealed record Key(uint ViewId, int KeyCode, bool KeyDown, int Modifiers, string? Characters) : ViewEvent;
+    public sealed record Key(uint ViewId, int KeyCode, bool KeyDown, int Modifiers, string? Characters, EventRequest Request) : ViewEvent;
     public sealed record TextViewChanged(uint ViewId, string? Text) : ViewEvent;
     public sealed record TextViewSubmitted(uint ViewId) : ViewEvent;
     public sealed record TextViewContentHeightChanged(uint ViewId, double ContentHeight) : ViewEvent;
@@ -249,9 +355,9 @@ public abstract record ViewEvent
             case 4: return new TextFieldSubmitted(raw.view_id);
             case 5: return new Updating(raw.view_id);
             case 6: return new Resized(raw.view_id, Size.FromRaw(in raw.data.resized.new_size));
-            case 7: return new Pointer(raw.view_id, (ViewPointerEventKind)raw.data.pointer.kind, raw.data.pointer.root_x, raw.data.pointer.root_y, raw.data.pointer.modifiers);
+            case 7: return new Pointer(raw.view_id, (ViewPointerEventKind)raw.data.pointer.kind, raw.data.pointer.root_x, raw.data.pointer.root_y, raw.data.pointer.modifiers, raw.data.pointer.click_count);
             case 8: return new Scroll(raw.view_id, raw.data.scroll.root_x, raw.data.scroll.root_y, raw.data.scroll.delta_x, raw.data.scroll.delta_y, raw.data.scroll.modifiers);
-            case 9: return new Key(raw.view_id, raw.data.key.key_code, raw.data.key.key_down != 0, raw.data.key.modifiers, Marshal.PtrToStringUTF8(raw.data.key.characters));
+            case 9: return new Key(raw.view_id, raw.data.key.key_code, raw.data.key.key_down != 0, raw.data.key.modifiers, Marshal.PtrToStringUTF8(raw.data.key.characters), new EventRequest(raw.data.key.request, ownsHandle: false));
             case 10: return new TextViewChanged(raw.view_id, Marshal.PtrToStringUTF8(raw.data.text_view_changed.text));
             case 11: return new TextViewSubmitted(raw.view_id);
             case 12: return new TextViewContentHeightChanged(raw.view_id, raw.data.text_view_content_height_changed.content_height);
@@ -373,6 +479,16 @@ public partial class View : IDisposable
         var rawResult = Interop.native_view_measure_text(text, rawOptions);
         TextMeasureOptions.ReleaseRaw(ref rawOptions);
         return Size.FromRaw(in rawResult);
+    }
+
+    public static FontMetrics MeasureFontMetrics(FontMetricsOptions options)
+    {
+        var rawOptions = options.ToRaw();
+        var rawResult = Interop.native_view_measure_font_metrics(rawOptions);
+        FontMetricsOptions.ReleaseRaw(ref rawOptions);
+        var result = FontMetrics.FromRaw(in rawResult);
+        Interop.native_font_metrics_free(ref rawResult);
+        return result;
     }
 
     public bool RequestUpdate()
@@ -732,6 +848,20 @@ public partial class View : IDisposable
         }
     }
 
+    public void SetInactiveHoverEnabled(bool isInactiveHoverEnabled)
+    {
+        Interop.native_view_set_inactive_hover_enabled(NativeHandle, isInactiveHoverEnabled);
+    }
+
+    public bool IsInactiveHoverEnabled
+    {
+        get
+        {
+            var rawResult = Interop.native_view_is_inactive_hover_enabled(NativeHandle);
+            return rawResult;
+        }
+    }
+
     public void SetShadow(Color color, double radius, double offsetX, double offsetY)
     {
         var rawColor = color.ToRaw();
@@ -773,6 +903,20 @@ public partial class View : IDisposable
         {
             var rawResult = Interop.native_view_get_tooltip(NativeHandle);
             return Interop.ConsumeString(rawResult);
+        }
+    }
+
+    public void SetCursor(ViewCursor cursor)
+    {
+        Interop.native_view_set_cursor(NativeHandle, (int)cursor);
+    }
+
+    public ViewCursor Cursor
+    {
+        get
+        {
+            var rawResult = Interop.native_view_get_cursor(NativeHandle);
+            return (ViewCursor)rawResult;
         }
     }
 

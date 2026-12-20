@@ -510,6 +510,18 @@ fn render_header_functions(
         );
     }
 
+    let enum_lists = listed_enums(api);
+    for item in &header.enums {
+        if enum_lists.contains(&item.name) {
+            let list_ty = c_list_type_name(prefix, &item.name);
+            lines.push(function_decl(
+                &c_list_free_symbol(prefix, &item.name),
+                "None",
+                &[format!("POINTER({list_ty})")],
+            ));
+        }
+    }
+
     for class in &header.classes {
         if listed.contains(&class.name) {
             let list_ty = c_list_type_name(prefix, &class.name);
@@ -1128,12 +1140,14 @@ fn render_event(out: &mut String, module: &mut Module, group: &EventGroup) {
         writeln!(out).unwrap();
     }
     writeln!(out, "    @staticmethod").unwrap();
-    writeln!(
-        out,
-        "    def _from_c(raw: {c_ty}) -> {} | None:",
-        group.name
-    )
-    .unwrap();
+    let from_c_sig = format!("    def _from_c(raw: {c_ty}) -> {} | None:", group.name);
+    if from_c_sig.len() > 88 {
+        writeln!(out, "    def _from_c(").unwrap();
+        writeln!(out, "        raw: {c_ty},").unwrap();
+        writeln!(out, "    ) -> {} | None:", group.name).unwrap();
+    } else {
+        writeln!(out, "{from_c_sig}").unwrap();
+    }
     let common: Vec<String> = group
         .common
         .iter()
@@ -1568,12 +1582,24 @@ fn render_listener(out: &mut String, module: &mut Module, class: &Class) {
 
     writeln!(out).unwrap();
     write_indented(out, &add_decl);
-    writeln!(
-        out,
-        "        \"\"\"Calls `callback` with every {} this {} emits.\n\n        Callbacks run synchronously; coroutine callbacks are not accepted.\n        Use an owned EventDecision for asynchronous request confirmation.\n        Returns the listener id for `remove_listener()`.\n        \"\"\"",
+    let summary = format!(
+        "        \"\"\"Calls `callback` with every {} this {} emits.",
         group.name, class.name
-    )
-    .unwrap();
+    );
+    if summary.len() > 88 {
+        writeln!(
+            out,
+            "        \"\"\"Calls `callback` with every {}\n        this {} emits.\n\n        Callbacks run synchronously; coroutine callbacks are not accepted.\n        Use an owned EventDecision for asynchronous request confirmation.\n        Returns the listener id for `remove_listener()`.\n        \"\"\"",
+            group.name, class.name
+        )
+        .unwrap();
+    } else {
+        writeln!(
+            out,
+            "{summary}\n\n        Callbacks run synchronously; coroutine callbacks are not accepted.\n        Use an owned EventDecision for asynchronous request confirmation.\n        Returns the listener id for `remove_listener()`.\n        \"\"\""
+        )
+        .unwrap();
+    }
     writeln!(out).unwrap();
     writeln!(out, "        def trampoline(raw, _user_data):").unwrap();
     writeln!(out, "            event = {event}._from_c(raw.contents)").unwrap();
@@ -1729,6 +1755,11 @@ fn render_return(out: &mut String, module: &mut Module, ty: &TypeRef, indent: &s
                 c_list_field(name),
                 module.qual(name),
                 c_list_release_symbol(prefix, name)
+            ),
+            TypeRef::Enum { name, .. } => format!(
+                "_rt.take_enum_list(raw, {}, _C.{})",
+                module.qual(name),
+                c_list_free_symbol(prefix, name)
             ),
             _ => "_rt.take_str_list(raw)".to_string(),
         },

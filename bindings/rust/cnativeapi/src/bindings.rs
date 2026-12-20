@@ -31,11 +31,144 @@ unsafe extern "C" {
     #[doc = " Tells the core a binding's runtime is gone for this user_data, from a\n native finalizer like the one above: from now on it calls neither the\n callback that travels with it nor its release. Safe from any thread.\n A binding must not pass a revoked value again."]
     pub fn native_user_data_revoke(user_data: *mut ::std::os::raw::c_void);
 }
+pub const NATIVE_ACCESSIBILITY_PREFERENCE_STATE_UNAVAILABLE:
+    native_accessibility_preference_state_t = 0;
+pub const NATIVE_ACCESSIBILITY_PREFERENCE_STATE_DISABLED: native_accessibility_preference_state_t =
+    1;
+pub const NATIVE_ACCESSIBILITY_PREFERENCE_STATE_ENABLED: native_accessibility_preference_state_t =
+    2;
+pub type native_accessibility_preference_state_t = ::std::os::raw::c_uint;
+pub const NATIVE_ACCESSIBILITY_ANNOUNCEMENT_PRIORITY_NORMAL:
+    native_accessibility_announcement_priority_t = 0;
+pub const NATIVE_ACCESSIBILITY_ANNOUNCEMENT_PRIORITY_HIGH:
+    native_accessibility_announcement_priority_t = 1;
+pub type native_accessibility_announcement_priority_t = ::std::os::raw::c_uint;
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_accessibility_display_preferences_t {
+    pub increase_contrast: native_accessibility_preference_state_t,
+    pub reduce_transparency: native_accessibility_preference_state_t,
+    pub reduce_motion: native_accessibility_preference_state_t,
+    pub has_text_scale: bool,
+    pub text_scale: f64,
+}
+impl Default for native_accessibility_display_preferences_t {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+pub const NATIVE_ACCESSIBILITY_EVENT_TYPE_DISPLAY_PREFERENCES_CHANGED:
+    native_accessibility_event_type_t = 0;
+#[doc = " Which concrete AccessibilityEvent arrived."]
+pub type native_accessibility_event_type_t = ::std::os::raw::c_uint;
+#[doc = " One AccessibilityEvent, tagged by its concrete type.\n\n Synchronous callbacks borrow this payload until they return. Async callbacks\n borrow it until event_delivery_complete. Copy anything needed after that."]
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct native_accessibility_event_t {
+    pub type_: native_accessibility_event_type_t,
+    pub data: native_accessibility_event_t__bindgen_ty_1,
+}
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub union native_accessibility_event_t__bindgen_ty_1 {
+    pub display_preferences_changed: native_accessibility_event_t__bindgen_ty_1__bindgen_ty_1,
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_accessibility_event_t__bindgen_ty_1__bindgen_ty_1 {
+    pub preferences: native_accessibility_display_preferences_t,
+}
+impl Default for native_accessibility_event_t__bindgen_ty_1__bindgen_ty_1 {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+impl Default for native_accessibility_event_t__bindgen_ty_1 {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+impl Default for native_accessibility_event_t {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+pub type native_accessibility_event_callback_t = ::std::option::Option<
+    unsafe extern "C" fn(
+        event: *const native_accessibility_event_t,
+        user_data: *mut ::std::os::raw::c_void,
+    ),
+>;
+pub type native_accessibility_event_callback_t_async = ::std::option::Option<
+    unsafe extern "C" fn(
+        event: *const native_accessibility_event_t,
+        delivery: native_event_delivery_t,
+        user_data: *mut ::std::os::raw::c_void,
+    ),
+>;
+unsafe extern "C" {
+    #[doc = " Frees everything the struct owns."]
+    pub fn native_accessibility_display_preferences_free(
+        value: *mut native_accessibility_display_preferences_t,
+    );
+}
 unsafe extern "C" {
     pub fn native_accessibility_manager_enable();
 }
 unsafe extern "C" {
     pub fn native_accessibility_manager_is_enabled() -> bool;
+}
+unsafe extern "C" {
+    pub fn native_accessibility_manager_is_display_preferences_supported() -> bool;
+}
+unsafe extern "C" {
+    pub fn native_accessibility_manager_get_display_preferences(
+    ) -> native_accessibility_display_preferences_t;
+}
+unsafe extern "C" {
+    pub fn native_accessibility_manager_is_announcement_supported() -> bool;
+}
+unsafe extern "C" {
+    pub fn native_accessibility_manager_announce(
+        message: *const ::std::os::raw::c_char,
+        priority: native_accessibility_announcement_priority_t,
+    ) -> bool;
+}
+unsafe extern "C" {
+    #[doc = " Registers @p callback for every AccessibilityEvent this AccessibilityManager emits.\n @return the listener id, or NATIVE_INVALID_LISTENER_ID on failure."]
+    pub fn native_accessibility_manager_add_listener(
+        callback: native_accessibility_event_callback_t,
+        user_data: *mut ::std::os::raw::c_void,
+        release_user_data: native_release_user_data_t,
+    ) -> native_listener_id_t;
+}
+unsafe extern "C" {
+    #[doc = " Registers an asynchronous callback. Its event, borrowed handles and user_data\n remain valid until event_delivery_complete is called, including after removal.\n Every delivered payload must be acknowledged. Check is_active before invoking a queued callback."]
+    pub fn native_accessibility_manager_add_listener_async(
+        callback: native_accessibility_event_callback_t_async,
+        user_data: *mut ::std::os::raw::c_void,
+        release_user_data: native_release_user_data_t,
+    ) -> native_listener_id_t;
+}
+unsafe extern "C" {
+    #[doc = " Unregisters a listener. Returns false if unknown."]
+    pub fn native_accessibility_manager_remove_listener(listener_id: native_listener_id_t) -> bool;
 }
 unsafe extern "C" {
     #[doc = " Caller owns the returned string; free it with free_c_str()."]
@@ -413,6 +546,17 @@ pub const NATIVE_TEXT_ALIGNMENT_START: native_text_alignment_t = 0;
 pub const NATIVE_TEXT_ALIGNMENT_CENTER: native_text_alignment_t = 1;
 pub const NATIVE_TEXT_ALIGNMENT_END: native_text_alignment_t = 2;
 pub type native_text_alignment_t = ::std::os::raw::c_uint;
+pub const NATIVE_VIEW_CURSOR_INHERIT: native_view_cursor_t = 0;
+pub const NATIVE_VIEW_CURSOR_DEFAULT: native_view_cursor_t = 1;
+pub const NATIVE_VIEW_CURSOR_POINTER: native_view_cursor_t = 2;
+pub const NATIVE_VIEW_CURSOR_TEXT: native_view_cursor_t = 3;
+pub const NATIVE_VIEW_CURSOR_CROSSHAIR: native_view_cursor_t = 4;
+pub const NATIVE_VIEW_CURSOR_GRAB: native_view_cursor_t = 5;
+pub const NATIVE_VIEW_CURSOR_GRABBING: native_view_cursor_t = 6;
+pub const NATIVE_VIEW_CURSOR_RESIZE_HORIZONTAL: native_view_cursor_t = 7;
+pub const NATIVE_VIEW_CURSOR_RESIZE_VERTICAL: native_view_cursor_t = 8;
+pub const NATIVE_VIEW_CURSOR_NOT_ALLOWED: native_view_cursor_t = 9;
+pub type native_view_cursor_t = ::std::os::raw::c_uint;
 pub const NATIVE_VIEW_BACKEND_NATIVE: native_view_backend_t = 0;
 pub const NATIVE_VIEW_BACKEND_WIN_UI3: native_view_backend_t = 1;
 pub type native_view_backend_t = ::std::os::raw::c_uint;
@@ -447,6 +591,46 @@ pub struct native_text_measure_options_t {
     pub tracking: f64,
 }
 impl Default for native_text_measure_options_t {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_font_metrics_options_t {
+    pub font_family: *mut ::std::os::raw::c_char,
+    pub font_size: f64,
+    pub font_weight: ::std::os::raw::c_int,
+    pub italic: bool,
+}
+impl Default for native_font_metrics_options_t {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_font_metrics_t {
+    pub valid: bool,
+    pub is_fallback: bool,
+    pub resolved_family: *mut ::std::os::raw::c_char,
+    pub font_size: f64,
+    pub ascent: f64,
+    pub descent: f64,
+    pub leading: f64,
+    pub line_height: f64,
+    pub cap_height: f64,
+    pub x_height: f64,
+}
+impl Default for native_font_metrics_t {
     fn default() -> Self {
         let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
         unsafe {
@@ -573,6 +757,7 @@ pub struct native_view_event_t__bindgen_ty_1__bindgen_ty_3 {
     pub root_x: f64,
     pub root_y: f64,
     pub modifiers: ::std::os::raw::c_int,
+    pub click_count: ::std::os::raw::c_int,
 }
 impl Default for native_view_event_t__bindgen_ty_1__bindgen_ty_3 {
     fn default() -> Self {
@@ -599,6 +784,7 @@ pub struct native_view_event_t__bindgen_ty_1__bindgen_ty_5 {
     pub key_down: bool,
     pub modifiers: ::std::os::raw::c_int,
     pub characters: *mut ::std::os::raw::c_char,
+    pub request: native_event_request_t,
 }
 impl Default for native_view_event_t__bindgen_ty_1__bindgen_ty_5 {
     fn default() -> Self {
@@ -671,6 +857,14 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     #[doc = " Frees everything the struct owns."]
+    pub fn native_font_metrics_options_free(value: *mut native_font_metrics_options_t);
+}
+unsafe extern "C" {
+    #[doc = " Frees everything the struct owns."]
+    pub fn native_font_metrics_free(value: *mut native_font_metrics_t);
+}
+unsafe extern "C" {
+    #[doc = " Frees everything the struct owns."]
     pub fn native_view_frame_update_free(value: *mut native_view_frame_update_t);
 }
 unsafe extern "C" {
@@ -716,6 +910,11 @@ unsafe extern "C" {
         text: *const ::std::os::raw::c_char,
         options: native_text_measure_options_t,
     ) -> native_size_t;
+}
+unsafe extern "C" {
+    pub fn native_view_measure_font_metrics(
+        options: native_font_metrics_options_t,
+    ) -> native_font_metrics_t;
 }
 unsafe extern "C" {
     pub fn native_view_request_update(view: native_view_t) -> bool;
@@ -875,6 +1074,15 @@ unsafe extern "C" {
     pub fn native_view_is_hit_test_visible(view: native_view_t) -> bool;
 }
 unsafe extern "C" {
+    pub fn native_view_set_inactive_hover_enabled(
+        view: native_view_t,
+        is_inactive_hover_enabled: bool,
+    );
+}
+unsafe extern "C" {
+    pub fn native_view_is_inactive_hover_enabled(view: native_view_t) -> bool;
+}
+unsafe extern "C" {
     pub fn native_view_set_shadow(
         view: native_view_t,
         color: native_color_t,
@@ -906,6 +1114,12 @@ unsafe extern "C" {
 unsafe extern "C" {
     #[doc = " Caller owns the returned string; free it with free_c_str()."]
     pub fn native_view_get_tooltip(view: native_view_t) -> *mut ::std::os::raw::c_char;
+}
+unsafe extern "C" {
+    pub fn native_view_set_cursor(view: native_view_t, cursor: native_view_cursor_t);
+}
+unsafe extern "C" {
+    pub fn native_view_get_cursor(view: native_view_t) -> native_view_cursor_t;
 }
 unsafe extern "C" {
     pub fn native_view_set_accessibility_label(
@@ -1789,7 +2003,12 @@ unsafe extern "C" {
     ) -> bool;
 }
 pub type native_window_id_t = ::std::os::raw::c_uint;
+pub type native_window_focus_id_t = ::std::os::raw::c_uint;
 pub type native_window_number_t = ::std::os::raw::c_longlong;
+pub const NATIVE_BRIGHTNESS_SYSTEM: native_brightness_t = 0;
+pub const NATIVE_BRIGHTNESS_LIGHT: native_brightness_t = 1;
+pub const NATIVE_BRIGHTNESS_DARK: native_brightness_t = 2;
+pub type native_brightness_t = ::std::os::raw::c_uint;
 pub const NATIVE_TITLE_BAR_STYLE_NORMAL: native_title_bar_style_t = 0;
 pub const NATIVE_TITLE_BAR_STYLE_HIDDEN: native_title_bar_style_t = 1;
 pub type native_title_bar_style_t = ::std::os::raw::c_uint;
@@ -1876,6 +2095,7 @@ pub const NATIVE_WINDOW_EVENT_TYPE_DOCKED: native_window_event_type_t = 14;
 pub const NATIVE_WINDOW_EVENT_TYPE_UNDOCKED: native_window_event_type_t = 15;
 pub const NATIVE_WINDOW_EVENT_TYPE_SCALE_FACTOR_CHANGED: native_window_event_type_t = 16;
 pub const NATIVE_WINDOW_EVENT_TYPE_DISMISS_REQUESTED: native_window_event_type_t = 17;
+pub const NATIVE_WINDOW_EVENT_TYPE_MODIFIERS_CHANGED: native_window_event_type_t = 18;
 #[doc = " Which concrete WindowEvent arrived."]
 pub type native_window_event_type_t = ::std::os::raw::c_uint;
 #[doc = " One WindowEvent, tagged by its concrete type.\n\n Synchronous callbacks borrow this payload until they return. Async callbacks\n borrow it until event_delivery_complete. Copy anything needed after that."]
@@ -1896,6 +2116,7 @@ pub union native_window_event_t__bindgen_ty_1 {
     pub occlusion_changed: native_window_event_t__bindgen_ty_1__bindgen_ty_5,
     pub docked: native_window_event_t__bindgen_ty_1__bindgen_ty_6,
     pub scale_factor_changed: native_window_event_t__bindgen_ty_1__bindgen_ty_7,
+    pub modifiers_changed: native_window_event_t__bindgen_ty_1__bindgen_ty_8,
 }
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone)]
@@ -1958,6 +2179,11 @@ impl Default for native_window_event_t__bindgen_ty_1__bindgen_ty_6 {
 #[derive(Debug, Default, Copy, Clone)]
 pub struct native_window_event_t__bindgen_ty_1__bindgen_ty_7 {
     pub scale_factor: f64,
+}
+#[repr(C)]
+#[derive(Debug, Default, Copy, Clone)]
+pub struct native_window_event_t__bindgen_ty_1__bindgen_ty_8 {
+    pub modifiers: ::std::os::raw::c_uint,
 }
 impl Default for native_window_event_t__bindgen_ty_1 {
     fn default() -> Self {
@@ -2024,6 +2250,33 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn native_window_is_focused(window: native_window_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_window_get_current_modifiers(window: native_window_t) -> ::std::os::raw::c_uint;
+}
+unsafe extern "C" {
+    pub fn native_window_is_caps_lock_on(window: native_window_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_window_save_focus(window: native_window_t) -> native_window_focus_id_t;
+}
+unsafe extern "C" {
+    pub fn native_window_clear_focus(window: native_window_t);
+}
+unsafe extern "C" {
+    pub fn native_window_restore_focus(
+        window: native_window_t,
+        focus_id: native_window_focus_id_t,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_window_discard_saved_focus(
+        window: native_window_t,
+        focus_id: native_window_focus_id_t,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_window_is_text_composing(window: native_window_t) -> bool;
 }
 unsafe extern "C" {
     pub fn native_window_show(window: native_window_t);
@@ -2361,6 +2614,21 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn native_window_is_visual_effect_supported(effect: native_visual_effect_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_window_set_brightness(
+        window: native_window_t,
+        brightness: native_brightness_t,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_window_get_brightness(window: native_window_t) -> native_brightness_t;
+}
+unsafe extern "C" {
+    pub fn native_window_is_brightness_supported() -> bool;
+}
+unsafe extern "C" {
+    pub fn native_window_is_status_bar_window(window: native_window_t) -> bool;
 }
 unsafe extern "C" {
     pub fn native_window_set_shape(window: native_window_t, shape: native_window_shape_t) -> bool;
@@ -3023,10 +3291,6 @@ unsafe extern "C" {
         listener_id: native_listener_id_t,
     ) -> bool;
 }
-pub const NATIVE_BRIGHTNESS_SYSTEM: native_brightness_t = 0;
-pub const NATIVE_BRIGHTNESS_LIGHT: native_brightness_t = 1;
-pub const NATIVE_BRIGHTNESS_DARK: native_brightness_t = 2;
-pub type native_brightness_t = ::std::os::raw::c_uint;
 pub const NATIVE_LOG_LEVEL_OFF: native_log_level_t = 0;
 pub const NATIVE_LOG_LEVEL_ERROR: native_log_level_t = 1;
 pub const NATIVE_LOG_LEVEL_WARNING: native_log_level_t = 2;
@@ -3752,6 +4016,73 @@ pub type native_clipboard_read_format_base64_callback_t = ::std::option::Option<
         user_data: *mut ::std::os::raw::c_void,
     ),
 >;
+pub type native_clipboard_write_async_callback_t =
+    ::std::option::Option<unsafe extern "C" fn(arg0: bool, user_data: *mut ::std::os::raw::c_void)>;
+pub type native_clipboard_write_text_async_callback_t =
+    ::std::option::Option<unsafe extern "C" fn(arg0: bool, user_data: *mut ::std::os::raw::c_void)>;
+#[doc = " Arguments are borrowed until event_delivery_complete(delivery, ...), which is required exactly once."]
+pub type native_clipboard_scope_read_callback_t = ::std::option::Option<
+    unsafe extern "C" fn(
+        arg0: bool,
+        arg1: *const native_clipboard_data_t,
+        delivery: native_event_delivery_t,
+        user_data: *mut ::std::os::raw::c_void,
+    ),
+>;
+#[doc = " Arguments are borrowed until event_delivery_complete(delivery, ...), which is required exactly once."]
+pub type native_clipboard_scope_read_text_callback_t = ::std::option::Option<
+    unsafe extern "C" fn(
+        arg0: bool,
+        arg1: *const ::std::os::raw::c_char,
+        delivery: native_event_delivery_t,
+        user_data: *mut ::std::os::raw::c_void,
+    ),
+>;
+#[doc = " Arguments are borrowed until event_delivery_complete(delivery, ...), which is required exactly once."]
+pub type native_clipboard_scope_read_html_callback_t = ::std::option::Option<
+    unsafe extern "C" fn(
+        arg0: bool,
+        arg1: *const ::std::os::raw::c_char,
+        delivery: native_event_delivery_t,
+        user_data: *mut ::std::os::raw::c_void,
+    ),
+>;
+#[doc = " Arguments are borrowed until event_delivery_complete(delivery, ...), which is required exactly once."]
+pub type native_clipboard_scope_read_rtf_callback_t = ::std::option::Option<
+    unsafe extern "C" fn(
+        arg0: bool,
+        arg1: *const ::std::os::raw::c_char,
+        delivery: native_event_delivery_t,
+        user_data: *mut ::std::os::raw::c_void,
+    ),
+>;
+#[doc = " Arguments are borrowed until event_delivery_complete(delivery, ...), which is required exactly once."]
+pub type native_clipboard_scope_read_image_callback_t = ::std::option::Option<
+    unsafe extern "C" fn(
+        arg0: bool,
+        arg1: native_image_t,
+        delivery: native_event_delivery_t,
+        user_data: *mut ::std::os::raw::c_void,
+    ),
+>;
+#[doc = " Arguments are borrowed until event_delivery_complete(delivery, ...), which is required exactly once."]
+pub type native_clipboard_scope_read_file_paths_callback_t = ::std::option::Option<
+    unsafe extern "C" fn(
+        arg0: bool,
+        arg1: *const native_string_list_t,
+        delivery: native_event_delivery_t,
+        user_data: *mut ::std::os::raw::c_void,
+    ),
+>;
+#[doc = " Arguments are borrowed until event_delivery_complete(delivery, ...), which is required exactly once."]
+pub type native_clipboard_scope_read_format_base64_callback_t = ::std::option::Option<
+    unsafe extern "C" fn(
+        arg0: bool,
+        arg1: *const ::std::os::raw::c_char,
+        delivery: native_event_delivery_t,
+        user_data: *mut ::std::os::raw::c_void,
+    ),
+>;
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct native_clipboard_data_t {
@@ -3770,6 +4101,8 @@ impl Default for native_clipboard_data_t {
         }
     }
 }
+#[doc = " Opaque ClipboardScope handle.\n\n A generational index into the library's handle table, NOT a pointer:\n never dereference it, and compare it against NATIVE_INVALID_CLIPBOARD_SCOPE rather than NULL.\n Releasing a handle invalidates it; later calls fail safely instead of\n touching freed memory."]
+pub type native_clipboard_scope_t = u64;
 pub const NATIVE_CLIPBOARD_EVENT_TYPE_CHANGED: native_clipboard_event_type_t = 0;
 #[doc = " Which concrete ClipboardEvent arrived."]
 pub type native_clipboard_event_type_t = ::std::os::raw::c_uint;
@@ -3868,6 +4201,22 @@ unsafe extern "C" {
     pub fn native_clipboard_write_text(text: *const ::std::os::raw::c_char) -> bool;
 }
 unsafe extern "C" {
+    pub fn native_clipboard_write_async(
+        data: native_clipboard_data_t,
+        callback: native_clipboard_write_async_callback_t,
+        callback_user_data: *mut ::std::os::raw::c_void,
+        callback_release_user_data: native_release_user_data_t,
+    );
+}
+unsafe extern "C" {
+    pub fn native_clipboard_write_text_async(
+        text: *const ::std::os::raw::c_char,
+        callback: native_clipboard_write_text_async_callback_t,
+        callback_user_data: *mut ::std::os::raw::c_void,
+        callback_release_user_data: native_release_user_data_t,
+    );
+}
+unsafe extern "C" {
     pub fn native_clipboard_write_html(html: *const ::std::os::raw::c_char) -> bool;
 }
 unsafe extern "C" {
@@ -3934,6 +4283,199 @@ unsafe extern "C" {
 unsafe extern "C" {
     #[doc = " Unregisters a listener. Returns false if unknown."]
     pub fn native_clipboard_remove_listener(listener_id: native_listener_id_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_clipboard_scope_is_supported() -> bool;
+}
+unsafe extern "C" {
+    #[doc = " Caller owns the returned handle; release it with native_clipboard_scope_free()."]
+    pub fn native_clipboard_scope_create_unique() -> native_clipboard_scope_t;
+}
+unsafe extern "C" {
+    #[doc = " Caller owns the returned handle; release it with native_clipboard_scope_free()."]
+    pub fn native_clipboard_scope_from_name(
+        name: *const ::std::os::raw::c_char,
+    ) -> native_clipboard_scope_t;
+}
+unsafe extern "C" {
+    #[doc = " Caller owns the returned string; free it with free_c_str()."]
+    pub fn native_clipboard_scope_get_name(
+        clipboard_scope: native_clipboard_scope_t,
+    ) -> *mut ::std::os::raw::c_char;
+}
+unsafe extern "C" {
+    pub fn native_clipboard_scope_is_unique(clipboard_scope: native_clipboard_scope_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_clipboard_scope_is_released(clipboard_scope: native_clipboard_scope_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_clipboard_scope_release(clipboard_scope: native_clipboard_scope_t);
+}
+unsafe extern "C" {
+    pub fn native_clipboard_scope_read(
+        clipboard_scope: native_clipboard_scope_t,
+        callback: native_clipboard_scope_read_callback_t,
+        callback_user_data: *mut ::std::os::raw::c_void,
+        callback_release_user_data: native_release_user_data_t,
+    );
+}
+unsafe extern "C" {
+    pub fn native_clipboard_scope_read_text(
+        clipboard_scope: native_clipboard_scope_t,
+        callback: native_clipboard_scope_read_text_callback_t,
+        callback_user_data: *mut ::std::os::raw::c_void,
+        callback_release_user_data: native_release_user_data_t,
+    );
+}
+unsafe extern "C" {
+    pub fn native_clipboard_scope_read_html(
+        clipboard_scope: native_clipboard_scope_t,
+        callback: native_clipboard_scope_read_html_callback_t,
+        callback_user_data: *mut ::std::os::raw::c_void,
+        callback_release_user_data: native_release_user_data_t,
+    );
+}
+unsafe extern "C" {
+    pub fn native_clipboard_scope_read_rtf(
+        clipboard_scope: native_clipboard_scope_t,
+        callback: native_clipboard_scope_read_rtf_callback_t,
+        callback_user_data: *mut ::std::os::raw::c_void,
+        callback_release_user_data: native_release_user_data_t,
+    );
+}
+unsafe extern "C" {
+    pub fn native_clipboard_scope_read_image(
+        clipboard_scope: native_clipboard_scope_t,
+        callback: native_clipboard_scope_read_image_callback_t,
+        callback_user_data: *mut ::std::os::raw::c_void,
+        callback_release_user_data: native_release_user_data_t,
+    );
+}
+unsafe extern "C" {
+    pub fn native_clipboard_scope_read_file_paths(
+        clipboard_scope: native_clipboard_scope_t,
+        callback: native_clipboard_scope_read_file_paths_callback_t,
+        callback_user_data: *mut ::std::os::raw::c_void,
+        callback_release_user_data: native_release_user_data_t,
+    );
+}
+unsafe extern "C" {
+    pub fn native_clipboard_scope_read_format_base64(
+        clipboard_scope: native_clipboard_scope_t,
+        format: *const ::std::os::raw::c_char,
+        callback: native_clipboard_scope_read_format_base64_callback_t,
+        callback_user_data: *mut ::std::os::raw::c_void,
+        callback_release_user_data: native_release_user_data_t,
+    );
+}
+unsafe extern "C" {
+    pub fn native_clipboard_scope_write(
+        clipboard_scope: native_clipboard_scope_t,
+        data: native_clipboard_data_t,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_clipboard_scope_write_text(
+        clipboard_scope: native_clipboard_scope_t,
+        text: *const ::std::os::raw::c_char,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_clipboard_scope_write_html(
+        clipboard_scope: native_clipboard_scope_t,
+        html: *const ::std::os::raw::c_char,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_clipboard_scope_write_rtf(
+        clipboard_scope: native_clipboard_scope_t,
+        rtf: *const ::std::os::raw::c_char,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_clipboard_scope_write_image(
+        clipboard_scope: native_clipboard_scope_t,
+        image: native_image_t,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_clipboard_scope_write_file_paths(
+        clipboard_scope: native_clipboard_scope_t,
+        file_paths: native_string_list_t,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_clipboard_scope_write_format_base64(
+        clipboard_scope: native_clipboard_scope_t,
+        format: *const ::std::os::raw::c_char,
+        base64_data: *const ::std::os::raw::c_char,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_clipboard_scope_clear(clipboard_scope: native_clipboard_scope_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_clipboard_scope_get_change_count(
+        clipboard_scope: native_clipboard_scope_t,
+    ) -> ::std::os::raw::c_longlong;
+}
+unsafe extern "C" {
+    pub fn native_clipboard_scope_is_concealed(clipboard_scope: native_clipboard_scope_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_clipboard_scope_has_text(clipboard_scope: native_clipboard_scope_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_clipboard_scope_has_html(clipboard_scope: native_clipboard_scope_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_clipboard_scope_has_rtf(clipboard_scope: native_clipboard_scope_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_clipboard_scope_has_image(clipboard_scope: native_clipboard_scope_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_clipboard_scope_has_file_paths(clipboard_scope: native_clipboard_scope_t)
+        -> bool;
+}
+unsafe extern "C" {
+    pub fn native_clipboard_scope_has_format(
+        clipboard_scope: native_clipboard_scope_t,
+        format: *const ::std::os::raw::c_char,
+    ) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_clipboard_scope_is_monitoring(clipboard_scope: native_clipboard_scope_t) -> bool;
+}
+unsafe extern "C" {
+    #[doc = " Releases the caller's reference. Safe to call with an invalid or\n already-released handle."]
+    pub fn native_clipboard_scope_free(clipboard_scope: native_clipboard_scope_t);
+}
+unsafe extern "C" {
+    #[doc = " Registers @p callback for every ClipboardEvent this ClipboardScope emits.\n @return the listener id, or NATIVE_INVALID_LISTENER_ID on failure."]
+    pub fn native_clipboard_scope_add_listener(
+        clipboard_scope: native_clipboard_scope_t,
+        callback: native_clipboard_event_callback_t,
+        user_data: *mut ::std::os::raw::c_void,
+        release_user_data: native_release_user_data_t,
+    ) -> native_listener_id_t;
+}
+unsafe extern "C" {
+    #[doc = " Registers an asynchronous callback. Its event, borrowed handles and user_data\n remain valid until event_delivery_complete is called, including after removal.\n Every delivered payload must be acknowledged. Check is_active before invoking a queued callback."]
+    pub fn native_clipboard_scope_add_listener_async(
+        clipboard_scope: native_clipboard_scope_t,
+        callback: native_clipboard_event_callback_t_async,
+        user_data: *mut ::std::os::raw::c_void,
+        release_user_data: native_release_user_data_t,
+    ) -> native_listener_id_t;
+}
+unsafe extern "C" {
+    #[doc = " Unregisters a listener. Returns false if unknown."]
+    pub fn native_clipboard_scope_remove_listener(
+        clipboard_scope: native_clipboard_scope_t,
+        listener_id: native_listener_id_t,
+    ) -> bool;
 }
 unsafe extern "C" {
     #[doc = " Caller owns the returned string; free it with free_c_str()."]
@@ -4309,12 +4851,17 @@ pub const NATIVE_FILE_DIALOG_MODE_OPEN_FILE: native_file_dialog_mode_t = 0;
 pub const NATIVE_FILE_DIALOG_MODE_OPEN_FILES: native_file_dialog_mode_t = 1;
 pub const NATIVE_FILE_DIALOG_MODE_SAVE_FILE: native_file_dialog_mode_t = 2;
 pub const NATIVE_FILE_DIALOG_MODE_SELECT_FOLDER: native_file_dialog_mode_t = 3;
+pub const NATIVE_FILE_DIALOG_MODE_SELECT_FOLDERS: native_file_dialog_mode_t = 4;
 pub type native_file_dialog_mode_t = ::std::os::raw::c_uint;
 pub const NATIVE_FILE_DIALOG_RESULT_NONE: native_file_dialog_result_t = 0;
 pub const NATIVE_FILE_DIALOG_RESULT_ACCEPTED: native_file_dialog_result_t = 1;
 pub const NATIVE_FILE_DIALOG_RESULT_CANCELLED: native_file_dialog_result_t = 2;
 pub const NATIVE_FILE_DIALOG_RESULT_FAILED: native_file_dialog_result_t = 3;
+pub const NATIVE_FILE_DIALOG_RESULT_PERMISSION_DENIED: native_file_dialog_result_t = 4;
+pub const NATIVE_FILE_DIALOG_RESULT_UNSUPPORTED: native_file_dialog_result_t = 5;
 pub type native_file_dialog_result_t = ::std::os::raw::c_uint;
+pub type native_file_dialog_open_async_callback_t =
+    ::std::option::Option<unsafe extern "C" fn(arg0: bool, user_data: *mut ::std::os::raw::c_void)>;
 #[doc = " Opaque FileDialog handle.\n\n A generational index into the library's handle table, NOT a pointer:\n never dereference it, and compare it against NATIVE_INVALID_FILE_DIALOG rather than NULL.\n Releasing a handle invalidates it; later calls fail safely instead of\n touching freed memory."]
 pub type native_file_dialog_t = u64;
 unsafe extern "C" {
@@ -4323,6 +4870,9 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn native_file_dialog_is_supported() -> bool;
+}
+unsafe extern "C" {
+    pub fn native_file_dialog_is_mode_supported(mode: native_file_dialog_mode_t) -> bool;
 }
 unsafe extern "C" {
     pub fn native_file_dialog_set_parent_window(
@@ -4391,6 +4941,14 @@ unsafe extern "C" {
     pub fn native_file_dialog_open(file_dialog: native_file_dialog_t) -> bool;
 }
 unsafe extern "C" {
+    pub fn native_file_dialog_open_async(
+        file_dialog: native_file_dialog_t,
+        callback: native_file_dialog_open_async_callback_t,
+        callback_user_data: *mut ::std::os::raw::c_void,
+        callback_release_user_data: native_release_user_data_t,
+    );
+}
+unsafe extern "C" {
     pub fn native_file_dialog_close(file_dialog: native_file_dialog_t) -> bool;
 }
 unsafe extern "C" {
@@ -4402,6 +4960,35 @@ unsafe extern "C" {
     pub fn native_file_dialog_get_paths(file_dialog: native_file_dialog_t) -> native_string_list_t;
 }
 unsafe extern "C" {
+    pub fn native_file_dialog_get_selected_file_count(
+        file_dialog: native_file_dialog_t,
+    ) -> ::std::os::raw::c_ulong;
+}
+unsafe extern "C" {
+    #[doc = " Caller owns the returned string; free it with free_c_str()."]
+    pub fn native_file_dialog_get_selected_file_name(
+        file_dialog: native_file_dialog_t,
+        index: ::std::os::raw::c_ulong,
+    ) -> *mut ::std::os::raw::c_char;
+}
+unsafe extern "C" {
+    #[doc = " Caller owns the returned string; free it with free_c_str()."]
+    pub fn native_file_dialog_get_selected_file_mime_type(
+        file_dialog: native_file_dialog_t,
+        index: ::std::os::raw::c_ulong,
+    ) -> *mut ::std::os::raw::c_char;
+}
+unsafe extern "C" {
+    #[doc = " Caller owns the returned string; free it with free_c_str()."]
+    pub fn native_file_dialog_get_selected_file_data_base64(
+        file_dialog: native_file_dialog_t,
+        index: ::std::os::raw::c_ulong,
+    ) -> *mut ::std::os::raw::c_char;
+}
+unsafe extern "C" {
+    pub fn native_file_dialog_clear_selected_files(file_dialog: native_file_dialog_t);
+}
+unsafe extern "C" {
     #[doc = " Caller owns the returned string; free it with free_c_str()."]
     pub fn native_file_dialog_get_last_error(
         file_dialog: native_file_dialog_t,
@@ -4411,14 +4998,247 @@ unsafe extern "C" {
     #[doc = " Releases the caller's reference. Safe to call with an invalid or\n already-released handle."]
     pub fn native_file_dialog_free(file_dialog: native_file_dialog_t);
 }
+pub type native_file_watch_id_t = ::std::os::raw::c_uint;
+pub const NATIVE_FILE_READ_TEXT_STATUS_OK: native_file_read_text_status_t = 0;
+pub const NATIVE_FILE_READ_TEXT_STATUS_INVALID_PATH: native_file_read_text_status_t = 1;
+pub const NATIVE_FILE_READ_TEXT_STATUS_NOT_FOUND: native_file_read_text_status_t = 2;
+pub const NATIVE_FILE_READ_TEXT_STATUS_PERMISSION_DENIED: native_file_read_text_status_t = 3;
+pub const NATIVE_FILE_READ_TEXT_STATUS_TOO_LARGE: native_file_read_text_status_t = 4;
+pub const NATIVE_FILE_READ_TEXT_STATUS_INVALID_UTF8: native_file_read_text_status_t = 5;
+pub const NATIVE_FILE_READ_TEXT_STATUS_NOT_A_FILE: native_file_read_text_status_t = 6;
+pub const NATIVE_FILE_READ_TEXT_STATUS_IO_ERROR: native_file_read_text_status_t = 7;
+pub const NATIVE_FILE_READ_TEXT_STATUS_UNSUPPORTED: native_file_read_text_status_t = 8;
+pub type native_file_read_text_status_t = ::std::os::raw::c_uint;
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_file_read_text_result_t {
+    pub status: native_file_read_text_status_t,
+    pub content: *mut ::std::os::raw::c_char,
+}
+impl Default for native_file_read_text_result_t {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+pub const NATIVE_FILE_WATCH_EVENT_TYPE_CHANGED: native_file_watch_event_type_t = 0;
+#[doc = " Which concrete FileWatchEvent arrived."]
+pub type native_file_watch_event_type_t = ::std::os::raw::c_uint;
+#[doc = " One FileWatchEvent, tagged by its concrete type.\n\n Synchronous callbacks borrow this payload until they return. Async callbacks\n borrow it until event_delivery_complete. Copy anything needed after that."]
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_file_watch_event_t {
+    pub type_: native_file_watch_event_type_t,
+    pub watch_id: native_file_watch_id_t,
+    pub path: *mut ::std::os::raw::c_char,
+}
+impl Default for native_file_watch_event_t {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+pub type native_file_watch_event_callback_t = ::std::option::Option<
+    unsafe extern "C" fn(
+        event: *const native_file_watch_event_t,
+        user_data: *mut ::std::os::raw::c_void,
+    ),
+>;
+pub type native_file_watch_event_callback_t_async = ::std::option::Option<
+    unsafe extern "C" fn(
+        event: *const native_file_watch_event_t,
+        delivery: native_event_delivery_t,
+        user_data: *mut ::std::os::raw::c_void,
+    ),
+>;
+unsafe extern "C" {
+    #[doc = " Frees everything the struct owns."]
+    pub fn native_file_read_text_result_free(value: *mut native_file_read_text_result_t);
+}
 unsafe extern "C" {
     pub fn native_file_manager_is_supported() -> bool;
+}
+unsafe extern "C" {
+    pub fn native_file_manager_is_directory_watching_supported() -> bool;
 }
 unsafe extern "C" {
     pub fn native_file_manager_reveal(path: *const ::std::os::raw::c_char) -> bool;
 }
 unsafe extern "C" {
     pub fn native_file_manager_open_path(path: *const ::std::os::raw::c_char) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_file_manager_watch_directory(
+        path: *const ::std::os::raw::c_char,
+    ) -> native_file_watch_id_t;
+}
+unsafe extern "C" {
+    pub fn native_file_manager_unwatch_directory(watch_id: native_file_watch_id_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_file_manager_is_watching_directory(watch_id: native_file_watch_id_t) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_file_manager_read_utf8_text_file(
+        path: *const ::std::os::raw::c_char,
+        max_bytes: ::std::os::raw::c_ulong,
+    ) -> native_file_read_text_result_t;
+}
+unsafe extern "C" {
+    #[doc = " Caller owns the returned string; free it with free_c_str()."]
+    pub fn native_file_manager_get_user_config_directory() -> *mut ::std::os::raw::c_char;
+}
+unsafe extern "C" {
+    #[doc = " Caller owns the returned string; free it with free_c_str()."]
+    pub fn native_file_manager_get_user_state_directory() -> *mut ::std::os::raw::c_char;
+}
+unsafe extern "C" {
+    #[doc = " Registers @p callback for every FileWatchEvent this FileManager emits.\n @return the listener id, or NATIVE_INVALID_LISTENER_ID on failure."]
+    pub fn native_file_manager_add_listener(
+        callback: native_file_watch_event_callback_t,
+        user_data: *mut ::std::os::raw::c_void,
+        release_user_data: native_release_user_data_t,
+    ) -> native_listener_id_t;
+}
+unsafe extern "C" {
+    #[doc = " Registers an asynchronous callback. Its event, borrowed handles and user_data\n remain valid until event_delivery_complete is called, including after removal.\n Every delivered payload must be acknowledged. Check is_active before invoking a queued callback."]
+    pub fn native_file_manager_add_listener_async(
+        callback: native_file_watch_event_callback_t_async,
+        user_data: *mut ::std::os::raw::c_void,
+        release_user_data: native_release_user_data_t,
+    ) -> native_listener_id_t;
+}
+unsafe extern "C" {
+    #[doc = " Unregisters a listener. Returns false if unknown."]
+    pub fn native_file_manager_remove_listener(listener_id: native_listener_id_t) -> bool;
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_font_family_info_t {
+    pub name: *mut ::std::os::raw::c_char,
+    pub display_name: *mut ::std::os::raw::c_char,
+    pub is_monospace: bool,
+    pub is_available: bool,
+}
+impl Default for native_font_family_info_t {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+pub const NATIVE_FONT_MANAGER_EVENT_TYPE_FONT_LIST_CHANGED: native_font_manager_event_type_t = 0;
+#[doc = " Which concrete FontManagerEvent arrived."]
+pub type native_font_manager_event_type_t = ::std::os::raw::c_uint;
+#[doc = " One FontManagerEvent, tagged by its concrete type.\n\n Synchronous callbacks borrow this payload until they return. Async callbacks\n borrow it until event_delivery_complete. Copy anything needed after that."]
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct native_font_manager_event_t {
+    pub type_: native_font_manager_event_type_t,
+    pub data: native_font_manager_event_t__bindgen_ty_1,
+}
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub union native_font_manager_event_t__bindgen_ty_1 {
+    pub font_list_changed: native_font_manager_event_t__bindgen_ty_1__bindgen_ty_1,
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_font_manager_event_t__bindgen_ty_1__bindgen_ty_1 {
+    pub added_families: native_string_list_t,
+    pub removed_families: native_string_list_t,
+}
+impl Default for native_font_manager_event_t__bindgen_ty_1__bindgen_ty_1 {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+impl Default for native_font_manager_event_t__bindgen_ty_1 {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+impl Default for native_font_manager_event_t {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+pub type native_font_manager_event_callback_t = ::std::option::Option<
+    unsafe extern "C" fn(
+        event: *const native_font_manager_event_t,
+        user_data: *mut ::std::os::raw::c_void,
+    ),
+>;
+pub type native_font_manager_event_callback_t_async = ::std::option::Option<
+    unsafe extern "C" fn(
+        event: *const native_font_manager_event_t,
+        delivery: native_event_delivery_t,
+        user_data: *mut ::std::os::raw::c_void,
+    ),
+>;
+unsafe extern "C" {
+    #[doc = " Frees everything the struct owns."]
+    pub fn native_font_family_info_free(value: *mut native_font_family_info_t);
+}
+unsafe extern "C" {
+    pub fn native_font_manager_is_supported() -> bool;
+}
+unsafe extern "C" {
+    pub fn native_font_manager_get_families() -> native_string_list_t;
+}
+unsafe extern "C" {
+    pub fn native_font_manager_get_family_display_names() -> native_string_map_t;
+}
+unsafe extern "C" {
+    pub fn native_font_manager_get_family_info(
+        family_name: *const ::std::os::raw::c_char,
+    ) -> native_font_family_info_t;
+}
+unsafe extern "C" {
+    pub fn native_font_manager_has_family(family_name: *const ::std::os::raw::c_char) -> bool;
+}
+unsafe extern "C" {
+    pub fn native_font_manager_refresh() -> bool;
+}
+unsafe extern "C" {
+    #[doc = " Registers @p callback for every FontManagerEvent this FontManager emits.\n @return the listener id, or NATIVE_INVALID_LISTENER_ID on failure."]
+    pub fn native_font_manager_add_listener(
+        callback: native_font_manager_event_callback_t,
+        user_data: *mut ::std::os::raw::c_void,
+        release_user_data: native_release_user_data_t,
+    ) -> native_listener_id_t;
+}
+unsafe extern "C" {
+    #[doc = " Registers an asynchronous callback. Its event, borrowed handles and user_data\n remain valid until event_delivery_complete is called, including after removal.\n Every delivered payload must be acknowledged. Check is_active before invoking a queued callback."]
+    pub fn native_font_manager_add_listener_async(
+        callback: native_font_manager_event_callback_t_async,
+        user_data: *mut ::std::os::raw::c_void,
+        release_user_data: native_release_user_data_t,
+    ) -> native_listener_id_t;
+}
+unsafe extern "C" {
+    #[doc = " Unregisters a listener. Returns false if unknown."]
+    pub fn native_font_manager_remove_listener(listener_id: native_listener_id_t) -> bool;
 }
 #[doc = " Opaque KeyboardMonitor handle.\n\n A generational index into the library's handle table, NOT a pointer:\n never dereference it, and compare it against NATIVE_INVALID_KEYBOARD_MONITOR rather than NULL.\n Releasing a handle invalidates it; later calls fail safely instead of\n touching freed memory."]
 pub type native_keyboard_monitor_t = u64;
@@ -5695,6 +6515,197 @@ unsafe extern "C" {
 unsafe extern "C" {
     #[doc = " Unregisters a listener. Returns false if unknown."]
     pub fn native_shortcut_manager_remove_listener(listener_id: native_listener_id_t) -> bool;
+}
+pub const NATIVE_CONTROL_SIZE_REGULAR: native_control_size_t = 0;
+pub const NATIVE_CONTROL_SIZE_MINI: native_control_size_t = 1;
+pub const NATIVE_CONTROL_SIZE_SMALL: native_control_size_t = 2;
+pub const NATIVE_CONTROL_SIZE_LARGE: native_control_size_t = 3;
+pub const NATIVE_CONTROL_SIZE_EXTRA_LARGE: native_control_size_t = 4;
+pub type native_control_size_t = ::std::os::raw::c_uint;
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_control_size_list_t {
+    pub values: *mut native_control_size_t,
+    pub count: ::std::os::raw::c_long,
+}
+impl Default for native_control_size_list_t {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_system_font_info_t {
+    pub family_name: *mut ::std::os::raw::c_char,
+    pub size: f64,
+    pub weight: ::std::os::raw::c_int,
+    pub italic: bool,
+}
+impl Default for native_system_font_info_t {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_control_sizing_metrics_t {
+    pub control_size: native_control_size_t,
+    pub is_native_tier: bool,
+    pub font_size: f64,
+    pub standard_height: f64,
+    pub min_height: f64,
+}
+impl Default for native_control_sizing_metrics_t {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_system_typography_snapshot_t {
+    pub valid: bool,
+    pub body_font: native_system_font_info_t,
+    pub label_font: native_system_font_info_t,
+    pub monospace_font: native_system_font_info_t,
+    pub text_scale_factor: f64,
+    pub display_scale_factor: f64,
+}
+impl Default for native_system_typography_snapshot_t {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+pub const NATIVE_SYSTEM_TYPOGRAPHY_EVENT_TYPE_CHANGED: native_system_typography_event_type_t = 0;
+#[doc = " Which concrete SystemTypographyEvent arrived."]
+pub type native_system_typography_event_type_t = ::std::os::raw::c_uint;
+#[doc = " One SystemTypographyEvent, tagged by its concrete type.\n\n Synchronous callbacks borrow this payload until they return. Async callbacks\n borrow it until event_delivery_complete. Copy anything needed after that."]
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct native_system_typography_event_t {
+    pub type_: native_system_typography_event_type_t,
+    pub data: native_system_typography_event_t__bindgen_ty_1,
+}
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub union native_system_typography_event_t__bindgen_ty_1 {
+    pub changed: native_system_typography_event_t__bindgen_ty_1__bindgen_ty_1,
+}
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct native_system_typography_event_t__bindgen_ty_1__bindgen_ty_1 {
+    pub snapshot: native_system_typography_snapshot_t,
+}
+impl Default for native_system_typography_event_t__bindgen_ty_1__bindgen_ty_1 {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+impl Default for native_system_typography_event_t__bindgen_ty_1 {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+impl Default for native_system_typography_event_t {
+    fn default() -> Self {
+        let mut s = ::std::mem::MaybeUninit::<Self>::uninit();
+        unsafe {
+            ::std::ptr::write_bytes(s.as_mut_ptr(), 0, 1);
+            s.assume_init()
+        }
+    }
+}
+pub type native_system_typography_event_callback_t = ::std::option::Option<
+    unsafe extern "C" fn(
+        event: *const native_system_typography_event_t,
+        user_data: *mut ::std::os::raw::c_void,
+    ),
+>;
+pub type native_system_typography_event_callback_t_async = ::std::option::Option<
+    unsafe extern "C" fn(
+        event: *const native_system_typography_event_t,
+        delivery: native_event_delivery_t,
+        user_data: *mut ::std::os::raw::c_void,
+    ),
+>;
+unsafe extern "C" {
+    #[doc = " Frees everything the struct owns."]
+    pub fn native_system_font_info_free(value: *mut native_system_font_info_t);
+}
+unsafe extern "C" {
+    #[doc = " Frees everything the struct owns."]
+    pub fn native_control_sizing_metrics_free(value: *mut native_control_sizing_metrics_t);
+}
+unsafe extern "C" {
+    #[doc = " Frees everything the struct owns."]
+    pub fn native_system_typography_snapshot_free(value: *mut native_system_typography_snapshot_t);
+}
+unsafe extern "C" {
+    #[doc = " Frees the array owned by @p list."]
+    pub fn native_control_size_list_free(list: *mut native_control_size_list_t);
+}
+unsafe extern "C" {
+    pub fn native_system_typography_is_supported() -> bool;
+}
+unsafe extern "C" {
+    pub fn native_system_typography_get_snapshot() -> native_system_typography_snapshot_t;
+}
+unsafe extern "C" {
+    pub fn native_system_typography_get_body_font() -> native_system_font_info_t;
+}
+unsafe extern "C" {
+    pub fn native_system_typography_get_control_sizing(
+        size: native_control_size_t,
+    ) -> native_control_sizing_metrics_t;
+}
+unsafe extern "C" {
+    pub fn native_system_typography_get_supported_control_sizes() -> native_control_size_list_t;
+}
+unsafe extern "C" {
+    pub fn native_system_typography_refresh() -> bool;
+}
+unsafe extern "C" {
+    #[doc = " Registers @p callback for every SystemTypographyEvent this SystemTypography emits.\n @return the listener id, or NATIVE_INVALID_LISTENER_ID on failure."]
+    pub fn native_system_typography_add_listener(
+        callback: native_system_typography_event_callback_t,
+        user_data: *mut ::std::os::raw::c_void,
+        release_user_data: native_release_user_data_t,
+    ) -> native_listener_id_t;
+}
+unsafe extern "C" {
+    #[doc = " Registers an asynchronous callback. Its event, borrowed handles and user_data\n remain valid until event_delivery_complete is called, including after removal.\n Every delivered payload must be acknowledged. Check is_active before invoking a queued callback."]
+    pub fn native_system_typography_add_listener_async(
+        callback: native_system_typography_event_callback_t_async,
+        user_data: *mut ::std::os::raw::c_void,
+        release_user_data: native_release_user_data_t,
+    ) -> native_listener_id_t;
+}
+unsafe extern "C" {
+    #[doc = " Unregisters a listener. Returns false if unknown."]
+    pub fn native_system_typography_remove_listener(listener_id: native_listener_id_t) -> bool;
 }
 pub type native_tray_icon_id_t = ::std::os::raw::c_uint;
 pub const NATIVE_CONTEXT_MENU_TRIGGER_NONE: native_context_menu_trigger_t = 0;

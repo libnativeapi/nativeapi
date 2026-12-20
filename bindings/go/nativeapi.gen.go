@@ -230,6 +230,36 @@ func (c clipboard) WriteText(text string) error {
 	return nil
 }
 
+// WriteAsync invokes the native WriteAsync operation.
+func (c clipboard) WriteAsync(data ClipboardData, callback func(bool)) {
+	cArg0, cArg0Cleanup := toCClipboardData(data)
+	defer cArg0Cleanup()
+	var cArg1Fn C.native_clipboard_write_async_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if callback != nil {
+		cArg1Data = newCallback(callback)
+		cArg1Fn = C.native_clipboard_write_async_callback_t(C.go_get_native_clipboard_write_async_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_clipboard_write_async(cArg0, cArg1Fn, cArg1Data, cArg1Release)
+}
+
+// WriteTextAsync invokes the native WriteTextAsync operation.
+func (c clipboard) WriteTextAsync(text string, callback func(bool)) {
+	cArg0 := C.CString(text)
+	defer C.free(unsafe.Pointer(cArg0))
+	var cArg1Fn C.native_clipboard_write_text_async_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if callback != nil {
+		cArg1Data = newCallback(callback)
+		cArg1Fn = C.native_clipboard_write_text_async_callback_t(C.go_get_native_clipboard_write_text_async_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_clipboard_write_text_async(cArg0, cArg1Fn, cArg1Data, cArg1Release)
+}
+
 // WriteHTML invokes the native WriteHtml operation.
 // Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (c clipboard) WriteHTML(html string) error {
@@ -380,6 +410,352 @@ func (c clipboard) AddListener(callback func(ClipboardEvent)) (ListenerID, error
 func (c clipboard) RemoveListener(id ListenerID) error {
 	if !bool(C.native_clipboard_remove_listener(C.native_listener_id_t(id))) {
 		return nativeError("Clipboard.RemoveListener")
+	}
+	return nil
+}
+
+// ClipboardScope owns a native handle. Call Release on the UI thread when done.
+// Copies share ownership state; borrowed event handles must not outlive their callback.
+type ClipboardScope struct{ *nativeHandle }
+
+func wrapClipboardScope(value uint64, borrowed bool) *ClipboardScope {
+	if value == 0 {
+		return nil
+	}
+	return wrapClipboardScopeState(&nativeHandle{value: value, borrowed: borrowed})
+}
+func wrapClipboardScopeState(state *nativeHandle) *ClipboardScope {
+	return &ClipboardScope{state}
+}
+func (cs *ClipboardScope) nativeHandleValue() uint64 {
+	if cs == nil || cs.nativeHandle == nil {
+		return 0
+	}
+	return cs.nativeHandle.nativeHandleValue()
+}
+
+// Release drops this owned reference. Repeated calls and nil receivers are safe.
+func (cs *ClipboardScope) Release() {
+	if cs.nativeHandleValue() == 0 || cs.borrowed {
+		return
+	}
+	C.native_clipboard_scope_free(C.native_clipboard_scope_t(cs.value))
+	cs.value = 0
+}
+
+// ClipboardScopeIsSupported invokes the native IsSupported operation.
+func ClipboardScopeIsSupported() bool {
+	result := C.native_clipboard_scope_is_supported()
+	return bool(result)
+}
+
+// ClipboardScopeCreateUnique invokes the native CreateUnique operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func ClipboardScopeCreateUnique() (*ClipboardScope, error) {
+	result := C.native_clipboard_scope_create_unique()
+	if result == 0 {
+		return nil, nativeError("ClipboardScopeCreateUnique")
+	}
+	return wrapClipboardScope(uint64(result), false), nil
+}
+
+// ClipboardScopeFromName invokes the native FromName operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func ClipboardScopeFromName(name string) (*ClipboardScope, error) {
+	cArg0 := C.CString(name)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_clipboard_scope_from_name(cArg0)
+	if result == 0 {
+		return nil, nativeError("ClipboardScopeFromName")
+	}
+	return wrapClipboardScope(uint64(result), false), nil
+}
+
+// Name invokes the native GetName operation.
+func (cs *ClipboardScope) Name() string {
+	result := C.native_clipboard_scope_get_name(C.native_clipboard_scope_t(cs.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+
+// IsUnique invokes the native IsUnique operation.
+func (cs *ClipboardScope) IsUnique() bool {
+	result := C.native_clipboard_scope_is_unique(C.native_clipboard_scope_t(cs.nativeHandleValue()))
+	return bool(result)
+}
+
+// IsReleased invokes the native IsReleased operation.
+func (cs *ClipboardScope) IsReleased() bool {
+	result := C.native_clipboard_scope_is_released(C.native_clipboard_scope_t(cs.nativeHandleValue()))
+	return bool(result)
+}
+
+// Release invokes the native Release operation.
+func (cs *ClipboardScope) Release() {
+	C.native_clipboard_scope_release(C.native_clipboard_scope_t(cs.nativeHandleValue()))
+}
+
+// Read invokes the native Read operation.
+func (cs *ClipboardScope) Read(callback func(bool, ClipboardData)) {
+	var cArg0Fn C.native_clipboard_scope_read_callback_t
+	var cArg0Data unsafe.Pointer
+	var cArg0Release C.native_release_user_data_t
+	if callback != nil {
+		cArg0Data = newCallback(callback)
+		cArg0Fn = C.native_clipboard_scope_read_callback_t(C.go_get_native_clipboard_scope_read_callback_t())
+		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_clipboard_scope_read(C.native_clipboard_scope_t(cs.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
+}
+
+// ReadText invokes the native ReadText operation.
+func (cs *ClipboardScope) ReadText(callback func(bool, *string)) {
+	var cArg0Fn C.native_clipboard_scope_read_text_callback_t
+	var cArg0Data unsafe.Pointer
+	var cArg0Release C.native_release_user_data_t
+	if callback != nil {
+		cArg0Data = newCallback(callback)
+		cArg0Fn = C.native_clipboard_scope_read_text_callback_t(C.go_get_native_clipboard_scope_read_text_callback_t())
+		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_clipboard_scope_read_text(C.native_clipboard_scope_t(cs.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
+}
+
+// ReadHTML invokes the native ReadHtml operation.
+func (cs *ClipboardScope) ReadHTML(callback func(bool, *string)) {
+	var cArg0Fn C.native_clipboard_scope_read_html_callback_t
+	var cArg0Data unsafe.Pointer
+	var cArg0Release C.native_release_user_data_t
+	if callback != nil {
+		cArg0Data = newCallback(callback)
+		cArg0Fn = C.native_clipboard_scope_read_html_callback_t(C.go_get_native_clipboard_scope_read_html_callback_t())
+		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_clipboard_scope_read_html(C.native_clipboard_scope_t(cs.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
+}
+
+// ReadRtf invokes the native ReadRtf operation.
+func (cs *ClipboardScope) ReadRtf(callback func(bool, *string)) {
+	var cArg0Fn C.native_clipboard_scope_read_rtf_callback_t
+	var cArg0Data unsafe.Pointer
+	var cArg0Release C.native_release_user_data_t
+	if callback != nil {
+		cArg0Data = newCallback(callback)
+		cArg0Fn = C.native_clipboard_scope_read_rtf_callback_t(C.go_get_native_clipboard_scope_read_rtf_callback_t())
+		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_clipboard_scope_read_rtf(C.native_clipboard_scope_t(cs.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
+}
+
+// ReadImage invokes the native ReadImage operation.
+func (cs *ClipboardScope) ReadImage(callback func(bool, *Image)) {
+	var cArg0Fn C.native_clipboard_scope_read_image_callback_t
+	var cArg0Data unsafe.Pointer
+	var cArg0Release C.native_release_user_data_t
+	if callback != nil {
+		cArg0Data = newCallback(callback)
+		cArg0Fn = C.native_clipboard_scope_read_image_callback_t(C.go_get_native_clipboard_scope_read_image_callback_t())
+		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_clipboard_scope_read_image(C.native_clipboard_scope_t(cs.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
+}
+
+// ReadFilePaths invokes the native ReadFilePaths operation.
+func (cs *ClipboardScope) ReadFilePaths(callback func(bool, []string)) {
+	var cArg0Fn C.native_clipboard_scope_read_file_paths_callback_t
+	var cArg0Data unsafe.Pointer
+	var cArg0Release C.native_release_user_data_t
+	if callback != nil {
+		cArg0Data = newCallback(callback)
+		cArg0Fn = C.native_clipboard_scope_read_file_paths_callback_t(C.go_get_native_clipboard_scope_read_file_paths_callback_t())
+		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_clipboard_scope_read_file_paths(C.native_clipboard_scope_t(cs.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
+}
+
+// ReadFormatBase64 invokes the native ReadFormatBase64 operation.
+func (cs *ClipboardScope) ReadFormatBase64(format string, callback func(bool, *string)) {
+	cArg0 := C.CString(format)
+	defer C.free(unsafe.Pointer(cArg0))
+	var cArg1Fn C.native_clipboard_scope_read_format_base64_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if callback != nil {
+		cArg1Data = newCallback(callback)
+		cArg1Fn = C.native_clipboard_scope_read_format_base64_callback_t(C.go_get_native_clipboard_scope_read_format_base64_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_clipboard_scope_read_format_base64(C.native_clipboard_scope_t(cs.nativeHandleValue()), cArg0, cArg1Fn, cArg1Data, cArg1Release)
+}
+
+// Write invokes the native Write operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (cs *ClipboardScope) Write(data ClipboardData) error {
+	cArg0, cArg0Cleanup := toCClipboardData(data)
+	defer cArg0Cleanup()
+	result := C.native_clipboard_scope_write(C.native_clipboard_scope_t(cs.nativeHandleValue()), cArg0)
+	if !bool(result) {
+		return nativeError("ClipboardScope.Write")
+	}
+	return nil
+}
+
+// WriteText invokes the native WriteText operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (cs *ClipboardScope) WriteText(text string) error {
+	cArg0 := C.CString(text)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_clipboard_scope_write_text(C.native_clipboard_scope_t(cs.nativeHandleValue()), cArg0)
+	if !bool(result) {
+		return nativeError("ClipboardScope.WriteText")
+	}
+	return nil
+}
+
+// WriteHTML invokes the native WriteHtml operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (cs *ClipboardScope) WriteHTML(html string) error {
+	cArg0 := C.CString(html)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_clipboard_scope_write_html(C.native_clipboard_scope_t(cs.nativeHandleValue()), cArg0)
+	if !bool(result) {
+		return nativeError("ClipboardScope.WriteHTML")
+	}
+	return nil
+}
+
+// WriteRtf invokes the native WriteRtf operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (cs *ClipboardScope) WriteRtf(rtf string) error {
+	cArg0 := C.CString(rtf)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_clipboard_scope_write_rtf(C.native_clipboard_scope_t(cs.nativeHandleValue()), cArg0)
+	if !bool(result) {
+		return nativeError("ClipboardScope.WriteRtf")
+	}
+	return nil
+}
+
+// WriteImage invokes the native WriteImage operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (cs *ClipboardScope) WriteImage(image *Image) error {
+	result := C.native_clipboard_scope_write_image(C.native_clipboard_scope_t(cs.nativeHandleValue()), C.native_image_t(image.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("ClipboardScope.WriteImage")
+	}
+	return nil
+}
+
+// WriteFilePaths invokes the native WriteFilePaths operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (cs *ClipboardScope) WriteFilePaths(filePaths []string) error {
+	cArg0, cArg0Cleanup := stringsToC(filePaths)
+	defer cArg0Cleanup()
+	result := C.native_clipboard_scope_write_file_paths(C.native_clipboard_scope_t(cs.nativeHandleValue()), cArg0)
+	if !bool(result) {
+		return nativeError("ClipboardScope.WriteFilePaths")
+	}
+	return nil
+}
+
+// WriteFormatBase64 invokes the native WriteFormatBase64 operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (cs *ClipboardScope) WriteFormatBase64(format, base64Data string) error {
+	cArg0 := C.CString(format)
+	defer C.free(unsafe.Pointer(cArg0))
+	cArg1 := C.CString(base64Data)
+	defer C.free(unsafe.Pointer(cArg1))
+	result := C.native_clipboard_scope_write_format_base64(C.native_clipboard_scope_t(cs.nativeHandleValue()), cArg0, cArg1)
+	if !bool(result) {
+		return nativeError("ClipboardScope.WriteFormatBase64")
+	}
+	return nil
+}
+
+// Clear invokes the native Clear operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (cs *ClipboardScope) Clear() error {
+	result := C.native_clipboard_scope_clear(C.native_clipboard_scope_t(cs.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("ClipboardScope.Clear")
+	}
+	return nil
+}
+
+// ChangeCount invokes the native GetChangeCount operation.
+func (cs *ClipboardScope) ChangeCount() int64 {
+	result := C.native_clipboard_scope_get_change_count(C.native_clipboard_scope_t(cs.nativeHandleValue()))
+	return int64(result)
+}
+
+// IsConcealed invokes the native IsConcealed operation.
+func (cs *ClipboardScope) IsConcealed() bool {
+	result := C.native_clipboard_scope_is_concealed(C.native_clipboard_scope_t(cs.nativeHandleValue()))
+	return bool(result)
+}
+
+// HasText invokes the native HasText operation.
+func (cs *ClipboardScope) HasText() bool {
+	result := C.native_clipboard_scope_has_text(C.native_clipboard_scope_t(cs.nativeHandleValue()))
+	return bool(result)
+}
+
+// HasHTML invokes the native HasHtml operation.
+func (cs *ClipboardScope) HasHTML() bool {
+	result := C.native_clipboard_scope_has_html(C.native_clipboard_scope_t(cs.nativeHandleValue()))
+	return bool(result)
+}
+
+// HasRtf invokes the native HasRtf operation.
+func (cs *ClipboardScope) HasRtf() bool {
+	result := C.native_clipboard_scope_has_rtf(C.native_clipboard_scope_t(cs.nativeHandleValue()))
+	return bool(result)
+}
+
+// HasImage invokes the native HasImage operation.
+func (cs *ClipboardScope) HasImage() bool {
+	result := C.native_clipboard_scope_has_image(C.native_clipboard_scope_t(cs.nativeHandleValue()))
+	return bool(result)
+}
+
+// HasFilePaths invokes the native HasFilePaths operation.
+func (cs *ClipboardScope) HasFilePaths() bool {
+	result := C.native_clipboard_scope_has_file_paths(C.native_clipboard_scope_t(cs.nativeHandleValue()))
+	return bool(result)
+}
+
+// HasFormat invokes the native HasFormat operation.
+func (cs *ClipboardScope) HasFormat(format string) bool {
+	cArg0 := C.CString(format)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_clipboard_scope_has_format(C.native_clipboard_scope_t(cs.nativeHandleValue()), cArg0)
+	return bool(result)
+}
+
+// IsMonitoring invokes the native IsMonitoring operation.
+func (cs *ClipboardScope) IsMonitoring() bool {
+	result := C.native_clipboard_scope_is_monitoring(C.native_clipboard_scope_t(cs.nativeHandleValue()))
+	return bool(result)
+}
+
+// AddListener invokes callback synchronously on the native UI thread.
+// Remove the listener before releasing its owner. A nil callback is invalid.
+func (cs *ClipboardScope) AddListener(callback func(ClipboardEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("ClipboardScope.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_clipboard_scope_add_listener(C.native_clipboard_scope_t(cs.nativeHandleValue()), C.native_clipboard_event_callback_t(C.go_get_native_clipboard_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("ClipboardScope.AddListener")
+	}
+	return ListenerID(id), nil
+}
+
+// RemoveListener unregisters id; an unknown id returns an error.
+func (cs *ClipboardScope) RemoveListener(id ListenerID) error {
+	if !bool(C.native_clipboard_scope_remove_listener(C.native_clipboard_scope_t(cs.nativeHandleValue()), C.native_listener_id_t(id))) {
+		return nativeError("ClipboardScope.RemoveListener")
 	}
 	return nil
 }
@@ -829,6 +1205,84 @@ const (
 	DialogModalityWindow      DialogModality = 2
 )
 
+// AccessibilityPreferenceState represents native AccessibilityPreferenceState values.
+type AccessibilityPreferenceState int32
+
+const (
+	AccessibilityPreferenceStateUnavailable AccessibilityPreferenceState = 0
+	AccessibilityPreferenceStateDisabled    AccessibilityPreferenceState = 1
+	AccessibilityPreferenceStateEnabled     AccessibilityPreferenceState = 2
+)
+
+// AccessibilityAnnouncementPriority represents native AccessibilityAnnouncementPriority values.
+type AccessibilityAnnouncementPriority int32
+
+const (
+	AccessibilityAnnouncementPriorityNormal AccessibilityAnnouncementPriority = 0
+	AccessibilityAnnouncementPriorityHigh   AccessibilityAnnouncementPriority = 1
+)
+
+// AccessibilityDisplayPreferences holds the native AccessibilityDisplayPreferences value.
+type AccessibilityDisplayPreferences struct {
+	IncreaseContrast   AccessibilityPreferenceState
+	ReduceTransparency AccessibilityPreferenceState
+	ReduceMotion       AccessibilityPreferenceState
+	HasTextScale       bool
+	TextScale          float64
+}
+
+func fromCAccessibilityDisplayPreferences(raw C.native_accessibility_display_preferences_t) AccessibilityDisplayPreferences {
+	return AccessibilityDisplayPreferences{
+		IncreaseContrast:   AccessibilityPreferenceState(raw.increase_contrast),
+		ReduceTransparency: AccessibilityPreferenceState(raw.reduce_transparency),
+		ReduceMotion:       AccessibilityPreferenceState(raw.reduce_motion),
+		HasTextScale:       bool(raw.has_text_scale),
+		TextScale:          float64(raw.text_scale),
+	}
+}
+func toCAccessibilityDisplayPreferences(value AccessibilityDisplayPreferences) (C.native_accessibility_display_preferences_t, func()) {
+	var raw C.native_accessibility_display_preferences_t
+	var cleanup []func()
+	raw.increase_contrast = C.native_accessibility_preference_state_t(value.IncreaseContrast)
+	raw.reduce_transparency = C.native_accessibility_preference_state_t(value.ReduceTransparency)
+	raw.reduce_motion = C.native_accessibility_preference_state_t(value.ReduceMotion)
+	raw.has_text_scale = C.bool(value.HasTextScale)
+	raw.text_scale = C.double(value.TextScale)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+// AccessibilityEventType identifies the active event variant.
+type AccessibilityEventType int32
+
+const (
+	AccessibilityEventDisplayPreferencesChanged AccessibilityEventType = 0
+)
+
+// AccessibilityEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type AccessibilityEvent struct {
+	Type        AccessibilityEventType
+	Preferences AccessibilityDisplayPreferences
+}
+
+func fromCAccessibilityEvent(raw *C.native_accessibility_event_t) AccessibilityEvent {
+	value := AccessibilityEvent{Type: AccessibilityEventType(raw._type)}
+	switch value.Type {
+	case AccessibilityEventDisplayPreferencesChanged:
+		value.Preferences = fromCAccessibilityDisplayPreferences(C.go_native_accessibility_event_t_display_preferences_changed_Preferences(raw))
+	}
+	return value
+}
+
+//export goEvent_native_accessibility_event_t
+func goEvent_native_accessibility_event_t(handle C.uintptr_t, event *C.native_accessibility_event_t) {
+	cgo.Handle(handle).Value().(func(AccessibilityEvent))(fromCAccessibilityEvent(event))
+}
+
 type accessibilityManager struct{}
 
 // AccessibilityManager provides access to the native AccessibilityManager singleton.
@@ -844,6 +1298,58 @@ func (am accessibilityManager) Enable() {
 func (am accessibilityManager) IsEnabled() bool {
 	result := C.native_accessibility_manager_is_enabled()
 	return bool(result)
+}
+
+// IsDisplayPreferencesSupported invokes the native IsDisplayPreferencesSupported operation.
+func (am accessibilityManager) IsDisplayPreferencesSupported() bool {
+	result := C.native_accessibility_manager_is_display_preferences_supported()
+	return bool(result)
+}
+
+// DisplayPreferences invokes the native GetDisplayPreferences operation.
+func (am accessibilityManager) DisplayPreferences() AccessibilityDisplayPreferences {
+	result := C.native_accessibility_manager_get_display_preferences()
+	return fromCAccessibilityDisplayPreferences(result)
+}
+
+// IsAnnouncementSupported invokes the native IsAnnouncementSupported operation.
+func (am accessibilityManager) IsAnnouncementSupported() bool {
+	result := C.native_accessibility_manager_is_announcement_supported()
+	return bool(result)
+}
+
+// Announce invokes the native Announce operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (am accessibilityManager) Announce(message string, priority AccessibilityAnnouncementPriority) error {
+	cArg0 := C.CString(message)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_accessibility_manager_announce(cArg0, C.native_accessibility_announcement_priority_t(priority))
+	if !bool(result) {
+		return nativeError("AccessibilityManager.Announce")
+	}
+	return nil
+}
+
+// AddListener invokes callback synchronously on the native UI thread.
+// Remove the listener before releasing its owner. A nil callback is invalid.
+func (am accessibilityManager) AddListener(callback func(AccessibilityEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("AccessibilityManager.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_accessibility_manager_add_listener(C.native_accessibility_event_callback_t(C.go_get_native_accessibility_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("AccessibilityManager.AddListener")
+	}
+	return ListenerID(id), nil
+}
+
+// RemoveListener unregisters id; an unknown id returns an error.
+func (am accessibilityManager) RemoveListener(id ListenerID) error {
+	if !bool(C.native_accessibility_manager_remove_listener(C.native_listener_id_t(id))) {
+		return nativeError("AccessibilityManager.RemoveListener")
+	}
+	return nil
 }
 
 // DisplayID identifies a native object.
@@ -1114,6 +1620,80 @@ func (uo urlOpener) Open(url string) URLOpenResult {
 	return fromCURLOpenResult(result)
 }
 
+// FileWatchID identifies a native object.
+type FileWatchID uint32
+
+// FileReadTextStatus represents native FileReadTextStatus values.
+type FileReadTextStatus int32
+
+const (
+	FileReadTextStatusOk               FileReadTextStatus = 0
+	FileReadTextStatusInvalidPath      FileReadTextStatus = 1
+	FileReadTextStatusNotFound         FileReadTextStatus = 2
+	FileReadTextStatusPermissionDenied FileReadTextStatus = 3
+	FileReadTextStatusTooLarge         FileReadTextStatus = 4
+	FileReadTextStatusInvalidUTF8      FileReadTextStatus = 5
+	FileReadTextStatusNotAFile         FileReadTextStatus = 6
+	FileReadTextStatusIoError          FileReadTextStatus = 7
+	FileReadTextStatusUnsupported      FileReadTextStatus = 8
+)
+
+// FileReadTextResult holds the native FileReadTextResult value.
+type FileReadTextResult struct {
+	Status  FileReadTextStatus
+	Content string
+}
+
+func fromCFileReadTextResult(raw C.native_file_read_text_result_t) FileReadTextResult {
+	return FileReadTextResult{
+		Status:  FileReadTextStatus(raw.status),
+		Content: C.GoString(raw.content),
+	}
+}
+func toCFileReadTextResult(value FileReadTextResult) (C.native_file_read_text_result_t, func()) {
+	var raw C.native_file_read_text_result_t
+	var cleanup []func()
+	raw.status = C.native_file_read_text_status_t(value.Status)
+	cField1 := C.CString(value.Content)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField1)) })
+	raw.content = cField1
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+// FileWatchEventType identifies the active event variant.
+type FileWatchEventType int32
+
+const (
+	FileWatchEventChanged FileWatchEventType = 0
+)
+
+// FileWatchEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type FileWatchEvent struct {
+	Type    FileWatchEventType
+	WatchID FileWatchID
+	Path    string
+}
+
+func fromCFileWatchEvent(raw *C.native_file_watch_event_t) FileWatchEvent {
+	value := FileWatchEvent{Type: FileWatchEventType(raw._type)}
+	value.WatchID = FileWatchID(raw.watch_id)
+	value.Path = C.GoString(raw.path)
+	switch value.Type {
+	case FileWatchEventChanged:
+	}
+	return value
+}
+
+//export goEvent_native_file_watch_event_t
+func goEvent_native_file_watch_event_t(handle C.uintptr_t, event *C.native_file_watch_event_t) {
+	cgo.Handle(handle).Value().(func(FileWatchEvent))(fromCFileWatchEvent(event))
+}
+
 type fileManager struct{}
 
 // FileManager provides access to the native FileManager singleton.
@@ -1123,6 +1703,12 @@ var FileManager = fileManager{}
 // IsSupported invokes the native IsSupported operation.
 func (fm fileManager) IsSupported() bool {
 	result := C.native_file_manager_is_supported()
+	return bool(result)
+}
+
+// IsDirectoryWatchingSupported invokes the native IsDirectoryWatchingSupported operation.
+func (fm fileManager) IsDirectoryWatchingSupported() bool {
+	result := C.native_file_manager_is_directory_watching_supported()
 	return bool(result)
 }
 
@@ -1146,6 +1732,75 @@ func (fm fileManager) OpenPath(path string) error {
 	result := C.native_file_manager_open_path(cArg0)
 	if !bool(result) {
 		return nativeError("FileManager.OpenPath")
+	}
+	return nil
+}
+
+// WatchDirectory invokes the native WatchDirectory operation.
+func (fm fileManager) WatchDirectory(path string) FileWatchID {
+	cArg0 := C.CString(path)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_file_manager_watch_directory(cArg0)
+	return FileWatchID(result)
+}
+
+// UnwatchDirectory invokes the native UnwatchDirectory operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (fm fileManager) UnwatchDirectory(watchID FileWatchID) error {
+	result := C.native_file_manager_unwatch_directory(C.native_file_watch_id_t(watchID))
+	if !bool(result) {
+		return nativeError("FileManager.UnwatchDirectory")
+	}
+	return nil
+}
+
+// IsWatchingDirectory invokes the native IsWatchingDirectory operation.
+func (fm fileManager) IsWatchingDirectory(watchID FileWatchID) bool {
+	result := C.native_file_manager_is_watching_directory(C.native_file_watch_id_t(watchID))
+	return bool(result)
+}
+
+// ReadUTF8TextFile invokes the native ReadUtf8TextFile operation.
+func (fm fileManager) ReadUTF8TextFile(path string, maxBytes uint64) FileReadTextResult {
+	cArg0 := C.CString(path)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_file_manager_read_utf8_text_file(cArg0, C.ulong(maxBytes))
+	defer C.native_file_read_text_result_free(&result)
+	return fromCFileReadTextResult(result)
+}
+
+// UserConfigDirectory invokes the native GetUserConfigDirectory operation.
+func (fm fileManager) UserConfigDirectory() string {
+	result := C.native_file_manager_get_user_config_directory()
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+
+// UserStateDirectory invokes the native GetUserStateDirectory operation.
+func (fm fileManager) UserStateDirectory() string {
+	result := C.native_file_manager_get_user_state_directory()
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+
+// AddListener invokes callback synchronously on the native UI thread.
+// Remove the listener before releasing its owner. A nil callback is invalid.
+func (fm fileManager) AddListener(callback func(FileWatchEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("FileManager.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_file_manager_add_listener(C.native_file_watch_event_callback_t(C.go_get_native_file_watch_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("FileManager.AddListener")
+	}
+	return ListenerID(id), nil
+}
+
+// RemoveListener unregisters id; an unknown id returns an error.
+func (fm fileManager) RemoveListener(id ListenerID) error {
+	if !bool(C.native_file_manager_remove_listener(C.native_listener_id_t(id))) {
+		return nativeError("FileManager.RemoveListener")
 	}
 	return nil
 }
@@ -1318,6 +1973,369 @@ func (di deviceInfo) Architecture() string {
 	result := C.native_device_info_get_architecture()
 	defer C.free_c_str(result)
 	return C.GoString(result)
+}
+
+// ControlSize represents native ControlSize values.
+type ControlSize int32
+
+const (
+	ControlSizeRegular    ControlSize = 0
+	ControlSizeMini       ControlSize = 1
+	ControlSizeSmall      ControlSize = 2
+	ControlSizeLarge      ControlSize = 3
+	ControlSizeExtraLarge ControlSize = 4
+)
+
+// SystemFontInfo holds the native SystemFontInfo value.
+type SystemFontInfo struct {
+	FamilyName string
+	Size       float64
+	Weight     int32
+	Italic     bool
+}
+
+func fromCSystemFontInfo(raw C.native_system_font_info_t) SystemFontInfo {
+	return SystemFontInfo{
+		FamilyName: C.GoString(raw.family_name),
+		Size:       float64(raw.size),
+		Weight:     int32(raw.weight),
+		Italic:     bool(raw.italic),
+	}
+}
+func toCSystemFontInfo(value SystemFontInfo) (C.native_system_font_info_t, func()) {
+	var raw C.native_system_font_info_t
+	var cleanup []func()
+	cField0 := C.CString(value.FamilyName)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField0)) })
+	raw.family_name = cField0
+	raw.size = C.double(value.Size)
+	raw.weight = C.int(value.Weight)
+	raw.italic = C.bool(value.Italic)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+// ControlSizingMetrics holds the native ControlSizingMetrics value.
+type ControlSizingMetrics struct {
+	ControlSize    ControlSize
+	IsNativeTier   bool
+	FontSize       float64
+	StandardHeight float64
+	MinHeight      float64
+}
+
+func fromCControlSizingMetrics(raw C.native_control_sizing_metrics_t) ControlSizingMetrics {
+	return ControlSizingMetrics{
+		ControlSize:    ControlSize(raw.control_size),
+		IsNativeTier:   bool(raw.is_native_tier),
+		FontSize:       float64(raw.font_size),
+		StandardHeight: float64(raw.standard_height),
+		MinHeight:      float64(raw.min_height),
+	}
+}
+func toCControlSizingMetrics(value ControlSizingMetrics) (C.native_control_sizing_metrics_t, func()) {
+	var raw C.native_control_sizing_metrics_t
+	var cleanup []func()
+	raw.control_size = C.native_control_size_t(value.ControlSize)
+	raw.is_native_tier = C.bool(value.IsNativeTier)
+	raw.font_size = C.double(value.FontSize)
+	raw.standard_height = C.double(value.StandardHeight)
+	raw.min_height = C.double(value.MinHeight)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+// SystemTypographySnapshot holds the native SystemTypographySnapshot value.
+type SystemTypographySnapshot struct {
+	Valid              bool
+	BodyFont           SystemFontInfo
+	LabelFont          SystemFontInfo
+	MonospaceFont      SystemFontInfo
+	TextScaleFactor    float64
+	DisplayScaleFactor float64
+}
+
+func fromCSystemTypographySnapshot(raw C.native_system_typography_snapshot_t) SystemTypographySnapshot {
+	return SystemTypographySnapshot{
+		Valid:              bool(raw.valid),
+		BodyFont:           fromCSystemFontInfo(raw.body_font),
+		LabelFont:          fromCSystemFontInfo(raw.label_font),
+		MonospaceFont:      fromCSystemFontInfo(raw.monospace_font),
+		TextScaleFactor:    float64(raw.text_scale_factor),
+		DisplayScaleFactor: float64(raw.display_scale_factor),
+	}
+}
+func toCSystemTypographySnapshot(value SystemTypographySnapshot) (C.native_system_typography_snapshot_t, func()) {
+	var raw C.native_system_typography_snapshot_t
+	var cleanup []func()
+	raw.valid = C.bool(value.Valid)
+	cField1, cField1Cleanup := toCSystemFontInfo(value.BodyFont)
+	cleanup = append(cleanup, func() { cField1Cleanup() })
+	raw.body_font = cField1
+	cField2, cField2Cleanup := toCSystemFontInfo(value.LabelFont)
+	cleanup = append(cleanup, func() { cField2Cleanup() })
+	raw.label_font = cField2
+	cField3, cField3Cleanup := toCSystemFontInfo(value.MonospaceFont)
+	cleanup = append(cleanup, func() { cField3Cleanup() })
+	raw.monospace_font = cField3
+	raw.text_scale_factor = C.double(value.TextScaleFactor)
+	raw.display_scale_factor = C.double(value.DisplayScaleFactor)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+// SystemTypographyEventType identifies the active event variant.
+type SystemTypographyEventType int32
+
+const (
+	SystemTypographyEventChanged SystemTypographyEventType = 0
+)
+
+// SystemTypographyEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type SystemTypographyEvent struct {
+	Type     SystemTypographyEventType
+	Snapshot SystemTypographySnapshot
+}
+
+func fromCSystemTypographyEvent(raw *C.native_system_typography_event_t) SystemTypographyEvent {
+	value := SystemTypographyEvent{Type: SystemTypographyEventType(raw._type)}
+	switch value.Type {
+	case SystemTypographyEventChanged:
+		value.Snapshot = fromCSystemTypographySnapshot(C.go_native_system_typography_event_t_changed_Snapshot(raw))
+	}
+	return value
+}
+
+//export goEvent_native_system_typography_event_t
+func goEvent_native_system_typography_event_t(handle C.uintptr_t, event *C.native_system_typography_event_t) {
+	cgo.Handle(handle).Value().(func(SystemTypographyEvent))(fromCSystemTypographyEvent(event))
+}
+
+type systemTypography struct{}
+
+// SystemTypography provides access to the native SystemTypography singleton.
+// It has no owned handle and does not need to be released.
+var SystemTypography = systemTypography{}
+
+// IsSupported invokes the native IsSupported operation.
+func (st systemTypography) IsSupported() bool {
+	result := C.native_system_typography_is_supported()
+	return bool(result)
+}
+
+// Snapshot invokes the native GetSnapshot operation.
+func (st systemTypography) Snapshot() SystemTypographySnapshot {
+	result := C.native_system_typography_get_snapshot()
+	defer C.native_system_typography_snapshot_free(&result)
+	return fromCSystemTypographySnapshot(result)
+}
+
+// BodyFont invokes the native GetBodyFont operation.
+func (st systemTypography) BodyFont() SystemFontInfo {
+	result := C.native_system_typography_get_body_font()
+	defer C.native_system_font_info_free(&result)
+	return fromCSystemFontInfo(result)
+}
+
+// ControlSizing invokes the native GetControlSizing operation.
+func (st systemTypography) ControlSizing(size ControlSize) ControlSizingMetrics {
+	result := C.native_system_typography_get_control_sizing(C.native_control_size_t(size))
+	return fromCControlSizingMetrics(result)
+}
+
+// SupportedControlSizes invokes the native GetSupportedControlSizes operation.
+func (st systemTypography) SupportedControlSizes() []ControlSize {
+	result := C.native_system_typography_get_supported_control_sizes()
+	defer C.native_control_size_list_free(&result)
+	return func() []ControlSize {
+		values := unsafe.Slice((result).values, int((result).count))
+		result := make([]ControlSize, len(values))
+		for i, v := range values {
+			result[i] = ControlSize(v)
+		}
+		return result
+	}()
+}
+
+// Refresh invokes the native Refresh operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (st systemTypography) Refresh() error {
+	result := C.native_system_typography_refresh()
+	if !bool(result) {
+		return nativeError("SystemTypography.Refresh")
+	}
+	return nil
+}
+
+// AddListener invokes callback synchronously on the native UI thread.
+// Remove the listener before releasing its owner. A nil callback is invalid.
+func (st systemTypography) AddListener(callback func(SystemTypographyEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("SystemTypography.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_system_typography_add_listener(C.native_system_typography_event_callback_t(C.go_get_native_system_typography_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("SystemTypography.AddListener")
+	}
+	return ListenerID(id), nil
+}
+
+// RemoveListener unregisters id; an unknown id returns an error.
+func (st systemTypography) RemoveListener(id ListenerID) error {
+	if !bool(C.native_system_typography_remove_listener(C.native_listener_id_t(id))) {
+		return nativeError("SystemTypography.RemoveListener")
+	}
+	return nil
+}
+
+// FontFamilyInfo holds the native FontFamilyInfo value.
+type FontFamilyInfo struct {
+	Name        string
+	DisplayName string
+	IsMonospace bool
+	IsAvailable bool
+}
+
+func fromCFontFamilyInfo(raw C.native_font_family_info_t) FontFamilyInfo {
+	return FontFamilyInfo{
+		Name:        C.GoString(raw.name),
+		DisplayName: C.GoString(raw.display_name),
+		IsMonospace: bool(raw.is_monospace),
+		IsAvailable: bool(raw.is_available),
+	}
+}
+func toCFontFamilyInfo(value FontFamilyInfo) (C.native_font_family_info_t, func()) {
+	var raw C.native_font_family_info_t
+	var cleanup []func()
+	cField0 := C.CString(value.Name)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField0)) })
+	raw.name = cField0
+	cField1 := C.CString(value.DisplayName)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField1)) })
+	raw.display_name = cField1
+	raw.is_monospace = C.bool(value.IsMonospace)
+	raw.is_available = C.bool(value.IsAvailable)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+// FontManagerEventType identifies the active event variant.
+type FontManagerEventType int32
+
+const (
+	FontManagerEventFontListChanged FontManagerEventType = 0
+)
+
+// FontManagerEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type FontManagerEvent struct {
+	Type            FontManagerEventType
+	AddedFamilies   []string
+	RemovedFamilies []string
+}
+
+func fromCFontManagerEvent(raw *C.native_font_manager_event_t) FontManagerEvent {
+	value := FontManagerEvent{Type: FontManagerEventType(raw._type)}
+	switch value.Type {
+	case FontManagerEventFontListChanged:
+		value.AddedFamilies = stringsFromC(C.go_native_font_manager_event_t_font_list_changed_AddedFamilies(raw))
+		value.RemovedFamilies = stringsFromC(C.go_native_font_manager_event_t_font_list_changed_RemovedFamilies(raw))
+	}
+	return value
+}
+
+//export goEvent_native_font_manager_event_t
+func goEvent_native_font_manager_event_t(handle C.uintptr_t, event *C.native_font_manager_event_t) {
+	cgo.Handle(handle).Value().(func(FontManagerEvent))(fromCFontManagerEvent(event))
+}
+
+type fontManager struct{}
+
+// FontManager provides access to the native FontManager singleton.
+// It has no owned handle and does not need to be released.
+var FontManager = fontManager{}
+
+// IsSupported invokes the native IsSupported operation.
+func (fm fontManager) IsSupported() bool {
+	result := C.native_font_manager_is_supported()
+	return bool(result)
+}
+
+// Families invokes the native GetFamilies operation.
+func (fm fontManager) Families() []string {
+	result := C.native_font_manager_get_families()
+	defer C.native_string_list_free(&result)
+	return stringsFromC(result)
+}
+
+// FamilyDisplayNames invokes the native GetFamilyDisplayNames operation.
+func (fm fontManager) FamilyDisplayNames() map[string]string {
+	result := C.native_font_manager_get_family_display_names()
+	defer C.native_string_map_free(&result)
+	return mapFromC(result)
+}
+
+// FamilyInfo invokes the native GetFamilyInfo operation.
+func (fm fontManager) FamilyInfo(familyName string) FontFamilyInfo {
+	cArg0 := C.CString(familyName)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_font_manager_get_family_info(cArg0)
+	defer C.native_font_family_info_free(&result)
+	return fromCFontFamilyInfo(result)
+}
+
+// HasFamily invokes the native HasFamily operation.
+func (fm fontManager) HasFamily(familyName string) bool {
+	cArg0 := C.CString(familyName)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_font_manager_has_family(cArg0)
+	return bool(result)
+}
+
+// Refresh invokes the native Refresh operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (fm fontManager) Refresh() error {
+	result := C.native_font_manager_refresh()
+	if !bool(result) {
+		return nativeError("FontManager.Refresh")
+	}
+	return nil
+}
+
+// AddListener invokes callback synchronously on the native UI thread.
+// Remove the listener before releasing its owner. A nil callback is invalid.
+func (fm fontManager) AddListener(callback func(FontManagerEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("FontManager.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_font_manager_add_listener(C.native_font_manager_event_callback_t(C.go_get_native_font_manager_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("FontManager.AddListener")
+	}
+	return ListenerID(id), nil
+}
+
+// RemoveListener unregisters id; an unknown id returns an error.
+func (fm fontManager) RemoveListener(id ListenerID) error {
+	if !bool(C.native_font_manager_remove_listener(C.native_listener_id_t(id))) {
+		return nativeError("FontManager.RemoveListener")
+	}
+	return nil
 }
 
 // Preferences owns a native handle. Call Release on the UI thread when done.
@@ -1970,20 +2988,23 @@ func (md *MessageDialog) Close() error {
 type FileDialogMode int32
 
 const (
-	FileDialogModeOpenFile     FileDialogMode = 0
-	FileDialogModeOpenFiles    FileDialogMode = 1
-	FileDialogModeSaveFile     FileDialogMode = 2
-	FileDialogModeSelectFolder FileDialogMode = 3
+	FileDialogModeOpenFile      FileDialogMode = 0
+	FileDialogModeOpenFiles     FileDialogMode = 1
+	FileDialogModeSaveFile      FileDialogMode = 2
+	FileDialogModeSelectFolder  FileDialogMode = 3
+	FileDialogModeSelectFolders FileDialogMode = 4
 )
 
 // FileDialogResult represents native FileDialogResult values.
 type FileDialogResult int32
 
 const (
-	FileDialogResultNone      FileDialogResult = 0
-	FileDialogResultAccepted  FileDialogResult = 1
-	FileDialogResultCancelled FileDialogResult = 2
-	FileDialogResultFailed    FileDialogResult = 3
+	FileDialogResultNone             FileDialogResult = 0
+	FileDialogResultAccepted         FileDialogResult = 1
+	FileDialogResultCancelled        FileDialogResult = 2
+	FileDialogResultFailed           FileDialogResult = 3
+	FileDialogResultPermissionDenied FileDialogResult = 4
+	FileDialogResultUnsupported      FileDialogResult = 5
 )
 
 // FileDialog owns a native handle. Call Release on the UI thread when done.
@@ -2028,6 +3049,12 @@ func NewFileDialog(mode FileDialogMode) (*FileDialog, error) {
 // FileDialogIsSupported invokes the native IsSupported operation.
 func FileDialogIsSupported() bool {
 	result := C.native_file_dialog_is_supported()
+	return bool(result)
+}
+
+// FileDialogIsModeSupported invokes the native IsModeSupported operation.
+func FileDialogIsModeSupported(mode FileDialogMode) bool {
+	result := C.native_file_dialog_is_mode_supported(C.native_file_dialog_mode_t(mode))
 	return bool(result)
 }
 
@@ -2144,6 +3171,19 @@ func (fd *FileDialog) Open() error {
 	return nil
 }
 
+// OpenAsync invokes the native OpenAsync operation.
+func (fd *FileDialog) OpenAsync(callback func(bool)) {
+	var cArg0Fn C.native_file_dialog_open_async_callback_t
+	var cArg0Data unsafe.Pointer
+	var cArg0Release C.native_release_user_data_t
+	if callback != nil {
+		cArg0Data = newCallback(callback)
+		cArg0Fn = C.native_file_dialog_open_async_callback_t(C.go_get_native_file_dialog_open_async_callback_t())
+		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_file_dialog_open_async(C.native_file_dialog_t(fd.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
+}
+
 // Close invokes the native Close operation.
 // Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (fd *FileDialog) Close() error {
@@ -2165,6 +3205,38 @@ func (fd *FileDialog) Paths() []string {
 	result := C.native_file_dialog_get_paths(C.native_file_dialog_t(fd.nativeHandleValue()))
 	defer C.native_string_list_free(&result)
 	return stringsFromC(result)
+}
+
+// SelectedFileCount invokes the native GetSelectedFileCount operation.
+func (fd *FileDialog) SelectedFileCount() uint64 {
+	result := C.native_file_dialog_get_selected_file_count(C.native_file_dialog_t(fd.nativeHandleValue()))
+	return uint64(result)
+}
+
+// SelectedFileName invokes the native GetSelectedFileName operation.
+func (fd *FileDialog) SelectedFileName(index uint64) string {
+	result := C.native_file_dialog_get_selected_file_name(C.native_file_dialog_t(fd.nativeHandleValue()), C.ulong(index))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+
+// SelectedFileMimeType invokes the native GetSelectedFileMimeType operation.
+func (fd *FileDialog) SelectedFileMimeType(index uint64) string {
+	result := C.native_file_dialog_get_selected_file_mime_type(C.native_file_dialog_t(fd.nativeHandleValue()), C.ulong(index))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+
+// SelectedFileDataBase64 invokes the native GetSelectedFileDataBase64 operation.
+func (fd *FileDialog) SelectedFileDataBase64(index uint64) string {
+	result := C.native_file_dialog_get_selected_file_data_base64(C.native_file_dialog_t(fd.nativeHandleValue()), C.ulong(index))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+
+// ClearSelectedFiles invokes the native ClearSelectedFiles operation.
+func (fd *FileDialog) ClearSelectedFiles() {
+	C.native_file_dialog_clear_selected_files(C.native_file_dialog_t(fd.nativeHandleValue()))
 }
 
 // LastError invokes the native GetLastError operation.
@@ -3270,6 +4342,22 @@ const (
 	TextAlignmentEnd    TextAlignment = 2
 )
 
+// ViewCursor represents native ViewCursor values.
+type ViewCursor int32
+
+const (
+	ViewCursorInherit          ViewCursor = 0
+	ViewCursorDefault          ViewCursor = 1
+	ViewCursorPointer          ViewCursor = 2
+	ViewCursorText             ViewCursor = 3
+	ViewCursorCrosshair        ViewCursor = 4
+	ViewCursorGrab             ViewCursor = 5
+	ViewCursorGrabbing         ViewCursor = 6
+	ViewCursorResizeHorizontal ViewCursor = 7
+	ViewCursorResizeVertical   ViewCursor = 8
+	ViewCursorNotAllowed       ViewCursor = 9
+)
+
 // ViewBackend represents native ViewBackend values.
 type ViewBackend int32
 
@@ -3361,6 +4449,88 @@ func toCTextMeasureOptions(value TextMeasureOptions) (C.native_text_measure_opti
 	raw.line_limit = C.int(value.LineLimit)
 	raw.line_spacing = C.double(value.LineSpacing)
 	raw.tracking = C.double(value.Tracking)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+// FontMetricsOptions holds the native FontMetricsOptions value.
+type FontMetricsOptions struct {
+	FontFamily string
+	FontSize   float64
+	FontWeight int32
+	Italic     bool
+}
+
+func fromCFontMetricsOptions(raw C.native_font_metrics_options_t) FontMetricsOptions {
+	return FontMetricsOptions{
+		FontFamily: C.GoString(raw.font_family),
+		FontSize:   float64(raw.font_size),
+		FontWeight: int32(raw.font_weight),
+		Italic:     bool(raw.italic),
+	}
+}
+func toCFontMetricsOptions(value FontMetricsOptions) (C.native_font_metrics_options_t, func()) {
+	var raw C.native_font_metrics_options_t
+	var cleanup []func()
+	cField0 := C.CString(value.FontFamily)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField0)) })
+	raw.font_family = cField0
+	raw.font_size = C.double(value.FontSize)
+	raw.font_weight = C.int(value.FontWeight)
+	raw.italic = C.bool(value.Italic)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+// FontMetrics holds the native FontMetrics value.
+type FontMetrics struct {
+	Valid          bool
+	IsFallback     bool
+	ResolvedFamily string
+	FontSize       float64
+	Ascent         float64
+	Descent        float64
+	Leading        float64
+	LineHeight     float64
+	CapHeight      float64
+	XHeight        float64
+}
+
+func fromCFontMetrics(raw C.native_font_metrics_t) FontMetrics {
+	return FontMetrics{
+		Valid:          bool(raw.valid),
+		IsFallback:     bool(raw.is_fallback),
+		ResolvedFamily: C.GoString(raw.resolved_family),
+		FontSize:       float64(raw.font_size),
+		Ascent:         float64(raw.ascent),
+		Descent:        float64(raw.descent),
+		Leading:        float64(raw.leading),
+		LineHeight:     float64(raw.line_height),
+		CapHeight:      float64(raw.cap_height),
+		XHeight:        float64(raw.x_height),
+	}
+}
+func toCFontMetrics(value FontMetrics) (C.native_font_metrics_t, func()) {
+	var raw C.native_font_metrics_t
+	var cleanup []func()
+	raw.valid = C.bool(value.Valid)
+	raw.is_fallback = C.bool(value.IsFallback)
+	cField2 := C.CString(value.ResolvedFamily)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField2)) })
+	raw.resolved_family = cField2
+	raw.font_size = C.double(value.FontSize)
+	raw.ascent = C.double(value.Ascent)
+	raw.descent = C.double(value.Descent)
+	raw.leading = C.double(value.Leading)
+	raw.line_height = C.double(value.LineHeight)
+	raw.cap_height = C.double(value.CapHeight)
+	raw.x_height = C.double(value.XHeight)
 	return raw, func() {
 		for i := len(cleanup) - 1; i >= 0; i-- {
 			cleanup[i]()
@@ -3482,13 +4652,14 @@ type ViewEvent struct {
 	RootX         float64
 	RootY         float64
 	Modifiers     int32
+	ClickCount    int32
 	DeltaX        float64
 	DeltaY        float64
 	KeyCode       int32
 	KeyDown       bool
 	Characters    string
-	ContentHeight float64
 	Request       *EventRequest
+	ContentHeight float64
 }
 
 func fromCViewEvent(raw *C.native_view_event_t) ViewEvent {
@@ -3509,6 +4680,7 @@ func fromCViewEvent(raw *C.native_view_event_t) ViewEvent {
 		value.RootX = float64(C.go_native_view_event_t_pointer_RootX(raw))
 		value.RootY = float64(C.go_native_view_event_t_pointer_RootY(raw))
 		value.Modifiers = int32(C.go_native_view_event_t_pointer_Modifiers(raw))
+		value.ClickCount = int32(C.go_native_view_event_t_pointer_ClickCount(raw))
 	case ViewEventScroll:
 		value.RootX = float64(C.go_native_view_event_t_scroll_RootX(raw))
 		value.RootY = float64(C.go_native_view_event_t_scroll_RootY(raw))
@@ -3520,6 +4692,7 @@ func fromCViewEvent(raw *C.native_view_event_t) ViewEvent {
 		value.KeyDown = bool(C.go_native_view_event_t_key_KeyDown(raw))
 		value.Modifiers = int32(C.go_native_view_event_t_key_Modifiers(raw))
 		value.Characters = C.GoString(C.go_native_view_event_t_key_Characters(raw))
+		value.Request = wrapEventRequest(uint64(C.go_native_view_event_t_key_Request(raw)), true)
 	case ViewEventTextViewChanged:
 		value.Text = C.GoString(C.go_native_view_event_t_text_view_changed_Text(raw))
 	case ViewEventTextViewSubmitted:
@@ -3653,6 +4826,15 @@ func ViewMeasureText(text string, options TextMeasureOptions) Size {
 	defer cArg1Cleanup()
 	result := C.native_view_measure_text(cArg0, cArg1)
 	return fromCSize(result)
+}
+
+// ViewMeasureFontMetrics invokes the native MeasureFontMetrics operation.
+func ViewMeasureFontMetrics(options FontMetricsOptions) FontMetrics {
+	cArg0, cArg0Cleanup := toCFontMetricsOptions(options)
+	defer cArg0Cleanup()
+	result := C.native_view_measure_font_metrics(cArg0)
+	defer C.native_font_metrics_free(&result)
+	return fromCFontMetrics(result)
 }
 
 // RequestUpdate invokes the native RequestUpdate operation.
@@ -3950,6 +5132,17 @@ func (v *View) IsHitTestVisible() bool {
 	return bool(result)
 }
 
+// SetInactiveHoverEnabled invokes the native SetInactiveHoverEnabled operation.
+func (v *View) SetInactiveHoverEnabled(isInactiveHoverEnabled bool) {
+	C.native_view_set_inactive_hover_enabled(C.native_view_t(v.nativeHandleValue()), C.bool(isInactiveHoverEnabled))
+}
+
+// IsInactiveHoverEnabled invokes the native IsInactiveHoverEnabled operation.
+func (v *View) IsInactiveHoverEnabled() bool {
+	result := C.native_view_is_inactive_hover_enabled(C.native_view_t(v.nativeHandleValue()))
+	return bool(result)
+}
+
 // SetShadow invokes the native SetShadow operation.
 func (v *View) SetShadow(color Color, radius, offsetX, offsetY float64) {
 	cArg0, cArg0Cleanup := toCColor(color)
@@ -3993,6 +5186,17 @@ func (v *View) Tooltip() *string {
 	result := C.native_view_get_tooltip(C.native_view_t(v.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return optionalStringFromC(result)
+}
+
+// SetCursor invokes the native SetCursor operation.
+func (v *View) SetCursor(cursor ViewCursor) {
+	C.native_view_set_cursor(C.native_view_t(v.nativeHandleValue()), C.native_view_cursor_t(cursor))
+}
+
+// Cursor invokes the native GetCursor operation.
+func (v *View) Cursor() ViewCursor {
+	result := C.native_view_get_cursor(C.native_view_t(v.nativeHandleValue()))
+	return ViewCursor(result)
 }
 
 // SetAccessibilityLabel invokes the native SetAccessibilityLabel operation.
@@ -6100,8 +7304,20 @@ func (wt *WindowTaskbar) RemoveListener(id ListenerID) error {
 // WindowID identifies a native object.
 type WindowID uint32
 
+// WindowFocusID identifies a native object.
+type WindowFocusID uint32
+
 // WindowNumber identifies a native object.
 type WindowNumber int64
+
+// Brightness represents native Brightness values.
+type Brightness int32
+
+const (
+	BrightnessSystem Brightness = 0
+	BrightnessLight  Brightness = 1
+	BrightnessDark   Brightness = 2
+)
 
 // TitleBarStyle represents native TitleBarStyle values.
 type TitleBarStyle int32
@@ -6217,6 +7433,7 @@ const (
 	WindowEventUndocked           WindowEventType = 15
 	WindowEventScaleFactorChanged WindowEventType = 16
 	WindowEventDismissRequested   WindowEventType = 17
+	WindowEventModifiersChanged   WindowEventType = 18
 )
 
 // WindowEvent copies an event payload. Handle fields are borrowed until the callback returns.
@@ -6231,6 +7448,7 @@ type WindowEvent struct {
 	OcclusionState WindowOcclusionState
 	Side           WindowDockSide
 	ScaleFactor    float64
+	Modifiers      uint32
 }
 
 func fromCWindowEvent(raw *C.native_window_event_t) WindowEvent {
@@ -6262,6 +7480,8 @@ func fromCWindowEvent(raw *C.native_window_event_t) WindowEvent {
 	case WindowEventScaleFactorChanged:
 		value.ScaleFactor = float64(C.go_native_window_event_t_scale_factor_changed_ScaleFactor(raw))
 	case WindowEventDismissRequested:
+	case WindowEventModifiersChanged:
+		value.Modifiers = uint32(C.go_native_window_event_t_modifiers_changed_Modifiers(raw))
 	}
 	return value
 }
@@ -6368,6 +7588,55 @@ func (w *Window) Blur() {
 // IsFocused invokes the native IsFocused operation.
 func (w *Window) IsFocused() bool {
 	result := C.native_window_is_focused(C.native_window_t(w.nativeHandleValue()))
+	return bool(result)
+}
+
+// CurrentModifiers invokes the native GetCurrentModifiers operation.
+func (w *Window) CurrentModifiers() uint32 {
+	result := C.native_window_get_current_modifiers(C.native_window_t(w.nativeHandleValue()))
+	return uint32(result)
+}
+
+// IsCapsLockOn invokes the native IsCapsLockOn operation.
+func (w *Window) IsCapsLockOn() bool {
+	result := C.native_window_is_caps_lock_on(C.native_window_t(w.nativeHandleValue()))
+	return bool(result)
+}
+
+// SaveFocus invokes the native SaveFocus operation.
+func (w *Window) SaveFocus() WindowFocusID {
+	result := C.native_window_save_focus(C.native_window_t(w.nativeHandleValue()))
+	return WindowFocusID(result)
+}
+
+// ClearFocus invokes the native ClearFocus operation.
+func (w *Window) ClearFocus() {
+	C.native_window_clear_focus(C.native_window_t(w.nativeHandleValue()))
+}
+
+// RestoreFocus invokes the native RestoreFocus operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (w *Window) RestoreFocus(focusID WindowFocusID) error {
+	result := C.native_window_restore_focus(C.native_window_t(w.nativeHandleValue()), C.native_window_focus_id_t(focusID))
+	if !bool(result) {
+		return nativeError("Window.RestoreFocus")
+	}
+	return nil
+}
+
+// DiscardSavedFocus invokes the native DiscardSavedFocus operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (w *Window) DiscardSavedFocus(focusID WindowFocusID) error {
+	result := C.native_window_discard_saved_focus(C.native_window_t(w.nativeHandleValue()), C.native_window_focus_id_t(focusID))
+	if !bool(result) {
+		return nativeError("Window.DiscardSavedFocus")
+	}
+	return nil
+}
+
+// IsTextComposing invokes the native IsTextComposing operation.
+func (w *Window) IsTextComposing() bool {
+	result := C.native_window_is_text_composing(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
 
@@ -6996,6 +8265,34 @@ func (w *Window) VisualEffect() VisualEffect {
 // WindowIsVisualEffectSupported invokes the native IsVisualEffectSupported operation.
 func WindowIsVisualEffectSupported(effect VisualEffect) bool {
 	result := C.native_window_is_visual_effect_supported(C.native_visual_effect_t(effect))
+	return bool(result)
+}
+
+// SetBrightness invokes the native SetBrightness operation.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func (w *Window) SetBrightness(brightness Brightness) error {
+	result := C.native_window_set_brightness(C.native_window_t(w.nativeHandleValue()), C.native_brightness_t(brightness))
+	if !bool(result) {
+		return nativeError("Window.SetBrightness")
+	}
+	return nil
+}
+
+// Brightness invokes the native GetBrightness operation.
+func (w *Window) Brightness() Brightness {
+	result := C.native_window_get_brightness(C.native_window_t(w.nativeHandleValue()))
+	return Brightness(result)
+}
+
+// WindowIsBrightnessSupported invokes the native IsBrightnessSupported operation.
+func WindowIsBrightnessSupported() bool {
+	result := C.native_window_is_brightness_supported()
+	return bool(result)
+}
+
+// IsStatusBarWindow invokes the native IsStatusBarWindow operation.
+func (w *Window) IsStatusBarWindow() bool {
+	result := C.native_window_is_status_bar_window(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
 
@@ -9402,15 +10699,6 @@ func (km *KeyboardMonitor) RemoveListener(id ListenerID) error {
 	return nil
 }
 
-// Brightness represents native Brightness values.
-type Brightness int32
-
-const (
-	BrightnessSystem Brightness = 0
-	BrightnessLight  Brightness = 1
-	BrightnessDark   Brightness = 2
-)
-
 // LogLevel represents native LogLevel values.
 type LogLevel int32
 
@@ -9860,6 +11148,84 @@ func goCall_native_clipboard_read_text_callback_t(handle C.uintptr_t, arg0 C.boo
 		return
 	}
 	cgo.Handle(handle).Value().(func(bool, *string))(bool(arg0), optionalStringFromC((*C.char)(arg1)))
+}
+
+//export goCall_native_clipboard_scope_read_callback_t
+func goCall_native_clipboard_scope_read_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	defer C.native_event_delivery_complete(delivery, true)
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	cgo.Handle(handle).Value().(func(bool, ClipboardData))(bool(arg0), fromCClipboardData(*(*C.native_clipboard_data_t)(arg1)))
+}
+
+//export goCall_native_clipboard_scope_read_file_paths_callback_t
+func goCall_native_clipboard_scope_read_file_paths_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	defer C.native_event_delivery_complete(delivery, true)
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	cgo.Handle(handle).Value().(func(bool, []string))(bool(arg0), stringsFromC(*(*C.native_string_list_t)(arg1)))
+}
+
+//export goCall_native_clipboard_scope_read_format_base64_callback_t
+func goCall_native_clipboard_scope_read_format_base64_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	defer C.native_event_delivery_complete(delivery, true)
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	cgo.Handle(handle).Value().(func(bool, *string))(bool(arg0), optionalStringFromC((*C.char)(arg1)))
+}
+
+//export goCall_native_clipboard_scope_read_html_callback_t
+func goCall_native_clipboard_scope_read_html_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	defer C.native_event_delivery_complete(delivery, true)
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	cgo.Handle(handle).Value().(func(bool, *string))(bool(arg0), optionalStringFromC((*C.char)(arg1)))
+}
+
+//export goCall_native_clipboard_scope_read_image_callback_t
+func goCall_native_clipboard_scope_read_image_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 C.native_image_t, delivery C.native_event_delivery_t) {
+	defer C.native_event_delivery_complete(delivery, true)
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	cgo.Handle(handle).Value().(func(bool, *Image))(bool(arg0), wrapImage(uint64(C.native_handle_retain(arg1)), false))
+}
+
+//export goCall_native_clipboard_scope_read_rtf_callback_t
+func goCall_native_clipboard_scope_read_rtf_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	defer C.native_event_delivery_complete(delivery, true)
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	cgo.Handle(handle).Value().(func(bool, *string))(bool(arg0), optionalStringFromC((*C.char)(arg1)))
+}
+
+//export goCall_native_clipboard_scope_read_text_callback_t
+func goCall_native_clipboard_scope_read_text_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	defer C.native_event_delivery_complete(delivery, true)
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	cgo.Handle(handle).Value().(func(bool, *string))(bool(arg0), optionalStringFromC((*C.char)(arg1)))
+}
+
+//export goCall_native_clipboard_write_async_callback_t
+func goCall_native_clipboard_write_async_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
+//export goCall_native_clipboard_write_text_async_callback_t
+func goCall_native_clipboard_write_text_async_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
+//export goCall_native_file_dialog_open_async_callback_t
+func goCall_native_file_dialog_open_async_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
 }
 
 //export goCall_native_picker_set_selection_changed_handler_callback_t

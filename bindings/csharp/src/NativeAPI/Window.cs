@@ -9,6 +9,13 @@ using CNativeAPI;
 
 namespace NativeAPI;
 
+public enum Brightness
+{
+    System = 0,
+    Light = 1,
+    Dark = 2,
+}
+
 public enum TitleBarStyle
 {
     Normal = 0,
@@ -108,6 +115,7 @@ public abstract record WindowEvent
     public sealed record Undocked(uint WindowId) : WindowEvent;
     public sealed record ScaleFactorChanged(uint WindowId, double ScaleFactor) : WindowEvent;
     public sealed record DismissRequested(uint WindowId) : WindowEvent;
+    public sealed record ModifiersChanged(uint WindowId, uint Modifiers) : WindowEvent;
 
     internal static WindowEvent? FromRaw(in native_window_event_t raw)
     {
@@ -131,6 +139,7 @@ public abstract record WindowEvent
             case 15: return new Undocked(raw.window_id);
             case 16: return new ScaleFactorChanged(raw.window_id, raw.data.scale_factor_changed.scale_factor);
             case 17: return new DismissRequested(raw.window_id);
+            case 18: return new ModifiersChanged(raw.window_id, raw.data.modifiers_changed.modifiers);
             default: return null;
         }
     }
@@ -233,6 +242,56 @@ public sealed partial class Window : IDisposable
         get
         {
             var rawResult = Interop.native_window_is_focused(NativeHandle);
+            return rawResult;
+        }
+    }
+
+    public uint CurrentModifiers
+    {
+        get
+        {
+            var rawResult = Interop.native_window_get_current_modifiers(NativeHandle);
+            return rawResult;
+        }
+    }
+
+    public bool IsCapsLockOn
+    {
+        get
+        {
+            var rawResult = Interop.native_window_is_caps_lock_on(NativeHandle);
+            return rawResult;
+        }
+    }
+
+    public uint SaveFocus()
+    {
+        var rawResult = Interop.native_window_save_focus(NativeHandle);
+        return rawResult;
+    }
+
+    public void ClearFocus()
+    {
+        Interop.native_window_clear_focus(NativeHandle);
+    }
+
+    public bool RestoreFocus(uint focusId)
+    {
+        var rawResult = Interop.native_window_restore_focus(NativeHandle, focusId);
+        return rawResult;
+    }
+
+    public bool DiscardSavedFocus(uint focusId)
+    {
+        var rawResult = Interop.native_window_discard_saved_focus(NativeHandle, focusId);
+        return rawResult;
+    }
+
+    public bool IsTextComposing
+    {
+        get
+        {
+            var rawResult = Interop.native_window_is_text_composing(NativeHandle);
             return rawResult;
         }
     }
@@ -903,6 +962,36 @@ public sealed partial class Window : IDisposable
     {
         var rawResult = Interop.native_window_is_visual_effect_supported((int)effect);
         return rawResult;
+    }
+
+    public bool SetBrightness(Brightness brightness)
+    {
+        var rawResult = Interop.native_window_set_brightness(NativeHandle, (int)brightness);
+        return rawResult;
+    }
+
+    public Brightness Brightness
+    {
+        get
+        {
+            var rawResult = Interop.native_window_get_brightness(NativeHandle);
+            return (Brightness)rawResult;
+        }
+    }
+
+    public static bool IsBrightnessSupported()
+    {
+        var rawResult = Interop.native_window_is_brightness_supported();
+        return rawResult;
+    }
+
+    public bool IsStatusBarWindow
+    {
+        get
+        {
+            var rawResult = Interop.native_window_is_status_bar_window(NativeHandle);
+            return rawResult;
+        }
     }
 
     public bool SetShape(WindowShape? shape)

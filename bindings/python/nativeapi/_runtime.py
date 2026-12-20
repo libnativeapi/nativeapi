@@ -129,6 +129,16 @@ def take_handles(raw, items, cls: type[_T], release) -> list[_T]:
         release(byref(raw))
 
 
+def take_enum_list(raw, enum_cls, free):
+    """Converts a returned enum list and frees its backing array."""
+    try:
+        if not raw.values:
+            return []
+        return [to_enum(enum_cls, raw.values[i]) for i in range(raw.count)]
+    finally:
+        free(byref(raw))
+
+
 # ---------------------------------------------------------------------------
 # Strings and containers
 # ---------------------------------------------------------------------------

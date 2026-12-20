@@ -20,7 +20,15 @@ from . import window_taskbar as _window_taskbar
 
 WindowId = int
 
+WindowFocusId = int
+
 WindowNumber = int
+
+
+class Brightness(enum.IntEnum):
+    SYSTEM = 0
+    LIGHT = 1
+    DARK = 2
 
 
 class TitleBarStyle(enum.IntEnum):
@@ -157,6 +165,11 @@ class WindowEvent:
             )
         if raw.type == 17:
             return WindowDismissRequestedEvent(raw.window_id)
+        if raw.type == 18:
+            return WindowModifiersChangedEvent(
+                raw.window_id,
+                raw.data.modifiers_changed.modifiers,
+            )
         return None
 
 
@@ -250,6 +263,11 @@ class WindowDismissRequestedEvent(WindowEvent):
     pass
 
 
+@dataclass(frozen=True)
+class WindowModifiersChangedEvent(WindowEvent):
+    modifiers: int
+
+
 class Window(_rt.NativeObject):
     """Owned reference to a native Window.
 
@@ -306,6 +324,36 @@ class Window(_rt.NativeObject):
     @property
     def is_focused(self) -> bool:
         raw = _C.native_window_is_focused(self._handle)
+        return raw
+
+    @property
+    def current_modifiers(self) -> int:
+        raw = _C.native_window_get_current_modifiers(self._handle)
+        return raw
+
+    @property
+    def is_caps_lock_on(self) -> bool:
+        raw = _C.native_window_is_caps_lock_on(self._handle)
+        return raw
+
+    def save_focus(self) -> WindowFocusId:
+        raw = _C.native_window_save_focus(self._handle)
+        return raw
+
+    def clear_focus(self) -> None:
+        _C.native_window_clear_focus(self._handle)
+
+    def restore_focus(self, focus_id: WindowFocusId) -> bool:
+        raw = _C.native_window_restore_focus(self._handle, focus_id)
+        return raw
+
+    def discard_saved_focus(self, focus_id: WindowFocusId) -> bool:
+        raw = _C.native_window_discard_saved_focus(self._handle, focus_id)
+        return raw
+
+    @property
+    def is_text_composing(self) -> bool:
+        raw = _C.native_window_is_text_composing(self._handle)
         return raw
 
     def show(self) -> None:
@@ -719,6 +767,25 @@ class Window(_rt.NativeObject):
     @staticmethod
     def is_visual_effect_supported(effect: VisualEffect) -> bool:
         raw = _C.native_window_is_visual_effect_supported(int(effect))
+        return raw
+
+    def set_brightness(self, brightness: Brightness) -> bool:
+        raw = _C.native_window_set_brightness(self._handle, int(brightness))
+        return raw
+
+    @property
+    def brightness(self) -> Brightness:
+        raw = _C.native_window_get_brightness(self._handle)
+        return _rt.to_enum(Brightness, raw)
+
+    @staticmethod
+    def is_brightness_supported() -> bool:
+        raw = _C.native_window_is_brightness_supported()
+        return raw
+
+    @property
+    def is_status_bar_window(self) -> bool:
+        raw = _C.native_window_is_status_bar_window(self._handle)
         return raw
 
     def set_shape(self, shape: _window_shape.WindowShape | None) -> bool:

@@ -103,11 +103,35 @@ class native_keyboard_event_t(Structure):
     pass
 
 
+class native_accessibility_display_preferences_t(Structure):
+    pass
+
+
+class native_accessibility_event_display_preferences_changed_t(Structure):
+    pass
+
+
+class native_accessibility_event_data_t(Union):
+    pass
+
+
+class native_accessibility_event_t(Structure):
+    pass
+
+
 class native_display_event_t(Structure):
     pass
 
 
 class native_url_open_result_t(Structure):
+    pass
+
+
+class native_file_read_text_result_t(Structure):
+    pass
+
+
+class native_file_watch_event_t(Structure):
     pass
 
 
@@ -120,6 +144,46 @@ class native_protocol_handler_event_data_t(Union):
 
 
 class native_protocol_handler_event_t(Structure):
+    pass
+
+
+class native_system_font_info_t(Structure):
+    pass
+
+
+class native_control_sizing_metrics_t(Structure):
+    pass
+
+
+class native_system_typography_snapshot_t(Structure):
+    pass
+
+
+class native_system_typography_event_changed_t(Structure):
+    pass
+
+
+class native_system_typography_event_data_t(Union):
+    pass
+
+
+class native_system_typography_event_t(Structure):
+    pass
+
+
+class native_font_family_info_t(Structure):
+    pass
+
+
+class native_font_manager_event_font_list_changed_t(Structure):
+    pass
+
+
+class native_font_manager_event_data_t(Union):
+    pass
+
+
+class native_font_manager_event_t(Structure):
     pass
 
 
@@ -196,6 +260,14 @@ class native_text_range_t(Structure):
 
 
 class native_text_measure_options_t(Structure):
+    pass
+
+
+class native_font_metrics_options_t(Structure):
+    pass
+
+
+class native_font_metrics_t(Structure):
     pass
 
 
@@ -296,6 +368,10 @@ class native_window_event_docked_t(Structure):
 
 
 class native_window_event_scale_factor_changed_t(Structure):
+    pass
+
+
+class native_window_event_modifiers_changed_t(Structure):
     pass
 
 
@@ -439,6 +515,10 @@ class native_application_event_t(Structure):
     pass
 
 
+class native_control_size_list_t(Structure):
+    pass
+
+
 class native_display_list_t(Structure):
     pass
 
@@ -473,6 +553,11 @@ class native_window_list_t(Structure):
 
 # --- callbacks ---
 
+native_accessibility_event_callback_t = CFUNCTYPE(
+    None,
+    POINTER(native_accessibility_event_t),
+    c_void_p,
+)
 native_application_event_callback_t = CFUNCTYPE(
     None,
     POINTER(native_application_event_t),
@@ -541,6 +626,16 @@ native_drop_target_event_callback_t = CFUNCTYPE(
     POINTER(native_drop_target_event_t),
     c_void_p,
 )
+native_file_watch_event_callback_t = CFUNCTYPE(
+    None,
+    POINTER(native_file_watch_event_t),
+    c_void_p,
+)
+native_font_manager_event_callback_t = CFUNCTYPE(
+    None,
+    POINTER(native_font_manager_event_t),
+    c_void_p,
+)
 native_int_callback_t = CFUNCTYPE(None, c_int, c_void_p)
 native_keyboard_event_callback_t = CFUNCTYPE(
     None,
@@ -569,6 +664,11 @@ native_screen_recording_event_callback_t = CFUNCTYPE(
 native_shortcut_event_callback_t = CFUNCTYPE(
     None,
     POINTER(native_shortcut_event_t),
+    c_void_p,
+)
+native_system_typography_event_callback_t = CFUNCTYPE(
+    None,
+    POINTER(native_system_typography_event_t),
     c_void_p,
 )
 native_taskbar_event_callback_t = CFUNCTYPE(
@@ -648,6 +748,26 @@ native_keyboard_event_t._fields_ = [
     ("keycode", c_int),
     ("data", native_keyboard_event_data_t),
 ]
+native_accessibility_display_preferences_t._fields_ = [
+    ("increase_contrast", c_int),
+    ("reduce_transparency", c_int),
+    ("reduce_motion", c_int),
+    ("has_text_scale", c_bool),
+    ("text_scale", c_double),
+]
+native_accessibility_event_display_preferences_changed_t._fields_ = [
+    ("preferences", native_accessibility_display_preferences_t),
+]
+native_accessibility_event_data_t._fields_ = [
+    (
+        "display_preferences_changed",
+        native_accessibility_event_display_preferences_changed_t,
+    ),
+]
+native_accessibility_event_t._fields_ = [
+    ("type", c_int),
+    ("data", native_accessibility_event_data_t),
+]
 native_display_event_t._fields_ = [
     ("type", c_int),
     ("display", c_uint64),
@@ -656,6 +776,15 @@ native_url_open_result_t._fields_ = [
     ("success", c_bool),
     ("error_code", c_int),
     ("error_message", c_char_p),
+]
+native_file_read_text_result_t._fields_ = [
+    ("status", c_int),
+    ("content", c_char_p),
+]
+native_file_watch_event_t._fields_ = [
+    ("type", c_int),
+    ("watch_id", c_uint),
+    ("path", c_char_p),
 ]
 native_protocol_handler_event_protocol_url_received_t._fields_ = [
     ("url", c_char_p),
@@ -666,6 +795,54 @@ native_protocol_handler_event_data_t._fields_ = [
 native_protocol_handler_event_t._fields_ = [
     ("type", c_int),
     ("data", native_protocol_handler_event_data_t),
+]
+native_system_font_info_t._fields_ = [
+    ("family_name", c_char_p),
+    ("size", c_double),
+    ("weight", c_int),
+    ("italic", c_bool),
+]
+native_control_sizing_metrics_t._fields_ = [
+    ("control_size", c_int),
+    ("is_native_tier", c_bool),
+    ("font_size", c_double),
+    ("standard_height", c_double),
+    ("min_height", c_double),
+]
+native_system_typography_snapshot_t._fields_ = [
+    ("valid", c_bool),
+    ("body_font", native_system_font_info_t),
+    ("label_font", native_system_font_info_t),
+    ("monospace_font", native_system_font_info_t),
+    ("text_scale_factor", c_double),
+    ("display_scale_factor", c_double),
+]
+native_system_typography_event_changed_t._fields_ = [
+    ("snapshot", native_system_typography_snapshot_t),
+]
+native_system_typography_event_data_t._fields_ = [
+    ("changed", native_system_typography_event_changed_t),
+]
+native_system_typography_event_t._fields_ = [
+    ("type", c_int),
+    ("data", native_system_typography_event_data_t),
+]
+native_font_family_info_t._fields_ = [
+    ("name", c_char_p),
+    ("display_name", c_char_p),
+    ("is_monospace", c_bool),
+    ("is_available", c_bool),
+]
+native_font_manager_event_font_list_changed_t._fields_ = [
+    ("added_families", native_string_list_t),
+    ("removed_families", native_string_list_t),
+]
+native_font_manager_event_data_t._fields_ = [
+    ("font_list_changed", native_font_manager_event_font_list_changed_t),
+]
+native_font_manager_event_t._fields_ = [
+    ("type", c_int),
+    ("data", native_font_manager_event_data_t),
 ]
 native_notification_event_activated_t._fields_ = [
     ("argument", c_char_p),
@@ -750,6 +927,24 @@ native_text_measure_options_t._fields_ = [
     ("line_spacing", c_double),
     ("tracking", c_double),
 ]
+native_font_metrics_options_t._fields_ = [
+    ("font_family", c_char_p),
+    ("font_size", c_double),
+    ("font_weight", c_int),
+    ("italic", c_bool),
+]
+native_font_metrics_t._fields_ = [
+    ("valid", c_bool),
+    ("is_fallback", c_bool),
+    ("resolved_family", c_char_p),
+    ("font_size", c_double),
+    ("ascent", c_double),
+    ("descent", c_double),
+    ("leading", c_double),
+    ("line_height", c_double),
+    ("cap_height", c_double),
+    ("x_height", c_double),
+]
 native_view_frame_update_t._fields_ = [
     ("view_id", c_uint),
     ("frame", native_rectangle_t),
@@ -778,6 +973,7 @@ native_view_event_pointer_t._fields_ = [
     ("root_x", c_double),
     ("root_y", c_double),
     ("modifiers", c_int),
+    ("click_count", c_int),
 ]
 native_view_event_scroll_t._fields_ = [
     ("root_x", c_double),
@@ -791,6 +987,7 @@ native_view_event_key_t._fields_ = [
     ("key_down", c_bool),
     ("modifiers", c_int),
     ("characters", c_char_p),
+    ("request", c_uint64),
 ]
 native_view_event_text_view_changed_t._fields_ = [
     ("text", c_char_p),
@@ -869,6 +1066,9 @@ native_window_event_docked_t._fields_ = [
 native_window_event_scale_factor_changed_t._fields_ = [
     ("scale_factor", c_double),
 ]
+native_window_event_modifiers_changed_t._fields_ = [
+    ("modifiers", c_uint),
+]
 native_window_event_data_t._fields_ = [
     ("moved", native_window_event_moved_t),
     ("resized", native_window_event_resized_t),
@@ -877,6 +1077,7 @@ native_window_event_data_t._fields_ = [
     ("occlusion_changed", native_window_event_occlusion_changed_t),
     ("docked", native_window_event_docked_t),
     ("scale_factor_changed", native_window_event_scale_factor_changed_t),
+    ("modifiers_changed", native_window_event_modifiers_changed_t),
 ]
 native_window_event_t._fields_ = [
     ("type", c_int),
@@ -1019,6 +1220,10 @@ native_application_event_t._fields_ = [
     ("type", c_int),
     ("data", native_application_event_data_t),
 ]
+native_control_size_list_t._fields_ = [
+    ("values", POINTER(c_int)),
+    ("count", c_long),
+]
 native_display_list_t._fields_ = [
     ("displays", POINTER(c_uint64)),
     ("count", c_long),
@@ -1160,6 +1365,26 @@ native_clipboard_write_text = function(
         c_char_p,
     ],
 )
+native_clipboard_write_async = function(
+    "native_clipboard_write_async",
+    None,
+    [
+        native_clipboard_data_t,
+        native_bool_callback_t,
+        c_void_p,
+        native_release_user_data_t,
+    ],
+)
+native_clipboard_write_text_async = function(
+    "native_clipboard_write_text_async",
+    None,
+    [
+        c_char_p,
+        native_bool_callback_t,
+        c_void_p,
+        native_release_user_data_t,
+    ],
+)
 native_clipboard_write_html = function(
     "native_clipboard_write_html",
     c_bool,
@@ -1229,6 +1454,271 @@ native_clipboard_remove_listener = function(
     "native_clipboard_remove_listener",
     c_bool,
     [
+        c_uint64,
+    ],
+)
+native_clipboard_scope_free = function("native_clipboard_scope_free", None, [c_uint64])
+native_clipboard_scope_is_supported = function(
+    "native_clipboard_scope_is_supported",
+    c_bool,
+    [
+    ],
+)
+native_clipboard_scope_create_unique = function(
+    "native_clipboard_scope_create_unique",
+    c_uint64,
+    [
+    ],
+)
+native_clipboard_scope_from_name = function(
+    "native_clipboard_scope_from_name",
+    c_uint64,
+    [
+        c_char_p,
+    ],
+)
+native_clipboard_scope_get_name = function(
+    "native_clipboard_scope_get_name",
+    c_void_p,
+    [
+        c_uint64,
+    ],
+)
+native_clipboard_scope_is_unique = function(
+    "native_clipboard_scope_is_unique",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_clipboard_scope_is_released = function(
+    "native_clipboard_scope_is_released",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_clipboard_scope_release = function(
+    "native_clipboard_scope_release",
+    None,
+    [
+        c_uint64,
+    ],
+)
+native_clipboard_scope_read = function(
+    "native_clipboard_scope_read",
+    None,
+    [
+        c_uint64,
+        native_callback_bool_clipboard_data_payload_t,
+        c_void_p,
+        native_release_user_data_t,
+    ],
+)
+native_clipboard_scope_read_text = function(
+    "native_clipboard_scope_read_text",
+    None,
+    [
+        c_uint64,
+        native_callback_bool_std_optional_std_string_payload_t,
+        c_void_p,
+        native_release_user_data_t,
+    ],
+)
+native_clipboard_scope_read_html = function(
+    "native_clipboard_scope_read_html",
+    None,
+    [
+        c_uint64,
+        native_callback_bool_std_optional_std_string_payload_t,
+        c_void_p,
+        native_release_user_data_t,
+    ],
+)
+native_clipboard_scope_read_rtf = function(
+    "native_clipboard_scope_read_rtf",
+    None,
+    [
+        c_uint64,
+        native_callback_bool_std_optional_std_string_payload_t,
+        c_void_p,
+        native_release_user_data_t,
+    ],
+)
+native_clipboard_scope_read_image = function(
+    "native_clipboard_scope_read_image",
+    None,
+    [
+        c_uint64,
+        native_callback_bool_image_payload_t,
+        c_void_p,
+        native_release_user_data_t,
+    ],
+)
+native_clipboard_scope_read_file_paths = function(
+    "native_clipboard_scope_read_file_paths",
+    None,
+    [
+        c_uint64,
+        native_callback_bool_std_vector_std_string_payload_t,
+        c_void_p,
+        native_release_user_data_t,
+    ],
+)
+native_clipboard_scope_read_format_base64 = function(
+    "native_clipboard_scope_read_format_base64",
+    None,
+    [
+        c_uint64,
+        c_char_p,
+        native_callback_bool_std_optional_std_string_payload_t,
+        c_void_p,
+        native_release_user_data_t,
+    ],
+)
+native_clipboard_scope_write = function(
+    "native_clipboard_scope_write",
+    c_bool,
+    [
+        c_uint64,
+        native_clipboard_data_t,
+    ],
+)
+native_clipboard_scope_write_text = function(
+    "native_clipboard_scope_write_text",
+    c_bool,
+    [
+        c_uint64,
+        c_char_p,
+    ],
+)
+native_clipboard_scope_write_html = function(
+    "native_clipboard_scope_write_html",
+    c_bool,
+    [
+        c_uint64,
+        c_char_p,
+    ],
+)
+native_clipboard_scope_write_rtf = function(
+    "native_clipboard_scope_write_rtf",
+    c_bool,
+    [
+        c_uint64,
+        c_char_p,
+    ],
+)
+native_clipboard_scope_write_image = function(
+    "native_clipboard_scope_write_image",
+    c_bool,
+    [
+        c_uint64,
+        c_uint64,
+    ],
+)
+native_clipboard_scope_write_file_paths = function(
+    "native_clipboard_scope_write_file_paths",
+    c_bool,
+    [
+        c_uint64,
+        native_string_list_t,
+    ],
+)
+native_clipboard_scope_write_format_base64 = function(
+    "native_clipboard_scope_write_format_base64",
+    c_bool,
+    [
+        c_uint64,
+        c_char_p,
+        c_char_p,
+    ],
+)
+native_clipboard_scope_clear = function(
+    "native_clipboard_scope_clear",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_clipboard_scope_get_change_count = function(
+    "native_clipboard_scope_get_change_count",
+    c_longlong,
+    [
+        c_uint64,
+    ],
+)
+native_clipboard_scope_is_concealed = function(
+    "native_clipboard_scope_is_concealed",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_clipboard_scope_has_text = function(
+    "native_clipboard_scope_has_text",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_clipboard_scope_has_html = function(
+    "native_clipboard_scope_has_html",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_clipboard_scope_has_rtf = function(
+    "native_clipboard_scope_has_rtf",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_clipboard_scope_has_image = function(
+    "native_clipboard_scope_has_image",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_clipboard_scope_has_file_paths = function(
+    "native_clipboard_scope_has_file_paths",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_clipboard_scope_has_format = function(
+    "native_clipboard_scope_has_format",
+    c_bool,
+    [
+        c_uint64,
+        c_char_p,
+    ],
+)
+native_clipboard_scope_is_monitoring = function(
+    "native_clipboard_scope_is_monitoring",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_clipboard_scope_add_listener = function(
+    "native_clipboard_scope_add_listener",
+    c_uint64,
+    [
+        c_uint64,
+        native_clipboard_event_callback_t,
+        c_void_p,
+        native_release_user_data_t,
+    ],
+)
+native_clipboard_scope_remove_listener = function(
+    "native_clipboard_scope_remove_listener",
+    c_bool,
+    [
+        c_uint64,
         c_uint64,
     ],
 )
@@ -1366,6 +1856,48 @@ native_accessibility_manager_is_enabled = function(
     [
     ],
 )
+native_accessibility_manager_is_display_preferences_supported = function(
+    "native_accessibility_manager_is_display_preferences_supported",
+    c_bool,
+    [
+    ],
+)
+native_accessibility_manager_get_display_preferences = function(
+    "native_accessibility_manager_get_display_preferences",
+    native_accessibility_display_preferences_t,
+    [
+    ],
+)
+native_accessibility_manager_is_announcement_supported = function(
+    "native_accessibility_manager_is_announcement_supported",
+    c_bool,
+    [
+    ],
+)
+native_accessibility_manager_announce = function(
+    "native_accessibility_manager_announce",
+    c_bool,
+    [
+        c_char_p,
+        c_int,
+    ],
+)
+native_accessibility_manager_add_listener = function(
+    "native_accessibility_manager_add_listener",
+    c_uint64,
+    [
+        native_accessibility_event_callback_t,
+        c_void_p,
+        native_release_user_data_t,
+    ],
+)
+native_accessibility_manager_remove_listener = function(
+    "native_accessibility_manager_remove_listener",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
 
 # display.h
 
@@ -1497,8 +2029,21 @@ native_url_opener_open = function(
 
 # file_manager.h
 
+native_file_read_text_result_free = function(
+    "native_file_read_text_result_free",
+    None,
+    [
+        POINTER(native_file_read_text_result_t),
+    ],
+)
 native_file_manager_is_supported = function(
     "native_file_manager_is_supported",
+    c_bool,
+    [
+    ],
+)
+native_file_manager_is_directory_watching_supported = function(
+    "native_file_manager_is_directory_watching_supported",
     c_bool,
     [
     ],
@@ -1509,6 +2054,63 @@ native_file_manager_open_path = function(
     c_bool,
     [
         c_char_p,
+    ],
+)
+native_file_manager_watch_directory = function(
+    "native_file_manager_watch_directory",
+    c_uint,
+    [
+        c_char_p,
+    ],
+)
+native_file_manager_unwatch_directory = function(
+    "native_file_manager_unwatch_directory",
+    c_bool,
+    [
+        c_uint,
+    ],
+)
+native_file_manager_is_watching_directory = function(
+    "native_file_manager_is_watching_directory",
+    c_bool,
+    [
+        c_uint,
+    ],
+)
+native_file_manager_read_utf8_text_file = function(
+    "native_file_manager_read_utf8_text_file",
+    native_file_read_text_result_t,
+    [
+        c_char_p,
+        c_ulong,
+    ],
+)
+native_file_manager_get_user_config_directory = function(
+    "native_file_manager_get_user_config_directory",
+    c_void_p,
+    [
+    ],
+)
+native_file_manager_get_user_state_directory = function(
+    "native_file_manager_get_user_state_directory",
+    c_void_p,
+    [
+    ],
+)
+native_file_manager_add_listener = function(
+    "native_file_manager_add_listener",
+    c_uint64,
+    [
+        native_file_watch_event_callback_t,
+        c_void_p,
+        native_release_user_data_t,
+    ],
+)
+native_file_manager_remove_listener = function(
+    "native_file_manager_remove_listener",
+    c_bool,
+    [
+        c_uint64,
     ],
 )
 
@@ -1599,6 +2201,142 @@ native_device_info_get_architecture = function(
     "native_device_info_get_architecture",
     c_void_p,
     [
+    ],
+)
+
+# system_typography.h
+
+native_system_font_info_free = function(
+    "native_system_font_info_free",
+    None,
+    [
+        POINTER(native_system_font_info_t),
+    ],
+)
+native_system_typography_snapshot_free = function(
+    "native_system_typography_snapshot_free",
+    None,
+    [
+        POINTER(native_system_typography_snapshot_t),
+    ],
+)
+native_control_size_list_free = function(
+    "native_control_size_list_free",
+    None,
+    [
+        POINTER(native_control_size_list_t),
+    ],
+)
+native_system_typography_is_supported = function(
+    "native_system_typography_is_supported",
+    c_bool,
+    [
+    ],
+)
+native_system_typography_get_snapshot = function(
+    "native_system_typography_get_snapshot",
+    native_system_typography_snapshot_t,
+    [
+    ],
+)
+native_system_typography_get_body_font = function(
+    "native_system_typography_get_body_font",
+    native_system_font_info_t,
+    [
+    ],
+)
+native_system_typography_get_control_sizing = function(
+    "native_system_typography_get_control_sizing",
+    native_control_sizing_metrics_t,
+    [
+        c_int,
+    ],
+)
+native_system_typography_get_supported_control_sizes = function(
+    "native_system_typography_get_supported_control_sizes",
+    native_control_size_list_t,
+    [
+    ],
+)
+native_system_typography_refresh = function(
+    "native_system_typography_refresh",
+    c_bool,
+    [
+    ],
+)
+native_system_typography_add_listener = function(
+    "native_system_typography_add_listener",
+    c_uint64,
+    [
+        native_system_typography_event_callback_t,
+        c_void_p,
+        native_release_user_data_t,
+    ],
+)
+native_system_typography_remove_listener = function(
+    "native_system_typography_remove_listener",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+
+# font_manager.h
+
+native_font_family_info_free = function(
+    "native_font_family_info_free",
+    None,
+    [
+        POINTER(native_font_family_info_t),
+    ],
+)
+native_font_manager_is_supported = function(
+    "native_font_manager_is_supported",
+    c_bool,
+    [
+    ],
+)
+native_font_manager_get_families = function(
+    "native_font_manager_get_families",
+    native_string_list_t,
+    [
+    ],
+)
+native_font_manager_get_family_display_names = function(
+    "native_font_manager_get_family_display_names",
+    native_string_map_t,
+    [
+    ],
+)
+native_font_manager_get_family_info = function(
+    "native_font_manager_get_family_info",
+    native_font_family_info_t,
+    [
+        c_char_p,
+    ],
+)
+native_font_manager_has_family = function(
+    "native_font_manager_has_family",
+    c_bool,
+    [
+        c_char_p,
+    ],
+)
+native_font_manager_refresh = function("native_font_manager_refresh", c_bool, [])
+native_font_manager_add_listener = function(
+    "native_font_manager_add_listener",
+    c_uint64,
+    [
+        native_font_manager_event_callback_t,
+        c_void_p,
+        native_release_user_data_t,
+    ],
+)
+native_font_manager_remove_listener = function(
+    "native_font_manager_remove_listener",
+    c_bool,
+    [
+        c_uint64,
     ],
 )
 
@@ -2024,6 +2762,13 @@ native_file_dialog_is_supported = function(
     [
     ],
 )
+native_file_dialog_is_mode_supported = function(
+    "native_file_dialog_is_mode_supported",
+    c_bool,
+    [
+        c_int,
+    ],
+)
 native_file_dialog_set_parent_window = function(
     "native_file_dialog_set_parent_window",
     c_bool,
@@ -2109,6 +2854,16 @@ native_file_dialog_set_modality = function(
     ],
 )
 native_file_dialog_open = function("native_file_dialog_open", c_bool, [c_uint64])
+native_file_dialog_open_async = function(
+    "native_file_dialog_open_async",
+    None,
+    [
+        c_uint64,
+        native_bool_callback_t,
+        c_void_p,
+        native_release_user_data_t,
+    ],
+)
 native_file_dialog_close = function("native_file_dialog_close", c_bool, [c_uint64])
 native_file_dialog_get_result = function(
     "native_file_dialog_get_result",
@@ -2120,6 +2875,44 @@ native_file_dialog_get_result = function(
 native_file_dialog_get_paths = function(
     "native_file_dialog_get_paths",
     native_string_list_t,
+    [
+        c_uint64,
+    ],
+)
+native_file_dialog_get_selected_file_count = function(
+    "native_file_dialog_get_selected_file_count",
+    c_ulong,
+    [
+        c_uint64,
+    ],
+)
+native_file_dialog_get_selected_file_name = function(
+    "native_file_dialog_get_selected_file_name",
+    c_void_p,
+    [
+        c_uint64,
+        c_ulong,
+    ],
+)
+native_file_dialog_get_selected_file_mime_type = function(
+    "native_file_dialog_get_selected_file_mime_type",
+    c_void_p,
+    [
+        c_uint64,
+        c_ulong,
+    ],
+)
+native_file_dialog_get_selected_file_data_base64 = function(
+    "native_file_dialog_get_selected_file_data_base64",
+    c_void_p,
+    [
+        c_uint64,
+        c_ulong,
+    ],
+)
+native_file_dialog_clear_selected_files = function(
+    "native_file_dialog_clear_selected_files",
+    None,
     [
         c_uint64,
     ],
@@ -2660,6 +3453,20 @@ native_text_measure_options_free = function(
         POINTER(native_text_measure_options_t),
     ],
 )
+native_font_metrics_options_free = function(
+    "native_font_metrics_options_free",
+    None,
+    [
+        POINTER(native_font_metrics_options_t),
+    ],
+)
+native_font_metrics_free = function(
+    "native_font_metrics_free",
+    None,
+    [
+        POINTER(native_font_metrics_t),
+    ],
+)
 native_view_frame_update_free = function(
     "native_view_frame_update_free",
     None,
@@ -2737,6 +3544,13 @@ native_view_measure_text = function(
     [
         c_char_p,
         native_text_measure_options_t,
+    ],
+)
+native_view_measure_font_metrics = function(
+    "native_view_measure_font_metrics",
+    native_font_metrics_t,
+    [
+        native_font_metrics_options_t,
     ],
 )
 native_view_request_update = function("native_view_request_update", c_bool, [c_uint64])
@@ -2985,6 +3799,21 @@ native_view_is_hit_test_visible = function(
         c_uint64,
     ],
 )
+native_view_set_inactive_hover_enabled = function(
+    "native_view_set_inactive_hover_enabled",
+    None,
+    [
+        c_uint64,
+        c_bool,
+    ],
+)
+native_view_is_inactive_hover_enabled = function(
+    "native_view_is_inactive_hover_enabled",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
 native_view_set_shadow = function(
     "native_view_set_shadow",
     None,
@@ -3018,6 +3847,8 @@ native_view_set_tooltip = function(
     ],
 )
 native_view_get_tooltip = function("native_view_get_tooltip", c_void_p, [c_uint64])
+native_view_set_cursor = function("native_view_set_cursor", None, [c_uint64, c_int])
+native_view_get_cursor = function("native_view_get_cursor", c_int, [c_uint64])
 native_view_set_accessibility_label = function(
     "native_view_set_accessibility_label",
     None,
@@ -4557,6 +5388,45 @@ native_window_get_content_view = function(
 native_window_focus = function("native_window_focus", None, [c_uint64])
 native_window_blur = function("native_window_blur", None, [c_uint64])
 native_window_is_focused = function("native_window_is_focused", c_bool, [c_uint64])
+native_window_get_current_modifiers = function(
+    "native_window_get_current_modifiers",
+    c_uint,
+    [
+        c_uint64,
+    ],
+)
+native_window_is_caps_lock_on = function(
+    "native_window_is_caps_lock_on",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
+native_window_save_focus = function("native_window_save_focus", c_uint, [c_uint64])
+native_window_clear_focus = function("native_window_clear_focus", None, [c_uint64])
+native_window_restore_focus = function(
+    "native_window_restore_focus",
+    c_bool,
+    [
+        c_uint64,
+        c_uint,
+    ],
+)
+native_window_discard_saved_focus = function(
+    "native_window_discard_saved_focus",
+    c_bool,
+    [
+        c_uint64,
+        c_uint,
+    ],
+)
+native_window_is_text_composing = function(
+    "native_window_is_text_composing",
+    c_bool,
+    [
+        c_uint64,
+    ],
+)
 native_window_show = function("native_window_show", None, [c_uint64])
 native_window_show_inactive = function("native_window_show_inactive", None, [c_uint64])
 native_window_hide = function("native_window_hide", None, [c_uint64])
@@ -5107,6 +5977,34 @@ native_window_is_visual_effect_supported = function(
     c_bool,
     [
         c_int,
+    ],
+)
+native_window_set_brightness = function(
+    "native_window_set_brightness",
+    c_bool,
+    [
+        c_uint64,
+        c_int,
+    ],
+)
+native_window_get_brightness = function(
+    "native_window_get_brightness",
+    c_int,
+    [
+        c_uint64,
+    ],
+)
+native_window_is_brightness_supported = function(
+    "native_window_is_brightness_supported",
+    c_bool,
+    [
+    ],
+)
+native_window_is_status_bar_window = function(
+    "native_window_is_status_bar_window",
+    c_bool,
+    [
+        c_uint64,
     ],
 )
 native_window_set_shape = function(

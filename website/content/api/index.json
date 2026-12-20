@@ -55,6 +55,21 @@
           ]
         },
         {
+          "key": "ClipboardScope",
+          "kind": "class",
+          "summary": "An isolated or named clipboard scope independent of the system clipboard.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
           "key": "ClipboardData",
           "kind": "struct",
           "summary": "Copyable clipboard content. Missing fields advertise no corresponding format.",
@@ -320,6 +335,66 @@
             "rust",
             "swift"
           ]
+        },
+        {
+          "key": "AccessibilityDisplayPreferences",
+          "kind": "struct",
+          "summary": "Snapshot of system display accessibility preferences.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "AccessibilityPreferenceState",
+          "kind": "enum",
+          "summary": "Availability and enabled state of a boolean accessibility preference.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "AccessibilityAnnouncementPriority",
+          "kind": "enum",
+          "summary": "Priority level for an accessibility announcement.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "AccessibilityEvent",
+          "kind": "event",
+          "summary": "Base class for accessibility manager events.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
         }
       ]
     },
@@ -476,6 +551,65 @@
             "rust",
             "swift"
           ]
+        },
+        {
+          "key": "FileReadTextResult",
+          "kind": "struct",
+          "summary": "Result of reading a small UTF-8 text file via FileManager::ReadUtf8TextFile().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "FileReadTextStatus",
+          "kind": "enum",
+          "summary": "Status code returned by FileManager::ReadUtf8TextFile().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "FileWatchEvent",
+          "kind": "event",
+          "summary": "Base class for file manager directory watch notifications.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "FileWatchId",
+          "kind": "alias",
+          "summary": "Identifier for an active directory watch registered with FileManager.",
+          "languages": [
+            "cpp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
         }
       ]
     },
@@ -544,6 +678,153 @@
           "key": "DeviceInfo",
           "kind": "singleton",
           "summary": "Read-only description of the machine the process runs on.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "system_typography",
+      "header": "system_typography.h",
+      "items": [
+        {
+          "key": "SystemTypography",
+          "kind": "singleton",
+          "summary": "Singleton providing system preferred fonts, control sizing tiers, and live change notifications.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "SystemFontInfo",
+          "kind": "struct",
+          "summary": "Description of a system preferred font.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ControlSizingMetrics",
+          "kind": "struct",
+          "summary": "Recommended font size and height metrics for a control size tier.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "SystemTypographySnapshot",
+          "kind": "struct",
+          "summary": "Snapshot of the operating system's preferred fonts and scaling factors.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ControlSize",
+          "kind": "enum",
+          "summary": "Standard control size tiers for system-aligned UI controls.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "SystemTypographyEvent",
+          "kind": "event",
+          "summary": "Base class for system typography change events.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "font_manager",
+      "header": "font_manager.h",
+      "items": [
+        {
+          "key": "FontManager",
+          "kind": "singleton",
+          "summary": "Singleton for enumerating installed font families and observing font installation and removal.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "FontFamilyInfo",
+          "kind": "struct",
+          "summary": "Metadata for a single available font family.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "FontManagerEvent",
+          "kind": "event",
+          "summary": "Base class for font manager events.",
           "languages": [
             "cpp",
             "csharp",
@@ -1163,6 +1444,36 @@
           ]
         },
         {
+          "key": "FontMetricsOptions",
+          "kind": "struct",
+          "summary": "Options for querying font typography metrics with View::MeasureFontMetrics().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "FontMetrics",
+          "kind": "struct",
+          "summary": "Vertical typography metrics for a resolved font, returned by View::MeasureFontMetrics().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
           "key": "ViewFrameUpdate",
           "kind": "struct",
           "summary": "A single view frame update entry for View::SetFrames().",
@@ -1226,6 +1537,21 @@
           "key": "TextAlignment",
           "kind": "enum",
           "summary": "Horizontal placement of text inside a Label or TextField.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ViewCursor",
+          "kind": "enum",
+          "summary": "Mouse cursor shape associated with a View.",
           "languages": [
             "cpp",
             "csharp",
@@ -1617,6 +1943,21 @@
           ]
         },
         {
+          "key": "Brightness",
+          "kind": "enum",
+          "summary": "Light or dark appearance for the application or an individual window.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
           "key": "TitleBarStyle",
           "kind": "enum",
           "summary": "Title bar style options for windows.",
@@ -1755,6 +2096,20 @@
           "key": "WindowId",
           "kind": "alias",
           "summary": "Unique identifier for a window instance.",
+          "languages": [
+            "cpp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "WindowFocusId",
+          "kind": "alias",
+          "summary": "Opaque token identifying a saved control-focus snapshot within a window.",
           "languages": [
             "cpp",
             "dart",
@@ -2355,21 +2710,6 @@
           "key": "Application",
           "kind": "singleton",
           "summary": "Application is a singleton class that manages the application lifecycle",
-          "languages": [
-            "cpp",
-            "csharp",
-            "dart",
-            "go",
-            "js",
-            "python",
-            "rust",
-            "swift"
-          ]
-        },
-        {
-          "key": "Brightness",
-          "kind": "enum",
-          "summary": "Light or dark appearance for the application's user interface.",
           "languages": [
             "cpp",
             "csharp",

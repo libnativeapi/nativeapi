@@ -13,7 +13,7 @@ use codegen_shared::symbols;
 use crate::reference::Reference;
 use codegen_shared::naming::{
     ancestor_methods, c_add_listener_symbol, c_constructor_symbol, c_event_variant, c_event_variant_field,
-    c_free_symbol, c_list_field, c_list_release_symbol, c_method_symbol, c_native_object_symbol,
+    c_free_symbol, c_list_field, c_list_free_symbol, c_list_release_symbol, c_method_symbol, c_native_object_symbol,
     c_release_user_data_param, c_remove_listener_symbol, c_type_name, c_user_data_param,
     constructor_suffix, foreign_types, is_binding_accessor, struct_has_owned_fields,
     swift_method_name, TypeOrigins, STRING_FREE_FN, STRING_LIST_FREE_FN, STRING_MAP_FREE_FN,
@@ -2076,6 +2076,34 @@ fn render_return(
             writeln!(out, "    return items;").unwrap();
         }
         TypeRef::Vector { element } => {
+            if let TypeRef::Enum { name, .. } = element.as_ref() {
+                writeln!(out, "    final list = {call};").unwrap();
+                if needs_cleanup {
+                    render_param_cleanup(out, params, "    ");
+                }
+                writeln!(out, "    final items = <{name}>[];").unwrap();
+                writeln!(out, "    if (list.values != ffi.nullptr) {{").unwrap();
+                writeln!(out, "      for (var i = 0; i < list.count; i++) {{").unwrap();
+                writeln!(out, "        items.add({name}.fromValue(list.values[i]));").unwrap();
+                writeln!(out, "      }}").unwrap();
+                writeln!(out, "    }}").unwrap();
+                writeln!(
+                    out,
+                    "    final listPointer = pkg_ffi.calloc<{C}.{}>();",
+                    codegen_shared::naming::c_list_type_name(prefix, name)
+                )
+                .unwrap();
+                writeln!(out, "    listPointer.ref = list;").unwrap();
+                writeln!(
+                    out,
+                    "    {C}.{}(listPointer);",
+                    c_list_free_symbol(prefix, name)
+                )
+                .unwrap();
+                writeln!(out, "    pkg_ffi.calloc.free(listPointer);").unwrap();
+                writeln!(out, "    return items;").unwrap();
+                return;
+            }
             let TypeRef::Object { name, .. } = element.as_ref() else {
                 writeln!(out, "    return {call};").unwrap();
                 return;

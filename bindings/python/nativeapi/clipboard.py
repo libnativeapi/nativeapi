@@ -245,6 +245,32 @@ class Clipboard:
         return raw
 
     @staticmethod
+    def write_async(data: ClipboardData, callback: Callable[[bool], None]) -> None:
+        native_callback = _rt.make_callback(
+            _C.native_bool_callback_t,
+            lambda a0, _user_data: callback(bool(a0)),
+        )
+        _C.native_clipboard_write_async(
+            data._to_c(),
+            native_callback,
+            _rt.user_data(native_callback),
+            _rt.release_user_data,
+        )
+
+    @staticmethod
+    def write_text_async(text: str, callback: Callable[[bool], None]) -> None:
+        native_callback = _rt.make_callback(
+            _C.native_bool_callback_t,
+            lambda a0, _user_data: callback(bool(a0)),
+        )
+        _C.native_clipboard_write_text_async(
+            _rt.encode(text),
+            native_callback,
+            _rt.user_data(native_callback),
+            _rt.release_user_data,
+        )
+
+    @staticmethod
     def write_html(html: str) -> bool:
         if not _rt.valid_clipboard_text(html):
             return False
@@ -350,3 +376,301 @@ class Clipboard:
     def remove_listener(listener_id: int) -> bool:
         """Unregisters a listener. Returns False if unknown."""
         return _rt.remove_listener(_C.native_clipboard_remove_listener, listener_id)
+
+
+class ClipboardScope(_rt.NativeObject):
+    """Owned reference to a native ClipboardScope.
+
+    `dispose()` (or `with`) releases it; otherwise it is released when the
+    wrapper is garbage collected.
+    """
+
+    __slots__ = ()
+    _free = staticmethod(_C.native_clipboard_scope_free)
+
+    @staticmethod
+    def is_supported() -> bool:
+        raw = _C.native_clipboard_scope_is_supported()
+        return raw
+
+    @staticmethod
+    def create_unique() -> ClipboardScope | None:
+        raw = _C.native_clipboard_scope_create_unique()
+        return ClipboardScope._owned(raw)
+
+    @staticmethod
+    def from_name(name: str) -> ClipboardScope | None:
+        raw = _C.native_clipboard_scope_from_name(_rt.encode(name))
+        return ClipboardScope._owned(raw)
+
+    @property
+    def name(self) -> str:
+        raw = _C.native_clipboard_scope_get_name(self._handle)
+        return _rt.take_str(raw)
+
+    @property
+    def is_unique(self) -> bool:
+        raw = _C.native_clipboard_scope_is_unique(self._handle)
+        return raw
+
+    @property
+    def is_released(self) -> bool:
+        raw = _C.native_clipboard_scope_is_released(self._handle)
+        return raw
+
+    def release(self) -> None:
+        _C.native_clipboard_scope_release(self._handle)
+
+    def read(self, callback: Callable[[bool, ClipboardData], None]) -> None:
+        native_callback = _rt.make_callback(
+            _C.native_callback_bool_clipboard_data_payload_t,
+            lambda a0, a1, delivery, _user_data: _rt.deliver_callback(
+                delivery,
+                lambda: callback(
+                    bool(a0),
+                    ClipboardData._from_c(a1.contents)
+                ),
+            ),
+        )
+        _C.native_clipboard_scope_read(
+            self._handle,
+            native_callback,
+            _rt.user_data(native_callback),
+            _rt.release_user_data,
+        )
+    async def read_async(self) -> ClipboardData:
+        return await _rt.read_async(self.read)
+
+    def read_text(self, callback: Callable[[bool, str | None], None]) -> None:
+        native_callback = _rt.make_callback(
+            _C.native_callback_bool_std_optional_std_string_payload_t,
+            lambda a0, a1, delivery, _user_data: _rt.deliver_callback(
+                delivery,
+                lambda: callback(
+                    bool(a0),
+                    None if a1 is None else _rt.decode(a1)
+                ),
+            ),
+        )
+        _C.native_clipboard_scope_read_text(
+            self._handle,
+            native_callback,
+            _rt.user_data(native_callback),
+            _rt.release_user_data,
+        )
+    async def read_text_async(self) -> str | None:
+        return await _rt.read_async(self.read_text)
+
+    def read_html(self, callback: Callable[[bool, str | None], None]) -> None:
+        native_callback = _rt.make_callback(
+            _C.native_callback_bool_std_optional_std_string_payload_t,
+            lambda a0, a1, delivery, _user_data: _rt.deliver_callback(
+                delivery,
+                lambda: callback(
+                    bool(a0),
+                    None if a1 is None else _rt.decode(a1)
+                ),
+            ),
+        )
+        _C.native_clipboard_scope_read_html(
+            self._handle,
+            native_callback,
+            _rt.user_data(native_callback),
+            _rt.release_user_data,
+        )
+    async def read_html_async(self) -> str | None:
+        return await _rt.read_async(self.read_html)
+
+    def read_rtf(self, callback: Callable[[bool, str | None], None]) -> None:
+        native_callback = _rt.make_callback(
+            _C.native_callback_bool_std_optional_std_string_payload_t,
+            lambda a0, a1, delivery, _user_data: _rt.deliver_callback(
+                delivery,
+                lambda: callback(
+                    bool(a0),
+                    None if a1 is None else _rt.decode(a1)
+                ),
+            ),
+        )
+        _C.native_clipboard_scope_read_rtf(
+            self._handle,
+            native_callback,
+            _rt.user_data(native_callback),
+            _rt.release_user_data,
+        )
+    async def read_rtf_async(self) -> str | None:
+        return await _rt.read_async(self.read_rtf)
+
+    def read_image(self, callback: Callable[[bool, _image.Image | None], None]) -> None:
+        native_callback = _rt.make_callback(
+            _C.native_callback_bool_image_payload_t,
+            lambda a0, a1, delivery, _user_data: _rt.deliver_callback(
+                delivery,
+                lambda: callback(
+                    bool(a0),
+                    _image.Image._owned(_rt.retain_handle(a1))
+                ),
+            ),
+        )
+        _C.native_clipboard_scope_read_image(
+            self._handle,
+            native_callback,
+            _rt.user_data(native_callback),
+            _rt.release_user_data,
+        )
+    async def read_image_async(self) -> _image.Image | None:
+        return await _rt.read_async(self.read_image)
+
+    def read_file_paths(self, callback: Callable[[bool, list[str]], None]) -> None:
+        native_callback = _rt.make_callback(
+            _C.native_callback_bool_std_vector_std_string_payload_t,
+            lambda a0, a1, delivery, _user_data: _rt.deliver_callback(
+                delivery,
+                lambda: callback(
+                    bool(a0),
+                    _rt.read_str_list(a1.contents)
+                ),
+            ),
+        )
+        _C.native_clipboard_scope_read_file_paths(
+            self._handle,
+            native_callback,
+            _rt.user_data(native_callback),
+            _rt.release_user_data,
+        )
+    async def read_file_paths_async(self) -> list[str]:
+        return await _rt.read_async(self.read_file_paths)
+
+    def read_format_base64(
+        self,
+        format: str,
+        callback: Callable[[bool, str | None], None],
+    ) -> None:
+        native_callback = _rt.make_callback(
+            _C.native_callback_bool_std_optional_std_string_payload_t,
+            lambda a0, a1, delivery, _user_data: _rt.deliver_callback(
+                delivery,
+                lambda: callback(
+                    bool(a0),
+                    None if a1 is None else _rt.decode(a1)
+                ),
+            ),
+        )
+        _C.native_clipboard_scope_read_format_base64(
+            self._handle,
+            _rt.encode(format),
+            native_callback,
+            _rt.user_data(native_callback),
+            _rt.release_user_data,
+        )
+
+    def write(self, data: ClipboardData) -> bool:
+        raw = _C.native_clipboard_scope_write(self._handle, data._to_c())
+        return raw
+
+    def write_text(self, text: str) -> bool:
+        raw = _C.native_clipboard_scope_write_text(self._handle, _rt.encode(text))
+        return raw
+
+    def write_html(self, html: str) -> bool:
+        raw = _C.native_clipboard_scope_write_html(self._handle, _rt.encode(html))
+        return raw
+
+    def write_rtf(self, rtf: str) -> bool:
+        raw = _C.native_clipboard_scope_write_rtf(self._handle, _rt.encode(rtf))
+        return raw
+
+    def write_image(self, image: _image.Image | None) -> bool:
+        raw = _C.native_clipboard_scope_write_image(self._handle, _rt.handle_of(image))
+        return raw
+
+    def write_file_paths(self, file_paths: list[str]) -> bool:
+        raw = _C.native_clipboard_scope_write_file_paths(
+            self._handle,
+            _rt.str_list(file_paths),
+        )
+        return raw
+
+    def write_format_base64(self, format: str, base64_data: str) -> bool:
+        raw = _C.native_clipboard_scope_write_format_base64(
+            self._handle,
+            _rt.encode(format),
+            _rt.encode(base64_data),
+        )
+        return raw
+
+    def clear(self) -> bool:
+        raw = _C.native_clipboard_scope_clear(self._handle)
+        return raw
+
+    @property
+    def change_count(self) -> int:
+        raw = _C.native_clipboard_scope_get_change_count(self._handle)
+        return raw
+
+    @property
+    def is_concealed(self) -> bool:
+        raw = _C.native_clipboard_scope_is_concealed(self._handle)
+        return raw
+
+    @property
+    def has_text(self) -> bool:
+        raw = _C.native_clipboard_scope_has_text(self._handle)
+        return raw
+
+    @property
+    def has_html(self) -> bool:
+        raw = _C.native_clipboard_scope_has_html(self._handle)
+        return raw
+
+    @property
+    def has_rtf(self) -> bool:
+        raw = _C.native_clipboard_scope_has_rtf(self._handle)
+        return raw
+
+    @property
+    def has_image(self) -> bool:
+        raw = _C.native_clipboard_scope_has_image(self._handle)
+        return raw
+
+    @property
+    def has_file_paths(self) -> bool:
+        raw = _C.native_clipboard_scope_has_file_paths(self._handle)
+        return raw
+
+    def has_format(self, format: str) -> bool:
+        raw = _C.native_clipboard_scope_has_format(self._handle, _rt.encode(format))
+        return raw
+
+    @property
+    def is_monitoring(self) -> bool:
+        raw = _C.native_clipboard_scope_is_monitoring(self._handle)
+        return raw
+
+    def add_listener(self, callback: Callable[[ClipboardEvent], None]) -> int:
+        """Calls `callback` with every ClipboardEvent this ClipboardScope emits.
+
+        Callbacks run synchronously; coroutine callbacks are not accepted.
+        Use an owned EventDecision for asynchronous request confirmation.
+        Returns the listener id for `remove_listener()`.
+        """
+
+        def trampoline(raw, _user_data):
+            event = ClipboardEvent._from_c(raw.contents)
+            if event is not None:
+                _rt.deliver_event(callback, event)
+
+        return _rt.add_listener(
+            _C.native_clipboard_scope_add_listener,
+            _C.native_clipboard_event_callback_t,
+            trampoline,
+            self._handle,
+        )
+
+    def remove_listener(self, listener_id: int) -> bool:
+        """Unregisters a listener. Returns False if unknown."""
+        return _rt.remove_listener(
+            _C.native_clipboard_scope_remove_listener,
+            listener_id,
+            self._handle,
+        )

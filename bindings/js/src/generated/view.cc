@@ -198,6 +198,23 @@ napi_value Js_native_view_measure_text(napi_env env, napi_callback_info info) {
   return value.ToJs(env);
 }
 
+napi_value Js_native_view_measure_font_metrics(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  native_font_metrics_options_t p0 = {};
+  if (!FromJs(env, args[0], &p0, arena)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_view_measure_font_metrics(p0); });
+  Value value = ToValue(result);
+  native_font_metrics_free(&result);
+  return value.ToJs(env);
+}
+
 napi_value Js_native_view_request_update(napi_env env, napi_callback_info info) {
   Args args(env, info);
   if (!args.ok()) {
@@ -1019,6 +1036,40 @@ napi_value Js_native_view_is_hit_test_visible(napi_env env, napi_callback_info i
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_view_set_inactive_hover_enabled(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  bool p0 = {};
+  if (!GetBool(env, args[1], &p0)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_view_set_inactive_hover_enabled(self, p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_view_is_inactive_hover_enabled(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_view_is_inactive_hover_enabled(self); });
+  return Value::Bool(result).ToJs(env);
+}
+
 napi_value Js_native_view_set_shadow(napi_env env, napi_callback_info info) {
   Args args(env, info);
   if (!args.ok()) {
@@ -1156,6 +1207,40 @@ napi_value Js_native_view_get_tooltip(napi_env env, napi_callback_info info) {
   Value value = Value::String(result);
   free_c_str(result);
   return value.ToJs(env);
+}
+
+napi_value Js_native_view_set_cursor(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  native_view_cursor_t p0 = {};
+  if (!GetNumber(env, args[1], &p0)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_view_set_cursor(self, p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_view_get_cursor(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_view_get_cursor(self); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
 }
 
 napi_value Js_native_view_set_accessibility_label(napi_env env, napi_callback_info info) {
@@ -2863,6 +2948,7 @@ void RegisterView(napi_env env, napi_value exports) {
   Export(env, exports, "native_view_is_updating", Js_native_view_is_updating);
   Export(env, exports, "native_view_set_frames", Js_native_view_set_frames);
   Export(env, exports, "native_view_measure_text", Js_native_view_measure_text);
+  Export(env, exports, "native_view_measure_font_metrics", Js_native_view_measure_font_metrics);
   Export(env, exports, "native_view_request_update", Js_native_view_request_update);
   Export(env, exports, "native_view_cancel_update", Js_native_view_cancel_update);
   Export(env, exports, "native_view_is_update_pending", Js_native_view_is_update_pending);
@@ -2911,6 +2997,8 @@ void RegisterView(napi_env env, napi_value exports) {
   Export(env, exports, "native_view_is_clip_to_bounds", Js_native_view_is_clip_to_bounds);
   Export(env, exports, "native_view_set_hit_test_visible", Js_native_view_set_hit_test_visible);
   Export(env, exports, "native_view_is_hit_test_visible", Js_native_view_is_hit_test_visible);
+  Export(env, exports, "native_view_set_inactive_hover_enabled", Js_native_view_set_inactive_hover_enabled);
+  Export(env, exports, "native_view_is_inactive_hover_enabled", Js_native_view_is_inactive_hover_enabled);
   Export(env, exports, "native_view_set_shadow", Js_native_view_set_shadow);
   Export(env, exports, "native_view_clear_shadow", Js_native_view_clear_shadow);
   Export(env, exports, "native_view_has_shadow", Js_native_view_has_shadow);
@@ -2918,6 +3006,8 @@ void RegisterView(napi_env env, napi_value exports) {
   Export(env, exports, "native_view_reset_transform", Js_native_view_reset_transform);
   Export(env, exports, "native_view_set_tooltip", Js_native_view_set_tooltip);
   Export(env, exports, "native_view_get_tooltip", Js_native_view_get_tooltip);
+  Export(env, exports, "native_view_set_cursor", Js_native_view_set_cursor);
+  Export(env, exports, "native_view_get_cursor", Js_native_view_get_cursor);
   Export(env, exports, "native_view_set_accessibility_label", Js_native_view_set_accessibility_label);
   Export(env, exports, "native_view_get_accessibility_label", Js_native_view_get_accessibility_label);
   Export(env, exports, "native_view_focus", Js_native_view_focus);

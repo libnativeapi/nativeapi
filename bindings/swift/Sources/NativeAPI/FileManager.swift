@@ -15,6 +15,79 @@ import Musl
 import WASILibc
 #endif
 
+public typealias FileWatchId = UInt32
+
+public enum FileReadTextStatus: CInt {
+  case ok = 0
+  case invalidPath = 1
+  case notFound = 2
+  case permissionDenied = 3
+  case tooLarge = 4
+  case invalidUtf8 = 5
+  case notAFile = 6
+  case ioError = 7
+  case unsupported = 8
+
+  init(raw: native_file_read_text_status_t) {
+    switch raw {
+    case NATIVE_FILE_READ_TEXT_STATUS_OK: self = .ok
+    case NATIVE_FILE_READ_TEXT_STATUS_INVALID_PATH: self = .invalidPath
+    case NATIVE_FILE_READ_TEXT_STATUS_NOT_FOUND: self = .notFound
+    case NATIVE_FILE_READ_TEXT_STATUS_PERMISSION_DENIED: self = .permissionDenied
+    case NATIVE_FILE_READ_TEXT_STATUS_TOO_LARGE: self = .tooLarge
+    case NATIVE_FILE_READ_TEXT_STATUS_INVALID_UTF8: self = .invalidUtf8
+    case NATIVE_FILE_READ_TEXT_STATUS_NOT_A_FILE: self = .notAFile
+    case NATIVE_FILE_READ_TEXT_STATUS_IO_ERROR: self = .ioError
+    case NATIVE_FILE_READ_TEXT_STATUS_UNSUPPORTED: self = .unsupported
+    default: self = .ok
+    }
+  }
+
+  var raw: native_file_read_text_status_t {
+    native_file_read_text_status_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
+public struct FileReadTextResult {
+  public var status: FileReadTextStatus
+  public var content: String?
+
+  public init(status: FileReadTextStatus, content: String? = nil) {
+    self.status = status
+    self.content = content
+  }
+}
+
+extension FileReadTextResult {
+  init(raw: native_file_read_text_result_t) {
+    self.init(status: FileReadTextStatus(raw: raw.status), content: raw.content.map { String(cString: $0) })
+  }
+
+  func toRaw() -> native_file_read_text_result_t {
+    var raw = native_file_read_text_result_t()
+    raw.status = self.status.raw
+    raw.content = self.content.map { strdup($0) }
+    return raw
+  }
+
+  static func releaseRaw(_ raw: inout native_file_read_text_result_t) {
+    free(raw.content)
+    raw.content = nil
+  }
+}
+
+/// One `FileWatchEvent`, in its concrete form.
+public enum FileWatchEvent {
+  case changed(watchId: FileWatchId, path: String?)
+
+  init?(raw: native_file_watch_event_t) {
+    switch raw.type {
+    case NATIVE_FILE_WATCH_EVENT_TYPE_CHANGED: self = .changed(watchId: raw.watch_id, path: raw.path.map { String(cString: $0) })
+    default: return nil
+    }
+  }
+}
+
 public final class FileManager: Sendable {
   /// The shared instance backed by the native singleton.
   public static let shared = FileManager()
@@ -23,6 +96,10 @@ public final class FileManager: Sendable {
 
   public func isSupported() -> Bool {
     return native_file_manager_is_supported()
+  }
+
+  public func isDirectoryWatchingSupported() -> Bool {
+    return native_file_manager_is_directory_watching_supported()
   }
 
   public func reveal(_ path: String) -> Bool {
@@ -35,6 +112,59 @@ public final class FileManager: Sendable {
     let pathCString = strdup(path)
     defer { free(pathCString) }
     return native_file_manager_open_path(pathCString)
+  }
+
+  public func watchDirectory(_ path: String) -> FileWatchId {
+    let pathCString = strdup(path)
+    defer { free(pathCString) }
+    return native_file_manager_watch_directory(pathCString)
+  }
+
+  public func unwatchDirectory(_ watchId: FileWatchId) -> Bool {
+    return native_file_manager_unwatch_directory(watchId)
+  }
+
+  public func isWatchingDirectory(_ watchId: FileWatchId) -> Bool {
+    return native_file_manager_is_watching_directory(watchId)
+  }
+
+  public func readUtf8TextFile(_ path: String, maxBytes: CUnsignedLong) -> FileReadTextResult {
+    let pathCString = strdup(path)
+    defer { free(pathCString) }
+    var raw = native_file_manager_read_utf8_text_file(pathCString, maxBytes)
+    let result = FileReadTextResult(raw: raw)
+    native_file_read_text_result_free(&raw)
+    return result
+  }
+
+  public func getUserConfigDirectory() -> String? {
+    guard let value = native_file_manager_get_user_config_directory() else { return nil }
+    defer { free_c_str(value) }
+    return String(cString: value)
+  }
+
+  public func getUserStateDirectory() -> String? {
+    guard let value = native_file_manager_get_user_state_directory() else { return nil }
+    defer { free_c_str(value) }
+    return String(cString: value)
+  }
+
+  /// Registers `callback` for every `FileWatchEvent` this `FileManager` emits.
+  ///
+  /// The closure runs synchronously on the UI thread; the context is
+  /// released through the C ABI when the listener is removed.
+  @discardableResult public func addListener(_ callback: @escaping (FileWatchEvent) -> Void) -> ListenerId {
+    let context = Unmanaged.passRetained(CallbackBox1<FileWatchEvent>(callback)).toOpaque()
+    let trampoline: @convention(c) (UnsafePointer<native_file_watch_event_t>?, UnsafeMutableRawPointer?) -> Void = { event, userData in
+      guard let event, let userData, let value = FileWatchEvent(raw: event.pointee) else { return }
+      Unmanaged<CallbackBox1<FileWatchEvent>>.fromOpaque(userData).takeUnretainedValue().body(value)
+    }
+    return native_file_manager_add_listener(trampoline, context, nativeapiReleaseUserData)
+  }
+
+  /// Unregisters a listener. Returns false if unknown.
+  public func removeListener(_ listenerId: ListenerId) -> Bool {
+    native_file_manager_remove_listener(listenerId)
   }
 
 }

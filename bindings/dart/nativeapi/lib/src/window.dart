@@ -26,8 +26,44 @@ import 'callbacks.dart';
 /// This type is used to uniquely identify window instances across the system. Each window gets assigned a unique ID when created.
 typedef WindowId = int;
 
+/// Opaque token identifying a saved control-focus snapshot within a window.
+///
+/// Returned by Window::SaveFocus() and consumed by Window::RestoreFocus() or Window::DiscardSavedFocus(). Zero (IdAllocator::kInvalidId) indicates that no focusable control was saved.
+typedef WindowFocusId = int;
+
 /// Native window-server number; distinct from nativeapi's WindowId.
 typedef WindowNumber = int;
+
+/// Light or dark appearance for the application or an individual window.
+///
+/// Passed to Application::SetBrightness() and Window::SetBrightness() to override the appearance the operating system would otherwise apply, and returned by Application::GetSystemBrightness() and Window::GetBrightness().
+enum Brightness {
+  /// Follow the inherited or operating system appearance setting, or unknown.
+  system(0),
+
+  /// Always use the light appearance.
+  light(1),
+
+  /// Always use the dark appearance.
+  dark(2);
+
+  /// Creates a [Brightness] with its native integer [value].
+  const Brightness(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [Brightness] matching [value], falling back to [Brightness.system].
+  static Brightness fromValue(int value) => switch (value) {
+    0 => Brightness.system,
+    1 => Brightness.light,
+    2 => Brightness.dark,
+    _ => Brightness.system,
+  };
+
+  /// The corresponding raw C enum value.
+  c.native_brightness_t get raw => c.native_brightness_t.fromValue(value);
+}
 
 /// Title bar style options for windows.
 ///
@@ -527,6 +563,16 @@ sealed class WindowEvent {
             .value) {
       return WindowDismissRequestedEvent(windowId: raw.window_id);
     }
+    if (raw.typeAsInt ==
+        c
+            .native_window_event_type_t
+            .NATIVE_WINDOW_EVENT_TYPE_MODIFIERS_CHANGED
+            .value) {
+      return WindowModifiersChangedEvent(
+        windowId: raw.window_id,
+        modifiers: raw.data.modifiers_changed.modifiers,
+      );
+    }
     return null;
   }
 }
@@ -864,6 +910,33 @@ final class WindowDismissRequestedEvent extends WindowEvent {
   final WindowId windowId;
 }
 
+/// Event class emitted when keyboard modifier state changes for a window.
+///
+/// Emitted on a Window when modifier keys (including Shift, Ctrl, Alt, Meta, Fn, Caps Lock, Num Lock, and Scroll Lock) change while the window is active, or when the window regains or loses focus after modifier state changed. Observation is scoped to the window's listeners, stops immediately when all listeners are removed, and does not require global keyboard permissions.
+///
+/// **Note:** Platform availability:
+/// - macOS: ✅ Fully supported - Uses an app-local `NSEventMaskFlagsChanged` monitor scoped to this window plus key-window notifications.
+/// - Windows: ✅ Fully supported - Observes modifier key and activation messages on this window's message dispatcher.
+/// - Linux: ✅ Fully supported - Observes GTK 4 keyboard device modifier/Caps Lock notifications or GTK 3 `GdkKeymap` `state-changed` plus window activation.
+/// - Android: ❌ Not applicable - Never emitted.
+/// - iOS: ❌ Not applicable - Never emitted.
+/// - OpenHarmony: ❌ Not applicable - Never emitted.
+final class WindowModifiersChangedEvent extends WindowEvent {
+  /// Creates a [WindowModifiersChangedEvent].
+  const WindowModifiersChangedEvent({
+    required this.windowId,
+    required this.modifiers,
+  });
+
+  @override
+  final WindowId windowId;
+
+  /// Gets the current modifier key bitmask (matching ModifierKey values).
+  ///
+  /// Returns: Bitmask of active ModifierKey flags.
+  final int modifiers;
+}
+
 /// Cross-platform window abstraction class.
 ///
 /// This class provides a unified interface for creating and managing windows across different operating systems. It encapsulates all window-related functionality including size, position, visibility, focus, and appearance.
@@ -1041,6 +1114,119 @@ class Window implements ffi.Finalizable {
   /// Returns: true if the window has focus, false otherwise
   bool get isFocused {
     return c.native_window_is_focused(nativeHandle);
+  }
+
+  /// Gets the modifier key bitmask for the current input event.
+  ///
+  /// Returns a bitmask of ModifierKey flags captured from the input event currently being dispatched (such as Shift, Ctrl, Alt, or Meta held at the moment of a click even if released before the handler completes), falling back to the live modifier state when no input event is active.
+  ///
+  /// Does not require global keyboard monitoring permissions.
+  ///
+  /// Returns: Bitmask of active ModifierKey flags (0 when none or unsupported)
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Reads `[NSApp currentEvent].modifierFlags`, falling back to `[NSEvent modifierFlags]`.
+  /// - Windows: ✅ Fully supported - Reads `GetKeyState` for the current message queue state (Shift, Ctrl, Alt, Win, Caps Lock, Num Lock, Scroll Lock).
+  /// - Linux: ✅ Fully supported - GTK 3 reads `gtk_get_current_event_state()` falling back to `GdkKeymap`; GTK 4 reads the default seat keyboard device.
+  /// - Android: ❌ Not applicable - Always returns 0.
+  /// - iOS: ❌ Not applicable - Always returns 0.
+  /// - OpenHarmony: ❌ Not applicable - Always returns 0.
+  int get currentModifiers {
+    return c.native_window_get_current_modifiers(nativeHandle);
+  }
+
+  /// Checks if Caps Lock is currently active.
+  ///
+  /// Reads the live Caps Lock toggle state without requiring global keyboard monitoring permissions. Subscribe to WindowModifiersChangedEvent on this window to observe subsequent Caps Lock changes and focus-return refreshes.
+  ///
+  /// Returns: true if Caps Lock is currently on, false otherwise
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Reads `NSEventModifierFlagCapsLock` from `[NSEvent modifierFlags]`.
+  /// - Windows: ✅ Fully supported - Reads the toggle bit of `GetKeyState(VK_CAPITAL)`.
+  /// - Linux: ✅ Fully supported - Reads `gdk_device_get_caps_lock_state()` (GTK 4) or `gdk_keymap_get_caps_lock_state()` (GTK 3).
+  /// - Android: ❌ Not applicable - Always returns false.
+  /// - iOS: ❌ Not applicable - Always returns false.
+  /// - OpenHarmony: ❌ Not applicable - Always returns false.
+  bool get isCapsLockOn {
+    return c.native_window_is_caps_lock_on(nativeHandle);
+  }
+
+  /// Saves a weak reference to the currently focused control within this window.
+  ///
+  /// Captures the native control or host editor (such as a SwiftUI TextField or TextEditor) that currently holds keyboard focus inside this window so it can be restored later with RestoreFocus(). Multiple snapshots may be saved for nested modal dialogs; each call returns a distinct WindowFocusId.
+  ///
+  /// The snapshot holds only a weak reference and never extends the lifetime of the control or the window.
+  ///
+  /// Returns: A non-zero WindowFocusId token, or 0 if the window is closed, has no focused child control, or the platform is unsupported
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Weakly captures `NSWindow.firstResponder` (unwrapping a shared field editor to its owning delegate view).
+  /// - Windows: ✅ Fully supported - Captures the focused child `HWND` belonging to this window.
+  /// - Linux: ✅ Fully supported - Weakly captures `gtk_window_get_focus()`.
+  /// - Android: ❌ Not applicable - Always returns 0.
+  /// - iOS: ❌ Not applicable - Always returns 0.
+  /// - OpenHarmony: ❌ Not applicable - Always returns 0.
+  WindowFocusId saveFocus() {
+    return c.native_window_save_focus(nativeHandle);
+  }
+
+  /// Clears keyboard focus from the currently focused control within this window.
+  ///
+  /// Removes input focus from any active editor or control inside this window without blurring or hiding the window itself.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Resigns first responder via `makeFirstResponder:nil`.
+  /// - Windows: ✅ Fully supported - Clears thread keyboard focus when a child of this window is focused.
+  /// - Linux: ✅ Fully supported - Calls `gtk_window_set_focus(window, nullptr)`.
+  /// - Android: ❌ Not applicable - Always ignored.
+  /// - iOS: ❌ Not applicable - Always ignored.
+  /// - OpenHarmony: ❌ Not applicable - Always ignored.
+  void clearFocus() {
+    c.native_window_clear_focus(nativeHandle);
+  }
+
+  /// Restores keyboard focus to a previously saved control snapshot.
+  ///
+  /// Consumes the snapshot identified by `focus_id` and restores keyboard focus to the saved control if it is still alive, attached to this window, visible, and enabled. The snapshot entry is always removed regardless of whether restoration succeeds.
+  ///
+  /// - `focusId`: Token previously returned by SaveFocus().
+  ///
+  /// Returns: true if focus was restored to the saved control, false if `focus_id` is invalid or unknown, the window was closed, or the control was removed, hidden, disabled, or refused focus
+  ///
+  /// **See also:** SaveFocus() for platform availability.
+  bool restoreFocus(WindowFocusId focusId) {
+    return c.native_window_restore_focus(nativeHandle, focusId);
+  }
+
+  /// Discards a previously saved focus snapshot without restoring focus.
+  ///
+  /// - `focusId`: Token previously returned by SaveFocus().
+  ///
+  /// Returns: true if the snapshot existed and was removed, false otherwise
+  ///
+  /// **See also:** SaveFocus() for platform availability.
+  bool discardSavedFocus(WindowFocusId focusId) {
+    return c.native_window_discard_saved_focus(nativeHandle, focusId);
+  }
+
+  /// Checks if the window's currently focused text input has active IME composition.
+  ///
+  /// Inspects the native control or host editor that currently holds keyboard focus within this window and reports whether an input method editor (IME) has active uncommitted marked text. Call this synchronously inside a key or submit handler to distinguish confirming an IME candidate from submitting the editor's content.
+  ///
+  /// Returns false when the window has no focused text editor, when the focused control does not participate in IME composition, or after composition is committed or cancelled.
+  ///
+  /// Returns: true if the window's focused text input is currently composing, false otherwise
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Queries `hasMarkedText` on the window's `firstResponder` (or its active field editor) when it conforms to `NSTextInputClient`.
+  /// - Windows: ✅ Fully supported - Queries `ImmGetCompositionStringW` (`GCS_COMPSTR`) on the focused child `HWND` belonging to this window.
+  /// - Linux: ⚠️ Partial - GTK 3 compares the focused `GtkEntry` layout text against its committed text; GTK 4 returns false because arbitrary host widgets do not expose preedit state publicly.
+  /// - Android: ❌ Not applicable - Always returns false.
+  /// - iOS: ❌ Not applicable - Always returns false.
+  /// - OpenHarmony: ❌ Not applicable - Always returns false.
+  bool get isTextComposing {
+    return c.native_window_is_text_composing(nativeHandle);
   }
 
   /// Shows the window and brings it to the front.
@@ -2178,6 +2364,66 @@ class Window implements ffi.Finalizable {
   /// **See also:** SetVisualEffect() for platform availability.
   static bool isVisualEffectSupported(VisualEffect effect) {
     return c.native_window_is_visual_effect_supported(effect.raw);
+  }
+
+  /// Sets or clears a per-window light or dark appearance override.
+  ///
+  /// Overrides take precedence in the following order:
+  /// 1. Per-window override (Window::SetBrightness() set to Light or Dark)
+  /// 2. Application-level override (Application::SetBrightness() set to Light or Dark)
+  /// 3. Operating system appearance (when both window and application are Brightness::System)
+  ///
+  /// Passing Brightness::System clears any per-window override so the window resumes following the application-level override or the operating system appearance, including subsequent system theme changes.
+  ///
+  /// - `brightness`: Brightness::Light or Brightness::Dark to force that appearance on this window, or Brightness::System to clear the per-window override.
+  ///
+  /// Returns: true if the appearance override was applied or cleared; false if per-window brightness is unsupported, the window is invalid or closed, or the window is an OS status-bar host window (IsStatusBarWindow() == true).
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Sets NSWindow.appearance (Aqua, DarkAqua, or nil to inherit); rejects NSStatusBarWindow hosts
+  /// - Windows: ✅ Fully supported - Applies DWMWA_USE_IMMERSIVE_DARK_MODE per HWND and preserves overrides across Application::SetBrightness() and system theme changes
+  /// - Linux: ⚠️ Partial - Records per-window override and toggles nativeapi-brightness-dark / nativeapi-brightness-light CSS classes on the GTK window; compositor chrome may still follow desktop theme
+  /// - Android: ❌ Not applicable - Always returns false
+  /// - iOS: ❌ Not applicable - Always returns false
+  /// - OpenHarmony: ❌ Not applicable - Always returns false
+  bool setBrightness(Brightness brightness) {
+    return c.native_window_set_brightness(nativeHandle, brightness.raw);
+  }
+
+  /// Gets this window's per-window light or dark appearance override.
+  ///
+  /// Returns: Brightness::Light or Brightness::Dark when a per-window override is active, or Brightness::System when inheriting from the application and system appearance (or when the window is invalid/closed).
+  ///
+  /// **See also:** SetBrightness() for platform availability.
+  Brightness get brightness {
+    final raw = c.native_window_get_brightness(nativeHandle);
+    return Brightness.fromValue(raw.value);
+  }
+
+  /// Checks whether per-window light/dark appearance overrides are supported on this platform.
+  ///
+  /// Returns: true if SetBrightness() is supported on the current platform; false otherwise.
+  ///
+  /// **See also:** SetBrightness() for platform availability.
+  static bool isBrightnessSupported() {
+    return c.native_window_is_brightness_supported();
+  }
+
+  /// Checks if this window is an OS-managed status-bar host window.
+  ///
+  /// On macOS, menu-bar status items (tray icons) are backed by internal NSStatusBarWindow instances that appear in WindowManager::GetAll(). Callers batch-applying window themes or policies can check this predicate to skip status-bar hosts so menu-bar icons keep following the system appearance.
+  ///
+  /// Returns: true if this window backs an OS status-bar item; false otherwise.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Returns true for AppKit NSStatusBarWindow instances
+  /// - Windows: ❌ Not applicable - Tray icons do not appear as top-level windows; always returns false
+  /// - Linux: ❌ Not applicable - Status items do not appear as top-level windows; always returns false
+  /// - Android: ❌ Not applicable - Always returns false
+  /// - iOS: ❌ Not applicable - Always returns false
+  /// - OpenHarmony: ❌ Not applicable - Always returns false
+  bool get isStatusBarWindow {
+    return c.native_window_is_status_bar_window(nativeHandle);
   }
 
   /// Sets a polygonal visible region, or restores the rectangle with nullptr.

@@ -4,14 +4,7 @@
 import { native, wrapHandle, runEventLoop, quitEventLoop, deliverEvent } from "./runtime.ts";
 import { EventRequest } from "./event_request.ts";
 import { Menu } from "./menu.ts";
-import { Window } from "./window.ts";
-
-export const Brightness = {
-  System: 0,
-  Light: 1,
-  Dark: 2,
-} as const;
-export type Brightness = (typeof Brightness)[keyof typeof Brightness];
+import { Brightness, Window } from "./window.ts";
 
 export const LogLevel = {
   Off: 0,

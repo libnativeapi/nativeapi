@@ -456,6 +456,7 @@ fn return_value(
             let free = match element.as_ref() {
                 TypeRef::String => STRING_LIST_FREE_FN.to_owned(),
                 TypeRef::Object { name, .. } => c_list_release_symbol(PREFIX, name),
+                TypeRef::Enum { name, .. } => c_list_free_symbol(PREFIX, name),
                 _ => panic!("unsupported Go list return"),
             };
             writeln!(out, "defer C.{free}(&result)").unwrap();

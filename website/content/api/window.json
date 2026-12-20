@@ -563,6 +563,359 @@
           }
         },
         {
+          "key": "Window::GetCurrentModifiers",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the modifier key bitmask for the current input event.",
+            "details": "Returns a bitmask of ModifierKey flags captured from the input event currently being dispatched (such as Shift, Ctrl, Alt, or Meta held at the moment of a click even if released before the handler completes), falling back to the live modifier state when no input event is active.\n\nDoes not require global keyboard monitoring permissions.",
+            "returns": "Bitmask of active ModifierKey flags (0 when none or unsupported)",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Reads `[NSApp currentEvent].modifierFlags`, falling back to `[NSEvent modifierFlags]`.\n- Windows: ✅ Fully supported - Reads `GetKeyState` for the current message queue state (Shift, Ctrl, Alt, Win, Caps Lock, Num Lock, Scroll Lock).\n- Linux: ✅ Fully supported - GTK 3 reads `gtk_get_current_event_state()` falling back to `GdkKeymap`; GTK 4 reads the default seat keyboard device.\n- Android: ❌ Not applicable - Always returns 0.\n- iOS: ❌ Not applicable - Always returns 0.\n- OpenHarmony: ❌ Not applicable - Always returns 0."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetCurrentModifiers",
+              "signature": "unsigned int GetCurrentModifiers() const"
+            },
+            "csharp": {
+              "name": "CurrentModifiers",
+              "signature": "public uint CurrentModifiers"
+            },
+            "dart": {
+              "name": "currentModifiers",
+              "signature": "int get currentModifiers"
+            },
+            "go": {
+              "name": "CurrentModifiers",
+              "signature": "func (w *Window) CurrentModifiers() uint32"
+            },
+            "js": {
+              "name": "currentModifiers",
+              "signature": "get currentModifiers(): number"
+            },
+            "python": {
+              "name": "current_modifiers",
+              "signature": "@property\ndef current_modifiers(self) -> int:"
+            },
+            "rust": {
+              "name": "current_modifiers",
+              "signature": "pub fn current_modifiers(&self) -> u32"
+            },
+            "swift": {
+              "name": "currentModifiers",
+              "signature": "var currentModifiers: UInt32"
+            }
+          }
+        },
+        {
+          "key": "Window::IsCapsLockOn",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks if Caps Lock is currently active.",
+            "details": "Reads the live Caps Lock toggle state without requiring global keyboard monitoring permissions. Subscribe to WindowModifiersChangedEvent on this window to observe subsequent Caps Lock changes and focus-return refreshes.",
+            "returns": "true if Caps Lock is currently on, false otherwise",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Reads `NSEventModifierFlagCapsLock` from `[NSEvent modifierFlags]`.\n- Windows: ✅ Fully supported - Reads the toggle bit of `GetKeyState(VK_CAPITAL)`.\n- Linux: ✅ Fully supported - Reads `gdk_device_get_caps_lock_state()` (GTK 4) or `gdk_keymap_get_caps_lock_state()` (GTK 3).\n- Android: ❌ Not applicable - Always returns false.\n- iOS: ❌ Not applicable - Always returns false.\n- OpenHarmony: ❌ Not applicable - Always returns false."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsCapsLockOn",
+              "signature": "bool IsCapsLockOn() const"
+            },
+            "csharp": {
+              "name": "IsCapsLockOn",
+              "signature": "public bool IsCapsLockOn"
+            },
+            "dart": {
+              "name": "isCapsLockOn",
+              "signature": "bool get isCapsLockOn"
+            },
+            "go": {
+              "name": "IsCapsLockOn",
+              "signature": "func (w *Window) IsCapsLockOn() bool"
+            },
+            "js": {
+              "name": "isCapsLockOn",
+              "signature": "get isCapsLockOn(): boolean"
+            },
+            "python": {
+              "name": "is_caps_lock_on",
+              "signature": "@property\ndef is_caps_lock_on(self) -> bool:"
+            },
+            "rust": {
+              "name": "is_caps_lock_on",
+              "signature": "pub fn is_caps_lock_on(&self) -> bool"
+            },
+            "swift": {
+              "name": "isCapsLockOn",
+              "signature": "var isCapsLockOn: Bool"
+            }
+          }
+        },
+        {
+          "key": "Window::SaveFocus",
+          "kind": "method",
+          "doc": {
+            "summary": "Saves a weak reference to the currently focused control within this window.",
+            "details": "Captures the native control or host editor (such as a SwiftUI TextField or TextEditor) that currently holds keyboard focus inside this window so it can be restored later with RestoreFocus(). Multiple snapshots may be saved for nested modal dialogs; each call returns a distinct WindowFocusId.\n\nThe snapshot holds only a weak reference and never extends the lifetime of the control or the window.",
+            "returns": "A non-zero WindowFocusId token, or 0 if the window is closed, has no focused child control, or the platform is unsupported",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Weakly captures `NSWindow.firstResponder` (unwrapping a shared field editor to its owning delegate view).\n- Windows: ✅ Fully supported - Captures the focused child `HWND` belonging to this window.\n- Linux: ✅ Fully supported - Weakly captures `gtk_window_get_focus()`.\n- Android: ❌ Not applicable - Always returns 0.\n- iOS: ❌ Not applicable - Always returns 0.\n- OpenHarmony: ❌ Not applicable - Always returns 0."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SaveFocus",
+              "signature": "WindowFocusId SaveFocus()"
+            },
+            "csharp": {
+              "name": "SaveFocus",
+              "signature": "public uint SaveFocus()"
+            },
+            "dart": {
+              "name": "saveFocus",
+              "signature": "WindowFocusId saveFocus()"
+            },
+            "go": {
+              "name": "SaveFocus",
+              "signature": "func (w *Window) SaveFocus() WindowFocusID"
+            },
+            "js": {
+              "name": "saveFocus",
+              "signature": "saveFocus(): WindowFocusId"
+            },
+            "python": {
+              "name": "save_focus",
+              "signature": "def save_focus(self) -> WindowFocusId:"
+            },
+            "rust": {
+              "name": "save_focus",
+              "signature": "pub fn save_focus(&self) -> WindowFocusId"
+            },
+            "swift": {
+              "name": "saveFocus",
+              "signature": "func saveFocus() -> WindowFocusId"
+            }
+          }
+        },
+        {
+          "key": "Window::ClearFocus",
+          "kind": "method",
+          "doc": {
+            "summary": "Clears keyboard focus from the currently focused control within this window.",
+            "details": "Removes input focus from any active editor or control inside this window without blurring or hiding the window itself.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Resigns first responder via `makeFirstResponder:nil`.\n- Windows: ✅ Fully supported - Clears thread keyboard focus when a child of this window is focused.\n- Linux: ✅ Fully supported - Calls `gtk_window_set_focus(window, nullptr)`.\n- Android: ❌ Not applicable - Always ignored.\n- iOS: ❌ Not applicable - Always ignored.\n- OpenHarmony: ❌ Not applicable - Always ignored."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ClearFocus",
+              "signature": "void ClearFocus()"
+            },
+            "csharp": {
+              "name": "ClearFocus",
+              "signature": "public void ClearFocus()"
+            },
+            "dart": {
+              "name": "clearFocus",
+              "signature": "void clearFocus()"
+            },
+            "go": {
+              "name": "ClearFocus",
+              "signature": "func (w *Window) ClearFocus()"
+            },
+            "js": {
+              "name": "clearFocus",
+              "signature": "clearFocus(): void"
+            },
+            "python": {
+              "name": "clear_focus",
+              "signature": "def clear_focus(self) -> None:"
+            },
+            "rust": {
+              "name": "clear_focus",
+              "signature": "pub fn clear_focus(&self)"
+            },
+            "swift": {
+              "name": "clearFocus",
+              "signature": "func clearFocus() -> Void"
+            }
+          }
+        },
+        {
+          "key": "Window::RestoreFocus",
+          "kind": "method",
+          "doc": {
+            "summary": "Restores keyboard focus to a previously saved control snapshot.",
+            "details": "Consumes the snapshot identified by `focus_id` and restores keyboard focus to the saved control if it is still alive, attached to this window, visible, and enabled. The snapshot entry is always removed regardless of whether restoration succeeds.",
+            "params": [
+              {
+                "name": "focus_id",
+                "text": "Token previously returned by SaveFocus()."
+              }
+            ],
+            "returns": "true if focus was restored to the saved control, false if `focus_id` is invalid or unknown, the window was closed, or the control was removed, hidden, disabled, or refused focus",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SaveFocus() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "RestoreFocus",
+              "signature": "bool RestoreFocus(WindowFocusId focus_id)"
+            },
+            "csharp": {
+              "name": "RestoreFocus",
+              "signature": "public bool RestoreFocus(uint focusId)"
+            },
+            "dart": {
+              "name": "restoreFocus",
+              "signature": "bool restoreFocus(WindowFocusId focusId)"
+            },
+            "go": {
+              "name": "RestoreFocus",
+              "signature": "func (w *Window) RestoreFocus(focusID WindowFocusID) error"
+            },
+            "js": {
+              "name": "restoreFocus",
+              "signature": "restoreFocus(focusId: WindowFocusId): boolean"
+            },
+            "python": {
+              "name": "restore_focus",
+              "signature": "def restore_focus(self, focus_id: WindowFocusId) -> bool:"
+            },
+            "rust": {
+              "name": "restore_focus",
+              "signature": "pub fn restore_focus(&self, focus_id: WindowFocusId) -> bool"
+            },
+            "swift": {
+              "name": "restoreFocus",
+              "signature": "func restoreFocus(_ focusId: WindowFocusId) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "Window::DiscardSavedFocus",
+          "kind": "method",
+          "doc": {
+            "summary": "Discards a previously saved focus snapshot without restoring focus.",
+            "params": [
+              {
+                "name": "focus_id",
+                "text": "Token previously returned by SaveFocus()."
+              }
+            ],
+            "returns": "true if the snapshot existed and was removed, false otherwise",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SaveFocus() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "DiscardSavedFocus",
+              "signature": "bool DiscardSavedFocus(WindowFocusId focus_id)"
+            },
+            "csharp": {
+              "name": "DiscardSavedFocus",
+              "signature": "public bool DiscardSavedFocus(uint focusId)"
+            },
+            "dart": {
+              "name": "discardSavedFocus",
+              "signature": "bool discardSavedFocus(WindowFocusId focusId)"
+            },
+            "go": {
+              "name": "DiscardSavedFocus",
+              "signature": "func (w *Window) DiscardSavedFocus(focusID WindowFocusID) error"
+            },
+            "js": {
+              "name": "discardSavedFocus",
+              "signature": "discardSavedFocus(focusId: WindowFocusId): boolean"
+            },
+            "python": {
+              "name": "discard_saved_focus",
+              "signature": "def discard_saved_focus(self, focus_id: WindowFocusId) -> bool:"
+            },
+            "rust": {
+              "name": "discard_saved_focus",
+              "signature": "pub fn discard_saved_focus(&self, focus_id: WindowFocusId) -> bool"
+            },
+            "swift": {
+              "name": "discardSavedFocus",
+              "signature": "func discardSavedFocus(_ focusId: WindowFocusId) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "Window::IsTextComposing",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks if the window's currently focused text input has active IME composition.",
+            "details": "Inspects the native control or host editor that currently holds keyboard focus within this window and reports whether an input method editor (IME) has active uncommitted marked text. Call this synchronously inside a key or submit handler to distinguish confirming an IME candidate from submitting the editor's content.\n\nReturns false when the window has no focused text editor, when the focused control does not participate in IME composition, or after composition is committed or cancelled.",
+            "returns": "true if the window's focused text input is currently composing, false otherwise",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Queries `hasMarkedText` on the window's `firstResponder` (or its active field editor) when it conforms to `NSTextInputClient`.\n- Windows: ✅ Fully supported - Queries `ImmGetCompositionStringW` (`GCS_COMPSTR`) on the focused child `HWND` belonging to this window.\n- Linux: ⚠️ Partial - GTK 3 compares the focused `GtkEntry` layout text against its committed text; GTK 4 returns false because arbitrary host widgets do not expose preedit state publicly.\n- Android: ❌ Not applicable - Always returns false.\n- iOS: ❌ Not applicable - Always returns false.\n- OpenHarmony: ❌ Not applicable - Always returns false."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsTextComposing",
+              "signature": "bool IsTextComposing() const"
+            },
+            "csharp": {
+              "name": "IsTextComposing",
+              "signature": "public bool IsTextComposing"
+            },
+            "dart": {
+              "name": "isTextComposing",
+              "signature": "bool get isTextComposing"
+            },
+            "go": {
+              "name": "IsTextComposing",
+              "signature": "func (w *Window) IsTextComposing() bool"
+            },
+            "js": {
+              "name": "isTextComposing",
+              "signature": "get isTextComposing(): boolean"
+            },
+            "python": {
+              "name": "is_text_composing",
+              "signature": "@property\ndef is_text_composing(self) -> bool:"
+            },
+            "rust": {
+              "name": "is_text_composing",
+              "signature": "pub fn is_text_composing(&self) -> bool"
+            },
+            "swift": {
+              "name": "isTextComposing",
+              "signature": "var isTextComposing: Bool"
+            }
+          }
+        },
+        {
           "key": "Window::Show",
           "kind": "method",
           "doc": {
@@ -5129,6 +5482,206 @@
           }
         },
         {
+          "key": "Window::SetBrightness",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets or clears a per-window light or dark appearance override.",
+            "details": "Overrides take precedence in the following order:\n1. Per-window override (Window::SetBrightness() set to Light or Dark)\n2. Application-level override (Application::SetBrightness() set to Light or Dark)\n3. Operating system appearance (when both window and application are Brightness::System)\n\nPassing Brightness::System clears any per-window override so the window resumes following the application-level override or the operating system appearance, including subsequent system theme changes.",
+            "params": [
+              {
+                "name": "brightness",
+                "text": "Brightness::Light or Brightness::Dark to force that appearance on this window, or Brightness::System to clear the per-window override."
+              }
+            ],
+            "returns": "true if the appearance override was applied or cleared; false if per-window brightness is unsupported, the window is invalid or closed, or the window is an OS status-bar host window (IsStatusBarWindow() == true).",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Sets NSWindow.appearance (Aqua, DarkAqua, or nil to inherit); rejects NSStatusBarWindow hosts\n- Windows: ✅ Fully supported - Applies DWMWA_USE_IMMERSIVE_DARK_MODE per HWND and preserves overrides across Application::SetBrightness() and system theme changes\n- Linux: ⚠️ Partial - Records per-window override and toggles nativeapi-brightness-dark / nativeapi-brightness-light CSS classes on the GTK window; compositor chrome may still follow desktop theme\n- Android: ❌ Not applicable - Always returns false\n- iOS: ❌ Not applicable - Always returns false\n- OpenHarmony: ❌ Not applicable - Always returns false"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetBrightness",
+              "signature": "bool SetBrightness(Brightness brightness)"
+            },
+            "csharp": {
+              "name": "SetBrightness",
+              "signature": "public bool SetBrightness(Brightness brightness)"
+            },
+            "dart": {
+              "name": "setBrightness",
+              "signature": "bool setBrightness(Brightness brightness)"
+            },
+            "go": {
+              "name": "SetBrightness",
+              "signature": "func (w *Window) SetBrightness(brightness Brightness) error"
+            },
+            "js": {
+              "name": "setBrightness",
+              "signature": "setBrightness(brightness: Brightness): boolean"
+            },
+            "python": {
+              "name": "set_brightness",
+              "signature": "def set_brightness(self, brightness: Brightness) -> bool:"
+            },
+            "rust": {
+              "name": "set_brightness",
+              "signature": "pub fn set_brightness(&self, brightness: Brightness) -> bool"
+            },
+            "swift": {
+              "name": "setBrightness",
+              "signature": "func setBrightness(_ brightness: Brightness) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "Window::GetBrightness",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets this window's per-window light or dark appearance override.",
+            "returns": "Brightness::Light or Brightness::Dark when a per-window override is active, or Brightness::System when inheriting from the application and system appearance (or when the window is invalid/closed).",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetBrightness() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetBrightness",
+              "signature": "Brightness GetBrightness() const"
+            },
+            "csharp": {
+              "name": "Brightness",
+              "signature": "public Brightness Brightness"
+            },
+            "dart": {
+              "name": "brightness",
+              "signature": "Brightness get brightness"
+            },
+            "go": {
+              "name": "Brightness",
+              "signature": "func (w *Window) Brightness() Brightness"
+            },
+            "js": {
+              "name": "brightness",
+              "signature": "get brightness(): Brightness"
+            },
+            "python": {
+              "name": "brightness",
+              "signature": "@property\ndef brightness(self) -> Brightness:"
+            },
+            "rust": {
+              "name": "brightness",
+              "signature": "pub fn brightness(&self) -> Brightness"
+            },
+            "swift": {
+              "name": "brightness",
+              "signature": "var brightness: Brightness"
+            }
+          }
+        },
+        {
+          "key": "Window::IsBrightnessSupported",
+          "kind": "static",
+          "doc": {
+            "summary": "Checks whether per-window light/dark appearance overrides are supported on this platform.",
+            "returns": "true if SetBrightness() is supported on the current platform; false otherwise.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetBrightness() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsBrightnessSupported",
+              "signature": "static bool IsBrightnessSupported()"
+            },
+            "csharp": {
+              "name": "IsBrightnessSupported",
+              "signature": "public static bool IsBrightnessSupported()"
+            },
+            "dart": {
+              "name": "isBrightnessSupported",
+              "signature": "static bool isBrightnessSupported()"
+            },
+            "go": {
+              "name": "WindowIsBrightnessSupported",
+              "signature": "func WindowIsBrightnessSupported() bool"
+            },
+            "js": {
+              "name": "isBrightnessSupported",
+              "signature": "static isBrightnessSupported(): boolean"
+            },
+            "python": {
+              "name": "is_brightness_supported",
+              "signature": "@staticmethod\ndef is_brightness_supported() -> bool:"
+            },
+            "rust": {
+              "name": "is_brightness_supported",
+              "signature": "pub fn is_brightness_supported() -> bool"
+            },
+            "swift": {
+              "name": "isBrightnessSupported",
+              "signature": "static func isBrightnessSupported() -> Bool"
+            }
+          }
+        },
+        {
+          "key": "Window::IsStatusBarWindow",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks if this window is an OS-managed status-bar host window.",
+            "details": "On macOS, menu-bar status items (tray icons) are backed by internal NSStatusBarWindow instances that appear in WindowManager::GetAll(). Callers batch-applying window themes or policies can check this predicate to skip status-bar hosts so menu-bar icons keep following the system appearance.",
+            "returns": "true if this window backs an OS status-bar item; false otherwise.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Returns true for AppKit NSStatusBarWindow instances\n- Windows: ❌ Not applicable - Tray icons do not appear as top-level windows; always returns false\n- Linux: ❌ Not applicable - Status items do not appear as top-level windows; always returns false\n- Android: ❌ Not applicable - Always returns false\n- iOS: ❌ Not applicable - Always returns false\n- OpenHarmony: ❌ Not applicable - Always returns false"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsStatusBarWindow",
+              "signature": "bool IsStatusBarWindow() const"
+            },
+            "csharp": {
+              "name": "IsStatusBarWindow",
+              "signature": "public bool IsStatusBarWindow"
+            },
+            "dart": {
+              "name": "isStatusBarWindow",
+              "signature": "bool get isStatusBarWindow"
+            },
+            "go": {
+              "name": "IsStatusBarWindow",
+              "signature": "func (w *Window) IsStatusBarWindow() bool"
+            },
+            "js": {
+              "name": "isStatusBarWindow",
+              "signature": "get isStatusBarWindow(): boolean"
+            },
+            "python": {
+              "name": "is_status_bar_window",
+              "signature": "@property\ndef is_status_bar_window(self) -> bool:"
+            },
+            "rust": {
+              "name": "is_status_bar_window",
+              "signature": "pub fn is_status_bar_window(&self) -> bool"
+            },
+            "swift": {
+              "name": "isStatusBarWindow",
+              "signature": "var isStatusBarWindow: Bool"
+            }
+          }
+        },
+        {
           "key": "Window::SetShape",
           "kind": "method",
           "doc": {
@@ -6759,6 +7312,173 @@
             "swift": {
               "name": "startResizing",
               "signature": "func startResizing(_ edge: ResizeEdge) -> Void"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "Brightness",
+      "kind": "enum",
+      "doc": {
+        "summary": "Light or dark appearance for the application or an individual window.",
+        "details": "Passed to Application::SetBrightness() and Window::SetBrightness() to override the appearance the operating system would otherwise apply, and returned by Application::GetSystemBrightness() and Window::GetBrightness()."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "Brightness",
+          "signature": "enum class Brightness"
+        },
+        "csharp": {
+          "name": "Brightness",
+          "signature": "public enum Brightness"
+        },
+        "dart": {
+          "name": "Brightness",
+          "signature": "enum Brightness"
+        },
+        "go": {
+          "name": "Brightness",
+          "signature": "type Brightness int32"
+        },
+        "js": {
+          "name": "Brightness",
+          "signature": "export const Brightness =\nexport type Brightness = (typeof Brightness)[keyof typeof Brightness]"
+        },
+        "python": {
+          "name": "Brightness",
+          "signature": "class Brightness(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "Brightness",
+          "signature": "pub enum Brightness"
+        },
+        "swift": {
+          "name": "Brightness",
+          "signature": "enum Brightness: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "Brightness::System",
+          "kind": "variant",
+          "doc": {
+            "summary": "Follow the inherited or operating system appearance setting, or unknown."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "System",
+              "signature": "System = 0"
+            },
+            "csharp": {
+              "name": "Brightness.System",
+              "signature": "System = 0"
+            },
+            "dart": {
+              "name": "Brightness.system",
+              "signature": "system(0)"
+            },
+            "go": {
+              "name": "BrightnessSystem",
+              "signature": "const BrightnessSystem Brightness = 0"
+            },
+            "js": {
+              "name": "Brightness.System",
+              "signature": "System: 0"
+            },
+            "python": {
+              "name": "SYSTEM",
+              "signature": "SYSTEM = 0"
+            },
+            "rust": {
+              "name": "Brightness::System",
+              "signature": "System = 0"
+            },
+            "swift": {
+              "name": "system",
+              "signature": "case system = 0"
+            }
+          }
+        },
+        {
+          "key": "Brightness::Light",
+          "kind": "variant",
+          "doc": {
+            "summary": "Always use the light appearance."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Light",
+              "signature": "Light = 1"
+            },
+            "csharp": {
+              "name": "Brightness.Light",
+              "signature": "Light = 1"
+            },
+            "dart": {
+              "name": "Brightness.light",
+              "signature": "light(1)"
+            },
+            "go": {
+              "name": "BrightnessLight",
+              "signature": "const BrightnessLight Brightness = 1"
+            },
+            "js": {
+              "name": "Brightness.Light",
+              "signature": "Light: 1"
+            },
+            "python": {
+              "name": "LIGHT",
+              "signature": "LIGHT = 1"
+            },
+            "rust": {
+              "name": "Brightness::Light",
+              "signature": "Light = 1"
+            },
+            "swift": {
+              "name": "light",
+              "signature": "case light = 1"
+            }
+          }
+        },
+        {
+          "key": "Brightness::Dark",
+          "kind": "variant",
+          "doc": {
+            "summary": "Always use the dark appearance."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Dark",
+              "signature": "Dark = 2"
+            },
+            "csharp": {
+              "name": "Brightness.Dark",
+              "signature": "Dark = 2"
+            },
+            "dart": {
+              "name": "Brightness.dark",
+              "signature": "dark(2)"
+            },
+            "go": {
+              "name": "BrightnessDark",
+              "signature": "const BrightnessDark Brightness = 2"
+            },
+            "js": {
+              "name": "Brightness.Dark",
+              "signature": "Dark: 2"
+            },
+            "python": {
+              "name": "DARK",
+              "signature": "DARK = 2"
+            },
+            "rust": {
+              "name": "Brightness::Dark",
+              "signature": "Dark = 2"
+            },
+            "swift": {
+              "name": "dark",
+              "signature": "case dark = 2"
             }
           }
         }
@@ -10176,6 +10896,97 @@
               "signature": "case dismissRequested(windowId: WindowId)"
             }
           }
+        },
+        {
+          "key": "WindowModifiersChangedEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "Event class emitted when keyboard modifier state changes for a window.",
+            "details": "Emitted on a Window when modifier keys (including Shift, Ctrl, Alt, Meta, Fn, Caps Lock, Num Lock, and Scroll Lock) change while the window is active, or when the window regains or loses focus after modifier state changed. Observation is scoped to the window's listeners, stops immediately when all listeners are removed, and does not require global keyboard permissions.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Uses an app-local `NSEventMaskFlagsChanged` monitor scoped to this window plus key-window notifications.\n- Windows: ✅ Fully supported - Observes modifier key and activation messages on this window's message dispatcher.\n- Linux: ✅ Fully supported - Observes GTK 4 keyboard device modifier/Caps Lock notifications or GTK 3 `GdkKeymap` `state-changed` plus window activation.\n- Android: ❌ Not applicable - Never emitted.\n- iOS: ❌ Not applicable - Never emitted.\n- OpenHarmony: ❌ Not applicable - Never emitted."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "WindowModifiersChangedEvent",
+              "signature": "class WindowModifiersChangedEvent : public WindowEvent"
+            },
+            "csharp": {
+              "name": "WindowEvent.ModifiersChanged",
+              "signature": "public sealed record ModifiersChanged(uint WindowId, uint Modifiers) : WindowEvent;"
+            },
+            "dart": {
+              "name": "WindowModifiersChangedEvent",
+              "signature": "final class WindowModifiersChangedEvent extends WindowEvent"
+            },
+            "go": {
+              "name": "WindowEventModifiersChanged",
+              "signature": "const WindowEventModifiersChanged WindowEventType = 18"
+            },
+            "js": {
+              "name": "Extract<WindowEvent, { type: \"modifiersChanged\" }>",
+              "signature": "| { type: \"modifiersChanged\"; windowId: WindowId; modifiers: number }"
+            },
+            "python": {
+              "name": "WindowModifiersChangedEvent",
+              "signature": "@dataclass(frozen=True)\nclass WindowModifiersChangedEvent(WindowEvent):"
+            },
+            "rust": {
+              "name": "WindowEvent::ModifiersChanged",
+              "signature": "ModifiersChanged { window_id: WindowId, modifiers: u32 }"
+            },
+            "swift": {
+              "name": "modifiersChanged",
+              "signature": "case modifiersChanged(windowId: WindowId, modifiers: UInt32)"
+            }
+          }
+        },
+        {
+          "key": "WindowModifiersChangedEvent::Modifiers",
+          "kind": "field",
+          "parent": "WindowModifiersChangedEvent",
+          "doc": {
+            "summary": "Gets the current modifier key bitmask (matching ModifierKey values).",
+            "returns": "Bitmask of active ModifierKey flags."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Modifiers",
+              "signature": "unsigned int GetModifiers() const"
+            },
+            "csharp": {
+              "name": "Modifiers",
+              "signature": "uint Modifiers"
+            },
+            "dart": {
+              "name": "modifiers",
+              "signature": "final int modifiers"
+            },
+            "go": {
+              "name": "Modifiers",
+              "signature": "Modifiers uint32"
+            },
+            "js": {
+              "name": "modifiers",
+              "signature": "modifiers: number"
+            },
+            "python": {
+              "name": "modifiers",
+              "signature": "modifiers: int"
+            },
+            "rust": {
+              "name": "modifiers",
+              "signature": "modifiers: u32"
+            },
+            "swift": {
+              "name": "modifiers",
+              "signature": "var modifiers: UInt32"
+            }
+          }
         }
       ]
     },
@@ -10214,6 +11025,44 @@
         "swift": {
           "name": "WindowId",
           "signature": "typealias WindowId = UInt32"
+        }
+      }
+    },
+    {
+      "key": "WindowFocusId",
+      "kind": "alias",
+      "doc": {
+        "summary": "Opaque token identifying a saved control-focus snapshot within a window.",
+        "details": "Returned by Window::SaveFocus() and consumed by Window::RestoreFocus() or Window::DiscardSavedFocus(). Zero (IdAllocator::kInvalidId) indicates that no focusable control was saved."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "WindowFocusId",
+          "signature": "using WindowFocusId = unsigned int"
+        },
+        "dart": {
+          "name": "WindowFocusId",
+          "signature": "typedef WindowFocusId = int"
+        },
+        "go": {
+          "name": "WindowFocusID",
+          "signature": "type WindowFocusID uint32"
+        },
+        "js": {
+          "name": "WindowFocusId",
+          "signature": "export type WindowFocusId = number"
+        },
+        "python": {
+          "name": "WindowFocusId",
+          "signature": "WindowFocusId = int"
+        },
+        "rust": {
+          "name": "WindowFocusId",
+          "signature": "pub type WindowFocusId = u32;"
+        },
+        "swift": {
+          "name": "WindowFocusId",
+          "signature": "typealias WindowFocusId = UInt32"
         }
       }
     },

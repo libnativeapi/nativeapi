@@ -16,6 +16,7 @@ pub enum FileDialogMode {
     OpenFiles = 1,
     SaveFile = 2,
     SelectFolder = 3,
+    SelectFolders = 4,
 }
 
 impl FileDialogMode {
@@ -25,6 +26,7 @@ impl FileDialogMode {
             cnativeapi::NATIVE_FILE_DIALOG_MODE_OPEN_FILES => Self::OpenFiles,
             cnativeapi::NATIVE_FILE_DIALOG_MODE_SAVE_FILE => Self::SaveFile,
             cnativeapi::NATIVE_FILE_DIALOG_MODE_SELECT_FOLDER => Self::SelectFolder,
+            cnativeapi::NATIVE_FILE_DIALOG_MODE_SELECT_FOLDERS => Self::SelectFolders,
             _ => Self::OpenFile,
         }
     }
@@ -41,6 +43,8 @@ pub enum FileDialogResult {
     Accepted = 1,
     Cancelled = 2,
     Failed = 3,
+    PermissionDenied = 4,
+    Unsupported = 5,
 }
 
 impl FileDialogResult {
@@ -50,6 +54,8 @@ impl FileDialogResult {
             cnativeapi::NATIVE_FILE_DIALOG_RESULT_ACCEPTED => Self::Accepted,
             cnativeapi::NATIVE_FILE_DIALOG_RESULT_CANCELLED => Self::Cancelled,
             cnativeapi::NATIVE_FILE_DIALOG_RESULT_FAILED => Self::Failed,
+            cnativeapi::NATIVE_FILE_DIALOG_RESULT_PERMISSION_DENIED => Self::PermissionDenied,
+            cnativeapi::NATIVE_FILE_DIALOG_RESULT_UNSUPPORTED => Self::Unsupported,
             _ => Self::None,
         }
     }
@@ -94,6 +100,12 @@ impl FileDialog {
     pub fn is_supported() -> bool {
         unsafe {
             cnativeapi::native_file_dialog_is_supported()
+        }
+    }
+
+    pub fn is_mode_supported(mode: FileDialogMode) -> bool {
+        unsafe {
+            cnativeapi::native_file_dialog_is_mode_supported(mode.to_raw())
         }
     }
 
@@ -194,6 +206,28 @@ impl FileDialog {
         }
     }
 
+    pub fn open_async(&self, callback: impl Fn(bool) + 'static) {
+        unsafe extern "C" fn trampoline(arg0: bool, user_data: *mut std::ffi::c_void) {
+            if user_data.is_null() {
+                return;
+            }
+            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool)>);
+            callback(arg0);
+        }
+        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool)>) -> *mut std::ffi::c_void {
+            Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
+        }
+        unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
+            if !user_data.is_null() {
+                drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool)>));
+            }
+        }
+        let callback_user_data = into_user_data(std::sync::Arc::new(callback));
+        unsafe {
+            cnativeapi::native_file_dialog_open_async(self.handle, Some(trampoline), callback_user_data, Some(release));
+        }
+    }
+
     pub fn close(&self) -> bool {
         unsafe {
             cnativeapi::native_file_dialog_close(self.handle)
@@ -220,6 +254,54 @@ impl FileDialog {
             }
             cnativeapi::native_string_list_free(&mut list);
             items
+        }
+    }
+
+    pub fn selected_file_count(&self) -> std::os::raw::c_ulong {
+        unsafe {
+            cnativeapi::native_file_dialog_get_selected_file_count(self.handle)
+        }
+    }
+
+    pub fn get_selected_file_name(&self, index: std::os::raw::c_ulong) -> Option<String> {
+        unsafe {
+            let ptr = cnativeapi::native_file_dialog_get_selected_file_name(self.handle, index);
+            if ptr.is_null() {
+                return None;
+            }
+            let value = CStr::from_ptr(ptr).to_string_lossy().into_owned();
+            cnativeapi::free_c_str(ptr);
+            Some(value)
+        }
+    }
+
+    pub fn get_selected_file_mime_type(&self, index: std::os::raw::c_ulong) -> Option<String> {
+        unsafe {
+            let ptr = cnativeapi::native_file_dialog_get_selected_file_mime_type(self.handle, index);
+            if ptr.is_null() {
+                return None;
+            }
+            let value = CStr::from_ptr(ptr).to_string_lossy().into_owned();
+            cnativeapi::free_c_str(ptr);
+            Some(value)
+        }
+    }
+
+    pub fn get_selected_file_data_base64(&self, index: std::os::raw::c_ulong) -> Option<String> {
+        unsafe {
+            let ptr = cnativeapi::native_file_dialog_get_selected_file_data_base64(self.handle, index);
+            if ptr.is_null() {
+                return None;
+            }
+            let value = CStr::from_ptr(ptr).to_string_lossy().into_owned();
+            cnativeapi::free_c_str(ptr);
+            Some(value)
+        }
+    }
+
+    pub fn clear_selected_files(&self) {
+        unsafe {
+            cnativeapi::native_file_dialog_clear_selected_files(self.handle);
         }
     }
 

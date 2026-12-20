@@ -115,6 +115,65 @@ enum TextAlignment {
       c.native_text_alignment_t.fromValue(value);
 }
 
+/// Mouse cursor shape associated with a View.
+///
+/// Inherit defers to the enclosing parent view's cursor (or the platform default arrow when no ancestor specifies a cursor).
+enum ViewCursor {
+  /// Inherit the parent view's cursor, or use the platform default. The default.
+  inherit(0),
+
+  /// Standard pointing arrow cursor.
+  default_(1),
+
+  /// Interactive pointing hand (link / clickable control).
+  pointer(2),
+
+  /// Text I-beam insertion cursor.
+  text(3),
+
+  /// Crosshair selection cursor.
+  crosshair(4),
+
+  /// Open hand (grabbable).
+  grab(5),
+
+  /// Closed hand (actively dragging).
+  grabbing(6),
+
+  /// Horizontal resize cursor (left-right, e.g. vertical split divider).
+  resizeHorizontal(7),
+
+  /// Vertical resize cursor (up-down, e.g. horizontal split divider).
+  resizeVertical(8),
+
+  /// Action not allowed / forbidden cursor.
+  notAllowed(9);
+
+  /// Creates a [ViewCursor] with its native integer [value].
+  const ViewCursor(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [ViewCursor] matching [value], falling back to [ViewCursor.inherit].
+  static ViewCursor fromValue(int value) => switch (value) {
+    0 => ViewCursor.inherit,
+    1 => ViewCursor.default_,
+    2 => ViewCursor.pointer,
+    3 => ViewCursor.text,
+    4 => ViewCursor.crosshair,
+    5 => ViewCursor.grab,
+    6 => ViewCursor.grabbing,
+    7 => ViewCursor.resizeHorizontal,
+    8 => ViewCursor.resizeVertical,
+    9 => ViewCursor.notAllowed,
+    _ => ViewCursor.inherit,
+  };
+
+  /// The corresponding raw C enum value.
+  c.native_view_cursor_t get raw => c.native_view_cursor_t.fromValue(value);
+}
+
 /// Which toolkit draws a view's controls.
 ///
 /// A view keeps the backend it was created with. Views of different backends cannot be put in one tree: View::AddSubview() ignores such a subview.
@@ -364,6 +423,206 @@ class TextMeasureOptions {
   static void freeNative(ffi.Pointer<c.native_text_measure_options_t> pointer) {
     if (pointer.ref.font_family != ffi.nullptr) {
       pkg_ffi.calloc.free(pointer.ref.font_family);
+    }
+    pkg_ffi.calloc.free(pointer);
+  }
+}
+
+/// Options for querying font typography metrics with View::MeasureFontMetrics().
+///
+/// All dimensions are in logical points, matching TextMeasureOptions and View::MeasureText(). Non-positive `font_size` selects the platform default system font size; non-positive `font_weight` selects normal weight (400).
+class FontMetricsOptions {
+  /// Creates a [FontMetricsOptions] value.
+  const FontMetricsOptions({
+    required this.fontFamily,
+    required this.fontSize,
+    required this.fontWeight,
+    required this.italic,
+  });
+
+  /// Font family name; empty string, "system-ui", or "sans-serif" selects the platform default system font; "monospace" or "ui-monospace" selects the system monospace font; "serif" or "ui-serif" selects the serif font.
+  final String? fontFamily;
+
+  /// Font size in logical points; values &lt;= 0 use the platform default size.
+  final double fontSize;
+
+  /// Numeric font weight (100-900); values &lt;= 0 use normal weight (400).
+  final int fontWeight;
+
+  /// Whether italic or oblique slant is applied.
+  final bool italic;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FontMetricsOptions &&
+          other.fontFamily == fontFamily &&
+          other.fontSize == fontSize &&
+          other.fontWeight == fontWeight &&
+          other.italic == italic);
+
+  @override
+  int get hashCode => Object.hash(fontFamily, fontSize, fontWeight, italic);
+
+  @override
+  String toString() =>
+      'FontMetricsOptions(fontFamily: $fontFamily, fontSize: $fontSize, fontWeight: $fontWeight, italic: $italic)';
+
+  /// Reads a [FontMetricsOptions] from its native C form.
+  factory FontMetricsOptions.fromNative(c.native_font_metrics_options_t raw) =>
+      FontMetricsOptions(
+        fontFamily: raw.font_family == ffi.nullptr
+            ? null
+            : raw.font_family.cast<pkg_ffi.Utf8>().toDartString(),
+        fontSize: raw.font_size,
+        fontWeight: raw.font_weight,
+        italic: raw.italic,
+      );
+
+  /// Allocates the C form; free it with [freeNative].
+  ffi.Pointer<c.native_font_metrics_options_t> allocNative() {
+    final pointer = pkg_ffi.calloc<c.native_font_metrics_options_t>();
+    pointer.ref.font_family = fontFamily == null
+        ? ffi.nullptr
+        : fontFamily!.toNativeUtf8().cast<ffi.Char>();
+    pointer.ref.font_size = fontSize;
+    pointer.ref.font_weight = fontWeight;
+    pointer.ref.italic = italic;
+    return pointer;
+  }
+
+  /// Frees a native C struct previously allocated by [allocNative].
+  static void freeNative(ffi.Pointer<c.native_font_metrics_options_t> pointer) {
+    if (pointer.ref.font_family != ffi.nullptr) {
+      pkg_ffi.calloc.free(pointer.ref.font_family);
+    }
+    pkg_ffi.calloc.free(pointer);
+  }
+}
+
+/// Vertical typography metrics for a resolved font, returned by View::MeasureFontMetrics().
+///
+/// Units, sign, rounding, and natural line height:
+/// - All metric values are in unrounded logical points (pt / DIPs), matching View::MeasureText(). Callers aligning to an integer pixel grid should apply rounding (such as `std::ceil(line_height)`) explicitly.
+/// - `ascent`, `descent`, `leading`, `line_height`, `cap_height`, and `x_height` are all non-negative magnitudes (`>= 0.0`). In a top-down coordinate space (y down), the text baseline sits at `y = ascent` from the top of the line box and the bottom of descenders sits at `y = ascent + descent`.
+/// - Natural single-line height is `line_height = ascent + descent + leading`.
+/// - When an explicit (non-empty, non-generic) `font_family` is not installed and the platform substitutes another font, `valid` is `true`, `is_fallback` is `true`, and `resolved_family` holds the actually resolved family name. When the backend cannot resolve metrics at all, `valid` is `false`.
+class FontMetrics {
+  /// Creates a [FontMetrics] value.
+  const FontMetrics({
+    required this.valid,
+    required this.isFallback,
+    required this.resolvedFamily,
+    required this.fontSize,
+    required this.ascent,
+    required this.descent,
+    required this.leading,
+    required this.lineHeight,
+    required this.capHeight,
+    required this.xHeight,
+  });
+
+  /// Whether native font metrics were successfully resolved.
+  final bool valid;
+
+  /// True when an explicit requested `font_family` was not found and the platform substituted a fallback font.
+  final bool isFallback;
+
+  /// Actual font family name resolved by the platform (empty if invalid).
+  final String? resolvedFamily;
+
+  /// Effective font size in logical points.
+  final double fontSize;
+
+  /// Distance from baseline to top of ascenders in logical points (&gt;= 0).
+  final double ascent;
+
+  /// Distance from baseline to bottom of descenders in logical points (&gt;= 0).
+  final double descent;
+
+  /// Recommended inter-line gap (leading) in logical points (&gt;= 0).
+  final double leading;
+
+  /// Natural single-line height (`ascent + descent + leading`) in logical points.
+  final double lineHeight;
+
+  /// Height of uppercase letters above the baseline in logical points (&gt;= 0, 0 if unavailable).
+  final double capHeight;
+
+  /// Height of lowercase 'x' above the baseline in logical points (&gt;= 0, 0 if unavailable).
+  final double xHeight;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FontMetrics &&
+          other.valid == valid &&
+          other.isFallback == isFallback &&
+          other.resolvedFamily == resolvedFamily &&
+          other.fontSize == fontSize &&
+          other.ascent == ascent &&
+          other.descent == descent &&
+          other.leading == leading &&
+          other.lineHeight == lineHeight &&
+          other.capHeight == capHeight &&
+          other.xHeight == xHeight);
+
+  @override
+  int get hashCode => Object.hash(
+    valid,
+    isFallback,
+    resolvedFamily,
+    fontSize,
+    ascent,
+    descent,
+    leading,
+    lineHeight,
+    capHeight,
+    xHeight,
+  );
+
+  @override
+  String toString() =>
+      'FontMetrics(valid: $valid, isFallback: $isFallback, resolvedFamily: $resolvedFamily, fontSize: $fontSize, ascent: $ascent, descent: $descent, leading: $leading, lineHeight: $lineHeight, capHeight: $capHeight, xHeight: $xHeight)';
+
+  /// Reads a [FontMetrics] from its native C form.
+  factory FontMetrics.fromNative(c.native_font_metrics_t raw) => FontMetrics(
+    valid: raw.valid,
+    isFallback: raw.is_fallback,
+    resolvedFamily: raw.resolved_family == ffi.nullptr
+        ? null
+        : raw.resolved_family.cast<pkg_ffi.Utf8>().toDartString(),
+    fontSize: raw.font_size,
+    ascent: raw.ascent,
+    descent: raw.descent,
+    leading: raw.leading,
+    lineHeight: raw.line_height,
+    capHeight: raw.cap_height,
+    xHeight: raw.x_height,
+  );
+
+  /// Allocates the C form; free it with [freeNative].
+  ffi.Pointer<c.native_font_metrics_t> allocNative() {
+    final pointer = pkg_ffi.calloc<c.native_font_metrics_t>();
+    pointer.ref.valid = valid;
+    pointer.ref.is_fallback = isFallback;
+    pointer.ref.resolved_family = resolvedFamily == null
+        ? ffi.nullptr
+        : resolvedFamily!.toNativeUtf8().cast<ffi.Char>();
+    pointer.ref.font_size = fontSize;
+    pointer.ref.ascent = ascent;
+    pointer.ref.descent = descent;
+    pointer.ref.leading = leading;
+    pointer.ref.line_height = lineHeight;
+    pointer.ref.cap_height = capHeight;
+    pointer.ref.x_height = xHeight;
+    return pointer;
+  }
+
+  /// Frees a native C struct previously allocated by [allocNative].
+  static void freeNative(ffi.Pointer<c.native_font_metrics_t> pointer) {
+    if (pointer.ref.resolved_family != ffi.nullptr) {
+      pkg_ffi.calloc.free(pointer.ref.resolved_family);
     }
     pkg_ffi.calloc.free(pointer);
   }
@@ -620,6 +879,7 @@ sealed class ViewEvent {
         rootX: raw.data.pointer.root_x,
         rootY: raw.data.pointer.root_y,
         modifiers: raw.data.pointer.modifiers,
+        clickCount: raw.data.pointer.click_count,
       );
     }
     if (raw.typeAsInt ==
@@ -643,6 +903,7 @@ sealed class ViewEvent {
         characters: raw.data.key.characters == ffi.nullptr
             ? null
             : raw.data.key.characters.cast<pkg_ffi.Utf8>().toDartString(),
+        request: EventRequest.borrowed(raw.data.key.request),
       );
     }
     if (raw.typeAsInt ==
@@ -765,7 +1026,7 @@ final class ViewResizedEvent extends ViewEvent {
 
 /// A raw pointer event reported in owning root-view coordinates.
 ///
-/// Coordinates (`root_x`, `root_y`) are always in logical points relative to the owning window's content view top-left corner (never local to a moving child view). `modifiers` is a bitmask matching ModifierKey values.
+/// Coordinates (`root_x`, `root_y`) are always in logical points relative to the owning window's content view top-left corner (never local to a moving child view). `modifiers` is a bitmask matching ModifierKey values. `click_count` is 1 for a single click, 2 for a double click, etc. on Down, SecondaryDown, and Up events, and 0 on Move, Enter, Leave, and Cancel.
 final class ViewPointerEvent extends ViewEvent {
   /// Creates a [ViewPointerEvent].
   const ViewPointerEvent({
@@ -774,6 +1035,7 @@ final class ViewPointerEvent extends ViewEvent {
     required this.rootX,
     required this.rootY,
     required this.modifiers,
+    required this.clickCount,
   });
 
   @override
@@ -782,6 +1044,7 @@ final class ViewPointerEvent extends ViewEvent {
   final double rootX;
   final double rootY;
   final int modifiers;
+  final int clickCount;
 }
 
 /// A pointer scroll / wheel event reported in root-view coordinates.
@@ -809,6 +1072,8 @@ final class ViewScrollEvent extends ViewEvent {
 
 /// A keyboard key-down or key-up event delivered to a listening view.
 ///
+/// On a window's root view (Window::GetContentView()), key events are delivered in capture phase before focused child controls process them. Synchronous listeners may call GetRequest()-&gt;Cancel() when IsCancelable() is true to intercept and consume the key event.
+///
 /// `modifiers` is a bitmask matching ModifierKey values.
 final class ViewKeyEvent extends ViewEvent {
   /// Creates a [ViewKeyEvent].
@@ -818,6 +1083,7 @@ final class ViewKeyEvent extends ViewEvent {
     required this.keyDown,
     required this.modifiers,
     required this.characters,
+    required this.request,
   });
 
   @override
@@ -826,6 +1092,7 @@ final class ViewKeyEvent extends ViewEvent {
   final bool keyDown;
   final int modifiers;
   final String? characters;
+  final EventRequest request;
 }
 
 /// User edits in a multiline editor. Programmatic SetText is silent.
@@ -1084,6 +1351,35 @@ class View implements ffi.Finalizable {
     pkg_ffi.calloc.free(textNative);
     TextMeasureOptions.freeNative(optionsPointer);
     return Size.fromNative(raw);
+  }
+
+  /// Queries baseline, ascent, descent, and leading metrics for a font.
+  ///
+  /// Resolves the font using the same rules as View::MeasureText() so baseline alignment across controls matches on-screen rendering. All metric values are returned as unrounded, non-negative logical points; natural line height is `ascent + descent + leading`.
+  ///
+  /// If an explicit `font_family` does not exist on the system, the platform falls back to the default system font, sets `is_fallback = true`, and populates `resolved_family` with the substituted family name. On unsupported platforms or when native resolution fails, `valid` is `false`.
+  ///
+  /// - `options`: Font family, size, weight, and italic slant options.
+  ///
+  /// Returns: Resolved font metrics in logical points.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - CoreText / AppKit NSFont metrics
+  /// - Windows: ✅ Fully supported - DirectWrite IDWriteFont metrics
+  /// - Linux: ✅ Fully supported - Pango font metrics
+  /// - Android: ❌ Not implemented - Returns invalid FontMetrics (`valid == false`)
+  /// - iOS: ❌ Not implemented - Returns invalid FontMetrics (`valid == false`)
+  /// - OpenHarmony: ❌ Not implemented - Returns invalid FontMetrics (`valid == false`)
+  static FontMetrics measureFontMetrics(FontMetricsOptions options) {
+    final optionsPointer = options.allocNative();
+    final raw = c.native_view_measure_font_metrics(optionsPointer.ref);
+    FontMetricsOptions.freeNative(optionsPointer);
+    final result = FontMetrics.fromNative(raw);
+    final rawPointer = pkg_ffi.calloc<c.native_font_metrics_t>();
+    rawPointer.ref = raw;
+    c.native_font_metrics_free(rawPointer);
+    pkg_ffi.calloc.free(rawPointer);
+    return result;
   }
 
   /// Requests a coalesced asynchronous ViewUpdatingEvent.
@@ -1547,6 +1843,30 @@ class View implements ffi.Finalizable {
     return c.native_view_is_hit_test_visible(nativeHandle);
   }
 
+  /// Sets whether this view receives hover events while its owning application or window is inactive.
+  ///
+  /// Useful for non-activating floating windows (Window::SetNonActivating(true)) that need ViewPointerEventKind::Enter, Leave, and Move while the app is in the background.
+  ///
+  /// - `value`: true to track hover even when inactive; false by default.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - NSTrackingArea with NSTrackingActiveAlways
+  /// - Windows: ✅ Fully supported - Win32/WinUI 3 deliver hover to inactive windows natively
+  /// - Linux: ✅ Fully supported - GTK motion controllers deliver hover to inactive windows natively
+  /// - Android: ⚠️ Stored only - Views are unsupported
+  /// - iOS: ⚠️ Stored only - Views are unsupported
+  /// - OpenHarmony: ⚠️ Stored only
+  set isInactiveHoverEnabled(bool value) {
+    c.native_view_set_inactive_hover_enabled(nativeHandle, value);
+  }
+
+  /// Checks if this view tracks hover events while inactive.
+  ///
+  /// **See also:** SetInactiveHoverEnabled() for platform availability.
+  bool get isInactiveHoverEnabled {
+    return c.native_view_is_inactive_hover_enabled(nativeHandle);
+  }
+
   /// Applies a drop shadow to this view.
   ///
   /// - `color`: Shadow colour (alpha controls shadow opacity).
@@ -1639,6 +1959,33 @@ class View implements ffi.Finalizable {
     final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
     c.free_c_str(resultPointer);
     return result;
+  }
+
+  /// Sets the mouse cursor shown while the pointer is over this view.
+  ///
+  /// Pass ViewCursor::Inherit to clear this view's cursor override and fall back to the nearest ancestor view's cursor (or the platform default). Moving between nested views activates the innermost non-Inherit cursor; hiding, detaching, or destroying a view or closing its window invalidates cursor regions so no stale cursor override remains.
+  ///
+  /// - `value`: The cursor shape to display over this view.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - AppKit cursor rects and cursorUpdate tracking
+  /// - Windows: ✅ Fully supported - Win32 WM_SETCURSOR and WinUI 3 ProtectedCursor
+  /// - Linux: ✅ Fully supported - GTK 4 widget cursor and GTK 3 GdkWindow cursor
+  /// - Android: ❌ Not applicable - Views are unsupported
+  /// - iOS: ❌ Not applicable - Views are unsupported
+  /// - OpenHarmony: ❌ Not applicable - Stored only without changing the pointer cursor
+  set cursor(ViewCursor value) {
+    c.native_view_set_cursor(nativeHandle, value.raw);
+  }
+
+  /// Gets the mouse cursor configured on this view.
+  ///
+  /// Returns: The cursor set by SetCursor(), or ViewCursor::Inherit by default.
+  ///
+  /// **See also:** SetCursor() for platform availability.
+  ViewCursor get cursor {
+    final raw = c.native_view_get_cursor(nativeHandle);
+    return ViewCursor.fromValue(raw.value);
   }
 
   /// Sets the accessible name announced by assistive technologies.

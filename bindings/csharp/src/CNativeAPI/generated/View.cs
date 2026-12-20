@@ -29,6 +29,30 @@ public struct native_text_measure_options_t
 }
 
 [StructLayout(LayoutKind.Sequential)]
+public struct native_font_metrics_options_t
+{
+    public IntPtr font_family;
+    public double font_size;
+    public int font_weight;
+    public byte italic;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct native_font_metrics_t
+{
+    public byte valid;
+    public byte is_fallback;
+    public IntPtr resolved_family;
+    public double font_size;
+    public double ascent;
+    public double descent;
+    public double leading;
+    public double line_height;
+    public double cap_height;
+    public double x_height;
+}
+
+[StructLayout(LayoutKind.Sequential)]
 public struct native_view_frame_update_t
 {
     public uint view_id;
@@ -90,6 +114,7 @@ public struct native_view_event_t
         public double root_x;
         public double root_y;
         public int modifiers;
+        public int click_count;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -109,6 +134,7 @@ public struct native_view_event_t
         public byte key_down;
         public int modifiers;
         public IntPtr characters;
+        public ulong request;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -201,6 +227,10 @@ public static partial class Interop
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
     public static extern bool native_view_is_hit_test_visible(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool native_view_is_inactive_hover_enabled(ulong self);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
@@ -350,6 +380,9 @@ public static partial class Interop
     public static extern int native_view_get_backend(ulong self);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int native_view_get_cursor(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern int native_view_get_default_backend();
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
@@ -375,6 +408,9 @@ public static partial class Interop
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern native_edge_insets_t native_view_get_padding(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern native_font_metrics_t native_view_measure_font_metrics(native_font_metrics_options_t options);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern native_rectangle_t native_view_get_bounds_in_root(ulong self);
@@ -450,6 +486,12 @@ public static partial class Interop
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void native_button_set_text(ulong self, [MarshalAs(UnmanagedType.LPUTF8Str)] string? text);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_font_metrics_free(ref native_font_metrics_t value);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_font_metrics_options_free(ref native_font_metrics_options_t value);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void native_image_view_free(ulong handle);
@@ -638,6 +680,9 @@ public static partial class Interop
     public static extern void native_view_set_corner_radius(ulong self, double radius);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_view_set_cursor(ulong self, int cursor);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void native_view_set_enabled(ulong self, [MarshalAs(UnmanagedType.I1)] bool isEnabled);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
@@ -651,6 +696,9 @@ public static partial class Interop
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void native_view_set_hit_test_visible(ulong self, [MarshalAs(UnmanagedType.I1)] bool isHitTestVisible);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_view_set_inactive_hover_enabled(ulong self, [MarshalAs(UnmanagedType.I1)] bool isInactiveHoverEnabled);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void native_view_set_layout(ulong self, int layout);

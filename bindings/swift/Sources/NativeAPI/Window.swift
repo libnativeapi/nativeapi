@@ -17,7 +17,28 @@ import WASILibc
 
 public typealias WindowId = UInt32
 
+public typealias WindowFocusId = UInt32
+
 public typealias WindowNumber = Int64
+
+public enum Brightness: CInt {
+  case system = 0
+  case light = 1
+  case dark = 2
+
+  init(raw: native_brightness_t) {
+    switch raw {
+    case NATIVE_BRIGHTNESS_SYSTEM: self = .system
+    case NATIVE_BRIGHTNESS_LIGHT: self = .light
+    case NATIVE_BRIGHTNESS_DARK: self = .dark
+    default: self = .system
+    }
+  }
+
+  var raw: native_brightness_t {
+    native_brightness_t(rawValue: numericCast(self.rawValue))
+  }
+}
 
 public enum TitleBarStyle: CInt {
   case normal = 0
@@ -231,6 +252,7 @@ public enum WindowEvent {
   case undocked(windowId: WindowId)
   case scaleFactorChanged(windowId: WindowId, scaleFactor: Double)
   case dismissRequested(windowId: WindowId)
+  case modifiersChanged(windowId: WindowId, modifiers: UInt32)
 
   init?(raw: native_window_event_t) {
     switch raw.type {
@@ -252,6 +274,7 @@ public enum WindowEvent {
     case NATIVE_WINDOW_EVENT_TYPE_UNDOCKED: self = .undocked(windowId: raw.window_id)
     case NATIVE_WINDOW_EVENT_TYPE_SCALE_FACTOR_CHANGED: self = .scaleFactorChanged(windowId: raw.window_id, scaleFactor: raw.data.scale_factor_changed.scale_factor)
     case NATIVE_WINDOW_EVENT_TYPE_DISMISS_REQUESTED: self = .dismissRequested(windowId: raw.window_id)
+    case NATIVE_WINDOW_EVENT_TYPE_MODIFIERS_CHANGED: self = .modifiersChanged(windowId: raw.window_id, modifiers: raw.data.modifiers_changed.modifiers)
     default: return nil
     }
   }
@@ -335,6 +358,34 @@ public class Window {
 
   public var isFocused: Bool {
     return native_window_is_focused(nativeHandle)
+  }
+
+  public var currentModifiers: UInt32 {
+    return native_window_get_current_modifiers(nativeHandle)
+  }
+
+  public var isCapsLockOn: Bool {
+    return native_window_is_caps_lock_on(nativeHandle)
+  }
+
+  public func saveFocus() -> WindowFocusId {
+    return native_window_save_focus(nativeHandle)
+  }
+
+  public func clearFocus() -> Void {
+    native_window_clear_focus(nativeHandle)
+  }
+
+  public func restoreFocus(_ focusId: WindowFocusId) -> Bool {
+    return native_window_restore_focus(nativeHandle, focusId)
+  }
+
+  public func discardSavedFocus(_ focusId: WindowFocusId) -> Bool {
+    return native_window_discard_saved_focus(nativeHandle, focusId)
+  }
+
+  public var isTextComposing: Bool {
+    return native_window_is_text_composing(nativeHandle)
   }
 
   public func show() -> Void {
@@ -735,6 +786,22 @@ public class Window {
 
   public static func isVisualEffectSupported(_ effect: VisualEffect) -> Bool {
     return native_window_is_visual_effect_supported(effect.raw)
+  }
+
+  public func setBrightness(_ brightness: Brightness) -> Bool {
+    return native_window_set_brightness(nativeHandle, brightness.raw)
+  }
+
+  public var brightness: Brightness {
+    return Brightness(raw: native_window_get_brightness(nativeHandle))
+  }
+
+  public static func isBrightnessSupported() -> Bool {
+    return native_window_is_brightness_supported()
+  }
+
+  public var isStatusBarWindow: Bool {
+    return native_window_is_status_bar_window(nativeHandle)
   }
 
   public func setShape(_ shape: WindowShape?) -> Bool {
