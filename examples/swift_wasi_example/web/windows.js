@@ -1,4 +1,5 @@
 import { createWindowHost } from './window-host.js';
+import { createClipboardHost } from './clipboard-host.js';
 
 export async function runWindows(module, wasi, verify) {
   const link = document.createElement('link');
@@ -12,12 +13,17 @@ export async function runWindows(module, wasi, verify) {
   const desktop = document.getElementById('desktop');
   desktop.hidden = false;
   const host = createWindowHost(desktop);
+  const clipboardHost = createClipboardHost();
   const instance = await WebAssembly.instantiate(module, {
     wasi_snapshot_preview1: wasi.wasiImport,
     nativeapi_window: host.imports,
+    nativeapi_clipboard: clipboardHost.imports,
   });
   wasi.initialize(instance);
   host.attach(instance);
+  if (typeof instance.exports.nativeapi_clipboard_attach === 'function') {
+    clipboardHost.attach(instance);
+  }
   const exitCode = instance.exports.__main_argc_argv(0, 0);
   const [main, panel] = desktop.querySelectorAll('.nativeapi-frame');
   if (!main || !panel) throw new Error('Expected two windows from Swift');
@@ -52,6 +58,7 @@ export async function runWindows(module, wasi, verify) {
     check(!panel.hidden && panel.dataset.focused === 'true', 'Restore');
     panel.querySelector('.nativeapi-close').click();
     check(!panel.isConnected && main.dataset.focused === 'true', 'Close and refocus');
+    clipboardHost.dispose();
     host.dispose();
     check(!desktop.childElementCount, 'Host cleanup');
   }

@@ -1675,8 +1675,8 @@
               "signature": "void release()"
             },
             "go": {
-              "name": "Release",
-              "signature": "func (cs *ClipboardScope) Release()"
+              "name": "ReleaseClipboardScope",
+              "signature": "func (cs *ClipboardScope) ReleaseClipboardScope()"
             },
             "js": {
               "name": "release",

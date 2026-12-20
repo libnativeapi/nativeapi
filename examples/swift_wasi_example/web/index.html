@@ -87,6 +87,7 @@
         } else {
           const instance = await WebAssembly.instantiate(module, {
             wasi_snapshot_preview1: wasi.wasiImport,
+            nativeapi_clipboard: { write_text: () => 0 },
           });
           exitCode = wasi.start(instance);
         }

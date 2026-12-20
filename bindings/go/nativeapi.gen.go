@@ -490,8 +490,8 @@ func (cs *ClipboardScope) IsReleased() bool {
 	return bool(result)
 }
 
-// Release invokes the native Release operation.
-func (cs *ClipboardScope) Release() {
+// ReleaseClipboardScope invokes the native Release operation.
+func (cs *ClipboardScope) ReleaseClipboardScope() {
 	C.native_clipboard_scope_release(C.native_clipboard_scope_t(cs.nativeHandleValue()))
 }
 

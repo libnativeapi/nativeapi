@@ -136,7 +136,10 @@ fn method_name(class: &Class, method: &Method) -> String {
     } else {
         method.accessor_stem().unwrap_or(&method.name)
     };
-    let base = name(base);
+    let mut base = name(base);
+    if class.is_instance() && !method.is_static && base == "Release" {
+        base = format!("Release{}", name(&class.name));
+    }
     let overloads: Vec<_> = class
         .methods
         .iter()
@@ -787,6 +790,9 @@ fn class(out: &mut String, api: &Api, c: &Class) {
         writeln!(out,"}}\nfunc ({recv} *{n}) nativeHandleValue() uint64 {{\nif {recv} == nil || {recv}.{member} == nil {{ return 0 }}\nreturn {recv}.{member}.nativeHandleValue()\n}}\n// Release drops this owned reference. Repeated calls and nil receivers are safe.\nfunc ({recv} *{n}) Release() {{\nif {recv}.nativeHandleValue() == 0 || {recv}.borrowed {{ return }}\nC.{}(C.{cn}({recv}.value))\n{recv}.value = 0\n}}",c_free_symbol(PREFIX,&c.name)).unwrap();
     }
     let mut exported = BTreeSet::new();
+    if c.is_instance() {
+        exported.insert("Release".into());
+    }
     for ctor in &c.constructors {
         let decl = constructor_decl(c, ctor);
         let function = decl.name.clone();
