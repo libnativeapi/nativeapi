@@ -1105,7 +1105,7 @@
             },
             "python": {
               "name": "set_brightness",
-              "signature": "@staticmethod\ndef set_brightness(brightness: Brightness) -> bool:"
+              "signature": "@staticmethod\ndef set_brightness(brightness: _window.Brightness) -> bool:"
             },
             "rust": {
               "name": "set_brightness",
@@ -1154,7 +1154,7 @@
             },
             "python": {
               "name": "get_system_brightness",
-              "signature": "@staticmethod\ndef get_system_brightness() -> Brightness:"
+              "signature": "@staticmethod\ndef get_system_brightness() -> _window.Brightness:"
             },
             "rust": {
               "name": "get_system_brightness",
@@ -1539,173 +1539,6 @@
             "swift": {
               "name": "getLogFile",
               "signature": "func getLogFile() -> String?"
-            }
-          }
-        }
-      ]
-    },
-    {
-      "key": "Brightness",
-      "kind": "enum",
-      "doc": {
-        "summary": "Light or dark appearance for the application's user interface.",
-        "details": "Passed to Application::SetBrightness() to override the appearance the operating system would otherwise apply to this application's windows, and returned by Application::GetSystemBrightness()."
-      },
-      "signatures": {
-        "cpp": {
-          "name": "Brightness",
-          "signature": "enum class Brightness"
-        },
-        "csharp": {
-          "name": "Brightness",
-          "signature": "public enum Brightness"
-        },
-        "dart": {
-          "name": "Brightness",
-          "signature": "enum Brightness"
-        },
-        "go": {
-          "name": "Brightness",
-          "signature": "type Brightness int32"
-        },
-        "js": {
-          "name": "Brightness",
-          "signature": "export const Brightness =\nexport type Brightness = (typeof Brightness)[keyof typeof Brightness]"
-        },
-        "python": {
-          "name": "Brightness",
-          "signature": "class Brightness(enum.IntEnum):"
-        },
-        "rust": {
-          "name": "Brightness",
-          "signature": "pub enum Brightness"
-        },
-        "swift": {
-          "name": "Brightness",
-          "signature": "enum Brightness: CInt"
-        }
-      },
-      "members": [
-        {
-          "key": "Brightness::System",
-          "kind": "variant",
-          "doc": {
-            "summary": "Follow the operating system's current appearance setting, or unknown."
-          },
-          "signatures": {
-            "cpp": {
-              "name": "System",
-              "signature": "System = 0"
-            },
-            "csharp": {
-              "name": "Brightness.System",
-              "signature": "System = 0"
-            },
-            "dart": {
-              "name": "Brightness.system",
-              "signature": "system(0)"
-            },
-            "go": {
-              "name": "BrightnessSystem",
-              "signature": "const BrightnessSystem Brightness = 0"
-            },
-            "js": {
-              "name": "Brightness.System",
-              "signature": "System: 0"
-            },
-            "python": {
-              "name": "SYSTEM",
-              "signature": "SYSTEM = 0"
-            },
-            "rust": {
-              "name": "Brightness::System",
-              "signature": "System = 0"
-            },
-            "swift": {
-              "name": "system",
-              "signature": "case system = 0"
-            }
-          }
-        },
-        {
-          "key": "Brightness::Light",
-          "kind": "variant",
-          "doc": {
-            "summary": "Always use the light appearance."
-          },
-          "signatures": {
-            "cpp": {
-              "name": "Light",
-              "signature": "Light = 1"
-            },
-            "csharp": {
-              "name": "Brightness.Light",
-              "signature": "Light = 1"
-            },
-            "dart": {
-              "name": "Brightness.light",
-              "signature": "light(1)"
-            },
-            "go": {
-              "name": "BrightnessLight",
-              "signature": "const BrightnessLight Brightness = 1"
-            },
-            "js": {
-              "name": "Brightness.Light",
-              "signature": "Light: 1"
-            },
-            "python": {
-              "name": "LIGHT",
-              "signature": "LIGHT = 1"
-            },
-            "rust": {
-              "name": "Brightness::Light",
-              "signature": "Light = 1"
-            },
-            "swift": {
-              "name": "light",
-              "signature": "case light = 1"
-            }
-          }
-        },
-        {
-          "key": "Brightness::Dark",
-          "kind": "variant",
-          "doc": {
-            "summary": "Always use the dark appearance."
-          },
-          "signatures": {
-            "cpp": {
-              "name": "Dark",
-              "signature": "Dark = 2"
-            },
-            "csharp": {
-              "name": "Brightness.Dark",
-              "signature": "Dark = 2"
-            },
-            "dart": {
-              "name": "Brightness.dark",
-              "signature": "dark(2)"
-            },
-            "go": {
-              "name": "BrightnessDark",
-              "signature": "const BrightnessDark Brightness = 2"
-            },
-            "js": {
-              "name": "Brightness.Dark",
-              "signature": "Dark: 2"
-            },
-            "python": {
-              "name": "DARK",
-              "signature": "DARK = 2"
-            },
-            "rust": {
-              "name": "Brightness::Dark",
-              "signature": "Dark = 2"
-            },
-            "swift": {
-              "name": "dark",
-              "signature": "case dark = 2"
             }
           }
         }
@@ -2402,7 +2235,7 @@
             },
             "python": {
               "name": "brightness",
-              "signature": "brightness: Brightness"
+              "signature": "brightness: _window.Brightness"
             },
             "rust": {
               "name": "brightness",

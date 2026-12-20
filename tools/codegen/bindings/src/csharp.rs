@@ -10,9 +10,9 @@ use codegen_shared::ir::{
 };
 use codegen_shared::naming::{
     ancestor_constructors, ancestor_methods, c_add_listener_symbol, c_constructor_symbol, c_free_symbol,
-    c_list_field, c_list_release_symbol, c_list_type_name, c_method_symbol, c_native_object_symbol,
+    c_list_field, c_list_free_symbol, c_list_release_symbol, c_list_type_name, c_method_symbol, c_native_object_symbol,
     c_remove_listener_symbol, c_type_name, constructor_suffix, is_binding_accessor, listed_classes,
-    struct_has_owned_fields, TypeOrigins, STRING_FREE_FN, STRING_LIST_FREE_FN, STRING_MAP_FREE_FN,
+    listed_enums, struct_has_owned_fields, TypeOrigins, STRING_FREE_FN, STRING_LIST_FREE_FN, STRING_MAP_FREE_FN,
 };
 use codegen_shared::GeneratedFile;
 
@@ -312,8 +312,12 @@ public static partial class Interop
 }
 
 fn generate_header(ctx: &mut Ctx, api: &Api, header: &Header, prefix: &str) {
+    let enum_lists = listed_enums(api);
     for item in &header.enums {
         generate_enum(ctx, item);
+        if enum_lists.contains(&item.name) {
+            generate_enum_list_struct(ctx, &item.name, prefix);
+        }
     }
 
     for item in &header.structs {
@@ -726,6 +730,22 @@ fn cs_event_field_type(ty: &TypeRef) -> String {
         TypeRef::String | TypeRef::CString => "string?".to_string(),
         other => cs_public_type(other),
     }
+}
+
+fn generate_enum_list_struct(ctx: &mut Ctx, enum_name: &str, prefix: &str) {
+    let list_ty = c_list_type_name(prefix, enum_name);
+    let raw_out = &mut ctx.raw;
+    writeln!(raw_out, "[StructLayout(LayoutKind.Sequential)]").unwrap();
+    writeln!(raw_out, "public struct {list_ty}").unwrap();
+    writeln!(raw_out, "{{").unwrap();
+    writeln!(raw_out, "    public IntPtr values;").unwrap();
+    writeln!(raw_out, "    public CLong count;").unwrap();
+    writeln!(raw_out, "}}").unwrap();
+    writeln!(raw_out).unwrap();
+    let free = c_list_free_symbol(prefix, enum_name);
+    ctx.externs.insert(format!(
+        "public static extern void {free}(ref {list_ty} list);"
+    ));
 }
 
 fn generate_list_struct(ctx: &mut Ctx, class_name: &str, prefix: &str) {
@@ -1183,14 +1203,6 @@ fn register_delegate(
     if callback_has_payload(args) {
         params.push("ulong delivery".into());
     }
-    for arg in args {
-        if let TypeRef::Vector { element } = arg {
-            if let TypeRef::Enum { name, .. } = element.as_ref() {
-                let list = c_list_type_name(prefix, name);
-                delegates.insert(format!("{list}Layout"), format!("[StructLayout(LayoutKind.Sequential)]\npublic struct {list} {{ public IntPtr values; public CLong count; }}"));
-            }
-        }
-    }
     params.push("IntPtr userData".to_string());
     delegates.insert(
         name.to_string(),
@@ -1362,7 +1374,9 @@ fn extern_return(ty: &TypeRef, prefix: &str) -> (String, String) {
         TypeRef::Object { .. } => (String::new(), "ulong".to_string()),
         TypeRef::Alias { underlying, .. } => extern_return(underlying, prefix),
         TypeRef::Vector { element } => match element.as_ref() {
-            TypeRef::Object { name, .. } => (String::new(), c_list_type_name(prefix, name)),
+            TypeRef::Object { name, .. } | TypeRef::Enum { name, .. } => {
+                (String::new(), c_list_type_name(prefix, name))
+            }
             _ => (String::new(), "native_string_list_t".to_string()),
         },
         TypeRef::Map { .. } => (String::new(), "native_string_map_t".to_string()),
@@ -1785,6 +1799,29 @@ fn render_return(out: &mut String, api: &Api, ty: &TypeRef, prefix: &str, indent
                     out,
                     "{indent}Interop.{}(ref rawResult);",
                     c_list_release_symbol(prefix, name)
+                )
+                .unwrap();
+                writeln!(out, "{indent}return items;").unwrap();
+            }
+            TypeRef::Enum { name, .. } => {
+                writeln!(
+                    out,
+                    "{indent}var count = rawResult.values == IntPtr.Zero ? 0 : checked((int)rawResult.count.Value);"
+                )
+                .unwrap();
+                writeln!(out, "{indent}var items = new {name}[count];").unwrap();
+                writeln!(out, "{indent}for (var i = 0; i < count; i++)").unwrap();
+                writeln!(out, "{indent}{{").unwrap();
+                writeln!(
+                    out,
+                    "{indent}    items[i] = ({name})Marshal.ReadInt32(rawResult.values, i * sizeof(int));"
+                )
+                .unwrap();
+                writeln!(out, "{indent}}}").unwrap();
+                writeln!(
+                    out,
+                    "{indent}Interop.{}(ref rawResult);",
+                    c_list_free_symbol(prefix, name)
                 )
                 .unwrap();
                 writeln!(out, "{indent}return items;").unwrap();

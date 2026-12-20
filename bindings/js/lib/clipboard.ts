@@ -1,7 +1,7 @@
 // AUTO-GENERATED. DO NOT EDIT.
 // Any manual changes WILL BE LOST when this file is regenerated.
 
-import { native, deliverEvent } from "./runtime.ts";
+import { native, NativeObject, wrapHandle, deliverEvent } from "./runtime.ts";
 import { Image } from "./image.ts";
 
 function validClipboardText(value: string | null | undefined): boolean {
@@ -114,6 +114,14 @@ export class Clipboard {
     return native.native_clipboard_write_text(text);
   }
 
+  static writeAsync(data: ClipboardData, callback: (arg0: boolean) => void): void {
+    native.native_clipboard_write_async(({ ...data, image: data.image?.nativeHandle ?? 0n }), callback);
+  }
+
+  static writeTextAsync(text: string, callback: (arg0: boolean) => void): void {
+    native.native_clipboard_write_text_async(text, callback);
+  }
+
   static writeHtml(html: string): boolean {
     if (!validClipboardText(html)) return false;
     return native.native_clipboard_write_html(html);
@@ -187,5 +195,192 @@ export class Clipboard {
   /** Unregisters a listener; returns false if the id is unknown. */
   static removeListener(listenerId: number): boolean {
     return native.native_clipboard_remove_listener(listenerId);
+  }
+}
+
+/** A native ClipboardScope, held through an owned handle. */
+export class ClipboardScope extends NativeObject {
+  /** Wraps a raw handle; an owned one is released on `dispose()` or collection. */
+  constructor(handle: bigint, owned = true) {
+    super(handle, owned ? native.native_clipboard_scope_free : undefined);
+  }
+
+  static isSupported(): boolean {
+    return native.native_clipboard_scope_is_supported();
+  }
+
+  static createUnique(): ClipboardScope | null {
+    return wrapHandle(ClipboardScope, native.native_clipboard_scope_create_unique());
+  }
+
+  static fromName(name: string): ClipboardScope | null {
+    return wrapHandle(ClipboardScope, native.native_clipboard_scope_from_name(name));
+  }
+
+  get name(): string {
+    return native.native_clipboard_scope_get_name(this.nativeHandle);
+  }
+
+  get isUnique(): boolean {
+    return native.native_clipboard_scope_is_unique(this.nativeHandle);
+  }
+
+  get isReleased(): boolean {
+    return native.native_clipboard_scope_is_released(this.nativeHandle);
+  }
+
+  release(): void {
+    native.native_clipboard_scope_release(this.nativeHandle);
+  }
+
+  read(callback: (arg0: boolean, arg1: ClipboardData) => void): void {
+    native.native_clipboard_scope_read(this.nativeHandle, (arg0: any, arg1: any, delivery: bigint) => deliverEvent(delivery, () => [arg0, ({ ...arg1, image: (arg1.image ? new Image(native.retainHandle(arg1.image)) : null) })] as const, (values) => callback(...values)));
+  }
+
+  readAsync(): Promise<ClipboardData> {
+    return new Promise((resolve, reject) => this.read((success, value) => {
+      if (success) resolve(value);
+      else reject(new Error("nativeapi: operation failed"));
+    }));
+  }
+
+  readText(callback: (arg0: boolean, arg1: string | null) => void): void {
+    native.native_clipboard_scope_read_text(this.nativeHandle, (arg0: any, arg1: any, delivery: bigint) => deliverEvent(delivery, () => [arg0, arg1] as const, (values) => callback(...values)));
+  }
+
+  readTextAsync(): Promise<string | null> {
+    return new Promise((resolve, reject) => this.readText((success, value) => {
+      if (success) resolve(value);
+      else reject(new Error("nativeapi: operation failed"));
+    }));
+  }
+
+  readHtml(callback: (arg0: boolean, arg1: string | null) => void): void {
+    native.native_clipboard_scope_read_html(this.nativeHandle, (arg0: any, arg1: any, delivery: bigint) => deliverEvent(delivery, () => [arg0, arg1] as const, (values) => callback(...values)));
+  }
+
+  readHtmlAsync(): Promise<string | null> {
+    return new Promise((resolve, reject) => this.readHtml((success, value) => {
+      if (success) resolve(value);
+      else reject(new Error("nativeapi: operation failed"));
+    }));
+  }
+
+  readRtf(callback: (arg0: boolean, arg1: string | null) => void): void {
+    native.native_clipboard_scope_read_rtf(this.nativeHandle, (arg0: any, arg1: any, delivery: bigint) => deliverEvent(delivery, () => [arg0, arg1] as const, (values) => callback(...values)));
+  }
+
+  readRtfAsync(): Promise<string | null> {
+    return new Promise((resolve, reject) => this.readRtf((success, value) => {
+      if (success) resolve(value);
+      else reject(new Error("nativeapi: operation failed"));
+    }));
+  }
+
+  readImage(callback: (arg0: boolean, arg1: Image | null) => void): void {
+    native.native_clipboard_scope_read_image(this.nativeHandle, (arg0: any, arg1: any, delivery: bigint) => deliverEvent(delivery, () => [arg0, (arg1 ? new Image(native.retainHandle(arg1)) : null)] as const, (values) => callback(...values)));
+  }
+
+  readImageAsync(): Promise<Image | null> {
+    return new Promise((resolve, reject) => this.readImage((success, value) => {
+      if (success) resolve(value);
+      else reject(new Error("nativeapi: operation failed"));
+    }));
+  }
+
+  readFilePaths(callback: (arg0: boolean, arg1: string[]) => void): void {
+    native.native_clipboard_scope_read_file_paths(this.nativeHandle, (arg0: any, arg1: any, delivery: bigint) => deliverEvent(delivery, () => [arg0, arg1] as const, (values) => callback(...values)));
+  }
+
+  readFilePathsAsync(): Promise<string[]> {
+    return new Promise((resolve, reject) => this.readFilePaths((success, value) => {
+      if (success) resolve(value);
+      else reject(new Error("nativeapi: operation failed"));
+    }));
+  }
+
+  readFormatBase64(format: string, callback: (arg0: boolean, arg1: string | null) => void): void {
+    native.native_clipboard_scope_read_format_base64(this.nativeHandle, format, (arg0: any, arg1: any, delivery: bigint) => deliverEvent(delivery, () => [arg0, arg1] as const, (values) => callback(...values)));
+  }
+
+  write(data: ClipboardData): boolean {
+    return native.native_clipboard_scope_write(this.nativeHandle, ({ ...data, image: data.image?.nativeHandle ?? 0n }));
+  }
+
+  writeText(text: string): boolean {
+    return native.native_clipboard_scope_write_text(this.nativeHandle, text);
+  }
+
+  writeHtml(html: string): boolean {
+    return native.native_clipboard_scope_write_html(this.nativeHandle, html);
+  }
+
+  writeRtf(rtf: string): boolean {
+    return native.native_clipboard_scope_write_rtf(this.nativeHandle, rtf);
+  }
+
+  writeImage(image: Image | null): boolean {
+    return native.native_clipboard_scope_write_image(this.nativeHandle, image?.nativeHandle ?? 0n);
+  }
+
+  writeFilePaths(filePaths: string[]): boolean {
+    return native.native_clipboard_scope_write_file_paths(this.nativeHandle, filePaths);
+  }
+
+  writeFormatBase64(format: string, base64Data: string): boolean {
+    return native.native_clipboard_scope_write_format_base64(this.nativeHandle, format, base64Data);
+  }
+
+  clear(): boolean {
+    return native.native_clipboard_scope_clear(this.nativeHandle);
+  }
+
+  get changeCount(): number {
+    return native.native_clipboard_scope_get_change_count(this.nativeHandle);
+  }
+
+  get isConcealed(): boolean {
+    return native.native_clipboard_scope_is_concealed(this.nativeHandle);
+  }
+
+  get hasText(): boolean {
+    return native.native_clipboard_scope_has_text(this.nativeHandle);
+  }
+
+  get hasHtml(): boolean {
+    return native.native_clipboard_scope_has_html(this.nativeHandle);
+  }
+
+  get hasRtf(): boolean {
+    return native.native_clipboard_scope_has_rtf(this.nativeHandle);
+  }
+
+  get hasImage(): boolean {
+    return native.native_clipboard_scope_has_image(this.nativeHandle);
+  }
+
+  get hasFilePaths(): boolean {
+    return native.native_clipboard_scope_has_file_paths(this.nativeHandle);
+  }
+
+  hasFormat(format: string): boolean {
+    return native.native_clipboard_scope_has_format(this.nativeHandle, format);
+  }
+
+  get isMonitoring(): boolean {
+    return native.native_clipboard_scope_is_monitoring(this.nativeHandle);
+  }
+
+  /** Receives events on the JS thread. Borrowed objects stay valid until the returned Promise settles. */
+  addListener(listener: (event: ClipboardEvent) => void | Promise<void>): number {
+    return native.native_clipboard_scope_add_listener(this.nativeHandle, (event: Record<string, unknown>, delivery: bigint) =>
+      deliverEvent(delivery, () => {
+        return event as unknown as ClipboardEvent;
+      }, listener));
+  }
+
+  /** Unregisters a listener; returns false if the id is unknown. */
+  removeListener(listenerId: number): boolean {
+    return native.native_clipboard_scope_remove_listener(this.nativeHandle, listenerId);
   }
 }

@@ -178,6 +178,119 @@ napi_value Js_native_window_is_focused(napi_env env, napi_callback_info info) {
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_window_get_current_modifiers(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_window_get_current_modifiers(self); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
+napi_value Js_native_window_is_caps_lock_on(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_window_is_caps_lock_on(self); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_window_save_focus(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_window_save_focus(self); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
+napi_value Js_native_window_clear_focus(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_window_clear_focus(self); });
+  return Undefined(env);
+}
+
+napi_value Js_native_window_restore_focus(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  native_window_focus_id_t p0 = {};
+  if (!GetNumber(env, args[1], &p0)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_window_restore_focus(self, p0); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_window_discard_saved_focus(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  native_window_focus_id_t p0 = {};
+  if (!GetNumber(env, args[1], &p0)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_window_discard_saved_focus(self, p0); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_window_is_text_composing(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_window_is_text_composing(self); });
+  return Value::Bool(result).ToJs(env);
+}
+
 napi_value Js_native_window_show(napi_env env, napi_callback_info info) {
   Args args(env, info);
   if (!args.ok()) {
@@ -1751,6 +1864,66 @@ napi_value Js_native_window_is_visual_effect_supported(napi_env env, napi_callba
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_window_set_brightness(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  native_brightness_t p0 = {};
+  if (!GetNumber(env, args[1], &p0)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_window_set_brightness(self, p0); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_window_get_brightness(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_window_get_brightness(self); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
+napi_value Js_native_window_is_brightness_supported(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  auto result = OnMainThread([&] { return native_window_is_brightness_supported(); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_window_is_status_bar_window(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_window_is_status_bar_window(self); });
+  return Value::Bool(result).ToJs(env);
+}
+
 napi_value Js_native_window_set_shape(napi_env env, napi_callback_info info) {
   Args args(env, info);
   if (!args.ok()) {
@@ -2337,6 +2510,13 @@ void RegisterWindow(napi_env env, napi_value exports) {
   Export(env, exports, "native_window_focus", Js_native_window_focus);
   Export(env, exports, "native_window_blur", Js_native_window_blur);
   Export(env, exports, "native_window_is_focused", Js_native_window_is_focused);
+  Export(env, exports, "native_window_get_current_modifiers", Js_native_window_get_current_modifiers);
+  Export(env, exports, "native_window_is_caps_lock_on", Js_native_window_is_caps_lock_on);
+  Export(env, exports, "native_window_save_focus", Js_native_window_save_focus);
+  Export(env, exports, "native_window_clear_focus", Js_native_window_clear_focus);
+  Export(env, exports, "native_window_restore_focus", Js_native_window_restore_focus);
+  Export(env, exports, "native_window_discard_saved_focus", Js_native_window_discard_saved_focus);
+  Export(env, exports, "native_window_is_text_composing", Js_native_window_is_text_composing);
   Export(env, exports, "native_window_show", Js_native_window_show);
   Export(env, exports, "native_window_show_inactive", Js_native_window_show_inactive);
   Export(env, exports, "native_window_hide", Js_native_window_hide);
@@ -2432,6 +2612,10 @@ void RegisterWindow(napi_env env, napi_value exports) {
   Export(env, exports, "native_window_set_visual_effect", Js_native_window_set_visual_effect);
   Export(env, exports, "native_window_get_visual_effect", Js_native_window_get_visual_effect);
   Export(env, exports, "native_window_is_visual_effect_supported", Js_native_window_is_visual_effect_supported);
+  Export(env, exports, "native_window_set_brightness", Js_native_window_set_brightness);
+  Export(env, exports, "native_window_get_brightness", Js_native_window_get_brightness);
+  Export(env, exports, "native_window_is_brightness_supported", Js_native_window_is_brightness_supported);
+  Export(env, exports, "native_window_is_status_bar_window", Js_native_window_is_status_bar_window);
   Export(env, exports, "native_window_set_shape", Js_native_window_set_shape);
   Export(env, exports, "native_window_is_shaped", Js_native_window_is_shaped);
   Export(env, exports, "native_window_is_shape_supported", Js_native_window_is_shape_supported);

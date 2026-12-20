@@ -9,7 +9,12 @@ from ._runtime import (
     is_event_loop_running,
 )
 from .accessibility_manager import (
+    AccessibilityAnnouncementPriority,
+    AccessibilityDisplayPreferences,
+    AccessibilityDisplayPreferencesChangedEvent,
+    AccessibilityEvent,
     AccessibilityManager,
+    AccessibilityPreferenceState,
 )
 from .app_info import (
     AppInfo,
@@ -25,7 +30,6 @@ from .application import (
     ApplicationSecondInstanceEvent,
     ApplicationStartedEvent,
     ApplicationSystemBrightnessChangedEvent,
-    Brightness,
     LogLevel,
 )
 from .audio_capturer import (
@@ -49,6 +53,7 @@ from .clipboard import (
     ClipboardChangedEvent,
     ClipboardData,
     ClipboardEvent,
+    ClipboardScope,
 )
 from .color import (
     Color,
@@ -99,6 +104,17 @@ from .file_dialog import (
 )
 from .file_manager import (
     FileManager,
+    FileReadTextResult,
+    FileReadTextStatus,
+    FileWatchChangedEvent,
+    FileWatchEvent,
+    FileWatchId,
+)
+from .font_manager import (
+    FontFamilyInfo,
+    FontListChangedEvent,
+    FontManager,
+    FontManagerEvent,
 )
 from .geometry import (
     EdgeInsets,
@@ -206,6 +222,15 @@ from .shortcut import (
 from .shortcut_manager import (
     ShortcutManager,
 )
+from .system_typography import (
+    ControlSize,
+    ControlSizingMetrics,
+    SystemFontInfo,
+    SystemTypography,
+    SystemTypographyChangedEvent,
+    SystemTypographyEvent,
+    SystemTypographySnapshot,
+)
 from .tray_icon import (
     ContextMenuTrigger,
     TrayIcon,
@@ -227,6 +252,8 @@ from .url_opener import (
 from .view import (
     Button,
     ButtonClickedEvent,
+    FontMetrics,
+    FontMetricsOptions,
     ImageView,
     Label,
     TextAlignment,
@@ -246,6 +273,7 @@ from .view import (
     ViewAlignment,
     ViewBackend,
     ViewBlurredEvent,
+    ViewCursor,
     ViewEvent,
     ViewFocusedEvent,
     ViewFrameUpdate,
@@ -269,6 +297,7 @@ from .virtual_list import (
     VirtualList,
 )
 from .window import (
+    Brightness,
     ResizeEdge,
     TitleBarStyle,
     VisualEffect,
@@ -285,10 +314,12 @@ from .window import (
     WindowEvent,
     WindowExitedFullScreenEvent,
     WindowFocusedEvent,
+    WindowFocusId,
     WindowId,
     WindowLevel,
     WindowMaximizedEvent,
     WindowMinimizedEvent,
+    WindowModifiersChangedEvent,
     WindowMovedEvent,
     WindowNumber,
     WindowOcclusionChangedEvent,
@@ -328,7 +359,12 @@ from .window_taskbar import (
 )
 
 __all__ = [
+    "AccessibilityAnnouncementPriority",
+    "AccessibilityDisplayPreferences",
+    "AccessibilityDisplayPreferencesChangedEvent",
+    "AccessibilityEvent",
     "AccessibilityManager",
+    "AccessibilityPreferenceState",
     "AppInfo",
     "Application",
     "ApplicationActivatedEvent",
@@ -356,8 +392,11 @@ __all__ = [
     "ClipboardChangedEvent",
     "ClipboardData",
     "ClipboardEvent",
+    "ClipboardScope",
     "Color",
     "ContextMenuTrigger",
+    "ControlSize",
+    "ControlSizingMetrics",
     "DeviceInfo",
     "DialogModality",
     "Display",
@@ -388,6 +427,17 @@ __all__ = [
     "FileDialogMode",
     "FileDialogResult",
     "FileManager",
+    "FileReadTextResult",
+    "FileReadTextStatus",
+    "FileWatchChangedEvent",
+    "FileWatchEvent",
+    "FileWatchId",
+    "FontFamilyInfo",
+    "FontListChangedEvent",
+    "FontManager",
+    "FontManagerEvent",
+    "FontMetrics",
+    "FontMetricsOptions",
     "GradientStop",
     "Image",
     "ImageView",
@@ -468,6 +518,11 @@ __all__ = [
     "ShortcutUnregisteredEvent",
     "Size",
     "Slider",
+    "SystemFontInfo",
+    "SystemTypography",
+    "SystemTypographyChangedEvent",
+    "SystemTypographyEvent",
+    "SystemTypographySnapshot",
     "TaskbarEvent",
     "TaskbarFlashOptions",
     "TaskbarFlashTarget",
@@ -505,6 +560,7 @@ __all__ = [
     "ViewAlignment",
     "ViewBackend",
     "ViewBlurredEvent",
+    "ViewCursor",
     "ViewEvent",
     "ViewFocusedEvent",
     "ViewFrameUpdate",
@@ -535,12 +591,14 @@ __all__ = [
     "WindowEnteredFullScreenEvent",
     "WindowEvent",
     "WindowExitedFullScreenEvent",
+    "WindowFocusId",
     "WindowFocusedEvent",
     "WindowId",
     "WindowLevel",
     "WindowManager",
     "WindowMaximizedEvent",
     "WindowMinimizedEvent",
+    "WindowModifiersChangedEvent",
     "WindowMovedEvent",
     "WindowNumber",
     "WindowOcclusionChangedEvent",

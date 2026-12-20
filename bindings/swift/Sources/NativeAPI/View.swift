@@ -76,6 +76,39 @@ public enum TextAlignment: CInt {
   }
 }
 
+public enum ViewCursor: CInt {
+  case inherit = 0
+  case `default` = 1
+  case pointer = 2
+  case text = 3
+  case crosshair = 4
+  case grab = 5
+  case grabbing = 6
+  case resizeHorizontal = 7
+  case resizeVertical = 8
+  case notAllowed = 9
+
+  init(raw: native_view_cursor_t) {
+    switch raw {
+    case NATIVE_VIEW_CURSOR_INHERIT: self = .inherit
+    case NATIVE_VIEW_CURSOR_DEFAULT: self = .`default`
+    case NATIVE_VIEW_CURSOR_POINTER: self = .pointer
+    case NATIVE_VIEW_CURSOR_TEXT: self = .text
+    case NATIVE_VIEW_CURSOR_CROSSHAIR: self = .crosshair
+    case NATIVE_VIEW_CURSOR_GRAB: self = .grab
+    case NATIVE_VIEW_CURSOR_GRABBING: self = .grabbing
+    case NATIVE_VIEW_CURSOR_RESIZE_HORIZONTAL: self = .resizeHorizontal
+    case NATIVE_VIEW_CURSOR_RESIZE_VERTICAL: self = .resizeVertical
+    case NATIVE_VIEW_CURSOR_NOT_ALLOWED: self = .notAllowed
+    default: self = .inherit
+    }
+  }
+
+  var raw: native_view_cursor_t {
+    native_view_cursor_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
 public enum ViewBackend: CInt {
   case native = 0
   case winUi3 = 1
@@ -208,6 +241,92 @@ extension TextMeasureOptions {
   }
 }
 
+public struct FontMetricsOptions {
+  public var fontFamily: String?
+  public var fontSize: Double
+  public var fontWeight: CInt
+  public var italic: Bool
+
+  public init(fontFamily: String? = nil, fontSize: Double, fontWeight: CInt, italic: Bool) {
+    self.fontFamily = fontFamily
+    self.fontSize = fontSize
+    self.fontWeight = fontWeight
+    self.italic = italic
+  }
+}
+
+extension FontMetricsOptions {
+  init(raw: native_font_metrics_options_t) {
+    self.init(fontFamily: raw.font_family.map { String(cString: $0) }, fontSize: raw.font_size, fontWeight: raw.font_weight, italic: raw.italic)
+  }
+
+  func toRaw() -> native_font_metrics_options_t {
+    var raw = native_font_metrics_options_t()
+    raw.font_family = self.fontFamily.map { strdup($0) }
+    raw.font_size = self.fontSize
+    raw.font_weight = self.fontWeight
+    raw.italic = self.italic
+    return raw
+  }
+
+  static func releaseRaw(_ raw: inout native_font_metrics_options_t) {
+    free(raw.font_family)
+    raw.font_family = nil
+  }
+}
+
+public struct FontMetrics {
+  public var valid: Bool
+  public var isFallback: Bool
+  public var resolvedFamily: String?
+  public var fontSize: Double
+  public var ascent: Double
+  public var descent: Double
+  public var leading: Double
+  public var lineHeight: Double
+  public var capHeight: Double
+  public var xHeight: Double
+
+  public init(valid: Bool, isFallback: Bool, resolvedFamily: String? = nil, fontSize: Double, ascent: Double, descent: Double, leading: Double, lineHeight: Double, capHeight: Double, xHeight: Double) {
+    self.valid = valid
+    self.isFallback = isFallback
+    self.resolvedFamily = resolvedFamily
+    self.fontSize = fontSize
+    self.ascent = ascent
+    self.descent = descent
+    self.leading = leading
+    self.lineHeight = lineHeight
+    self.capHeight = capHeight
+    self.xHeight = xHeight
+  }
+}
+
+extension FontMetrics {
+  init(raw: native_font_metrics_t) {
+    self.init(valid: raw.valid, isFallback: raw.is_fallback, resolvedFamily: raw.resolved_family.map { String(cString: $0) }, fontSize: raw.font_size, ascent: raw.ascent, descent: raw.descent, leading: raw.leading, lineHeight: raw.line_height, capHeight: raw.cap_height, xHeight: raw.x_height)
+  }
+
+  func toRaw() -> native_font_metrics_t {
+    var raw = native_font_metrics_t()
+    raw.valid = self.valid
+    raw.is_fallback = self.isFallback
+    raw.resolved_family = self.resolvedFamily.map { strdup($0) }
+    raw.font_size = self.fontSize
+    raw.ascent = self.ascent
+    raw.descent = self.descent
+    raw.leading = self.leading
+    raw.line_height = self.lineHeight
+    raw.cap_height = self.capHeight
+    raw.x_height = self.xHeight
+    return raw
+  }
+
+  static func releaseRaw(_ raw: inout native_font_metrics_t) {
+    free(raw.resolved_family)
+    raw.resolved_family = nil
+  }
+}
+
 public struct ViewFrameUpdate {
   public var viewId: ViewId
   public var frame: Rectangle
@@ -297,9 +416,9 @@ public enum ViewEvent {
   case textFieldSubmitted(viewId: ViewId)
   case updating(viewId: ViewId)
   case resized(viewId: ViewId, newSize: Size)
-  case pointer(viewId: ViewId, kind: ViewPointerEventKind, rootX: Double, rootY: Double, modifiers: CInt)
+  case pointer(viewId: ViewId, kind: ViewPointerEventKind, rootX: Double, rootY: Double, modifiers: CInt, clickCount: CInt)
   case scroll(viewId: ViewId, rootX: Double, rootY: Double, deltaX: Double, deltaY: Double, modifiers: CInt)
-  case key(viewId: ViewId, keyCode: CInt, keyDown: Bool, modifiers: CInt, characters: String?)
+  case key(viewId: ViewId, keyCode: CInt, keyDown: Bool, modifiers: CInt, characters: String?, request: EventRequest?)
   case textViewChanged(viewId: ViewId, text: String?)
   case textViewSubmitted(viewId: ViewId)
   case textViewContentHeightChanged(viewId: ViewId, contentHeight: Double)
@@ -314,9 +433,9 @@ public enum ViewEvent {
     case NATIVE_VIEW_EVENT_TYPE_TEXT_FIELD_SUBMITTED: self = .textFieldSubmitted(viewId: raw.view_id)
     case NATIVE_VIEW_EVENT_TYPE_UPDATING: self = .updating(viewId: raw.view_id)
     case NATIVE_VIEW_EVENT_TYPE_RESIZED: self = .resized(viewId: raw.view_id, newSize: Size(raw: raw.data.resized.new_size))
-    case NATIVE_VIEW_EVENT_TYPE_POINTER: self = .pointer(viewId: raw.view_id, kind: ViewPointerEventKind(raw: raw.data.pointer.kind), rootX: raw.data.pointer.root_x, rootY: raw.data.pointer.root_y, modifiers: raw.data.pointer.modifiers)
+    case NATIVE_VIEW_EVENT_TYPE_POINTER: self = .pointer(viewId: raw.view_id, kind: ViewPointerEventKind(raw: raw.data.pointer.kind), rootX: raw.data.pointer.root_x, rootY: raw.data.pointer.root_y, modifiers: raw.data.pointer.modifiers, clickCount: raw.data.pointer.click_count)
     case NATIVE_VIEW_EVENT_TYPE_SCROLL: self = .scroll(viewId: raw.view_id, rootX: raw.data.scroll.root_x, rootY: raw.data.scroll.root_y, deltaX: raw.data.scroll.delta_x, deltaY: raw.data.scroll.delta_y, modifiers: raw.data.scroll.modifiers)
-    case NATIVE_VIEW_EVENT_TYPE_KEY: self = .key(viewId: raw.view_id, keyCode: raw.data.key.key_code, keyDown: raw.data.key.key_down, modifiers: raw.data.key.modifiers, characters: raw.data.key.characters.map { String(cString: $0) })
+    case NATIVE_VIEW_EVENT_TYPE_KEY: self = .key(viewId: raw.view_id, keyCode: raw.data.key.key_code, keyDown: raw.data.key.key_down, modifiers: raw.data.key.modifiers, characters: raw.data.key.characters.map { String(cString: $0) }, request: nativeapiOwned(raw.data.key.request) { EventRequest(nativeHandle: $0) })
     case NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CHANGED: self = .textViewChanged(viewId: raw.view_id, text: raw.data.text_view_changed.text.map { String(cString: $0) })
     case NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_SUBMITTED: self = .textViewSubmitted(viewId: raw.view_id)
     case NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CONTENT_HEIGHT_CHANGED: self = .textViewContentHeightChanged(viewId: raw.view_id, contentHeight: raw.data.text_view_content_height_changed.content_height)
@@ -423,6 +542,15 @@ public class View {
     var optionsRaw = options.toRaw()
     defer { TextMeasureOptions.releaseRaw(&optionsRaw) }
     return Size(raw: native_view_measure_text(textCString, optionsRaw))
+  }
+
+  public static func measureFontMetrics(_ options: FontMetricsOptions) -> FontMetrics {
+    var optionsRaw = options.toRaw()
+    defer { FontMetricsOptions.releaseRaw(&optionsRaw) }
+    var raw = native_view_measure_font_metrics(optionsRaw)
+    let result = FontMetrics(raw: raw)
+    native_font_metrics_free(&raw)
+    return result
   }
 
   public func requestUpdate() -> Bool {
@@ -640,6 +768,14 @@ public class View {
     return native_view_is_hit_test_visible(nativeHandle)
   }
 
+  public func setInactiveHoverEnabled(_ isInactiveHoverEnabled: Bool) -> Void {
+    native_view_set_inactive_hover_enabled(nativeHandle, isInactiveHoverEnabled)
+  }
+
+  public var isInactiveHoverEnabled: Bool {
+    return native_view_is_inactive_hover_enabled(nativeHandle)
+  }
+
   public func setShadow(_ color: Color, radius: Double, offsetX: Double, offsetY: Double) -> Void {
     let colorRaw = color.toRaw()
     native_view_set_shadow(nativeHandle, colorRaw, radius, offsetX, offsetY)
@@ -671,6 +807,14 @@ public class View {
     guard let value = native_view_get_tooltip(nativeHandle) else { return nil }
     defer { free_c_str(value) }
     return String(cString: value)
+  }
+
+  public func setCursor(_ cursor: ViewCursor) -> Void {
+    native_view_set_cursor(nativeHandle, cursor.raw)
+  }
+
+  public var cursor: ViewCursor {
+    return ViewCursor(raw: native_view_get_cursor(nativeHandle))
   }
 
   public func setAccessibilityLabel(_ label: String?) -> Void {

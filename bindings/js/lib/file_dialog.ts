@@ -10,6 +10,7 @@ export const FileDialogMode = {
   OpenFiles: 1,
   SaveFile: 2,
   SelectFolder: 3,
+  SelectFolders: 4,
 } as const;
 export type FileDialogMode = (typeof FileDialogMode)[keyof typeof FileDialogMode];
 
@@ -18,6 +19,8 @@ export const FileDialogResult = {
   Accepted: 1,
   Cancelled: 2,
   Failed: 3,
+  PermissionDenied: 4,
+  Unsupported: 5,
 } as const;
 export type FileDialogResult = (typeof FileDialogResult)[keyof typeof FileDialogResult];
 
@@ -35,6 +38,10 @@ export class FileDialog extends NativeObject {
 
   static isSupported(): boolean {
     return native.native_file_dialog_is_supported();
+  }
+
+  static isModeSupported(mode: FileDialogMode): boolean {
+    return native.native_file_dialog_is_mode_supported(mode);
   }
 
   setParentWindow(window: Window | null): boolean {
@@ -85,6 +92,10 @@ export class FileDialog extends NativeObject {
     return native.native_file_dialog_open(this.nativeHandle);
   }
 
+  openAsync(callback: (arg0: boolean) => void): void {
+    native.native_file_dialog_open_async(this.nativeHandle, callback);
+  }
+
   close(): boolean {
     return native.native_file_dialog_close(this.nativeHandle);
   }
@@ -95,6 +106,26 @@ export class FileDialog extends NativeObject {
 
   get paths(): string[] {
     return native.native_file_dialog_get_paths(this.nativeHandle);
+  }
+
+  get selectedFileCount(): number {
+    return native.native_file_dialog_get_selected_file_count(this.nativeHandle);
+  }
+
+  getSelectedFileName(index: number): string {
+    return native.native_file_dialog_get_selected_file_name(this.nativeHandle, index);
+  }
+
+  getSelectedFileMimeType(index: number): string {
+    return native.native_file_dialog_get_selected_file_mime_type(this.nativeHandle, index);
+  }
+
+  getSelectedFileDataBase64(index: number): string {
+    return native.native_file_dialog_get_selected_file_data_base64(this.nativeHandle, index);
+  }
+
+  clearSelectedFiles(): void {
+    native.native_file_dialog_clear_selected_files(this.nativeHandle);
   }
 
   get lastError(): string {

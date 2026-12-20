@@ -45,12 +45,15 @@ if let prefs = Preferences.createWithScope("swift-wasi-example") {
 
 // 4. Desktop services report unavailable cleanly without crashing
 #if os(WASI)
+let hasBrowserHost = Window.isCloseSupported()
 check(WindowManager.shared.getAll().isEmpty, "No windows before creation")
 check(DisplayManager.shared.getAll().isEmpty, "DisplayManager.getAll is empty on WASI")
-check(!Clipboard.shared.isSupported(), "Clipboard reports unsupported on WASI")
+check(Clipboard.shared.isSupported() == hasBrowserHost,
+      hasBrowserHost ? "Clipboard reports supported with browser host" : "Clipboard reports unsupported on WASI")
 check(!TrayManager.shared.isSupported(), "TrayManager reports unsupported on WASI")
 check(!NotificationManager.shared.isSupported(), "NotificationManager reports unsupported on WASI")
-check(!FileDialog.isSupported(), "FileDialog reports unsupported on WASI")
+check(FileDialog.isSupported() == hasBrowserHost,
+      hasBrowserHost ? "FileDialog reports supported with browser host" : "FileDialog reports unsupported on WASI")
 check(!View.isSupported(), "View reports unsupported on WASI")
 check(!SecureStorage.isAvailable(), "SecureStorage reports unavailable on WASI")
 check(!LaunchAtLogin.isSupported(), "LaunchAtLogin reports unsupported on WASI")

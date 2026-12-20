@@ -12,7 +12,7 @@
         "notes": [
           {
             "kind": "note",
-            "text": "Platform availability:\n- macOS: ✅ Fully supported - NSPasteboard; changeCount sampled every 100 ms\n- Windows: ✅ Fully supported - Win32 clipboard and WM_CLIPBOARDUPDATE\n- Linux: ⚠️ GTK 3 - Access follows compositor policy; persistence is best effort\n- Android: ⚠️ NativeActivity host initialization required - C++/JNI ClipboardManager; focused metadata polling every 100 ms, including focus restoration; text/HTML writes need explicit text, clear requires Android 9+; image/file publication is unsupported\n- iOS: ⚠️ Foreground only - UIPasteboard notifications and resume checks; reads follow system paste permission, file URLs remain subject to app sandbox access\n- OpenHarmony: ⚠️ N-API UI host initialization required - Text/HTML, independent PixelMap images, readable local file/directory URIs and local change notifications; reads follow READ_PASTEBOARD permission policy. Foreign sandbox URIs that cannot resolve to an accessible local path are ignored. File conversion/validation completes before publication. Before initialization reads fail and writes return false."
+            "text": "Platform availability:\n- macOS: ✅ Fully supported - NSPasteboard; changeCount sampled every 100 ms\n- Windows: ✅ Fully supported - Win32 clipboard and WM_CLIPBOARDUPDATE\n- Linux: ⚠️ GTK 3 - Access follows compositor policy; persistence is best effort\n- Android: ⚠️ NativeActivity host initialization required - C++/JNI ClipboardManager; focused metadata polling every 100 ms, including focus restoration; text/HTML writes need explicit text, clear requires Android 9+; image/file publication is unsupported\n- iOS: ⚠️ Foreground only - UIPasteboard notifications and resume checks; reads follow system paste permission, file URLs remain subject to app sandbox access\n- OpenHarmony: ⚠️ N-API UI host initialization required - Text/HTML, independent PixelMap images, readable local file/directory URIs and local change notifications; reads follow READ_PASTEBOARD permission policy. Foreign sandbox URIs that cannot resolve to an accessible local path are ignored. File conversion/validation completes before publication. Before initialization reads fail and writes return false.\n- WASI: ⚠️ Browser host attachment required - Plain WASI reports IsSupported() == false. When a browser host with navigator.clipboard.writeText is attached via the opt-in WASI web adapter, IsSupported() returns true and WriteAsync()/WriteTextAsync() initiate the browser write synchronously within the user gesture and report authorization once asynchronously. Synchronous Write()/WriteText() remain false on WASI."
           }
         ]
       },
@@ -560,6 +560,121 @@
             "swift": {
               "name": "writeText",
               "signature": "func writeText(_ text: String) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "Clipboard::WriteAsync",
+          "kind": "method",
+          "doc": {
+            "summary": "Asynchronously replaces the clipboard and reports completion once.",
+            "details": "Initiates the platform write synchronously so browser hosts preserve transient user activation from a click or key gesture, then invokes `callback` exactly once with true on authorization/success or false on unsupported host, invalid data, permission denial, or interruption. On desktop and mobile platforms this delegates to Write().",
+            "params": [
+              {
+                "name": "data",
+                "text": "Content to publish."
+              },
+              {
+                "name": "callback",
+                "text": "Completion receiving true only when the write succeeded, or empty to ignore."
+              }
+            ],
+            "notes": [
+              {
+                "kind": "see",
+                "text": "Clipboard for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "WriteAsync",
+              "signature": "void WriteAsync(ClipboardData data, std::function<void(bool)> callback)"
+            },
+            "csharp": {
+              "name": "WriteAsync",
+              "signature": "public void WriteAsync(ClipboardData data, Action<bool> callback)"
+            },
+            "dart": {
+              "name": "writeAsync",
+              "signature": "void writeAsync(ClipboardData data, void Function(bool) callback)"
+            },
+            "go": {
+              "name": "WriteAsync",
+              "signature": "func (c clipboard) WriteAsync(data ClipboardData, callback func(bool))"
+            },
+            "js": {
+              "name": "writeAsync",
+              "signature": "static writeAsync(data: ClipboardData, callback: (arg0: boolean) => void): void"
+            },
+            "python": {
+              "name": "write_async",
+              "signature": "@staticmethod\ndef write_async(data: ClipboardData, callback: Callable[[bool], None]) -> None:"
+            },
+            "rust": {
+              "name": "write_async",
+              "signature": "pub fn write_async(data: &ClipboardData, callback: impl Fn(bool) + 'static)"
+            },
+            "swift": {
+              "name": "writeAsync",
+              "signature": "func writeAsync(_ data: ClipboardData, callback: @escaping (Bool) -> Void) -> Void"
+            }
+          }
+        },
+        {
+          "key": "Clipboard::WriteTextAsync",
+          "kind": "method",
+          "doc": {
+            "summary": "Asynchronously writes only plain UTF-8 text and reports completion once.",
+            "params": [
+              {
+                "name": "text",
+                "text": "UTF-8 text."
+              },
+              {
+                "name": "callback",
+                "text": "Completion receiving true only when the write succeeded."
+              }
+            ],
+            "notes": [
+              {
+                "kind": "see",
+                "text": "WriteAsync() for user-activation and failure semantics."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "WriteTextAsync",
+              "signature": "void WriteTextAsync(std::string text, std::function<void(bool)> callback)"
+            },
+            "csharp": {
+              "name": "WriteTextAsync",
+              "signature": "public void WriteTextAsync(string text, Action<bool> callback)"
+            },
+            "dart": {
+              "name": "writeTextAsync",
+              "signature": "void writeTextAsync(String text, void Function(bool) callback)"
+            },
+            "go": {
+              "name": "WriteTextAsync",
+              "signature": "func (c clipboard) WriteTextAsync(text string, callback func(bool))"
+            },
+            "js": {
+              "name": "writeTextAsync",
+              "signature": "static writeTextAsync(text: string, callback: (arg0: boolean) => void): void"
+            },
+            "python": {
+              "name": "write_text_async",
+              "signature": "@staticmethod\ndef write_text_async(text: str, callback: Callable[[bool], None]) -> None:"
+            },
+            "rust": {
+              "name": "write_text_async",
+              "signature": "pub fn write_text_async(text: &str, callback: impl Fn(bool) + 'static)"
+            },
+            "swift": {
+              "name": "writeTextAsync",
+              "signature": "func writeTextAsync(_ text: String, callback: @escaping (Bool) -> Void) -> Void"
             }
           }
         },
@@ -1194,6 +1309,1402 @@
             "swift": {
               "name": "isMonitoring",
               "signature": "func isMonitoring() -> Bool"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "ClipboardScope",
+      "kind": "class",
+      "doc": {
+        "summary": "An isolated or named clipboard scope independent of the system clipboard.",
+        "details": "ClipboardScope provides a separate clipboard namespace for testing copy/paste workflows or holding temporary in-app clipboard content without overwriting the user's system clipboard or changing its change count.\n\nTwo creation modes are supported:\n- CreateUnique(): creates a fresh, private clipboard scope. Calling Release() or destroying the scope releases its backing store.\n- FromName(name): creates or opens a named clipboard scope. Instances opened with the same name share content and change counts until cleared or until all holders release the scope (on macOS, the named NSPasteboard persists in the pasteboard server until cleared or released; on Windows and Linux, the process-local store lives while at least one handle remains active).\n\nWhen isolated clipboards are not supported on the current platform, IsSupported() returns false and CreateUnique() / FromName() return nullptr rather than falling back to the system clipboard.\n\n```cpp\nif (ClipboardScope::IsSupported()) {\n  auto scope = ClipboardScope::CreateUnique();\n  if (scope) {\n    scope->WriteText(\"Isolated text\");\n    scope->ReadText([](bool ok, std::optional<std::string> text) {\n      if (ok && text) { }\n    });\n    scope->Release();\n  }\n}\n```",
+        "notes": [
+          {
+            "kind": "note",
+            "text": "Platform availability:\n- macOS: ✅ Fully supported - Independent NSPasteboard via pasteboardWithUniqueName / pasteboardWithName:\n- Windows: ⚠️ In-process isolated store - Process-local named/unique clipboard independent of the Win32 system clipboard\n- Linux: ⚠️ In-process isolated store - Process-local named/unique clipboard independent of the GTK/Wayland system clipboard\n- Android: ❌ Not applicable - IsSupported() returns false; factory methods return nullptr\n- iOS: ❌ Not applicable - IsSupported() returns false; factory methods return nullptr\n- OpenHarmony: ❌ Not applicable - IsSupported() returns false; factory methods return nullptr"
+          }
+        ]
+      },
+      "signatures": {
+        "cpp": {
+          "name": "ClipboardScope",
+          "signature": "class ClipboardScope : public EventEmitter<ClipboardEvent>"
+        },
+        "csharp": {
+          "name": "ClipboardScope",
+          "signature": "public sealed partial class ClipboardScope : IDisposable"
+        },
+        "dart": {
+          "name": "ClipboardScope",
+          "signature": "class ClipboardScope implements ffi.Finalizable"
+        },
+        "go": {
+          "name": "ClipboardScope",
+          "signature": "type ClipboardScope struct"
+        },
+        "js": {
+          "name": "ClipboardScope",
+          "signature": "export class ClipboardScope extends NativeObject"
+        },
+        "python": {
+          "name": "ClipboardScope",
+          "signature": "class ClipboardScope(_rt.NativeObject):"
+        },
+        "rust": {
+          "name": "ClipboardScope",
+          "signature": "pub struct ClipboardScope"
+        },
+        "swift": {
+          "name": "ClipboardScope",
+          "signature": "class ClipboardScope"
+        }
+      },
+      "members": [
+        {
+          "key": "ClipboardScope::listener",
+          "kind": "listener",
+          "signatures": {
+            "cpp": {
+              "name": "listener",
+              "signature": "size_t AddListener<ClipboardEvent>(std::function<void(const ClipboardEvent&)> listener)"
+            },
+            "csharp": {
+              "name": "AddListener",
+              "signature": "public ulong AddListener(Action<ClipboardEvent> callback)\npublic bool RemoveListener(ulong listenerId)"
+            },
+            "dart": {
+              "name": "addListener",
+              "signature": "ListenerId addListener(FutureOr<void> Function(ClipboardEvent) callback)\nbool removeListener(ListenerId listenerId)"
+            },
+            "go": {
+              "name": "AddListener",
+              "signature": "func (cs *ClipboardScope) AddListener(callback func(ClipboardEvent)) (ListenerID, error)\nfunc (cs *ClipboardScope) RemoveListener(id ListenerID) error"
+            },
+            "js": {
+              "name": "addListener",
+              "signature": "addListener(listener: (event: ClipboardEvent) => void | Promise<void>): number\nremoveListener(listenerId: number): boolean"
+            },
+            "python": {
+              "name": "add_listener",
+              "signature": "def add_listener(self, callback: Callable[[ClipboardEvent], None]) -> int:\ndef remove_listener(self, listener_id: int) -> bool:"
+            },
+            "rust": {
+              "name": "add_listener",
+              "signature": "pub fn add_listener(&self, callback: impl Fn(&ClipboardEvent) + 'static) -> ListenerId\npub fn remove_listener(&self, listener_id: ListenerId) -> bool"
+            },
+            "swift": {
+              "name": "addListener",
+              "signature": "func addListener(_ callback: @escaping (ClipboardEvent) -> Void) -> ListenerId\nfunc removeListener(_ listenerId: ListenerId) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::IsSupported",
+          "kind": "static",
+          "doc": {
+            "summary": "Checks if isolated/named clipboard scopes are supported on this platform."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsSupported",
+              "signature": "static bool IsSupported()"
+            },
+            "csharp": {
+              "name": "IsSupported",
+              "signature": "public static bool IsSupported()"
+            },
+            "dart": {
+              "name": "isSupported",
+              "signature": "static bool isSupported()"
+            },
+            "go": {
+              "name": "ClipboardScopeIsSupported",
+              "signature": "func ClipboardScopeIsSupported() bool"
+            },
+            "js": {
+              "name": "isSupported",
+              "signature": "static isSupported(): boolean"
+            },
+            "python": {
+              "name": "is_supported",
+              "signature": "@staticmethod\ndef is_supported() -> bool:"
+            },
+            "rust": {
+              "name": "is_supported",
+              "signature": "pub fn is_supported() -> bool"
+            },
+            "swift": {
+              "name": "isSupported",
+              "signature": "static func isSupported() -> Bool"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::CreateUnique",
+          "kind": "static",
+          "doc": {
+            "summary": "Creates a new unique isolated clipboard scope.",
+            "returns": "A new scope, or nullptr if unsupported or creation failed. Never falls back to the system clipboard."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "CreateUnique",
+              "signature": "static std::shared_ptr<ClipboardScope> CreateUnique()"
+            },
+            "csharp": {
+              "name": "CreateUnique",
+              "signature": "public static ClipboardScope? CreateUnique()"
+            },
+            "dart": {
+              "name": "createUnique",
+              "signature": "static ClipboardScope? createUnique()"
+            },
+            "go": {
+              "name": "ClipboardScopeCreateUnique",
+              "signature": "func ClipboardScopeCreateUnique() (*ClipboardScope, error)"
+            },
+            "js": {
+              "name": "createUnique",
+              "signature": "static createUnique(): ClipboardScope | null"
+            },
+            "python": {
+              "name": "create_unique",
+              "signature": "@staticmethod\ndef create_unique() -> ClipboardScope | None:"
+            },
+            "rust": {
+              "name": "create_unique",
+              "signature": "pub fn create_unique() -> Option<ClipboardScope>"
+            },
+            "swift": {
+              "name": "createUnique",
+              "signature": "static func createUnique() -> ClipboardScope?"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::FromName",
+          "kind": "static",
+          "doc": {
+            "summary": "Creates or opens a named isolated clipboard scope.",
+            "params": [
+              {
+                "name": "name",
+                "text": "Non-empty valid UTF-8 scope name (must not name the system general clipboard)."
+              }
+            ],
+            "returns": "A scope handle sharing content with other handles of the same name, or nullptr if unsupported, invalid, or creation failed. Never falls back to the system clipboard."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "FromName",
+              "signature": "static std::shared_ptr<ClipboardScope> FromName(std::string name)"
+            },
+            "csharp": {
+              "name": "FromName",
+              "signature": "public static ClipboardScope? FromName(string name)"
+            },
+            "dart": {
+              "name": "fromName",
+              "signature": "static ClipboardScope? fromName(String name)"
+            },
+            "go": {
+              "name": "ClipboardScopeFromName",
+              "signature": "func ClipboardScopeFromName(name string) (*ClipboardScope, error)"
+            },
+            "js": {
+              "name": "fromName",
+              "signature": "static fromName(name: string): ClipboardScope | null"
+            },
+            "python": {
+              "name": "from_name",
+              "signature": "@staticmethod\ndef from_name(name: str) -> ClipboardScope | None:"
+            },
+            "rust": {
+              "name": "from_name",
+              "signature": "pub fn from_name(name: &str) -> Option<ClipboardScope>"
+            },
+            "swift": {
+              "name": "fromName",
+              "signature": "static func fromName(_ name: String) -> ClipboardScope?"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::GetName",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the scope's name, or an empty string after Release()."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetName",
+              "signature": "std::string GetName() const"
+            },
+            "csharp": {
+              "name": "Name",
+              "signature": "public string? Name"
+            },
+            "dart": {
+              "name": "name",
+              "signature": "String? get name"
+            },
+            "go": {
+              "name": "Name",
+              "signature": "func (cs *ClipboardScope) Name() string"
+            },
+            "js": {
+              "name": "name",
+              "signature": "get name(): string"
+            },
+            "python": {
+              "name": "name",
+              "signature": "@property\ndef name(self) -> str:"
+            },
+            "rust": {
+              "name": "name",
+              "signature": "pub fn name(&self) -> Option<String>"
+            },
+            "swift": {
+              "name": "name",
+              "signature": "var name: String?"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::IsUnique",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks if this scope was created via CreateUnique()."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsUnique",
+              "signature": "bool IsUnique() const"
+            },
+            "csharp": {
+              "name": "IsUnique",
+              "signature": "public bool IsUnique"
+            },
+            "dart": {
+              "name": "isUnique",
+              "signature": "bool get isUnique"
+            },
+            "go": {
+              "name": "IsUnique",
+              "signature": "func (cs *ClipboardScope) IsUnique() bool"
+            },
+            "js": {
+              "name": "isUnique",
+              "signature": "get isUnique(): boolean"
+            },
+            "python": {
+              "name": "is_unique",
+              "signature": "@property\ndef is_unique(self) -> bool:"
+            },
+            "rust": {
+              "name": "is_unique",
+              "signature": "pub fn is_unique(&self) -> bool"
+            },
+            "swift": {
+              "name": "isUnique",
+              "signature": "var isUnique: Bool"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::IsReleased",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks if Release() has been called on this scope."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsReleased",
+              "signature": "bool IsReleased() const"
+            },
+            "csharp": {
+              "name": "IsReleased",
+              "signature": "public bool IsReleased"
+            },
+            "dart": {
+              "name": "isReleased",
+              "signature": "bool get isReleased"
+            },
+            "go": {
+              "name": "IsReleased",
+              "signature": "func (cs *ClipboardScope) IsReleased() bool"
+            },
+            "js": {
+              "name": "isReleased",
+              "signature": "get isReleased(): boolean"
+            },
+            "python": {
+              "name": "is_released",
+              "signature": "@property\ndef is_released(self) -> bool:"
+            },
+            "rust": {
+              "name": "is_released",
+              "signature": "pub fn is_released(&self) -> bool"
+            },
+            "swift": {
+              "name": "isReleased",
+              "signature": "var isReleased: Bool"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::Release",
+          "kind": "method",
+          "doc": {
+            "summary": "Explicitly releases this clipboard scope handle.",
+            "details": "For unique scopes, destroys the underlying backing clipboard immediately. For named scopes, detaches this handle without erasing content still held by other handles. Subsequent read/write operations fail cleanly."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Release",
+              "signature": "void Release()"
+            },
+            "csharp": {
+              "name": "Release",
+              "signature": "public void Release()"
+            },
+            "dart": {
+              "name": "release",
+              "signature": "void release()"
+            },
+            "go": {
+              "name": "ReleaseClipboardScope",
+              "signature": "func (cs *ClipboardScope) ReleaseClipboardScope()"
+            },
+            "js": {
+              "name": "release",
+              "signature": "release(): void"
+            },
+            "python": {
+              "name": "release",
+              "signature": "def release(self) -> None:"
+            },
+            "rust": {
+              "name": "release",
+              "signature": "pub fn release(&self)"
+            },
+            "swift": {
+              "name": "release",
+              "signature": "func release() -> Void"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::Read",
+          "kind": "method",
+          "doc": {
+            "summary": "Reads every supported format from this scope. @param callback Completion."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Read",
+              "signature": "void Read(std::function<void(bool, ClipboardData)> callback)"
+            },
+            "csharp": {
+              "name": "Read",
+              "signature": "public void Read(Action<bool, ClipboardData> callback)\npublic System.Threading.Tasks.Task<ClipboardData> ReadAsync()"
+            },
+            "dart": {
+              "name": "read",
+              "signature": "void read(void Function(bool, ClipboardData) callback)\nFuture<ClipboardData> readAsync()"
+            },
+            "go": {
+              "name": "Read",
+              "signature": "func (cs *ClipboardScope) Read(callback func(bool, ClipboardData))"
+            },
+            "js": {
+              "name": "read",
+              "signature": "read(callback: (arg0: boolean, arg1: ClipboardData) => void): void\nreadAsync(): Promise<ClipboardData>"
+            },
+            "python": {
+              "name": "read",
+              "signature": "def read(self, callback: Callable[[bool, ClipboardData], None]) -> None:\nasync def read_async(self) -> ClipboardData:"
+            },
+            "rust": {
+              "name": "read",
+              "signature": "pub fn read(&self, callback: impl Fn(bool, ClipboardData) + 'static)"
+            },
+            "swift": {
+              "name": "read",
+              "signature": "func read(_ callback: @escaping (Bool, ClipboardData) -> Void) -> Void"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::ReadText",
+          "kind": "method",
+          "doc": {
+            "summary": "Reads plain text from this scope; successful absence is nullopt. @param callback Completion."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ReadText",
+              "signature": "void ReadText(std::function<void(bool, std::optional<std::string>)> callback)"
+            },
+            "csharp": {
+              "name": "ReadText",
+              "signature": "public void ReadText(Action<bool, string?> callback)\npublic System.Threading.Tasks.Task<string?> ReadTextAsync()"
+            },
+            "dart": {
+              "name": "readText",
+              "signature": "void readText(void Function(bool, String?) callback)\nFuture<String?> readTextAsync()"
+            },
+            "go": {
+              "name": "ReadText",
+              "signature": "func (cs *ClipboardScope) ReadText(callback func(bool, *string))"
+            },
+            "js": {
+              "name": "readText",
+              "signature": "readText(callback: (arg0: boolean, arg1: string | null) => void): void\nreadTextAsync(): Promise<string | null>"
+            },
+            "python": {
+              "name": "read_text",
+              "signature": "def read_text(self, callback: Callable[[bool, str | None], None]) -> None:\nasync def read_text_async(self) -> str | None:"
+            },
+            "rust": {
+              "name": "read_text",
+              "signature": "pub fn read_text(&self, callback: impl Fn(bool, Option<String>) + 'static)"
+            },
+            "swift": {
+              "name": "readText",
+              "signature": "func readText(_ callback: @escaping (Bool, String?) -> Void) -> Void"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::ReadHtml",
+          "kind": "method",
+          "doc": {
+            "summary": "Reads an HTML fragment from this scope; successful absence is nullopt. @param callback Completion."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ReadHtml",
+              "signature": "void ReadHtml(std::function<void(bool, std::optional<std::string>)> callback)"
+            },
+            "csharp": {
+              "name": "ReadHtml",
+              "signature": "public void ReadHtml(Action<bool, string?> callback)\npublic System.Threading.Tasks.Task<string?> ReadHtmlAsync()"
+            },
+            "dart": {
+              "name": "readHtml",
+              "signature": "void readHtml(void Function(bool, String?) callback)\nFuture<String?> readHtmlAsync()"
+            },
+            "go": {
+              "name": "ReadHTML",
+              "signature": "func (cs *ClipboardScope) ReadHTML(callback func(bool, *string))"
+            },
+            "js": {
+              "name": "readHtml",
+              "signature": "readHtml(callback: (arg0: boolean, arg1: string | null) => void): void\nreadHtmlAsync(): Promise<string | null>"
+            },
+            "python": {
+              "name": "read_html",
+              "signature": "def read_html(self, callback: Callable[[bool, str | None], None]) -> None:\nasync def read_html_async(self) -> str | None:"
+            },
+            "rust": {
+              "name": "read_html",
+              "signature": "pub fn read_html(&self, callback: impl Fn(bool, Option<String>) + 'static)"
+            },
+            "swift": {
+              "name": "readHtml",
+              "signature": "func readHtml(_ callback: @escaping (Bool, String?) -> Void) -> Void"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::ReadRtf",
+          "kind": "method",
+          "doc": {
+            "summary": "Reads an RTF payload from this scope; successful absence is nullopt. @param callback Completion."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ReadRtf",
+              "signature": "void ReadRtf(std::function<void(bool, std::optional<std::string>)> callback)"
+            },
+            "csharp": {
+              "name": "ReadRtf",
+              "signature": "public void ReadRtf(Action<bool, string?> callback)\npublic System.Threading.Tasks.Task<string?> ReadRtfAsync()"
+            },
+            "dart": {
+              "name": "readRtf",
+              "signature": "void readRtf(void Function(bool, String?) callback)\nFuture<String?> readRtfAsync()"
+            },
+            "go": {
+              "name": "ReadRtf",
+              "signature": "func (cs *ClipboardScope) ReadRtf(callback func(bool, *string))"
+            },
+            "js": {
+              "name": "readRtf",
+              "signature": "readRtf(callback: (arg0: boolean, arg1: string | null) => void): void\nreadRtfAsync(): Promise<string | null>"
+            },
+            "python": {
+              "name": "read_rtf",
+              "signature": "def read_rtf(self, callback: Callable[[bool, str | None], None]) -> None:\nasync def read_rtf_async(self) -> str | None:"
+            },
+            "rust": {
+              "name": "read_rtf",
+              "signature": "pub fn read_rtf(&self, callback: impl Fn(bool, Option<String>) + 'static)"
+            },
+            "swift": {
+              "name": "readRtf",
+              "signature": "func readRtf(_ callback: @escaping (Bool, String?) -> Void) -> Void"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::ReadImage",
+          "kind": "method",
+          "doc": {
+            "summary": "Reads an independent image from this scope; successful absence is nullptr. @param callback Completion."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ReadImage",
+              "signature": "void ReadImage(std::function<void(bool, Image)> callback)"
+            },
+            "csharp": {
+              "name": "ReadImage",
+              "signature": "public void ReadImage(Action<bool, Image?> callback)\npublic System.Threading.Tasks.Task<Image?> ReadImageAsync()"
+            },
+            "dart": {
+              "name": "readImage",
+              "signature": "void readImage(void Function(bool, Image?) callback)\nFuture<Image?> readImageAsync()"
+            },
+            "go": {
+              "name": "ReadImage",
+              "signature": "func (cs *ClipboardScope) ReadImage(callback func(bool, *Image))"
+            },
+            "js": {
+              "name": "readImage",
+              "signature": "readImage(callback: (arg0: boolean, arg1: Image | null) => void): void\nreadImageAsync(): Promise<Image | null>"
+            },
+            "python": {
+              "name": "read_image",
+              "signature": "def read_image(self, callback: Callable[[bool, _image.Image | None], None]) -> None:\nasync def read_image_async(self) -> _image.Image | None:"
+            },
+            "rust": {
+              "name": "read_image",
+              "signature": "pub fn read_image(&self, callback: impl Fn(bool, Option<Image>) + 'static)"
+            },
+            "swift": {
+              "name": "readImage",
+              "signature": "func readImage(_ callback: @escaping (Bool, Image?) -> Void) -> Void"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::ReadFilePaths",
+          "kind": "method",
+          "doc": {
+            "summary": "Reads local file paths from this scope. @param callback Completion."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ReadFilePaths",
+              "signature": "void ReadFilePaths(std::function<void(bool, std::vector<std::string>)> callback)"
+            },
+            "csharp": {
+              "name": "ReadFilePaths",
+              "signature": "public void ReadFilePaths(Action<bool, string[]> callback)\npublic System.Threading.Tasks.Task<string[]> ReadFilePathsAsync()"
+            },
+            "dart": {
+              "name": "readFilePaths",
+              "signature": "void readFilePaths(void Function(bool, List<String>) callback)\nFuture<List<String>> readFilePathsAsync()"
+            },
+            "go": {
+              "name": "ReadFilePaths",
+              "signature": "func (cs *ClipboardScope) ReadFilePaths(callback func(bool, []string))"
+            },
+            "js": {
+              "name": "readFilePaths",
+              "signature": "readFilePaths(callback: (arg0: boolean, arg1: string[]) => void): void\nreadFilePathsAsync(): Promise<string[]>"
+            },
+            "python": {
+              "name": "read_file_paths",
+              "signature": "def read_file_paths(self, callback: Callable[[bool, list[str]], None]) -> None:\nasync def read_file_paths_async(self) -> list[str]:"
+            },
+            "rust": {
+              "name": "read_file_paths",
+              "signature": "pub fn read_file_paths(&self, callback: impl Fn(bool, Vec<String>) + 'static)"
+            },
+            "swift": {
+              "name": "readFilePaths",
+              "signature": "func readFilePaths(_ callback: @escaping (Bool, [String]) -> Void) -> Void"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::ReadFormatBase64",
+          "kind": "method",
+          "doc": {
+            "summary": "Reads a custom/registered format from this scope encoded as Base64.",
+            "params": [
+              {
+                "name": "format",
+                "text": "Platform format identifier."
+              },
+              {
+                "name": "callback",
+                "text": "Completion; successful absence is nullopt."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ReadFormatBase64",
+              "signature": "void ReadFormatBase64(std::string format, std::function<void(bool, std::optional<std::string>)> callback)"
+            },
+            "csharp": {
+              "name": "ReadFormatBase64",
+              "signature": "public void ReadFormatBase64(string format, Action<bool, string?> callback)"
+            },
+            "dart": {
+              "name": "readFormatBase64",
+              "signature": "void readFormatBase64(String format, void Function(bool, String?) callback)"
+            },
+            "go": {
+              "name": "ReadFormatBase64",
+              "signature": "func (cs *ClipboardScope) ReadFormatBase64(format string, callback func(bool, *string))"
+            },
+            "js": {
+              "name": "readFormatBase64",
+              "signature": "readFormatBase64(format: string, callback: (arg0: boolean, arg1: string | null) => void): void"
+            },
+            "python": {
+              "name": "read_format_base64",
+              "signature": "def read_format_base64(\n    self,\n    format: str,\n    callback: Callable[[bool, str | None], None],\n) -> None:"
+            },
+            "rust": {
+              "name": "read_format_base64",
+              "signature": "pub fn read_format_base64(&self, format: &str, callback: impl Fn(bool, Option<String>) + 'static)"
+            },
+            "swift": {
+              "name": "readFormatBase64",
+              "signature": "func readFormatBase64(_ format: String, callback: @escaping (Bool, String?) -> Void) -> Void"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::Write",
+          "kind": "method",
+          "doc": {
+            "summary": "Replaces this scope's content with copies of the supplied formats.",
+            "params": [
+              {
+                "name": "data",
+                "text": "Content; an entirely absent data package clears this scope."
+              }
+            ],
+            "returns": "false if released, unsupported, invalid, or publication fails."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Write",
+              "signature": "bool Write(ClipboardData data)"
+            },
+            "csharp": {
+              "name": "Write",
+              "signature": "public bool Write(ClipboardData data)"
+            },
+            "dart": {
+              "name": "write",
+              "signature": "bool write(ClipboardData data)"
+            },
+            "go": {
+              "name": "Write",
+              "signature": "func (cs *ClipboardScope) Write(data ClipboardData) error"
+            },
+            "js": {
+              "name": "write",
+              "signature": "write(data: ClipboardData): boolean"
+            },
+            "python": {
+              "name": "write",
+              "signature": "def write(self, data: ClipboardData) -> bool:"
+            },
+            "rust": {
+              "name": "write",
+              "signature": "pub fn write(&self, data: &ClipboardData) -> bool"
+            },
+            "swift": {
+              "name": "write",
+              "signature": "func write(_ data: ClipboardData) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::WriteText",
+          "kind": "method",
+          "doc": {
+            "summary": "Writes only plain text to this scope. @param text UTF-8 text. @return false on failure."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "WriteText",
+              "signature": "bool WriteText(std::string text)"
+            },
+            "csharp": {
+              "name": "WriteText",
+              "signature": "public bool WriteText(string text)"
+            },
+            "dart": {
+              "name": "writeText",
+              "signature": "bool writeText(String text)"
+            },
+            "go": {
+              "name": "WriteText",
+              "signature": "func (cs *ClipboardScope) WriteText(text string) error"
+            },
+            "js": {
+              "name": "writeText",
+              "signature": "writeText(text: string): boolean"
+            },
+            "python": {
+              "name": "write_text",
+              "signature": "def write_text(self, text: str) -> bool:"
+            },
+            "rust": {
+              "name": "write_text",
+              "signature": "pub fn write_text(&self, text: &str) -> bool"
+            },
+            "swift": {
+              "name": "writeText",
+              "signature": "func writeText(_ text: String) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::WriteHtml",
+          "kind": "method",
+          "doc": {
+            "summary": "Writes only HTML to this scope. @param html UTF-8 fragment. @return false on failure."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "WriteHtml",
+              "signature": "bool WriteHtml(std::string html)"
+            },
+            "csharp": {
+              "name": "WriteHtml",
+              "signature": "public bool WriteHtml(string html)"
+            },
+            "dart": {
+              "name": "writeHtml",
+              "signature": "bool writeHtml(String html)"
+            },
+            "go": {
+              "name": "WriteHTML",
+              "signature": "func (cs *ClipboardScope) WriteHTML(html string) error"
+            },
+            "js": {
+              "name": "writeHtml",
+              "signature": "writeHtml(html: string): boolean"
+            },
+            "python": {
+              "name": "write_html",
+              "signature": "def write_html(self, html: str) -> bool:"
+            },
+            "rust": {
+              "name": "write_html",
+              "signature": "pub fn write_html(&self, html: &str) -> bool"
+            },
+            "swift": {
+              "name": "writeHtml",
+              "signature": "func writeHtml(_ html: String) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::WriteRtf",
+          "kind": "method",
+          "doc": {
+            "summary": "Writes only RTF to this scope. @param rtf UTF-8 RTF payload. @return false on failure."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "WriteRtf",
+              "signature": "bool WriteRtf(std::string rtf)"
+            },
+            "csharp": {
+              "name": "WriteRtf",
+              "signature": "public bool WriteRtf(string rtf)"
+            },
+            "dart": {
+              "name": "writeRtf",
+              "signature": "bool writeRtf(String rtf)"
+            },
+            "go": {
+              "name": "WriteRtf",
+              "signature": "func (cs *ClipboardScope) WriteRtf(rtf string) error"
+            },
+            "js": {
+              "name": "writeRtf",
+              "signature": "writeRtf(rtf: string): boolean"
+            },
+            "python": {
+              "name": "write_rtf",
+              "signature": "def write_rtf(self, rtf: str) -> bool:"
+            },
+            "rust": {
+              "name": "write_rtf",
+              "signature": "pub fn write_rtf(&self, rtf: &str) -> bool"
+            },
+            "swift": {
+              "name": "writeRtf",
+              "signature": "func writeRtf(_ rtf: String) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::WriteImage",
+          "kind": "method",
+          "doc": {
+            "summary": "Writes only an image to this scope. @param image Image, or nullptr to clear. @return false on failure."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "WriteImage",
+              "signature": "bool WriteImage(std::shared_ptr<Image> image)"
+            },
+            "csharp": {
+              "name": "WriteImage",
+              "signature": "public bool WriteImage(Image? image)"
+            },
+            "dart": {
+              "name": "writeImage",
+              "signature": "bool writeImage(Image? image)"
+            },
+            "go": {
+              "name": "WriteImage",
+              "signature": "func (cs *ClipboardScope) WriteImage(image *Image) error"
+            },
+            "js": {
+              "name": "writeImage",
+              "signature": "writeImage(image: Image | null): boolean"
+            },
+            "python": {
+              "name": "write_image",
+              "signature": "def write_image(self, image: _image.Image | None) -> bool:"
+            },
+            "rust": {
+              "name": "write_image",
+              "signature": "pub fn write_image(&self, image: Option<&Image>) -> bool"
+            },
+            "swift": {
+              "name": "writeImage",
+              "signature": "func writeImage(_ image: Image?) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::WriteFilePaths",
+          "kind": "method",
+          "doc": {
+            "summary": "Writes only file paths to this scope. @param file_paths Absolute paths; empty clears. @return false on failure."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "WriteFilePaths",
+              "signature": "bool WriteFilePaths(std::vector<std::string> file_paths)"
+            },
+            "csharp": {
+              "name": "WriteFilePaths",
+              "signature": "public bool WriteFilePaths(IReadOnlyList<string> filePaths)"
+            },
+            "dart": {
+              "name": "writeFilePaths",
+              "signature": "bool writeFilePaths(List<String> filePaths)"
+            },
+            "go": {
+              "name": "WriteFilePaths",
+              "signature": "func (cs *ClipboardScope) WriteFilePaths(filePaths []string) error"
+            },
+            "js": {
+              "name": "writeFilePaths",
+              "signature": "writeFilePaths(filePaths: string[]): boolean"
+            },
+            "python": {
+              "name": "write_file_paths",
+              "signature": "def write_file_paths(self, file_paths: list[str]) -> bool:"
+            },
+            "rust": {
+              "name": "write_file_paths",
+              "signature": "pub fn write_file_paths(&self, file_paths: &[String]) -> bool"
+            },
+            "swift": {
+              "name": "writeFilePaths",
+              "signature": "func writeFilePaths(_ filePaths: [String]) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::WriteFormatBase64",
+          "kind": "method",
+          "doc": {
+            "summary": "Replaces this scope's content with raw bytes for a custom format (Base64-encoded).",
+            "params": [
+              {
+                "name": "format",
+                "text": "Platform format identifier."
+              },
+              {
+                "name": "base64_data",
+                "text": "Base64-encoded payload."
+              }
+            ],
+            "returns": "false on failure."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "WriteFormatBase64",
+              "signature": "bool WriteFormatBase64(std::string format, std::string base64_data)"
+            },
+            "csharp": {
+              "name": "WriteFormatBase64",
+              "signature": "public bool WriteFormatBase64(string format, string base64Data)"
+            },
+            "dart": {
+              "name": "writeFormatBase64",
+              "signature": "bool writeFormatBase64(String format, String base64Data)"
+            },
+            "go": {
+              "name": "WriteFormatBase64",
+              "signature": "func (cs *ClipboardScope) WriteFormatBase64(format, base64Data string) error"
+            },
+            "js": {
+              "name": "writeFormatBase64",
+              "signature": "writeFormatBase64(format: string, base64Data: string): boolean"
+            },
+            "python": {
+              "name": "write_format_base64",
+              "signature": "def write_format_base64(self, format: str, base64_data: str) -> bool:"
+            },
+            "rust": {
+              "name": "write_format_base64",
+              "signature": "pub fn write_format_base64(&self, format: &str, base64_data: &str) -> bool"
+            },
+            "swift": {
+              "name": "writeFormatBase64",
+              "signature": "func writeFormatBase64(_ format: String, base64Data: String) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::Clear",
+          "kind": "method",
+          "doc": {
+            "summary": "Clears all formats in this scope. @return false if released or on failure."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Clear",
+              "signature": "bool Clear()"
+            },
+            "csharp": {
+              "name": "Clear",
+              "signature": "public bool Clear()"
+            },
+            "dart": {
+              "name": "clear",
+              "signature": "bool clear()"
+            },
+            "go": {
+              "name": "Clear",
+              "signature": "func (cs *ClipboardScope) Clear() error"
+            },
+            "js": {
+              "name": "clear",
+              "signature": "clear(): boolean"
+            },
+            "python": {
+              "name": "clear",
+              "signature": "def clear(self) -> bool:"
+            },
+            "rust": {
+              "name": "clear",
+              "signature": "pub fn clear(&self) -> bool"
+            },
+            "swift": {
+              "name": "clear",
+              "signature": "func clear() -> Bool"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::GetChangeCount",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets this scope's monotonic change sequence number, or 0 if released."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetChangeCount",
+              "signature": "long long GetChangeCount() const"
+            },
+            "csharp": {
+              "name": "ChangeCount",
+              "signature": "public long ChangeCount"
+            },
+            "dart": {
+              "name": "changeCount",
+              "signature": "int get changeCount"
+            },
+            "go": {
+              "name": "ChangeCount",
+              "signature": "func (cs *ClipboardScope) ChangeCount() int64"
+            },
+            "js": {
+              "name": "changeCount",
+              "signature": "get changeCount(): number"
+            },
+            "python": {
+              "name": "change_count",
+              "signature": "@property\ndef change_count(self) -> int:"
+            },
+            "rust": {
+              "name": "change_count",
+              "signature": "pub fn change_count(&self) -> i64"
+            },
+            "swift": {
+              "name": "changeCount",
+              "signature": "var changeCount: Int64"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::IsConcealed",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks whether this scope's current content is marked concealed or sensitive."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsConcealed",
+              "signature": "bool IsConcealed() const"
+            },
+            "csharp": {
+              "name": "IsConcealed",
+              "signature": "public bool IsConcealed"
+            },
+            "dart": {
+              "name": "isConcealed",
+              "signature": "bool get isConcealed"
+            },
+            "go": {
+              "name": "IsConcealed",
+              "signature": "func (cs *ClipboardScope) IsConcealed() bool"
+            },
+            "js": {
+              "name": "isConcealed",
+              "signature": "get isConcealed(): boolean"
+            },
+            "python": {
+              "name": "is_concealed",
+              "signature": "@property\ndef is_concealed(self) -> bool:"
+            },
+            "rust": {
+              "name": "is_concealed",
+              "signature": "pub fn is_concealed(&self) -> bool"
+            },
+            "swift": {
+              "name": "isConcealed",
+              "signature": "var isConcealed: Bool"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::HasText",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks if plain text is currently available in this scope."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "HasText",
+              "signature": "bool HasText() const"
+            },
+            "csharp": {
+              "name": "HasText",
+              "signature": "public bool HasText"
+            },
+            "dart": {
+              "name": "hasText",
+              "signature": "bool get hasText"
+            },
+            "go": {
+              "name": "HasText",
+              "signature": "func (cs *ClipboardScope) HasText() bool"
+            },
+            "js": {
+              "name": "hasText",
+              "signature": "get hasText(): boolean"
+            },
+            "python": {
+              "name": "has_text",
+              "signature": "@property\ndef has_text(self) -> bool:"
+            },
+            "rust": {
+              "name": "has_text",
+              "signature": "pub fn has_text(&self) -> bool"
+            },
+            "swift": {
+              "name": "hasText",
+              "signature": "var hasText: Bool"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::HasHtml",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks if HTML is currently available in this scope."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "HasHtml",
+              "signature": "bool HasHtml() const"
+            },
+            "csharp": {
+              "name": "HasHtml",
+              "signature": "public bool HasHtml"
+            },
+            "dart": {
+              "name": "hasHtml",
+              "signature": "bool get hasHtml"
+            },
+            "go": {
+              "name": "HasHTML",
+              "signature": "func (cs *ClipboardScope) HasHTML() bool"
+            },
+            "js": {
+              "name": "hasHtml",
+              "signature": "get hasHtml(): boolean"
+            },
+            "python": {
+              "name": "has_html",
+              "signature": "@property\ndef has_html(self) -> bool:"
+            },
+            "rust": {
+              "name": "has_html",
+              "signature": "pub fn has_html(&self) -> bool"
+            },
+            "swift": {
+              "name": "hasHtml",
+              "signature": "var hasHtml: Bool"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::HasRtf",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks if RTF is currently available in this scope."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "HasRtf",
+              "signature": "bool HasRtf() const"
+            },
+            "csharp": {
+              "name": "HasRtf",
+              "signature": "public bool HasRtf"
+            },
+            "dart": {
+              "name": "hasRtf",
+              "signature": "bool get hasRtf"
+            },
+            "go": {
+              "name": "HasRtf",
+              "signature": "func (cs *ClipboardScope) HasRtf() bool"
+            },
+            "js": {
+              "name": "hasRtf",
+              "signature": "get hasRtf(): boolean"
+            },
+            "python": {
+              "name": "has_rtf",
+              "signature": "@property\ndef has_rtf(self) -> bool:"
+            },
+            "rust": {
+              "name": "has_rtf",
+              "signature": "pub fn has_rtf(&self) -> bool"
+            },
+            "swift": {
+              "name": "hasRtf",
+              "signature": "var hasRtf: Bool"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::HasImage",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks if an image is currently available in this scope."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "HasImage",
+              "signature": "bool HasImage() const"
+            },
+            "csharp": {
+              "name": "HasImage",
+              "signature": "public bool HasImage"
+            },
+            "dart": {
+              "name": "hasImage",
+              "signature": "bool get hasImage"
+            },
+            "go": {
+              "name": "HasImage",
+              "signature": "func (cs *ClipboardScope) HasImage() bool"
+            },
+            "js": {
+              "name": "hasImage",
+              "signature": "get hasImage(): boolean"
+            },
+            "python": {
+              "name": "has_image",
+              "signature": "@property\ndef has_image(self) -> bool:"
+            },
+            "rust": {
+              "name": "has_image",
+              "signature": "pub fn has_image(&self) -> bool"
+            },
+            "swift": {
+              "name": "hasImage",
+              "signature": "var hasImage: Bool"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::HasFilePaths",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks if local file paths are currently available in this scope."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "HasFilePaths",
+              "signature": "bool HasFilePaths() const"
+            },
+            "csharp": {
+              "name": "HasFilePaths",
+              "signature": "public bool HasFilePaths"
+            },
+            "dart": {
+              "name": "hasFilePaths",
+              "signature": "bool get hasFilePaths"
+            },
+            "go": {
+              "name": "HasFilePaths",
+              "signature": "func (cs *ClipboardScope) HasFilePaths() bool"
+            },
+            "js": {
+              "name": "hasFilePaths",
+              "signature": "get hasFilePaths(): boolean"
+            },
+            "python": {
+              "name": "has_file_paths",
+              "signature": "@property\ndef has_file_paths(self) -> bool:"
+            },
+            "rust": {
+              "name": "has_file_paths",
+              "signature": "pub fn has_file_paths(&self) -> bool"
+            },
+            "swift": {
+              "name": "hasFilePaths",
+              "signature": "var hasFilePaths: Bool"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::HasFormat",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks if a custom/registered format is currently available in this scope."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "HasFormat",
+              "signature": "bool HasFormat(std::string format) const"
+            },
+            "csharp": {
+              "name": "HasFormat",
+              "signature": "public bool HasFormat(string format)"
+            },
+            "dart": {
+              "name": "hasFormat",
+              "signature": "bool hasFormat(String format)"
+            },
+            "go": {
+              "name": "HasFormat",
+              "signature": "func (cs *ClipboardScope) HasFormat(format string) bool"
+            },
+            "js": {
+              "name": "hasFormat",
+              "signature": "hasFormat(format: string): boolean"
+            },
+            "python": {
+              "name": "has_format",
+              "signature": "def has_format(self, format: str) -> bool:"
+            },
+            "rust": {
+              "name": "has_format",
+              "signature": "pub fn has_format(&self, format: &str) -> bool"
+            },
+            "swift": {
+              "name": "hasFormat",
+              "signature": "func hasFormat(_ format: String) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::IsMonitoring",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks if change monitoring is currently active on this scope."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsMonitoring",
+              "signature": "bool IsMonitoring() const"
+            },
+            "csharp": {
+              "name": "IsMonitoring",
+              "signature": "public bool IsMonitoring"
+            },
+            "dart": {
+              "name": "isMonitoring",
+              "signature": "bool get isMonitoring"
+            },
+            "go": {
+              "name": "IsMonitoring",
+              "signature": "func (cs *ClipboardScope) IsMonitoring() bool"
+            },
+            "js": {
+              "name": "isMonitoring",
+              "signature": "get isMonitoring(): boolean"
+            },
+            "python": {
+              "name": "is_monitoring",
+              "signature": "@property\ndef is_monitoring(self) -> bool:"
+            },
+            "rust": {
+              "name": "is_monitoring",
+              "signature": "pub fn is_monitoring(&self) -> bool"
+            },
+            "swift": {
+              "name": "isMonitoring",
+              "signature": "var isMonitoring: Bool"
             }
           }
         }

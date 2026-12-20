@@ -15,12 +15,6 @@ from . import menu as _menu
 from . import window as _window
 
 
-class Brightness(enum.IntEnum):
-    SYSTEM = 0
-    LIGHT = 1
-    DARK = 2
-
-
 class LogLevel(enum.IntEnum):
     OFF = 0
     ERROR = 1
@@ -49,8 +43,9 @@ class ApplicationEvent:
                 _event_request.EventRequest._borrowed(raw.data.quit_requested.request),
             )
         if raw.type == 5:
+            data = raw.data.system_brightness_changed
             return ApplicationSystemBrightnessChangedEvent(
-                _rt.to_enum(Brightness, raw.data.system_brightness_changed.brightness),
+                _rt.to_enum(_window.Brightness, data.brightness),
             )
         if raw.type == 6:
             return ApplicationSecondInstanceEvent(
@@ -89,7 +84,7 @@ class ApplicationQuitRequestedEvent(ApplicationEvent):
 
 @dataclass(frozen=True)
 class ApplicationSystemBrightnessChangedEvent(ApplicationEvent):
-    brightness: Brightness
+    brightness: _window.Brightness
 
 
 @dataclass(frozen=True)
@@ -222,14 +217,14 @@ class Application:
         return raw
 
     @staticmethod
-    def set_brightness(brightness: Brightness) -> bool:
+    def set_brightness(brightness: _window.Brightness) -> bool:
         raw = _C.native_application_set_brightness(int(brightness))
         return raw
 
     @staticmethod
-    def get_system_brightness() -> Brightness:
+    def get_system_brightness() -> _window.Brightness:
         raw = _C.native_application_get_system_brightness()
-        return _rt.to_enum(Brightness, raw)
+        return _rt.to_enum(_window.Brightness, raw)
 
     @staticmethod
     def set_menu_bar(menu: _menu.Menu | None) -> bool:

@@ -17,37 +17,6 @@ import 'support.dart';
 
 import 'callbacks.dart';
 
-/// Light or dark appearance for the application's user interface.
-///
-/// Passed to Application::SetBrightness() to override the appearance the operating system would otherwise apply to this application's windows, and returned by Application::GetSystemBrightness().
-enum Brightness {
-  /// Follow the operating system's current appearance setting, or unknown.
-  system(0),
-
-  /// Always use the light appearance.
-  light(1),
-
-  /// Always use the dark appearance.
-  dark(2);
-
-  /// Creates a [Brightness] with its native integer [value].
-  const Brightness(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [Brightness] matching [value], falling back to [Brightness.system].
-  static Brightness fromValue(int value) => switch (value) {
-    0 => Brightness.system,
-    1 => Brightness.light,
-    2 => Brightness.dark,
-    _ => Brightness.system,
-  };
-
-  /// The corresponding raw C enum value.
-  c.native_brightness_t get raw => c.native_brightness_t.fromValue(value);
-}
-
 /// Severity threshold for NativeAPI's internal diagnostic log.
 ///
 /// Logging is disabled (`LogLevel::Off`) by default unless configured via Application::SetLogLevel() or the `NATIVEAPI_LOG` / `NATIVEAPI_LOG_FILE` environment variables.

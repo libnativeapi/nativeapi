@@ -602,6 +602,61 @@
           }
         },
         {
+          "key": "View::MeasureFontMetrics",
+          "kind": "static",
+          "doc": {
+            "summary": "Queries baseline, ascent, descent, and leading metrics for a font.",
+            "details": "Resolves the font using the same rules as View::MeasureText() so baseline alignment across controls matches on-screen rendering. All metric values are returned as unrounded, non-negative logical points; natural line height is `ascent + descent + leading`.\n\nIf an explicit `font_family` does not exist on the system, the platform falls back to the default system font, sets `is_fallback = true`, and populates `resolved_family` with the substituted family name. On unsupported platforms or when native resolution fails, `valid` is `false`.",
+            "params": [
+              {
+                "name": "options",
+                "text": "Font family, size, weight, and italic slant options."
+              }
+            ],
+            "returns": "Resolved font metrics in logical points.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - CoreText / AppKit NSFont metrics\n- Windows: ✅ Fully supported - DirectWrite IDWriteFont metrics\n- Linux: ✅ Fully supported - Pango font metrics\n- Android: ❌ Not implemented - Returns invalid FontMetrics (`valid == false`)\n- iOS: ❌ Not implemented - Returns invalid FontMetrics (`valid == false`)\n- OpenHarmony: ❌ Not implemented - Returns invalid FontMetrics (`valid == false`)"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "MeasureFontMetrics",
+              "signature": "static FontMetrics MeasureFontMetrics(FontMetricsOptions options)"
+            },
+            "csharp": {
+              "name": "MeasureFontMetrics",
+              "signature": "public static FontMetrics MeasureFontMetrics(FontMetricsOptions options)"
+            },
+            "dart": {
+              "name": "measureFontMetrics",
+              "signature": "static FontMetrics measureFontMetrics(FontMetricsOptions options)"
+            },
+            "go": {
+              "name": "ViewMeasureFontMetrics",
+              "signature": "func ViewMeasureFontMetrics(options FontMetricsOptions) FontMetrics"
+            },
+            "js": {
+              "name": "measureFontMetrics",
+              "signature": "static measureFontMetrics(options: FontMetricsOptions): FontMetrics"
+            },
+            "python": {
+              "name": "measure_font_metrics",
+              "signature": "@staticmethod\ndef measure_font_metrics(options: FontMetricsOptions) -> FontMetrics:"
+            },
+            "rust": {
+              "name": "measure_font_metrics",
+              "signature": "pub fn measure_font_metrics(options: &FontMetricsOptions) -> FontMetrics"
+            },
+            "swift": {
+              "name": "measureFontMetrics",
+              "signature": "static func measureFontMetrics(_ options: FontMetricsOptions) -> FontMetrics"
+            }
+          }
+        },
+        {
           "key": "View::RequestUpdate",
           "kind": "method",
           "doc": {
@@ -2812,6 +2867,107 @@
           }
         },
         {
+          "key": "View::SetInactiveHoverEnabled",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets whether this view receives hover events while its owning application or window is inactive.",
+            "details": "Useful for non-activating floating windows (Window::SetNonActivating(true)) that need ViewPointerEventKind::Enter, Leave, and Move while the app is in the background.",
+            "params": [
+              {
+                "name": "is_inactive_hover_enabled",
+                "text": "true to track hover even when inactive; false by default."
+              }
+            ],
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - NSTrackingArea with NSTrackingActiveAlways\n- Windows: ✅ Fully supported - Win32/WinUI 3 deliver hover to inactive windows natively\n- Linux: ✅ Fully supported - GTK motion controllers deliver hover to inactive windows natively\n- Android: ⚠️ Stored only - Views are unsupported\n- iOS: ⚠️ Stored only - Views are unsupported\n- OpenHarmony: ⚠️ Stored only"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetInactiveHoverEnabled",
+              "signature": "void SetInactiveHoverEnabled(bool is_inactive_hover_enabled)"
+            },
+            "csharp": {
+              "name": "SetInactiveHoverEnabled",
+              "signature": "public void SetInactiveHoverEnabled(bool isInactiveHoverEnabled)"
+            },
+            "dart": {
+              "name": "isInactiveHoverEnabled",
+              "signature": "set isInactiveHoverEnabled(bool value)"
+            },
+            "go": {
+              "name": "SetInactiveHoverEnabled",
+              "signature": "func (v *View) SetInactiveHoverEnabled(isInactiveHoverEnabled bool)"
+            },
+            "js": {
+              "name": "setInactiveHoverEnabled",
+              "signature": "setInactiveHoverEnabled(isInactiveHoverEnabled: boolean): void"
+            },
+            "python": {
+              "name": "set_inactive_hover_enabled",
+              "signature": "def set_inactive_hover_enabled(self, is_inactive_hover_enabled: bool) -> None:"
+            },
+            "rust": {
+              "name": "set_inactive_hover_enabled",
+              "signature": "pub fn set_inactive_hover_enabled(&self, is_inactive_hover_enabled: bool)"
+            },
+            "swift": {
+              "name": "setInactiveHoverEnabled",
+              "signature": "func setInactiveHoverEnabled(_ isInactiveHoverEnabled: Bool) -> Void"
+            }
+          }
+        },
+        {
+          "key": "View::IsInactiveHoverEnabled",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks if this view tracks hover events while inactive.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetInactiveHoverEnabled() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsInactiveHoverEnabled",
+              "signature": "bool IsInactiveHoverEnabled() const"
+            },
+            "csharp": {
+              "name": "IsInactiveHoverEnabled",
+              "signature": "public bool IsInactiveHoverEnabled"
+            },
+            "dart": {
+              "name": "isInactiveHoverEnabled",
+              "signature": "bool get isInactiveHoverEnabled"
+            },
+            "go": {
+              "name": "IsInactiveHoverEnabled",
+              "signature": "func (v *View) IsInactiveHoverEnabled() bool"
+            },
+            "js": {
+              "name": "isInactiveHoverEnabled",
+              "signature": "get isInactiveHoverEnabled(): boolean"
+            },
+            "python": {
+              "name": "is_inactive_hover_enabled",
+              "signature": "@property\ndef is_inactive_hover_enabled(self) -> bool:"
+            },
+            "rust": {
+              "name": "is_inactive_hover_enabled",
+              "signature": "pub fn is_inactive_hover_enabled(&self) -> bool"
+            },
+            "swift": {
+              "name": "isInactiveHoverEnabled",
+              "signature": "var isInactiveHoverEnabled: Bool"
+            }
+          }
+        },
+        {
           "key": "View::SetShadow",
           "kind": "method",
           "doc": {
@@ -3170,6 +3326,108 @@
             "swift": {
               "name": "tooltip",
               "signature": "var tooltip: String?"
+            }
+          }
+        },
+        {
+          "key": "View::SetCursor",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets the mouse cursor shown while the pointer is over this view.",
+            "details": "Pass ViewCursor::Inherit to clear this view's cursor override and fall back to the nearest ancestor view's cursor (or the platform default). Moving between nested views activates the innermost non-Inherit cursor; hiding, detaching, or destroying a view or closing its window invalidates cursor regions so no stale cursor override remains.",
+            "params": [
+              {
+                "name": "cursor",
+                "text": "The cursor shape to display over this view."
+              }
+            ],
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - AppKit cursor rects and cursorUpdate tracking\n- Windows: ✅ Fully supported - Win32 WM_SETCURSOR and WinUI 3 ProtectedCursor\n- Linux: ✅ Fully supported - GTK 4 widget cursor and GTK 3 GdkWindow cursor\n- Android: ❌ Not applicable - Views are unsupported\n- iOS: ❌ Not applicable - Views are unsupported\n- OpenHarmony: ❌ Not applicable - Stored only without changing the pointer cursor"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetCursor",
+              "signature": "void SetCursor(ViewCursor cursor)"
+            },
+            "csharp": {
+              "name": "SetCursor",
+              "signature": "public void SetCursor(ViewCursor cursor)"
+            },
+            "dart": {
+              "name": "cursor",
+              "signature": "set cursor(ViewCursor value)"
+            },
+            "go": {
+              "name": "SetCursor",
+              "signature": "func (v *View) SetCursor(cursor ViewCursor)"
+            },
+            "js": {
+              "name": "setCursor",
+              "signature": "setCursor(cursor: ViewCursor): void"
+            },
+            "python": {
+              "name": "set_cursor",
+              "signature": "def set_cursor(self, cursor: ViewCursor) -> None:\n@cursor.setter\ndef cursor(self, value: ViewCursor) -> None:"
+            },
+            "rust": {
+              "name": "set_cursor",
+              "signature": "pub fn set_cursor(&self, cursor: ViewCursor)"
+            },
+            "swift": {
+              "name": "setCursor",
+              "signature": "func setCursor(_ cursor: ViewCursor) -> Void"
+            }
+          }
+        },
+        {
+          "key": "View::GetCursor",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the mouse cursor configured on this view.",
+            "returns": "The cursor set by SetCursor(), or ViewCursor::Inherit by default.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetCursor() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetCursor",
+              "signature": "ViewCursor GetCursor() const"
+            },
+            "csharp": {
+              "name": "Cursor",
+              "signature": "public ViewCursor Cursor"
+            },
+            "dart": {
+              "name": "cursor",
+              "signature": "ViewCursor get cursor"
+            },
+            "go": {
+              "name": "Cursor",
+              "signature": "func (v *View) Cursor() ViewCursor"
+            },
+            "js": {
+              "name": "cursor",
+              "signature": "get cursor(): ViewCursor"
+            },
+            "python": {
+              "name": "cursor",
+              "signature": "@property\ndef cursor(self) -> ViewCursor:"
+            },
+            "rust": {
+              "name": "cursor",
+              "signature": "pub fn cursor(&self) -> ViewCursor"
+            },
+            "swift": {
+              "name": "cursor",
+              "signature": "var cursor: ViewCursor"
             }
           }
         },
@@ -8009,6 +8267,668 @@
       ]
     },
     {
+      "key": "FontMetricsOptions",
+      "kind": "struct",
+      "doc": {
+        "summary": "Options for querying font typography metrics with View::MeasureFontMetrics().",
+        "details": "All dimensions are in logical points, matching TextMeasureOptions and View::MeasureText(). Non-positive `font_size` selects the platform default system font size; non-positive `font_weight` selects normal weight (400)."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "FontMetricsOptions",
+          "signature": "struct FontMetricsOptions"
+        },
+        "csharp": {
+          "name": "FontMetricsOptions",
+          "signature": "public struct FontMetricsOptions"
+        },
+        "dart": {
+          "name": "FontMetricsOptions",
+          "signature": "class FontMetricsOptions"
+        },
+        "go": {
+          "name": "FontMetricsOptions",
+          "signature": "type FontMetricsOptions struct"
+        },
+        "js": {
+          "name": "FontMetricsOptions",
+          "signature": "export interface FontMetricsOptions"
+        },
+        "python": {
+          "name": "FontMetricsOptions",
+          "signature": "@dataclass\nclass FontMetricsOptions:"
+        },
+        "rust": {
+          "name": "FontMetricsOptions",
+          "signature": "pub struct FontMetricsOptions"
+        },
+        "swift": {
+          "name": "FontMetricsOptions",
+          "signature": "struct FontMetricsOptions"
+        }
+      },
+      "members": [
+        {
+          "key": "FontMetricsOptions::font_family",
+          "kind": "field",
+          "doc": {
+            "summary": "Font family name; empty string, \"system-ui\", or \"sans-serif\" selects the platform default system font; \"monospace\" or \"ui-monospace\" selects the system monospace font; \"serif\" or \"ui-serif\" selects the serif font."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "font_family",
+              "signature": "std::string font_family"
+            },
+            "csharp": {
+              "name": "FontFamily",
+              "signature": "public string? FontFamily;"
+            },
+            "dart": {
+              "name": "fontFamily",
+              "signature": "final String? fontFamily"
+            },
+            "go": {
+              "name": "FontFamily",
+              "signature": "FontFamily string"
+            },
+            "js": {
+              "name": "fontFamily",
+              "signature": "fontFamily: string"
+            },
+            "python": {
+              "name": "font_family",
+              "signature": "font_family: str = \"\""
+            },
+            "rust": {
+              "name": "font_family",
+              "signature": "pub font_family: Option<String>"
+            },
+            "swift": {
+              "name": "fontFamily",
+              "signature": "var fontFamily: String?"
+            }
+          }
+        },
+        {
+          "key": "FontMetricsOptions::font_size",
+          "kind": "field",
+          "doc": {
+            "summary": "Font size in logical points; values <= 0 use the platform default size."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "font_size",
+              "signature": "double font_size"
+            },
+            "csharp": {
+              "name": "FontSize",
+              "signature": "public double FontSize;"
+            },
+            "dart": {
+              "name": "fontSize",
+              "signature": "final double fontSize"
+            },
+            "go": {
+              "name": "FontSize",
+              "signature": "FontSize float64"
+            },
+            "js": {
+              "name": "fontSize",
+              "signature": "fontSize: number"
+            },
+            "python": {
+              "name": "font_size",
+              "signature": "font_size: float = 0.0"
+            },
+            "rust": {
+              "name": "font_size",
+              "signature": "pub font_size: f64"
+            },
+            "swift": {
+              "name": "fontSize",
+              "signature": "var fontSize: Double"
+            }
+          }
+        },
+        {
+          "key": "FontMetricsOptions::font_weight",
+          "kind": "field",
+          "doc": {
+            "summary": "Numeric font weight (100-900); values <= 0 use normal weight (400)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "font_weight",
+              "signature": "int font_weight"
+            },
+            "csharp": {
+              "name": "FontWeight",
+              "signature": "public int FontWeight;"
+            },
+            "dart": {
+              "name": "fontWeight",
+              "signature": "final int fontWeight"
+            },
+            "go": {
+              "name": "FontWeight",
+              "signature": "FontWeight int32"
+            },
+            "js": {
+              "name": "fontWeight",
+              "signature": "fontWeight: number"
+            },
+            "python": {
+              "name": "font_weight",
+              "signature": "font_weight: int = 0"
+            },
+            "rust": {
+              "name": "font_weight",
+              "signature": "pub font_weight: i32"
+            },
+            "swift": {
+              "name": "fontWeight",
+              "signature": "var fontWeight: CInt"
+            }
+          }
+        },
+        {
+          "key": "FontMetricsOptions::italic",
+          "kind": "field",
+          "doc": {
+            "summary": "Whether italic or oblique slant is applied."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "italic",
+              "signature": "bool italic"
+            },
+            "csharp": {
+              "name": "Italic",
+              "signature": "public bool Italic;"
+            },
+            "dart": {
+              "name": "italic",
+              "signature": "final bool italic"
+            },
+            "go": {
+              "name": "Italic",
+              "signature": "Italic bool"
+            },
+            "js": {
+              "name": "italic",
+              "signature": "italic: boolean"
+            },
+            "python": {
+              "name": "italic",
+              "signature": "italic: bool = False"
+            },
+            "rust": {
+              "name": "italic",
+              "signature": "pub italic: bool"
+            },
+            "swift": {
+              "name": "italic",
+              "signature": "var italic: Bool"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "FontMetrics",
+      "kind": "struct",
+      "doc": {
+        "summary": "Vertical typography metrics for a resolved font, returned by View::MeasureFontMetrics().",
+        "details": "Units, sign, rounding, and natural line height:\n- All metric values are in unrounded logical points (pt / DIPs), matching View::MeasureText(). Callers aligning to an integer pixel grid should apply rounding (such as `std::ceil(line_height)`) explicitly.\n- `ascent`, `descent`, `leading`, `line_height`, `cap_height`, and `x_height` are all non-negative magnitudes (`>= 0.0`). In a top-down coordinate space (y down), the text baseline sits at `y = ascent` from the top of the line box and the bottom of descenders sits at `y = ascent + descent`.\n- Natural single-line height is `line_height = ascent + descent + leading`.\n- When an explicit (non-empty, non-generic) `font_family` is not installed and the platform substitutes another font, `valid` is `true`, `is_fallback` is `true`, and `resolved_family` holds the actually resolved family name. When the backend cannot resolve metrics at all, `valid` is `false`."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "FontMetrics",
+          "signature": "struct FontMetrics"
+        },
+        "csharp": {
+          "name": "FontMetrics",
+          "signature": "public struct FontMetrics"
+        },
+        "dart": {
+          "name": "FontMetrics",
+          "signature": "class FontMetrics"
+        },
+        "go": {
+          "name": "FontMetrics",
+          "signature": "type FontMetrics struct"
+        },
+        "js": {
+          "name": "FontMetrics",
+          "signature": "export interface FontMetrics"
+        },
+        "python": {
+          "name": "FontMetrics",
+          "signature": "@dataclass\nclass FontMetrics:"
+        },
+        "rust": {
+          "name": "FontMetrics",
+          "signature": "pub struct FontMetrics"
+        },
+        "swift": {
+          "name": "FontMetrics",
+          "signature": "struct FontMetrics"
+        }
+      },
+      "members": [
+        {
+          "key": "FontMetrics::valid",
+          "kind": "field",
+          "doc": {
+            "summary": "Whether native font metrics were successfully resolved."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "valid",
+              "signature": "bool valid"
+            },
+            "csharp": {
+              "name": "Valid",
+              "signature": "public bool Valid;"
+            },
+            "dart": {
+              "name": "valid",
+              "signature": "final bool valid"
+            },
+            "go": {
+              "name": "Valid",
+              "signature": "Valid bool"
+            },
+            "js": {
+              "name": "valid",
+              "signature": "valid: boolean"
+            },
+            "python": {
+              "name": "valid",
+              "signature": "valid: bool = False"
+            },
+            "rust": {
+              "name": "valid",
+              "signature": "pub valid: bool"
+            },
+            "swift": {
+              "name": "valid",
+              "signature": "var valid: Bool"
+            }
+          }
+        },
+        {
+          "key": "FontMetrics::is_fallback",
+          "kind": "field",
+          "doc": {
+            "summary": "True when an explicit requested `font_family` was not found and the platform substituted a fallback font."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "is_fallback",
+              "signature": "bool is_fallback"
+            },
+            "csharp": {
+              "name": "IsFallback",
+              "signature": "public bool IsFallback;"
+            },
+            "dart": {
+              "name": "isFallback",
+              "signature": "final bool isFallback"
+            },
+            "go": {
+              "name": "IsFallback",
+              "signature": "IsFallback bool"
+            },
+            "js": {
+              "name": "isFallback",
+              "signature": "isFallback: boolean"
+            },
+            "python": {
+              "name": "is_fallback",
+              "signature": "is_fallback: bool = False"
+            },
+            "rust": {
+              "name": "is_fallback",
+              "signature": "pub is_fallback: bool"
+            },
+            "swift": {
+              "name": "isFallback",
+              "signature": "var isFallback: Bool"
+            }
+          }
+        },
+        {
+          "key": "FontMetrics::resolved_family",
+          "kind": "field",
+          "doc": {
+            "summary": "Actual font family name resolved by the platform (empty if invalid)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "resolved_family",
+              "signature": "std::string resolved_family"
+            },
+            "csharp": {
+              "name": "ResolvedFamily",
+              "signature": "public string? ResolvedFamily;"
+            },
+            "dart": {
+              "name": "resolvedFamily",
+              "signature": "final String? resolvedFamily"
+            },
+            "go": {
+              "name": "ResolvedFamily",
+              "signature": "ResolvedFamily string"
+            },
+            "js": {
+              "name": "resolvedFamily",
+              "signature": "resolvedFamily: string"
+            },
+            "python": {
+              "name": "resolved_family",
+              "signature": "resolved_family: str = \"\""
+            },
+            "rust": {
+              "name": "resolved_family",
+              "signature": "pub resolved_family: Option<String>"
+            },
+            "swift": {
+              "name": "resolvedFamily",
+              "signature": "var resolvedFamily: String?"
+            }
+          }
+        },
+        {
+          "key": "FontMetrics::font_size",
+          "kind": "field",
+          "doc": {
+            "summary": "Effective font size in logical points."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "font_size",
+              "signature": "double font_size"
+            },
+            "csharp": {
+              "name": "FontSize",
+              "signature": "public double FontSize;"
+            },
+            "dart": {
+              "name": "fontSize",
+              "signature": "final double fontSize"
+            },
+            "go": {
+              "name": "FontSize",
+              "signature": "FontSize float64"
+            },
+            "js": {
+              "name": "fontSize",
+              "signature": "fontSize: number"
+            },
+            "python": {
+              "name": "font_size",
+              "signature": "font_size: float = 0.0"
+            },
+            "rust": {
+              "name": "font_size",
+              "signature": "pub font_size: f64"
+            },
+            "swift": {
+              "name": "fontSize",
+              "signature": "var fontSize: Double"
+            }
+          }
+        },
+        {
+          "key": "FontMetrics::ascent",
+          "kind": "field",
+          "doc": {
+            "summary": "Distance from baseline to top of ascenders in logical points (>= 0)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ascent",
+              "signature": "double ascent"
+            },
+            "csharp": {
+              "name": "Ascent",
+              "signature": "public double Ascent;"
+            },
+            "dart": {
+              "name": "ascent",
+              "signature": "final double ascent"
+            },
+            "go": {
+              "name": "Ascent",
+              "signature": "Ascent float64"
+            },
+            "js": {
+              "name": "ascent",
+              "signature": "ascent: number"
+            },
+            "python": {
+              "name": "ascent",
+              "signature": "ascent: float = 0.0"
+            },
+            "rust": {
+              "name": "ascent",
+              "signature": "pub ascent: f64"
+            },
+            "swift": {
+              "name": "ascent",
+              "signature": "var ascent: Double"
+            }
+          }
+        },
+        {
+          "key": "FontMetrics::descent",
+          "kind": "field",
+          "doc": {
+            "summary": "Distance from baseline to bottom of descenders in logical points (>= 0)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "descent",
+              "signature": "double descent"
+            },
+            "csharp": {
+              "name": "Descent",
+              "signature": "public double Descent;"
+            },
+            "dart": {
+              "name": "descent",
+              "signature": "final double descent"
+            },
+            "go": {
+              "name": "Descent",
+              "signature": "Descent float64"
+            },
+            "js": {
+              "name": "descent",
+              "signature": "descent: number"
+            },
+            "python": {
+              "name": "descent",
+              "signature": "descent: float = 0.0"
+            },
+            "rust": {
+              "name": "descent",
+              "signature": "pub descent: f64"
+            },
+            "swift": {
+              "name": "descent",
+              "signature": "var descent: Double"
+            }
+          }
+        },
+        {
+          "key": "FontMetrics::leading",
+          "kind": "field",
+          "doc": {
+            "summary": "Recommended inter-line gap (leading) in logical points (>= 0)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "leading",
+              "signature": "double leading"
+            },
+            "csharp": {
+              "name": "Leading",
+              "signature": "public double Leading;"
+            },
+            "dart": {
+              "name": "leading",
+              "signature": "final double leading"
+            },
+            "go": {
+              "name": "Leading",
+              "signature": "Leading float64"
+            },
+            "js": {
+              "name": "leading",
+              "signature": "leading: number"
+            },
+            "python": {
+              "name": "leading",
+              "signature": "leading: float = 0.0"
+            },
+            "rust": {
+              "name": "leading",
+              "signature": "pub leading: f64"
+            },
+            "swift": {
+              "name": "leading",
+              "signature": "var leading: Double"
+            }
+          }
+        },
+        {
+          "key": "FontMetrics::line_height",
+          "kind": "field",
+          "doc": {
+            "summary": "Natural single-line height (`ascent + descent + leading`) in logical points."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "line_height",
+              "signature": "double line_height"
+            },
+            "csharp": {
+              "name": "LineHeight",
+              "signature": "public double LineHeight;"
+            },
+            "dart": {
+              "name": "lineHeight",
+              "signature": "final double lineHeight"
+            },
+            "go": {
+              "name": "LineHeight",
+              "signature": "LineHeight float64"
+            },
+            "js": {
+              "name": "lineHeight",
+              "signature": "lineHeight: number"
+            },
+            "python": {
+              "name": "line_height",
+              "signature": "line_height: float = 0.0"
+            },
+            "rust": {
+              "name": "line_height",
+              "signature": "pub line_height: f64"
+            },
+            "swift": {
+              "name": "lineHeight",
+              "signature": "var lineHeight: Double"
+            }
+          }
+        },
+        {
+          "key": "FontMetrics::cap_height",
+          "kind": "field",
+          "doc": {
+            "summary": "Height of uppercase letters above the baseline in logical points (>= 0, 0 if unavailable)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "cap_height",
+              "signature": "double cap_height"
+            },
+            "csharp": {
+              "name": "CapHeight",
+              "signature": "public double CapHeight;"
+            },
+            "dart": {
+              "name": "capHeight",
+              "signature": "final double capHeight"
+            },
+            "go": {
+              "name": "CapHeight",
+              "signature": "CapHeight float64"
+            },
+            "js": {
+              "name": "capHeight",
+              "signature": "capHeight: number"
+            },
+            "python": {
+              "name": "cap_height",
+              "signature": "cap_height: float = 0.0"
+            },
+            "rust": {
+              "name": "cap_height",
+              "signature": "pub cap_height: f64"
+            },
+            "swift": {
+              "name": "capHeight",
+              "signature": "var capHeight: Double"
+            }
+          }
+        },
+        {
+          "key": "FontMetrics::x_height",
+          "kind": "field",
+          "doc": {
+            "summary": "Height of lowercase 'x' above the baseline in logical points (>= 0, 0 if unavailable)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "x_height",
+              "signature": "double x_height"
+            },
+            "csharp": {
+              "name": "XHeight",
+              "signature": "public double XHeight;"
+            },
+            "dart": {
+              "name": "xHeight",
+              "signature": "final double xHeight"
+            },
+            "go": {
+              "name": "XHeight",
+              "signature": "XHeight float64"
+            },
+            "js": {
+              "name": "xHeight",
+              "signature": "xHeight: number"
+            },
+            "python": {
+              "name": "x_height",
+              "signature": "x_height: float = 0.0"
+            },
+            "rust": {
+              "name": "x_height",
+              "signature": "pub x_height: f64"
+            },
+            "swift": {
+              "name": "xHeight",
+              "signature": "var xHeight: Double"
+            }
+          }
+        }
+      ]
+    },
+    {
       "key": "ViewFrameUpdate",
       "kind": "struct",
       "doc": {
@@ -9167,6 +10087,460 @@
       ]
     },
     {
+      "key": "ViewCursor",
+      "kind": "enum",
+      "doc": {
+        "summary": "Mouse cursor shape associated with a View.",
+        "details": "Inherit defers to the enclosing parent view's cursor (or the platform default arrow when no ancestor specifies a cursor)."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "ViewCursor",
+          "signature": "enum class ViewCursor"
+        },
+        "csharp": {
+          "name": "ViewCursor",
+          "signature": "public enum ViewCursor"
+        },
+        "dart": {
+          "name": "ViewCursor",
+          "signature": "enum ViewCursor"
+        },
+        "go": {
+          "name": "ViewCursor",
+          "signature": "type ViewCursor int32"
+        },
+        "js": {
+          "name": "ViewCursor",
+          "signature": "export const ViewCursor =\nexport type ViewCursor = (typeof ViewCursor)[keyof typeof ViewCursor]"
+        },
+        "python": {
+          "name": "ViewCursor",
+          "signature": "class ViewCursor(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "ViewCursor",
+          "signature": "pub enum ViewCursor"
+        },
+        "swift": {
+          "name": "ViewCursor",
+          "signature": "enum ViewCursor: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "ViewCursor::Inherit",
+          "kind": "variant",
+          "doc": {
+            "summary": "Inherit the parent view's cursor, or use the platform default. The default."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Inherit",
+              "signature": "Inherit = 0"
+            },
+            "csharp": {
+              "name": "ViewCursor.Inherit",
+              "signature": "Inherit = 0"
+            },
+            "dart": {
+              "name": "ViewCursor.inherit",
+              "signature": "inherit(0)"
+            },
+            "go": {
+              "name": "ViewCursorInherit",
+              "signature": "const ViewCursorInherit ViewCursor = 0"
+            },
+            "js": {
+              "name": "ViewCursor.Inherit",
+              "signature": "Inherit: 0"
+            },
+            "python": {
+              "name": "INHERIT",
+              "signature": "INHERIT = 0"
+            },
+            "rust": {
+              "name": "ViewCursor::Inherit",
+              "signature": "Inherit = 0"
+            },
+            "swift": {
+              "name": "inherit",
+              "signature": "case inherit = 0"
+            }
+          }
+        },
+        {
+          "key": "ViewCursor::Default",
+          "kind": "variant",
+          "doc": {
+            "summary": "Standard pointing arrow cursor."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Default",
+              "signature": "Default = 1"
+            },
+            "csharp": {
+              "name": "ViewCursor.Default",
+              "signature": "Default = 1"
+            },
+            "dart": {
+              "name": "ViewCursor.default_",
+              "signature": "default_(1)"
+            },
+            "go": {
+              "name": "ViewCursorDefault",
+              "signature": "const ViewCursorDefault ViewCursor = 1"
+            },
+            "js": {
+              "name": "ViewCursor.Default",
+              "signature": "Default: 1"
+            },
+            "python": {
+              "name": "DEFAULT",
+              "signature": "DEFAULT = 1"
+            },
+            "rust": {
+              "name": "ViewCursor::Default",
+              "signature": "Default = 1"
+            },
+            "swift": {
+              "name": "`default`",
+              "signature": "case `default` = 1"
+            }
+          }
+        },
+        {
+          "key": "ViewCursor::Pointer",
+          "kind": "variant",
+          "doc": {
+            "summary": "Interactive pointing hand (link / clickable control)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Pointer",
+              "signature": "Pointer = 2"
+            },
+            "csharp": {
+              "name": "ViewCursor.Pointer",
+              "signature": "Pointer = 2"
+            },
+            "dart": {
+              "name": "ViewCursor.pointer",
+              "signature": "pointer(2)"
+            },
+            "go": {
+              "name": "ViewCursorPointer",
+              "signature": "const ViewCursorPointer ViewCursor = 2"
+            },
+            "js": {
+              "name": "ViewCursor.Pointer",
+              "signature": "Pointer: 2"
+            },
+            "python": {
+              "name": "POINTER",
+              "signature": "POINTER = 2"
+            },
+            "rust": {
+              "name": "ViewCursor::Pointer",
+              "signature": "Pointer = 2"
+            },
+            "swift": {
+              "name": "pointer",
+              "signature": "case pointer = 2"
+            }
+          }
+        },
+        {
+          "key": "ViewCursor::Text",
+          "kind": "variant",
+          "doc": {
+            "summary": "Text I-beam insertion cursor."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Text",
+              "signature": "Text = 3"
+            },
+            "csharp": {
+              "name": "ViewCursor.Text",
+              "signature": "Text = 3"
+            },
+            "dart": {
+              "name": "ViewCursor.text",
+              "signature": "text(3)"
+            },
+            "go": {
+              "name": "ViewCursorText",
+              "signature": "const ViewCursorText ViewCursor = 3"
+            },
+            "js": {
+              "name": "ViewCursor.Text",
+              "signature": "Text: 3"
+            },
+            "python": {
+              "name": "TEXT",
+              "signature": "TEXT = 3"
+            },
+            "rust": {
+              "name": "ViewCursor::Text",
+              "signature": "Text = 3"
+            },
+            "swift": {
+              "name": "text",
+              "signature": "case text = 3"
+            }
+          }
+        },
+        {
+          "key": "ViewCursor::Crosshair",
+          "kind": "variant",
+          "doc": {
+            "summary": "Crosshair selection cursor."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Crosshair",
+              "signature": "Crosshair = 4"
+            },
+            "csharp": {
+              "name": "ViewCursor.Crosshair",
+              "signature": "Crosshair = 4"
+            },
+            "dart": {
+              "name": "ViewCursor.crosshair",
+              "signature": "crosshair(4)"
+            },
+            "go": {
+              "name": "ViewCursorCrosshair",
+              "signature": "const ViewCursorCrosshair ViewCursor = 4"
+            },
+            "js": {
+              "name": "ViewCursor.Crosshair",
+              "signature": "Crosshair: 4"
+            },
+            "python": {
+              "name": "CROSSHAIR",
+              "signature": "CROSSHAIR = 4"
+            },
+            "rust": {
+              "name": "ViewCursor::Crosshair",
+              "signature": "Crosshair = 4"
+            },
+            "swift": {
+              "name": "crosshair",
+              "signature": "case crosshair = 4"
+            }
+          }
+        },
+        {
+          "key": "ViewCursor::Grab",
+          "kind": "variant",
+          "doc": {
+            "summary": "Open hand (grabbable)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Grab",
+              "signature": "Grab = 5"
+            },
+            "csharp": {
+              "name": "ViewCursor.Grab",
+              "signature": "Grab = 5"
+            },
+            "dart": {
+              "name": "ViewCursor.grab",
+              "signature": "grab(5)"
+            },
+            "go": {
+              "name": "ViewCursorGrab",
+              "signature": "const ViewCursorGrab ViewCursor = 5"
+            },
+            "js": {
+              "name": "ViewCursor.Grab",
+              "signature": "Grab: 5"
+            },
+            "python": {
+              "name": "GRAB",
+              "signature": "GRAB = 5"
+            },
+            "rust": {
+              "name": "ViewCursor::Grab",
+              "signature": "Grab = 5"
+            },
+            "swift": {
+              "name": "grab",
+              "signature": "case grab = 5"
+            }
+          }
+        },
+        {
+          "key": "ViewCursor::Grabbing",
+          "kind": "variant",
+          "doc": {
+            "summary": "Closed hand (actively dragging)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Grabbing",
+              "signature": "Grabbing = 6"
+            },
+            "csharp": {
+              "name": "ViewCursor.Grabbing",
+              "signature": "Grabbing = 6"
+            },
+            "dart": {
+              "name": "ViewCursor.grabbing",
+              "signature": "grabbing(6)"
+            },
+            "go": {
+              "name": "ViewCursorGrabbing",
+              "signature": "const ViewCursorGrabbing ViewCursor = 6"
+            },
+            "js": {
+              "name": "ViewCursor.Grabbing",
+              "signature": "Grabbing: 6"
+            },
+            "python": {
+              "name": "GRABBING",
+              "signature": "GRABBING = 6"
+            },
+            "rust": {
+              "name": "ViewCursor::Grabbing",
+              "signature": "Grabbing = 6"
+            },
+            "swift": {
+              "name": "grabbing",
+              "signature": "case grabbing = 6"
+            }
+          }
+        },
+        {
+          "key": "ViewCursor::ResizeHorizontal",
+          "kind": "variant",
+          "doc": {
+            "summary": "Horizontal resize cursor (left-right, e.g. vertical split divider)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ResizeHorizontal",
+              "signature": "ResizeHorizontal = 7"
+            },
+            "csharp": {
+              "name": "ViewCursor.ResizeHorizontal",
+              "signature": "ResizeHorizontal = 7"
+            },
+            "dart": {
+              "name": "ViewCursor.resizeHorizontal",
+              "signature": "resizeHorizontal(7)"
+            },
+            "go": {
+              "name": "ViewCursorResizeHorizontal",
+              "signature": "const ViewCursorResizeHorizontal ViewCursor = 7"
+            },
+            "js": {
+              "name": "ViewCursor.ResizeHorizontal",
+              "signature": "ResizeHorizontal: 7"
+            },
+            "python": {
+              "name": "RESIZE_HORIZONTAL",
+              "signature": "RESIZE_HORIZONTAL = 7"
+            },
+            "rust": {
+              "name": "ViewCursor::ResizeHorizontal",
+              "signature": "ResizeHorizontal = 7"
+            },
+            "swift": {
+              "name": "resizeHorizontal",
+              "signature": "case resizeHorizontal = 7"
+            }
+          }
+        },
+        {
+          "key": "ViewCursor::ResizeVertical",
+          "kind": "variant",
+          "doc": {
+            "summary": "Vertical resize cursor (up-down, e.g. horizontal split divider)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ResizeVertical",
+              "signature": "ResizeVertical = 8"
+            },
+            "csharp": {
+              "name": "ViewCursor.ResizeVertical",
+              "signature": "ResizeVertical = 8"
+            },
+            "dart": {
+              "name": "ViewCursor.resizeVertical",
+              "signature": "resizeVertical(8)"
+            },
+            "go": {
+              "name": "ViewCursorResizeVertical",
+              "signature": "const ViewCursorResizeVertical ViewCursor = 8"
+            },
+            "js": {
+              "name": "ViewCursor.ResizeVertical",
+              "signature": "ResizeVertical: 8"
+            },
+            "python": {
+              "name": "RESIZE_VERTICAL",
+              "signature": "RESIZE_VERTICAL = 8"
+            },
+            "rust": {
+              "name": "ViewCursor::ResizeVertical",
+              "signature": "ResizeVertical = 8"
+            },
+            "swift": {
+              "name": "resizeVertical",
+              "signature": "case resizeVertical = 8"
+            }
+          }
+        },
+        {
+          "key": "ViewCursor::NotAllowed",
+          "kind": "variant",
+          "doc": {
+            "summary": "Action not allowed / forbidden cursor."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "NotAllowed",
+              "signature": "NotAllowed = 9"
+            },
+            "csharp": {
+              "name": "ViewCursor.NotAllowed",
+              "signature": "NotAllowed = 9"
+            },
+            "dart": {
+              "name": "ViewCursor.notAllowed",
+              "signature": "notAllowed(9)"
+            },
+            "go": {
+              "name": "ViewCursorNotAllowed",
+              "signature": "const ViewCursorNotAllowed ViewCursor = 9"
+            },
+            "js": {
+              "name": "ViewCursor.NotAllowed",
+              "signature": "NotAllowed: 9"
+            },
+            "python": {
+              "name": "NOT_ALLOWED",
+              "signature": "NOT_ALLOWED = 9"
+            },
+            "rust": {
+              "name": "ViewCursor::NotAllowed",
+              "signature": "NotAllowed = 9"
+            },
+            "swift": {
+              "name": "notAllowed",
+              "signature": "case notAllowed = 9"
+            }
+          }
+        }
+      ]
+    },
+    {
       "key": "ViewBackend",
       "kind": "enum",
       "doc": {
@@ -10240,7 +11614,7 @@
           "kind": "variant",
           "doc": {
             "summary": "A raw pointer event reported in owning root-view coordinates.",
-            "details": "Coordinates (`root_x`, `root_y`) are always in logical points relative to the owning window's content view top-left corner (never local to a moving child view). `modifiers` is a bitmask matching ModifierKey values."
+            "details": "Coordinates (`root_x`, `root_y`) are always in logical points relative to the owning window's content view top-left corner (never local to a moving child view). `modifiers` is a bitmask matching ModifierKey values. `click_count` is 1 for a single click, 2 for a double click, etc. on Down, SecondaryDown, and Up events, and 0 on Move, Enter, Leave, and Cancel."
           },
           "signatures": {
             "cpp": {
@@ -10249,7 +11623,7 @@
             },
             "csharp": {
               "name": "ViewEvent.Pointer",
-              "signature": "public sealed record Pointer(uint ViewId, ViewPointerEventKind Kind, double RootX, double RootY, int Modifiers) : ViewEvent;"
+              "signature": "public sealed record Pointer(uint ViewId, ViewPointerEventKind Kind, double RootX, double RootY, int Modifiers, int ClickCount) : ViewEvent;"
             },
             "dart": {
               "name": "ViewPointerEvent",
@@ -10261,7 +11635,7 @@
             },
             "js": {
               "name": "Extract<ViewEvent, { type: \"pointer\" }>",
-              "signature": "| { type: \"pointer\"; viewId: ViewId; kind: ViewPointerEventKind; rootX: number; rootY: number; modifiers: number }"
+              "signature": "| { type: \"pointer\"; viewId: ViewId; kind: ViewPointerEventKind; rootX: number; rootY: number; modifiers: number; clickCount: number }"
             },
             "python": {
               "name": "ViewPointerEvent",
@@ -10269,11 +11643,11 @@
             },
             "rust": {
               "name": "ViewEvent::Pointer",
-              "signature": "Pointer { view_id: ViewId, kind: ViewPointerEventKind, root_x: f64, root_y: f64, modifiers: i32 }"
+              "signature": "Pointer { view_id: ViewId, kind: ViewPointerEventKind, root_x: f64, root_y: f64, modifiers: i32, click_count: i32 }"
             },
             "swift": {
               "name": "pointer",
-              "signature": "case pointer(viewId: ViewId, kind: ViewPointerEventKind, rootX: Double, rootY: Double, modifiers: CInt)"
+              "signature": "case pointer(viewId: ViewId, kind: ViewPointerEventKind, rootX: Double, rootY: Double, modifiers: CInt, clickCount: CInt)"
             }
           }
         },
@@ -10430,6 +11804,45 @@
             "swift": {
               "name": "modifiers",
               "signature": "var modifiers: CInt"
+            }
+          }
+        },
+        {
+          "key": "ViewPointerEvent::ClickCount",
+          "kind": "field",
+          "parent": "ViewPointerEvent",
+          "signatures": {
+            "cpp": {
+              "name": "ClickCount",
+              "signature": "int GetClickCount() const"
+            },
+            "csharp": {
+              "name": "ClickCount",
+              "signature": "int ClickCount"
+            },
+            "dart": {
+              "name": "clickCount",
+              "signature": "final int clickCount"
+            },
+            "go": {
+              "name": "ClickCount",
+              "signature": "ClickCount int32"
+            },
+            "js": {
+              "name": "clickCount",
+              "signature": "clickCount: number"
+            },
+            "python": {
+              "name": "click_count",
+              "signature": "click_count: int"
+            },
+            "rust": {
+              "name": "click_count",
+              "signature": "click_count: i32"
+            },
+            "swift": {
+              "name": "clickCount",
+              "signature": "var clickCount: CInt"
             }
           }
         },
@@ -10675,7 +12088,7 @@
           "kind": "variant",
           "doc": {
             "summary": "A keyboard key-down or key-up event delivered to a listening view.",
-            "details": "`modifiers` is a bitmask matching ModifierKey values."
+            "details": "On a window's root view (Window::GetContentView()), key events are delivered in capture phase before focused child controls process them. Synchronous listeners may call GetRequest()->Cancel() when IsCancelable() is true to intercept and consume the key event.\n\n`modifiers` is a bitmask matching ModifierKey values."
           },
           "signatures": {
             "cpp": {
@@ -10684,7 +12097,7 @@
             },
             "csharp": {
               "name": "ViewEvent.Key",
-              "signature": "public sealed record Key(uint ViewId, int KeyCode, bool KeyDown, int Modifiers, string? Characters) : ViewEvent;"
+              "signature": "public sealed record Key(uint ViewId, int KeyCode, bool KeyDown, int Modifiers, string? Characters, EventRequest Request) : ViewEvent;"
             },
             "dart": {
               "name": "ViewKeyEvent",
@@ -10696,7 +12109,7 @@
             },
             "js": {
               "name": "Extract<ViewEvent, { type: \"key\" }>",
-              "signature": "| { type: \"key\"; viewId: ViewId; keyCode: number; keyDown: boolean; modifiers: number; characters: string | null }"
+              "signature": "| { type: \"key\"; viewId: ViewId; keyCode: number; keyDown: boolean; modifiers: number; characters: string | null; request: EventRequest | null }"
             },
             "python": {
               "name": "ViewKeyEvent",
@@ -10704,11 +12117,11 @@
             },
             "rust": {
               "name": "ViewEvent::Key",
-              "signature": "Key { view_id: ViewId, key_code: i32, key_down: bool, modifiers: i32, characters: Option<String> }"
+              "signature": "Key { view_id: ViewId, key_code: i32, key_down: bool, modifiers: i32, characters: Option<String>, request: EventRequestRef }"
             },
             "swift": {
               "name": "key",
-              "signature": "case key(viewId: ViewId, keyCode: CInt, keyDown: Bool, modifiers: CInt, characters: String?)"
+              "signature": "case key(viewId: ViewId, keyCode: CInt, keyDown: Bool, modifiers: CInt, characters: String?, request: EventRequest?)"
             }
           }
         },
@@ -10865,6 +12278,45 @@
             "swift": {
               "name": "characters",
               "signature": "var characters: String?"
+            }
+          }
+        },
+        {
+          "key": "ViewKeyEvent::Request",
+          "kind": "field",
+          "parent": "ViewKeyEvent",
+          "signatures": {
+            "cpp": {
+              "name": "Request",
+              "signature": "std::shared_ptr<EventRequest> GetRequest() const"
+            },
+            "csharp": {
+              "name": "Request",
+              "signature": "EventRequest Request"
+            },
+            "dart": {
+              "name": "request",
+              "signature": "final EventRequest request"
+            },
+            "go": {
+              "name": "Request",
+              "signature": "Request *EventRequest"
+            },
+            "js": {
+              "name": "request",
+              "signature": "request: EventRequest | null"
+            },
+            "python": {
+              "name": "request",
+              "signature": "request: _event_request.EventRequest | None"
+            },
+            "rust": {
+              "name": "request",
+              "signature": "request: EventRequestRef"
+            },
+            "swift": {
+              "name": "request",
+              "signature": "var request: EventRequest?"
             }
           }
         },

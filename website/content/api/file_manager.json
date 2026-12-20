@@ -11,14 +11,14 @@
         "notes": [
           {
             "kind": "note",
-            "text": "Platform availability:\n- macOS: ✅ NSWorkspace Finder reveal and file/folder launch.\n- Windows: ✅ Shell32 Explorer selection and ShellExecuteW launch.\n- Linux: ✅ freedesktop FileManager1 D-Bus reveal and GIO URI launch.\n- Android: ❌ Not implemented in this native layer.\n- iOS: ❌ Not implemented in this native layer.\n- OpenHarmony: ❌ Not implemented in this native layer.\n- WebAssembly: ❌ Not implemented in this native layer."
+            "text": "Platform availability:\n- macOS: ✅ NSWorkspace Finder reveal/launch and FSEvents directory watching.\n- Windows: ✅ Shell32 Explorer selection/launch and ReadDirectoryChangesW directory watching.\n- Linux: ✅ freedesktop FileManager1/GIO launch and inotify directory watching.\n- Android: ❌ Not implemented in this native layer.\n- iOS: ❌ Not implemented in this native layer.\n- OpenHarmony: ❌ Not implemented in this native layer.\n- WebAssembly: ❌ Not implemented in this native layer."
           }
         ]
       },
       "signatures": {
         "cpp": {
           "name": "FileManager",
-          "signature": "class FileManager"
+          "signature": "class FileManager : public EventEmitter<FileWatchEvent>"
         },
         "csharp": {
           "name": "FileManager",
@@ -50,6 +50,44 @@
         }
       },
       "members": [
+        {
+          "key": "FileManager::listener",
+          "kind": "listener",
+          "signatures": {
+            "cpp": {
+              "name": "listener",
+              "signature": "size_t AddListener<FileWatchEvent>(std::function<void(const FileWatchEvent&)> listener)"
+            },
+            "csharp": {
+              "name": "AddListener",
+              "signature": "public ulong AddListener(Action<FileWatchEvent> callback)\npublic bool RemoveListener(ulong listenerId)"
+            },
+            "dart": {
+              "name": "addListener",
+              "signature": "ListenerId addListener(FutureOr<void> Function(FileWatchEvent) callback)\nbool removeListener(ListenerId listenerId)"
+            },
+            "go": {
+              "name": "AddListener",
+              "signature": "func (fm fileManager) AddListener(callback func(FileWatchEvent)) (ListenerID, error)\nfunc (fm fileManager) RemoveListener(id ListenerID) error"
+            },
+            "js": {
+              "name": "addListener",
+              "signature": "static addListener(listener: (event: FileWatchEvent) => void | Promise<void>): number\nstatic removeListener(listenerId: number): boolean"
+            },
+            "python": {
+              "name": "add_listener",
+              "signature": "@staticmethod\ndef add_listener(callback: Callable[[FileWatchEvent], None]) -> int:\n@staticmethod\ndef remove_listener(listener_id: int) -> bool:"
+            },
+            "rust": {
+              "name": "add_listener",
+              "signature": "pub fn add_listener(callback: impl Fn(&FileWatchEvent) + 'static) -> ListenerId\npub fn remove_listener(listener_id: ListenerId) -> bool"
+            },
+            "swift": {
+              "name": "addListener",
+              "signature": "func addListener(_ callback: @escaping (FileWatchEvent) -> Void) -> ListenerId\nfunc removeListener(_ listenerId: ListenerId) -> Bool"
+            }
+          }
+        },
         {
           "key": "FileManager::IsSupported",
           "kind": "method",
@@ -88,6 +126,54 @@
             "swift": {
               "name": "isSupported",
               "signature": "func isSupported() -> Bool"
+            }
+          }
+        },
+        {
+          "key": "FileManager::IsDirectoryWatchingSupported",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks whether directory change watching is supported on this platform.",
+            "returns": "true on platforms that implement WatchDirectory(); false otherwise.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - CoreServices FSEvents (path-based).\n- Windows: ✅ Fully supported - Overlapped ReadDirectoryChangesW on nearest existing ancestor.\n- Linux: ✅ Fully supported - inotify with automatic re-arming across atomic replacements.\n- Android: ❌ Not applicable - Always returns false.\n- iOS: ❌ Not applicable - Always returns false.\n- OpenHarmony: ❌ Not applicable - Always returns false.\n- WebAssembly: ❌ Not applicable - Always returns false."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsDirectoryWatchingSupported",
+              "signature": "static bool IsDirectoryWatchingSupported()"
+            },
+            "csharp": {
+              "name": "IsDirectoryWatchingSupported",
+              "signature": "public bool IsDirectoryWatchingSupported()"
+            },
+            "dart": {
+              "name": "isDirectoryWatchingSupported",
+              "signature": "bool isDirectoryWatchingSupported()"
+            },
+            "go": {
+              "name": "IsDirectoryWatchingSupported",
+              "signature": "func (fm fileManager) IsDirectoryWatchingSupported() bool"
+            },
+            "js": {
+              "name": "isDirectoryWatchingSupported",
+              "signature": "static isDirectoryWatchingSupported(): boolean"
+            },
+            "python": {
+              "name": "is_directory_watching_supported",
+              "signature": "@staticmethod\ndef is_directory_watching_supported() -> bool:"
+            },
+            "rust": {
+              "name": "is_directory_watching_supported",
+              "signature": "pub fn is_directory_watching_supported() -> bool"
+            },
+            "swift": {
+              "name": "isDirectoryWatchingSupported",
+              "signature": "func isDirectoryWatchingSupported() -> Bool"
             }
           }
         },
@@ -172,8 +258,1070 @@
               "signature": "func openPath(_ path: String) -> Bool"
             }
           }
+        },
+        {
+          "key": "FileManager::WatchDirectory",
+          "kind": "method",
+          "doc": {
+            "summary": "Starts watching a directory path for changes, surviving atomic replacements.",
+            "details": "Observes in-place file modifications, renames, atomic replacement of the entire directory (for example, renaming a staged directory over the watched path or swapping a symlink), and deletion followed by recreation. The path does not need to exist when WatchDirectory() is called: the watcher observes the nearest existing ancestor until the target path appears.\n\nRapid bursts of filesystem changes are coalesced over a short window (~50 ms) and delivered as FileWatchChangedEvent on a background watcher thread/queue. UI consumers should marshal updates to the UI thread if needed.",
+            "params": [
+              {
+                "name": "path",
+                "text": "Local filesystem path of the directory to observe."
+              }
+            ],
+            "returns": "A non-zero FileWatchId on success, or 0 (IdAllocator::kInvalidId) if the path is invalid or watching is unavailable.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Path-based FSEvents stream on the nearest existing ancestor.\n- Windows: ✅ Fully supported - Overlapped ReadDirectoryChangesW on the nearest existing ancestor without locking the target directory.\n- Linux: ✅ Fully supported - inotify on target and parent/ancestor with automatic re-arming on replacement or recreation.\n- Android: ❌ Not applicable - Returns 0.\n- iOS: ❌ Not applicable - Returns 0.\n- OpenHarmony: ❌ Not applicable - Returns 0.\n- WebAssembly: ❌ Not applicable - Returns 0."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "WatchDirectory",
+              "signature": "FileWatchId WatchDirectory(std::string path)"
+            },
+            "csharp": {
+              "name": "WatchDirectory",
+              "signature": "public uint WatchDirectory(string path)"
+            },
+            "dart": {
+              "name": "watchDirectory",
+              "signature": "FileWatchId watchDirectory(String path)"
+            },
+            "go": {
+              "name": "WatchDirectory",
+              "signature": "func (fm fileManager) WatchDirectory(path string) FileWatchID"
+            },
+            "js": {
+              "name": "watchDirectory",
+              "signature": "static watchDirectory(path: string): FileWatchId"
+            },
+            "python": {
+              "name": "watch_directory",
+              "signature": "@staticmethod\ndef watch_directory(path: str) -> FileWatchId:"
+            },
+            "rust": {
+              "name": "watch_directory",
+              "signature": "pub fn watch_directory(path: &str) -> FileWatchId"
+            },
+            "swift": {
+              "name": "watchDirectory",
+              "signature": "func watchDirectory(_ path: String) -> FileWatchId"
+            }
+          }
+        },
+        {
+          "key": "FileManager::UnwatchDirectory",
+          "kind": "method",
+          "doc": {
+            "summary": "Stops an active directory watch and releases all underlying OS handles.",
+            "details": "Synchronizes with the watcher thread/queue before returning (unless called re-entrantly from inside the watch callback itself), guaranteeing that no further FileWatchChangedEvent notifications for watch_id are delivered after this call returns.",
+            "params": [
+              {
+                "name": "watch_id",
+                "text": "Identifier returned by WatchDirectory()."
+              }
+            ],
+            "returns": "true if the watch was active and stopped; false if watch_id was not active.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "WatchDirectory() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "UnwatchDirectory",
+              "signature": "bool UnwatchDirectory(FileWatchId watch_id)"
+            },
+            "csharp": {
+              "name": "UnwatchDirectory",
+              "signature": "public bool UnwatchDirectory(uint watchId)"
+            },
+            "dart": {
+              "name": "unwatchDirectory",
+              "signature": "bool unwatchDirectory(FileWatchId watchId)"
+            },
+            "go": {
+              "name": "UnwatchDirectory",
+              "signature": "func (fm fileManager) UnwatchDirectory(watchID FileWatchID) error"
+            },
+            "js": {
+              "name": "unwatchDirectory",
+              "signature": "static unwatchDirectory(watchId: FileWatchId): boolean"
+            },
+            "python": {
+              "name": "unwatch_directory",
+              "signature": "@staticmethod\ndef unwatch_directory(watch_id: FileWatchId) -> bool:"
+            },
+            "rust": {
+              "name": "unwatch_directory",
+              "signature": "pub fn unwatch_directory(watch_id: FileWatchId) -> bool"
+            },
+            "swift": {
+              "name": "unwatchDirectory",
+              "signature": "func unwatchDirectory(_ watchId: FileWatchId) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "FileManager::IsWatchingDirectory",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks whether a directory watch identifier is currently active.",
+            "params": [
+              {
+                "name": "watch_id",
+                "text": "Identifier returned by WatchDirectory()."
+              }
+            ],
+            "returns": "true if watch_id is currently active; false otherwise.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "WatchDirectory() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsWatchingDirectory",
+              "signature": "bool IsWatchingDirectory(FileWatchId watch_id) const"
+            },
+            "csharp": {
+              "name": "IsWatchingDirectory",
+              "signature": "public bool IsWatchingDirectory(uint watchId)"
+            },
+            "dart": {
+              "name": "isWatchingDirectory",
+              "signature": "bool isWatchingDirectory(FileWatchId watchId)"
+            },
+            "go": {
+              "name": "IsWatchingDirectory",
+              "signature": "func (fm fileManager) IsWatchingDirectory(watchID FileWatchID) bool"
+            },
+            "js": {
+              "name": "isWatchingDirectory",
+              "signature": "static isWatchingDirectory(watchId: FileWatchId): boolean"
+            },
+            "python": {
+              "name": "is_watching_directory",
+              "signature": "@staticmethod\ndef is_watching_directory(watch_id: FileWatchId) -> bool:"
+            },
+            "rust": {
+              "name": "is_watching_directory",
+              "signature": "pub fn is_watching_directory(watch_id: FileWatchId) -> bool"
+            },
+            "swift": {
+              "name": "isWatchingDirectory",
+              "signature": "func isWatchingDirectory(_ watchId: FileWatchId) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "FileManager::ReadUtf8TextFile",
+          "kind": "method",
+          "doc": {
+            "summary": "Reads a small local UTF-8 text file synchronously with a strict size limit.",
+            "details": "Intended for small configuration and theme text files (parsing such as TOML or JSON remains the caller's responsibility). The read executes synchronously on the calling thread and does not require the UI thread; callers on a UI thread should dispatch to a background thread if the path may reside on slow or network storage.\n\nEmpty files succeed with FileReadTextStatus::Ok and an empty content string, distinct from NotFound, PermissionDenied, TooLarge, and InvalidUtf8. Strict RFC 3629 UTF-8 validation is enforced.",
+            "params": [
+              {
+                "name": "path",
+                "text": "Local filesystem path to read."
+              },
+              {
+                "name": "max_bytes",
+                "text": "Maximum file size in bytes. Passing 0 uses the default limit of 1 MiB (1,048,576 bytes). Values above 16 MiB (16,777,216 bytes) are clamped to 16 MiB."
+              }
+            ],
+            "returns": "A FileReadTextResult containing the status and, on Ok, the UTF-8 text.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Bounded POSIX file read with strict UTF-8 validation.\n- Windows: ✅ Fully supported - Bounded Win32 CreateFileW/ReadFile with strict UTF-8 validation.\n- Linux: ✅ Fully supported - Bounded POSIX file read with strict UTF-8 validation.\n- Android: ❌ Not applicable - Returns FileReadTextStatus::Unsupported; host supplies file contents.\n- iOS: ❌ Not applicable - Returns FileReadTextStatus::Unsupported; host supplies file contents.\n- OpenHarmony: ❌ Not applicable - Returns FileReadTextStatus::Unsupported; host supplies file contents.\n- WebAssembly: ❌ Not applicable - Returns FileReadTextStatus::Unsupported."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ReadUtf8TextFile",
+              "signature": "FileReadTextResult ReadUtf8TextFile(std::string path, unsigned long max_bytes) const"
+            },
+            "csharp": {
+              "name": "ReadUtf8TextFile",
+              "signature": "public FileReadTextResult ReadUtf8TextFile(string path, ulong maxBytes)"
+            },
+            "dart": {
+              "name": "readUtf8TextFile",
+              "signature": "FileReadTextResult readUtf8TextFile(String path, int maxBytes)"
+            },
+            "go": {
+              "name": "ReadUTF8TextFile",
+              "signature": "func (fm fileManager) ReadUTF8TextFile(path string, maxBytes uint64) FileReadTextResult"
+            },
+            "js": {
+              "name": "readUtf8TextFile",
+              "signature": "static readUtf8TextFile(path: string, maxBytes: number): FileReadTextResult"
+            },
+            "python": {
+              "name": "read_utf8_text_file",
+              "signature": "@staticmethod\ndef read_utf8_text_file(path: str, max_bytes: int) -> FileReadTextResult:"
+            },
+            "rust": {
+              "name": "read_utf8_text_file",
+              "signature": "pub fn read_utf8_text_file(path: &str, max_bytes: std::os::raw::c_ulong) -> FileReadTextResult"
+            },
+            "swift": {
+              "name": "readUtf8TextFile",
+              "signature": "func readUtf8TextFile(_ path: String, maxBytes: CUnsignedLong) -> FileReadTextResult"
+            }
+          }
+        },
+        {
+          "key": "FileManager::GetUserConfigDirectory",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns the user-level configuration root directory without creating it.",
+            "details": "This returns the shared user configuration root rather than an application-specific subdirectory; callers that need app-scoped storage should append their own directory name. The query never creates directories on disk.",
+            "returns": "The absolute path to the user configuration root directory, or an empty string if unavailable on this platform or in the current environment.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Returns NSApplicationSupportDirectory (typically ~/Library/Application Support).\n- Windows: ✅ Fully supported - Returns FOLDERID_RoamingAppData (%APPDATA%) via SHGetKnownFolderPath with KF_FLAG_DONT_VERIFY.\n- Linux: ✅ Fully supported - Returns $XDG_CONFIG_HOME when set to an absolute path, otherwise $HOME/.config.\n- Android: ❌ Not applicable - Returns empty string; host provides app storage paths.\n- iOS: ❌ Not applicable - Returns empty string; host provides app container paths.\n- OpenHarmony: ❌ Not applicable - Returns empty string; host provides context paths.\n- WebAssembly: ❌ Not applicable - Returns empty string."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetUserConfigDirectory",
+              "signature": "std::string GetUserConfigDirectory() const"
+            },
+            "csharp": {
+              "name": "GetUserConfigDirectory",
+              "signature": "public string? GetUserConfigDirectory()"
+            },
+            "dart": {
+              "name": "getUserConfigDirectory",
+              "signature": "String? getUserConfigDirectory()"
+            },
+            "go": {
+              "name": "UserConfigDirectory",
+              "signature": "func (fm fileManager) UserConfigDirectory() string"
+            },
+            "js": {
+              "name": "getUserConfigDirectory",
+              "signature": "static getUserConfigDirectory(): string"
+            },
+            "python": {
+              "name": "get_user_config_directory",
+              "signature": "@staticmethod\ndef get_user_config_directory() -> str:"
+            },
+            "rust": {
+              "name": "get_user_config_directory",
+              "signature": "pub fn get_user_config_directory() -> Option<String>"
+            },
+            "swift": {
+              "name": "getUserConfigDirectory",
+              "signature": "func getUserConfigDirectory() -> String?"
+            }
+          }
+        },
+        {
+          "key": "FileManager::GetUserStateDirectory",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns the user-level persistent state root directory without creating it.",
+            "details": "State data holds persistent runtime state that is distinct from user-authored configuration and disposable caches (for example, active theme symlinks or session history). This returns the user-level root rather than an application-specific subdirectory, and never creates directories on disk.",
+            "returns": "The absolute path to the user state root directory, or an empty string if unavailable on this platform or in the current environment.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Returns NSApplicationSupportDirectory (typically ~/Library/Application Support).\n- Windows: ✅ Fully supported - Returns FOLDERID_LocalAppData (%LOCALAPPDATA%) via SHGetKnownFolderPath with KF_FLAG_DONT_VERIFY.\n- Linux: ✅ Fully supported - Returns $XDG_STATE_HOME when set to an absolute path, otherwise $HOME/.local/state.\n- Android: ❌ Not applicable - Returns empty string; host provides app storage paths.\n- iOS: ❌ Not applicable - Returns empty string; host provides app container paths.\n- OpenHarmony: ❌ Not applicable - Returns empty string; host provides context paths.\n- WebAssembly: ❌ Not applicable - Returns empty string."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetUserStateDirectory",
+              "signature": "std::string GetUserStateDirectory() const"
+            },
+            "csharp": {
+              "name": "GetUserStateDirectory",
+              "signature": "public string? GetUserStateDirectory()"
+            },
+            "dart": {
+              "name": "getUserStateDirectory",
+              "signature": "String? getUserStateDirectory()"
+            },
+            "go": {
+              "name": "UserStateDirectory",
+              "signature": "func (fm fileManager) UserStateDirectory() string"
+            },
+            "js": {
+              "name": "getUserStateDirectory",
+              "signature": "static getUserStateDirectory(): string"
+            },
+            "python": {
+              "name": "get_user_state_directory",
+              "signature": "@staticmethod\ndef get_user_state_directory() -> str:"
+            },
+            "rust": {
+              "name": "get_user_state_directory",
+              "signature": "pub fn get_user_state_directory() -> Option<String>"
+            },
+            "swift": {
+              "name": "getUserStateDirectory",
+              "signature": "func getUserStateDirectory() -> String?"
+            }
+          }
         }
       ]
+    },
+    {
+      "key": "FileReadTextResult",
+      "kind": "struct",
+      "doc": {
+        "summary": "Result of reading a small UTF-8 text file via FileManager::ReadUtf8TextFile()."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "FileReadTextResult",
+          "signature": "struct FileReadTextResult"
+        },
+        "csharp": {
+          "name": "FileReadTextResult",
+          "signature": "public struct FileReadTextResult"
+        },
+        "dart": {
+          "name": "FileReadTextResult",
+          "signature": "class FileReadTextResult"
+        },
+        "go": {
+          "name": "FileReadTextResult",
+          "signature": "type FileReadTextResult struct"
+        },
+        "js": {
+          "name": "FileReadTextResult",
+          "signature": "export interface FileReadTextResult"
+        },
+        "python": {
+          "name": "FileReadTextResult",
+          "signature": "@dataclass\nclass FileReadTextResult:"
+        },
+        "rust": {
+          "name": "FileReadTextResult",
+          "signature": "pub struct FileReadTextResult"
+        },
+        "swift": {
+          "name": "FileReadTextResult",
+          "signature": "struct FileReadTextResult"
+        }
+      },
+      "members": [
+        {
+          "key": "FileReadTextResult::status",
+          "kind": "field",
+          "doc": {
+            "summary": "Outcome of the read operation."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "status",
+              "signature": "FileReadTextStatus status"
+            },
+            "csharp": {
+              "name": "Status",
+              "signature": "public FileReadTextStatus Status;"
+            },
+            "dart": {
+              "name": "status",
+              "signature": "final FileReadTextStatus status"
+            },
+            "go": {
+              "name": "Status",
+              "signature": "Status FileReadTextStatus"
+            },
+            "js": {
+              "name": "status",
+              "signature": "status: FileReadTextStatus"
+            },
+            "python": {
+              "name": "status",
+              "signature": "status: FileReadTextStatus = field(default_factory=lambda: FileReadTextStatus.OK)"
+            },
+            "rust": {
+              "name": "status",
+              "signature": "pub status: FileReadTextStatus"
+            },
+            "swift": {
+              "name": "status",
+              "signature": "var status: FileReadTextStatus"
+            }
+          }
+        },
+        {
+          "key": "FileReadTextResult::content",
+          "kind": "field",
+          "doc": {
+            "summary": "UTF-8 file contents when status is Ok; empty otherwise."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "content",
+              "signature": "std::string content"
+            },
+            "csharp": {
+              "name": "Content",
+              "signature": "public string? Content;"
+            },
+            "dart": {
+              "name": "content",
+              "signature": "final String? content"
+            },
+            "go": {
+              "name": "Content",
+              "signature": "Content string"
+            },
+            "js": {
+              "name": "content",
+              "signature": "content: string"
+            },
+            "python": {
+              "name": "content",
+              "signature": "content: str = \"\""
+            },
+            "rust": {
+              "name": "content",
+              "signature": "pub content: Option<String>"
+            },
+            "swift": {
+              "name": "content",
+              "signature": "var content: String?"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "FileReadTextStatus",
+      "kind": "enum",
+      "doc": {
+        "summary": "Status code returned by FileManager::ReadUtf8TextFile()."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "FileReadTextStatus",
+          "signature": "enum class FileReadTextStatus"
+        },
+        "csharp": {
+          "name": "FileReadTextStatus",
+          "signature": "public enum FileReadTextStatus"
+        },
+        "dart": {
+          "name": "FileReadTextStatus",
+          "signature": "enum FileReadTextStatus"
+        },
+        "go": {
+          "name": "FileReadTextStatus",
+          "signature": "type FileReadTextStatus int32"
+        },
+        "js": {
+          "name": "FileReadTextStatus",
+          "signature": "export const FileReadTextStatus =\nexport type FileReadTextStatus = (typeof FileReadTextStatus)[keyof typeof FileReadTextStatus]"
+        },
+        "python": {
+          "name": "FileReadTextStatus",
+          "signature": "class FileReadTextStatus(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "FileReadTextStatus",
+          "signature": "pub enum FileReadTextStatus"
+        },
+        "swift": {
+          "name": "FileReadTextStatus",
+          "signature": "enum FileReadTextStatus: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "FileReadTextStatus::Ok",
+          "kind": "variant",
+          "doc": {
+            "summary": "File was read successfully and contains valid UTF-8 (including empty files)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Ok",
+              "signature": "Ok = 0"
+            },
+            "csharp": {
+              "name": "FileReadTextStatus.Ok",
+              "signature": "Ok = 0"
+            },
+            "dart": {
+              "name": "FileReadTextStatus.ok",
+              "signature": "ok(0)"
+            },
+            "go": {
+              "name": "FileReadTextStatusOk",
+              "signature": "const FileReadTextStatusOk FileReadTextStatus = 0"
+            },
+            "js": {
+              "name": "FileReadTextStatus.Ok",
+              "signature": "Ok: 0"
+            },
+            "python": {
+              "name": "OK",
+              "signature": "OK = 0"
+            },
+            "rust": {
+              "name": "FileReadTextStatus::Ok",
+              "signature": "Ok = 0"
+            },
+            "swift": {
+              "name": "ok",
+              "signature": "case ok = 0"
+            }
+          }
+        },
+        {
+          "key": "FileReadTextStatus::InvalidPath",
+          "kind": "variant",
+          "doc": {
+            "summary": "The requested path was empty or contained invalid NUL characters."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "InvalidPath",
+              "signature": "InvalidPath = 1"
+            },
+            "csharp": {
+              "name": "FileReadTextStatus.InvalidPath",
+              "signature": "InvalidPath = 1"
+            },
+            "dart": {
+              "name": "FileReadTextStatus.invalidPath",
+              "signature": "invalidPath(1)"
+            },
+            "go": {
+              "name": "FileReadTextStatusInvalidPath",
+              "signature": "const FileReadTextStatusInvalidPath FileReadTextStatus = 1"
+            },
+            "js": {
+              "name": "FileReadTextStatus.InvalidPath",
+              "signature": "InvalidPath: 1"
+            },
+            "python": {
+              "name": "INVALID_PATH",
+              "signature": "INVALID_PATH = 1"
+            },
+            "rust": {
+              "name": "FileReadTextStatus::InvalidPath",
+              "signature": "InvalidPath = 1"
+            },
+            "swift": {
+              "name": "invalidPath",
+              "signature": "case invalidPath = 1"
+            }
+          }
+        },
+        {
+          "key": "FileReadTextStatus::NotFound",
+          "kind": "variant",
+          "doc": {
+            "summary": "The file does not exist."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "NotFound",
+              "signature": "NotFound = 2"
+            },
+            "csharp": {
+              "name": "FileReadTextStatus.NotFound",
+              "signature": "NotFound = 2"
+            },
+            "dart": {
+              "name": "FileReadTextStatus.notFound",
+              "signature": "notFound(2)"
+            },
+            "go": {
+              "name": "FileReadTextStatusNotFound",
+              "signature": "const FileReadTextStatusNotFound FileReadTextStatus = 2"
+            },
+            "js": {
+              "name": "FileReadTextStatus.NotFound",
+              "signature": "NotFound: 2"
+            },
+            "python": {
+              "name": "NOT_FOUND",
+              "signature": "NOT_FOUND = 2"
+            },
+            "rust": {
+              "name": "FileReadTextStatus::NotFound",
+              "signature": "NotFound = 2"
+            },
+            "swift": {
+              "name": "notFound",
+              "signature": "case notFound = 2"
+            }
+          }
+        },
+        {
+          "key": "FileReadTextStatus::PermissionDenied",
+          "kind": "variant",
+          "doc": {
+            "summary": "Access to the file was denied by the operating system."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "PermissionDenied",
+              "signature": "PermissionDenied = 3"
+            },
+            "csharp": {
+              "name": "FileReadTextStatus.PermissionDenied",
+              "signature": "PermissionDenied = 3"
+            },
+            "dart": {
+              "name": "FileReadTextStatus.permissionDenied",
+              "signature": "permissionDenied(3)"
+            },
+            "go": {
+              "name": "FileReadTextStatusPermissionDenied",
+              "signature": "const FileReadTextStatusPermissionDenied FileReadTextStatus = 3"
+            },
+            "js": {
+              "name": "FileReadTextStatus.PermissionDenied",
+              "signature": "PermissionDenied: 3"
+            },
+            "python": {
+              "name": "PERMISSION_DENIED",
+              "signature": "PERMISSION_DENIED = 3"
+            },
+            "rust": {
+              "name": "FileReadTextStatus::PermissionDenied",
+              "signature": "PermissionDenied = 3"
+            },
+            "swift": {
+              "name": "permissionDenied",
+              "signature": "case permissionDenied = 3"
+            }
+          }
+        },
+        {
+          "key": "FileReadTextStatus::TooLarge",
+          "kind": "variant",
+          "doc": {
+            "summary": "The file exceeds the configured maximum byte size."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "TooLarge",
+              "signature": "TooLarge = 4"
+            },
+            "csharp": {
+              "name": "FileReadTextStatus.TooLarge",
+              "signature": "TooLarge = 4"
+            },
+            "dart": {
+              "name": "FileReadTextStatus.tooLarge",
+              "signature": "tooLarge(4)"
+            },
+            "go": {
+              "name": "FileReadTextStatusTooLarge",
+              "signature": "const FileReadTextStatusTooLarge FileReadTextStatus = 4"
+            },
+            "js": {
+              "name": "FileReadTextStatus.TooLarge",
+              "signature": "TooLarge: 4"
+            },
+            "python": {
+              "name": "TOO_LARGE",
+              "signature": "TOO_LARGE = 4"
+            },
+            "rust": {
+              "name": "FileReadTextStatus::TooLarge",
+              "signature": "TooLarge = 4"
+            },
+            "swift": {
+              "name": "tooLarge",
+              "signature": "case tooLarge = 4"
+            }
+          }
+        },
+        {
+          "key": "FileReadTextStatus::InvalidUtf8",
+          "kind": "variant",
+          "doc": {
+            "summary": "The file contents are not valid UTF-8."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "InvalidUtf8",
+              "signature": "InvalidUtf8 = 5"
+            },
+            "csharp": {
+              "name": "FileReadTextStatus.InvalidUtf8",
+              "signature": "InvalidUtf8 = 5"
+            },
+            "dart": {
+              "name": "FileReadTextStatus.invalidUtf8",
+              "signature": "invalidUtf8(5)"
+            },
+            "go": {
+              "name": "FileReadTextStatusInvalidUTF8",
+              "signature": "const FileReadTextStatusInvalidUTF8 FileReadTextStatus = 5"
+            },
+            "js": {
+              "name": "FileReadTextStatus.InvalidUtf8",
+              "signature": "InvalidUtf8: 5"
+            },
+            "python": {
+              "name": "INVALID_UTF8",
+              "signature": "INVALID_UTF8 = 5"
+            },
+            "rust": {
+              "name": "FileReadTextStatus::InvalidUtf8",
+              "signature": "InvalidUtf8 = 5"
+            },
+            "swift": {
+              "name": "invalidUtf8",
+              "signature": "case invalidUtf8 = 5"
+            }
+          }
+        },
+        {
+          "key": "FileReadTextStatus::NotAFile",
+          "kind": "variant",
+          "doc": {
+            "summary": "The target path is not a regular readable file (for example, a directory)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "NotAFile",
+              "signature": "NotAFile = 6"
+            },
+            "csharp": {
+              "name": "FileReadTextStatus.NotAFile",
+              "signature": "NotAFile = 6"
+            },
+            "dart": {
+              "name": "FileReadTextStatus.notAFile",
+              "signature": "notAFile(6)"
+            },
+            "go": {
+              "name": "FileReadTextStatusNotAFile",
+              "signature": "const FileReadTextStatusNotAFile FileReadTextStatus = 6"
+            },
+            "js": {
+              "name": "FileReadTextStatus.NotAFile",
+              "signature": "NotAFile: 6"
+            },
+            "python": {
+              "name": "NOT_A_FILE",
+              "signature": "NOT_A_FILE = 6"
+            },
+            "rust": {
+              "name": "FileReadTextStatus::NotAFile",
+              "signature": "NotAFile = 6"
+            },
+            "swift": {
+              "name": "notAFile",
+              "signature": "case notAFile = 6"
+            }
+          }
+        },
+        {
+          "key": "FileReadTextStatus::IoError",
+          "kind": "variant",
+          "doc": {
+            "summary": "Reading failed due to another operating system I/O error."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IoError",
+              "signature": "IoError = 7"
+            },
+            "csharp": {
+              "name": "FileReadTextStatus.IoError",
+              "signature": "IoError = 7"
+            },
+            "dart": {
+              "name": "FileReadTextStatus.ioError",
+              "signature": "ioError(7)"
+            },
+            "go": {
+              "name": "FileReadTextStatusIoError",
+              "signature": "const FileReadTextStatusIoError FileReadTextStatus = 7"
+            },
+            "js": {
+              "name": "FileReadTextStatus.IoError",
+              "signature": "IoError: 7"
+            },
+            "python": {
+              "name": "IO_ERROR",
+              "signature": "IO_ERROR = 7"
+            },
+            "rust": {
+              "name": "FileReadTextStatus::IoError",
+              "signature": "IoError = 7"
+            },
+            "swift": {
+              "name": "ioError",
+              "signature": "case ioError = 7"
+            }
+          }
+        },
+        {
+          "key": "FileReadTextStatus::Unsupported",
+          "kind": "variant",
+          "doc": {
+            "summary": "Reading files through FileManager is not supported on this platform."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Unsupported",
+              "signature": "Unsupported = 8"
+            },
+            "csharp": {
+              "name": "FileReadTextStatus.Unsupported",
+              "signature": "Unsupported = 8"
+            },
+            "dart": {
+              "name": "FileReadTextStatus.unsupported",
+              "signature": "unsupported(8)"
+            },
+            "go": {
+              "name": "FileReadTextStatusUnsupported",
+              "signature": "const FileReadTextStatusUnsupported FileReadTextStatus = 8"
+            },
+            "js": {
+              "name": "FileReadTextStatus.Unsupported",
+              "signature": "Unsupported: 8"
+            },
+            "python": {
+              "name": "UNSUPPORTED",
+              "signature": "UNSUPPORTED = 8"
+            },
+            "rust": {
+              "name": "FileReadTextStatus::Unsupported",
+              "signature": "Unsupported = 8"
+            },
+            "swift": {
+              "name": "unsupported",
+              "signature": "case unsupported = 8"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "FileWatchEvent",
+      "kind": "event",
+      "doc": {
+        "summary": "Base class for file manager directory watch notifications."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "FileWatchEvent",
+          "signature": "class FileWatchEvent : public Event"
+        },
+        "csharp": {
+          "name": "FileWatchEvent",
+          "signature": "public abstract record FileWatchEvent"
+        },
+        "dart": {
+          "name": "FileWatchEvent",
+          "signature": "sealed class FileWatchEvent"
+        },
+        "go": {
+          "name": "FileWatchEvent",
+          "signature": "type FileWatchEvent struct"
+        },
+        "js": {
+          "name": "FileWatchEvent",
+          "signature": "export type FileWatchEvent ="
+        },
+        "python": {
+          "name": "FileWatchEvent",
+          "signature": "@dataclass(frozen=True)\nclass FileWatchEvent:"
+        },
+        "rust": {
+          "name": "FileWatchEvent",
+          "signature": "pub enum FileWatchEvent"
+        },
+        "swift": {
+          "name": "FileWatchEvent",
+          "signature": "enum FileWatchEvent"
+        }
+      },
+      "members": [
+        {
+          "key": "FileWatchEvent::WatchId",
+          "kind": "field",
+          "doc": {
+            "summary": "Gets the watch identifier returned by FileManager::WatchDirectory()."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "WatchId",
+              "signature": "FileWatchId GetWatchId() const"
+            },
+            "csharp": {
+              "name": "WatchId",
+              "signature": "uint WatchId"
+            },
+            "dart": {
+              "name": "watchId",
+              "signature": "FileWatchId get watchId"
+            },
+            "go": {
+              "name": "WatchID",
+              "signature": "WatchID FileWatchID"
+            },
+            "js": {
+              "name": "watchId",
+              "signature": "watchId: FileWatchId"
+            },
+            "python": {
+              "name": "watch_id",
+              "signature": "watch_id: FileWatchId"
+            },
+            "rust": {
+              "name": "watch_id",
+              "signature": "watch_id: FileWatchId"
+            },
+            "swift": {
+              "name": "watchId",
+              "signature": "var watchId: FileWatchId"
+            }
+          }
+        },
+        {
+          "key": "FileWatchEvent::Path",
+          "kind": "field",
+          "doc": {
+            "summary": "Gets the watched directory path as registered with WatchDirectory()."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Path",
+              "signature": "std::string GetPath() const"
+            },
+            "csharp": {
+              "name": "Path",
+              "signature": "string? Path"
+            },
+            "dart": {
+              "name": "path",
+              "signature": "String? get path"
+            },
+            "go": {
+              "name": "Path",
+              "signature": "Path string"
+            },
+            "js": {
+              "name": "path",
+              "signature": "path: string | null"
+            },
+            "python": {
+              "name": "path",
+              "signature": "path: str"
+            },
+            "rust": {
+              "name": "path",
+              "signature": "path: Option<String>"
+            },
+            "swift": {
+              "name": "path",
+              "signature": "var path: String?"
+            }
+          }
+        },
+        {
+          "key": "FileWatchChangedEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "Emitted when a watched directory or its contents change.",
+            "details": "Bursts of filesystem mutations are coalesced into a coarse-grained notification. Callers should re-read their target files after receiving this event rather than assuming a 1:1 mapping with individual write syscalls."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "FileWatchChangedEvent",
+              "signature": "class FileWatchChangedEvent : public FileWatchEvent"
+            },
+            "csharp": {
+              "name": "FileWatchEvent.Changed",
+              "signature": "public sealed record Changed(uint WatchId, string? Path) : FileWatchEvent;"
+            },
+            "dart": {
+              "name": "FileWatchChangedEvent",
+              "signature": "final class FileWatchChangedEvent extends FileWatchEvent"
+            },
+            "go": {
+              "name": "FileWatchEventChanged",
+              "signature": "const FileWatchEventChanged FileWatchEventType = 0"
+            },
+            "js": {
+              "name": "Extract<FileWatchEvent, { type: \"changed\" }>",
+              "signature": "| { type: \"changed\"; watchId: FileWatchId; path: string | null }"
+            },
+            "python": {
+              "name": "FileWatchChangedEvent",
+              "signature": "@dataclass(frozen=True)\nclass FileWatchChangedEvent(FileWatchEvent):"
+            },
+            "rust": {
+              "name": "FileWatchEvent::Changed",
+              "signature": "Changed { watch_id: FileWatchId, path: Option<String> }"
+            },
+            "swift": {
+              "name": "changed",
+              "signature": "case changed(watchId: FileWatchId, path: String?)"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "FileWatchId",
+      "kind": "alias",
+      "doc": {
+        "summary": "Identifier for an active directory watch registered with FileManager."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "FileWatchId",
+          "signature": "using FileWatchId = unsigned int"
+        },
+        "dart": {
+          "name": "FileWatchId",
+          "signature": "typedef FileWatchId = int"
+        },
+        "go": {
+          "name": "FileWatchID",
+          "signature": "type FileWatchID uint32"
+        },
+        "js": {
+          "name": "FileWatchId",
+          "signature": "export type FileWatchId = number"
+        },
+        "python": {
+          "name": "FileWatchId",
+          "signature": "FileWatchId = int"
+        },
+        "rust": {
+          "name": "FileWatchId",
+          "signature": "pub type FileWatchId = u32;"
+        },
+        "swift": {
+          "name": "FileWatchId",
+          "signature": "typealias FileWatchId = UInt32"
+        }
+      }
     }
   ]
 }

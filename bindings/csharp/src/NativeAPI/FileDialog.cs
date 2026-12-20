@@ -15,6 +15,7 @@ public enum FileDialogMode
     OpenFiles = 1,
     SaveFile = 2,
     SelectFolder = 3,
+    SelectFolders = 4,
 }
 
 public enum FileDialogResult
@@ -23,6 +24,8 @@ public enum FileDialogResult
     Accepted = 1,
     Cancelled = 2,
     Failed = 3,
+    PermissionDenied = 4,
+    Unsupported = 5,
 }
 
 /// <summary>Owned handle to a native FileDialog.</summary>
@@ -64,6 +67,12 @@ public sealed partial class FileDialog : IDisposable
     public static bool IsSupported()
     {
         var rawResult = Interop.native_file_dialog_is_supported();
+        return rawResult;
+    }
+
+    public static bool IsModeSupported(FileDialogMode mode)
+    {
+        var rawResult = Interop.native_file_dialog_is_mode_supported((int)mode);
         return rawResult;
     }
 
@@ -155,6 +164,12 @@ public sealed partial class FileDialog : IDisposable
         return rawResult;
     }
 
+    public void OpenAsync(Action<bool> callback)
+    {
+        FileDialogOpenAsyncCallbackNativeCallback nativeCallback = (arg0, userData) => callback(arg0);
+        Interop.native_file_dialog_open_async(NativeHandle, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
+    }
+
     public bool Close()
     {
         var rawResult = Interop.native_file_dialog_close(NativeHandle);
@@ -177,6 +192,38 @@ public sealed partial class FileDialog : IDisposable
             var rawResult = Interop.native_file_dialog_get_paths(NativeHandle);
             return Interop.ConsumeStringList(ref rawResult);
         }
+    }
+
+    public ulong SelectedFileCount
+    {
+        get
+        {
+            var rawResult = Interop.native_file_dialog_get_selected_file_count(NativeHandle);
+            return (ulong)rawResult.Value;
+        }
+    }
+
+    public string? GetSelectedFileName(ulong index)
+    {
+        var rawResult = Interop.native_file_dialog_get_selected_file_name(NativeHandle, new CULong(checked((nuint)index)));
+        return Interop.ConsumeString(rawResult);
+    }
+
+    public string? GetSelectedFileMimeType(ulong index)
+    {
+        var rawResult = Interop.native_file_dialog_get_selected_file_mime_type(NativeHandle, new CULong(checked((nuint)index)));
+        return Interop.ConsumeString(rawResult);
+    }
+
+    public string? GetSelectedFileDataBase64(ulong index)
+    {
+        var rawResult = Interop.native_file_dialog_get_selected_file_data_base64(NativeHandle, new CULong(checked((nuint)index)));
+        return Interop.ConsumeString(rawResult);
+    }
+
+    public void ClearSelectedFiles()
+    {
+        Interop.native_file_dialog_clear_selected_files(NativeHandle);
     }
 
     public string? LastError

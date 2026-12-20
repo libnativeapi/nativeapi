@@ -11,7 +11,7 @@
         "notes": [
           {
             "kind": "note",
-            "text": "Platform availability:\n- macOS: ✅ NSOpenPanel / NSSavePanel; attaches as a window sheet when a parent window is set, and runs application-modal otherwise. Both sandboxed (Powerbox) and non-sandboxed apps receive access to user-selected paths.\n- Windows: ✅ WinRT picker with WinUI3 enabled, IFileDialog otherwise.\n- Linux: ✅ GtkFileChooserNative (GTK 3, portal when selected) or GtkFileDialog (GTK 4), local files only.\n- Android: ❌ Not implemented.\n- iOS: ❌ Not implemented.\n- OpenHarmony: ✅ Public DocumentViewPicker after host/context initialization; attached visible parent required, current window used when unset. Results are authorized document URIs; programmatic Close is unavailable in the public SDK."
+            "text": "Platform availability:\n- macOS: ✅ NSOpenPanel / NSSavePanel; attaches as a window sheet when a parent window is set, and runs application-modal otherwise. Both sandboxed (Powerbox) and non-sandboxed apps receive access to user-selected paths.\n- Windows: ✅ WinRT picker with WinUI3 enabled, IFileDialog otherwise.\n- Linux: ✅ GtkFileChooserNative (GTK 3, portal when selected) or GtkFileDialog (GTK 4), local files only.\n- Android: ❌ Not implemented.\n- iOS: ❌ Not implemented.\n- OpenHarmony: ✅ Public DocumentViewPicker after host/context initialization; attached visible parent required, current window used when unset. Results are authorized document URIs; programmatic Close is unavailable in the public SDK.\n- WASI: ⚠️ Browser host attachment required - Plain WASI reports IsSupported() == false. When a browser file-picker host is attached via the opt-in WASI web adapter, IsSupported() returns true and OpenAsync() supports OpenFile and OpenFiles with extension filters via SetFileTypes(). Selected files are exposed by name, MIME type, and Base64 data (GetSelectedFileCount()/Name/MimeType/DataBase64) without fabricating local paths; GetPaths() stays empty. SaveFile and SelectFolder report Unsupported."
           }
         ]
       },
@@ -123,6 +123,61 @@
             "swift": {
               "name": "isSupported",
               "signature": "static func isSupported() -> Bool"
+            }
+          }
+        },
+        {
+          "key": "FileDialog::IsModeSupported",
+          "kind": "static",
+          "doc": {
+            "summary": "Checks whether the given file dialog mode is supported on the current platform.",
+            "details": "Callers can use this to distinguish unsupported modes (for example, multi-directory selection on platforms that cannot express it) from user cancellation or runtime failures. Opening an unsupported mode fails explicitly rather than silently degrading to single-selection.",
+            "params": [
+              {
+                "name": "mode",
+                "text": "The dialog mode to query."
+              }
+            ],
+            "returns": "true if the mode is supported on the current platform; false otherwise.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported for all modes via NSOpenPanel / NSSavePanel.\n- Windows: ✅ Fully supported for all modes (SelectFolders uses IFileOpenDialog with FOS_PICKFOLDERS | FOS_ALLOWMULTISELECT).\n- Linux: ✅ Fully supported for all modes via GtkFileChooserNative (GTK 3) or GtkFileDialog (GTK 4).\n- Android: ❌ Not implemented - Always returns false.\n- iOS: ❌ Not implemented - Always returns false.\n- OpenHarmony: ✅ Supported for all modes when DocumentViewPicker is available.\n- WebAssembly: ❌ Not implemented - Always returns false."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsModeSupported",
+              "signature": "static bool IsModeSupported(FileDialogMode mode)"
+            },
+            "csharp": {
+              "name": "IsModeSupported",
+              "signature": "public static bool IsModeSupported(FileDialogMode mode)"
+            },
+            "dart": {
+              "name": "isModeSupported",
+              "signature": "static bool isModeSupported(FileDialogMode mode)"
+            },
+            "go": {
+              "name": "FileDialogIsModeSupported",
+              "signature": "func FileDialogIsModeSupported(mode FileDialogMode) bool"
+            },
+            "js": {
+              "name": "isModeSupported",
+              "signature": "static isModeSupported(mode: FileDialogMode): boolean"
+            },
+            "python": {
+              "name": "is_mode_supported",
+              "signature": "@staticmethod\ndef is_mode_supported(mode: FileDialogMode) -> bool:"
+            },
+            "rust": {
+              "name": "is_mode_supported",
+              "signature": "pub fn is_mode_supported(mode: FileDialogMode) -> bool"
+            },
+            "swift": {
+              "name": "isModeSupported",
+              "signature": "static func isModeSupported(_ mode: FileDialogMode) -> Bool"
             }
           }
         },
@@ -438,7 +493,7 @@
           "key": "FileDialog::SetCanCreateDirectories",
           "kind": "method",
           "doc": {
-            "summary": "Whether the picker allows creating new directories. Defaults to true for SaveFile and SelectFolder, false for OpenFile and OpenFiles. Rejects changes while open.",
+            "summary": "Whether the picker allows creating new directories. Defaults to true for SaveFile, SelectFolder, and SelectFolders; false for OpenFile and OpenFiles. Rejects changes while open.",
             "notes": [
               {
                 "kind": "note",
@@ -652,6 +707,54 @@
           }
         },
         {
+          "key": "FileDialog::OpenAsync",
+          "kind": "method",
+          "doc": {
+            "summary": "Asynchronously opens the file picker and reports completion once.",
+            "details": "Initiates the picker synchronously so browser hosts preserve transient user activation from a click or key gesture, then invokes `callback` exactly once with true when the user accepted a selection or false otherwise. Inspect GetResult() inside `callback` to distinguish Accepted, Cancelled, PermissionDenied, Unsupported, and Failed. On desktop and mobile platforms this delegates to Open() when supported, or sets Result::Unsupported when IsSupported() is false.",
+            "params": [
+              {
+                "name": "callback",
+                "text": "Completion receiving true iff GetResult() == Accepted, or empty to ignore."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "OpenAsync",
+              "signature": "void OpenAsync(std::function<void(bool)> callback)"
+            },
+            "csharp": {
+              "name": "OpenAsync",
+              "signature": "public void OpenAsync(Action<bool> callback)"
+            },
+            "dart": {
+              "name": "openAsync",
+              "signature": "void openAsync(void Function(bool) callback)"
+            },
+            "go": {
+              "name": "OpenAsync",
+              "signature": "func (fd *FileDialog) OpenAsync(callback func(bool))"
+            },
+            "js": {
+              "name": "openAsync",
+              "signature": "openAsync(callback: (arg0: boolean) => void): void"
+            },
+            "python": {
+              "name": "open_async",
+              "signature": "def open_async(self, callback: Callable[[bool], None]) -> None:"
+            },
+            "rust": {
+              "name": "open_async",
+              "signature": "pub fn open_async(&self, callback: impl Fn(bool) + 'static)"
+            },
+            "swift": {
+              "name": "openAsync",
+              "signature": "func openAsync(_ callback: @escaping (Bool) -> Void) -> Void"
+            }
+          }
+        },
+        {
           "key": "FileDialog::Close",
           "kind": "method",
           "doc": {
@@ -737,7 +840,7 @@
           "key": "FileDialog::GetPaths",
           "kind": "method",
           "doc": {
-            "summary": "Empty while pending or after cancellation/failure. OpenHarmony returns the exact authorized document URIs from the system, for use with @ohos.file.fs; do not strip their scheme or treat them as accessible POSIX paths."
+            "summary": "Empty while pending or after cancellation/failure. OpenHarmony returns the exact authorized document URIs from the system, for use with @ohos.file.fs; do not strip their scheme or treat them as accessible POSIX paths. Browser WASI hosts never fabricate local paths and leave GetPaths() empty; use GetSelectedFileCount(), GetSelectedFileName(), GetSelectedFileMimeType(), and GetSelectedFileDataBase64() instead."
           },
           "signatures": {
             "cpp": {
@@ -771,6 +874,234 @@
             "swift": {
               "name": "paths",
               "signature": "var paths: [String]"
+            }
+          }
+        },
+        {
+          "key": "FileDialog::GetSelectedFileCount",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns the number of selected files available after acceptance.",
+            "returns": "0 while pending, after cancellation/failure, or after ClearSelectedFiles()."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetSelectedFileCount",
+              "signature": "unsigned long GetSelectedFileCount() const"
+            },
+            "csharp": {
+              "name": "SelectedFileCount",
+              "signature": "public ulong SelectedFileCount"
+            },
+            "dart": {
+              "name": "selectedFileCount",
+              "signature": "int get selectedFileCount"
+            },
+            "go": {
+              "name": "SelectedFileCount",
+              "signature": "func (fd *FileDialog) SelectedFileCount() uint64"
+            },
+            "js": {
+              "name": "selectedFileCount",
+              "signature": "get selectedFileCount(): number"
+            },
+            "python": {
+              "name": "selected_file_count",
+              "signature": "@property\ndef selected_file_count(self) -> int:"
+            },
+            "rust": {
+              "name": "selected_file_count",
+              "signature": "pub fn selected_file_count(&self) -> std::os::raw::c_ulong"
+            },
+            "swift": {
+              "name": "selectedFileCount",
+              "signature": "var selectedFileCount: CUnsignedLong"
+            }
+          }
+        },
+        {
+          "key": "FileDialog::GetSelectedFileName",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns the display file name (not a local path) for a selected file.",
+            "params": [
+              {
+                "name": "index",
+                "text": "Zero-based index less than GetSelectedFileCount()."
+              }
+            ],
+            "returns": "File name, or empty string if `index` is out of range."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetSelectedFileName",
+              "signature": "std::string GetSelectedFileName(unsigned long index) const"
+            },
+            "csharp": {
+              "name": "GetSelectedFileName",
+              "signature": "public string? GetSelectedFileName(ulong index)"
+            },
+            "dart": {
+              "name": "getSelectedFileName",
+              "signature": "String? getSelectedFileName(int index)"
+            },
+            "go": {
+              "name": "SelectedFileName",
+              "signature": "func (fd *FileDialog) SelectedFileName(index uint64) string"
+            },
+            "js": {
+              "name": "getSelectedFileName",
+              "signature": "getSelectedFileName(index: number): string"
+            },
+            "python": {
+              "name": "get_selected_file_name",
+              "signature": "def get_selected_file_name(self, index: int) -> str:"
+            },
+            "rust": {
+              "name": "get_selected_file_name",
+              "signature": "pub fn get_selected_file_name(&self, index: std::os::raw::c_ulong) -> Option<String>"
+            },
+            "swift": {
+              "name": "getSelectedFileName",
+              "signature": "func getSelectedFileName(_ index: CUnsignedLong) -> String?"
+            }
+          }
+        },
+        {
+          "key": "FileDialog::GetSelectedFileMimeType",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns the MIME type reported by the host for a selected file.",
+            "params": [
+              {
+                "name": "index",
+                "text": "Zero-based index less than GetSelectedFileCount()."
+              }
+            ],
+            "returns": "MIME type (e.g. \"text/plain\"), or empty string if unavailable or out of range."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetSelectedFileMimeType",
+              "signature": "std::string GetSelectedFileMimeType(unsigned long index) const"
+            },
+            "csharp": {
+              "name": "GetSelectedFileMimeType",
+              "signature": "public string? GetSelectedFileMimeType(ulong index)"
+            },
+            "dart": {
+              "name": "getSelectedFileMimeType",
+              "signature": "String? getSelectedFileMimeType(int index)"
+            },
+            "go": {
+              "name": "SelectedFileMimeType",
+              "signature": "func (fd *FileDialog) SelectedFileMimeType(index uint64) string"
+            },
+            "js": {
+              "name": "getSelectedFileMimeType",
+              "signature": "getSelectedFileMimeType(index: number): string"
+            },
+            "python": {
+              "name": "get_selected_file_mime_type",
+              "signature": "def get_selected_file_mime_type(self, index: int) -> str:"
+            },
+            "rust": {
+              "name": "get_selected_file_mime_type",
+              "signature": "pub fn get_selected_file_mime_type(&self, index: std::os::raw::c_ulong) -> Option<String>"
+            },
+            "swift": {
+              "name": "getSelectedFileMimeType",
+              "signature": "func getSelectedFileMimeType(_ index: CUnsignedLong) -> String?"
+            }
+          }
+        },
+        {
+          "key": "FileDialog::GetSelectedFileDataBase64",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns the Base64-encoded contents of a selected file when buffered by the host.",
+            "details": "On browser WASI hosts, the buffer remains valid from the OpenAsync() callback until ClearSelectedFiles(), the next Open()/OpenAsync() call, or FileDialog destruction. Desktop and OpenHarmony callers should read directly from GetPaths().",
+            "params": [
+              {
+                "name": "index",
+                "text": "Zero-based index less than GetSelectedFileCount()."
+              }
+            ],
+            "returns": "Base64-encoded file bytes, or empty string if unavailable or out of range."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetSelectedFileDataBase64",
+              "signature": "std::string GetSelectedFileDataBase64(unsigned long index) const"
+            },
+            "csharp": {
+              "name": "GetSelectedFileDataBase64",
+              "signature": "public string? GetSelectedFileDataBase64(ulong index)"
+            },
+            "dart": {
+              "name": "getSelectedFileDataBase64",
+              "signature": "String? getSelectedFileDataBase64(int index)"
+            },
+            "go": {
+              "name": "SelectedFileDataBase64",
+              "signature": "func (fd *FileDialog) SelectedFileDataBase64(index uint64) string"
+            },
+            "js": {
+              "name": "getSelectedFileDataBase64",
+              "signature": "getSelectedFileDataBase64(index: number): string"
+            },
+            "python": {
+              "name": "get_selected_file_data_base64",
+              "signature": "def get_selected_file_data_base64(self, index: int) -> str:"
+            },
+            "rust": {
+              "name": "get_selected_file_data_base64",
+              "signature": "pub fn get_selected_file_data_base64(&self, index: std::os::raw::c_ulong) -> Option<String>"
+            },
+            "swift": {
+              "name": "getSelectedFileDataBase64",
+              "signature": "func getSelectedFileDataBase64(_ index: CUnsignedLong) -> String?"
+            }
+          }
+        },
+        {
+          "key": "FileDialog::ClearSelectedFiles",
+          "kind": "method",
+          "doc": {
+            "summary": "Releases any host-buffered selected file entries and resets selected file count to 0."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ClearSelectedFiles",
+              "signature": "void ClearSelectedFiles()"
+            },
+            "csharp": {
+              "name": "ClearSelectedFiles",
+              "signature": "public void ClearSelectedFiles()"
+            },
+            "dart": {
+              "name": "clearSelectedFiles",
+              "signature": "void clearSelectedFiles()"
+            },
+            "go": {
+              "name": "ClearSelectedFiles",
+              "signature": "func (fd *FileDialog) ClearSelectedFiles()"
+            },
+            "js": {
+              "name": "clearSelectedFiles",
+              "signature": "clearSelectedFiles(): void"
+            },
+            "python": {
+              "name": "clear_selected_files",
+              "signature": "def clear_selected_files(self) -> None:"
+            },
+            "rust": {
+              "name": "clear_selected_files",
+              "signature": "pub fn clear_selected_files(&self)"
+            },
+            "swift": {
+              "name": "clearSelectedFiles",
+              "signature": "func clearSelectedFiles() -> Void"
             }
           }
         },
@@ -855,6 +1186,9 @@
         {
           "key": "FileDialogMode::OpenFile",
           "kind": "variant",
+          "doc": {
+            "summary": "Select a single existing file."
+          },
           "signatures": {
             "cpp": {
               "name": "OpenFile",
@@ -893,6 +1227,9 @@
         {
           "key": "FileDialogMode::OpenFiles",
           "kind": "variant",
+          "doc": {
+            "summary": "Select one or more existing files."
+          },
           "signatures": {
             "cpp": {
               "name": "OpenFiles",
@@ -931,6 +1268,9 @@
         {
           "key": "FileDialogMode::SaveFile",
           "kind": "variant",
+          "doc": {
+            "summary": "Choose a destination path to save a file."
+          },
           "signatures": {
             "cpp": {
               "name": "SaveFile",
@@ -969,6 +1309,9 @@
         {
           "key": "FileDialogMode::SelectFolder",
           "kind": "variant",
+          "doc": {
+            "summary": "Select a single directory."
+          },
           "signatures": {
             "cpp": {
               "name": "SelectFolder",
@@ -1001,6 +1344,47 @@
             "swift": {
               "name": "selectFolder",
               "signature": "case selectFolder = 3"
+            }
+          }
+        },
+        {
+          "key": "FileDialogMode::SelectFolders",
+          "kind": "variant",
+          "doc": {
+            "summary": "Select one or more directories."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SelectFolders",
+              "signature": "SelectFolders = 4"
+            },
+            "csharp": {
+              "name": "FileDialogMode.SelectFolders",
+              "signature": "SelectFolders = 4"
+            },
+            "dart": {
+              "name": "FileDialogMode.selectFolders",
+              "signature": "selectFolders(4)"
+            },
+            "go": {
+              "name": "FileDialogModeSelectFolders",
+              "signature": "const FileDialogModeSelectFolders FileDialogMode = 4"
+            },
+            "js": {
+              "name": "FileDialogMode.SelectFolders",
+              "signature": "SelectFolders: 4"
+            },
+            "python": {
+              "name": "SELECT_FOLDERS",
+              "signature": "SELECT_FOLDERS = 4"
+            },
+            "rust": {
+              "name": "FileDialogMode::SelectFolders",
+              "signature": "SelectFolders = 4"
+            },
+            "swift": {
+              "name": "selectFolders",
+              "signature": "case selectFolders = 4"
             }
           }
         }
@@ -1047,6 +1431,9 @@
         {
           "key": "FileDialogResult::None",
           "kind": "variant",
+          "doc": {
+            "summary": "No final outcome yet (initial state or picker in progress)."
+          },
           "signatures": {
             "cpp": {
               "name": "None",
@@ -1085,6 +1472,9 @@
         {
           "key": "FileDialogResult::Accepted",
           "kind": "variant",
+          "doc": {
+            "summary": "User accepted the picker and selected one or more items."
+          },
           "signatures": {
             "cpp": {
               "name": "Accepted",
@@ -1123,6 +1513,9 @@
         {
           "key": "FileDialogResult::Cancelled",
           "kind": "variant",
+          "doc": {
+            "summary": "User cancelled or dismissed the picker without selecting."
+          },
           "signatures": {
             "cpp": {
               "name": "Cancelled",
@@ -1161,6 +1554,9 @@
         {
           "key": "FileDialogResult::Failed",
           "kind": "variant",
+          "doc": {
+            "summary": "Picker failed due to an invalid request, I/O error, or interruption."
+          },
           "signatures": {
             "cpp": {
               "name": "Failed",
@@ -1193,6 +1589,88 @@
             "swift": {
               "name": "failed",
               "signature": "case failed = 3"
+            }
+          }
+        },
+        {
+          "key": "FileDialogResult::PermissionDenied",
+          "kind": "variant",
+          "doc": {
+            "summary": "Picker was rejected because permission or user activation was denied."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "PermissionDenied",
+              "signature": "PermissionDenied = 4"
+            },
+            "csharp": {
+              "name": "FileDialogResult.PermissionDenied",
+              "signature": "PermissionDenied = 4"
+            },
+            "dart": {
+              "name": "FileDialogResult.permissionDenied",
+              "signature": "permissionDenied(4)"
+            },
+            "go": {
+              "name": "FileDialogResultPermissionDenied",
+              "signature": "const FileDialogResultPermissionDenied FileDialogResult = 4"
+            },
+            "js": {
+              "name": "FileDialogResult.PermissionDenied",
+              "signature": "PermissionDenied: 4"
+            },
+            "python": {
+              "name": "PERMISSION_DENIED",
+              "signature": "PERMISSION_DENIED = 4"
+            },
+            "rust": {
+              "name": "FileDialogResult::PermissionDenied",
+              "signature": "PermissionDenied = 4"
+            },
+            "swift": {
+              "name": "permissionDenied",
+              "signature": "case permissionDenied = 4"
+            }
+          }
+        },
+        {
+          "key": "FileDialogResult::Unsupported",
+          "kind": "variant",
+          "doc": {
+            "summary": "Picker or requested mode is unsupported on the current host."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Unsupported",
+              "signature": "Unsupported = 5"
+            },
+            "csharp": {
+              "name": "FileDialogResult.Unsupported",
+              "signature": "Unsupported = 5"
+            },
+            "dart": {
+              "name": "FileDialogResult.unsupported",
+              "signature": "unsupported(5)"
+            },
+            "go": {
+              "name": "FileDialogResultUnsupported",
+              "signature": "const FileDialogResultUnsupported FileDialogResult = 5"
+            },
+            "js": {
+              "name": "FileDialogResult.Unsupported",
+              "signature": "Unsupported: 5"
+            },
+            "python": {
+              "name": "UNSUPPORTED",
+              "signature": "UNSUPPORTED = 5"
+            },
+            "rust": {
+              "name": "FileDialogResult::Unsupported",
+              "signature": "Unsupported = 5"
+            },
+            "swift": {
+              "name": "unsupported",
+              "signature": "case unsupported = 5"
             }
           }
         }

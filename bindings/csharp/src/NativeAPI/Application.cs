@@ -9,13 +9,6 @@ using CNativeAPI;
 
 namespace NativeAPI;
 
-public enum Brightness
-{
-    System = 0,
-    Light = 1,
-    Dark = 2,
-}
-
 public enum LogLevel
 {
     Off = 0,

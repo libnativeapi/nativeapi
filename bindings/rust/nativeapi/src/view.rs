@@ -90,6 +90,43 @@ impl TextAlignment {
 
 #[repr(i32)]
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub enum ViewCursor {
+    Inherit = 0,
+    Default = 1,
+    Pointer = 2,
+    Text = 3,
+    Crosshair = 4,
+    Grab = 5,
+    Grabbing = 6,
+    ResizeHorizontal = 7,
+    ResizeVertical = 8,
+    NotAllowed = 9,
+}
+
+impl ViewCursor {
+    pub(crate) fn from_raw(raw: cnativeapi::native_view_cursor_t) -> Self {
+        match raw {
+            cnativeapi::NATIVE_VIEW_CURSOR_INHERIT => Self::Inherit,
+            cnativeapi::NATIVE_VIEW_CURSOR_DEFAULT => Self::Default,
+            cnativeapi::NATIVE_VIEW_CURSOR_POINTER => Self::Pointer,
+            cnativeapi::NATIVE_VIEW_CURSOR_TEXT => Self::Text,
+            cnativeapi::NATIVE_VIEW_CURSOR_CROSSHAIR => Self::Crosshair,
+            cnativeapi::NATIVE_VIEW_CURSOR_GRAB => Self::Grab,
+            cnativeapi::NATIVE_VIEW_CURSOR_GRABBING => Self::Grabbing,
+            cnativeapi::NATIVE_VIEW_CURSOR_RESIZE_HORIZONTAL => Self::ResizeHorizontal,
+            cnativeapi::NATIVE_VIEW_CURSOR_RESIZE_VERTICAL => Self::ResizeVertical,
+            cnativeapi::NATIVE_VIEW_CURSOR_NOT_ALLOWED => Self::NotAllowed,
+            _ => Self::Inherit,
+        }
+    }
+
+    pub(crate) fn to_raw(self) -> cnativeapi::native_view_cursor_t {
+        self as cnativeapi::native_view_cursor_t
+    }
+}
+
+#[repr(i32)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum ViewBackend {
     Native = 0,
     WinUi3 = 1,
@@ -239,6 +276,94 @@ pub(crate) struct RawOfTextMeasureOptions {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct FontMetricsOptions {
+    pub font_family: Option<String>,
+    pub font_size: f64,
+    pub font_weight: i32,
+    pub italic: bool,
+}
+
+impl FontMetricsOptions {
+    pub(crate) unsafe fn from_raw(raw: &cnativeapi::native_font_metrics_options_t) -> Self {
+        Self {
+            font_family: if raw.font_family.is_null() { None } else { Some(CStr::from_ptr(raw.font_family).to_string_lossy().into_owned()) },
+            font_size: raw.font_size,
+            font_weight: raw.font_weight,
+            italic: raw.italic,
+        }
+    }
+
+    pub(crate) fn to_raw(&self) -> RawOfFontMetricsOptions {
+        let mut raw = cnativeapi::native_font_metrics_options_t::default();
+        let font_family_owned = self.font_family.as_deref().map(|value| CString::new(value).unwrap_or_default());
+        raw.font_family = font_family_owned.as_ref().map_or(std::ptr::null_mut(), |value| value.as_ptr() as *mut _);
+        raw.font_size = self.font_size;
+        raw.font_weight = self.font_weight;
+        raw.italic = self.italic;
+        RawOfFontMetricsOptions { raw, _owned: (font_family_owned, ()) }
+    }
+}
+
+/// `FontMetricsOptions` in its C form, keeping any borrowed buffers alive.
+pub(crate) struct RawOfFontMetricsOptions {
+    pub(crate) raw: cnativeapi::native_font_metrics_options_t,
+    _owned: (Option<CString>, ()),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FontMetrics {
+    pub valid: bool,
+    pub is_fallback: bool,
+    pub resolved_family: Option<String>,
+    pub font_size: f64,
+    pub ascent: f64,
+    pub descent: f64,
+    pub leading: f64,
+    pub line_height: f64,
+    pub cap_height: f64,
+    pub x_height: f64,
+}
+
+impl FontMetrics {
+    pub(crate) unsafe fn from_raw(raw: &cnativeapi::native_font_metrics_t) -> Self {
+        Self {
+            valid: raw.valid,
+            is_fallback: raw.is_fallback,
+            resolved_family: if raw.resolved_family.is_null() { None } else { Some(CStr::from_ptr(raw.resolved_family).to_string_lossy().into_owned()) },
+            font_size: raw.font_size,
+            ascent: raw.ascent,
+            descent: raw.descent,
+            leading: raw.leading,
+            line_height: raw.line_height,
+            cap_height: raw.cap_height,
+            x_height: raw.x_height,
+        }
+    }
+
+    pub(crate) fn to_raw(&self) -> RawOfFontMetrics {
+        let mut raw = cnativeapi::native_font_metrics_t::default();
+        raw.valid = self.valid;
+        raw.is_fallback = self.is_fallback;
+        let resolved_family_owned = self.resolved_family.as_deref().map(|value| CString::new(value).unwrap_or_default());
+        raw.resolved_family = resolved_family_owned.as_ref().map_or(std::ptr::null_mut(), |value| value.as_ptr() as *mut _);
+        raw.font_size = self.font_size;
+        raw.ascent = self.ascent;
+        raw.descent = self.descent;
+        raw.leading = self.leading;
+        raw.line_height = self.line_height;
+        raw.cap_height = self.cap_height;
+        raw.x_height = self.x_height;
+        RawOfFontMetrics { raw, _owned: (resolved_family_owned, ()) }
+    }
+}
+
+/// `FontMetrics` in its C form, keeping any borrowed buffers alive.
+pub(crate) struct RawOfFontMetrics {
+    pub(crate) raw: cnativeapi::native_font_metrics_t,
+    _owned: (Option<CString>, ()),
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct ViewFrameUpdate {
     pub view_id: ViewId,
     pub frame: Rectangle,
@@ -335,9 +460,9 @@ pub enum ViewEvent {
     TextFieldSubmitted { view_id: ViewId },
     Updating { view_id: ViewId },
     Resized { view_id: ViewId, new_size: Size },
-    Pointer { view_id: ViewId, kind: ViewPointerEventKind, root_x: f64, root_y: f64, modifiers: i32 },
+    Pointer { view_id: ViewId, kind: ViewPointerEventKind, root_x: f64, root_y: f64, modifiers: i32, click_count: i32 },
     Scroll { view_id: ViewId, root_x: f64, root_y: f64, delta_x: f64, delta_y: f64, modifiers: i32 },
-    Key { view_id: ViewId, key_code: i32, key_down: bool, modifiers: i32, characters: Option<String> },
+    Key { view_id: ViewId, key_code: i32, key_down: bool, modifiers: i32, characters: Option<String>, request: EventRequestRef },
     TextViewChanged { view_id: ViewId, text: Option<String> },
     TextViewSubmitted { view_id: ViewId },
     TextViewContentHeightChanged { view_id: ViewId, content_height: f64 },
@@ -354,9 +479,9 @@ impl ViewEvent {
             cnativeapi::NATIVE_VIEW_EVENT_TYPE_TEXT_FIELD_SUBMITTED => Self::TextFieldSubmitted { view_id: raw.view_id },
             cnativeapi::NATIVE_VIEW_EVENT_TYPE_UPDATING => Self::Updating { view_id: raw.view_id },
             cnativeapi::NATIVE_VIEW_EVENT_TYPE_RESIZED => Self::Resized { view_id: raw.view_id, new_size: Size::from_raw(&raw.data.resized.new_size) },
-            cnativeapi::NATIVE_VIEW_EVENT_TYPE_POINTER => Self::Pointer { view_id: raw.view_id, kind: ViewPointerEventKind::from_raw(raw.data.pointer.kind), root_x: raw.data.pointer.root_x, root_y: raw.data.pointer.root_y, modifiers: raw.data.pointer.modifiers },
+            cnativeapi::NATIVE_VIEW_EVENT_TYPE_POINTER => Self::Pointer { view_id: raw.view_id, kind: ViewPointerEventKind::from_raw(raw.data.pointer.kind), root_x: raw.data.pointer.root_x, root_y: raw.data.pointer.root_y, modifiers: raw.data.pointer.modifiers, click_count: raw.data.pointer.click_count },
             cnativeapi::NATIVE_VIEW_EVENT_TYPE_SCROLL => Self::Scroll { view_id: raw.view_id, root_x: raw.data.scroll.root_x, root_y: raw.data.scroll.root_y, delta_x: raw.data.scroll.delta_x, delta_y: raw.data.scroll.delta_y, modifiers: raw.data.scroll.modifiers },
-            cnativeapi::NATIVE_VIEW_EVENT_TYPE_KEY => Self::Key { view_id: raw.view_id, key_code: raw.data.key.key_code, key_down: raw.data.key.key_down, modifiers: raw.data.key.modifiers, characters: if raw.data.key.characters.is_null() { None } else { Some(CStr::from_ptr(raw.data.key.characters).to_string_lossy().into_owned()) } },
+            cnativeapi::NATIVE_VIEW_EVENT_TYPE_KEY => Self::Key { view_id: raw.view_id, key_code: raw.data.key.key_code, key_down: raw.data.key.key_down, modifiers: raw.data.key.modifiers, characters: if raw.data.key.characters.is_null() { None } else { Some(CStr::from_ptr(raw.data.key.characters).to_string_lossy().into_owned()) }, request: EventRequestRef::from_raw(raw.data.key.request) },
             cnativeapi::NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CHANGED => Self::TextViewChanged { view_id: raw.view_id, text: if raw.data.text_view_changed.text.is_null() { None } else { Some(CStr::from_ptr(raw.data.text_view_changed.text).to_string_lossy().into_owned()) } },
             cnativeapi::NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_SUBMITTED => Self::TextViewSubmitted { view_id: raw.view_id },
             cnativeapi::NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CONTENT_HEIGHT_CHANGED => Self::TextViewContentHeightChanged { view_id: raw.view_id, content_height: raw.data.text_view_content_height_changed.content_height },
@@ -466,6 +591,16 @@ impl View {
         unsafe {
             let raw = cnativeapi::native_view_measure_text(text_native.as_ptr(), options_raw.raw);
             Size::from_raw(&raw)
+        }
+    }
+
+    pub fn measure_font_metrics(options: &FontMetricsOptions) -> FontMetrics {
+        let options_raw = options.to_raw();
+        unsafe {
+            let mut raw = cnativeapi::native_view_measure_font_metrics(options_raw.raw);
+            let result = FontMetrics::from_raw(&raw);
+            cnativeapi::native_font_metrics_free(&mut raw);
+            result
         }
     }
 
@@ -780,6 +915,18 @@ impl View {
         }
     }
 
+    pub fn set_inactive_hover_enabled(&self, is_inactive_hover_enabled: bool) {
+        unsafe {
+            cnativeapi::native_view_set_inactive_hover_enabled(self.handle, is_inactive_hover_enabled);
+        }
+    }
+
+    pub fn is_inactive_hover_enabled(&self) -> bool {
+        unsafe {
+            cnativeapi::native_view_is_inactive_hover_enabled(self.handle)
+        }
+    }
+
     pub fn set_shadow(&self, color: &Color, radius: f64, offset_x: f64, offset_y: f64) {
         let color_raw = color.to_raw();
         unsafe {
@@ -827,6 +974,18 @@ impl View {
             let value = CStr::from_ptr(ptr).to_string_lossy().into_owned();
             cnativeapi::free_c_str(ptr);
             Some(value)
+        }
+    }
+
+    pub fn set_cursor(&self, cursor: ViewCursor) {
+        unsafe {
+            cnativeapi::native_view_set_cursor(self.handle, cursor.to_raw());
+        }
+    }
+
+    pub fn cursor(&self) -> ViewCursor {
+        unsafe {
+            ViewCursor::from_raw(cnativeapi::native_view_get_cursor(self.handle))
         }
     }
 

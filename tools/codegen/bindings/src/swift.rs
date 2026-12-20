@@ -16,7 +16,7 @@ use codegen_shared::ir::{
 use codegen_shared::naming::{
     ancestor_constructors, ancestor_methods, c_add_listener_symbol, c_constructor_symbol, c_enum_variant,
     c_event_variant, c_event_variant_field, c_free_symbol, c_invalid_handle_macro, c_list_field,
-    c_list_release_symbol, c_method_symbol, c_native_object_symbol, c_release_user_data_param,
+    c_list_free_symbol, c_list_release_symbol, c_method_symbol, c_native_object_symbol, c_release_user_data_param,
     c_remove_listener_symbol, c_type_name, c_user_data_param, constructor_suffix,
     is_binding_accessor, struct_has_owned_fields, swift_method_name, TypeOrigins, STRING_FREE_FN,
     STRING_LIST_FREE_FN, STRING_LIST_TYPE, STRING_MAP_FREE_FN, STRING_MAP_TYPE,
@@ -1428,6 +1428,18 @@ fn generate_swift_list_return(
     args: &str,
     indent: &str,
 ) {
+    if let TypeRef::Enum { name, .. } = element {
+        writeln!(out, "{indent}var list = {symbol}({args})").unwrap();
+        writeln!(out, "{indent}var items: [{name}] = []").unwrap();
+        writeln!(out, "{indent}if let buffer = list.values {{").unwrap();
+        writeln!(out, "{indent}  for index in 0..<Int(list.count) {{").unwrap();
+        writeln!(out, "{indent}    items.append({name}(raw: buffer[index]))").unwrap();
+        writeln!(out, "{indent}  }}").unwrap();
+        writeln!(out, "{indent}}}").unwrap();
+        writeln!(out, "{indent}{}(&list)", c_list_free_symbol(prefix, name)).unwrap();
+        writeln!(out, "{indent}return items").unwrap();
+        return;
+    }
     let name = match element {
         TypeRef::Object { name, .. } => name,
         _ => return,

@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import enum
+from collections.abc import Callable
 
 from . import _capi as _C
 from . import _runtime as _rt
@@ -17,6 +18,7 @@ class FileDialogMode(enum.IntEnum):
     OPEN_FILES = 1
     SAVE_FILE = 2
     SELECT_FOLDER = 3
+    SELECT_FOLDERS = 4
 
 
 class FileDialogResult(enum.IntEnum):
@@ -24,6 +26,8 @@ class FileDialogResult(enum.IntEnum):
     ACCEPTED = 1
     CANCELLED = 2
     FAILED = 3
+    PERMISSION_DENIED = 4
+    UNSUPPORTED = 5
 
 
 class FileDialog(_rt.NativeObject):
@@ -45,6 +49,11 @@ class FileDialog(_rt.NativeObject):
     @staticmethod
     def is_supported() -> bool:
         raw = _C.native_file_dialog_is_supported()
+        return raw
+
+    @staticmethod
+    def is_mode_supported(mode: FileDialogMode) -> bool:
+        raw = _C.native_file_dialog_is_mode_supported(int(mode))
         return raw
 
     def set_parent_window(self, window: _window.Window | None) -> bool:
@@ -110,6 +119,18 @@ class FileDialog(_rt.NativeObject):
         raw = _C.native_file_dialog_open(self._handle)
         return raw
 
+    def open_async(self, callback: Callable[[bool], None]) -> None:
+        native_callback = _rt.make_callback(
+            _C.native_bool_callback_t,
+            lambda a0, _user_data: callback(bool(a0)),
+        )
+        _C.native_file_dialog_open_async(
+            self._handle,
+            native_callback,
+            _rt.user_data(native_callback),
+            _rt.release_user_data,
+        )
+
     def close(self) -> bool:
         raw = _C.native_file_dialog_close(self._handle)
         return raw
@@ -123,6 +144,26 @@ class FileDialog(_rt.NativeObject):
     def paths(self) -> list[str]:
         raw = _C.native_file_dialog_get_paths(self._handle)
         return _rt.take_str_list(raw)
+
+    @property
+    def selected_file_count(self) -> int:
+        raw = _C.native_file_dialog_get_selected_file_count(self._handle)
+        return raw
+
+    def get_selected_file_name(self, index: int) -> str:
+        raw = _C.native_file_dialog_get_selected_file_name(self._handle, index)
+        return _rt.take_str(raw)
+
+    def get_selected_file_mime_type(self, index: int) -> str:
+        raw = _C.native_file_dialog_get_selected_file_mime_type(self._handle, index)
+        return _rt.take_str(raw)
+
+    def get_selected_file_data_base64(self, index: int) -> str:
+        raw = _C.native_file_dialog_get_selected_file_data_base64(self._handle, index)
+        return _rt.take_str(raw)
+
+    def clear_selected_files(self) -> None:
+        _C.native_file_dialog_clear_selected_files(self._handle)
 
     @property
     def last_error(self) -> str:

@@ -15,6 +15,86 @@ import Musl
 import WASILibc
 #endif
 
+public enum AccessibilityPreferenceState: CInt {
+  case unavailable = 0
+  case disabled = 1
+  case enabled = 2
+
+  init(raw: native_accessibility_preference_state_t) {
+    switch raw {
+    case NATIVE_ACCESSIBILITY_PREFERENCE_STATE_UNAVAILABLE: self = .unavailable
+    case NATIVE_ACCESSIBILITY_PREFERENCE_STATE_DISABLED: self = .disabled
+    case NATIVE_ACCESSIBILITY_PREFERENCE_STATE_ENABLED: self = .enabled
+    default: self = .unavailable
+    }
+  }
+
+  var raw: native_accessibility_preference_state_t {
+    native_accessibility_preference_state_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
+public enum AccessibilityAnnouncementPriority: CInt {
+  case normal = 0
+  case high = 1
+
+  init(raw: native_accessibility_announcement_priority_t) {
+    switch raw {
+    case NATIVE_ACCESSIBILITY_ANNOUNCEMENT_PRIORITY_NORMAL: self = .normal
+    case NATIVE_ACCESSIBILITY_ANNOUNCEMENT_PRIORITY_HIGH: self = .high
+    default: self = .normal
+    }
+  }
+
+  var raw: native_accessibility_announcement_priority_t {
+    native_accessibility_announcement_priority_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
+public struct AccessibilityDisplayPreferences {
+  public var increaseContrast: AccessibilityPreferenceState
+  public var reduceTransparency: AccessibilityPreferenceState
+  public var reduceMotion: AccessibilityPreferenceState
+  public var hasTextScale: Bool
+  public var textScale: Double
+
+  public init(increaseContrast: AccessibilityPreferenceState, reduceTransparency: AccessibilityPreferenceState, reduceMotion: AccessibilityPreferenceState, hasTextScale: Bool, textScale: Double) {
+    self.increaseContrast = increaseContrast
+    self.reduceTransparency = reduceTransparency
+    self.reduceMotion = reduceMotion
+    self.hasTextScale = hasTextScale
+    self.textScale = textScale
+  }
+}
+
+extension AccessibilityDisplayPreferences {
+  init(raw: native_accessibility_display_preferences_t) {
+    self.init(increaseContrast: AccessibilityPreferenceState(raw: raw.increase_contrast), reduceTransparency: AccessibilityPreferenceState(raw: raw.reduce_transparency), reduceMotion: AccessibilityPreferenceState(raw: raw.reduce_motion), hasTextScale: raw.has_text_scale, textScale: raw.text_scale)
+  }
+
+  func toRaw() -> native_accessibility_display_preferences_t {
+    var raw = native_accessibility_display_preferences_t()
+    raw.increase_contrast = self.increaseContrast.raw
+    raw.reduce_transparency = self.reduceTransparency.raw
+    raw.reduce_motion = self.reduceMotion.raw
+    raw.has_text_scale = self.hasTextScale
+    raw.text_scale = self.textScale
+    return raw
+  }
+}
+
+/// One `AccessibilityEvent`, in its concrete form.
+public enum AccessibilityEvent {
+  case displayPreferencesChanged(preferences: AccessibilityDisplayPreferences)
+
+  init?(raw: native_accessibility_event_t) {
+    switch raw.type {
+    case NATIVE_ACCESSIBILITY_EVENT_TYPE_DISPLAY_PREFERENCES_CHANGED: self = .displayPreferencesChanged(preferences: AccessibilityDisplayPreferences(raw: raw.data.display_preferences_changed.preferences))
+    default: return nil
+    }
+  }
+}
+
 public final class AccessibilityManager: Sendable {
   /// The shared instance backed by the native singleton.
   public static let shared = AccessibilityManager()
@@ -27,6 +107,42 @@ public final class AccessibilityManager: Sendable {
 
   public func isEnabled() -> Bool {
     return native_accessibility_manager_is_enabled()
+  }
+
+  public func isDisplayPreferencesSupported() -> Bool {
+    return native_accessibility_manager_is_display_preferences_supported()
+  }
+
+  public func getDisplayPreferences() -> AccessibilityDisplayPreferences {
+    return AccessibilityDisplayPreferences(raw: native_accessibility_manager_get_display_preferences())
+  }
+
+  public func isAnnouncementSupported() -> Bool {
+    return native_accessibility_manager_is_announcement_supported()
+  }
+
+  public func announce(_ message: String, priority: AccessibilityAnnouncementPriority) -> Bool {
+    let messageCString = strdup(message)
+    defer { free(messageCString) }
+    return native_accessibility_manager_announce(messageCString, priority.raw)
+  }
+
+  /// Registers `callback` for every `AccessibilityEvent` this `AccessibilityManager` emits.
+  ///
+  /// The closure runs synchronously on the UI thread; the context is
+  /// released through the C ABI when the listener is removed.
+  @discardableResult public func addListener(_ callback: @escaping (AccessibilityEvent) -> Void) -> ListenerId {
+    let context = Unmanaged.passRetained(CallbackBox1<AccessibilityEvent>(callback)).toOpaque()
+    let trampoline: @convention(c) (UnsafePointer<native_accessibility_event_t>?, UnsafeMutableRawPointer?) -> Void = { event, userData in
+      guard let event, let userData, let value = AccessibilityEvent(raw: event.pointee) else { return }
+      Unmanaged<CallbackBox1<AccessibilityEvent>>.fromOpaque(userData).takeUnretainedValue().body(value)
+    }
+    return native_accessibility_manager_add_listener(trampoline, context, nativeapiReleaseUserData)
+  }
+
+  /// Unregisters a listener. Returns false if unknown.
+  public func removeListener(_ listenerId: ListenerId) -> Bool {
+    native_accessibility_manager_remove_listener(listenerId)
   }
 
 }

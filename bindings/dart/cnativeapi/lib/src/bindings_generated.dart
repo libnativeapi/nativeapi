@@ -43,11 +43,79 @@ external final native_color_t NATIVE_COLOR_YELLOW;
 @ffi.Native<ffi.Void Function(ffi.Pointer<ffi.Char>)>()
 external void free_c_str(ffi.Pointer<ffi.Char> str);
 
+/// Frees everything the struct owns.
+@ffi.Native<
+  ffi.Void Function(ffi.Pointer<native_accessibility_display_preferences_t>)
+>()
+external void native_accessibility_display_preferences_free(
+  ffi.Pointer<native_accessibility_display_preferences_t> value,
+);
+
+/// Registers @p callback for every AccessibilityEvent this AccessibilityManager emits.
+/// @return the listener id, or NATIVE_INVALID_LISTENER_ID on failure.
+@ffi.Native<
+  native_listener_id_t Function(
+    native_accessibility_event_callback_t,
+    ffi.Pointer<ffi.Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_accessibility_manager_add_listener(
+  native_accessibility_event_callback_t callback,
+  ffi.Pointer<ffi.Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+
+/// Registers an asynchronous callback. Its event, borrowed handles and user_data
+/// remain valid until event_delivery_complete is called, including after removal.
+/// Every delivered payload must be acknowledged. Check is_active before invoking a queued callback.
+@ffi.Native<
+  native_listener_id_t Function(
+    native_accessibility_event_callback_t_async,
+    ffi.Pointer<ffi.Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_accessibility_manager_add_listener_async(
+  native_accessibility_event_callback_t_async callback,
+  ffi.Pointer<ffi.Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+
+@ffi.Native<ffi.Bool Function(ffi.Pointer<ffi.Char>, ffi.UnsignedInt)>(
+  symbol: 'native_accessibility_manager_announce',
+)
+external bool _native_accessibility_manager_announce(
+  ffi.Pointer<ffi.Char> message,
+  int priority,
+);
+
+bool native_accessibility_manager_announce(
+  ffi.Pointer<ffi.Char> message,
+  native_accessibility_announcement_priority_t priority,
+) {
+  return _native_accessibility_manager_announce(message, priority.value);
+}
+
 @ffi.Native<ffi.Void Function()>()
 external void native_accessibility_manager_enable();
 
+@ffi.Native<native_accessibility_display_preferences_t Function()>()
+external native_accessibility_display_preferences_t
+native_accessibility_manager_get_display_preferences();
+
+@ffi.Native<ffi.Bool Function()>()
+external bool native_accessibility_manager_is_announcement_supported();
+
+@ffi.Native<ffi.Bool Function()>()
+external bool native_accessibility_manager_is_display_preferences_supported();
+
 @ffi.Native<ffi.Bool Function()>()
 external bool native_accessibility_manager_is_enabled();
+
+/// Unregisters a listener. Returns false if unknown.
+@ffi.Native<ffi.Bool Function(native_listener_id_t)>()
+external bool native_accessibility_manager_remove_listener(int listener_id);
 
 /// Caller owns the returned string; free it with free_c_str().
 @ffi.Native<ffi.Pointer<ffi.Char> Function()>()
@@ -702,8 +770,295 @@ external void native_clipboard_read_text(
 @ffi.Native<ffi.Bool Function(native_listener_id_t)>()
 external bool native_clipboard_remove_listener(int listener_id);
 
+/// Registers @p callback for every ClipboardEvent this ClipboardScope emits.
+/// @return the listener id, or NATIVE_INVALID_LISTENER_ID on failure.
+@ffi.Native<
+  native_listener_id_t Function(
+    native_clipboard_scope_t,
+    native_clipboard_event_callback_t,
+    ffi.Pointer<ffi.Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_clipboard_scope_add_listener(
+  int clipboard_scope,
+  native_clipboard_event_callback_t callback,
+  ffi.Pointer<ffi.Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+
+/// Registers an asynchronous callback. Its event, borrowed handles and user_data
+/// remain valid until event_delivery_complete is called, including after removal.
+/// Every delivered payload must be acknowledged. Check is_active before invoking a queued callback.
+@ffi.Native<
+  native_listener_id_t Function(
+    native_clipboard_scope_t,
+    native_clipboard_event_callback_t_async,
+    ffi.Pointer<ffi.Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_clipboard_scope_add_listener_async(
+  int clipboard_scope,
+  native_clipboard_event_callback_t_async callback,
+  ffi.Pointer<ffi.Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+
+@ffi.Native<ffi.Bool Function(native_clipboard_scope_t)>()
+external bool native_clipboard_scope_clear(int clipboard_scope);
+
+/// Caller owns the returned handle; release it with native_clipboard_scope_free().
+@ffi.Native<native_clipboard_scope_t Function()>()
+external int native_clipboard_scope_create_unique();
+
+/// Releases the caller's reference. Safe to call with an invalid or
+/// already-released handle.
+@ffi.Native<ffi.Void Function(native_clipboard_scope_t)>()
+external void native_clipboard_scope_free(int clipboard_scope);
+
+/// Caller owns the returned handle; release it with native_clipboard_scope_free().
+@ffi.Native<native_clipboard_scope_t Function(ffi.Pointer<ffi.Char>)>()
+external int native_clipboard_scope_from_name(ffi.Pointer<ffi.Char> name);
+
+@ffi.Native<ffi.LongLong Function(native_clipboard_scope_t)>()
+external int native_clipboard_scope_get_change_count(int clipboard_scope);
+
+/// Caller owns the returned string; free it with free_c_str().
+@ffi.Native<ffi.Pointer<ffi.Char> Function(native_clipboard_scope_t)>()
+external ffi.Pointer<ffi.Char> native_clipboard_scope_get_name(
+  int clipboard_scope,
+);
+
+@ffi.Native<ffi.Bool Function(native_clipboard_scope_t)>()
+external bool native_clipboard_scope_has_file_paths(int clipboard_scope);
+
+@ffi.Native<
+  ffi.Bool Function(native_clipboard_scope_t, ffi.Pointer<ffi.Char>)
+>()
+external bool native_clipboard_scope_has_format(
+  int clipboard_scope,
+  ffi.Pointer<ffi.Char> format,
+);
+
+@ffi.Native<ffi.Bool Function(native_clipboard_scope_t)>()
+external bool native_clipboard_scope_has_html(int clipboard_scope);
+
+@ffi.Native<ffi.Bool Function(native_clipboard_scope_t)>()
+external bool native_clipboard_scope_has_image(int clipboard_scope);
+
+@ffi.Native<ffi.Bool Function(native_clipboard_scope_t)>()
+external bool native_clipboard_scope_has_rtf(int clipboard_scope);
+
+@ffi.Native<ffi.Bool Function(native_clipboard_scope_t)>()
+external bool native_clipboard_scope_has_text(int clipboard_scope);
+
+@ffi.Native<ffi.Bool Function(native_clipboard_scope_t)>()
+external bool native_clipboard_scope_is_concealed(int clipboard_scope);
+
+@ffi.Native<ffi.Bool Function(native_clipboard_scope_t)>()
+external bool native_clipboard_scope_is_monitoring(int clipboard_scope);
+
+@ffi.Native<ffi.Bool Function(native_clipboard_scope_t)>()
+external bool native_clipboard_scope_is_released(int clipboard_scope);
+
+@ffi.Native<ffi.Bool Function()>()
+external bool native_clipboard_scope_is_supported();
+
+@ffi.Native<ffi.Bool Function(native_clipboard_scope_t)>()
+external bool native_clipboard_scope_is_unique(int clipboard_scope);
+
+@ffi.Native<
+  ffi.Void Function(
+    native_clipboard_scope_t,
+    native_clipboard_scope_read_callback_t,
+    ffi.Pointer<ffi.Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_clipboard_scope_read(
+  int clipboard_scope,
+  native_clipboard_scope_read_callback_t callback,
+  ffi.Pointer<ffi.Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+
+@ffi.Native<
+  ffi.Void Function(
+    native_clipboard_scope_t,
+    native_clipboard_scope_read_file_paths_callback_t,
+    ffi.Pointer<ffi.Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_clipboard_scope_read_file_paths(
+  int clipboard_scope,
+  native_clipboard_scope_read_file_paths_callback_t callback,
+  ffi.Pointer<ffi.Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+
+@ffi.Native<
+  ffi.Void Function(
+    native_clipboard_scope_t,
+    ffi.Pointer<ffi.Char>,
+    native_clipboard_scope_read_format_base64_callback_t,
+    ffi.Pointer<ffi.Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_clipboard_scope_read_format_base64(
+  int clipboard_scope,
+  ffi.Pointer<ffi.Char> format,
+  native_clipboard_scope_read_format_base64_callback_t callback,
+  ffi.Pointer<ffi.Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+
+@ffi.Native<
+  ffi.Void Function(
+    native_clipboard_scope_t,
+    native_clipboard_scope_read_html_callback_t,
+    ffi.Pointer<ffi.Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_clipboard_scope_read_html(
+  int clipboard_scope,
+  native_clipboard_scope_read_html_callback_t callback,
+  ffi.Pointer<ffi.Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+
+@ffi.Native<
+  ffi.Void Function(
+    native_clipboard_scope_t,
+    native_clipboard_scope_read_image_callback_t,
+    ffi.Pointer<ffi.Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_clipboard_scope_read_image(
+  int clipboard_scope,
+  native_clipboard_scope_read_image_callback_t callback,
+  ffi.Pointer<ffi.Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+
+@ffi.Native<
+  ffi.Void Function(
+    native_clipboard_scope_t,
+    native_clipboard_scope_read_rtf_callback_t,
+    ffi.Pointer<ffi.Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_clipboard_scope_read_rtf(
+  int clipboard_scope,
+  native_clipboard_scope_read_rtf_callback_t callback,
+  ffi.Pointer<ffi.Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+
+@ffi.Native<
+  ffi.Void Function(
+    native_clipboard_scope_t,
+    native_clipboard_scope_read_text_callback_t,
+    ffi.Pointer<ffi.Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_clipboard_scope_read_text(
+  int clipboard_scope,
+  native_clipboard_scope_read_text_callback_t callback,
+  ffi.Pointer<ffi.Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+
+@ffi.Native<ffi.Void Function(native_clipboard_scope_t)>()
+external void native_clipboard_scope_release(int clipboard_scope);
+
+/// Unregisters a listener. Returns false if unknown.
+@ffi.Native<ffi.Bool Function(native_clipboard_scope_t, native_listener_id_t)>()
+external bool native_clipboard_scope_remove_listener(
+  int clipboard_scope,
+  int listener_id,
+);
+
+@ffi.Native<
+  ffi.Bool Function(native_clipboard_scope_t, native_clipboard_data_t)
+>()
+external bool native_clipboard_scope_write(
+  int clipboard_scope,
+  native_clipboard_data_t data,
+);
+
+@ffi.Native<ffi.Bool Function(native_clipboard_scope_t, native_string_list_t)>()
+external bool native_clipboard_scope_write_file_paths(
+  int clipboard_scope,
+  native_string_list_t file_paths,
+);
+
+@ffi.Native<
+  ffi.Bool Function(
+    native_clipboard_scope_t,
+    ffi.Pointer<ffi.Char>,
+    ffi.Pointer<ffi.Char>,
+  )
+>()
+external bool native_clipboard_scope_write_format_base64(
+  int clipboard_scope,
+  ffi.Pointer<ffi.Char> format,
+  ffi.Pointer<ffi.Char> base64_data,
+);
+
+@ffi.Native<
+  ffi.Bool Function(native_clipboard_scope_t, ffi.Pointer<ffi.Char>)
+>()
+external bool native_clipboard_scope_write_html(
+  int clipboard_scope,
+  ffi.Pointer<ffi.Char> html,
+);
+
+@ffi.Native<ffi.Bool Function(native_clipboard_scope_t, native_image_t)>()
+external bool native_clipboard_scope_write_image(
+  int clipboard_scope,
+  int image,
+);
+
+@ffi.Native<
+  ffi.Bool Function(native_clipboard_scope_t, ffi.Pointer<ffi.Char>)
+>()
+external bool native_clipboard_scope_write_rtf(
+  int clipboard_scope,
+  ffi.Pointer<ffi.Char> rtf,
+);
+
+@ffi.Native<
+  ffi.Bool Function(native_clipboard_scope_t, ffi.Pointer<ffi.Char>)
+>()
+external bool native_clipboard_scope_write_text(
+  int clipboard_scope,
+  ffi.Pointer<ffi.Char> text,
+);
+
 @ffi.Native<ffi.Bool Function(native_clipboard_data_t)>()
 external bool native_clipboard_write(native_clipboard_data_t data);
+
+@ffi.Native<
+  ffi.Void Function(
+    native_clipboard_data_t,
+    native_clipboard_write_async_callback_t,
+    ffi.Pointer<ffi.Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_clipboard_write_async(
+  native_clipboard_data_t data,
+  native_clipboard_write_async_callback_t callback,
+  ffi.Pointer<ffi.Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
 
 @ffi.Native<ffi.Bool Function(native_string_list_t)>()
 external bool native_clipboard_write_file_paths(
@@ -727,6 +1082,21 @@ external bool native_clipboard_write_rtf(ffi.Pointer<ffi.Char> rtf);
 
 @ffi.Native<ffi.Bool Function(ffi.Pointer<ffi.Char>)>()
 external bool native_clipboard_write_text(ffi.Pointer<ffi.Char> text);
+
+@ffi.Native<
+  ffi.Void Function(
+    ffi.Pointer<ffi.Char>,
+    native_clipboard_write_text_async_callback_t,
+    ffi.Pointer<ffi.Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_clipboard_write_text_async(
+  ffi.Pointer<ffi.Char> text,
+  native_clipboard_write_text_async_callback_t callback,
+  ffi.Pointer<ffi.Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
 
 /// Frees everything the struct owns.
 @ffi.Native<ffi.Void Function(ffi.Pointer<native_color_t>)>()
@@ -755,6 +1125,18 @@ external int native_color_to_argb(native_color_t color);
 
 @ffi.Native<ffi.UnsignedInt Function(native_color_t)>()
 external int native_color_to_rgba(native_color_t color);
+
+/// Frees the array owned by @p list.
+@ffi.Native<ffi.Void Function(ffi.Pointer<native_control_size_list_t>)>()
+external void native_control_size_list_free(
+  ffi.Pointer<native_control_size_list_t> list,
+);
+
+/// Frees everything the struct owns.
+@ffi.Native<ffi.Void Function(ffi.Pointer<native_control_sizing_metrics_t>)>()
+external void native_control_sizing_metrics_free(
+  ffi.Pointer<native_control_sizing_metrics_t> value,
+);
 
 /// Caller owns the returned string; free it with free_c_str().
 @ffi.Native<ffi.Pointer<ffi.Char> Function()>()
@@ -1166,6 +1548,9 @@ external bool native_event_request_is_cancelled(int event_request);
 @ffi.Native<ffi.Bool Function(native_event_request_t)>()
 external bool native_event_request_is_pending(int event_request);
 
+@ffi.Native<ffi.Void Function(native_file_dialog_t)>()
+external void native_file_dialog_clear_selected_files(int file_dialog);
+
 @ffi.Native<ffi.Bool Function(native_file_dialog_t)>()
 external bool native_file_dialog_close(int file_dialog);
 
@@ -1232,11 +1617,65 @@ native_file_dialog_result_t native_file_dialog_get_result(
   );
 }
 
+@ffi.Native<ffi.UnsignedLong Function(native_file_dialog_t)>()
+external int native_file_dialog_get_selected_file_count(int file_dialog);
+
+/// Caller owns the returned string; free it with free_c_str().
+@ffi.Native<
+  ffi.Pointer<ffi.Char> Function(native_file_dialog_t, ffi.UnsignedLong)
+>()
+external ffi.Pointer<ffi.Char> native_file_dialog_get_selected_file_data_base64(
+  int file_dialog,
+  int index,
+);
+
+/// Caller owns the returned string; free it with free_c_str().
+@ffi.Native<
+  ffi.Pointer<ffi.Char> Function(native_file_dialog_t, ffi.UnsignedLong)
+>()
+external ffi.Pointer<ffi.Char> native_file_dialog_get_selected_file_mime_type(
+  int file_dialog,
+  int index,
+);
+
+/// Caller owns the returned string; free it with free_c_str().
+@ffi.Native<
+  ffi.Pointer<ffi.Char> Function(native_file_dialog_t, ffi.UnsignedLong)
+>()
+external ffi.Pointer<ffi.Char> native_file_dialog_get_selected_file_name(
+  int file_dialog,
+  int index,
+);
+
+@ffi.Native<ffi.Bool Function(ffi.UnsignedInt)>(
+  symbol: 'native_file_dialog_is_mode_supported',
+)
+external bool _native_file_dialog_is_mode_supported(int mode);
+
+bool native_file_dialog_is_mode_supported(native_file_dialog_mode_t mode) {
+  return _native_file_dialog_is_mode_supported(mode.value);
+}
+
 @ffi.Native<ffi.Bool Function()>()
 external bool native_file_dialog_is_supported();
 
 @ffi.Native<ffi.Bool Function(native_file_dialog_t)>()
 external bool native_file_dialog_open(int file_dialog);
+
+@ffi.Native<
+  ffi.Void Function(
+    native_file_dialog_t,
+    native_file_dialog_open_async_callback_t,
+    ffi.Pointer<ffi.Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_file_dialog_open_async(
+  int file_dialog,
+  native_file_dialog_open_async_callback_t callback,
+  ffi.Pointer<ffi.Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
 
 @ffi.Native<ffi.Bool Function(native_file_dialog_t, ffi.Bool)>()
 external bool native_file_dialog_set_can_create_directories(
@@ -1283,14 +1722,159 @@ external bool native_file_dialog_set_suggested_file_name(
   ffi.Pointer<ffi.Char> name,
 );
 
+/// Registers @p callback for every FileWatchEvent this FileManager emits.
+/// @return the listener id, or NATIVE_INVALID_LISTENER_ID on failure.
+@ffi.Native<
+  native_listener_id_t Function(
+    native_file_watch_event_callback_t,
+    ffi.Pointer<ffi.Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_file_manager_add_listener(
+  native_file_watch_event_callback_t callback,
+  ffi.Pointer<ffi.Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+
+/// Registers an asynchronous callback. Its event, borrowed handles and user_data
+/// remain valid until event_delivery_complete is called, including after removal.
+/// Every delivered payload must be acknowledged. Check is_active before invoking a queued callback.
+@ffi.Native<
+  native_listener_id_t Function(
+    native_file_watch_event_callback_t_async,
+    ffi.Pointer<ffi.Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_file_manager_add_listener_async(
+  native_file_watch_event_callback_t_async callback,
+  ffi.Pointer<ffi.Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+
+/// Caller owns the returned string; free it with free_c_str().
+@ffi.Native<ffi.Pointer<ffi.Char> Function()>()
+external ffi.Pointer<ffi.Char> native_file_manager_get_user_config_directory();
+
+/// Caller owns the returned string; free it with free_c_str().
+@ffi.Native<ffi.Pointer<ffi.Char> Function()>()
+external ffi.Pointer<ffi.Char> native_file_manager_get_user_state_directory();
+
+@ffi.Native<ffi.Bool Function()>()
+external bool native_file_manager_is_directory_watching_supported();
+
 @ffi.Native<ffi.Bool Function()>()
 external bool native_file_manager_is_supported();
+
+@ffi.Native<ffi.Bool Function(native_file_watch_id_t)>()
+external bool native_file_manager_is_watching_directory(int watch_id);
 
 @ffi.Native<ffi.Bool Function(ffi.Pointer<ffi.Char>)>()
 external bool native_file_manager_open_path(ffi.Pointer<ffi.Char> path);
 
+@ffi.Native<
+  native_file_read_text_result_t Function(
+    ffi.Pointer<ffi.Char>,
+    ffi.UnsignedLong,
+  )
+>()
+external native_file_read_text_result_t native_file_manager_read_utf8_text_file(
+  ffi.Pointer<ffi.Char> path,
+  int max_bytes,
+);
+
+/// Unregisters a listener. Returns false if unknown.
+@ffi.Native<ffi.Bool Function(native_listener_id_t)>()
+external bool native_file_manager_remove_listener(int listener_id);
+
 @ffi.Native<ffi.Bool Function(ffi.Pointer<ffi.Char>)>()
 external bool native_file_manager_reveal(ffi.Pointer<ffi.Char> path);
+
+@ffi.Native<ffi.Bool Function(native_file_watch_id_t)>()
+external bool native_file_manager_unwatch_directory(int watch_id);
+
+@ffi.Native<native_file_watch_id_t Function(ffi.Pointer<ffi.Char>)>()
+external int native_file_manager_watch_directory(ffi.Pointer<ffi.Char> path);
+
+/// Frees everything the struct owns.
+@ffi.Native<ffi.Void Function(ffi.Pointer<native_file_read_text_result_t>)>()
+external void native_file_read_text_result_free(
+  ffi.Pointer<native_file_read_text_result_t> value,
+);
+
+/// Frees everything the struct owns.
+@ffi.Native<ffi.Void Function(ffi.Pointer<native_font_family_info_t>)>()
+external void native_font_family_info_free(
+  ffi.Pointer<native_font_family_info_t> value,
+);
+
+/// Registers @p callback for every FontManagerEvent this FontManager emits.
+/// @return the listener id, or NATIVE_INVALID_LISTENER_ID on failure.
+@ffi.Native<
+  native_listener_id_t Function(
+    native_font_manager_event_callback_t,
+    ffi.Pointer<ffi.Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_font_manager_add_listener(
+  native_font_manager_event_callback_t callback,
+  ffi.Pointer<ffi.Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+
+/// Registers an asynchronous callback. Its event, borrowed handles and user_data
+/// remain valid until event_delivery_complete is called, including after removal.
+/// Every delivered payload must be acknowledged. Check is_active before invoking a queued callback.
+@ffi.Native<
+  native_listener_id_t Function(
+    native_font_manager_event_callback_t_async,
+    ffi.Pointer<ffi.Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_font_manager_add_listener_async(
+  native_font_manager_event_callback_t_async callback,
+  ffi.Pointer<ffi.Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+
+@ffi.Native<native_string_list_t Function()>()
+external native_string_list_t native_font_manager_get_families();
+
+@ffi.Native<native_string_map_t Function()>()
+external native_string_map_t native_font_manager_get_family_display_names();
+
+@ffi.Native<native_font_family_info_t Function(ffi.Pointer<ffi.Char>)>()
+external native_font_family_info_t native_font_manager_get_family_info(
+  ffi.Pointer<ffi.Char> family_name,
+);
+
+@ffi.Native<ffi.Bool Function(ffi.Pointer<ffi.Char>)>()
+external bool native_font_manager_has_family(ffi.Pointer<ffi.Char> family_name);
+
+@ffi.Native<ffi.Bool Function()>()
+external bool native_font_manager_is_supported();
+
+@ffi.Native<ffi.Bool Function()>()
+external bool native_font_manager_refresh();
+
+/// Unregisters a listener. Returns false if unknown.
+@ffi.Native<ffi.Bool Function(native_listener_id_t)>()
+external bool native_font_manager_remove_listener(int listener_id);
+
+/// Frees everything the struct owns.
+@ffi.Native<ffi.Void Function(ffi.Pointer<native_font_metrics_t>)>()
+external void native_font_metrics_free(
+  ffi.Pointer<native_font_metrics_t> value,
+);
+
+/// Frees everything the struct owns.
+@ffi.Native<ffi.Void Function(ffi.Pointer<native_font_metrics_options_t>)>()
+external void native_font_metrics_options_free(
+  ffi.Pointer<native_font_metrics_options_t> value,
+);
 
 /// Frees everything the struct owns.
 @ffi.Native<ffi.Void Function(ffi.Pointer<native_gradient_stop_t>)>()
@@ -3234,6 +3818,84 @@ external void native_string_list_free(ffi.Pointer<native_string_list_t> list);
 external void native_string_map_free(ffi.Pointer<native_string_map_t> map);
 
 /// Frees everything the struct owns.
+@ffi.Native<ffi.Void Function(ffi.Pointer<native_system_font_info_t>)>()
+external void native_system_font_info_free(
+  ffi.Pointer<native_system_font_info_t> value,
+);
+
+/// Registers @p callback for every SystemTypographyEvent this SystemTypography emits.
+/// @return the listener id, or NATIVE_INVALID_LISTENER_ID on failure.
+@ffi.Native<
+  native_listener_id_t Function(
+    native_system_typography_event_callback_t,
+    ffi.Pointer<ffi.Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_system_typography_add_listener(
+  native_system_typography_event_callback_t callback,
+  ffi.Pointer<ffi.Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+
+/// Registers an asynchronous callback. Its event, borrowed handles and user_data
+/// remain valid until event_delivery_complete is called, including after removal.
+/// Every delivered payload must be acknowledged. Check is_active before invoking a queued callback.
+@ffi.Native<
+  native_listener_id_t Function(
+    native_system_typography_event_callback_t_async,
+    ffi.Pointer<ffi.Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_system_typography_add_listener_async(
+  native_system_typography_event_callback_t_async callback,
+  ffi.Pointer<ffi.Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+
+@ffi.Native<native_system_font_info_t Function()>()
+external native_system_font_info_t native_system_typography_get_body_font();
+
+@ffi.Native<native_control_sizing_metrics_t Function(ffi.UnsignedInt)>(
+  symbol: 'native_system_typography_get_control_sizing',
+)
+external native_control_sizing_metrics_t
+_native_system_typography_get_control_sizing(int size);
+
+native_control_sizing_metrics_t native_system_typography_get_control_sizing(
+  native_control_size_t size,
+) {
+  return _native_system_typography_get_control_sizing(size.value);
+}
+
+@ffi.Native<native_system_typography_snapshot_t Function()>()
+external native_system_typography_snapshot_t
+native_system_typography_get_snapshot();
+
+@ffi.Native<native_control_size_list_t Function()>()
+external native_control_size_list_t
+native_system_typography_get_supported_control_sizes();
+
+@ffi.Native<ffi.Bool Function()>()
+external bool native_system_typography_is_supported();
+
+@ffi.Native<ffi.Bool Function()>()
+external bool native_system_typography_refresh();
+
+/// Unregisters a listener. Returns false if unknown.
+@ffi.Native<ffi.Bool Function(native_listener_id_t)>()
+external bool native_system_typography_remove_listener(int listener_id);
+
+/// Frees everything the struct owns.
+@ffi.Native<
+  ffi.Void Function(ffi.Pointer<native_system_typography_snapshot_t>)
+>()
+external void native_system_typography_snapshot_free(
+  ffi.Pointer<native_system_typography_snapshot_t> value,
+);
+
+/// Frees everything the struct owns.
 @ffi.Native<ffi.Void Function(ffi.Pointer<native_taskbar_flash_options_t>)>()
 external void native_taskbar_flash_options_free(
   ffi.Pointer<native_taskbar_flash_options_t> value,
@@ -4075,6 +4737,15 @@ external native_rectangle_t native_view_get_bounds_in_root(int view);
 @ffi.Native<ffi.Double Function(native_view_t$2)>()
 external double native_view_get_corner_radius(int view);
 
+@ffi.Native<ffi.UnsignedInt Function(native_view_t$2)>(
+  symbol: 'native_view_get_cursor',
+)
+external int _native_view_get_cursor(int view);
+
+native_view_cursor_t native_view_get_cursor(Dartnative_view_t$2 view) {
+  return native_view_cursor_t.fromValue(_native_view_get_cursor(view));
+}
+
 @ffi.Native<ffi.UnsignedInt Function()>(
   symbol: 'native_view_get_default_backend',
 )
@@ -4172,6 +4843,9 @@ external bool native_view_is_focused(int view);
 @ffi.Native<ffi.Bool Function(native_view_t$2)>()
 external bool native_view_is_hit_test_visible(int view);
 
+@ffi.Native<ffi.Bool Function(native_view_t$2)>()
+external bool native_view_is_inactive_hover_enabled(int view);
+
 @ffi.Native<ffi.Bool Function()>()
 external bool native_view_is_supported();
 
@@ -4191,6 +4865,11 @@ external void native_view_list_free(ffi.Pointer<native_view_list_t> list);
 /// Frees only the array; the caller takes over the handles.
 @ffi.Native<ffi.Void Function(ffi.Pointer<native_view_list_t>)>()
 external void native_view_list_release(ffi.Pointer<native_view_list_t> list);
+
+@ffi.Native<native_font_metrics_t Function(native_font_metrics_options_t)>()
+external native_font_metrics_t native_view_measure_font_metrics(
+  native_font_metrics_options_t options,
+);
 
 @ffi.Native<
   native_size_t Function(ffi.Pointer<ffi.Char>, native_text_measure_options_t)
@@ -4250,6 +4929,18 @@ external void native_view_set_clip_to_bounds(int view, bool is_clip_to_bounds);
 @ffi.Native<ffi.Void Function(native_view_t$2, ffi.Double)>()
 external void native_view_set_corner_radius(int view, double radius);
 
+@ffi.Native<ffi.Void Function(native_view_t$2, ffi.UnsignedInt)>(
+  symbol: 'native_view_set_cursor',
+)
+external void _native_view_set_cursor(int view, int cursor);
+
+void native_view_set_cursor(
+  Dartnative_view_t$2 view,
+  native_view_cursor_t cursor,
+) {
+  return _native_view_set_cursor(view, cursor.value);
+}
+
 @ffi.Native<ffi.Bool Function(ffi.UnsignedInt)>(
   symbol: 'native_view_set_default_backend',
 )
@@ -4280,6 +4971,12 @@ external void native_view_set_frames(
 external void native_view_set_hit_test_visible(
   int view,
   bool is_hit_test_visible,
+);
+
+@ffi.Native<ffi.Void Function(native_view_t$2, ffi.Bool)>()
+external void native_view_set_inactive_hover_enabled(
+  int view,
+  bool is_inactive_hover_enabled,
 );
 
 @ffi.Native<ffi.Void Function(native_view_t$2, ffi.UnsignedInt)>(
@@ -4498,6 +5195,9 @@ external void native_window_blur(int window);
 @ffi.Native<ffi.Void Function(native_window_t)>()
 external void native_window_center(int window);
 
+@ffi.Native<ffi.Void Function(native_window_t)>()
+external void native_window_clear_focus(int window);
+
 @ffi.Native<native_point_t Function(native_window_t, native_point_t)>()
 external native_point_t native_window_client_to_screen(
   int window,
@@ -4516,6 +5216,9 @@ external int native_window_create();
 external int native_window_create_with_native_window(
   ffi.Pointer<ffi.Void> native_window,
 );
+
+@ffi.Native<ffi.Bool Function(native_window_t, native_window_focus_id_t)>()
+external bool native_window_discard_saved_focus(int window, int focus_id);
 
 @ffi.Native<ffi.Bool Function(native_window_t, ffi.UnsignedInt, ffi.Double)>(
   symbol: 'native_window_dock',
@@ -4627,6 +5330,15 @@ external native_color_t native_window_get_background_color(int window);
 @ffi.Native<native_rectangle_t Function(native_window_t)>()
 external native_rectangle_t native_window_get_bounds(int window);
 
+@ffi.Native<ffi.UnsignedInt Function(native_window_t)>(
+  symbol: 'native_window_get_brightness',
+)
+external int _native_window_get_brightness(int window);
+
+native_brightness_t native_window_get_brightness(Dartnative_window_t window) {
+  return native_brightness_t.fromValue(_native_window_get_brightness(window));
+}
+
 @ffi.Native<native_rectangle_t Function(native_window_t)>()
 external native_rectangle_t native_window_get_content_bounds(int window);
 
@@ -4649,6 +5361,9 @@ native_window_corner_preference_t native_window_get_corner_preference(
     _native_window_get_corner_preference(window),
   );
 }
+
+@ffi.Native<ffi.UnsignedInt Function(native_window_t)>()
+external int native_window_get_current_modifiers(int window);
 
 /// Caller owns the returned handle; release it with native_window_shadow_free().
 @ffi.Native<native_window_shadow_t Function(native_window_t)>()
@@ -4778,6 +5493,12 @@ external bool native_window_is_always_on_top(int window);
 @ffi.Native<ffi.Bool Function()>()
 external bool native_window_is_bounds_animation_supported();
 
+@ffi.Native<ffi.Bool Function()>()
+external bool native_window_is_brightness_supported();
+
+@ffi.Native<ffi.Bool Function(native_window_t)>()
+external bool native_window_is_caps_lock_on(int window);
+
 @ffi.Native<ffi.Bool Function(native_window_t)>()
 external bool native_window_is_closable(int window);
 
@@ -4877,8 +5598,14 @@ external bool native_window_is_shape_supported();
 @ffi.Native<ffi.Bool Function(native_window_t)>()
 external bool native_window_is_shaped(int window);
 
+@ffi.Native<ffi.Bool Function(native_window_t)>()
+external bool native_window_is_status_bar_window(int window);
+
 @ffi.Native<ffi.Bool Function()>()
 external bool native_window_is_system_menu_supported();
+
+@ffi.Native<ffi.Bool Function(native_window_t)>()
+external bool native_window_is_text_composing(int window);
 
 @ffi.Native<ffi.Bool Function()>()
 external bool native_window_is_vertical_maximize_supported();
@@ -5036,6 +5763,12 @@ external bool native_window_reset_title_bar_colors(int window);
 @ffi.Native<ffi.Void Function(native_window_t)>()
 external void native_window_restore(int window);
 
+@ffi.Native<ffi.Bool Function(native_window_t, native_window_focus_id_t)>()
+external bool native_window_restore_focus(int window, int focus_id);
+
+@ffi.Native<native_window_focus_id_t Function(native_window_t)>()
+external int native_window_save_focus(int window);
+
 @ffi.Native<native_point_t Function(native_window_t, native_point_t)>()
 external native_point_t native_window_screen_to_client(
   int window,
@@ -5065,6 +5798,18 @@ external void native_window_set_background_color(
 
 @ffi.Native<ffi.Void Function(native_window_t, native_rectangle_t)>()
 external void native_window_set_bounds(int window, native_rectangle_t bounds);
+
+@ffi.Native<ffi.Bool Function(native_window_t, ffi.UnsignedInt)>(
+  symbol: 'native_window_set_brightness',
+)
+external bool _native_window_set_brightness(int window, int brightness);
+
+bool native_window_set_brightness(
+  Dartnative_window_t window,
+  native_brightness_t brightness,
+) {
+  return _native_window_set_brightness(window, brightness.value);
+}
 
 @ffi.Native<ffi.Void Function(native_window_t, ffi.Bool)>()
 external void native_window_set_closable(int window, bool is_closable);
@@ -5595,6 +6340,8 @@ const int NATIVE_INVALID_CAPTURE_SOURCE = 0;
 
 const int NATIVE_INVALID_CHECKBOX = 0;
 
+const int NATIVE_INVALID_CLIPBOARD_SCOPE = 0;
+
 const int NATIVE_INVALID_DISPLAY = 0;
 
 const int NATIVE_INVALID_DRAG_SOURCE = 0;
@@ -5670,73 +6417,62 @@ const int NATIVE_INVALID_WINDOW_SHAPE = 0;
 const int NATIVE_INVALID_WINDOW_TASKBAR = 0;
 
 final class UnnamedStruct extends ffi.Struct {
-  @ffi.Int()
-  external int exit_code;
-
-  static ffi.Pointer<UnnamedStruct> $allocate(
-    ffi.Allocator $allocator, {
-    required int exit_code,
-  }) => $allocator<UnnamedStruct>()..ref.exit_code = exit_code;
+  external native_accessibility_display_preferences_t preferences;
 }
 
 final class UnnamedStruct$1 extends ffi.Struct {
-  @native_event_request_t()
-  external int request;
+  @ffi.Int()
+  external int exit_code;
 
   static ffi.Pointer<UnnamedStruct$1> $allocate(
     ffi.Allocator $allocator, {
-    required int request,
-  }) => $allocator<UnnamedStruct$1>()..ref.request = request;
+    required int exit_code,
+  }) => $allocator<UnnamedStruct$1>()..ref.exit_code = exit_code;
 }
 
 final class UnnamedStruct$10 extends ffi.Struct {
-  @ffi.UnsignedInt()
-  external int modifier_keys;
+  external ffi.Pointer<ffi.Char> message;
 
   static ffi.Pointer<UnnamedStruct$10> $allocate(
     ffi.Allocator $allocator, {
-    required int modifier_keys,
-  }) => $allocator<UnnamedStruct$10>()..ref.modifier_keys = modifier_keys;
+    required ffi.Pointer<ffi.Char> message,
+  }) => $allocator<UnnamedStruct$10>()..ref.message = message;
 }
 
 final class UnnamedStruct$11 extends ffi.Struct {
-  @native_menu_id_t()
-  external int menu_id;
+  external native_string_list_t added_families;
 
-  static ffi.Pointer<UnnamedStruct$11> $allocate(
-    ffi.Allocator $allocator, {
-    required int menu_id,
-  }) => $allocator<UnnamedStruct$11>()..ref.menu_id = menu_id;
+  external native_string_list_t removed_families;
 }
 
 final class UnnamedStruct$12 extends ffi.Struct {
-  @native_menu_id_t()
-  external int menu_id;
+  @ffi.UnsignedInt()
+  external int modifier_keys;
 
   static ffi.Pointer<UnnamedStruct$12> $allocate(
     ffi.Allocator $allocator, {
-    required int menu_id,
-  }) => $allocator<UnnamedStruct$12>()..ref.menu_id = menu_id;
+    required int modifier_keys,
+  }) => $allocator<UnnamedStruct$12>()..ref.modifier_keys = modifier_keys;
 }
 
 final class UnnamedStruct$13 extends ffi.Struct {
-  @native_menu_item_id_t()
-  external int item_id;
+  @native_menu_id_t()
+  external int menu_id;
 
   static ffi.Pointer<UnnamedStruct$13> $allocate(
     ffi.Allocator $allocator, {
-    required int item_id,
-  }) => $allocator<UnnamedStruct$13>()..ref.item_id = item_id;
+    required int menu_id,
+  }) => $allocator<UnnamedStruct$13>()..ref.menu_id = menu_id;
 }
 
 final class UnnamedStruct$14 extends ffi.Struct {
-  @native_menu_item_id_t()
-  external int item_id;
+  @native_menu_id_t()
+  external int menu_id;
 
   static ffi.Pointer<UnnamedStruct$14> $allocate(
     ffi.Allocator $allocator, {
-    required int item_id,
-  }) => $allocator<UnnamedStruct$14>()..ref.item_id = item_id;
+    required int menu_id,
+  }) => $allocator<UnnamedStruct$14>()..ref.menu_id = menu_id;
 }
 
 final class UnnamedStruct$15 extends ffi.Struct {
@@ -5760,24 +6496,54 @@ final class UnnamedStruct$16 extends ffi.Struct {
 }
 
 final class UnnamedStruct$17 extends ffi.Struct {
-  external ffi.Pointer<ffi.Char> argument;
+  @native_menu_item_id_t()
+  external int item_id;
 
   static ffi.Pointer<UnnamedStruct$17> $allocate(
     ffi.Allocator $allocator, {
-    required ffi.Pointer<ffi.Char> argument,
-  }) => $allocator<UnnamedStruct$17>()..ref.argument = argument;
+    required int item_id,
+  }) => $allocator<UnnamedStruct$17>()..ref.item_id = item_id;
 }
 
 final class UnnamedStruct$18 extends ffi.Struct {
-  external ffi.Pointer<ffi.Char> tag;
+  @native_menu_item_id_t()
+  external int item_id;
 
   static ffi.Pointer<UnnamedStruct$18> $allocate(
     ffi.Allocator $allocator, {
-    required ffi.Pointer<ffi.Char> tag,
-  }) => $allocator<UnnamedStruct$18>()..ref.tag = tag;
+    required int item_id,
+  }) => $allocator<UnnamedStruct$18>()..ref.item_id = item_id;
 }
 
 final class UnnamedStruct$19 extends ffi.Struct {
+  external ffi.Pointer<ffi.Char> argument;
+
+  static ffi.Pointer<UnnamedStruct$19> $allocate(
+    ffi.Allocator $allocator, {
+    required ffi.Pointer<ffi.Char> argument,
+  }) => $allocator<UnnamedStruct$19>()..ref.argument = argument;
+}
+
+final class UnnamedStruct$2 extends ffi.Struct {
+  @native_event_request_t()
+  external int request;
+
+  static ffi.Pointer<UnnamedStruct$2> $allocate(
+    ffi.Allocator $allocator, {
+    required int request,
+  }) => $allocator<UnnamedStruct$2>()..ref.request = request;
+}
+
+final class UnnamedStruct$20 extends ffi.Struct {
+  external ffi.Pointer<ffi.Char> tag;
+
+  static ffi.Pointer<UnnamedStruct$20> $allocate(
+    ffi.Allocator $allocator, {
+    required ffi.Pointer<ffi.Char> tag,
+  }) => $allocator<UnnamedStruct$20>()..ref.tag = tag;
+}
+
+final class UnnamedStruct$21 extends ffi.Struct {
   external ffi.Pointer<ffi.Char> tag;
 
   @ffi.UnsignedInt()
@@ -5788,16 +6554,96 @@ final class UnnamedStruct$19 extends ffi.Struct {
   set reason(native_notification_close_reason_t value) =>
       reasonAsInt = value.value;
 
-  static ffi.Pointer<UnnamedStruct$19> $allocate(
+  static ffi.Pointer<UnnamedStruct$21> $allocate(
     ffi.Allocator $allocator, {
     required ffi.Pointer<ffi.Char> tag,
     required native_notification_close_reason_t reason,
-  }) => $allocator<UnnamedStruct$19>()
+  }) => $allocator<UnnamedStruct$21>()
     ..ref.tag = tag
     ..ref.reason = reason;
 }
 
-final class UnnamedStruct$2 extends ffi.Struct {
+final class UnnamedStruct$22 extends ffi.Struct {
+  external ffi.Pointer<ffi.Char> tag;
+
+  external ffi.Pointer<ffi.Char> message;
+
+  static ffi.Pointer<UnnamedStruct$22> $allocate(
+    ffi.Allocator $allocator, {
+    required ffi.Pointer<ffi.Char> tag,
+    required ffi.Pointer<ffi.Char> message,
+  }) => $allocator<UnnamedStruct$22>()
+    ..ref.tag = tag
+    ..ref.message = message;
+}
+
+final class UnnamedStruct$23 extends ffi.Struct {
+  external ffi.Pointer<ffi.Char> url;
+
+  static ffi.Pointer<UnnamedStruct$23> $allocate(
+    ffi.Allocator $allocator, {
+    required ffi.Pointer<ffi.Char> url,
+  }) => $allocator<UnnamedStruct$23>()..ref.url = url;
+}
+
+final class UnnamedStruct$24 extends ffi.Struct {
+  external ffi.Pointer<ffi.Char> file_path;
+
+  @ffi.Double()
+  external double duration;
+
+  static ffi.Pointer<UnnamedStruct$24> $allocate(
+    ffi.Allocator $allocator, {
+    required ffi.Pointer<ffi.Char> file_path,
+    required double duration,
+  }) => $allocator<UnnamedStruct$24>()
+    ..ref.file_path = file_path
+    ..ref.duration = duration;
+}
+
+final class UnnamedStruct$25 extends ffi.Struct {
+  external ffi.Pointer<ffi.Char> message;
+
+  static ffi.Pointer<UnnamedStruct$25> $allocate(
+    ffi.Allocator $allocator, {
+    required ffi.Pointer<ffi.Char> message,
+  }) => $allocator<UnnamedStruct$25>()..ref.message = message;
+}
+
+final class UnnamedStruct$26 extends ffi.Struct {
+  external ffi.Pointer<ffi.Char> error_message;
+
+  static ffi.Pointer<UnnamedStruct$26> $allocate(
+    ffi.Allocator $allocator, {
+    required ffi.Pointer<ffi.Char> error_message,
+  }) => $allocator<UnnamedStruct$26>()..ref.error_message = error_message;
+}
+
+final class UnnamedStruct$27 extends ffi.Struct {
+  external native_system_typography_snapshot_t snapshot;
+}
+
+final class UnnamedStruct$28 extends ffi.Struct {
+  @native_taskbar_thumbnail_button_id_t()
+  external int button_id;
+
+  static ffi.Pointer<UnnamedStruct$28> $allocate(
+    ffi.Allocator $allocator, {
+    required int button_id,
+  }) => $allocator<UnnamedStruct$28>()..ref.button_id = button_id;
+}
+
+final class UnnamedStruct$29 extends ffi.Struct {
+  @native_tray_icon_id_t()
+  external int tray_icon_id;
+
+  static ffi.Pointer<UnnamedStruct$29> $allocate(
+    ffi.Allocator $allocator, {
+    required int tray_icon_id,
+  }) => $allocator<UnnamedStruct$29>()..ref.tray_icon_id = tray_icon_id;
+}
+
+final class UnnamedStruct$3 extends ffi.Struct {
   @ffi.UnsignedInt()
   external int brightnessAsInt;
 
@@ -5805,128 +6651,46 @@ final class UnnamedStruct$2 extends ffi.Struct {
       native_brightness_t.fromValue(brightnessAsInt);
   set brightness(native_brightness_t value) => brightnessAsInt = value.value;
 
-  static ffi.Pointer<UnnamedStruct$2> $allocate(
+  static ffi.Pointer<UnnamedStruct$3> $allocate(
     ffi.Allocator $allocator, {
     required native_brightness_t brightness,
-  }) => $allocator<UnnamedStruct$2>()..ref.brightness = brightness;
-}
-
-final class UnnamedStruct$20 extends ffi.Struct {
-  external ffi.Pointer<ffi.Char> tag;
-
-  external ffi.Pointer<ffi.Char> message;
-
-  static ffi.Pointer<UnnamedStruct$20> $allocate(
-    ffi.Allocator $allocator, {
-    required ffi.Pointer<ffi.Char> tag,
-    required ffi.Pointer<ffi.Char> message,
-  }) => $allocator<UnnamedStruct$20>()
-    ..ref.tag = tag
-    ..ref.message = message;
-}
-
-final class UnnamedStruct$21 extends ffi.Struct {
-  external ffi.Pointer<ffi.Char> url;
-
-  static ffi.Pointer<UnnamedStruct$21> $allocate(
-    ffi.Allocator $allocator, {
-    required ffi.Pointer<ffi.Char> url,
-  }) => $allocator<UnnamedStruct$21>()..ref.url = url;
-}
-
-final class UnnamedStruct$22 extends ffi.Struct {
-  external ffi.Pointer<ffi.Char> file_path;
-
-  @ffi.Double()
-  external double duration;
-
-  static ffi.Pointer<UnnamedStruct$22> $allocate(
-    ffi.Allocator $allocator, {
-    required ffi.Pointer<ffi.Char> file_path,
-    required double duration,
-  }) => $allocator<UnnamedStruct$22>()
-    ..ref.file_path = file_path
-    ..ref.duration = duration;
-}
-
-final class UnnamedStruct$23 extends ffi.Struct {
-  external ffi.Pointer<ffi.Char> message;
-
-  static ffi.Pointer<UnnamedStruct$23> $allocate(
-    ffi.Allocator $allocator, {
-    required ffi.Pointer<ffi.Char> message,
-  }) => $allocator<UnnamedStruct$23>()..ref.message = message;
-}
-
-final class UnnamedStruct$24 extends ffi.Struct {
-  external ffi.Pointer<ffi.Char> error_message;
-
-  static ffi.Pointer<UnnamedStruct$24> $allocate(
-    ffi.Allocator $allocator, {
-    required ffi.Pointer<ffi.Char> error_message,
-  }) => $allocator<UnnamedStruct$24>()..ref.error_message = error_message;
-}
-
-final class UnnamedStruct$25 extends ffi.Struct {
-  @native_taskbar_thumbnail_button_id_t()
-  external int button_id;
-
-  static ffi.Pointer<UnnamedStruct$25> $allocate(
-    ffi.Allocator $allocator, {
-    required int button_id,
-  }) => $allocator<UnnamedStruct$25>()..ref.button_id = button_id;
-}
-
-final class UnnamedStruct$26 extends ffi.Struct {
-  @native_tray_icon_id_t()
-  external int tray_icon_id;
-
-  static ffi.Pointer<UnnamedStruct$26> $allocate(
-    ffi.Allocator $allocator, {
-    required int tray_icon_id,
-  }) => $allocator<UnnamedStruct$26>()..ref.tray_icon_id = tray_icon_id;
-}
-
-final class UnnamedStruct$27 extends ffi.Struct {
-  @native_tray_icon_id_t()
-  external int tray_icon_id;
-
-  static ffi.Pointer<UnnamedStruct$27> $allocate(
-    ffi.Allocator $allocator, {
-    required int tray_icon_id,
-  }) => $allocator<UnnamedStruct$27>()..ref.tray_icon_id = tray_icon_id;
-}
-
-final class UnnamedStruct$28 extends ffi.Struct {
-  @native_tray_icon_id_t()
-  external int tray_icon_id;
-
-  static ffi.Pointer<UnnamedStruct$28> $allocate(
-    ffi.Allocator $allocator, {
-    required int tray_icon_id,
-  }) => $allocator<UnnamedStruct$28>()..ref.tray_icon_id = tray_icon_id;
-}
-
-final class UnnamedStruct$29 extends ffi.Struct {
-  external ffi.Pointer<ffi.Char> text;
-
-  static ffi.Pointer<UnnamedStruct$29> $allocate(
-    ffi.Allocator $allocator, {
-    required ffi.Pointer<ffi.Char> text,
-  }) => $allocator<UnnamedStruct$29>()..ref.text = text;
-}
-
-final class UnnamedStruct$3 extends ffi.Struct {
-  external native_string_list_t arguments;
-
-  external ffi.Pointer<ffi.Char> working_directory;
+  }) => $allocator<UnnamedStruct$3>()..ref.brightness = brightness;
 }
 
 final class UnnamedStruct$30 extends ffi.Struct {
-  external native_size_t new_size;
+  @native_tray_icon_id_t()
+  external int tray_icon_id;
+
+  static ffi.Pointer<UnnamedStruct$30> $allocate(
+    ffi.Allocator $allocator, {
+    required int tray_icon_id,
+  }) => $allocator<UnnamedStruct$30>()..ref.tray_icon_id = tray_icon_id;
 }
 
 final class UnnamedStruct$31 extends ffi.Struct {
+  @native_tray_icon_id_t()
+  external int tray_icon_id;
+
+  static ffi.Pointer<UnnamedStruct$31> $allocate(
+    ffi.Allocator $allocator, {
+    required int tray_icon_id,
+  }) => $allocator<UnnamedStruct$31>()..ref.tray_icon_id = tray_icon_id;
+}
+
+final class UnnamedStruct$32 extends ffi.Struct {
+  external ffi.Pointer<ffi.Char> text;
+
+  static ffi.Pointer<UnnamedStruct$32> $allocate(
+    ffi.Allocator $allocator, {
+    required ffi.Pointer<ffi.Char> text,
+  }) => $allocator<UnnamedStruct$32>()..ref.text = text;
+}
+
+final class UnnamedStruct$33 extends ffi.Struct {
+  external native_size_t new_size;
+}
+
+final class UnnamedStruct$34 extends ffi.Struct {
   @ffi.UnsignedInt()
   external int kindAsInt;
 
@@ -5943,20 +6707,25 @@ final class UnnamedStruct$31 extends ffi.Struct {
   @ffi.Int()
   external int modifiers;
 
-  static ffi.Pointer<UnnamedStruct$31> $allocate(
+  @ffi.Int()
+  external int click_count;
+
+  static ffi.Pointer<UnnamedStruct$34> $allocate(
     ffi.Allocator $allocator, {
     required native_view_pointer_event_kind_t kind,
     required double root_x,
     required double root_y,
     required int modifiers,
-  }) => $allocator<UnnamedStruct$31>()
+    required int click_count,
+  }) => $allocator<UnnamedStruct$34>()
     ..ref.kind = kind
     ..ref.root_x = root_x
     ..ref.root_y = root_y
-    ..ref.modifiers = modifiers;
+    ..ref.modifiers = modifiers
+    ..ref.click_count = click_count;
 }
 
-final class UnnamedStruct$32 extends ffi.Struct {
+final class UnnamedStruct$35 extends ffi.Struct {
   @ffi.Double()
   external double root_x;
 
@@ -5972,14 +6741,14 @@ final class UnnamedStruct$32 extends ffi.Struct {
   @ffi.Int()
   external int modifiers;
 
-  static ffi.Pointer<UnnamedStruct$32> $allocate(
+  static ffi.Pointer<UnnamedStruct$35> $allocate(
     ffi.Allocator $allocator, {
     required double root_x,
     required double root_y,
     required double delta_x,
     required double delta_y,
     required int modifiers,
-  }) => $allocator<UnnamedStruct$32>()
+  }) => $allocator<UnnamedStruct$35>()
     ..ref.root_x = root_x
     ..ref.root_y = root_y
     ..ref.delta_x = delta_x
@@ -5987,7 +6756,7 @@ final class UnnamedStruct$32 extends ffi.Struct {
     ..ref.modifiers = modifiers;
 }
 
-final class UnnamedStruct$33 extends ffi.Struct {
+final class UnnamedStruct$36 extends ffi.Struct {
   @ffi.Int()
   external int key_code;
 
@@ -5999,54 +6768,41 @@ final class UnnamedStruct$33 extends ffi.Struct {
 
   external ffi.Pointer<ffi.Char> characters;
 
-  static ffi.Pointer<UnnamedStruct$33> $allocate(
-    ffi.Allocator $allocator, {
-    required int key_code,
-    required bool key_down,
-    required int modifiers,
-    required ffi.Pointer<ffi.Char> characters,
-  }) => $allocator<UnnamedStruct$33>()
-    ..ref.key_code = key_code
-    ..ref.key_down = key_down
-    ..ref.modifiers = modifiers
-    ..ref.characters = characters;
-}
-
-final class UnnamedStruct$34 extends ffi.Struct {
-  external ffi.Pointer<ffi.Char> text;
-
-  static ffi.Pointer<UnnamedStruct$34> $allocate(
-    ffi.Allocator $allocator, {
-    required ffi.Pointer<ffi.Char> text,
-  }) => $allocator<UnnamedStruct$34>()..ref.text = text;
-}
-
-final class UnnamedStruct$35 extends ffi.Struct {
-  @ffi.Double()
-  external double content_height;
-
-  static ffi.Pointer<UnnamedStruct$35> $allocate(
-    ffi.Allocator $allocator, {
-    required double content_height,
-  }) => $allocator<UnnamedStruct$35>()..ref.content_height = content_height;
-}
-
-final class UnnamedStruct$36 extends ffi.Struct {
   @native_event_request_t()
   external int request;
 
   static ffi.Pointer<UnnamedStruct$36> $allocate(
     ffi.Allocator $allocator, {
+    required int key_code,
+    required bool key_down,
+    required int modifiers,
+    required ffi.Pointer<ffi.Char> characters,
     required int request,
-  }) => $allocator<UnnamedStruct$36>()..ref.request = request;
+  }) => $allocator<UnnamedStruct$36>()
+    ..ref.key_code = key_code
+    ..ref.key_down = key_down
+    ..ref.modifiers = modifiers
+    ..ref.characters = characters
+    ..ref.request = request;
 }
 
 final class UnnamedStruct$37 extends ffi.Struct {
-  external native_point_t new_position;
+  external ffi.Pointer<ffi.Char> text;
+
+  static ffi.Pointer<UnnamedStruct$37> $allocate(
+    ffi.Allocator $allocator, {
+    required ffi.Pointer<ffi.Char> text,
+  }) => $allocator<UnnamedStruct$37>()..ref.text = text;
 }
 
 final class UnnamedStruct$38 extends ffi.Struct {
-  external native_size_t new_size;
+  @ffi.Double()
+  external double content_height;
+
+  static ffi.Pointer<UnnamedStruct$38> $allocate(
+    ffi.Allocator $allocator, {
+    required double content_height,
+  }) => $allocator<UnnamedStruct$38>()..ref.content_height = content_height;
 }
 
 final class UnnamedStruct$39 extends ffi.Struct {
@@ -6060,18 +6816,30 @@ final class UnnamedStruct$39 extends ffi.Struct {
 }
 
 final class UnnamedStruct$4 extends ffi.Struct {
-  @ffi.Bool()
-  external bool has_visible_windows;
+  external native_string_list_t arguments;
 
-  static ffi.Pointer<UnnamedStruct$4> $allocate(
-    ffi.Allocator $allocator, {
-    required bool has_visible_windows,
-  }) =>
-      $allocator<UnnamedStruct$4>()
-        ..ref.has_visible_windows = has_visible_windows;
+  external ffi.Pointer<ffi.Char> working_directory;
 }
 
 final class UnnamedStruct$40 extends ffi.Struct {
+  external native_point_t new_position;
+}
+
+final class UnnamedStruct$41 extends ffi.Struct {
+  external native_size_t new_size;
+}
+
+final class UnnamedStruct$42 extends ffi.Struct {
+  @native_event_request_t()
+  external int request;
+
+  static ffi.Pointer<UnnamedStruct$42> $allocate(
+    ffi.Allocator $allocator, {
+    required int request,
+  }) => $allocator<UnnamedStruct$42>()..ref.request = request;
+}
+
+final class UnnamedStruct$43 extends ffi.Struct {
   @ffi.UnsignedInt()
   external int propertyAsInt;
 
@@ -6079,13 +6847,13 @@ final class UnnamedStruct$40 extends ffi.Struct {
       native_window_property_t.fromValue(propertyAsInt);
   set property(native_window_property_t value) => propertyAsInt = value.value;
 
-  static ffi.Pointer<UnnamedStruct$40> $allocate(
+  static ffi.Pointer<UnnamedStruct$43> $allocate(
     ffi.Allocator $allocator, {
     required native_window_property_t property,
-  }) => $allocator<UnnamedStruct$40>()..ref.property = property;
+  }) => $allocator<UnnamedStruct$43>()..ref.property = property;
 }
 
-final class UnnamedStruct$41 extends ffi.Struct {
+final class UnnamedStruct$44 extends ffi.Struct {
   @ffi.UnsignedInt()
   external int occlusion_stateAsInt;
 
@@ -6094,13 +6862,13 @@ final class UnnamedStruct$41 extends ffi.Struct {
   set occlusion_state(native_window_occlusion_state_t value) =>
       occlusion_stateAsInt = value.value;
 
-  static ffi.Pointer<UnnamedStruct$41> $allocate(
+  static ffi.Pointer<UnnamedStruct$44> $allocate(
     ffi.Allocator $allocator, {
     required native_window_occlusion_state_t occlusion_state,
-  }) => $allocator<UnnamedStruct$41>()..ref.occlusion_state = occlusion_state;
+  }) => $allocator<UnnamedStruct$44>()..ref.occlusion_state = occlusion_state;
 }
 
-final class UnnamedStruct$42 extends ffi.Struct {
+final class UnnamedStruct$45 extends ffi.Struct {
   @ffi.UnsignedInt()
   external int sideAsInt;
 
@@ -6108,41 +6876,63 @@ final class UnnamedStruct$42 extends ffi.Struct {
       native_window_dock_side_t.fromValue(sideAsInt);
   set side(native_window_dock_side_t value) => sideAsInt = value.value;
 
-  static ffi.Pointer<UnnamedStruct$42> $allocate(
+  static ffi.Pointer<UnnamedStruct$45> $allocate(
     ffi.Allocator $allocator, {
     required native_window_dock_side_t side,
-  }) => $allocator<UnnamedStruct$42>()..ref.side = side;
+  }) => $allocator<UnnamedStruct$45>()..ref.side = side;
 }
 
-final class UnnamedStruct$43 extends ffi.Struct {
+final class UnnamedStruct$46 extends ffi.Struct {
   @ffi.Double()
   external double scale_factor;
 
-  static ffi.Pointer<UnnamedStruct$43> $allocate(
+  static ffi.Pointer<UnnamedStruct$46> $allocate(
     ffi.Allocator $allocator, {
     required double scale_factor,
-  }) => $allocator<UnnamedStruct$43>()..ref.scale_factor = scale_factor;
+  }) => $allocator<UnnamedStruct$46>()..ref.scale_factor = scale_factor;
+}
+
+final class UnnamedStruct$47 extends ffi.Struct {
+  @ffi.UnsignedInt()
+  external int modifiers;
+
+  static ffi.Pointer<UnnamedStruct$47> $allocate(
+    ffi.Allocator $allocator, {
+    required int modifiers,
+  }) => $allocator<UnnamedStruct$47>()..ref.modifiers = modifiers;
 }
 
 final class UnnamedStruct$5 extends ffi.Struct {
-  external ffi.Pointer<ffi.Char> pcm_base64;
+  @ffi.Bool()
+  external bool has_visible_windows;
 
   static ffi.Pointer<UnnamedStruct$5> $allocate(
     ffi.Allocator $allocator, {
-    required ffi.Pointer<ffi.Char> pcm_base64,
-  }) => $allocator<UnnamedStruct$5>()..ref.pcm_base64 = pcm_base64;
+    required bool has_visible_windows,
+  }) =>
+      $allocator<UnnamedStruct$5>()
+        ..ref.has_visible_windows = has_visible_windows;
 }
 
 final class UnnamedStruct$6 extends ffi.Struct {
-  external ffi.Pointer<ffi.Char> message;
+  external ffi.Pointer<ffi.Char> pcm_base64;
 
   static ffi.Pointer<UnnamedStruct$6> $allocate(
     ffi.Allocator $allocator, {
-    required ffi.Pointer<ffi.Char> message,
-  }) => $allocator<UnnamedStruct$6>()..ref.message = message;
+    required ffi.Pointer<ffi.Char> pcm_base64,
+  }) => $allocator<UnnamedStruct$6>()..ref.pcm_base64 = pcm_base64;
 }
 
 final class UnnamedStruct$7 extends ffi.Struct {
+  external ffi.Pointer<ffi.Char> message;
+
+  static ffi.Pointer<UnnamedStruct$7> $allocate(
+    ffi.Allocator $allocator, {
+    required ffi.Pointer<ffi.Char> message,
+  }) => $allocator<UnnamedStruct$7>()..ref.message = message;
+}
+
+final class UnnamedStruct$8 extends ffi.Struct {
   @ffi.UnsignedInt()
   external int operationAsInt;
 
@@ -6150,141 +6940,289 @@ final class UnnamedStruct$7 extends ffi.Struct {
       native_drag_operation_t.fromValue(operationAsInt);
   set operation(native_drag_operation_t value) => operationAsInt = value.value;
 
-  static ffi.Pointer<UnnamedStruct$7> $allocate(
+  static ffi.Pointer<UnnamedStruct$8> $allocate(
     ffi.Allocator $allocator, {
     required native_drag_operation_t operation,
-  }) => $allocator<UnnamedStruct$7>()..ref.operation = operation;
+  }) => $allocator<UnnamedStruct$8>()..ref.operation = operation;
 }
 
-final class UnnamedStruct$8 extends ffi.Struct {
+final class UnnamedStruct$9 extends ffi.Struct {
   external native_string_list_t file_paths;
 
   external ffi.Pointer<ffi.Char> text;
 }
 
-final class UnnamedStruct$9 extends ffi.Struct {
-  external ffi.Pointer<ffi.Char> message;
-
-  static ffi.Pointer<UnnamedStruct$9> $allocate(
-    ffi.Allocator $allocator, {
-    required ffi.Pointer<ffi.Char> message,
-  }) => $allocator<UnnamedStruct$9>()..ref.message = message;
-}
-
 final class UnnamedUnion extends ffi.Union {
-  external UnnamedStruct exiting;
-
-  external UnnamedStruct$1 quit_requested;
-
-  external UnnamedStruct$2 system_brightness_changed;
-
-  external UnnamedStruct$3 second_instance;
-
-  external UnnamedStruct$4 reopened;
+  external UnnamedStruct display_preferences_changed;
 }
 
 final class UnnamedUnion$1 extends ffi.Union {
-  external UnnamedStruct$5 samples;
+  external UnnamedStruct$1 exiting;
 
-  external UnnamedStruct$6 stopped;
+  external UnnamedStruct$2 quit_requested;
+
+  external UnnamedStruct$3 system_brightness_changed;
+
+  external UnnamedStruct$4 second_instance;
+
+  external UnnamedStruct$5 reopened;
 }
 
 final class UnnamedUnion$10 extends ffi.Union {
-  external UnnamedStruct$25 thumbnail_button_clicked;
+  external UnnamedStruct$24 completed;
+
+  external UnnamedStruct$25 failed;
 }
 
 final class UnnamedUnion$11 extends ffi.Union {
-  external UnnamedStruct$26 clicked;
-
-  external UnnamedStruct$27 right_clicked;
-
-  external UnnamedStruct$28 double_clicked;
+  external UnnamedStruct$26 registration_failed;
 }
 
 final class UnnamedUnion$12 extends ffi.Union {
-  external UnnamedStruct$29 text_field_changed;
-
-  external UnnamedStruct$30 resized;
-
-  external UnnamedStruct$31 pointer;
-
-  external UnnamedStruct$32 scroll;
-
-  external UnnamedStruct$33 key;
-
-  external UnnamedStruct$34 text_view_changed;
-
-  external UnnamedStruct$35 text_view_content_height_changed;
-
-  external UnnamedStruct$36 text_view_paste_requested;
+  external UnnamedStruct$27 changed;
 }
 
 final class UnnamedUnion$13 extends ffi.Union {
-  external UnnamedStruct$37 moved;
+  external UnnamedStruct$28 thumbnail_button_clicked;
+}
 
-  external UnnamedStruct$38 resized;
+final class UnnamedUnion$14 extends ffi.Union {
+  external UnnamedStruct$29 clicked;
 
-  external UnnamedStruct$39 close_requested;
+  external UnnamedStruct$30 right_clicked;
 
-  external UnnamedStruct$40 property_changed;
+  external UnnamedStruct$31 double_clicked;
+}
 
-  external UnnamedStruct$41 occlusion_changed;
+final class UnnamedUnion$15 extends ffi.Union {
+  external UnnamedStruct$32 text_field_changed;
 
-  external UnnamedStruct$42 docked;
+  external UnnamedStruct$33 resized;
 
-  external UnnamedStruct$43 scale_factor_changed;
+  external UnnamedStruct$34 pointer;
+
+  external UnnamedStruct$35 scroll;
+
+  external UnnamedStruct$36 key;
+
+  external UnnamedStruct$37 text_view_changed;
+
+  external UnnamedStruct$38 text_view_content_height_changed;
+
+  external UnnamedStruct$39 text_view_paste_requested;
+}
+
+final class UnnamedUnion$16 extends ffi.Union {
+  external UnnamedStruct$40 moved;
+
+  external UnnamedStruct$41 resized;
+
+  external UnnamedStruct$42 close_requested;
+
+  external UnnamedStruct$43 property_changed;
+
+  external UnnamedStruct$44 occlusion_changed;
+
+  external UnnamedStruct$45 docked;
+
+  external UnnamedStruct$46 scale_factor_changed;
+
+  external UnnamedStruct$47 modifiers_changed;
 }
 
 final class UnnamedUnion$2 extends ffi.Union {
-  external UnnamedStruct$7 ended;
+  external UnnamedStruct$6 samples;
+
+  external UnnamedStruct$7 stopped;
 }
 
 final class UnnamedUnion$3 extends ffi.Union {
-  external UnnamedStruct$8 dropped;
-
-  external UnnamedStruct$9 failed;
+  external UnnamedStruct$8 ended;
 }
 
 final class UnnamedUnion$4 extends ffi.Union {
-  external UnnamedStruct$10 modifier_keys_changed;
+  external UnnamedStruct$9 dropped;
+
+  external UnnamedStruct$10 failed;
 }
 
 final class UnnamedUnion$5 extends ffi.Union {
-  external UnnamedStruct$11 opened;
-
-  external UnnamedStruct$12 closed;
-
-  external UnnamedStruct$13 item_clicked;
-
-  external UnnamedStruct$14 item_submenu_opened;
-
-  external UnnamedStruct$15 item_submenu_closed;
-
-  external UnnamedStruct$16 item_validating;
+  external UnnamedStruct$11 font_list_changed;
 }
 
 final class UnnamedUnion$6 extends ffi.Union {
-  external UnnamedStruct$17 activated;
-
-  external UnnamedStruct$18 shown;
-
-  external UnnamedStruct$19 closed;
-
-  external UnnamedStruct$20 failed;
+  external UnnamedStruct$12 modifier_keys_changed;
 }
 
 final class UnnamedUnion$7 extends ffi.Union {
-  external UnnamedStruct$21 protocol_url_received;
+  external UnnamedStruct$13 opened;
+
+  external UnnamedStruct$14 closed;
+
+  external UnnamedStruct$15 item_clicked;
+
+  external UnnamedStruct$16 item_submenu_opened;
+
+  external UnnamedStruct$17 item_submenu_closed;
+
+  external UnnamedStruct$18 item_validating;
 }
 
 final class UnnamedUnion$8 extends ffi.Union {
-  external UnnamedStruct$22 completed;
+  external UnnamedStruct$19 activated;
 
-  external UnnamedStruct$23 failed;
+  external UnnamedStruct$20 shown;
+
+  external UnnamedStruct$21 closed;
+
+  external UnnamedStruct$22 failed;
 }
 
 final class UnnamedUnion$9 extends ffi.Union {
-  external UnnamedStruct$24 registration_failed;
+  external UnnamedStruct$23 protocol_url_received;
+}
+
+enum native_accessibility_announcement_priority_t {
+  NATIVE_ACCESSIBILITY_ANNOUNCEMENT_PRIORITY_NORMAL(0),
+  NATIVE_ACCESSIBILITY_ANNOUNCEMENT_PRIORITY_HIGH(1);
+
+  final int value;
+  const native_accessibility_announcement_priority_t(this.value);
+
+  static native_accessibility_announcement_priority_t fromValue(
+    int value,
+  ) => switch (value) {
+    0 => NATIVE_ACCESSIBILITY_ANNOUNCEMENT_PRIORITY_NORMAL,
+    1 => NATIVE_ACCESSIBILITY_ANNOUNCEMENT_PRIORITY_HIGH,
+    _ => throw ArgumentError(
+      'Unknown value for native_accessibility_announcement_priority_t: $value',
+    ),
+  };
+}
+
+final class native_accessibility_display_preferences_t extends ffi.Struct {
+  @ffi.UnsignedInt()
+  external int increase_contrastAsInt;
+
+  native_accessibility_preference_state_t get increase_contrast =>
+      native_accessibility_preference_state_t.fromValue(increase_contrastAsInt);
+  set increase_contrast(native_accessibility_preference_state_t value) =>
+      increase_contrastAsInt = value.value;
+
+  @ffi.UnsignedInt()
+  external int reduce_transparencyAsInt;
+
+  native_accessibility_preference_state_t get reduce_transparency =>
+      native_accessibility_preference_state_t.fromValue(
+        reduce_transparencyAsInt,
+      );
+  set reduce_transparency(native_accessibility_preference_state_t value) =>
+      reduce_transparencyAsInt = value.value;
+
+  @ffi.UnsignedInt()
+  external int reduce_motionAsInt;
+
+  native_accessibility_preference_state_t get reduce_motion =>
+      native_accessibility_preference_state_t.fromValue(reduce_motionAsInt);
+  set reduce_motion(native_accessibility_preference_state_t value) =>
+      reduce_motionAsInt = value.value;
+
+  @ffi.Bool()
+  external bool has_text_scale;
+
+  @ffi.Double()
+  external double text_scale;
+
+  static ffi.Pointer<native_accessibility_display_preferences_t> $allocate(
+    ffi.Allocator $allocator, {
+    required native_accessibility_preference_state_t increase_contrast,
+    required native_accessibility_preference_state_t reduce_transparency,
+    required native_accessibility_preference_state_t reduce_motion,
+    required bool has_text_scale,
+    required double text_scale,
+  }) => $allocator<native_accessibility_display_preferences_t>()
+    ..ref.increase_contrast = increase_contrast
+    ..ref.reduce_transparency = reduce_transparency
+    ..ref.reduce_motion = reduce_motion
+    ..ref.has_text_scale = has_text_scale
+    ..ref.text_scale = text_scale;
+}
+
+typedef native_accessibility_event_callback_t =
+    ffi.Pointer<
+      ffi.NativeFunction<native_accessibility_event_callback_tFunction>
+    >;
+typedef native_accessibility_event_callback_tFunction = ffi.Void Function(
+  ffi.Pointer<native_accessibility_event_t> event,
+  ffi.Pointer<ffi.Void> user_data,
+);
+typedef Dartnative_accessibility_event_callback_tFunction = void Function(
+  ffi.Pointer<native_accessibility_event_t> event,
+  ffi.Pointer<ffi.Void> user_data,
+);
+typedef native_accessibility_event_callback_t_async =
+    ffi.Pointer<
+      ffi.NativeFunction<native_accessibility_event_callback_t_asyncFunction>
+    >;
+typedef native_accessibility_event_callback_t_asyncFunction = ffi.Void Function(
+  ffi.Pointer<native_accessibility_event_t> event,
+  native_event_delivery_t delivery,
+  ffi.Pointer<ffi.Void> user_data,
+);
+typedef Dartnative_accessibility_event_callback_t_asyncFunction = void Function(
+  ffi.Pointer<native_accessibility_event_t> event,
+  Dartnative_event_delivery_t delivery,
+  ffi.Pointer<ffi.Void> user_data,
+);
+
+/// One AccessibilityEvent, tagged by its concrete type.
+///
+/// Synchronous callbacks borrow this payload until they return. Async callbacks
+/// borrow it until event_delivery_complete. Copy anything needed after that.
+final class native_accessibility_event_t extends ffi.Struct {
+  @ffi.UnsignedInt()
+  external int typeAsInt;
+
+  native_accessibility_event_type_t get type =>
+      native_accessibility_event_type_t.fromValue(typeAsInt);
+  set type(native_accessibility_event_type_t value) => typeAsInt = value.value;
+
+  external UnnamedUnion data;
+}
+
+/// Which concrete AccessibilityEvent arrived.
+enum native_accessibility_event_type_t {
+  NATIVE_ACCESSIBILITY_EVENT_TYPE_DISPLAY_PREFERENCES_CHANGED(0);
+
+  final int value;
+  const native_accessibility_event_type_t(this.value);
+
+  static native_accessibility_event_type_t fromValue(int value) =>
+      switch (value) {
+        0 => NATIVE_ACCESSIBILITY_EVENT_TYPE_DISPLAY_PREFERENCES_CHANGED,
+        _ => throw ArgumentError(
+          'Unknown value for native_accessibility_event_type_t: $value',
+        ),
+      };
+}
+
+enum native_accessibility_preference_state_t {
+  NATIVE_ACCESSIBILITY_PREFERENCE_STATE_UNAVAILABLE(0),
+  NATIVE_ACCESSIBILITY_PREFERENCE_STATE_DISABLED(1),
+  NATIVE_ACCESSIBILITY_PREFERENCE_STATE_ENABLED(2);
+
+  final int value;
+  const native_accessibility_preference_state_t(this.value);
+
+  static native_accessibility_preference_state_t fromValue(int value) =>
+      switch (value) {
+        0 => NATIVE_ACCESSIBILITY_PREFERENCE_STATE_UNAVAILABLE,
+        1 => NATIVE_ACCESSIBILITY_PREFERENCE_STATE_DISABLED,
+        2 => NATIVE_ACCESSIBILITY_PREFERENCE_STATE_ENABLED,
+        _ => throw ArgumentError(
+          'Unknown value for native_accessibility_preference_state_t: $value',
+        ),
+      };
 }
 
 typedef native_application_event_callback_t =
@@ -6326,7 +7264,7 @@ final class native_application_event_t extends ffi.Struct {
       native_application_event_type_t.fromValue(typeAsInt);
   set type(native_application_event_type_t value) => typeAsInt = value.value;
 
-  external UnnamedUnion data;
+  external UnnamedUnion$1 data;
 }
 
 /// Which concrete ApplicationEvent arrived.
@@ -6398,7 +7336,7 @@ final class native_audio_capture_event_t extends ffi.Struct {
       native_audio_capture_event_type_t.fromValue(typeAsInt);
   set type(native_audio_capture_event_type_t value) => typeAsInt = value.value;
 
-  external UnnamedUnion$1 data;
+  external UnnamedUnion$2 data;
 }
 
 /// Which concrete AudioCaptureEvent arrived.
@@ -6740,6 +7678,171 @@ typedef Dartnative_clipboard_read_text_callback_tFunction = void Function(
   ffi.Pointer<ffi.Void> user_data,
 );
 
+/// Arguments are borrowed until event_delivery_complete(delivery, ...), which is required exactly once.
+typedef native_clipboard_scope_read_callback_t =
+    ffi.Pointer<
+      ffi.NativeFunction<native_clipboard_scope_read_callback_tFunction>
+    >;
+typedef native_clipboard_scope_read_callback_tFunction = ffi.Void Function(
+  ffi.Bool arg0,
+  ffi.Pointer<native_clipboard_data_t> arg1,
+  native_event_delivery_t delivery,
+  ffi.Pointer<ffi.Void> user_data,
+);
+typedef Dartnative_clipboard_scope_read_callback_tFunction = void Function(
+  bool arg0,
+  ffi.Pointer<native_clipboard_data_t> arg1,
+  Dartnative_event_delivery_t delivery,
+  ffi.Pointer<ffi.Void> user_data,
+);
+
+/// Arguments are borrowed until event_delivery_complete(delivery, ...), which is required exactly once.
+typedef native_clipboard_scope_read_file_paths_callback_t =
+    ffi.Pointer<
+      ffi.NativeFunction<
+        native_clipboard_scope_read_file_paths_callback_tFunction
+      >
+    >;
+typedef native_clipboard_scope_read_file_paths_callback_tFunction =
+    ffi.Void Function(
+      ffi.Bool arg0,
+      ffi.Pointer<native_string_list_t> arg1,
+      native_event_delivery_t delivery,
+      ffi.Pointer<ffi.Void> user_data,
+    );
+typedef Dartnative_clipboard_scope_read_file_paths_callback_tFunction =
+    void Function(
+      bool arg0,
+      ffi.Pointer<native_string_list_t> arg1,
+      Dartnative_event_delivery_t delivery,
+      ffi.Pointer<ffi.Void> user_data,
+    );
+
+/// Arguments are borrowed until event_delivery_complete(delivery, ...), which is required exactly once.
+typedef native_clipboard_scope_read_format_base64_callback_t =
+    ffi.Pointer<
+      ffi.NativeFunction<
+        native_clipboard_scope_read_format_base64_callback_tFunction
+      >
+    >;
+typedef native_clipboard_scope_read_format_base64_callback_tFunction =
+    ffi.Void Function(
+      ffi.Bool arg0,
+      ffi.Pointer<ffi.Char> arg1,
+      native_event_delivery_t delivery,
+      ffi.Pointer<ffi.Void> user_data,
+    );
+typedef Dartnative_clipboard_scope_read_format_base64_callback_tFunction =
+    void Function(
+      bool arg0,
+      ffi.Pointer<ffi.Char> arg1,
+      Dartnative_event_delivery_t delivery,
+      ffi.Pointer<ffi.Void> user_data,
+    );
+
+/// Arguments are borrowed until event_delivery_complete(delivery, ...), which is required exactly once.
+typedef native_clipboard_scope_read_html_callback_t =
+    ffi.Pointer<
+      ffi.NativeFunction<native_clipboard_scope_read_html_callback_tFunction>
+    >;
+typedef native_clipboard_scope_read_html_callback_tFunction = ffi.Void Function(
+  ffi.Bool arg0,
+  ffi.Pointer<ffi.Char> arg1,
+  native_event_delivery_t delivery,
+  ffi.Pointer<ffi.Void> user_data,
+);
+typedef Dartnative_clipboard_scope_read_html_callback_tFunction = void Function(
+  bool arg0,
+  ffi.Pointer<ffi.Char> arg1,
+  Dartnative_event_delivery_t delivery,
+  ffi.Pointer<ffi.Void> user_data,
+);
+
+/// Arguments are borrowed until event_delivery_complete(delivery, ...), which is required exactly once.
+typedef native_clipboard_scope_read_image_callback_t =
+    ffi.Pointer<
+      ffi.NativeFunction<native_clipboard_scope_read_image_callback_tFunction>
+    >;
+typedef native_clipboard_scope_read_image_callback_tFunction =
+    ffi.Void Function(
+      ffi.Bool arg0,
+      native_image_t arg1,
+      native_event_delivery_t delivery,
+      ffi.Pointer<ffi.Void> user_data,
+    );
+typedef Dartnative_clipboard_scope_read_image_callback_tFunction =
+    void Function(
+      bool arg0,
+      Dartnative_image_t arg1,
+      Dartnative_event_delivery_t delivery,
+      ffi.Pointer<ffi.Void> user_data,
+    );
+
+/// Arguments are borrowed until event_delivery_complete(delivery, ...), which is required exactly once.
+typedef native_clipboard_scope_read_rtf_callback_t =
+    ffi.Pointer<
+      ffi.NativeFunction<native_clipboard_scope_read_rtf_callback_tFunction>
+    >;
+typedef native_clipboard_scope_read_rtf_callback_tFunction = ffi.Void Function(
+  ffi.Bool arg0,
+  ffi.Pointer<ffi.Char> arg1,
+  native_event_delivery_t delivery,
+  ffi.Pointer<ffi.Void> user_data,
+);
+typedef Dartnative_clipboard_scope_read_rtf_callback_tFunction = void Function(
+  bool arg0,
+  ffi.Pointer<ffi.Char> arg1,
+  Dartnative_event_delivery_t delivery,
+  ffi.Pointer<ffi.Void> user_data,
+);
+
+/// Arguments are borrowed until event_delivery_complete(delivery, ...), which is required exactly once.
+typedef native_clipboard_scope_read_text_callback_t =
+    ffi.Pointer<
+      ffi.NativeFunction<native_clipboard_scope_read_text_callback_tFunction>
+    >;
+typedef native_clipboard_scope_read_text_callback_tFunction = ffi.Void Function(
+  ffi.Bool arg0,
+  ffi.Pointer<ffi.Char> arg1,
+  native_event_delivery_t delivery,
+  ffi.Pointer<ffi.Void> user_data,
+);
+typedef Dartnative_clipboard_scope_read_text_callback_tFunction = void Function(
+  bool arg0,
+  ffi.Pointer<ffi.Char> arg1,
+  Dartnative_event_delivery_t delivery,
+  ffi.Pointer<ffi.Void> user_data,
+);
+
+/// Opaque ClipboardScope handle.
+///
+/// A generational index into the library's handle table, NOT a pointer:
+/// never dereference it, and compare it against NATIVE_INVALID_CLIPBOARD_SCOPE rather than NULL.
+/// Releasing a handle invalidates it; later calls fail safely instead of
+/// touching freed memory.
+typedef native_clipboard_scope_t = ffi.Uint64;
+typedef Dartnative_clipboard_scope_t = int;
+typedef native_clipboard_write_async_callback_t =
+    ffi.Pointer<
+      ffi.NativeFunction<native_clipboard_write_async_callback_tFunction>
+    >;
+typedef native_clipboard_write_async_callback_tFunction = ffi.Void Function(
+  ffi.Bool arg0,
+  ffi.Pointer<ffi.Void> user_data,
+);
+typedef Dartnative_clipboard_write_async_callback_tFunction = void Function(
+  bool arg0,
+  ffi.Pointer<ffi.Void> user_data,
+);
+typedef native_clipboard_write_text_async_callback_t =
+    ffi.Pointer<
+      ffi.NativeFunction<native_clipboard_write_text_async_callback_tFunction>
+    >;
+typedef native_clipboard_write_text_async_callback_tFunction =
+    ffi.Void Function(ffi.Bool arg0, ffi.Pointer<ffi.Void> user_data);
+typedef Dartnative_clipboard_write_text_async_callback_tFunction =
+    void Function(bool arg0, ffi.Pointer<ffi.Void> user_data);
+
 final class native_color_t extends ffi.Struct {
   @ffi.UnsignedChar()
   external int r;
@@ -6784,6 +7887,77 @@ enum native_context_menu_trigger_t {
       'Unknown value for native_context_menu_trigger_t: $value',
     ),
   };
+}
+
+final class native_control_size_list_t extends ffi.Struct {
+  external ffi.Pointer<ffi.UnsignedInt> values;
+
+  @ffi.Long()
+  external int count;
+
+  static ffi.Pointer<native_control_size_list_t> $allocate(
+    ffi.Allocator $allocator, {
+    required ffi.Pointer<ffi.UnsignedInt> values,
+    required int count,
+  }) => $allocator<native_control_size_list_t>()
+    ..ref.values = values
+    ..ref.count = count;
+}
+
+enum native_control_size_t {
+  NATIVE_CONTROL_SIZE_REGULAR(0),
+  NATIVE_CONTROL_SIZE_MINI(1),
+  NATIVE_CONTROL_SIZE_SMALL(2),
+  NATIVE_CONTROL_SIZE_LARGE(3),
+  NATIVE_CONTROL_SIZE_EXTRA_LARGE(4);
+
+  final int value;
+  const native_control_size_t(this.value);
+
+  static native_control_size_t fromValue(int value) => switch (value) {
+    0 => NATIVE_CONTROL_SIZE_REGULAR,
+    1 => NATIVE_CONTROL_SIZE_MINI,
+    2 => NATIVE_CONTROL_SIZE_SMALL,
+    3 => NATIVE_CONTROL_SIZE_LARGE,
+    4 => NATIVE_CONTROL_SIZE_EXTRA_LARGE,
+    _ => throw ArgumentError('Unknown value for native_control_size_t: $value'),
+  };
+}
+
+final class native_control_sizing_metrics_t extends ffi.Struct {
+  @ffi.UnsignedInt()
+  external int control_sizeAsInt;
+
+  native_control_size_t get control_size =>
+      native_control_size_t.fromValue(control_sizeAsInt);
+  set control_size(native_control_size_t value) =>
+      control_sizeAsInt = value.value;
+
+  @ffi.Bool()
+  external bool is_native_tier;
+
+  @ffi.Double()
+  external double font_size;
+
+  @ffi.Double()
+  external double standard_height;
+
+  @ffi.Double()
+  external double min_height;
+
+  static ffi.Pointer<native_control_sizing_metrics_t> $allocate(
+    ffi.Allocator $allocator, {
+    required native_control_size_t control_size,
+    required bool is_native_tier,
+    required double font_size,
+    required double standard_height,
+    required double min_height,
+  }) => $allocator<native_control_sizing_metrics_t>()
+    ..ref.control_size = control_size
+    ..ref.is_native_tier = is_native_tier
+    ..ref.font_size = font_size
+    ..ref.standard_height = standard_height
+    ..ref.min_height = min_height;
 }
 
 enum native_dialog_modality_t {
@@ -6988,7 +8162,7 @@ final class native_drag_source_event_t extends ffi.Struct {
 
   external native_point_t position;
 
-  external UnnamedUnion$2 data;
+  external UnnamedUnion$3 data;
 }
 
 /// Which concrete DragSourceEvent arrived.
@@ -7059,7 +8233,7 @@ final class native_drop_target_event_t extends ffi.Struct {
 
   external native_point_t position;
 
-  external UnnamedUnion$3 data;
+  external UnnamedUnion$4 data;
 }
 
 /// Which concrete DropTargetEvent arrived.
@@ -7157,7 +8331,8 @@ enum native_file_dialog_mode_t {
   NATIVE_FILE_DIALOG_MODE_OPEN_FILE(0),
   NATIVE_FILE_DIALOG_MODE_OPEN_FILES(1),
   NATIVE_FILE_DIALOG_MODE_SAVE_FILE(2),
-  NATIVE_FILE_DIALOG_MODE_SELECT_FOLDER(3);
+  NATIVE_FILE_DIALOG_MODE_SELECT_FOLDER(3),
+  NATIVE_FILE_DIALOG_MODE_SELECT_FOLDERS(4);
 
   final int value;
   const native_file_dialog_mode_t(this.value);
@@ -7167,17 +8342,33 @@ enum native_file_dialog_mode_t {
     1 => NATIVE_FILE_DIALOG_MODE_OPEN_FILES,
     2 => NATIVE_FILE_DIALOG_MODE_SAVE_FILE,
     3 => NATIVE_FILE_DIALOG_MODE_SELECT_FOLDER,
+    4 => NATIVE_FILE_DIALOG_MODE_SELECT_FOLDERS,
     _ => throw ArgumentError(
       'Unknown value for native_file_dialog_mode_t: $value',
     ),
   };
 }
 
+typedef native_file_dialog_open_async_callback_t =
+    ffi.Pointer<
+      ffi.NativeFunction<native_file_dialog_open_async_callback_tFunction>
+    >;
+typedef native_file_dialog_open_async_callback_tFunction = ffi.Void Function(
+  ffi.Bool arg0,
+  ffi.Pointer<ffi.Void> user_data,
+);
+typedef Dartnative_file_dialog_open_async_callback_tFunction = void Function(
+  bool arg0,
+  ffi.Pointer<ffi.Void> user_data,
+);
+
 enum native_file_dialog_result_t {
   NATIVE_FILE_DIALOG_RESULT_NONE(0),
   NATIVE_FILE_DIALOG_RESULT_ACCEPTED(1),
   NATIVE_FILE_DIALOG_RESULT_CANCELLED(2),
-  NATIVE_FILE_DIALOG_RESULT_FAILED(3);
+  NATIVE_FILE_DIALOG_RESULT_FAILED(3),
+  NATIVE_FILE_DIALOG_RESULT_PERMISSION_DENIED(4),
+  NATIVE_FILE_DIALOG_RESULT_UNSUPPORTED(5);
 
   final int value;
   const native_file_dialog_result_t(this.value);
@@ -7187,6 +8378,8 @@ enum native_file_dialog_result_t {
     1 => NATIVE_FILE_DIALOG_RESULT_ACCEPTED,
     2 => NATIVE_FILE_DIALOG_RESULT_CANCELLED,
     3 => NATIVE_FILE_DIALOG_RESULT_FAILED,
+    4 => NATIVE_FILE_DIALOG_RESULT_PERMISSION_DENIED,
+    5 => NATIVE_FILE_DIALOG_RESULT_UNSUPPORTED,
     _ => throw ArgumentError(
       'Unknown value for native_file_dialog_result_t: $value',
     ),
@@ -7201,6 +8394,288 @@ enum native_file_dialog_result_t {
 /// touching freed memory.
 typedef native_file_dialog_t = ffi.Uint64;
 typedef Dartnative_file_dialog_t = int;
+
+final class native_file_read_text_result_t extends ffi.Struct {
+  @ffi.UnsignedInt()
+  external int statusAsInt;
+
+  native_file_read_text_status_t get status =>
+      native_file_read_text_status_t.fromValue(statusAsInt);
+  set status(native_file_read_text_status_t value) => statusAsInt = value.value;
+
+  external ffi.Pointer<ffi.Char> content;
+
+  static ffi.Pointer<native_file_read_text_result_t> $allocate(
+    ffi.Allocator $allocator, {
+    required native_file_read_text_status_t status,
+    required ffi.Pointer<ffi.Char> content,
+  }) => $allocator<native_file_read_text_result_t>()
+    ..ref.status = status
+    ..ref.content = content;
+}
+
+enum native_file_read_text_status_t {
+  NATIVE_FILE_READ_TEXT_STATUS_OK(0),
+  NATIVE_FILE_READ_TEXT_STATUS_INVALID_PATH(1),
+  NATIVE_FILE_READ_TEXT_STATUS_NOT_FOUND(2),
+  NATIVE_FILE_READ_TEXT_STATUS_PERMISSION_DENIED(3),
+  NATIVE_FILE_READ_TEXT_STATUS_TOO_LARGE(4),
+  NATIVE_FILE_READ_TEXT_STATUS_INVALID_UTF8(5),
+  NATIVE_FILE_READ_TEXT_STATUS_NOT_A_FILE(6),
+  NATIVE_FILE_READ_TEXT_STATUS_IO_ERROR(7),
+  NATIVE_FILE_READ_TEXT_STATUS_UNSUPPORTED(8);
+
+  final int value;
+  const native_file_read_text_status_t(this.value);
+
+  static native_file_read_text_status_t fromValue(int value) => switch (value) {
+    0 => NATIVE_FILE_READ_TEXT_STATUS_OK,
+    1 => NATIVE_FILE_READ_TEXT_STATUS_INVALID_PATH,
+    2 => NATIVE_FILE_READ_TEXT_STATUS_NOT_FOUND,
+    3 => NATIVE_FILE_READ_TEXT_STATUS_PERMISSION_DENIED,
+    4 => NATIVE_FILE_READ_TEXT_STATUS_TOO_LARGE,
+    5 => NATIVE_FILE_READ_TEXT_STATUS_INVALID_UTF8,
+    6 => NATIVE_FILE_READ_TEXT_STATUS_NOT_A_FILE,
+    7 => NATIVE_FILE_READ_TEXT_STATUS_IO_ERROR,
+    8 => NATIVE_FILE_READ_TEXT_STATUS_UNSUPPORTED,
+    _ => throw ArgumentError(
+      'Unknown value for native_file_read_text_status_t: $value',
+    ),
+  };
+}
+
+typedef native_file_watch_event_callback_t =
+    ffi.Pointer<ffi.NativeFunction<native_file_watch_event_callback_tFunction>>;
+typedef native_file_watch_event_callback_tFunction = ffi.Void Function(
+  ffi.Pointer<native_file_watch_event_t> event,
+  ffi.Pointer<ffi.Void> user_data,
+);
+typedef Dartnative_file_watch_event_callback_tFunction = void Function(
+  ffi.Pointer<native_file_watch_event_t> event,
+  ffi.Pointer<ffi.Void> user_data,
+);
+typedef native_file_watch_event_callback_t_async =
+    ffi.Pointer<
+      ffi.NativeFunction<native_file_watch_event_callback_t_asyncFunction>
+    >;
+typedef native_file_watch_event_callback_t_asyncFunction = ffi.Void Function(
+  ffi.Pointer<native_file_watch_event_t> event,
+  native_event_delivery_t delivery,
+  ffi.Pointer<ffi.Void> user_data,
+);
+typedef Dartnative_file_watch_event_callback_t_asyncFunction = void Function(
+  ffi.Pointer<native_file_watch_event_t> event,
+  Dartnative_event_delivery_t delivery,
+  ffi.Pointer<ffi.Void> user_data,
+);
+
+/// One FileWatchEvent, tagged by its concrete type.
+///
+/// Synchronous callbacks borrow this payload until they return. Async callbacks
+/// borrow it until event_delivery_complete. Copy anything needed after that.
+final class native_file_watch_event_t extends ffi.Struct {
+  @ffi.UnsignedInt()
+  external int typeAsInt;
+
+  native_file_watch_event_type_t get type =>
+      native_file_watch_event_type_t.fromValue(typeAsInt);
+  set type(native_file_watch_event_type_t value) => typeAsInt = value.value;
+
+  @native_file_watch_id_t()
+  external int watch_id;
+
+  external ffi.Pointer<ffi.Char> path;
+
+  static ffi.Pointer<native_file_watch_event_t> $allocate(
+    ffi.Allocator $allocator, {
+    required native_file_watch_event_type_t type,
+    required int watch_id,
+    required ffi.Pointer<ffi.Char> path,
+  }) => $allocator<native_file_watch_event_t>()
+    ..ref.type = type
+    ..ref.watch_id = watch_id
+    ..ref.path = path;
+}
+
+/// Which concrete FileWatchEvent arrived.
+enum native_file_watch_event_type_t {
+  NATIVE_FILE_WATCH_EVENT_TYPE_CHANGED(0);
+
+  final int value;
+  const native_file_watch_event_type_t(this.value);
+
+  static native_file_watch_event_type_t fromValue(int value) => switch (value) {
+    0 => NATIVE_FILE_WATCH_EVENT_TYPE_CHANGED,
+    _ => throw ArgumentError(
+      'Unknown value for native_file_watch_event_type_t: $value',
+    ),
+  };
+}
+
+typedef native_file_watch_id_t = ffi.UnsignedInt;
+typedef Dartnative_file_watch_id_t = int;
+
+final class native_font_family_info_t extends ffi.Struct {
+  external ffi.Pointer<ffi.Char> name;
+
+  external ffi.Pointer<ffi.Char> display_name;
+
+  @ffi.Bool()
+  external bool is_monospace;
+
+  @ffi.Bool()
+  external bool is_available;
+
+  static ffi.Pointer<native_font_family_info_t> $allocate(
+    ffi.Allocator $allocator, {
+    required ffi.Pointer<ffi.Char> name,
+    required ffi.Pointer<ffi.Char> display_name,
+    required bool is_monospace,
+    required bool is_available,
+  }) => $allocator<native_font_family_info_t>()
+    ..ref.name = name
+    ..ref.display_name = display_name
+    ..ref.is_monospace = is_monospace
+    ..ref.is_available = is_available;
+}
+
+typedef native_font_manager_event_callback_t =
+    ffi.Pointer<
+      ffi.NativeFunction<native_font_manager_event_callback_tFunction>
+    >;
+typedef native_font_manager_event_callback_tFunction = ffi.Void Function(
+  ffi.Pointer<native_font_manager_event_t> event,
+  ffi.Pointer<ffi.Void> user_data,
+);
+typedef Dartnative_font_manager_event_callback_tFunction = void Function(
+  ffi.Pointer<native_font_manager_event_t> event,
+  ffi.Pointer<ffi.Void> user_data,
+);
+typedef native_font_manager_event_callback_t_async =
+    ffi.Pointer<
+      ffi.NativeFunction<native_font_manager_event_callback_t_asyncFunction>
+    >;
+typedef native_font_manager_event_callback_t_asyncFunction = ffi.Void Function(
+  ffi.Pointer<native_font_manager_event_t> event,
+  native_event_delivery_t delivery,
+  ffi.Pointer<ffi.Void> user_data,
+);
+typedef Dartnative_font_manager_event_callback_t_asyncFunction = void Function(
+  ffi.Pointer<native_font_manager_event_t> event,
+  Dartnative_event_delivery_t delivery,
+  ffi.Pointer<ffi.Void> user_data,
+);
+
+/// One FontManagerEvent, tagged by its concrete type.
+///
+/// Synchronous callbacks borrow this payload until they return. Async callbacks
+/// borrow it until event_delivery_complete. Copy anything needed after that.
+final class native_font_manager_event_t extends ffi.Struct {
+  @ffi.UnsignedInt()
+  external int typeAsInt;
+
+  native_font_manager_event_type_t get type =>
+      native_font_manager_event_type_t.fromValue(typeAsInt);
+  set type(native_font_manager_event_type_t value) => typeAsInt = value.value;
+
+  external UnnamedUnion$5 data;
+}
+
+/// Which concrete FontManagerEvent arrived.
+enum native_font_manager_event_type_t {
+  NATIVE_FONT_MANAGER_EVENT_TYPE_FONT_LIST_CHANGED(0);
+
+  final int value;
+  const native_font_manager_event_type_t(this.value);
+
+  static native_font_manager_event_type_t fromValue(int value) =>
+      switch (value) {
+        0 => NATIVE_FONT_MANAGER_EVENT_TYPE_FONT_LIST_CHANGED,
+        _ => throw ArgumentError(
+          'Unknown value for native_font_manager_event_type_t: $value',
+        ),
+      };
+}
+
+final class native_font_metrics_options_t extends ffi.Struct {
+  external ffi.Pointer<ffi.Char> font_family;
+
+  @ffi.Double()
+  external double font_size;
+
+  @ffi.Int()
+  external int font_weight;
+
+  @ffi.Bool()
+  external bool italic;
+
+  static ffi.Pointer<native_font_metrics_options_t> $allocate(
+    ffi.Allocator $allocator, {
+    required ffi.Pointer<ffi.Char> font_family,
+    required double font_size,
+    required int font_weight,
+    required bool italic,
+  }) => $allocator<native_font_metrics_options_t>()
+    ..ref.font_family = font_family
+    ..ref.font_size = font_size
+    ..ref.font_weight = font_weight
+    ..ref.italic = italic;
+}
+
+final class native_font_metrics_t extends ffi.Struct {
+  @ffi.Bool()
+  external bool valid;
+
+  @ffi.Bool()
+  external bool is_fallback;
+
+  external ffi.Pointer<ffi.Char> resolved_family;
+
+  @ffi.Double()
+  external double font_size;
+
+  @ffi.Double()
+  external double ascent;
+
+  @ffi.Double()
+  external double descent;
+
+  @ffi.Double()
+  external double leading;
+
+  @ffi.Double()
+  external double line_height;
+
+  @ffi.Double()
+  external double cap_height;
+
+  @ffi.Double()
+  external double x_height;
+
+  static ffi.Pointer<native_font_metrics_t> $allocate(
+    ffi.Allocator $allocator, {
+    required bool valid,
+    required bool is_fallback,
+    required ffi.Pointer<ffi.Char> resolved_family,
+    required double font_size,
+    required double ascent,
+    required double descent,
+    required double leading,
+    required double line_height,
+    required double cap_height,
+    required double x_height,
+  }) => $allocator<native_font_metrics_t>()
+    ..ref.valid = valid
+    ..ref.is_fallback = is_fallback
+    ..ref.resolved_family = resolved_family
+    ..ref.font_size = font_size
+    ..ref.ascent = ascent
+    ..ref.descent = descent
+    ..ref.leading = leading
+    ..ref.line_height = line_height
+    ..ref.cap_height = cap_height
+    ..ref.x_height = x_height;
+}
 
 final class native_gradient_stop_t extends ffi.Struct {
   external native_color_t color;
@@ -7306,7 +8781,7 @@ final class native_keyboard_event_t extends ffi.Struct {
   @ffi.Int()
   external int keycode;
 
-  external UnnamedUnion$4 data;
+  external UnnamedUnion$6 data;
 }
 
 /// Which concrete KeyboardEvent arrived.
@@ -7433,7 +8908,7 @@ final class native_menu_event_t extends ffi.Struct {
       native_menu_event_type_t.fromValue(typeAsInt);
   set type(native_menu_event_type_t value) => typeAsInt = value.value;
 
-  external UnnamedUnion$5 data;
+  external UnnamedUnion$7 data;
 }
 
 /// Which concrete MenuEvent arrived.
@@ -7729,7 +9204,7 @@ final class native_notification_event_t extends ffi.Struct {
       native_notification_event_type_t.fromValue(typeAsInt);
   set type(native_notification_event_type_t value) => typeAsInt = value.value;
 
-  external UnnamedUnion$6 data;
+  external UnnamedUnion$8 data;
 }
 
 /// Which concrete NotificationEvent arrived.
@@ -7997,7 +9472,7 @@ final class native_protocol_handler_event_t extends ffi.Struct {
   set type(native_protocol_handler_event_type_t value) =>
       typeAsInt = value.value;
 
-  external UnnamedUnion$7 data;
+  external UnnamedUnion$9 data;
 }
 
 /// Which concrete ProtocolHandlerEvent arrived.
@@ -8213,7 +9688,7 @@ final class native_screen_recording_event_t extends ffi.Struct {
   set type(native_screen_recording_event_type_t value) =>
       typeAsInt = value.value;
 
-  external UnnamedUnion$8 data;
+  external UnnamedUnion$10 data;
 }
 
 /// Which concrete ScreenRecordingEvent arrived.
@@ -8362,7 +9837,7 @@ final class native_shortcut_event_t extends ffi.Struct {
 
   external ffi.Pointer<ffi.Char> accelerator;
 
-  external UnnamedUnion$9 data;
+  external UnnamedUnion$11 data;
 }
 
 /// Which concrete ShortcutEvent arrived.
@@ -8582,6 +10057,111 @@ final class native_string_map_t extends ffi.Struct {
     ..ref.count = count;
 }
 
+final class native_system_font_info_t extends ffi.Struct {
+  external ffi.Pointer<ffi.Char> family_name;
+
+  @ffi.Double()
+  external double size;
+
+  @ffi.Int()
+  external int weight;
+
+  @ffi.Bool()
+  external bool italic;
+
+  static ffi.Pointer<native_system_font_info_t> $allocate(
+    ffi.Allocator $allocator, {
+    required ffi.Pointer<ffi.Char> family_name,
+    required double size,
+    required int weight,
+    required bool italic,
+  }) => $allocator<native_system_font_info_t>()
+    ..ref.family_name = family_name
+    ..ref.size = size
+    ..ref.weight = weight
+    ..ref.italic = italic;
+}
+
+typedef native_system_typography_event_callback_t =
+    ffi.Pointer<
+      ffi.NativeFunction<native_system_typography_event_callback_tFunction>
+    >;
+typedef native_system_typography_event_callback_tFunction = ffi.Void Function(
+  ffi.Pointer<native_system_typography_event_t> event,
+  ffi.Pointer<ffi.Void> user_data,
+);
+typedef Dartnative_system_typography_event_callback_tFunction = void Function(
+  ffi.Pointer<native_system_typography_event_t> event,
+  ffi.Pointer<ffi.Void> user_data,
+);
+typedef native_system_typography_event_callback_t_async =
+    ffi.Pointer<
+      ffi.NativeFunction<
+        native_system_typography_event_callback_t_asyncFunction
+      >
+    >;
+typedef native_system_typography_event_callback_t_asyncFunction =
+    ffi.Void Function(
+      ffi.Pointer<native_system_typography_event_t> event,
+      native_event_delivery_t delivery,
+      ffi.Pointer<ffi.Void> user_data,
+    );
+typedef Dartnative_system_typography_event_callback_t_asyncFunction =
+    void Function(
+      ffi.Pointer<native_system_typography_event_t> event,
+      Dartnative_event_delivery_t delivery,
+      ffi.Pointer<ffi.Void> user_data,
+    );
+
+/// One SystemTypographyEvent, tagged by its concrete type.
+///
+/// Synchronous callbacks borrow this payload until they return. Async callbacks
+/// borrow it until event_delivery_complete. Copy anything needed after that.
+final class native_system_typography_event_t extends ffi.Struct {
+  @ffi.UnsignedInt()
+  external int typeAsInt;
+
+  native_system_typography_event_type_t get type =>
+      native_system_typography_event_type_t.fromValue(typeAsInt);
+  set type(native_system_typography_event_type_t value) =>
+      typeAsInt = value.value;
+
+  external UnnamedUnion$12 data;
+}
+
+/// Which concrete SystemTypographyEvent arrived.
+enum native_system_typography_event_type_t {
+  NATIVE_SYSTEM_TYPOGRAPHY_EVENT_TYPE_CHANGED(0);
+
+  final int value;
+  const native_system_typography_event_type_t(this.value);
+
+  static native_system_typography_event_type_t fromValue(int value) =>
+      switch (value) {
+        0 => NATIVE_SYSTEM_TYPOGRAPHY_EVENT_TYPE_CHANGED,
+        _ => throw ArgumentError(
+          'Unknown value for native_system_typography_event_type_t: $value',
+        ),
+      };
+}
+
+final class native_system_typography_snapshot_t extends ffi.Struct {
+  @ffi.Bool()
+  external bool valid;
+
+  external native_system_font_info_t body_font;
+
+  external native_system_font_info_t label_font;
+
+  external native_system_font_info_t monospace_font;
+
+  @ffi.Double()
+  external double text_scale_factor;
+
+  @ffi.Double()
+  external double display_scale_factor;
+}
+
 typedef native_taskbar_event_callback_t =
     ffi.Pointer<ffi.NativeFunction<native_taskbar_event_callback_tFunction>>;
 typedef native_taskbar_event_callback_tFunction = ffi.Void Function(
@@ -8619,7 +10199,7 @@ final class native_taskbar_event_t extends ffi.Struct {
       native_taskbar_event_type_t.fromValue(typeAsInt);
   set type(native_taskbar_event_type_t value) => typeAsInt = value.value;
 
-  external UnnamedUnion$10 data;
+  external UnnamedUnion$13 data;
 }
 
 /// Which concrete TaskbarEvent arrived.
@@ -8964,7 +10544,7 @@ final class native_tray_icon_event_t extends ffi.Struct {
       native_tray_icon_event_type_t.fromValue(typeAsInt);
   set type(native_tray_icon_event_type_t value) => typeAsInt = value.value;
 
-  external UnnamedUnion$11 data;
+  external UnnamedUnion$14 data;
 }
 
 /// Which concrete TrayIconEvent arrived.
@@ -9115,6 +10695,36 @@ enum native_view_backend_t {
   };
 }
 
+enum native_view_cursor_t {
+  NATIVE_VIEW_CURSOR_INHERIT(0),
+  NATIVE_VIEW_CURSOR_DEFAULT(1),
+  NATIVE_VIEW_CURSOR_POINTER(2),
+  NATIVE_VIEW_CURSOR_TEXT(3),
+  NATIVE_VIEW_CURSOR_CROSSHAIR(4),
+  NATIVE_VIEW_CURSOR_GRAB(5),
+  NATIVE_VIEW_CURSOR_GRABBING(6),
+  NATIVE_VIEW_CURSOR_RESIZE_HORIZONTAL(7),
+  NATIVE_VIEW_CURSOR_RESIZE_VERTICAL(8),
+  NATIVE_VIEW_CURSOR_NOT_ALLOWED(9);
+
+  final int value;
+  const native_view_cursor_t(this.value);
+
+  static native_view_cursor_t fromValue(int value) => switch (value) {
+    0 => NATIVE_VIEW_CURSOR_INHERIT,
+    1 => NATIVE_VIEW_CURSOR_DEFAULT,
+    2 => NATIVE_VIEW_CURSOR_POINTER,
+    3 => NATIVE_VIEW_CURSOR_TEXT,
+    4 => NATIVE_VIEW_CURSOR_CROSSHAIR,
+    5 => NATIVE_VIEW_CURSOR_GRAB,
+    6 => NATIVE_VIEW_CURSOR_GRABBING,
+    7 => NATIVE_VIEW_CURSOR_RESIZE_HORIZONTAL,
+    8 => NATIVE_VIEW_CURSOR_RESIZE_VERTICAL,
+    9 => NATIVE_VIEW_CURSOR_NOT_ALLOWED,
+    _ => throw ArgumentError('Unknown value for native_view_cursor_t: $value'),
+  };
+}
+
 typedef native_view_event_callback_t =
     ffi.Pointer<ffi.NativeFunction<native_view_event_callback_tFunction>>;
 typedef native_view_event_callback_tFunction = ffi.Void Function(
@@ -9153,7 +10763,7 @@ final class native_view_event_t extends ffi.Struct {
   @native_view_id_t()
   external int view_id;
 
-  external UnnamedUnion$12 data;
+  external UnnamedUnion$15 data;
 }
 
 /// Which concrete ViewEvent arrived.
@@ -9512,7 +11122,7 @@ final class native_window_event_t extends ffi.Struct {
   @native_window_id_t()
   external int window_id;
 
-  external UnnamedUnion$13 data;
+  external UnnamedUnion$16 data;
 }
 
 /// Which concrete WindowEvent arrived.
@@ -9534,7 +11144,8 @@ enum native_window_event_type_t {
   NATIVE_WINDOW_EVENT_TYPE_DOCKED(14),
   NATIVE_WINDOW_EVENT_TYPE_UNDOCKED(15),
   NATIVE_WINDOW_EVENT_TYPE_SCALE_FACTOR_CHANGED(16),
-  NATIVE_WINDOW_EVENT_TYPE_DISMISS_REQUESTED(17);
+  NATIVE_WINDOW_EVENT_TYPE_DISMISS_REQUESTED(17),
+  NATIVE_WINDOW_EVENT_TYPE_MODIFIERS_CHANGED(18);
 
   final int value;
   const native_window_event_type_t(this.value);
@@ -9558,12 +11169,15 @@ enum native_window_event_type_t {
     15 => NATIVE_WINDOW_EVENT_TYPE_UNDOCKED,
     16 => NATIVE_WINDOW_EVENT_TYPE_SCALE_FACTOR_CHANGED,
     17 => NATIVE_WINDOW_EVENT_TYPE_DISMISS_REQUESTED,
+    18 => NATIVE_WINDOW_EVENT_TYPE_MODIFIERS_CHANGED,
     _ => throw ArgumentError(
       'Unknown value for native_window_event_type_t: $value',
     ),
   };
 }
 
+typedef native_window_focus_id_t = ffi.UnsignedInt;
+typedef Dartnative_window_focus_id_t = int;
 typedef native_window_id_t = ffi.UnsignedInt;
 typedef Dartnative_window_id_t = int;
 

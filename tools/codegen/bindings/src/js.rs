@@ -29,7 +29,7 @@ use codegen_shared::ir::{
 use codegen_shared::naming::{
     ancestor_constructors, ancestor_methods, c_add_listener_symbol, c_callback_param_type,
     c_constructor_symbol,
-    c_event_variant, c_event_variant_field, c_free_symbol, c_list_field, c_list_release_symbol,
+    c_event_variant, c_event_variant_field, c_free_symbol, c_list_field, c_list_free_symbol, c_list_release_symbol,
     c_method_symbol, c_native_object_symbol, c_param_type, c_release_user_data_param,
     c_remove_listener_symbol, c_type_name, c_user_data_param, callback_has_payload,
     constructor_suffix, is_binding_accessor, struct_has_owned_fields, swift_method_name,
@@ -869,6 +869,18 @@ fn render_return(out: &mut String, api: &Api, prefix: &str, ty: &TypeRef) {
                 )
                 .unwrap();
                 writeln!(out, "  {}(&result);", c_list_release_symbol(prefix, name)).unwrap();
+                writeln!(out, "  return value.ToJs(env);").unwrap();
+            }
+            TypeRef::Enum { name, .. } => {
+                writeln!(out, "  Value value = Value::Array();").unwrap();
+                writeln!(out, "  for (long i = 0; i < result.count; ++i) {{").unwrap();
+                writeln!(
+                    out,
+                    "    value.Push(Value::Number(static_cast<double>(result.values[i])));"
+                )
+                .unwrap();
+                writeln!(out, "  }}").unwrap();
+                writeln!(out, "  {}(&result);", c_list_free_symbol(prefix, name)).unwrap();
                 writeln!(out, "  return value.ToJs(env);").unwrap();
             }
             _ => {

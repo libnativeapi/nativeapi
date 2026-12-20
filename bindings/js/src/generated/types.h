@@ -20,6 +20,8 @@
 #include "capi/protocol_handler_c.h"
 #include "capi/app_info_c.h"
 #include "capi/device_info_c.h"
+#include "capi/system_typography_c.h"
+#include "capi/font_manager_c.h"
 #include "capi/preferences_c.h"
 #include "capi/secure_storage_c.h"
 #include "capi/launch_at_login_c.h"
@@ -71,10 +73,26 @@ inline bool FromJs(napi_env env, napi_value value, native_color_t* out, Arena& a
 inline Value ToValue(const native_keyboard_accelerator_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_keyboard_accelerator_t* out, Arena& arena);
 inline Value ToValue(const native_keyboard_event_t& event);
+inline Value ToValue(const native_accessibility_display_preferences_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_accessibility_display_preferences_t* out, Arena& arena);
+inline Value ToValue(const native_accessibility_event_t& event);
 inline Value ToValue(const native_display_event_t& event);
 inline Value ToValue(const native_url_open_result_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_url_open_result_t* out, Arena& arena);
+inline Value ToValue(const native_file_read_text_result_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_file_read_text_result_t* out, Arena& arena);
+inline Value ToValue(const native_file_watch_event_t& event);
 inline Value ToValue(const native_protocol_handler_event_t& event);
+inline Value ToValue(const native_system_font_info_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_system_font_info_t* out, Arena& arena);
+inline Value ToValue(const native_control_sizing_metrics_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_control_sizing_metrics_t* out, Arena& arena);
+inline Value ToValue(const native_system_typography_snapshot_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_system_typography_snapshot_t* out, Arena& arena);
+inline Value ToValue(const native_system_typography_event_t& event);
+inline Value ToValue(const native_font_family_info_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_font_family_info_t* out, Arena& arena);
+inline Value ToValue(const native_font_manager_event_t& event);
 inline Value ToValue(const native_notification_event_t& event);
 inline Value ToValue(const native_capture_source_selection_options_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_capture_source_selection_options_t* out, Arena& arena);
@@ -88,6 +106,10 @@ inline Value ToValue(const native_text_range_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_text_range_t* out, Arena& arena);
 inline Value ToValue(const native_text_measure_options_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_text_measure_options_t* out, Arena& arena);
+inline Value ToValue(const native_font_metrics_options_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_font_metrics_options_t* out, Arena& arena);
+inline Value ToValue(const native_font_metrics_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_font_metrics_t* out, Arena& arena);
 inline Value ToValue(const native_view_frame_update_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_view_frame_update_t* out, Arena& arena);
 inline Value ToValue(const native_text_run_t& value);
@@ -443,6 +465,77 @@ inline Value ToValue(const native_keyboard_event_t& event) {
   return result;
 }
 
+inline Value ToValue(const native_accessibility_display_preferences_t& value) {
+  Value result = Value::Object();
+  result.Set("increaseContrast", Value::Number(static_cast<double>(value.increase_contrast)));
+  result.Set("reduceTransparency", Value::Number(static_cast<double>(value.reduce_transparency)));
+  result.Set("reduceMotion", Value::Number(static_cast<double>(value.reduce_motion)));
+  result.Set("hasTextScale", Value::Bool(value.has_text_scale));
+  result.Set("textScale", Value::Number(static_cast<double>(value.text_scale)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_accessibility_display_preferences_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "AccessibilityDisplayPreferences")) {
+    return false;
+  }
+  napi_value field = nullptr;
+  if (!GetField(env, value, "increaseContrast", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->increase_contrast)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "reduceTransparency", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->reduce_transparency)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "reduceMotion", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->reduce_motion)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "hasTextScale", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetBool(env, field, &out->has_text_scale)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "textScale", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->text_scale)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+inline Value ToValue(const native_accessibility_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_ACCESSIBILITY_EVENT_TYPE_DISPLAY_PREFERENCES_CHANGED:
+      result.Set("type", Value::String("displayPreferencesChanged"));
+      result.Set("preferences", ToValue(event.data.display_preferences_changed.preferences));
+      break;
+    default:
+      return Value::Null();
+  }
+  return result;
+}
+
 inline Value ToValue(const native_display_event_t& event) {
   Value result = Value::Object();
   switch (event.type) {
@@ -502,12 +595,307 @@ inline bool FromJs(napi_env env, napi_value value, native_url_open_result_t* out
   return true;
 }
 
+inline Value ToValue(const native_file_read_text_result_t& value) {
+  Value result = Value::Object();
+  result.Set("status", Value::Number(static_cast<double>(value.status)));
+  result.Set("content", Value::String(value.content));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_file_read_text_result_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "FileReadTextResult")) {
+    return false;
+  }
+  napi_value field = nullptr;
+  if (!GetField(env, value, "status", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->status)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "content", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetString(env, field, arena, &out->content)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+inline Value ToValue(const native_file_watch_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_FILE_WATCH_EVENT_TYPE_CHANGED:
+      result.Set("type", Value::String("changed"));
+      break;
+    default:
+      return Value::Null();
+  }
+  result.Set("watchId", Value::Number(static_cast<double>(event.watch_id)));
+  result.Set("path", Value::String(event.path));
+  return result;
+}
+
 inline Value ToValue(const native_protocol_handler_event_t& event) {
   Value result = Value::Object();
   switch (event.type) {
     case NATIVE_PROTOCOL_HANDLER_EVENT_TYPE_PROTOCOL_URL_RECEIVED:
       result.Set("type", Value::String("protocolUrlReceived"));
       result.Set("url", Value::String(event.data.protocol_url_received.url));
+      break;
+    default:
+      return Value::Null();
+  }
+  return result;
+}
+
+inline Value ToValue(const native_system_font_info_t& value) {
+  Value result = Value::Object();
+  result.Set("familyName", Value::String(value.family_name));
+  result.Set("size", Value::Number(static_cast<double>(value.size)));
+  result.Set("weight", Value::Number(static_cast<double>(value.weight)));
+  result.Set("italic", Value::Bool(value.italic));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_system_font_info_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "SystemFontInfo")) {
+    return false;
+  }
+  napi_value field = nullptr;
+  if (!GetField(env, value, "familyName", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetString(env, field, arena, &out->family_name)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "size", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->size)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "weight", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->weight)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "italic", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetBool(env, field, &out->italic)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+inline Value ToValue(const native_control_sizing_metrics_t& value) {
+  Value result = Value::Object();
+  result.Set("controlSize", Value::Number(static_cast<double>(value.control_size)));
+  result.Set("isNativeTier", Value::Bool(value.is_native_tier));
+  result.Set("fontSize", Value::Number(static_cast<double>(value.font_size)));
+  result.Set("standardHeight", Value::Number(static_cast<double>(value.standard_height)));
+  result.Set("minHeight", Value::Number(static_cast<double>(value.min_height)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_control_sizing_metrics_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "ControlSizingMetrics")) {
+    return false;
+  }
+  napi_value field = nullptr;
+  if (!GetField(env, value, "controlSize", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->control_size)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "isNativeTier", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetBool(env, field, &out->is_native_tier)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "fontSize", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->font_size)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "standardHeight", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->standard_height)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "minHeight", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->min_height)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+inline Value ToValue(const native_system_typography_snapshot_t& value) {
+  Value result = Value::Object();
+  result.Set("valid", Value::Bool(value.valid));
+  result.Set("bodyFont", ToValue(value.body_font));
+  result.Set("labelFont", ToValue(value.label_font));
+  result.Set("monospaceFont", ToValue(value.monospace_font));
+  result.Set("textScaleFactor", Value::Number(static_cast<double>(value.text_scale_factor)));
+  result.Set("displayScaleFactor", Value::Number(static_cast<double>(value.display_scale_factor)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_system_typography_snapshot_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "SystemTypographySnapshot")) {
+    return false;
+  }
+  napi_value field = nullptr;
+  if (!GetField(env, value, "valid", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetBool(env, field, &out->valid)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "bodyFont", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!FromJs(env, field, &out->body_font, arena)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "labelFont", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!FromJs(env, field, &out->label_font, arena)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "monospaceFont", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!FromJs(env, field, &out->monospace_font, arena)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "textScaleFactor", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->text_scale_factor)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "displayScaleFactor", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->display_scale_factor)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+inline Value ToValue(const native_system_typography_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_SYSTEM_TYPOGRAPHY_EVENT_TYPE_CHANGED:
+      result.Set("type", Value::String("changed"));
+      result.Set("snapshot", ToValue(event.data.changed.snapshot));
+      break;
+    default:
+      return Value::Null();
+  }
+  return result;
+}
+
+inline Value ToValue(const native_font_family_info_t& value) {
+  Value result = Value::Object();
+  result.Set("name", Value::String(value.name));
+  result.Set("displayName", Value::String(value.display_name));
+  result.Set("isMonospace", Value::Bool(value.is_monospace));
+  result.Set("isAvailable", Value::Bool(value.is_available));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_font_family_info_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "FontFamilyInfo")) {
+    return false;
+  }
+  napi_value field = nullptr;
+  if (!GetField(env, value, "name", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetString(env, field, arena, &out->name)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "displayName", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetString(env, field, arena, &out->display_name)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "isMonospace", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetBool(env, field, &out->is_monospace)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "isAvailable", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetBool(env, field, &out->is_available)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+inline Value ToValue(const native_font_manager_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_FONT_MANAGER_EVENT_TYPE_FONT_LIST_CHANGED:
+      result.Set("type", Value::String("fontListChanged"));
+      result.Set("addedFamilies", CopyStringList(event.data.font_list_changed.added_families));
+      result.Set("removedFamilies", CopyStringList(event.data.font_list_changed.removed_families));
       break;
     default:
       return Value::Null();
@@ -828,6 +1216,158 @@ inline bool FromJs(napi_env env, napi_value value, native_text_measure_options_t
   return true;
 }
 
+inline Value ToValue(const native_font_metrics_options_t& value) {
+  Value result = Value::Object();
+  result.Set("fontFamily", Value::String(value.font_family));
+  result.Set("fontSize", Value::Number(static_cast<double>(value.font_size)));
+  result.Set("fontWeight", Value::Number(static_cast<double>(value.font_weight)));
+  result.Set("italic", Value::Bool(value.italic));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_font_metrics_options_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "FontMetricsOptions")) {
+    return false;
+  }
+  napi_value field = nullptr;
+  if (!GetField(env, value, "fontFamily", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetString(env, field, arena, &out->font_family)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "fontSize", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->font_size)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "fontWeight", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->font_weight)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "italic", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetBool(env, field, &out->italic)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+inline Value ToValue(const native_font_metrics_t& value) {
+  Value result = Value::Object();
+  result.Set("valid", Value::Bool(value.valid));
+  result.Set("isFallback", Value::Bool(value.is_fallback));
+  result.Set("resolvedFamily", Value::String(value.resolved_family));
+  result.Set("fontSize", Value::Number(static_cast<double>(value.font_size)));
+  result.Set("ascent", Value::Number(static_cast<double>(value.ascent)));
+  result.Set("descent", Value::Number(static_cast<double>(value.descent)));
+  result.Set("leading", Value::Number(static_cast<double>(value.leading)));
+  result.Set("lineHeight", Value::Number(static_cast<double>(value.line_height)));
+  result.Set("capHeight", Value::Number(static_cast<double>(value.cap_height)));
+  result.Set("xHeight", Value::Number(static_cast<double>(value.x_height)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_font_metrics_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "FontMetrics")) {
+    return false;
+  }
+  napi_value field = nullptr;
+  if (!GetField(env, value, "valid", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetBool(env, field, &out->valid)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "isFallback", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetBool(env, field, &out->is_fallback)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "resolvedFamily", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetString(env, field, arena, &out->resolved_family)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "fontSize", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->font_size)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "ascent", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->ascent)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "descent", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->descent)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "leading", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->leading)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "lineHeight", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->line_height)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "capHeight", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->cap_height)) {
+      return false;
+    }
+  }
+  if (!GetField(env, value, "xHeight", &field)) {
+    return false;
+  }
+  if (field != nullptr) {
+    if (!GetNumber(env, field, &out->x_height)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 inline Value ToValue(const native_view_frame_update_t& value) {
   Value result = Value::Object();
   result.Set("viewId", Value::Number(static_cast<double>(value.view_id)));
@@ -1003,6 +1543,7 @@ inline Value ToValue(const native_view_event_t& event) {
       result.Set("rootX", Value::Number(static_cast<double>(event.data.pointer.root_x)));
       result.Set("rootY", Value::Number(static_cast<double>(event.data.pointer.root_y)));
       result.Set("modifiers", Value::Number(static_cast<double>(event.data.pointer.modifiers)));
+      result.Set("clickCount", Value::Number(static_cast<double>(event.data.pointer.click_count)));
       break;
     case NATIVE_VIEW_EVENT_TYPE_SCROLL:
       result.Set("type", Value::String("scroll"));
@@ -1018,6 +1559,7 @@ inline Value ToValue(const native_view_event_t& event) {
       result.Set("keyDown", Value::Bool(event.data.key.key_down));
       result.Set("modifiers", Value::Number(static_cast<double>(event.data.key.modifiers)));
       result.Set("characters", Value::String(event.data.key.characters));
+      result.Set("request", Value::BigInt(event.data.key.request));
       break;
     case NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CHANGED:
       result.Set("type", Value::String("textViewChanged"));
@@ -1273,6 +1815,10 @@ inline Value ToValue(const native_window_event_t& event) {
       break;
     case NATIVE_WINDOW_EVENT_TYPE_DISMISS_REQUESTED:
       result.Set("type", Value::String("dismissRequested"));
+      break;
+    case NATIVE_WINDOW_EVENT_TYPE_MODIFIERS_CHANGED:
+      result.Set("type", Value::String("modifiersChanged"));
+      result.Set("modifiers", Value::Number(static_cast<double>(event.data.modifiers_changed.modifiers)));
       break;
     default:
       return Value::Null();

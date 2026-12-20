@@ -19,7 +19,7 @@
       "signatures": {
         "cpp": {
           "name": "AccessibilityManager",
-          "signature": "class AccessibilityManager"
+          "signature": "class AccessibilityManager : public EventEmitter<AccessibilityEvent>"
         },
         "csharp": {
           "name": "AccessibilityManager",
@@ -51,6 +51,44 @@
         }
       },
       "members": [
+        {
+          "key": "AccessibilityManager::listener",
+          "kind": "listener",
+          "signatures": {
+            "cpp": {
+              "name": "listener",
+              "signature": "size_t AddListener<AccessibilityEvent>(std::function<void(const AccessibilityEvent&)> listener)"
+            },
+            "csharp": {
+              "name": "AddListener",
+              "signature": "public ulong AddListener(Action<AccessibilityEvent> callback)\npublic bool RemoveListener(ulong listenerId)"
+            },
+            "dart": {
+              "name": "addListener",
+              "signature": "ListenerId addListener(FutureOr<void> Function(AccessibilityEvent) callback)\nbool removeListener(ListenerId listenerId)"
+            },
+            "go": {
+              "name": "AddListener",
+              "signature": "func (am accessibilityManager) AddListener(callback func(AccessibilityEvent)) (ListenerID, error)\nfunc (am accessibilityManager) RemoveListener(id ListenerID) error"
+            },
+            "js": {
+              "name": "addListener",
+              "signature": "static addListener(listener: (event: AccessibilityEvent) => void | Promise<void>): number\nstatic removeListener(listenerId: number): boolean"
+            },
+            "python": {
+              "name": "add_listener",
+              "signature": "@staticmethod\ndef add_listener(callback: Callable[[AccessibilityEvent], None]) -> int:\n@staticmethod\ndef remove_listener(listener_id: int) -> bool:"
+            },
+            "rust": {
+              "name": "add_listener",
+              "signature": "pub fn add_listener(callback: impl Fn(&AccessibilityEvent) + 'static) -> ListenerId\npub fn remove_listener(listener_id: ListenerId) -> bool"
+            },
+            "swift": {
+              "name": "addListener",
+              "signature": "func addListener(_ callback: @escaping (AccessibilityEvent) -> Void) -> ListenerId\nfunc removeListener(_ listenerId: ListenerId) -> Bool"
+            }
+          }
+        },
         {
           "key": "AccessibilityManager::Enable",
           "kind": "method",
@@ -149,6 +187,880 @@
             "swift": {
               "name": "isEnabled",
               "signature": "func isEnabled() -> Bool"
+            }
+          }
+        },
+        {
+          "key": "AccessibilityManager::IsDisplayPreferencesSupported",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks whether reading system display accessibility preferences is supported on this platform and environment.",
+            "returns": "true if at least one display accessibility preference can be queried on the current platform; false otherwise.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Reads NSWorkspace accessibility display properties and observes NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification\n- Windows: ✅ Fully supported - Reads SystemParametersInfo (High Contrast, Client Area Animation) and registry settings (EnableTransparency, TextScaleFactor) with registry change notifications\n- Linux: ⚠️ Conditional - Reads and observes GNOME GSettings (high-contrast, enable-animations, text-scaling-factor) with GtkSettings fallback\n- Android: ❌ Not applicable - Always returns false\n- iOS: ❌ Not applicable - Always returns false\n- OpenHarmony: ❌ Not applicable - Always returns false"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsDisplayPreferencesSupported",
+              "signature": "static bool IsDisplayPreferencesSupported()"
+            },
+            "csharp": {
+              "name": "IsDisplayPreferencesSupported",
+              "signature": "public bool IsDisplayPreferencesSupported()"
+            },
+            "dart": {
+              "name": "isDisplayPreferencesSupported",
+              "signature": "bool isDisplayPreferencesSupported()"
+            },
+            "go": {
+              "name": "IsDisplayPreferencesSupported",
+              "signature": "func (am accessibilityManager) IsDisplayPreferencesSupported() bool"
+            },
+            "js": {
+              "name": "isDisplayPreferencesSupported",
+              "signature": "static isDisplayPreferencesSupported(): boolean"
+            },
+            "python": {
+              "name": "is_display_preferences_supported",
+              "signature": "@staticmethod\ndef is_display_preferences_supported() -> bool:"
+            },
+            "rust": {
+              "name": "is_display_preferences_supported",
+              "signature": "pub fn is_display_preferences_supported() -> bool"
+            },
+            "swift": {
+              "name": "isDisplayPreferencesSupported",
+              "signature": "func isDisplayPreferencesSupported() -> Bool"
+            }
+          }
+        },
+        {
+          "key": "AccessibilityManager::GetDisplayPreferences",
+          "kind": "method",
+          "doc": {
+            "summary": "Reads the current system display accessibility preferences.",
+            "details": "Subscribe to AccessibilityDisplayPreferencesChangedEvent via AddListener() to observe live changes. Notifications are delivered on the main/UI thread in listener registration order and can be independently unsubscribed via RemoveListener().",
+            "returns": "Snapshot of increase_contrast, reduce_transparency, reduce_motion, and text_scale. Fields that cannot be queried on the current platform report AccessibilityPreferenceState::Unavailable (or has_text_scale = false with text_scale = 0.0).",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "IsDisplayPreferencesSupported() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetDisplayPreferences",
+              "signature": "AccessibilityDisplayPreferences GetDisplayPreferences() const"
+            },
+            "csharp": {
+              "name": "GetDisplayPreferences",
+              "signature": "public AccessibilityDisplayPreferences GetDisplayPreferences()"
+            },
+            "dart": {
+              "name": "getDisplayPreferences",
+              "signature": "AccessibilityDisplayPreferences getDisplayPreferences()"
+            },
+            "go": {
+              "name": "DisplayPreferences",
+              "signature": "func (am accessibilityManager) DisplayPreferences() AccessibilityDisplayPreferences"
+            },
+            "js": {
+              "name": "getDisplayPreferences",
+              "signature": "static getDisplayPreferences(): AccessibilityDisplayPreferences"
+            },
+            "python": {
+              "name": "get_display_preferences",
+              "signature": "@staticmethod\ndef get_display_preferences() -> AccessibilityDisplayPreferences:"
+            },
+            "rust": {
+              "name": "get_display_preferences",
+              "signature": "pub fn get_display_preferences() -> AccessibilityDisplayPreferences"
+            },
+            "swift": {
+              "name": "getDisplayPreferences",
+              "signature": "func getDisplayPreferences() -> AccessibilityDisplayPreferences"
+            }
+          }
+        },
+        {
+          "key": "AccessibilityManager::IsAnnouncementSupported",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks whether accessibility announcements are supported on this platform and backend.",
+            "returns": "true if Announce() can dispatch announcements on the current platform/backend; false otherwise.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Uses AppKit NSAccessibilityAnnouncementRequestedNotification\n- Windows: ✅ Fully supported - Uses UI Automation UiaRaiseNotificationEvent (Windows 10 1709+)\n- Linux: ⚠️ Conditional - Uses gtk_accessible_announce on GTK 4.14+ (or ATK notification signal on GTK 3)\n- Android: ❌ Not applicable - Always returns false\n- iOS: ❌ Not applicable - Always returns false\n- OpenHarmony: ❌ Not applicable - Always returns false"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsAnnouncementSupported",
+              "signature": "static bool IsAnnouncementSupported()"
+            },
+            "csharp": {
+              "name": "IsAnnouncementSupported",
+              "signature": "public bool IsAnnouncementSupported()"
+            },
+            "dart": {
+              "name": "isAnnouncementSupported",
+              "signature": "bool isAnnouncementSupported()"
+            },
+            "go": {
+              "name": "IsAnnouncementSupported",
+              "signature": "func (am accessibilityManager) IsAnnouncementSupported() bool"
+            },
+            "js": {
+              "name": "isAnnouncementSupported",
+              "signature": "static isAnnouncementSupported(): boolean"
+            },
+            "python": {
+              "name": "is_announcement_supported",
+              "signature": "@staticmethod\ndef is_announcement_supported() -> bool:"
+            },
+            "rust": {
+              "name": "is_announcement_supported",
+              "signature": "pub fn is_announcement_supported() -> bool"
+            },
+            "swift": {
+              "name": "isAnnouncementSupported",
+              "signature": "func isAnnouncementSupported() -> Bool"
+            }
+          }
+        },
+        {
+          "key": "AccessibilityManager::Announce",
+          "kind": "method",
+          "doc": {
+            "summary": "Posts a text announcement to active assistive technologies without moving input focus.",
+            "details": "Use this method for transient status updates such as save confirmation, copy feedback, or urgent validation errors.\n\nWhen no assistive technology (such as VoiceOver, Narrator, or Orca) is currently active, supported backends silently ignore the dispatched announcement without moving focus or blocking, and Announce() still returns true. Callers that want to degrade when no assistive technology is active can combine this with IsEnabled() and IsAnnouncementSupported().",
+            "params": [
+              {
+                "name": "message",
+                "text": "Non-empty UTF-8 text to announce. Empty strings are rejected and return false."
+              },
+              {
+                "name": "priority",
+                "text": "Scheduling priority relative to ongoing speech. Defaults to AccessibilityAnnouncementPriority::Normal."
+              }
+            ],
+            "returns": "true if the announcement was accepted and dispatched to the platform accessibility subsystem; false if `message` is empty, announcements are unsupported on the current platform/backend, or no accessible host window is available to dispatch from.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Posts NSAccessibilityAnnouncementRequestedNotification on the main thread (Normal -> Medium, High -> High) without moving focus\n- Windows: ✅ Fully supported - Raises a UI Automation notification event on an existing process window (Normal -> All, High -> ImportantMostRecent); returns false if no process window exists or UIA notifications are unavailable\n- Linux: ⚠️ Conditional - Calls gtk_accessible_announce on GTK 4.14+ (Normal -> Medium, High -> High) or emits ATK notification on GTK 3 for an existing top-level window; returns false if unavailable or no window exists\n- Android: ❌ Not applicable - Always returns false\n- iOS: ❌ Not applicable - Always returns false\n- OpenHarmony: ❌ Not applicable - Always returns false"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Announce",
+              "signature": "bool Announce(std::string message, AccessibilityAnnouncementPriority priority)"
+            },
+            "csharp": {
+              "name": "Announce",
+              "signature": "public bool Announce(string message, AccessibilityAnnouncementPriority priority)"
+            },
+            "dart": {
+              "name": "announce",
+              "signature": "bool announce(String message, AccessibilityAnnouncementPriority priority)"
+            },
+            "go": {
+              "name": "Announce",
+              "signature": "func (am accessibilityManager) Announce(message string, priority AccessibilityAnnouncementPriority) error"
+            },
+            "js": {
+              "name": "announce",
+              "signature": "static announce(message: string, priority: AccessibilityAnnouncementPriority): boolean"
+            },
+            "python": {
+              "name": "announce",
+              "signature": "@staticmethod\ndef announce(message: str, priority: AccessibilityAnnouncementPriority) -> bool:"
+            },
+            "rust": {
+              "name": "announce",
+              "signature": "pub fn announce(message: &str, priority: AccessibilityAnnouncementPriority) -> bool"
+            },
+            "swift": {
+              "name": "announce",
+              "signature": "func announce(_ message: String, priority: AccessibilityAnnouncementPriority) -> Bool"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "AccessibilityDisplayPreferences",
+      "kind": "struct",
+      "doc": {
+        "summary": "Snapshot of system display accessibility preferences.",
+        "details": "Boolean preferences use AccessibilityPreferenceState so callers can distinguish Disabled from Unavailable. Text scale is reported via has_text_scale together with text_scale (1.0 = 100% baseline scale)."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "AccessibilityDisplayPreferences",
+          "signature": "struct AccessibilityDisplayPreferences"
+        },
+        "csharp": {
+          "name": "AccessibilityDisplayPreferences",
+          "signature": "public struct AccessibilityDisplayPreferences"
+        },
+        "dart": {
+          "name": "AccessibilityDisplayPreferences",
+          "signature": "class AccessibilityDisplayPreferences"
+        },
+        "go": {
+          "name": "AccessibilityDisplayPreferences",
+          "signature": "type AccessibilityDisplayPreferences struct"
+        },
+        "js": {
+          "name": "AccessibilityDisplayPreferences",
+          "signature": "export interface AccessibilityDisplayPreferences"
+        },
+        "python": {
+          "name": "AccessibilityDisplayPreferences",
+          "signature": "@dataclass\nclass AccessibilityDisplayPreferences:"
+        },
+        "rust": {
+          "name": "AccessibilityDisplayPreferences",
+          "signature": "pub struct AccessibilityDisplayPreferences"
+        },
+        "swift": {
+          "name": "AccessibilityDisplayPreferences",
+          "signature": "struct AccessibilityDisplayPreferences"
+        }
+      },
+      "members": [
+        {
+          "key": "AccessibilityDisplayPreferences::increase_contrast",
+          "kind": "field",
+          "doc": {
+            "summary": "Whether increased contrast / high contrast is enabled."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "increase_contrast",
+              "signature": "AccessibilityPreferenceState increase_contrast"
+            },
+            "csharp": {
+              "name": "IncreaseContrast",
+              "signature": "public AccessibilityPreferenceState IncreaseContrast;"
+            },
+            "dart": {
+              "name": "increaseContrast",
+              "signature": "final AccessibilityPreferenceState increaseContrast"
+            },
+            "go": {
+              "name": "IncreaseContrast",
+              "signature": "IncreaseContrast AccessibilityPreferenceState"
+            },
+            "js": {
+              "name": "increaseContrast",
+              "signature": "increaseContrast: AccessibilityPreferenceState"
+            },
+            "python": {
+              "name": "increase_contrast",
+              "signature": "increase_contrast: AccessibilityPreferenceState = (\n    field(default_factory=lambda: AccessibilityPreferenceState.UNAVAILABLE)\n)"
+            },
+            "rust": {
+              "name": "increase_contrast",
+              "signature": "pub increase_contrast: AccessibilityPreferenceState"
+            },
+            "swift": {
+              "name": "increaseContrast",
+              "signature": "var increaseContrast: AccessibilityPreferenceState"
+            }
+          }
+        },
+        {
+          "key": "AccessibilityDisplayPreferences::reduce_transparency",
+          "kind": "field",
+          "doc": {
+            "summary": "Whether reduced transparency is enabled."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "reduce_transparency",
+              "signature": "AccessibilityPreferenceState reduce_transparency"
+            },
+            "csharp": {
+              "name": "ReduceTransparency",
+              "signature": "public AccessibilityPreferenceState ReduceTransparency;"
+            },
+            "dart": {
+              "name": "reduceTransparency",
+              "signature": "final AccessibilityPreferenceState reduceTransparency"
+            },
+            "go": {
+              "name": "ReduceTransparency",
+              "signature": "ReduceTransparency AccessibilityPreferenceState"
+            },
+            "js": {
+              "name": "reduceTransparency",
+              "signature": "reduceTransparency: AccessibilityPreferenceState"
+            },
+            "python": {
+              "name": "reduce_transparency",
+              "signature": "reduce_transparency: AccessibilityPreferenceState = (\n    field(default_factory=lambda: AccessibilityPreferenceState.UNAVAILABLE)\n)"
+            },
+            "rust": {
+              "name": "reduce_transparency",
+              "signature": "pub reduce_transparency: AccessibilityPreferenceState"
+            },
+            "swift": {
+              "name": "reduceTransparency",
+              "signature": "var reduceTransparency: AccessibilityPreferenceState"
+            }
+          }
+        },
+        {
+          "key": "AccessibilityDisplayPreferences::reduce_motion",
+          "kind": "field",
+          "doc": {
+            "summary": "Whether reduced motion / disabled animations is enabled."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "reduce_motion",
+              "signature": "AccessibilityPreferenceState reduce_motion"
+            },
+            "csharp": {
+              "name": "ReduceMotion",
+              "signature": "public AccessibilityPreferenceState ReduceMotion;"
+            },
+            "dart": {
+              "name": "reduceMotion",
+              "signature": "final AccessibilityPreferenceState reduceMotion"
+            },
+            "go": {
+              "name": "ReduceMotion",
+              "signature": "ReduceMotion AccessibilityPreferenceState"
+            },
+            "js": {
+              "name": "reduceMotion",
+              "signature": "reduceMotion: AccessibilityPreferenceState"
+            },
+            "python": {
+              "name": "reduce_motion",
+              "signature": "reduce_motion: AccessibilityPreferenceState = (\n    field(default_factory=lambda: AccessibilityPreferenceState.UNAVAILABLE)\n)"
+            },
+            "rust": {
+              "name": "reduce_motion",
+              "signature": "pub reduce_motion: AccessibilityPreferenceState"
+            },
+            "swift": {
+              "name": "reduceMotion",
+              "signature": "var reduceMotion: AccessibilityPreferenceState"
+            }
+          }
+        },
+        {
+          "key": "AccessibilityDisplayPreferences::has_text_scale",
+          "kind": "field",
+          "doc": {
+            "summary": "Whether text_scale was successfully queried from the system."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "has_text_scale",
+              "signature": "bool has_text_scale"
+            },
+            "csharp": {
+              "name": "HasTextScale",
+              "signature": "public bool HasTextScale;"
+            },
+            "dart": {
+              "name": "hasTextScale",
+              "signature": "final bool hasTextScale"
+            },
+            "go": {
+              "name": "HasTextScale",
+              "signature": "HasTextScale bool"
+            },
+            "js": {
+              "name": "hasTextScale",
+              "signature": "hasTextScale: boolean"
+            },
+            "python": {
+              "name": "has_text_scale",
+              "signature": "has_text_scale: bool = False"
+            },
+            "rust": {
+              "name": "has_text_scale",
+              "signature": "pub has_text_scale: bool"
+            },
+            "swift": {
+              "name": "hasTextScale",
+              "signature": "var hasTextScale: Bool"
+            }
+          }
+        },
+        {
+          "key": "AccessibilityDisplayPreferences::text_scale",
+          "kind": "field",
+          "doc": {
+            "summary": "System text scale multiplier (1.0 = 100%), or 0.0 when has_text_scale is false."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "text_scale",
+              "signature": "double text_scale"
+            },
+            "csharp": {
+              "name": "TextScale",
+              "signature": "public double TextScale;"
+            },
+            "dart": {
+              "name": "textScale",
+              "signature": "final double textScale"
+            },
+            "go": {
+              "name": "TextScale",
+              "signature": "TextScale float64"
+            },
+            "js": {
+              "name": "textScale",
+              "signature": "textScale: number"
+            },
+            "python": {
+              "name": "text_scale",
+              "signature": "text_scale: float = 0.0"
+            },
+            "rust": {
+              "name": "text_scale",
+              "signature": "pub text_scale: f64"
+            },
+            "swift": {
+              "name": "textScale",
+              "signature": "var textScale: Double"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "AccessibilityPreferenceState",
+      "kind": "enum",
+      "doc": {
+        "summary": "Availability and enabled state of a boolean accessibility preference.",
+        "details": "Distinguishes a preference that is explicitly disabled from one that cannot be queried on the current platform or environment."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "AccessibilityPreferenceState",
+          "signature": "enum class AccessibilityPreferenceState"
+        },
+        "csharp": {
+          "name": "AccessibilityPreferenceState",
+          "signature": "public enum AccessibilityPreferenceState"
+        },
+        "dart": {
+          "name": "AccessibilityPreferenceState",
+          "signature": "enum AccessibilityPreferenceState"
+        },
+        "go": {
+          "name": "AccessibilityPreferenceState",
+          "signature": "type AccessibilityPreferenceState int32"
+        },
+        "js": {
+          "name": "AccessibilityPreferenceState",
+          "signature": "export const AccessibilityPreferenceState =\nexport type AccessibilityPreferenceState = (typeof AccessibilityPreferenceState)[keyof typeof AccessibilityPreferenceState]"
+        },
+        "python": {
+          "name": "AccessibilityPreferenceState",
+          "signature": "class AccessibilityPreferenceState(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "AccessibilityPreferenceState",
+          "signature": "pub enum AccessibilityPreferenceState"
+        },
+        "swift": {
+          "name": "AccessibilityPreferenceState",
+          "signature": "enum AccessibilityPreferenceState: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "AccessibilityPreferenceState::Unavailable",
+          "kind": "variant",
+          "doc": {
+            "summary": "The preference cannot be queried on this platform or environment."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Unavailable",
+              "signature": "Unavailable = 0"
+            },
+            "csharp": {
+              "name": "AccessibilityPreferenceState.Unavailable",
+              "signature": "Unavailable = 0"
+            },
+            "dart": {
+              "name": "AccessibilityPreferenceState.unavailable",
+              "signature": "unavailable(0)"
+            },
+            "go": {
+              "name": "AccessibilityPreferenceStateUnavailable",
+              "signature": "const AccessibilityPreferenceStateUnavailable AccessibilityPreferenceState = 0"
+            },
+            "js": {
+              "name": "AccessibilityPreferenceState.Unavailable",
+              "signature": "Unavailable: 0"
+            },
+            "python": {
+              "name": "UNAVAILABLE",
+              "signature": "UNAVAILABLE = 0"
+            },
+            "rust": {
+              "name": "AccessibilityPreferenceState::Unavailable",
+              "signature": "Unavailable = 0"
+            },
+            "swift": {
+              "name": "unavailable",
+              "signature": "case unavailable = 0"
+            }
+          }
+        },
+        {
+          "key": "AccessibilityPreferenceState::Disabled",
+          "kind": "variant",
+          "doc": {
+            "summary": "The preference was queried and is currently disabled."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Disabled",
+              "signature": "Disabled = 1"
+            },
+            "csharp": {
+              "name": "AccessibilityPreferenceState.Disabled",
+              "signature": "Disabled = 1"
+            },
+            "dart": {
+              "name": "AccessibilityPreferenceState.disabled",
+              "signature": "disabled(1)"
+            },
+            "go": {
+              "name": "AccessibilityPreferenceStateDisabled",
+              "signature": "const AccessibilityPreferenceStateDisabled AccessibilityPreferenceState = 1"
+            },
+            "js": {
+              "name": "AccessibilityPreferenceState.Disabled",
+              "signature": "Disabled: 1"
+            },
+            "python": {
+              "name": "DISABLED",
+              "signature": "DISABLED = 1"
+            },
+            "rust": {
+              "name": "AccessibilityPreferenceState::Disabled",
+              "signature": "Disabled = 1"
+            },
+            "swift": {
+              "name": "disabled",
+              "signature": "case disabled = 1"
+            }
+          }
+        },
+        {
+          "key": "AccessibilityPreferenceState::Enabled",
+          "kind": "variant",
+          "doc": {
+            "summary": "The preference was queried and is currently enabled."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Enabled",
+              "signature": "Enabled = 2"
+            },
+            "csharp": {
+              "name": "AccessibilityPreferenceState.Enabled",
+              "signature": "Enabled = 2"
+            },
+            "dart": {
+              "name": "AccessibilityPreferenceState.enabled",
+              "signature": "enabled(2)"
+            },
+            "go": {
+              "name": "AccessibilityPreferenceStateEnabled",
+              "signature": "const AccessibilityPreferenceStateEnabled AccessibilityPreferenceState = 2"
+            },
+            "js": {
+              "name": "AccessibilityPreferenceState.Enabled",
+              "signature": "Enabled: 2"
+            },
+            "python": {
+              "name": "ENABLED",
+              "signature": "ENABLED = 2"
+            },
+            "rust": {
+              "name": "AccessibilityPreferenceState::Enabled",
+              "signature": "Enabled = 2"
+            },
+            "swift": {
+              "name": "enabled",
+              "signature": "case enabled = 2"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "AccessibilityAnnouncementPriority",
+      "kind": "enum",
+      "doc": {
+        "summary": "Priority level for an accessibility announcement.",
+        "details": "Controls how assistive technologies schedule spoken or braille output relative to ongoing speech."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "AccessibilityAnnouncementPriority",
+          "signature": "enum class AccessibilityAnnouncementPriority"
+        },
+        "csharp": {
+          "name": "AccessibilityAnnouncementPriority",
+          "signature": "public enum AccessibilityAnnouncementPriority"
+        },
+        "dart": {
+          "name": "AccessibilityAnnouncementPriority",
+          "signature": "enum AccessibilityAnnouncementPriority"
+        },
+        "go": {
+          "name": "AccessibilityAnnouncementPriority",
+          "signature": "type AccessibilityAnnouncementPriority int32"
+        },
+        "js": {
+          "name": "AccessibilityAnnouncementPriority",
+          "signature": "export const AccessibilityAnnouncementPriority =\nexport type AccessibilityAnnouncementPriority = (typeof AccessibilityAnnouncementPriority)[keyof typeof AccessibilityAnnouncementPriority]"
+        },
+        "python": {
+          "name": "AccessibilityAnnouncementPriority",
+          "signature": "class AccessibilityAnnouncementPriority(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "AccessibilityAnnouncementPriority",
+          "signature": "pub enum AccessibilityAnnouncementPriority"
+        },
+        "swift": {
+          "name": "AccessibilityAnnouncementPriority",
+          "signature": "enum AccessibilityAnnouncementPriority: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "AccessibilityAnnouncementPriority::Normal",
+          "kind": "variant",
+          "doc": {
+            "summary": "Normal (polite) priority; queued after current speech where supported.\n- macOS: NSAccessibilityPriorityMedium\n- Windows: NotificationProcessing_All\n- Linux: GTK_ACCESSIBLE_ANNOUNCEMENT_PRIORITY_MEDIUM (GTK 4.14+)"
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Normal",
+              "signature": "Normal = 0"
+            },
+            "csharp": {
+              "name": "AccessibilityAnnouncementPriority.Normal",
+              "signature": "Normal = 0"
+            },
+            "dart": {
+              "name": "AccessibilityAnnouncementPriority.normal",
+              "signature": "normal(0)"
+            },
+            "go": {
+              "name": "AccessibilityAnnouncementPriorityNormal",
+              "signature": "const AccessibilityAnnouncementPriorityNormal AccessibilityAnnouncementPriority = 0"
+            },
+            "js": {
+              "name": "AccessibilityAnnouncementPriority.Normal",
+              "signature": "Normal: 0"
+            },
+            "python": {
+              "name": "NORMAL",
+              "signature": "NORMAL = 0"
+            },
+            "rust": {
+              "name": "AccessibilityAnnouncementPriority::Normal",
+              "signature": "Normal = 0"
+            },
+            "swift": {
+              "name": "normal",
+              "signature": "case normal = 0"
+            }
+          }
+        },
+        {
+          "key": "AccessibilityAnnouncementPriority::High",
+          "kind": "variant",
+          "doc": {
+            "summary": "High (assertive) priority; interrupts current speech where supported.\n- macOS: NSAccessibilityPriorityHigh\n- Windows: NotificationProcessing_ImportantMostRecent\n- Linux: GTK_ACCESSIBLE_ANNOUNCEMENT_PRIORITY_HIGH (GTK 4.14+)"
+          },
+          "signatures": {
+            "cpp": {
+              "name": "High",
+              "signature": "High = 1"
+            },
+            "csharp": {
+              "name": "AccessibilityAnnouncementPriority.High",
+              "signature": "High = 1"
+            },
+            "dart": {
+              "name": "AccessibilityAnnouncementPriority.high",
+              "signature": "high(1)"
+            },
+            "go": {
+              "name": "AccessibilityAnnouncementPriorityHigh",
+              "signature": "const AccessibilityAnnouncementPriorityHigh AccessibilityAnnouncementPriority = 1"
+            },
+            "js": {
+              "name": "AccessibilityAnnouncementPriority.High",
+              "signature": "High: 1"
+            },
+            "python": {
+              "name": "HIGH",
+              "signature": "HIGH = 1"
+            },
+            "rust": {
+              "name": "AccessibilityAnnouncementPriority::High",
+              "signature": "High = 1"
+            },
+            "swift": {
+              "name": "high",
+              "signature": "case high = 1"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "AccessibilityEvent",
+      "kind": "event",
+      "doc": {
+        "summary": "Base class for accessibility manager events."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "AccessibilityEvent",
+          "signature": "class AccessibilityEvent : public Event"
+        },
+        "csharp": {
+          "name": "AccessibilityEvent",
+          "signature": "public abstract record AccessibilityEvent"
+        },
+        "dart": {
+          "name": "AccessibilityEvent",
+          "signature": "sealed class AccessibilityEvent"
+        },
+        "go": {
+          "name": "AccessibilityEvent",
+          "signature": "type AccessibilityEvent struct"
+        },
+        "js": {
+          "name": "AccessibilityEvent",
+          "signature": "export type AccessibilityEvent ="
+        },
+        "python": {
+          "name": "AccessibilityEvent",
+          "signature": "@dataclass(frozen=True)\nclass AccessibilityEvent:"
+        },
+        "rust": {
+          "name": "AccessibilityEvent",
+          "signature": "pub enum AccessibilityEvent"
+        },
+        "swift": {
+          "name": "AccessibilityEvent",
+          "signature": "enum AccessibilityEvent"
+        }
+      },
+      "members": [
+        {
+          "key": "AccessibilityDisplayPreferencesChangedEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "Event emitted when system display accessibility preferences change.",
+            "details": "Delivered on the main/UI thread in listener registration order. Multiple observers can subscribe and independently unsubscribe through AccessibilityManager::AddListener() and AccessibilityManager::RemoveListener()."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "AccessibilityDisplayPreferencesChangedEvent",
+              "signature": "class AccessibilityDisplayPreferencesChangedEvent : public AccessibilityEvent"
+            },
+            "csharp": {
+              "name": "AccessibilityEvent.DisplayPreferencesChanged",
+              "signature": "public sealed record DisplayPreferencesChanged(AccessibilityDisplayPreferences Preferences) : AccessibilityEvent;"
+            },
+            "dart": {
+              "name": "AccessibilityDisplayPreferencesChangedEvent",
+              "signature": "final class AccessibilityDisplayPreferencesChangedEvent extends AccessibilityEvent"
+            },
+            "go": {
+              "name": "AccessibilityEventDisplayPreferencesChanged",
+              "signature": "const AccessibilityEventDisplayPreferencesChanged AccessibilityEventType = 0"
+            },
+            "js": {
+              "name": "Extract<AccessibilityEvent, { type: \"displayPreferencesChanged\" }>",
+              "signature": "| { type: \"displayPreferencesChanged\"; preferences: AccessibilityDisplayPreferences }"
+            },
+            "python": {
+              "name": "AccessibilityDisplayPreferencesChangedEvent",
+              "signature": "@dataclass(frozen=True)\nclass AccessibilityDisplayPreferencesChangedEvent(AccessibilityEvent):"
+            },
+            "rust": {
+              "name": "AccessibilityEvent::DisplayPreferencesChanged",
+              "signature": "DisplayPreferencesChanged { preferences: AccessibilityDisplayPreferences }"
+            },
+            "swift": {
+              "name": "displayPreferencesChanged",
+              "signature": "case displayPreferencesChanged(preferences: AccessibilityDisplayPreferences)"
+            }
+          }
+        },
+        {
+          "key": "AccessibilityDisplayPreferencesChangedEvent::Preferences",
+          "kind": "field",
+          "parent": "AccessibilityDisplayPreferencesChangedEvent",
+          "doc": {
+            "summary": "Gets the updated snapshot of display accessibility preferences.",
+            "returns": "Current AccessibilityDisplayPreferences snapshot."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Preferences",
+              "signature": "AccessibilityDisplayPreferences GetPreferences() const"
+            },
+            "csharp": {
+              "name": "Preferences",
+              "signature": "AccessibilityDisplayPreferences Preferences"
+            },
+            "dart": {
+              "name": "preferences",
+              "signature": "final AccessibilityDisplayPreferences preferences"
+            },
+            "go": {
+              "name": "Preferences",
+              "signature": "Preferences AccessibilityDisplayPreferences"
+            },
+            "js": {
+              "name": "preferences",
+              "signature": "preferences: AccessibilityDisplayPreferences"
+            },
+            "python": {
+              "name": "preferences",
+              "signature": "preferences: AccessibilityDisplayPreferences"
+            },
+            "rust": {
+              "name": "preferences",
+              "signature": "preferences: AccessibilityDisplayPreferences"
+            },
+            "swift": {
+              "name": "preferences",
+              "signature": "var preferences: AccessibilityDisplayPreferences"
             }
           }
         }

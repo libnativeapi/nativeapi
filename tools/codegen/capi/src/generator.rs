@@ -451,6 +451,19 @@ fn render_c_header(
         render_struct_api_decl(&mut out, item, prefix);
     }
 
+    for name in header_enum_lists(header) {
+        let list = c_list_type_name(prefix, &name);
+        writeln!(out, "/// Frees the array owned by @p list.").unwrap();
+        writeln!(out, "FFI_PLUGIN_EXPORT").unwrap();
+        writeln!(
+            out,
+            "void {}({list}* list);",
+            c_list_free_symbol(prefix, &name)
+        )
+        .unwrap();
+        writeln!(out).unwrap();
+    }
+
     for class in &header.classes {
         for ctor in &class.constructors {
             writeln!(
@@ -1280,6 +1293,24 @@ fn render_c_source(
         render_struct_api(&mut out, item, prefix);
     }
 
+    for name in header_enum_lists(header) {
+        let list = c_list_type_name(prefix, &name);
+        writeln!(
+            out,
+            "void {}({list}* list) {{",
+            c_list_free_symbol(prefix, &name)
+        )
+        .unwrap();
+        writeln!(out, "  if (!list) {{").unwrap();
+        writeln!(out, "    return;").unwrap();
+        writeln!(out, "  }}").unwrap();
+        writeln!(out, "  std::free(list->values);").unwrap();
+        writeln!(out, "  list->values = nullptr;").unwrap();
+        writeln!(out, "  list->count = 0;").unwrap();
+        writeln!(out, "}}").unwrap();
+        writeln!(out).unwrap();
+    }
+
     for class in &header.classes {
         for ctor in &class.constructors {
             render_c_constructor(&mut out, class, ctor, prefix);
@@ -1997,6 +2028,11 @@ fn render_c_list_return(
     call: &str,
     indent: &str,
 ) {
+    if let TypeRef::Enum { name, .. } = element {
+        writeln!(out, "{indent}const auto items = {call};").unwrap();
+        writeln!(out, "{indent}return to_c_{name}_list(items);").unwrap();
+        return;
+    }
     let (name, qualified_name, shared) = match element {
         TypeRef::Object {
             name,
@@ -2115,7 +2151,9 @@ fn render_c_default_return(
         }
         TypeRef::Vector { element } => {
             let list_type = match element.as_ref() {
-                TypeRef::Object { name, .. } => c_list_type_name(prefix, name),
+                TypeRef::Object { name, .. } | TypeRef::Enum { name, .. } => {
+                    c_list_type_name(prefix, name)
+                }
                 TypeRef::String => STRING_LIST_TYPE.to_string(),
                 _ => "void*".to_string(),
             };

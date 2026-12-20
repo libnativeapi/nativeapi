@@ -15,25 +15,6 @@ import Musl
 import WASILibc
 #endif
 
-public enum Brightness: CInt {
-  case system = 0
-  case light = 1
-  case dark = 2
-
-  init(raw: native_brightness_t) {
-    switch raw {
-    case NATIVE_BRIGHTNESS_SYSTEM: self = .system
-    case NATIVE_BRIGHTNESS_LIGHT: self = .light
-    case NATIVE_BRIGHTNESS_DARK: self = .dark
-    default: self = .system
-    }
-  }
-
-  var raw: native_brightness_t {
-    native_brightness_t(rawValue: numericCast(self.rawValue))
-  }
-}
-
 public enum LogLevel: CInt {
   case off = 0
   case error = 1

@@ -12,7 +12,16 @@ import { WindowTaskbar } from "./window_taskbar.ts";
 
 export type WindowId = number;
 
+export type WindowFocusId = number;
+
 export type WindowNumber = number;
+
+export const Brightness = {
+  System: 0,
+  Light: 1,
+  Dark: 2,
+} as const;
+export type Brightness = (typeof Brightness)[keyof typeof Brightness];
 
 export const TitleBarStyle = {
   Normal: 0,
@@ -108,7 +117,8 @@ export type WindowEvent =
   | { type: "docked"; windowId: WindowId; side: WindowDockSide }
   | { type: "undocked"; windowId: WindowId }
   | { type: "scaleFactorChanged"; windowId: WindowId; scaleFactor: number }
-  | { type: "dismissRequested"; windowId: WindowId };
+  | { type: "dismissRequested"; windowId: WindowId }
+  | { type: "modifiersChanged"; windowId: WindowId; modifiers: number };
 
 /** A native Window, held through an owned handle. */
 export class Window extends NativeObject {
@@ -157,6 +167,34 @@ export class Window extends NativeObject {
 
   get isFocused(): boolean {
     return native.native_window_is_focused(this.nativeHandle);
+  }
+
+  get currentModifiers(): number {
+    return native.native_window_get_current_modifiers(this.nativeHandle);
+  }
+
+  get isCapsLockOn(): boolean {
+    return native.native_window_is_caps_lock_on(this.nativeHandle);
+  }
+
+  saveFocus(): WindowFocusId {
+    return native.native_window_save_focus(this.nativeHandle);
+  }
+
+  clearFocus(): void {
+    native.native_window_clear_focus(this.nativeHandle);
+  }
+
+  restoreFocus(focusId: WindowFocusId): boolean {
+    return native.native_window_restore_focus(this.nativeHandle, focusId);
+  }
+
+  discardSavedFocus(focusId: WindowFocusId): boolean {
+    return native.native_window_discard_saved_focus(this.nativeHandle, focusId);
+  }
+
+  get isTextComposing(): boolean {
+    return native.native_window_is_text_composing(this.nativeHandle);
   }
 
   show(): void {
@@ -537,6 +575,22 @@ export class Window extends NativeObject {
 
   static isVisualEffectSupported(effect: VisualEffect): boolean {
     return native.native_window_is_visual_effect_supported(effect);
+  }
+
+  setBrightness(brightness: Brightness): boolean {
+    return native.native_window_set_brightness(this.nativeHandle, brightness);
+  }
+
+  get brightness(): Brightness {
+    return native.native_window_get_brightness(this.nativeHandle);
+  }
+
+  static isBrightnessSupported(): boolean {
+    return native.native_window_is_brightness_supported();
+  }
+
+  get isStatusBarWindow(): boolean {
+    return native.native_window_is_status_bar_window(this.nativeHandle);
   }
 
   setShape(shape: WindowShape | null): boolean {
