@@ -1,4 +1,4 @@
-#if canImport(SwiftUI) && !NATIVEAPI_EXCLUDE_WINDOW
+#if canImport(Darwin) && canImport(SwiftUI) && !NATIVEAPI_EXCLUDE_WINDOW
   import SwiftUI
   #if canImport(AppKit)
     import AppKit
