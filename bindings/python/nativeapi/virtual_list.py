@@ -8,6 +8,7 @@ from collections.abc import Callable
 
 from . import _capi as _C
 from . import _runtime as _rt
+from . import geometry as _geometry
 from . import view as _view
 
 
@@ -72,6 +73,15 @@ class VirtualList(_view.View):
     def set_slot_extent(self, slot_id: int, extent: float) -> None:
         _C.native_virtual_list_set_slot_extent(self._handle, slot_id, extent)
 
+    def get_slot_frame(self, slot_id: int) -> _geometry.Rectangle:
+        raw = _C.native_virtual_list_get_slot_frame(self._handle, slot_id)
+        return _geometry.Rectangle._from_c(raw)
+
+    @property
+    def scroll_offset(self) -> _geometry.Point:
+        raw = _C.native_virtual_list_get_scroll_offset(self._handle)
+        return _geometry.Point._from_c(raw)
+
     def scroll_to_index(self, index: int, animated: bool) -> None:
         _C.native_virtual_list_scroll_to_index(self._handle, index, animated)
 
@@ -114,6 +124,23 @@ class VirtualList(_view.View):
                 lambda a0, _user_data: handler(a0),
             )
         _C.native_virtual_list_set_teardown_slot_handler(
+            self._handle,
+            native_handler,
+            _rt.user_data(native_handler),
+            _rt.release_user_data,
+        )
+
+    def set_scrolled_handler(
+        self,
+        handler: Callable[[float, float], None] | None,
+    ) -> None:
+        native_handler = _C.native_double_double_callback_t()
+        if handler is not None:
+            native_handler = _rt.make_callback(
+                _C.native_double_double_callback_t,
+                lambda a0, a1, _user_data: handler(a0, a1),
+            )
+        _C.native_virtual_list_set_scrolled_handler(
             self._handle,
             native_handler,
             _rt.user_data(native_handler),

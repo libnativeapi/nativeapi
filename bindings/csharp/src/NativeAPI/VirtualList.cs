@@ -87,6 +87,21 @@ public partial class VirtualList : View
         Interop.native_virtual_list_set_slot_extent(NativeHandle, slotId, extent);
     }
 
+    public Rectangle GetSlotFrame(long slotId)
+    {
+        var rawResult = Interop.native_virtual_list_get_slot_frame(NativeHandle, slotId);
+        return Rectangle.FromRaw(in rawResult);
+    }
+
+    public Point ScrollOffset
+    {
+        get
+        {
+            var rawResult = Interop.native_virtual_list_get_scroll_offset(NativeHandle);
+            return Point.FromRaw(in rawResult);
+        }
+    }
+
     public void ScrollToIndex(int index, bool animated)
     {
         Interop.native_virtual_list_scroll_to_index(NativeHandle, index, animated);
@@ -125,6 +140,16 @@ public partial class VirtualList : View
             nativeHandler = (arg0, userData) => bodyHandler(arg0);
         }
         Interop.native_virtual_list_set_teardown_slot_handler(NativeHandle, nativeHandler, CallbackKeeper.Hold(nativeHandler), CallbackKeeper.Release);
+    }
+
+    public void SetScrolledHandler(Action<double, double>? handler)
+    {
+        VirtualListSetScrolledHandlerHandlerNativeCallback? nativeHandler = null;
+        if (handler is { } bodyHandler)
+        {
+            nativeHandler = (arg0, arg1, userData) => bodyHandler(arg0, arg1);
+        }
+        Interop.native_virtual_list_set_scrolled_handler(NativeHandle, nativeHandler, CallbackKeeper.Hold(nativeHandler), CallbackKeeper.Release);
     }
 
 }

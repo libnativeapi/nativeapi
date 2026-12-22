@@ -214,6 +214,42 @@ napi_value Js_native_virtual_list_set_slot_extent(napi_env env, napi_callback_in
   return Undefined(env);
 }
 
+napi_value Js_native_virtual_list_get_slot_frame(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  long long p0 = {};
+  if (!GetNumber(env, args[1], &p0)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_virtual_list_get_slot_frame(self, p0); });
+  Value value = ToValue(result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_virtual_list_get_scroll_offset(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_virtual_list_get_scroll_offset(self); });
+  Value value = ToValue(result);
+  return value.ToJs(env);
+}
+
 napi_value Js_native_virtual_list_scroll_to_index(napi_env env, napi_callback_info info) {
   Args args(env, info);
   if (!args.ok()) {
@@ -309,6 +345,25 @@ napi_value Js_native_virtual_list_set_teardown_slot_handler(napi_env env, napi_c
   return Undefined(env);
 }
 
+napi_value Js_native_virtual_list_set_scrolled_handler(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  Callback* p0 = nullptr;
+  if (!GetCallback(env, args[1], /*optional=*/true, &p0)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_virtual_list_set_scrolled_handler(self, p0 ? +[](double arg0, double arg1, void* user_data) { Callback::Dispatch(user_data, {Value::Number(static_cast<double>(arg0)), Value::Number(static_cast<double>(arg1))}); } : nullptr, p0, &Callback::ReleaseUserData); });
+  return Undefined(env);
+}
+
 }  // namespace
 
 void RegisterVirtualList(napi_env env, napi_value exports) {
@@ -324,11 +379,14 @@ void RegisterVirtualList(napi_env env, napi_value exports) {
   Export(env, exports, "native_virtual_list_get_estimated_item_extent", Js_native_virtual_list_get_estimated_item_extent);
   Export(env, exports, "native_virtual_list_set_slot_content_view", Js_native_virtual_list_set_slot_content_view);
   Export(env, exports, "native_virtual_list_set_slot_extent", Js_native_virtual_list_set_slot_extent);
+  Export(env, exports, "native_virtual_list_get_slot_frame", Js_native_virtual_list_get_slot_frame);
+  Export(env, exports, "native_virtual_list_get_scroll_offset", Js_native_virtual_list_get_scroll_offset);
   Export(env, exports, "native_virtual_list_scroll_to_index", Js_native_virtual_list_scroll_to_index);
   Export(env, exports, "native_virtual_list_reload_data", Js_native_virtual_list_reload_data);
   Export(env, exports, "native_virtual_list_set_bind_slot_handler", Js_native_virtual_list_set_bind_slot_handler);
   Export(env, exports, "native_virtual_list_set_recycle_slot_handler", Js_native_virtual_list_set_recycle_slot_handler);
   Export(env, exports, "native_virtual_list_set_teardown_slot_handler", Js_native_virtual_list_set_teardown_slot_handler);
+  Export(env, exports, "native_virtual_list_set_scrolled_handler", Js_native_virtual_list_set_scrolled_handler);
 }
 
 }  // namespace nativeapi_js

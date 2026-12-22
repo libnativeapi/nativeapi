@@ -2,6 +2,7 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import { native } from "./runtime.ts";
+import { type Point, type Rectangle } from "./geometry.ts";
 import { View } from "./view.ts";
 
 /** A native VirtualList, held through an owned handle. */
@@ -56,6 +57,14 @@ export class VirtualList extends View {
     native.native_virtual_list_set_slot_extent(this.nativeHandle, slotId, extent);
   }
 
+  getSlotFrame(slotId: number): Rectangle {
+    return native.native_virtual_list_get_slot_frame(this.nativeHandle, slotId);
+  }
+
+  get scrollOffset(): Point {
+    return native.native_virtual_list_get_scroll_offset(this.nativeHandle);
+  }
+
   scrollToIndex(index: number, animated: boolean): void {
     native.native_virtual_list_scroll_to_index(this.nativeHandle, index, animated);
   }
@@ -74,5 +83,9 @@ export class VirtualList extends View {
 
   setTeardownSlotHandler(handler: ((arg0: number) => void) | null): void {
     native.native_virtual_list_set_teardown_slot_handler(this.nativeHandle, handler);
+  }
+
+  setScrolledHandler(handler: ((arg0: number, arg1: number) => void) | null): void {
+    native.native_virtual_list_set_scrolled_handler(this.nativeHandle, handler);
   }
 }

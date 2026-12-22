@@ -7270,6 +7270,9 @@ pub type native_virtual_list_set_recycle_slot_handler_callback_t = ::std::option
 pub type native_virtual_list_set_teardown_slot_handler_callback_t = ::std::option::Option<
     unsafe extern "C" fn(arg0: ::std::os::raw::c_longlong, user_data: *mut ::std::os::raw::c_void),
 >;
+pub type native_virtual_list_set_scrolled_handler_callback_t = ::std::option::Option<
+    unsafe extern "C" fn(arg0: f64, arg1: f64, user_data: *mut ::std::os::raw::c_void),
+>;
 #[doc = " Opaque VirtualList handle.\n\n A generational index into the library's handle table, NOT a pointer:\n never dereference it, and compare it against NATIVE_INVALID_VIRTUAL_LIST rather than NULL.\n Releasing a handle invalidates it; later calls fail safely instead of\n touching freed memory.\n\n A VirtualList is a View: this handle is accepted wherever a native_view_t is,\n including its listener registration."]
 pub type native_virtual_list_t = u64;
 unsafe extern "C" {
@@ -7325,6 +7328,17 @@ unsafe extern "C" {
     );
 }
 unsafe extern "C" {
+    pub fn native_virtual_list_get_slot_frame(
+        virtual_list: native_virtual_list_t,
+        slot_id: ::std::os::raw::c_longlong,
+    ) -> native_rectangle_t;
+}
+unsafe extern "C" {
+    pub fn native_virtual_list_get_scroll_offset(
+        virtual_list: native_virtual_list_t,
+    ) -> native_point_t;
+}
+unsafe extern "C" {
     pub fn native_virtual_list_scroll_to_index(
         virtual_list: native_virtual_list_t,
         index: ::std::os::raw::c_int,
@@ -7354,6 +7368,14 @@ unsafe extern "C" {
     pub fn native_virtual_list_set_teardown_slot_handler(
         virtual_list: native_virtual_list_t,
         handler: native_virtual_list_set_teardown_slot_handler_callback_t,
+        handler_user_data: *mut ::std::os::raw::c_void,
+        handler_release_user_data: native_release_user_data_t,
+    );
+}
+unsafe extern "C" {
+    pub fn native_virtual_list_set_scrolled_handler(
+        virtual_list: native_virtual_list_t,
+        handler: native_virtual_list_set_scrolled_handler_callback_t,
         handler_user_data: *mut ::std::os::raw::c_void,
         handler_release_user_data: native_release_user_data_t,
     );

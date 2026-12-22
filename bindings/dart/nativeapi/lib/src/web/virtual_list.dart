@@ -3,6 +3,7 @@
 
 // ignore_for_file: unused_import, unnecessary_import
 
+import 'foundation/geometry.dart';
 import 'view.dart';
 import 'unsupported.dart';
 
@@ -96,6 +97,36 @@ class VirtualList extends View {
   /// - `extent`: Measured item height (vertical) or width (horizontal) in logical points.
   void setSlotExtent(int slotId, double extent) => unsupported();
 
+  /// Returns the current visual frame of an active slot relative to the VirtualList viewport's top-left corner in logical points.
+  ///
+  /// The returned origin already accounts for the list's current scroll offset. Returns an empty zero rectangle (`{0, 0, 0, 0}`) when `slot_id` is not currently active or has not been laid out yet.
+  ///
+  /// - `slotId`: Identifier of an active bound slot.
+  ///
+  /// Returns: Viewport-relative frame in logical points, or `{0, 0, 0, 0}` if unavailable.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Derived from live AppKit scroll offset and row layout.
+  /// - Windows: ✅ Fully supported - Live WinUI 3 visual transform relative to ScrollViewer (or Win32 viewport frame).
+  /// - Linux: ✅ Fully supported - Live GTK 4 widget bounds relative to GtkScrolledWindow (or GTK 3 adjustment-relative frame).
+  /// - Android: ❌ Not applicable - Always returns `{0, 0, 0, 0}`.
+  /// - iOS: ❌ Not applicable - Always returns `{0, 0, 0, 0}`.
+  /// - OpenHarmony: ❌ Not applicable - Always returns `{0, 0, 0, 0}`.
+  Rectangle getSlotFrame(int slotId) => unsupported();
+
+  /// Gets the current scroll offset from the content top-left in logical points.
+  ///
+  /// Returns: Current scroll offset (`x >= 0`, `y >= 0`) in logical points.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Live `NSScrollView` document visible rect origin.
+  /// - Windows: ✅ Fully supported - Live WinUI 3 `ScrollViewer` offset (or Win32 scroll offset).
+  /// - Linux: ✅ Fully supported - Live GTK `GtkScrolledWindow` adjustment values.
+  /// - Android: ❌ Not applicable - Returns `{0, 0}`.
+  /// - iOS: ❌ Not applicable - Returns `{0, 0}`.
+  /// - OpenHarmony: ❌ Not applicable - Returns `{0, 0}`.
+  Point get scrollOffset => unsupported();
+
   /// Scrolls the viewport so that the item at `index` is brought into view.
   ///
   /// Out-of-range indices are clamped to `[0, GetItemCount() - 1]`.
@@ -121,4 +152,12 @@ class VirtualList extends View {
   ///
   /// - `handler`: Callback receiving `(slot_id)`, or `std::nullopt` to clear.
   void setTeardownSlotHandler(void Function(int)? handler) => unsupported();
+
+  /// Sets or clears the handler invoked when the list's scroll offset changes.
+  ///
+  /// - `handler`: Callback receiving `(offset_x, offset_y)` in logical points, or `std::nullopt` to clear.
+  ///
+  /// **See also:** GetScrollOffset() for platform availability.
+  void setScrolledHandler(void Function(double, double)? handler) =>
+      unsupported();
 }

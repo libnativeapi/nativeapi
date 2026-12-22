@@ -68,6 +68,14 @@ public class VirtualList: View {
     native_virtual_list_set_slot_extent(nativeHandle, slotId, extent)
   }
 
+  public func getSlotFrame(_ slotId: Int64) -> Rectangle {
+    return Rectangle(raw: native_virtual_list_get_slot_frame(nativeHandle, slotId))
+  }
+
+  public var scrollOffset: Point {
+    return Point(raw: native_virtual_list_get_scroll_offset(nativeHandle))
+  }
+
   public func scrollToIndex(_ index: CInt, animated: Bool) -> Void {
     native_virtual_list_scroll_to_index(nativeHandle, index, animated)
   }
@@ -101,6 +109,15 @@ public class VirtualList: View {
       Unmanaged<CallbackBox1<Int64>>.fromOpaque(userData).takeUnretainedValue().body(arg0)
     }
     native_virtual_list_set_teardown_slot_handler(nativeHandle, handlerContext != nil ? handlerTrampoline : nil, handlerContext, nativeapiReleaseUserData)
+  }
+
+  public func setScrolledHandler(_ handler: ((Double, Double) -> Void)?) -> Void {
+    let handlerContext = handler.map { Unmanaged.passRetained(CallbackBox2<Double, Double>($0)).toOpaque() }
+    let handlerTrampoline: @convention(c) (Double, Double, UnsafeMutableRawPointer?) -> Void = { arg0, arg1, userData in
+      guard let userData else { return }
+      Unmanaged<CallbackBox2<Double, Double>>.fromOpaque(userData).takeUnretainedValue().body(arg0, arg1)
+    }
+    native_virtual_list_set_scrolled_handler(nativeHandle, handlerContext != nil ? handlerTrampoline : nil, handlerContext, nativeapiReleaseUserData)
   }
 
 }
