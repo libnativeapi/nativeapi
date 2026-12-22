@@ -4,11 +4,17 @@
 
 from __future__ import annotations
 
+import enum
 from collections.abc import Callable
 
 from . import _capi as _C
 from . import _runtime as _rt
 from . import view as _view
+
+
+class SeparatorOrientation(enum.IntEnum):
+    HORIZONTAL = 0
+    VERTICAL = 1
 
 
 class Toggle(_view.View):
@@ -260,3 +266,31 @@ class ProgressBar(_view.View):
     @value.setter
     def value(self, value: float) -> None:
         self.set_value(value)
+
+
+class Separator(_view.View):
+    """Owned reference to a native Separator.
+
+    `dispose()` (or `with`) releases it; otherwise it is released when the
+    wrapper is garbage collected.
+    """
+
+    __slots__ = ()
+
+    def __init__(self, orientation: SeparatorOrientation) -> None:
+        handle = _C.native_separator_create(int(orientation))
+        if not handle:
+            raise _rt.NativeApiError("failed to create a Separator")
+        self._adopt(handle)
+
+    def set_orientation(self, orientation: SeparatorOrientation) -> None:
+        _C.native_separator_set_orientation(self._handle, int(orientation))
+
+    @property
+    def orientation(self) -> SeparatorOrientation:
+        raw = _C.native_separator_get_orientation(self._handle)
+        return _rt.to_enum(SeparatorOrientation, raw)
+
+    @orientation.setter
+    def orientation(self, value: SeparatorOrientation) -> None:
+        self.set_orientation(value)

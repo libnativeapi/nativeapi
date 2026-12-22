@@ -60,6 +60,94 @@ enum LogLevel {
   c.native_log_level_t get raw => c.native_log_level_t.fromValue(value);
 }
 
+/// Reason the operating system is ending the user session or shutting down.
+enum SystemShutdownReason {
+  /// Unknown or unspecified reason.
+  unknown(0),
+
+  /// System shutdown or restart.
+  shutdown(1),
+
+  /// Current user is logging off.
+  logoff(2);
+
+  /// Creates a [SystemShutdownReason] with its native integer [value].
+  const SystemShutdownReason(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [SystemShutdownReason] matching [value], falling back to [SystemShutdownReason.unknown].
+  static SystemShutdownReason fromValue(int value) => switch (value) {
+    0 => SystemShutdownReason.unknown,
+    1 => SystemShutdownReason.shutdown,
+    2 => SystemShutdownReason.logoff,
+    _ => SystemShutdownReason.unknown,
+  };
+
+  /// The corresponding raw C enum value.
+  c.native_system_shutdown_reason_t get raw =>
+      c.native_system_shutdown_reason_t.fromValue(value);
+}
+
+/// Reason a user session changed state, such as switching accounts or locking/unlocking.
+enum SystemSessionChangeReason {
+  /// Unknown or unrecognized session change.
+  unknown(0),
+
+  /// Session connected to the console terminal (e.g. switched back to this user account).
+  consoleConnect(1),
+
+  /// Session disconnected from the console terminal (e.g. switched away to another user).
+  consoleDisconnect(2),
+
+  /// Session connected to a remote terminal (e.g. RDP).
+  remoteConnect(3),
+
+  /// Session disconnected from a remote terminal.
+  remoteDisconnect(4),
+
+  /// A user logged on to the session.
+  sessionLogon(5),
+
+  /// A user logged off the session.
+  sessionLogoff(6),
+
+  /// The session was locked.
+  sessionLock(7),
+
+  /// The session was unlocked.
+  sessionUnlock(8),
+
+  /// The session changed its remote-controlled status.
+  remoteControl(9);
+
+  /// Creates a [SystemSessionChangeReason] with its native integer [value].
+  const SystemSessionChangeReason(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [SystemSessionChangeReason] matching [value], falling back to [SystemSessionChangeReason.unknown].
+  static SystemSessionChangeReason fromValue(int value) => switch (value) {
+    0 => SystemSessionChangeReason.unknown,
+    1 => SystemSessionChangeReason.consoleConnect,
+    2 => SystemSessionChangeReason.consoleDisconnect,
+    3 => SystemSessionChangeReason.remoteConnect,
+    4 => SystemSessionChangeReason.remoteDisconnect,
+    5 => SystemSessionChangeReason.sessionLogon,
+    6 => SystemSessionChangeReason.sessionLogoff,
+    7 => SystemSessionChangeReason.sessionLock,
+    8 => SystemSessionChangeReason.sessionUnlock,
+    9 => SystemSessionChangeReason.remoteControl,
+    _ => SystemSessionChangeReason.unknown,
+  };
+
+  /// The corresponding raw C enum value.
+  c.native_system_session_change_reason_t get raw =>
+      c.native_system_session_change_reason_t.fromValue(value);
+}
+
 /// Application lifecycle events
 sealed class ApplicationEvent {
   /// Creates a [ApplicationEvent].
@@ -146,6 +234,29 @@ sealed class ApplicationEvent {
         hasVisibleWindows: raw.data.reopened.has_visible_windows,
       );
     }
+    if (raw.typeAsInt ==
+        c
+            .native_application_event_type_t
+            .NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_SHUTDOWN
+            .value) {
+      return ApplicationSystemShutdownEvent(
+        shutdownReason: SystemShutdownReason.fromValue(
+          raw.data.system_shutdown.shutdown_reasonAsInt,
+        ),
+      );
+    }
+    if (raw.typeAsInt ==
+        c
+            .native_application_event_type_t
+            .NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_SESSION_CHANGED
+            .value) {
+      return ApplicationSystemSessionChangedEvent(
+        sessionChangeReason: SystemSessionChangeReason.fromValue(
+          raw.data.system_session_changed.session_change_reasonAsInt,
+        ),
+        sessionId: raw.data.system_session_changed.session_id,
+      );
+    }
     return null;
   }
 }
@@ -228,6 +339,60 @@ final class ApplicationReopenedEvent extends ApplicationEvent {
 
   /// Returns false if no windows were visible when the app reopened.
   final bool hasVisibleWindows;
+}
+
+/// Event emitted when the operating system initiates shutdown, restart, or logoff.
+///
+/// - On macOS, emitted on `NSWorkspaceWillPowerOffNotification` (reports `SystemShutdownReason::Shutdown`, as AppKit does not distinguish shutdown/restart from logoff).
+/// - On Windows, emitted when the hidden application monitor window receives `WM_QUERYENDSESSION`, returning `TRUE` so the operating system shutdown is not blocked.
+/// - On Linux, emitted on `systemd-logind` `PrepareForShutdown(true)` (`Shutdown`) and when the current logind session `State` transitions to `"closing"` (`Logoff`).
+///
+/// **Note:** Platform availability:
+/// - macOS: ✅ Supported - Emitted on `NSWorkspaceWillPowerOffNotification`
+/// - Windows: ✅ Fully supported - Emitted on `WM_QUERYENDSESSION`
+/// - Linux: ✅ Supported - Emitted via `systemd-logind` D-Bus signals
+/// - Android: ❌ Not implemented - Never emitted
+/// - iOS: ❌ Not implemented - Never emitted
+/// - OpenHarmony: ❌ Not implemented - Never emitted
+final class ApplicationSystemShutdownEvent extends ApplicationEvent {
+  /// Creates a [ApplicationSystemShutdownEvent].
+  const ApplicationSystemShutdownEvent({required this.shutdownReason});
+
+  /// Gets the reason the session or system is ending.
+  ///
+  /// Returns: SystemShutdownReason::Shutdown, SystemShutdownReason::Logoff, or Unknown.
+  final SystemShutdownReason shutdownReason;
+}
+
+/// Event emitted when the user session changes state, such as switching user accounts or locking and unlocking the desktop.
+///
+/// - On macOS, emitted on `NSWorkspaceSessionDidBecomeActiveNotification` (`ConsoleConnect`), `NSWorkspaceSessionDidResignActiveNotification` (`ConsoleDisconnect`), and `com.apple.screenIsLocked` / `com.apple.screenIsUnlocked` (`SessionLock` / `SessionUnlock`).
+/// - On Windows, emitted when the hidden application monitor window receives `WM_WTSSESSION_CHANGE` (registered via `WTSRegisterSessionNotification` for the current session).
+/// - On Linux, emitted via `systemd-logind` session `Lock`/`Unlock` signals and `PropertiesChanged` (`LockedHint`, `Active`), as well as `org.freedesktop.ScreenSaver` / `org.gnome.ScreenSaver` `ActiveChanged` signals on the session bus.
+///
+/// **Note:** Platform availability:
+/// - macOS: ✅ Supported - Emitted on NSWorkspace session and screen lock/unlock notifications
+/// - Windows: ✅ Fully supported - Emitted on `WM_WTSSESSION_CHANGE`
+/// - Linux: ✅ Supported - Emitted via `systemd-logind` and ScreenSaver D-Bus signals
+/// - Android: ❌ Not implemented - Never emitted
+/// - iOS: ❌ Not implemented - Never emitted
+/// - OpenHarmony: ❌ Not implemented - Never emitted
+final class ApplicationSystemSessionChangedEvent extends ApplicationEvent {
+  /// Creates a [ApplicationSystemSessionChangedEvent].
+  const ApplicationSystemSessionChangedEvent({
+    required this.sessionChangeReason,
+    required this.sessionId,
+  });
+
+  /// Gets the reason the user session changed.
+  ///
+  /// Returns: The session change reason.
+  final SystemSessionChangeReason sessionChangeReason;
+
+  /// Gets the operating system session identifier, or -1 if unavailable.
+  ///
+  /// Returns: Session ID reported by the platform, or -1.
+  final int sessionId;
 }
 
 /// Application is a singleton class that manages the application lifecycle

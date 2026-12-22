@@ -1835,6 +1835,625 @@
       ]
     },
     {
+      "key": "SystemShutdownReason",
+      "kind": "enum",
+      "doc": {
+        "summary": "Reason the operating system is ending the user session or shutting down."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "SystemShutdownReason",
+          "signature": "enum class SystemShutdownReason"
+        },
+        "csharp": {
+          "name": "SystemShutdownReason",
+          "signature": "public enum SystemShutdownReason"
+        },
+        "dart": {
+          "name": "SystemShutdownReason",
+          "signature": "enum SystemShutdownReason"
+        },
+        "go": {
+          "name": "SystemShutdownReason",
+          "signature": "type SystemShutdownReason int32"
+        },
+        "js": {
+          "name": "SystemShutdownReason",
+          "signature": "export const SystemShutdownReason =\nexport type SystemShutdownReason = (typeof SystemShutdownReason)[keyof typeof SystemShutdownReason]"
+        },
+        "python": {
+          "name": "SystemShutdownReason",
+          "signature": "class SystemShutdownReason(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "SystemShutdownReason",
+          "signature": "pub enum SystemShutdownReason"
+        },
+        "swift": {
+          "name": "SystemShutdownReason",
+          "signature": "enum SystemShutdownReason: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "SystemShutdownReason::Unknown",
+          "kind": "variant",
+          "doc": {
+            "summary": "Unknown or unspecified reason."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Unknown",
+              "signature": "Unknown = 0"
+            },
+            "csharp": {
+              "name": "SystemShutdownReason.Unknown",
+              "signature": "Unknown = 0"
+            },
+            "dart": {
+              "name": "SystemShutdownReason.unknown",
+              "signature": "unknown(0)"
+            },
+            "go": {
+              "name": "SystemShutdownReasonUnknown",
+              "signature": "const SystemShutdownReasonUnknown SystemShutdownReason = 0"
+            },
+            "js": {
+              "name": "SystemShutdownReason.Unknown",
+              "signature": "Unknown: 0"
+            },
+            "python": {
+              "name": "UNKNOWN",
+              "signature": "UNKNOWN = 0"
+            },
+            "rust": {
+              "name": "SystemShutdownReason::Unknown",
+              "signature": "Unknown = 0"
+            },
+            "swift": {
+              "name": "unknown",
+              "signature": "case unknown = 0"
+            }
+          }
+        },
+        {
+          "key": "SystemShutdownReason::Shutdown",
+          "kind": "variant",
+          "doc": {
+            "summary": "System shutdown or restart."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Shutdown",
+              "signature": "Shutdown = 1"
+            },
+            "csharp": {
+              "name": "SystemShutdownReason.Shutdown",
+              "signature": "Shutdown = 1"
+            },
+            "dart": {
+              "name": "SystemShutdownReason.shutdown",
+              "signature": "shutdown(1)"
+            },
+            "go": {
+              "name": "SystemShutdownReasonShutdown",
+              "signature": "const SystemShutdownReasonShutdown SystemShutdownReason = 1"
+            },
+            "js": {
+              "name": "SystemShutdownReason.Shutdown",
+              "signature": "Shutdown: 1"
+            },
+            "python": {
+              "name": "SHUTDOWN",
+              "signature": "SHUTDOWN = 1"
+            },
+            "rust": {
+              "name": "SystemShutdownReason::Shutdown",
+              "signature": "Shutdown = 1"
+            },
+            "swift": {
+              "name": "shutdown",
+              "signature": "case shutdown = 1"
+            }
+          }
+        },
+        {
+          "key": "SystemShutdownReason::Logoff",
+          "kind": "variant",
+          "doc": {
+            "summary": "Current user is logging off."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Logoff",
+              "signature": "Logoff = 2"
+            },
+            "csharp": {
+              "name": "SystemShutdownReason.Logoff",
+              "signature": "Logoff = 2"
+            },
+            "dart": {
+              "name": "SystemShutdownReason.logoff",
+              "signature": "logoff(2)"
+            },
+            "go": {
+              "name": "SystemShutdownReasonLogoff",
+              "signature": "const SystemShutdownReasonLogoff SystemShutdownReason = 2"
+            },
+            "js": {
+              "name": "SystemShutdownReason.Logoff",
+              "signature": "Logoff: 2"
+            },
+            "python": {
+              "name": "LOGOFF",
+              "signature": "LOGOFF = 2"
+            },
+            "rust": {
+              "name": "SystemShutdownReason::Logoff",
+              "signature": "Logoff = 2"
+            },
+            "swift": {
+              "name": "logoff",
+              "signature": "case logoff = 2"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "SystemSessionChangeReason",
+      "kind": "enum",
+      "doc": {
+        "summary": "Reason a user session changed state, such as switching accounts or locking/unlocking."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "SystemSessionChangeReason",
+          "signature": "enum class SystemSessionChangeReason"
+        },
+        "csharp": {
+          "name": "SystemSessionChangeReason",
+          "signature": "public enum SystemSessionChangeReason"
+        },
+        "dart": {
+          "name": "SystemSessionChangeReason",
+          "signature": "enum SystemSessionChangeReason"
+        },
+        "go": {
+          "name": "SystemSessionChangeReason",
+          "signature": "type SystemSessionChangeReason int32"
+        },
+        "js": {
+          "name": "SystemSessionChangeReason",
+          "signature": "export const SystemSessionChangeReason =\nexport type SystemSessionChangeReason = (typeof SystemSessionChangeReason)[keyof typeof SystemSessionChangeReason]"
+        },
+        "python": {
+          "name": "SystemSessionChangeReason",
+          "signature": "class SystemSessionChangeReason(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "SystemSessionChangeReason",
+          "signature": "pub enum SystemSessionChangeReason"
+        },
+        "swift": {
+          "name": "SystemSessionChangeReason",
+          "signature": "enum SystemSessionChangeReason: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "SystemSessionChangeReason::Unknown",
+          "kind": "variant",
+          "doc": {
+            "summary": "Unknown or unrecognized session change."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Unknown",
+              "signature": "Unknown = 0"
+            },
+            "csharp": {
+              "name": "SystemSessionChangeReason.Unknown",
+              "signature": "Unknown = 0"
+            },
+            "dart": {
+              "name": "SystemSessionChangeReason.unknown",
+              "signature": "unknown(0)"
+            },
+            "go": {
+              "name": "SystemSessionChangeReasonUnknown",
+              "signature": "const SystemSessionChangeReasonUnknown SystemSessionChangeReason = 0"
+            },
+            "js": {
+              "name": "SystemSessionChangeReason.Unknown",
+              "signature": "Unknown: 0"
+            },
+            "python": {
+              "name": "UNKNOWN",
+              "signature": "UNKNOWN = 0"
+            },
+            "rust": {
+              "name": "SystemSessionChangeReason::Unknown",
+              "signature": "Unknown = 0"
+            },
+            "swift": {
+              "name": "unknown",
+              "signature": "case unknown = 0"
+            }
+          }
+        },
+        {
+          "key": "SystemSessionChangeReason::ConsoleConnect",
+          "kind": "variant",
+          "doc": {
+            "summary": "Session connected to the console terminal (e.g. switched back to this user account)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ConsoleConnect",
+              "signature": "ConsoleConnect = 1"
+            },
+            "csharp": {
+              "name": "SystemSessionChangeReason.ConsoleConnect",
+              "signature": "ConsoleConnect = 1"
+            },
+            "dart": {
+              "name": "SystemSessionChangeReason.consoleConnect",
+              "signature": "consoleConnect(1)"
+            },
+            "go": {
+              "name": "SystemSessionChangeReasonConsoleConnect",
+              "signature": "const SystemSessionChangeReasonConsoleConnect SystemSessionChangeReason = 1"
+            },
+            "js": {
+              "name": "SystemSessionChangeReason.ConsoleConnect",
+              "signature": "ConsoleConnect: 1"
+            },
+            "python": {
+              "name": "CONSOLE_CONNECT",
+              "signature": "CONSOLE_CONNECT = 1"
+            },
+            "rust": {
+              "name": "SystemSessionChangeReason::ConsoleConnect",
+              "signature": "ConsoleConnect = 1"
+            },
+            "swift": {
+              "name": "consoleConnect",
+              "signature": "case consoleConnect = 1"
+            }
+          }
+        },
+        {
+          "key": "SystemSessionChangeReason::ConsoleDisconnect",
+          "kind": "variant",
+          "doc": {
+            "summary": "Session disconnected from the console terminal (e.g. switched away to another user)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ConsoleDisconnect",
+              "signature": "ConsoleDisconnect = 2"
+            },
+            "csharp": {
+              "name": "SystemSessionChangeReason.ConsoleDisconnect",
+              "signature": "ConsoleDisconnect = 2"
+            },
+            "dart": {
+              "name": "SystemSessionChangeReason.consoleDisconnect",
+              "signature": "consoleDisconnect(2)"
+            },
+            "go": {
+              "name": "SystemSessionChangeReasonConsoleDisconnect",
+              "signature": "const SystemSessionChangeReasonConsoleDisconnect SystemSessionChangeReason = 2"
+            },
+            "js": {
+              "name": "SystemSessionChangeReason.ConsoleDisconnect",
+              "signature": "ConsoleDisconnect: 2"
+            },
+            "python": {
+              "name": "CONSOLE_DISCONNECT",
+              "signature": "CONSOLE_DISCONNECT = 2"
+            },
+            "rust": {
+              "name": "SystemSessionChangeReason::ConsoleDisconnect",
+              "signature": "ConsoleDisconnect = 2"
+            },
+            "swift": {
+              "name": "consoleDisconnect",
+              "signature": "case consoleDisconnect = 2"
+            }
+          }
+        },
+        {
+          "key": "SystemSessionChangeReason::RemoteConnect",
+          "kind": "variant",
+          "doc": {
+            "summary": "Session connected to a remote terminal (e.g. RDP)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "RemoteConnect",
+              "signature": "RemoteConnect = 3"
+            },
+            "csharp": {
+              "name": "SystemSessionChangeReason.RemoteConnect",
+              "signature": "RemoteConnect = 3"
+            },
+            "dart": {
+              "name": "SystemSessionChangeReason.remoteConnect",
+              "signature": "remoteConnect(3)"
+            },
+            "go": {
+              "name": "SystemSessionChangeReasonRemoteConnect",
+              "signature": "const SystemSessionChangeReasonRemoteConnect SystemSessionChangeReason = 3"
+            },
+            "js": {
+              "name": "SystemSessionChangeReason.RemoteConnect",
+              "signature": "RemoteConnect: 3"
+            },
+            "python": {
+              "name": "REMOTE_CONNECT",
+              "signature": "REMOTE_CONNECT = 3"
+            },
+            "rust": {
+              "name": "SystemSessionChangeReason::RemoteConnect",
+              "signature": "RemoteConnect = 3"
+            },
+            "swift": {
+              "name": "remoteConnect",
+              "signature": "case remoteConnect = 3"
+            }
+          }
+        },
+        {
+          "key": "SystemSessionChangeReason::RemoteDisconnect",
+          "kind": "variant",
+          "doc": {
+            "summary": "Session disconnected from a remote terminal."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "RemoteDisconnect",
+              "signature": "RemoteDisconnect = 4"
+            },
+            "csharp": {
+              "name": "SystemSessionChangeReason.RemoteDisconnect",
+              "signature": "RemoteDisconnect = 4"
+            },
+            "dart": {
+              "name": "SystemSessionChangeReason.remoteDisconnect",
+              "signature": "remoteDisconnect(4)"
+            },
+            "go": {
+              "name": "SystemSessionChangeReasonRemoteDisconnect",
+              "signature": "const SystemSessionChangeReasonRemoteDisconnect SystemSessionChangeReason = 4"
+            },
+            "js": {
+              "name": "SystemSessionChangeReason.RemoteDisconnect",
+              "signature": "RemoteDisconnect: 4"
+            },
+            "python": {
+              "name": "REMOTE_DISCONNECT",
+              "signature": "REMOTE_DISCONNECT = 4"
+            },
+            "rust": {
+              "name": "SystemSessionChangeReason::RemoteDisconnect",
+              "signature": "RemoteDisconnect = 4"
+            },
+            "swift": {
+              "name": "remoteDisconnect",
+              "signature": "case remoteDisconnect = 4"
+            }
+          }
+        },
+        {
+          "key": "SystemSessionChangeReason::SessionLogon",
+          "kind": "variant",
+          "doc": {
+            "summary": "A user logged on to the session."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SessionLogon",
+              "signature": "SessionLogon = 5"
+            },
+            "csharp": {
+              "name": "SystemSessionChangeReason.SessionLogon",
+              "signature": "SessionLogon = 5"
+            },
+            "dart": {
+              "name": "SystemSessionChangeReason.sessionLogon",
+              "signature": "sessionLogon(5)"
+            },
+            "go": {
+              "name": "SystemSessionChangeReasonSessionLogon",
+              "signature": "const SystemSessionChangeReasonSessionLogon SystemSessionChangeReason = 5"
+            },
+            "js": {
+              "name": "SystemSessionChangeReason.SessionLogon",
+              "signature": "SessionLogon: 5"
+            },
+            "python": {
+              "name": "SESSION_LOGON",
+              "signature": "SESSION_LOGON = 5"
+            },
+            "rust": {
+              "name": "SystemSessionChangeReason::SessionLogon",
+              "signature": "SessionLogon = 5"
+            },
+            "swift": {
+              "name": "sessionLogon",
+              "signature": "case sessionLogon = 5"
+            }
+          }
+        },
+        {
+          "key": "SystemSessionChangeReason::SessionLogoff",
+          "kind": "variant",
+          "doc": {
+            "summary": "A user logged off the session."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SessionLogoff",
+              "signature": "SessionLogoff = 6"
+            },
+            "csharp": {
+              "name": "SystemSessionChangeReason.SessionLogoff",
+              "signature": "SessionLogoff = 6"
+            },
+            "dart": {
+              "name": "SystemSessionChangeReason.sessionLogoff",
+              "signature": "sessionLogoff(6)"
+            },
+            "go": {
+              "name": "SystemSessionChangeReasonSessionLogoff",
+              "signature": "const SystemSessionChangeReasonSessionLogoff SystemSessionChangeReason = 6"
+            },
+            "js": {
+              "name": "SystemSessionChangeReason.SessionLogoff",
+              "signature": "SessionLogoff: 6"
+            },
+            "python": {
+              "name": "SESSION_LOGOFF",
+              "signature": "SESSION_LOGOFF = 6"
+            },
+            "rust": {
+              "name": "SystemSessionChangeReason::SessionLogoff",
+              "signature": "SessionLogoff = 6"
+            },
+            "swift": {
+              "name": "sessionLogoff",
+              "signature": "case sessionLogoff = 6"
+            }
+          }
+        },
+        {
+          "key": "SystemSessionChangeReason::SessionLock",
+          "kind": "variant",
+          "doc": {
+            "summary": "The session was locked."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SessionLock",
+              "signature": "SessionLock = 7"
+            },
+            "csharp": {
+              "name": "SystemSessionChangeReason.SessionLock",
+              "signature": "SessionLock = 7"
+            },
+            "dart": {
+              "name": "SystemSessionChangeReason.sessionLock",
+              "signature": "sessionLock(7)"
+            },
+            "go": {
+              "name": "SystemSessionChangeReasonSessionLock",
+              "signature": "const SystemSessionChangeReasonSessionLock SystemSessionChangeReason = 7"
+            },
+            "js": {
+              "name": "SystemSessionChangeReason.SessionLock",
+              "signature": "SessionLock: 7"
+            },
+            "python": {
+              "name": "SESSION_LOCK",
+              "signature": "SESSION_LOCK = 7"
+            },
+            "rust": {
+              "name": "SystemSessionChangeReason::SessionLock",
+              "signature": "SessionLock = 7"
+            },
+            "swift": {
+              "name": "sessionLock",
+              "signature": "case sessionLock = 7"
+            }
+          }
+        },
+        {
+          "key": "SystemSessionChangeReason::SessionUnlock",
+          "kind": "variant",
+          "doc": {
+            "summary": "The session was unlocked."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SessionUnlock",
+              "signature": "SessionUnlock = 8"
+            },
+            "csharp": {
+              "name": "SystemSessionChangeReason.SessionUnlock",
+              "signature": "SessionUnlock = 8"
+            },
+            "dart": {
+              "name": "SystemSessionChangeReason.sessionUnlock",
+              "signature": "sessionUnlock(8)"
+            },
+            "go": {
+              "name": "SystemSessionChangeReasonSessionUnlock",
+              "signature": "const SystemSessionChangeReasonSessionUnlock SystemSessionChangeReason = 8"
+            },
+            "js": {
+              "name": "SystemSessionChangeReason.SessionUnlock",
+              "signature": "SessionUnlock: 8"
+            },
+            "python": {
+              "name": "SESSION_UNLOCK",
+              "signature": "SESSION_UNLOCK = 8"
+            },
+            "rust": {
+              "name": "SystemSessionChangeReason::SessionUnlock",
+              "signature": "SessionUnlock = 8"
+            },
+            "swift": {
+              "name": "sessionUnlock",
+              "signature": "case sessionUnlock = 8"
+            }
+          }
+        },
+        {
+          "key": "SystemSessionChangeReason::RemoteControl",
+          "kind": "variant",
+          "doc": {
+            "summary": "The session changed its remote-controlled status."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "RemoteControl",
+              "signature": "RemoteControl = 9"
+            },
+            "csharp": {
+              "name": "SystemSessionChangeReason.RemoteControl",
+              "signature": "RemoteControl = 9"
+            },
+            "dart": {
+              "name": "SystemSessionChangeReason.remoteControl",
+              "signature": "remoteControl(9)"
+            },
+            "go": {
+              "name": "SystemSessionChangeReasonRemoteControl",
+              "signature": "const SystemSessionChangeReasonRemoteControl SystemSessionChangeReason = 9"
+            },
+            "js": {
+              "name": "SystemSessionChangeReason.RemoteControl",
+              "signature": "RemoteControl: 9"
+            },
+            "python": {
+              "name": "REMOTE_CONTROL",
+              "signature": "REMOTE_CONTROL = 9"
+            },
+            "rust": {
+              "name": "SystemSessionChangeReason::RemoteControl",
+              "signature": "RemoteControl = 9"
+            },
+            "swift": {
+              "name": "remoteControl",
+              "signature": "case remoteControl = 9"
+            }
+          }
+        }
+      ]
+    },
+    {
       "key": "ApplicationEvent",
       "kind": "event",
       "doc": {
@@ -2455,6 +3074,231 @@
             "swift": {
               "name": "hasVisibleWindows",
               "signature": "var hasVisibleWindows: Bool"
+            }
+          }
+        },
+        {
+          "key": "ApplicationSystemShutdownEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "Event emitted when the operating system initiates shutdown, restart, or logoff.",
+            "details": "- On macOS, emitted on `NSWorkspaceWillPowerOffNotification` (reports `SystemShutdownReason::Shutdown`, as AppKit does not distinguish shutdown/restart from logoff).\n- On Windows, emitted when the hidden application monitor window receives `WM_QUERYENDSESSION`, returning `TRUE` so the operating system shutdown is not blocked.\n- On Linux, emitted on `systemd-logind` `PrepareForShutdown(true)` (`Shutdown`) and when the current logind session `State` transitions to `\"closing\"` (`Logoff`).",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Supported - Emitted on `NSWorkspaceWillPowerOffNotification`\n- Windows: ✅ Fully supported - Emitted on `WM_QUERYENDSESSION`\n- Linux: ✅ Supported - Emitted via `systemd-logind` D-Bus signals\n- Android: ❌ Not implemented - Never emitted\n- iOS: ❌ Not implemented - Never emitted\n- OpenHarmony: ❌ Not implemented - Never emitted"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ApplicationSystemShutdownEvent",
+              "signature": "class ApplicationSystemShutdownEvent : public ApplicationEvent"
+            },
+            "csharp": {
+              "name": "ApplicationEvent.SystemShutdown",
+              "signature": "public sealed record SystemShutdown(SystemShutdownReason ShutdownReason) : ApplicationEvent;"
+            },
+            "dart": {
+              "name": "ApplicationSystemShutdownEvent",
+              "signature": "final class ApplicationSystemShutdownEvent extends ApplicationEvent"
+            },
+            "go": {
+              "name": "ApplicationEventSystemShutdown",
+              "signature": "const ApplicationEventSystemShutdown ApplicationEventType = 8"
+            },
+            "js": {
+              "name": "Extract<ApplicationEvent, { type: \"systemShutdown\" }>",
+              "signature": "| { type: \"systemShutdown\"; shutdownReason: SystemShutdownReason }"
+            },
+            "python": {
+              "name": "ApplicationSystemShutdownEvent",
+              "signature": "@dataclass(frozen=True)\nclass ApplicationSystemShutdownEvent(ApplicationEvent):"
+            },
+            "rust": {
+              "name": "ApplicationEvent::SystemShutdown",
+              "signature": "SystemShutdown { shutdown_reason: SystemShutdownReason }"
+            },
+            "swift": {
+              "name": "systemShutdown",
+              "signature": "case systemShutdown(shutdownReason: SystemShutdownReason)"
+            }
+          }
+        },
+        {
+          "key": "ApplicationSystemShutdownEvent::ShutdownReason",
+          "kind": "field",
+          "parent": "ApplicationSystemShutdownEvent",
+          "doc": {
+            "summary": "Gets the reason the session or system is ending.",
+            "returns": "SystemShutdownReason::Shutdown, SystemShutdownReason::Logoff, or Unknown."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ShutdownReason",
+              "signature": "SystemShutdownReason GetShutdownReason() const"
+            },
+            "csharp": {
+              "name": "ShutdownReason",
+              "signature": "SystemShutdownReason ShutdownReason"
+            },
+            "dart": {
+              "name": "shutdownReason",
+              "signature": "final SystemShutdownReason shutdownReason"
+            },
+            "go": {
+              "name": "ShutdownReason",
+              "signature": "ShutdownReason SystemShutdownReason"
+            },
+            "js": {
+              "name": "shutdownReason",
+              "signature": "shutdownReason: SystemShutdownReason"
+            },
+            "python": {
+              "name": "shutdown_reason",
+              "signature": "shutdown_reason: SystemShutdownReason"
+            },
+            "rust": {
+              "name": "shutdown_reason",
+              "signature": "shutdown_reason: SystemShutdownReason"
+            },
+            "swift": {
+              "name": "shutdownReason",
+              "signature": "var shutdownReason: SystemShutdownReason"
+            }
+          }
+        },
+        {
+          "key": "ApplicationSystemSessionChangedEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "Event emitted when the user session changes state, such as switching user accounts or locking and unlocking the desktop.",
+            "details": "- On macOS, emitted on `NSWorkspaceSessionDidBecomeActiveNotification` (`ConsoleConnect`), `NSWorkspaceSessionDidResignActiveNotification` (`ConsoleDisconnect`), and `com.apple.screenIsLocked` / `com.apple.screenIsUnlocked` (`SessionLock` / `SessionUnlock`).\n- On Windows, emitted when the hidden application monitor window receives `WM_WTSSESSION_CHANGE` (registered via `WTSRegisterSessionNotification` for the current session).\n- On Linux, emitted via `systemd-logind` session `Lock`/`Unlock` signals and `PropertiesChanged` (`LockedHint`, `Active`), as well as `org.freedesktop.ScreenSaver` / `org.gnome.ScreenSaver` `ActiveChanged` signals on the session bus.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Supported - Emitted on NSWorkspace session and screen lock/unlock notifications\n- Windows: ✅ Fully supported - Emitted on `WM_WTSSESSION_CHANGE`\n- Linux: ✅ Supported - Emitted via `systemd-logind` and ScreenSaver D-Bus signals\n- Android: ❌ Not implemented - Never emitted\n- iOS: ❌ Not implemented - Never emitted\n- OpenHarmony: ❌ Not implemented - Never emitted"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ApplicationSystemSessionChangedEvent",
+              "signature": "class ApplicationSystemSessionChangedEvent : public ApplicationEvent"
+            },
+            "csharp": {
+              "name": "ApplicationEvent.SystemSessionChanged",
+              "signature": "public sealed record SystemSessionChanged(SystemSessionChangeReason SessionChangeReason, int SessionId) : ApplicationEvent;"
+            },
+            "dart": {
+              "name": "ApplicationSystemSessionChangedEvent",
+              "signature": "final class ApplicationSystemSessionChangedEvent extends ApplicationEvent"
+            },
+            "go": {
+              "name": "ApplicationEventSystemSessionChanged",
+              "signature": "const ApplicationEventSystemSessionChanged ApplicationEventType = 9"
+            },
+            "js": {
+              "name": "Extract<ApplicationEvent, { type: \"systemSessionChanged\" }>",
+              "signature": "| { type: \"systemSessionChanged\"; sessionChangeReason: SystemSessionChangeReason; sessionId: number }"
+            },
+            "python": {
+              "name": "ApplicationSystemSessionChangedEvent",
+              "signature": "@dataclass(frozen=True)\nclass ApplicationSystemSessionChangedEvent(ApplicationEvent):"
+            },
+            "rust": {
+              "name": "ApplicationEvent::SystemSessionChanged",
+              "signature": "SystemSessionChanged { session_change_reason: SystemSessionChangeReason, session_id: i32 }"
+            },
+            "swift": {
+              "name": "systemSessionChanged",
+              "signature": "case systemSessionChanged(sessionChangeReason: SystemSessionChangeReason, sessionId: CInt)"
+            }
+          }
+        },
+        {
+          "key": "ApplicationSystemSessionChangedEvent::SessionChangeReason",
+          "kind": "field",
+          "parent": "ApplicationSystemSessionChangedEvent",
+          "doc": {
+            "summary": "Gets the reason the user session changed.",
+            "returns": "The session change reason."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SessionChangeReason",
+              "signature": "SystemSessionChangeReason GetSessionChangeReason() const"
+            },
+            "csharp": {
+              "name": "SessionChangeReason",
+              "signature": "SystemSessionChangeReason SessionChangeReason"
+            },
+            "dart": {
+              "name": "sessionChangeReason",
+              "signature": "final SystemSessionChangeReason sessionChangeReason"
+            },
+            "go": {
+              "name": "SessionChangeReason",
+              "signature": "SessionChangeReason SystemSessionChangeReason"
+            },
+            "js": {
+              "name": "sessionChangeReason",
+              "signature": "sessionChangeReason: SystemSessionChangeReason"
+            },
+            "python": {
+              "name": "session_change_reason",
+              "signature": "session_change_reason: SystemSessionChangeReason"
+            },
+            "rust": {
+              "name": "session_change_reason",
+              "signature": "session_change_reason: SystemSessionChangeReason"
+            },
+            "swift": {
+              "name": "sessionChangeReason",
+              "signature": "var sessionChangeReason: SystemSessionChangeReason"
+            }
+          }
+        },
+        {
+          "key": "ApplicationSystemSessionChangedEvent::SessionId",
+          "kind": "field",
+          "parent": "ApplicationSystemSessionChangedEvent",
+          "doc": {
+            "summary": "Gets the operating system session identifier, or -1 if unavailable.",
+            "returns": "Session ID reported by the platform, or -1."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SessionId",
+              "signature": "int GetSessionId() const"
+            },
+            "csharp": {
+              "name": "SessionId",
+              "signature": "int SessionId"
+            },
+            "dart": {
+              "name": "sessionId",
+              "signature": "final int sessionId"
+            },
+            "go": {
+              "name": "SessionID",
+              "signature": "SessionID int32"
+            },
+            "js": {
+              "name": "sessionId",
+              "signature": "sessionId: number"
+            },
+            "python": {
+              "name": "session_id",
+              "signature": "session_id: int"
+            },
+            "rust": {
+              "name": "session_id",
+              "signature": "session_id: i32"
+            },
+            "swift": {
+              "name": "sessionId",
+              "signature": "var sessionId: CInt"
             }
           }
         }

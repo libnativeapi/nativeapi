@@ -40,6 +40,58 @@ public enum LogLevel: CInt {
   }
 }
 
+public enum SystemShutdownReason: CInt {
+  case unknown = 0
+  case shutdown = 1
+  case logoff = 2
+
+  init(raw: native_system_shutdown_reason_t) {
+    switch raw {
+    case NATIVE_SYSTEM_SHUTDOWN_REASON_UNKNOWN: self = .unknown
+    case NATIVE_SYSTEM_SHUTDOWN_REASON_SHUTDOWN: self = .shutdown
+    case NATIVE_SYSTEM_SHUTDOWN_REASON_LOGOFF: self = .logoff
+    default: self = .unknown
+    }
+  }
+
+  var raw: native_system_shutdown_reason_t {
+    native_system_shutdown_reason_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
+public enum SystemSessionChangeReason: CInt {
+  case unknown = 0
+  case consoleConnect = 1
+  case consoleDisconnect = 2
+  case remoteConnect = 3
+  case remoteDisconnect = 4
+  case sessionLogon = 5
+  case sessionLogoff = 6
+  case sessionLock = 7
+  case sessionUnlock = 8
+  case remoteControl = 9
+
+  init(raw: native_system_session_change_reason_t) {
+    switch raw {
+    case NATIVE_SYSTEM_SESSION_CHANGE_REASON_UNKNOWN: self = .unknown
+    case NATIVE_SYSTEM_SESSION_CHANGE_REASON_CONSOLE_CONNECT: self = .consoleConnect
+    case NATIVE_SYSTEM_SESSION_CHANGE_REASON_CONSOLE_DISCONNECT: self = .consoleDisconnect
+    case NATIVE_SYSTEM_SESSION_CHANGE_REASON_REMOTE_CONNECT: self = .remoteConnect
+    case NATIVE_SYSTEM_SESSION_CHANGE_REASON_REMOTE_DISCONNECT: self = .remoteDisconnect
+    case NATIVE_SYSTEM_SESSION_CHANGE_REASON_SESSION_LOGON: self = .sessionLogon
+    case NATIVE_SYSTEM_SESSION_CHANGE_REASON_SESSION_LOGOFF: self = .sessionLogoff
+    case NATIVE_SYSTEM_SESSION_CHANGE_REASON_SESSION_LOCK: self = .sessionLock
+    case NATIVE_SYSTEM_SESSION_CHANGE_REASON_SESSION_UNLOCK: self = .sessionUnlock
+    case NATIVE_SYSTEM_SESSION_CHANGE_REASON_REMOTE_CONTROL: self = .remoteControl
+    default: self = .unknown
+    }
+  }
+
+  var raw: native_system_session_change_reason_t {
+    native_system_session_change_reason_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
 /// One `ApplicationEvent`, in its concrete form.
 public enum ApplicationEvent {
   case started
@@ -50,6 +102,8 @@ public enum ApplicationEvent {
   case systemBrightnessChanged(brightness: Brightness)
   case secondInstance(arguments: [String], workingDirectory: String?)
   case reopened(hasVisibleWindows: Bool)
+  case systemShutdown(shutdownReason: SystemShutdownReason)
+  case systemSessionChanged(sessionChangeReason: SystemSessionChangeReason, sessionId: CInt)
 
   init?(raw: native_application_event_t) {
     switch raw.type {
@@ -61,6 +115,8 @@ public enum ApplicationEvent {
     case NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_BRIGHTNESS_CHANGED: self = .systemBrightnessChanged(brightness: Brightness(raw: raw.data.system_brightness_changed.brightness))
     case NATIVE_APPLICATION_EVENT_TYPE_SECOND_INSTANCE: self = .secondInstance(arguments: nativeapiStringList(raw.data.second_instance.arguments), workingDirectory: raw.data.second_instance.working_directory.map { String(cString: $0) })
     case NATIVE_APPLICATION_EVENT_TYPE_REOPENED: self = .reopened(hasVisibleWindows: raw.data.reopened.has_visible_windows)
+    case NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_SHUTDOWN: self = .systemShutdown(shutdownReason: SystemShutdownReason(raw: raw.data.system_shutdown.shutdown_reason))
+    case NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_SESSION_CHANGED: self = .systemSessionChanged(sessionChangeReason: SystemSessionChangeReason(raw: raw.data.system_session_changed.session_change_reason), sessionId: raw.data.system_session_changed.session_id)
     default: return nil
     }
   }

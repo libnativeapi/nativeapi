@@ -5983,6 +5983,14 @@ func (iv *ImageView) Image() *Image {
 	return wrapImage(uint64(result), false)
 }
 
+// SeparatorOrientation represents native SeparatorOrientation values.
+type SeparatorOrientation int32
+
+const (
+	SeparatorOrientationHorizontal SeparatorOrientation = 0
+	SeparatorOrientationVertical   SeparatorOrientation = 1
+)
+
 // Toggle owns a native handle. Call Release on the UI thread when done.
 // Copies share ownership state; borrowed event handles must not outlive their callback.
 type Toggle struct{ *View }
@@ -6352,6 +6360,56 @@ func (pb *ProgressBar) SetIndeterminate(isIndeterminate bool) {
 func (pb *ProgressBar) IsIndeterminate() bool {
 	result := C.native_progress_bar_is_indeterminate(C.native_progress_bar_t(pb.nativeHandleValue()))
 	return bool(result)
+}
+
+// Separator owns a native handle. Call Release on the UI thread when done.
+// Copies share ownership state; borrowed event handles must not outlive their callback.
+type Separator struct{ *View }
+
+func wrapSeparator(value uint64, borrowed bool) *Separator {
+	if value == 0 {
+		return nil
+	}
+	return wrapSeparatorState(&nativeHandle{value: value, borrowed: borrowed})
+}
+func wrapSeparatorState(state *nativeHandle) *Separator {
+	return &Separator{wrapViewState(state)}
+}
+func (s *Separator) nativeHandleValue() uint64 {
+	if s == nil || s.View == nil {
+		return 0
+	}
+	return s.View.nativeHandleValue()
+}
+
+// Release drops this owned reference. Repeated calls and nil receivers are safe.
+func (s *Separator) Release() {
+	if s.nativeHandleValue() == 0 || s.borrowed {
+		return
+	}
+	C.native_separator_free(C.native_separator_t(s.value))
+	s.value = 0
+}
+
+// NewSeparator creates an owned Separator.
+// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
+func NewSeparator(orientation SeparatorOrientation) (*Separator, error) {
+	result := C.native_separator_create(C.native_separator_orientation_t(orientation))
+	if result == 0 {
+		return nil, nativeError("NewSeparator")
+	}
+	return wrapSeparator(uint64(result), false), nil
+}
+
+// SetOrientation invokes the native SetOrientation operation.
+func (s *Separator) SetOrientation(orientation SeparatorOrientation) {
+	C.native_separator_set_orientation(C.native_separator_t(s.nativeHandleValue()), C.native_separator_orientation_t(orientation))
+}
+
+// Orientation invokes the native GetOrientation operation.
+func (s *Separator) Orientation() SeparatorOrientation {
+	result := C.native_separator_get_orientation(C.native_separator_t(s.nativeHandleValue()))
+	return SeparatorOrientation(result)
 }
 
 // ScrollView owns a native handle. Call Release on the UI thread when done.
@@ -10711,6 +10769,31 @@ const (
 	LogLevelTrace   LogLevel = 5
 )
 
+// SystemShutdownReason represents native SystemShutdownReason values.
+type SystemShutdownReason int32
+
+const (
+	SystemShutdownReasonUnknown  SystemShutdownReason = 0
+	SystemShutdownReasonShutdown SystemShutdownReason = 1
+	SystemShutdownReasonLogoff   SystemShutdownReason = 2
+)
+
+// SystemSessionChangeReason represents native SystemSessionChangeReason values.
+type SystemSessionChangeReason int32
+
+const (
+	SystemSessionChangeReasonUnknown           SystemSessionChangeReason = 0
+	SystemSessionChangeReasonConsoleConnect    SystemSessionChangeReason = 1
+	SystemSessionChangeReasonConsoleDisconnect SystemSessionChangeReason = 2
+	SystemSessionChangeReasonRemoteConnect     SystemSessionChangeReason = 3
+	SystemSessionChangeReasonRemoteDisconnect  SystemSessionChangeReason = 4
+	SystemSessionChangeReasonSessionLogon      SystemSessionChangeReason = 5
+	SystemSessionChangeReasonSessionLogoff     SystemSessionChangeReason = 6
+	SystemSessionChangeReasonSessionLock       SystemSessionChangeReason = 7
+	SystemSessionChangeReasonSessionUnlock     SystemSessionChangeReason = 8
+	SystemSessionChangeReasonRemoteControl     SystemSessionChangeReason = 9
+)
+
 // ApplicationEventType identifies the active event variant.
 type ApplicationEventType int32
 
@@ -10723,18 +10806,23 @@ const (
 	ApplicationEventSystemBrightnessChanged ApplicationEventType = 5
 	ApplicationEventSecondInstance          ApplicationEventType = 6
 	ApplicationEventReopened                ApplicationEventType = 7
+	ApplicationEventSystemShutdown          ApplicationEventType = 8
+	ApplicationEventSystemSessionChanged    ApplicationEventType = 9
 )
 
 // ApplicationEvent copies an event payload. Handle fields are borrowed until the callback returns.
 // Only fields belonging to Type are populated.
 type ApplicationEvent struct {
-	Type              ApplicationEventType
-	ExitCode          int32
-	Request           *EventRequest
-	Brightness        Brightness
-	Arguments         []string
-	WorkingDirectory  string
-	HasVisibleWindows bool
+	Type                ApplicationEventType
+	ExitCode            int32
+	Request             *EventRequest
+	Brightness          Brightness
+	Arguments           []string
+	WorkingDirectory    string
+	HasVisibleWindows   bool
+	ShutdownReason      SystemShutdownReason
+	SessionChangeReason SystemSessionChangeReason
+	SessionID           int32
 }
 
 func fromCApplicationEvent(raw *C.native_application_event_t) ApplicationEvent {
@@ -10754,6 +10842,11 @@ func fromCApplicationEvent(raw *C.native_application_event_t) ApplicationEvent {
 		value.WorkingDirectory = C.GoString(C.go_native_application_event_t_second_instance_WorkingDirectory(raw))
 	case ApplicationEventReopened:
 		value.HasVisibleWindows = bool(C.go_native_application_event_t_reopened_HasVisibleWindows(raw))
+	case ApplicationEventSystemShutdown:
+		value.ShutdownReason = SystemShutdownReason(C.go_native_application_event_t_system_shutdown_ShutdownReason(raw))
+	case ApplicationEventSystemSessionChanged:
+		value.SessionChangeReason = SystemSessionChangeReason(C.go_native_application_event_t_system_session_changed_SessionChangeReason(raw))
+		value.SessionID = int32(C.go_native_application_event_t_system_session_changed_SessionId(raw))
 	}
 	return value
 }

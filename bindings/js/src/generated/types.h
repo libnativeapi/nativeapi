@@ -2121,6 +2121,15 @@ inline Value ToValue(const native_application_event_t& event) {
       result.Set("type", Value::String("reopened"));
       result.Set("hasVisibleWindows", Value::Bool(event.data.reopened.has_visible_windows));
       break;
+    case NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_SHUTDOWN:
+      result.Set("type", Value::String("systemShutdown"));
+      result.Set("shutdownReason", Value::Number(static_cast<double>(event.data.system_shutdown.shutdown_reason)));
+      break;
+    case NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_SESSION_CHANGED:
+      result.Set("type", Value::String("systemSessionChanged"));
+      result.Set("sessionChangeReason", Value::Number(static_cast<double>(event.data.system_session_changed.session_change_reason)));
+      result.Set("sessionId", Value::Number(static_cast<double>(event.data.system_session_changed.session_id)));
+      break;
     default:
       return Value::Null();
   }

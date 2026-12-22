@@ -1616,6 +1616,316 @@
           }
         }
       ]
+    },
+    {
+      "key": "Separator",
+      "kind": "class",
+      "doc": {
+        "summary": "Visual divider line separating adjacent content sections.",
+        "notes": [
+          {
+            "kind": "note",
+            "text": "Platform availability:\n- macOS: ✅ Fully supported - AppKit NSBox (NSBoxSeparator)\n- Windows: ✅ Fully supported - WinUI 3 Border hairline or Win32 STATIC (SS_ETCHEDHORZ / SS_ETCHEDVERT)\n- Linux: ✅ Fully supported - GTK GtkSeparator\n- Android: ❌ Not applicable - Stores state only\n- iOS: ❌ Not applicable - Stores state only\n- OpenHarmony: ❌ Not supported - Stores state only"
+          }
+        ]
+      },
+      "signatures": {
+        "cpp": {
+          "name": "Separator",
+          "signature": "class Separator : public View"
+        },
+        "csharp": {
+          "name": "Separator",
+          "signature": "public partial class Separator : View"
+        },
+        "dart": {
+          "name": "Separator",
+          "signature": "class Separator extends View"
+        },
+        "go": {
+          "name": "Separator",
+          "signature": "type Separator struct"
+        },
+        "js": {
+          "name": "Separator",
+          "signature": "export class Separator extends View"
+        },
+        "python": {
+          "name": "Separator",
+          "signature": "class Separator(View):"
+        },
+        "rust": {
+          "name": "Separator",
+          "signature": "pub struct Separator\nimpl std::ops::Deref for Separator\ntype Target = View;"
+        },
+        "swift": {
+          "name": "Separator",
+          "signature": "class Separator: View"
+        }
+      },
+      "members": [
+        {
+          "key": "Separator::new",
+          "kind": "constructor",
+          "doc": {
+            "summary": "Creates a separator line.",
+            "params": [
+              {
+                "name": "orientation",
+                "text": "Horizontal or vertical orientation (Horizontal by default)."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "new",
+              "signature": "Separator(SeparatorOrientation orientation)"
+            },
+            "csharp": {
+              "name": "Create",
+              "signature": "public static Separator? Create(SeparatorOrientation orientation)"
+            },
+            "dart": {
+              "name": "create",
+              "signature": "static Separator? create(SeparatorOrientation orientation)"
+            },
+            "go": {
+              "name": "NewSeparator",
+              "signature": "func NewSeparator(orientation SeparatorOrientation) (*Separator, error)"
+            },
+            "js": {
+              "name": "create",
+              "signature": "static override create(orientation: SeparatorOrientation = SeparatorOrientation.Horizontal): Separator | null"
+            },
+            "python": {
+              "name": "__init__",
+              "signature": "def __init__(self, orientation: SeparatorOrientation) -> None:"
+            },
+            "rust": {
+              "name": "new",
+              "signature": "pub fn new(orientation: SeparatorOrientation) -> Option<Self>"
+            },
+            "swift": {
+              "name": "create",
+              "signature": "class func create(_ orientation: SeparatorOrientation) -> Separator?"
+            }
+          }
+        },
+        {
+          "key": "Separator::SetOrientation",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets the separator's orientation.",
+            "params": [
+              {
+                "name": "orientation",
+                "text": "Horizontal or vertical orientation."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetOrientation",
+              "signature": "void SetOrientation(SeparatorOrientation orientation)"
+            },
+            "csharp": {
+              "name": "SetOrientation",
+              "signature": "public void SetOrientation(SeparatorOrientation orientation)"
+            },
+            "dart": {
+              "name": "orientation",
+              "signature": "set orientation(SeparatorOrientation value)"
+            },
+            "go": {
+              "name": "SetOrientation",
+              "signature": "func (s *Separator) SetOrientation(orientation SeparatorOrientation)"
+            },
+            "js": {
+              "name": "setOrientation",
+              "signature": "setOrientation(orientation: SeparatorOrientation): void"
+            },
+            "python": {
+              "name": "set_orientation",
+              "signature": "def set_orientation(self, orientation: SeparatorOrientation) -> None:\n@orientation.setter\ndef orientation(self, value: SeparatorOrientation) -> None:"
+            },
+            "rust": {
+              "name": "set_orientation",
+              "signature": "pub fn set_orientation(&self, orientation: SeparatorOrientation)"
+            },
+            "swift": {
+              "name": "setOrientation",
+              "signature": "func setOrientation(_ orientation: SeparatorOrientation) -> Void"
+            }
+          }
+        },
+        {
+          "key": "Separator::GetOrientation",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the separator's current orientation.",
+            "returns": "Current orientation."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetOrientation",
+              "signature": "SeparatorOrientation GetOrientation() const"
+            },
+            "csharp": {
+              "name": "Orientation",
+              "signature": "public SeparatorOrientation Orientation"
+            },
+            "dart": {
+              "name": "orientation",
+              "signature": "SeparatorOrientation get orientation"
+            },
+            "go": {
+              "name": "Orientation",
+              "signature": "func (s *Separator) Orientation() SeparatorOrientation"
+            },
+            "js": {
+              "name": "orientation",
+              "signature": "get orientation(): SeparatorOrientation"
+            },
+            "python": {
+              "name": "orientation",
+              "signature": "@property\ndef orientation(self) -> SeparatorOrientation:"
+            },
+            "rust": {
+              "name": "orientation",
+              "signature": "pub fn orientation(&self) -> SeparatorOrientation"
+            },
+            "swift": {
+              "name": "orientation",
+              "signature": "var orientation: SeparatorOrientation"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "SeparatorOrientation",
+      "kind": "enum",
+      "doc": {
+        "summary": "Orientation of a visual Separator line."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "SeparatorOrientation",
+          "signature": "enum class SeparatorOrientation"
+        },
+        "csharp": {
+          "name": "SeparatorOrientation",
+          "signature": "public enum SeparatorOrientation"
+        },
+        "dart": {
+          "name": "SeparatorOrientation",
+          "signature": "enum SeparatorOrientation"
+        },
+        "go": {
+          "name": "SeparatorOrientation",
+          "signature": "type SeparatorOrientation int32"
+        },
+        "js": {
+          "name": "SeparatorOrientation",
+          "signature": "export const SeparatorOrientation =\nexport type SeparatorOrientation = (typeof SeparatorOrientation)[keyof typeof SeparatorOrientation]"
+        },
+        "python": {
+          "name": "SeparatorOrientation",
+          "signature": "class SeparatorOrientation(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "SeparatorOrientation",
+          "signature": "pub enum SeparatorOrientation"
+        },
+        "swift": {
+          "name": "SeparatorOrientation",
+          "signature": "enum SeparatorOrientation: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "SeparatorOrientation::Horizontal",
+          "kind": "variant",
+          "doc": {
+            "summary": "Horizontal divider line (default)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Horizontal",
+              "signature": "Horizontal = 0"
+            },
+            "csharp": {
+              "name": "SeparatorOrientation.Horizontal",
+              "signature": "Horizontal = 0"
+            },
+            "dart": {
+              "name": "SeparatorOrientation.horizontal",
+              "signature": "horizontal(0)"
+            },
+            "go": {
+              "name": "SeparatorOrientationHorizontal",
+              "signature": "const SeparatorOrientationHorizontal SeparatorOrientation = 0"
+            },
+            "js": {
+              "name": "SeparatorOrientation.Horizontal",
+              "signature": "Horizontal: 0"
+            },
+            "python": {
+              "name": "HORIZONTAL",
+              "signature": "HORIZONTAL = 0"
+            },
+            "rust": {
+              "name": "SeparatorOrientation::Horizontal",
+              "signature": "Horizontal = 0"
+            },
+            "swift": {
+              "name": "horizontal",
+              "signature": "case horizontal = 0"
+            }
+          }
+        },
+        {
+          "key": "SeparatorOrientation::Vertical",
+          "kind": "variant",
+          "doc": {
+            "summary": "Vertical divider line."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Vertical",
+              "signature": "Vertical = 1"
+            },
+            "csharp": {
+              "name": "SeparatorOrientation.Vertical",
+              "signature": "Vertical = 1"
+            },
+            "dart": {
+              "name": "SeparatorOrientation.vertical",
+              "signature": "vertical(1)"
+            },
+            "go": {
+              "name": "SeparatorOrientationVertical",
+              "signature": "const SeparatorOrientationVertical SeparatorOrientation = 1"
+            },
+            "js": {
+              "name": "SeparatorOrientation.Vertical",
+              "signature": "Vertical: 1"
+            },
+            "python": {
+              "name": "VERTICAL",
+              "signature": "VERTICAL = 1"
+            },
+            "rust": {
+              "name": "SeparatorOrientation::Vertical",
+              "signature": "Vertical = 1"
+            },
+            "swift": {
+              "name": "vertical",
+              "signature": "case vertical = 1"
+            }
+          }
+        }
+      ]
     }
   ]
 }

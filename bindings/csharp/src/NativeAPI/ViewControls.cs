@@ -9,6 +9,12 @@ using CNativeAPI;
 
 namespace NativeAPI;
 
+public enum SeparatorOrientation
+{
+    Horizontal = 0,
+    Vertical = 1,
+}
+
 /// <summary>Owned handle to a native Toggle.</summary>
 public partial class Toggle : View
 {
@@ -268,6 +274,34 @@ public partial class ProgressBar : View
         {
             var rawResult = Interop.native_progress_bar_is_indeterminate(NativeHandle);
             return rawResult;
+        }
+    }
+
+}
+
+/// <summary>Owned handle to a native Separator.</summary>
+public partial class Separator : View
+{
+    public Separator(ulong nativeHandle, bool ownsHandle = true) : base(nativeHandle, ownsHandle) { }
+
+    /// <summary>Creates a new Separator; returns null if the native side failed.</summary>
+    public static Separator? Create(SeparatorOrientation orientation)
+    {
+        var handle = Interop.native_separator_create((int)orientation);
+        return handle == 0 ? null : new Separator(handle);
+    }
+
+    public void SetOrientation(SeparatorOrientation orientation)
+    {
+        Interop.native_separator_set_orientation(NativeHandle, (int)orientation);
+    }
+
+    public SeparatorOrientation Orientation
+    {
+        get
+        {
+            var rawResult = Interop.native_separator_get_orientation(NativeHandle);
+            return (SeparatorOrientation)rawResult;
         }
     }
 

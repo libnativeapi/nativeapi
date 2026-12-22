@@ -714,17 +714,18 @@ HWND 容器，反之亦然。所以 `InsertSubview` 在共享代码里直接拒�
 
 - **只收通用数据面原语**：所有新增类与属性必须属于跨框架通用原生控件或合成层能力；**绝不**引入声明式流式布局引擎、提案-尺寸协商、手势状态机或单一上层框架特化的属性袋。
 - **模块可裁剪**：高级控件、滚动容器、虚拟列表与矢量绘制视图按 4 个独立可选头文件组织（`core/src/view_controls.h`、`core/src/scroll_view.h`、`core/src/virtual_list.h`、`core/src/canvas_view.h`），经 `core/cmake/ModuleFilter.cmake`（`NATIVEAPI_INCLUDE_MODULES` / `NATIVEAPI_EXCLUDE_MODULES`）按需启用或裁剪，保证仅需窗口/托盘/剪贴板的轻量用户零体积负担。
-- **继承与所有权不变**：所有新增控件继续继承 `View`、在 `core/src/foundation/id_allocator.h` 中追加 `IdTypeTag` 32–39（`Toggle`=32、`Checkbox`=33、`Slider`=34、`Picker`=35、`ProgressBar`=36、`ScrollView`=37、`VirtualList`=38、`CanvasView`=39）并声明 `using Base = View;`，沿用 §4 的树形所有权与 §8 的句柄基类链。`tools/codegen` 支持跨头文件继承导入、派生覆写修饰（Swift `override` / Dart `@override` / C# `new`）与 `const std::vector<PlainStruct>&` 输入参数，7 门语言绑定零新增 `skipped`；Flutter 侧 `bindings/dart/nativeapi_flutter/lib/nativeapi_flutter.dart` 同步将撞名类型 `Checkbox`、`ScrollView`、`Slider` 加入 `hide`。
+- **继承与所有权不变**：所有新增控件继续继承 `View`、在 `core/src/foundation/id_allocator.h` 中追加 `IdTypeTag` 32–39 及 44（`Toggle`=32、`Checkbox`=33、`Slider`=34、`Picker`=35、`ProgressBar`=36、`ScrollView`=37、`VirtualList`=38、`CanvasView`=39、`Separator`=44）并声明 `using Base = View;`，沿用 §4 的树形所有权与 §8 的句柄基类链。`tools/codegen` 支持跨头文件继承导入、派生覆写修饰（Swift `override` / Dart `@override` / C# `new`）与 `const std::vector<PlainStruct>&` 输入参数，7 门语言绑定零新增 `skipped`；Flutter 侧 `bindings/dart/nativeapi_flutter/lib/nativeapi_flutter.dart` 同步将撞名类型 `Checkbox`、`ScrollView`、`Slider` 加入 `hide`。
 
 ### 11.2 扩展的四个原语组
 
 1. **通用原生交互与容器控件（4 个独立可选模块）**：
-   - `core/src/view_controls.h`（交互叶子，`IdTypeTag` 32–36）：
+   - `core/src/view_controls.h`（交互与分隔叶子，`IdTypeTag` 32–36、44）：
      - `Toggle`（`SetChecked`/`IsChecked`、`ToggleChangedEvent`、`SetChangedHandler(std::optional<std::function<void(bool)>>)`）；
      - `Checkbox`（`SetText`/`GetText`、`SetChecked`/`IsChecked`、`CheckboxChangedEvent`、`SetChangedHandler(std::optional<std::function<void(bool)>>)`）；
      - `Slider`（`SetValue`/`GetValue`、`SetRange`/`GetMinimumValue`/`GetMaximumValue`、`SetStep`/`GetStep`、`SliderValueChangedEvent`、`SetValueChangedHandler(std::optional<std::function<void(double)>>)`）；
      - `Picker`（`SetItems`/`GetItems`、`SetSelectedIndex`/`GetSelectedIndex`、`PickerSelectionChangedEvent`、`SetSelectionChangedHandler(std::optional<std::function<void(int)>>)`）；
-     - `ProgressBar`（`SetValue`/`GetValue`、`SetIndeterminate`/`IsIndeterminate`）。
+     - `ProgressBar`（`SetValue`/`GetValue`、`SetIndeterminate`/`IsIndeterminate`）；
+     - `Separator`（`SeparatorOrientation::{Horizontal, Vertical}`、`SetOrientation`/`GetOrientation`）。
    - `core/src/scroll_view.h`（`ScrollView`，`IdTypeTag` 37）：承载平台原生合成器滚动；外框由父绝对容器决定，提供 `GetContentView()`、`SetContentSize`/`GetContentSize`、`SetScrollAxes`/`IsHorizontalScrollEnabled`/`IsVerticalScrollEnabled`、`SetShowsScrollIndicators`/`GetShowsScrollIndicators`、`SetScrollOffset`/`GetScrollOffset`、`ScrollViewScrolledEvent` 与按需门控的 `SetScrolledHandler(std::optional<std::function<void(double, double)>>)`（传空值时自动解绑原生滚动监听）；**禁用非滚动轴由子内容反向撑大容器**。
    - `core/src/virtual_list.h`（`VirtualList`，`IdTypeTag` 38）：封装 AppKit `NSScrollView` 视口复用池、Windows WinUI 3 `ItemsRepeater`（含 Win32 视口回退）与 Linux GTK 4 `GtkListView` + `GtkSignalListItemFactory` / `GListModel`（含 GTK 3 回退），提供 `SetItemCount`/`GetItemCount`、`SetVertical`/`IsVertical`、`SetSpacing`/`GetSpacing`、`SetEstimatedItemExtent`/`GetEstimatedItemExtent`、`SetSlotContentView`、`SetSlotExtent`、`ScrollToIndex`、`ReloadData`，并通过 C++ 事件（`VirtualListBindSlotEvent`、`VirtualListRecycleSlotEvent`、`VirtualListTeardownSlotEvent`）与跨绑定可选标量回调（`SetBindSlotHandler`/`SetRecycleSlotHandler`/`SetTeardownSlotHandler`）驱动 `O(viewport)` pull-based 槽位生命周期。
    - `core/src/canvas_view.h`（`CanvasView`，`IdTypeTag` 39）：定义值结构 `PathCommand`（`op`、`x1..y3`）与 `GradientStop`（`color`、`location`），提供 `SetPath`、`SetFillColor`/`ClearFill`、`SetStroke`/`ClearStroke`、`SetLinearGradient`、`SetRadialGradient`、`SetAngularGradient` 与 `ClearDrawing`。

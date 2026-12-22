@@ -19,6 +19,27 @@ public enum LogLevel
     Trace = 5,
 }
 
+public enum SystemShutdownReason
+{
+    Unknown = 0,
+    Shutdown = 1,
+    Logoff = 2,
+}
+
+public enum SystemSessionChangeReason
+{
+    Unknown = 0,
+    ConsoleConnect = 1,
+    ConsoleDisconnect = 2,
+    RemoteConnect = 3,
+    RemoteDisconnect = 4,
+    SessionLogon = 5,
+    SessionLogoff = 6,
+    SessionLock = 7,
+    SessionUnlock = 8,
+    RemoteControl = 9,
+}
+
 /// <summary>One ApplicationEvent, in its concrete form.</summary>
 public abstract record ApplicationEvent
 {
@@ -32,6 +53,8 @@ public abstract record ApplicationEvent
     public sealed record SystemBrightnessChanged(Brightness Brightness) : ApplicationEvent;
     public sealed record SecondInstance(string?[] Arguments, string? WorkingDirectory) : ApplicationEvent;
     public sealed record Reopened(bool HasVisibleWindows) : ApplicationEvent;
+    public sealed record SystemShutdown(SystemShutdownReason ShutdownReason) : ApplicationEvent;
+    public sealed record SystemSessionChanged(SystemSessionChangeReason SessionChangeReason, int SessionId) : ApplicationEvent;
 
     internal static ApplicationEvent? FromRaw(in native_application_event_t raw)
     {
@@ -45,6 +68,8 @@ public abstract record ApplicationEvent
             case 5: return new SystemBrightnessChanged((Brightness)raw.data.system_brightness_changed.brightness);
             case 6: return new SecondInstance(Interop.ReadStringList(in raw.data.second_instance.arguments), Marshal.PtrToStringUTF8(raw.data.second_instance.working_directory));
             case 7: return new Reopened(raw.data.reopened.has_visible_windows != 0);
+            case 8: return new SystemShutdown((SystemShutdownReason)raw.data.system_shutdown.shutdown_reason);
+            case 9: return new SystemSessionChanged((SystemSessionChangeReason)raw.data.system_session_changed.session_change_reason, raw.data.system_session_changed.session_id);
             default: return null;
         }
     }

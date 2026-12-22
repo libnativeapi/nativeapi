@@ -42,6 +42,66 @@ impl LogLevel {
     }
 }
 
+#[repr(i32)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub enum SystemShutdownReason {
+    Unknown = 0,
+    Shutdown = 1,
+    Logoff = 2,
+}
+
+impl SystemShutdownReason {
+    pub(crate) fn from_raw(raw: cnativeapi::native_system_shutdown_reason_t) -> Self {
+        match raw {
+            cnativeapi::NATIVE_SYSTEM_SHUTDOWN_REASON_UNKNOWN => Self::Unknown,
+            cnativeapi::NATIVE_SYSTEM_SHUTDOWN_REASON_SHUTDOWN => Self::Shutdown,
+            cnativeapi::NATIVE_SYSTEM_SHUTDOWN_REASON_LOGOFF => Self::Logoff,
+            _ => Self::Unknown,
+        }
+    }
+
+    pub(crate) fn to_raw(self) -> cnativeapi::native_system_shutdown_reason_t {
+        self as cnativeapi::native_system_shutdown_reason_t
+    }
+}
+
+#[repr(i32)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub enum SystemSessionChangeReason {
+    Unknown = 0,
+    ConsoleConnect = 1,
+    ConsoleDisconnect = 2,
+    RemoteConnect = 3,
+    RemoteDisconnect = 4,
+    SessionLogon = 5,
+    SessionLogoff = 6,
+    SessionLock = 7,
+    SessionUnlock = 8,
+    RemoteControl = 9,
+}
+
+impl SystemSessionChangeReason {
+    pub(crate) fn from_raw(raw: cnativeapi::native_system_session_change_reason_t) -> Self {
+        match raw {
+            cnativeapi::NATIVE_SYSTEM_SESSION_CHANGE_REASON_UNKNOWN => Self::Unknown,
+            cnativeapi::NATIVE_SYSTEM_SESSION_CHANGE_REASON_CONSOLE_CONNECT => Self::ConsoleConnect,
+            cnativeapi::NATIVE_SYSTEM_SESSION_CHANGE_REASON_CONSOLE_DISCONNECT => Self::ConsoleDisconnect,
+            cnativeapi::NATIVE_SYSTEM_SESSION_CHANGE_REASON_REMOTE_CONNECT => Self::RemoteConnect,
+            cnativeapi::NATIVE_SYSTEM_SESSION_CHANGE_REASON_REMOTE_DISCONNECT => Self::RemoteDisconnect,
+            cnativeapi::NATIVE_SYSTEM_SESSION_CHANGE_REASON_SESSION_LOGON => Self::SessionLogon,
+            cnativeapi::NATIVE_SYSTEM_SESSION_CHANGE_REASON_SESSION_LOGOFF => Self::SessionLogoff,
+            cnativeapi::NATIVE_SYSTEM_SESSION_CHANGE_REASON_SESSION_LOCK => Self::SessionLock,
+            cnativeapi::NATIVE_SYSTEM_SESSION_CHANGE_REASON_SESSION_UNLOCK => Self::SessionUnlock,
+            cnativeapi::NATIVE_SYSTEM_SESSION_CHANGE_REASON_REMOTE_CONTROL => Self::RemoteControl,
+            _ => Self::Unknown,
+        }
+    }
+
+    pub(crate) fn to_raw(self) -> cnativeapi::native_system_session_change_reason_t {
+        self as cnativeapi::native_system_session_change_reason_t
+    }
+}
+
 /// One `ApplicationEvent`, in its concrete form.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ApplicationEvent {
@@ -53,6 +113,8 @@ pub enum ApplicationEvent {
     SystemBrightnessChanged { brightness: Brightness },
     SecondInstance { arguments: Vec<String>, working_directory: Option<String> },
     Reopened { has_visible_windows: bool },
+    SystemShutdown { shutdown_reason: SystemShutdownReason },
+    SystemSessionChanged { session_change_reason: SystemSessionChangeReason, session_id: i32 },
 }
 
 impl ApplicationEvent {
@@ -66,6 +128,8 @@ impl ApplicationEvent {
             cnativeapi::NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_BRIGHTNESS_CHANGED => Self::SystemBrightnessChanged { brightness: Brightness::from_raw(raw.data.system_brightness_changed.brightness) },
             cnativeapi::NATIVE_APPLICATION_EVENT_TYPE_SECOND_INSTANCE => Self::SecondInstance { arguments: if raw.data.second_instance.arguments.items.is_null() { Vec::new() } else { (0..raw.data.second_instance.arguments.count as usize).filter_map(|index| { let ptr = *raw.data.second_instance.arguments.items.add(index); if ptr.is_null() { None } else { Some(CStr::from_ptr(ptr).to_string_lossy().into_owned()) } }).collect() }, working_directory: if raw.data.second_instance.working_directory.is_null() { None } else { Some(CStr::from_ptr(raw.data.second_instance.working_directory).to_string_lossy().into_owned()) } },
             cnativeapi::NATIVE_APPLICATION_EVENT_TYPE_REOPENED => Self::Reopened { has_visible_windows: raw.data.reopened.has_visible_windows },
+            cnativeapi::NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_SHUTDOWN => Self::SystemShutdown { shutdown_reason: SystemShutdownReason::from_raw(raw.data.system_shutdown.shutdown_reason) },
+            cnativeapi::NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_SESSION_CHANGED => Self::SystemSessionChanged { session_change_reason: SystemSessionChangeReason::from_raw(raw.data.system_session_changed.session_change_reason), session_id: raw.data.system_session_changed.session_id },
             _ => return None,
         })
     }

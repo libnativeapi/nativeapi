@@ -15,6 +15,23 @@ import Musl
 import WASILibc
 #endif
 
+public enum SeparatorOrientation: CInt {
+  case horizontal = 0
+  case vertical = 1
+
+  init(raw: native_separator_orientation_t) {
+    switch raw {
+    case NATIVE_SEPARATOR_ORIENTATION_HORIZONTAL: self = .horizontal
+    case NATIVE_SEPARATOR_ORIENTATION_VERTICAL: self = .vertical
+    default: self = .horizontal
+    }
+  }
+
+  var raw: native_separator_orientation_t {
+    native_separator_orientation_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
 /// Owned handle to a native `Toggle`.
 public class Toggle: View {
   public override func releaseNativeHandle() {
@@ -224,6 +241,29 @@ public class ProgressBar: View {
 
   public var isIndeterminate: Bool {
     return native_progress_bar_is_indeterminate(nativeHandle)
+  }
+
+}
+
+/// Owned handle to a native `Separator`.
+public class Separator: View {
+  public override func releaseNativeHandle() {
+    native_separator_free(nativeHandle)
+  }
+
+  /// Creates a new `Separator`; returns nil if the native side failed.
+  public class func create(_ orientation: SeparatorOrientation) -> Separator? {
+    let handle = native_separator_create(orientation.raw)
+    guard handle != NATIVE_INVALID_SEPARATOR else { return nil }
+    return Separator(nativeHandle: handle)
+  }
+
+  public func setOrientation(_ orientation: SeparatorOrientation) -> Void {
+    native_separator_set_orientation(nativeHandle, orientation.raw)
+  }
+
+  public var orientation: SeparatorOrientation {
+    return SeparatorOrientation(raw: native_separator_get_orientation(nativeHandle))
   }
 
 }

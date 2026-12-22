@@ -603,6 +603,70 @@ napi_value Js_native_progress_bar_is_indeterminate(napi_env env, napi_callback_i
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_separator_create(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  native_separator_orientation_t p0 = {};
+  if (!GetNumber(env, args[0], &p0)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_separator_create(p0); });
+  return Value::BigInt(result).ToJs(env);
+}
+
+napi_value Js_native_separator_free(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_separator_free(self); });
+  return Undefined(env);
+}
+
+napi_value Js_native_separator_set_orientation(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  native_separator_orientation_t p0 = {};
+  if (!GetNumber(env, args[1], &p0)) {
+    return nullptr;
+  }
+  OnMainThread([&] { return native_separator_set_orientation(self, p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_separator_get_orientation(napi_env env, napi_callback_info info) {
+  Args args(env, info);
+  if (!args.ok()) {
+    return nullptr;
+  }
+  Arena arena;
+  (void)arena;
+  uint64_t self = 0;
+  if (!GetHandle(env, args[0], &self)) {
+    return nullptr;
+  }
+  auto result = OnMainThread([&] { return native_separator_get_orientation(self); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
 }  // namespace
 
 void RegisterViewControls(napi_env env, napi_value exports) {
@@ -641,6 +705,10 @@ void RegisterViewControls(napi_env env, napi_value exports) {
   Export(env, exports, "native_progress_bar_get_value", Js_native_progress_bar_get_value);
   Export(env, exports, "native_progress_bar_set_indeterminate", Js_native_progress_bar_set_indeterminate);
   Export(env, exports, "native_progress_bar_is_indeterminate", Js_native_progress_bar_is_indeterminate);
+  Export(env, exports, "native_separator_create", Js_native_separator_create);
+  Export(env, exports, "native_separator_free", Js_native_separator_free);
+  Export(env, exports, "native_separator_set_orientation", Js_native_separator_set_orientation);
+  Export(env, exports, "native_separator_get_orientation", Js_native_separator_get_orientation);
 }
 
 }  // namespace nativeapi_js
