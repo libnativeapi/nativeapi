@@ -233,6 +233,9 @@ static inline native_virtual_list_set_bind_slot_handler_callback_t go_get_native
 extern void goCall_native_virtual_list_set_recycle_slot_handler_callback_t(uintptr_t handle, long long arg0);
 static inline void go_native_virtual_list_set_recycle_slot_handler_callback_t(long long arg0, void* data) { goCall_native_virtual_list_set_recycle_slot_handler_callback_t(*(uintptr_t*)data, arg0); }
 static inline native_virtual_list_set_recycle_slot_handler_callback_t go_get_native_virtual_list_set_recycle_slot_handler_callback_t(void) { return go_native_virtual_list_set_recycle_slot_handler_callback_t; }
+extern void goCall_native_virtual_list_set_scrolled_handler_callback_t(uintptr_t handle, double arg0, double arg1);
+static inline void go_native_virtual_list_set_scrolled_handler_callback_t(double arg0, double arg1, void* data) { goCall_native_virtual_list_set_scrolled_handler_callback_t(*(uintptr_t*)data, arg0, arg1); }
+static inline native_virtual_list_set_scrolled_handler_callback_t go_get_native_virtual_list_set_scrolled_handler_callback_t(void) { return go_native_virtual_list_set_scrolled_handler_callback_t; }
 extern void goCall_native_virtual_list_set_teardown_slot_handler_callback_t(uintptr_t handle, long long arg0);
 static inline void go_native_virtual_list_set_teardown_slot_handler_callback_t(long long arg0, void* data) { goCall_native_virtual_list_set_teardown_slot_handler_callback_t(*(uintptr_t*)data, arg0); }
 static inline native_virtual_list_set_teardown_slot_handler_callback_t go_get_native_virtual_list_set_teardown_slot_handler_callback_t(void) { return go_native_virtual_list_set_teardown_slot_handler_callback_t; }

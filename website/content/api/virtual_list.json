@@ -556,6 +556,109 @@
           }
         },
         {
+          "key": "VirtualList::GetSlotFrame",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns the current visual frame of an active slot relative to the VirtualList viewport's top-left corner in logical points.",
+            "details": "The returned origin already accounts for the list's current scroll offset. Returns an empty zero rectangle (`{0, 0, 0, 0}`) when `slot_id` is not currently active or has not been laid out yet.",
+            "params": [
+              {
+                "name": "slot_id",
+                "text": "Identifier of an active bound slot."
+              }
+            ],
+            "returns": "Viewport-relative frame in logical points, or `{0, 0, 0, 0}` if unavailable.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Derived from live AppKit scroll offset and row layout.\n- Windows: ✅ Fully supported - Live WinUI 3 visual transform relative to ScrollViewer (or Win32 viewport frame).\n- Linux: ✅ Fully supported - Live GTK 4 widget bounds relative to GtkScrolledWindow (or GTK 3 adjustment-relative frame).\n- Android: ❌ Not applicable - Always returns `{0, 0, 0, 0}`.\n- iOS: ❌ Not applicable - Always returns `{0, 0, 0, 0}`.\n- OpenHarmony: ❌ Not applicable - Always returns `{0, 0, 0, 0}`."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetSlotFrame",
+              "signature": "Rectangle GetSlotFrame(long long slot_id) const"
+            },
+            "csharp": {
+              "name": "GetSlotFrame",
+              "signature": "public Rectangle GetSlotFrame(long slotId)"
+            },
+            "dart": {
+              "name": "getSlotFrame",
+              "signature": "Rectangle getSlotFrame(int slotId)"
+            },
+            "go": {
+              "name": "SlotFrame",
+              "signature": "func (vl *VirtualList) SlotFrame(slotID int64) Rectangle"
+            },
+            "js": {
+              "name": "getSlotFrame",
+              "signature": "getSlotFrame(slotId: number): Rectangle"
+            },
+            "python": {
+              "name": "get_slot_frame",
+              "signature": "def get_slot_frame(self, slot_id: int) -> _geometry.Rectangle:"
+            },
+            "rust": {
+              "name": "get_slot_frame",
+              "signature": "pub fn get_slot_frame(&self, slot_id: i64) -> Rectangle"
+            },
+            "swift": {
+              "name": "getSlotFrame",
+              "signature": "func getSlotFrame(_ slotId: Int64) -> Rectangle"
+            }
+          }
+        },
+        {
+          "key": "VirtualList::GetScrollOffset",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the current scroll offset from the content top-left in logical points.",
+            "returns": "Current scroll offset (`x >= 0`, `y >= 0`) in logical points.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Live `NSScrollView` document visible rect origin.\n- Windows: ✅ Fully supported - Live WinUI 3 `ScrollViewer` offset (or Win32 scroll offset).\n- Linux: ✅ Fully supported - Live GTK `GtkScrolledWindow` adjustment values.\n- Android: ❌ Not applicable - Returns `{0, 0}`.\n- iOS: ❌ Not applicable - Returns `{0, 0}`.\n- OpenHarmony: ❌ Not applicable - Returns `{0, 0}`."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetScrollOffset",
+              "signature": "Point GetScrollOffset() const"
+            },
+            "csharp": {
+              "name": "ScrollOffset",
+              "signature": "public Point ScrollOffset"
+            },
+            "dart": {
+              "name": "scrollOffset",
+              "signature": "Point get scrollOffset"
+            },
+            "go": {
+              "name": "ScrollOffset",
+              "signature": "func (vl *VirtualList) ScrollOffset() Point"
+            },
+            "js": {
+              "name": "scrollOffset",
+              "signature": "get scrollOffset(): Point"
+            },
+            "python": {
+              "name": "scroll_offset",
+              "signature": "@property\ndef scroll_offset(self) -> _geometry.Point:"
+            },
+            "rust": {
+              "name": "scroll_offset",
+              "signature": "pub fn scroll_offset(&self) -> Point"
+            },
+            "swift": {
+              "name": "scrollOffset",
+              "signature": "var scrollOffset: Point"
+            }
+          }
+        },
+        {
           "key": "VirtualList::ScrollToIndex",
           "kind": "method",
           "doc": {
@@ -786,6 +889,59 @@
             "swift": {
               "name": "setTeardownSlotHandler",
               "signature": "func setTeardownSlotHandler(_ handler: ((Int64) -> Void)?) -> Void"
+            }
+          }
+        },
+        {
+          "key": "VirtualList::SetScrolledHandler",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets or clears the handler invoked when the list's scroll offset changes.",
+            "params": [
+              {
+                "name": "handler",
+                "text": "Callback receiving `(offset_x, offset_y)` in logical points, or `std::nullopt` to clear."
+              }
+            ],
+            "notes": [
+              {
+                "kind": "see",
+                "text": "GetScrollOffset() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetScrolledHandler",
+              "signature": "void SetScrolledHandler(std::optional<std::function<void(double, double)>> handler)"
+            },
+            "csharp": {
+              "name": "SetScrolledHandler",
+              "signature": "public void SetScrolledHandler(Action<double, double>? handler)"
+            },
+            "dart": {
+              "name": "setScrolledHandler",
+              "signature": "void setScrolledHandler(void Function(double, double)? handler)"
+            },
+            "go": {
+              "name": "SetScrolledHandler",
+              "signature": "func (vl *VirtualList) SetScrolledHandler(handler func(float64, float64))"
+            },
+            "js": {
+              "name": "setScrolledHandler",
+              "signature": "setScrolledHandler(handler: ((arg0: number, arg1: number) => void) | null): void"
+            },
+            "python": {
+              "name": "set_scrolled_handler",
+              "signature": "def set_scrolled_handler(\n    self,\n    handler: Callable[[float, float], None] | None,\n) -> None:"
+            },
+            "rust": {
+              "name": "set_scrolled_handler",
+              "signature": "pub fn set_scrolled_handler(&self, handler: Option<Box<dyn Fn(f64, f64)>>)"
+            },
+            "swift": {
+              "name": "setScrolledHandler",
+              "signature": "func setScrolledHandler(_ handler: ((Double, Double) -> Void)?) -> Void"
             }
           }
         }

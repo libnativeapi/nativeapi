@@ -4862,6 +4862,21 @@ native_virtual_list_set_slot_extent = function(
         c_double,
     ],
 )
+native_virtual_list_get_slot_frame = function(
+    "native_virtual_list_get_slot_frame",
+    native_rectangle_t,
+    [
+        c_uint64,
+        c_longlong,
+    ],
+)
+native_virtual_list_get_scroll_offset = function(
+    "native_virtual_list_get_scroll_offset",
+    native_point_t,
+    [
+        c_uint64,
+    ],
+)
 native_virtual_list_scroll_to_index = function(
     "native_virtual_list_scroll_to_index",
     None,
@@ -4904,6 +4919,16 @@ native_virtual_list_set_teardown_slot_handler = function(
     [
         c_uint64,
         native_longlong_callback_t,
+        c_void_p,
+        native_release_user_data_t,
+    ],
+)
+native_virtual_list_set_scrolled_handler = function(
+    "native_virtual_list_set_scrolled_handler",
+    None,
+    [
+        c_uint64,
+        native_double_double_callback_t,
         c_void_p,
         native_release_user_data_t,
     ],

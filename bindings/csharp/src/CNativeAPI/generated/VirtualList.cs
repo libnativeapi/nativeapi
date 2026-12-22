@@ -15,6 +15,9 @@ public delegate void VirtualListSetBindSlotHandlerHandlerNativeCallback(long arg
 public delegate void VirtualListSetRecycleSlotHandlerHandlerNativeCallback(long arg0, IntPtr userData);
 
 [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+public delegate void VirtualListSetScrolledHandlerHandlerNativeCallback(double arg0, double arg1, IntPtr userData);
+
+[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 public delegate void VirtualListSetTeardownSlotHandlerHandlerNativeCallback(long arg0, IntPtr userData);
 
 public static partial class Interop
@@ -31,6 +34,12 @@ public static partial class Interop
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern int native_virtual_list_get_item_count(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern native_point_t native_virtual_list_get_scroll_offset(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern native_rectangle_t native_virtual_list_get_slot_frame(ulong self, long slotId);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern ulong native_virtual_list_create();
@@ -55,6 +64,9 @@ public static partial class Interop
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void native_virtual_list_set_recycle_slot_handler(ulong self, VirtualListSetRecycleSlotHandlerHandlerNativeCallback? handler, IntPtr handler_user_data, ReleaseUserDataNativeCallback handler_release_user_data);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_virtual_list_set_scrolled_handler(ulong self, VirtualListSetScrolledHandlerHandlerNativeCallback? handler, IntPtr handler_user_data, ReleaseUserDataNativeCallback handler_release_user_data);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void native_virtual_list_set_slot_content_view(ulong self, long slotId, ulong contentView);

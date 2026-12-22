@@ -6622,6 +6622,18 @@ func (vl *VirtualList) SetSlotExtent(slotID int64, extent float64) {
 	C.native_virtual_list_set_slot_extent(C.native_virtual_list_t(vl.nativeHandleValue()), C.longlong(slotID), C.double(extent))
 }
 
+// SlotFrame invokes the native GetSlotFrame operation.
+func (vl *VirtualList) SlotFrame(slotID int64) Rectangle {
+	result := C.native_virtual_list_get_slot_frame(C.native_virtual_list_t(vl.nativeHandleValue()), C.longlong(slotID))
+	return fromCRectangle(result)
+}
+
+// ScrollOffset invokes the native GetScrollOffset operation.
+func (vl *VirtualList) ScrollOffset() Point {
+	result := C.native_virtual_list_get_scroll_offset(C.native_virtual_list_t(vl.nativeHandleValue()))
+	return fromCPoint(result)
+}
+
 // ScrollToIndex invokes the native ScrollToIndex operation.
 func (vl *VirtualList) ScrollToIndex(index int32, animated bool) {
 	C.native_virtual_list_scroll_to_index(C.native_virtual_list_t(vl.nativeHandleValue()), C.int(index), C.bool(animated))
@@ -6669,6 +6681,19 @@ func (vl *VirtualList) SetTeardownSlotHandler(handler func(int64)) {
 		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
 	}
 	C.native_virtual_list_set_teardown_slot_handler(C.native_virtual_list_t(vl.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
+}
+
+// SetScrolledHandler invokes the native SetScrolledHandler operation.
+func (vl *VirtualList) SetScrolledHandler(handler func(float64, float64)) {
+	var cArg0Fn C.native_virtual_list_set_scrolled_handler_callback_t
+	var cArg0Data unsafe.Pointer
+	var cArg0Release C.native_release_user_data_t
+	if handler != nil {
+		cArg0Data = newCallback(handler)
+		cArg0Fn = C.native_virtual_list_set_scrolled_handler_callback_t(C.go_get_native_virtual_list_set_scrolled_handler_callback_t())
+		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_virtual_list_set_scrolled_handler(C.native_virtual_list_t(vl.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
 }
 
 // PathCommand holds the native PathCommand value.
@@ -11387,6 +11412,11 @@ func goCall_native_virtual_list_set_bind_slot_handler_callback_t(handle C.uintpt
 //export goCall_native_virtual_list_set_recycle_slot_handler_callback_t
 func goCall_native_virtual_list_set_recycle_slot_handler_callback_t(handle C.uintptr_t, arg0 C.longlong) {
 	cgo.Handle(handle).Value().(func(int64))(int64(arg0))
+}
+
+//export goCall_native_virtual_list_set_scrolled_handler_callback_t
+func goCall_native_virtual_list_set_scrolled_handler_callback_t(handle C.uintptr_t, arg0 C.double, arg1 C.double) {
+	cgo.Handle(handle).Value().(func(float64, float64))(float64(arg0), float64(arg1))
 }
 
 //export goCall_native_virtual_list_set_teardown_slot_handler_callback_t

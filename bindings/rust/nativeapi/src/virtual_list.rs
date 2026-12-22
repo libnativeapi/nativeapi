@@ -6,6 +6,7 @@
 use cnativeapi;
 use std::ffi::{CStr, CString};
 
+use crate::geometry::{Point, Rectangle};
 use crate::view::View;
 
 /// Owned handle to a native `VirtualList`.
@@ -117,6 +118,20 @@ impl VirtualList {
         }
     }
 
+    pub fn get_slot_frame(&self, slot_id: i64) -> Rectangle {
+        unsafe {
+            let raw = cnativeapi::native_virtual_list_get_slot_frame(self.handle, slot_id);
+            Rectangle::from_raw(&raw)
+        }
+    }
+
+    pub fn scroll_offset(&self) -> Point {
+        unsafe {
+            let raw = cnativeapi::native_virtual_list_get_scroll_offset(self.handle);
+            Point::from_raw(&raw)
+        }
+    }
+
     pub fn scroll_to_index(&self, index: i32, animated: bool) {
         unsafe {
             cnativeapi::native_virtual_list_scroll_to_index(self.handle, index, animated);
@@ -198,6 +213,30 @@ impl VirtualList {
             .unwrap_or(std::ptr::null_mut());
         unsafe {
             cnativeapi::native_virtual_list_set_teardown_slot_handler(self.handle, if handler_user_data.is_null() { None } else { Some(trampoline) }, handler_user_data, Some(release));
+        }
+    }
+
+    pub fn set_scrolled_handler(&self, handler: Option<Box<dyn Fn(f64, f64)>>) {
+        unsafe extern "C" fn trampoline(arg0: f64, arg1: f64, user_data: *mut std::ffi::c_void) {
+            if user_data.is_null() {
+                return;
+            }
+            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(f64, f64)>);
+            callback(arg0, arg1);
+        }
+        fn into_user_data(callback: std::sync::Arc<dyn Fn(f64, f64)>) -> *mut std::ffi::c_void {
+            Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
+        }
+        unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
+            if !user_data.is_null() {
+                drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(f64, f64)>));
+            }
+        }
+        let handler_user_data = handler
+            .map(|value| into_user_data(std::sync::Arc::from(value)))
+            .unwrap_or(std::ptr::null_mut());
+        unsafe {
+            cnativeapi::native_virtual_list_set_scrolled_handler(self.handle, if handler_user_data.is_null() { None } else { Some(trampoline) }, handler_user_data, Some(release));
         }
     }
 

@@ -5093,6 +5093,15 @@ external double native_virtual_list_get_estimated_item_extent(int virtual_list);
 @ffi.Native<ffi.Int Function(native_virtual_list_t)>()
 external int native_virtual_list_get_item_count(int virtual_list);
 
+@ffi.Native<native_point_t Function(native_virtual_list_t)>()
+external native_point_t native_virtual_list_get_scroll_offset(int virtual_list);
+
+@ffi.Native<native_rectangle_t Function(native_virtual_list_t, ffi.LongLong)>()
+external native_rectangle_t native_virtual_list_get_slot_frame(
+  int virtual_list,
+  int slot_id,
+);
+
 @ffi.Native<ffi.Double Function(native_virtual_list_t)>()
 external double native_virtual_list_get_spacing(int virtual_list);
 
@@ -5144,6 +5153,21 @@ external void native_virtual_list_set_item_count(int virtual_list, int count);
 external void native_virtual_list_set_recycle_slot_handler(
   int virtual_list,
   native_virtual_list_set_recycle_slot_handler_callback_t handler,
+  ffi.Pointer<ffi.Void> handler_user_data,
+  native_release_user_data_t handler_release_user_data,
+);
+
+@ffi.Native<
+  ffi.Void Function(
+    native_virtual_list_t,
+    native_virtual_list_set_scrolled_handler_callback_t,
+    ffi.Pointer<ffi.Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_virtual_list_set_scrolled_handler(
+  int virtual_list,
+  native_virtual_list_set_scrolled_handler_callback_t handler,
   ffi.Pointer<ffi.Void> handler_user_data,
   native_release_user_data_t handler_release_user_data,
 );
@@ -11089,6 +11113,20 @@ typedef native_virtual_list_set_recycle_slot_handler_callback_tFunction =
     ffi.Void Function(ffi.LongLong arg0, ffi.Pointer<ffi.Void> user_data);
 typedef Dartnative_virtual_list_set_recycle_slot_handler_callback_tFunction =
     void Function(int arg0, ffi.Pointer<ffi.Void> user_data);
+typedef native_virtual_list_set_scrolled_handler_callback_t =
+    ffi.Pointer<
+      ffi.NativeFunction<
+        native_virtual_list_set_scrolled_handler_callback_tFunction
+      >
+    >;
+typedef native_virtual_list_set_scrolled_handler_callback_tFunction =
+    ffi.Void Function(
+      ffi.Double arg0,
+      ffi.Double arg1,
+      ffi.Pointer<ffi.Void> user_data,
+    );
+typedef Dartnative_virtual_list_set_scrolled_handler_callback_tFunction =
+    void Function(double arg0, double arg1, ffi.Pointer<ffi.Void> user_data);
 typedef native_virtual_list_set_teardown_slot_handler_callback_t =
     ffi.Pointer<
       ffi.NativeFunction<
