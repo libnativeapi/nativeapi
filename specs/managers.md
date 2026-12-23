@@ -2,7 +2,7 @@
 
 > 状态：已实施（单例写法已统一为 Meyer's；能力型 API 形态与注册语义未决，见 §5）
 > 适用范围：`core/src/` 全部 `GetInstance()` 类型
-> 核实基准：2026-08-25，11 个单例全部为 Meyer's
+> 核实基准：2026-12-23，全部单例为 Meyer's 且删除拷贝/移动四件套
 
 本规范回答：**系统级资源由谁持有、怎么访问、跟 ID 查找表和句柄表是什么关系。**
 对象本身的语义见 [object-model.md](object-model.md)。
@@ -56,8 +56,7 @@ WindowManager& WindowManager::GetInstance() {
 
 1. **函数内 `static` 局部变量**，不用裸静态指针，不用 `std::once_flag`，不用堆分配。
    `DisplayManager` 曾用手写 `static DisplayManager* instance_`，已收敛。
-2. 构造函数私有；拷贝/移动四件套全部 `delete`。当前只有
-   `accessibility_manager.h` 少了移动两件（仅写了拷贝两件），属于待补齐的不一致。
+2. 构造函数私有；拷贝/移动四件套全部 `delete`（包括 `accessibility_manager.h`，已全部补齐）。
 3. `GetInstance()` 返回**引用**。调用方不得取地址存进 `shared_ptr`/`unique_ptr`，
    不得 `delete`。
 4. 单例自身通常也用 PIMPL 或窄接缝（[platform-seam.md](platform-seam.md)）。
@@ -70,6 +69,7 @@ Meyer's 单例在首次调用时构造、在静态析构阶段销毁，**销毁�
 - 全局对象/静态变量的析构函数里不要碰单例，同理。
 - 需要确定性的关停顺序，就提供显式的 `Shutdown()` 由应用在退出前调用，
   不要依赖析构顺序。
+- **永生内部注册表（immortal registries）例外**：仅限**内部**且可能在 C++ 静态析构之后仍被原生平台回调、GC finalizer 或迟到的跨线程释放访问的表（如 `RevokedUserData`、`WindowCloseState` 的 `Registry()`、Windows `WindowTasks()`），允许使用函数内 `static auto* instance = new T();` 有意跳过进程退出期析构，避免静态析构顺序导致的悬空引用。公共领域单例仍一律采用 Meyer's。
 
 Linux 的 `WindowManager` 保存并移除 GTK show/hide emission hook ID，同时断开逐窗口
 信号和 weak ref；`ShortcutManager` 在成员销毁前停止并 join X11 工作线程。

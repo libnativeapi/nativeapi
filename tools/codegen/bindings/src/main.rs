@@ -6,7 +6,7 @@ use anyhow::{Context, Result};
 use clap::Parser;
 
 use codegen_shared::ir::serializer;
-use codegen_shared::{naming, resolve_repo_root, write_files};
+use codegen_shared::{naming, parser, resolve_repo_root, write_files, API_HEADERS, GeneratedFile};
 
 mod api_reference;
 
@@ -25,9 +25,10 @@ mod swift;
     about = "Generate Rust/Dart/C#/JS/Python/Go/Swift FFI bindings from the IR emitted by codegen-capi."
 )]
 struct CliArgs {
-    /// Path to the IR JSON emitted by `codegen-capi --emit-ir`.
+    /// Path to the IR JSON emitted by `codegen-capi --emit-ir`. When omitted,
+    /// headers are parsed in-memory directly from `--repo`.
     #[arg(long)]
-    ir: PathBuf,
+    ir: Option<PathBuf>,
 
     /// Path to the core (nativeapi) repository root. Used to mirror header
     /// sub-paths (e.g. foundation/) into the Swift output tree; must be the
@@ -89,16 +90,7 @@ struct CliArgs {
 fn relative_path(from: &Path, to: &Path) -> String {
     let from = from.canonicalize().unwrap_or_else(|_| from.to_path_buf());
     let to = to.canonicalize().unwrap_or_else(|_| to.to_path_buf());
-    let from: Vec<_> = from.components().collect();
-    let to: Vec<_> = to.components().collect();
-    let common = from.iter().zip(&to).take_while(|(a, b)| a == b).count();
-    let mut parts: Vec<String> = vec!["..".to_string(); from.len() - common];
-    parts.extend(
-        to[common..]
-            .iter()
-            .map(|c| c.as_os_str().to_string_lossy().into_owned()),
-    );
-    parts.join("/")
+    naming::relative_include(&from, &to)
 }
 
 fn main() -> Result<()> {
@@ -123,103 +115,229 @@ fn main() -> Result<()> {
     report_binding("go", &args.go);
     report_binding("swift", &swift_out);
 
-    let json = std::fs::read_to_string(&args.ir)
-        .with_context(|| format!("failed to read IR from {}", args.ir.display()))?;
-    let api = serializer::from_json_string(&json)?;
+    let api = match &args.ir {
+        Some(ir_path) => {
+            let json = std::fs::read_to_string(ir_path)
+                .with_context(|| format!("failed to read IR from {}", ir_path.display()))?;
+            serializer::from_json_string(&json)?
+        }
+        None => {
+            eprintln!("  parsing headers...");
+            let headers: Vec<_> = API_HEADERS.iter().map(|name| src_dir.join(name)).collect();
+            let includes = vec![src_dir.clone(), repo_root.join("include")];
+            let parsed = parser::parse(&headers, &includes)?;
+            for diagnostic in &parsed.diagnostics {
+                eprintln!("warning: {diagnostic}");
+            }
+            parsed
+        }
+    };
 
     eprintln!("  generating bindings...");
     let origins = naming::type_origins(&api);
-    if let Some(path) = &args.dump_reference {
-        let references = references(&api, &origins, prefix);
-        std::fs::write(path, serde_json::to_string_pretty(&references)?)
-            .with_context(|| format!("failed to write {}", path.display()))?;
-        eprintln!("  wrote references to {}", path.display());
-    }
+
+    let subdirs: Vec<Option<&Path>> = api
+        .headers
+        .iter()
+        .map(|header| {
+            // C# and Swift mirror the source tree, so `foundation/geometry.h`
+            // lands in `src/NativeAPI/Foundation/`. Derived from the header's
+            // own path rather than from its position in API_HEADERS.
+            header
+                .path
+                .strip_prefix(&src_dir)
+                .ok()
+                .and_then(|relative| relative.parent())
+                .filter(|parent| !parent.as_os_str().is_empty())
+        })
+        .collect();
+
+    let need_references = args.dump_reference.is_some() || args.api_reference.is_some();
+
+    let api_ref = &api;
+    let origins_ref = &origins;
+    let subdirs_ref = &subdirs;
+    let repo_root_ref = &repo_root;
+    let src_dir_ref = &src_dir;
+    let dart_repo_ref = args.dart.as_deref();
+    let dump_path_ref = args.dump_reference.as_deref();
+    let api_ref_out_ref = args.api_reference.as_deref();
+
+    let (
+        rust_files,
+        dart_files,
+        csharp_files,
+        js_files,
+        python_files,
+        go_files,
+        swift_files,
+        ref_result,
+    ) = std::thread::scope(|s| {
+        let rust_job = rust_out.as_deref().map(|out| {
+            s.spawn(move || {
+                let mut out_files = Vec::with_capacity(api_ref.headers.len() + 1);
+                out_files.push(rust::generate_modules(api_ref, origins_ref, out));
+                for header in &api_ref.headers {
+                    out_files.push(rust::generate(api_ref, header, origins_ref, out, prefix));
+                }
+                out_files
+            })
+        });
+
+        let dart_job = dart_out.as_deref().map(|out| {
+            s.spawn(move || {
+                let mut out_files = Vec::with_capacity(api_ref.headers.len() * 2 + 8);
+                out_files.push(dart::generate_barrel(api_ref, out));
+                out_files.push(dart::generate_support(out));
+                out_files.push(dart::generate_callbacks(out));
+                out_files.extend(dart::generate_web_shared(api_ref, out));
+                if let Some(dart_repo) = dart_repo_ref {
+                    let cnativeapi_root = dart_repo.join("cnativeapi");
+                    let core_rel = relative_path(&cnativeapi_root, repo_root_ref);
+                    out_files.push(dart::generate_ffigen_config(
+                        api_ref,
+                        &cnativeapi_root,
+                        &core_rel,
+                    ));
+                }
+                for header in &api_ref.headers {
+                    out_files.push(dart::generate(api_ref, header, origins_ref, out, prefix));
+                    out_files.push(dart::generate_web(api_ref, header, origins_ref, out, prefix));
+                }
+                out_files
+            })
+        });
+
+        let csharp_job = csharp_out.as_deref().map(|out| {
+            s.spawn(move || {
+                let mut out_files = Vec::with_capacity(api_ref.headers.len() * 2 + 1);
+                out_files.push(csharp::generate_support(out));
+                for (header, subdir) in api_ref.headers.iter().zip(subdirs_ref.iter().copied()) {
+                    out_files.extend(csharp::generate(
+                        api_ref,
+                        header,
+                        origins_ref,
+                        out,
+                        prefix,
+                        subdir,
+                    ));
+                }
+                out_files
+            })
+        });
+
+        let js_job = js_out.as_deref().map(|out| {
+            s.spawn(move || {
+                let mut out_files = Vec::with_capacity(api_ref.headers.len() * 2 + 8);
+                out_files.extend(js::generate_shared(api_ref, out, prefix));
+                for header in &api_ref.headers {
+                    out_files.extend(js::generate(api_ref, header, origins_ref, out, prefix));
+                }
+                out_files
+            })
+        });
+
+        let python_job = python_out.as_deref().map(|out| {
+            s.spawn(move || {
+                let mut out_files = Vec::with_capacity(api_ref.headers.len() + 4);
+                out_files.extend(python::generate_shared(api_ref, out, prefix));
+                for header in &api_ref.headers {
+                    out_files.push(python::generate(api_ref, header, origins_ref, out, prefix));
+                }
+                out_files
+            })
+        });
+
+        let go_job = args
+            .go
+            .as_deref()
+            .map(|out| s.spawn(move || go::generate(api_ref, out)));
+
+        let swift_job = swift_out.as_deref().map(|out| {
+            s.spawn(move || {
+                let mut out_files = Vec::with_capacity(api_ref.headers.len() + 1);
+                out_files.push(swift::generate_support(api_ref, out));
+                for (header, subdir) in api_ref.headers.iter().zip(subdirs_ref.iter().copied()) {
+                    out_files.push(swift::generate(
+                        api_ref,
+                        header,
+                        origins_ref,
+                        out,
+                        prefix,
+                        subdir,
+                    ));
+                }
+                out_files
+            })
+        });
+
+        let ref_job = need_references.then(|| {
+            s.spawn(move || -> Result<Vec<GeneratedFile>> {
+                let refs = references(api_ref, origins_ref, prefix);
+                if let Some(path) = dump_path_ref {
+                    std::fs::write(path, serde_json::to_string_pretty(&refs)?)
+                        .with_context(|| format!("failed to write {}", path.display()))?;
+                    eprintln!("  wrote references to {}", path.display());
+                }
+                let ref_files = match api_ref_out_ref {
+                    Some(out) => api_reference::generate(api_ref, &refs, src_dir_ref, out),
+                    None => Vec::new(),
+                };
+                Ok(ref_files)
+            })
+        });
+
+        (
+            rust_job.map(|j| j.join().expect("rust generator thread panicked")),
+            dart_job.map(|j| j.join().expect("dart generator thread panicked")),
+            csharp_job.map(|j| j.join().expect("csharp generator thread panicked")),
+            js_job.map(|j| j.join().expect("js generator thread panicked")),
+            python_job.map(|j| j.join().expect("python generator thread panicked")),
+            go_job.map(|j| j.join().expect("go generator thread panicked")),
+            swift_job.map(|j| j.join().expect("swift generator thread panicked")),
+            ref_job.map(|j| j.join().expect("reference generator thread panicked")),
+        )
+    });
+
+    let mut dart_files = dart_files.unwrap_or_default();
+    let mut go_files = go_files.unwrap_or_default();
+
+    // Format Dart (single batched subprocess) and Go concurrently before
+    // writing or checking, so generation and CI agree and --check stays
+    // read-only.
+    let (dart_fmt_res, go_fmt_res) = std::thread::scope(|s| {
+        let dart_fmt = s.spawn(|| format_dart_files(&mut dart_files));
+        let go_fmt = s.spawn(|| format_go_files(&mut go_files));
+        (
+            dart_fmt.join().expect("dart formatter thread panicked"),
+            go_fmt.join().expect("go formatter thread panicked"),
+        )
+    });
+    dart_fmt_res?;
+    go_fmt_res?;
+
     let mut files = Vec::new();
-    if let Some(out) = &rust_out {
-        files.push(rust::generate_modules(&api, &origins, out));
+    if let Some(v) = rust_files {
+        files.extend(v);
     }
-    if let Some(out) = &dart_out {
-        files.push(dart::generate_barrel(&api, out));
-        files.push(dart::generate_support(out));
-        files.push(dart::generate_callbacks(out));
-        files.extend(dart::generate_web_shared(&api, out));
+    files.extend(dart_files);
+    if let Some(v) = csharp_files {
+        files.extend(v);
     }
-    if let Some(out) = &csharp_out {
-        files.push(csharp::generate_support(out));
+    if let Some(v) = js_files {
+        files.extend(v);
     }
-    if let Some(out) = &js_out {
-        files.extend(js::generate_shared(&api, out, prefix));
+    if let Some(v) = python_files {
+        files.extend(v);
     }
-    if let Some(out) = &python_out {
-        files.extend(python::generate_shared(&api, out, prefix));
+    files.extend(go_files);
+    if let Some(v) = swift_files {
+        files.extend(v);
     }
-    if let Some(dart_repo) = &args.dart {
-        let cnativeapi_root = dart_repo.join("cnativeapi");
-        let core_rel = relative_path(&cnativeapi_root, &repo_root);
-        files.push(dart::generate_ffigen_config(
-            &api,
-            &cnativeapi_root,
-            &core_rel,
-        ));
-    }
-    if let Some(out) = &args.go {
-        files.extend(go::generate(&api, out));
-    }
-    if let Some(out) = &swift_out {
-        files.push(swift::generate_support(&api, out));
-    }
-    if let Some(out) = &args.api_reference {
-        let references = references(&api, &origins, prefix);
-        files.extend(api_reference::generate(&api, &references, &src_dir, out));
-    }
-    for header in &api.headers {
-        // C# mirrors the source tree, so `foundation/geometry.h` lands in
-        // `src/NativeAPI/Foundation/`. Derived from the header's own path
-        // rather than from its position in API_HEADERS, which stops matching
-        // once event headers are folded away.
-        let subdir = header
-            .path
-            .strip_prefix(&src_dir)
-            .ok()
-            .and_then(|relative| relative.parent())
-            .filter(|parent| !parent.as_os_str().is_empty());
-
-        if let Some(out) = &rust_out {
-            files.push(rust::generate(&api, header, &origins, out, prefix));
-        }
-        if let Some(out) = &dart_out {
-            files.push(dart::generate(&api, header, &origins, out, prefix));
-            files.push(dart::generate_web(&api, header, &origins, out, prefix));
-        }
-        if let Some(out) = &csharp_out {
-            files.extend(csharp::generate(
-                &api, header, &origins, out, prefix, subdir,
-            ));
-        }
-        if let Some(out) = &js_out {
-            files.extend(js::generate(&api, header, &origins, out, prefix));
-        }
-        if let Some(out) = &python_out {
-            files.push(python::generate(&api, header, &origins, out, prefix));
-        }
-        if let Some(out) = &swift_out {
-            files.push(swift::generate(&api, header, &origins, out, prefix, subdir));
-        }
+    if let Some(res) = ref_result {
+        files.extend(res?);
     }
 
-    // Format before both writing and checking, so generation and Dart CI
-    // agree and --check remains read-only. Keep hand-written files untouched.
-    for file in &mut files {
-        if file.path.extension().is_some_and(|ext| ext == "dart") {
-            file.contents = format_dart(&file.path, &file.contents)?;
-        }
-    }
-    for file in &mut files {
-        if file.path.extension().is_some_and(|ext| ext == "go") {
-            file.contents = format_go(&file.contents)?;
-        }
-    }
     write_files(&files, args.check)
 }
 
@@ -242,36 +360,127 @@ fn references(
     .collect()
 }
 
-fn format_dart(path: &Path, source: &str) -> Result<String> {
-    let mut child = Command::new("dart")
-        .args([
-            "format",
-            "--output=show",
-            "--summary=none",
-            "--language-version=3.9",
-            "--stdin-name",
-        ])
-        .arg(path)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .context("Dart SDK is required to format generated Dart bindings")?;
-    let mut stdin = child.stdin.take().expect("piped stdin");
-    let source = source.to_owned();
-    // Drain stdout concurrently with feeding stdin, including large modules.
-    let writer = std::thread::spawn(move || stdin.write_all(source.as_bytes()));
-    let output = child.wait_with_output()?;
-    writer
-        .join()
-        .map_err(|_| anyhow::anyhow!("formatter input thread failed"))??;
+struct TempDirGuard(PathBuf);
+
+impl Drop for TempDirGuard {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Resolve the `dart` executable respecting `PATH` order on Windows, where
+/// Flutter/FVM shims install `dart.bat` ahead of any older `dart.exe` on `PATH`
+/// (which `Command::new("dart")` would otherwise pick via `CreateProcessW`).
+fn dart_command() -> Command {
+    #[cfg(windows)]
+    {
+        if let Some(path_var) = std::env::var_os("PATH") {
+            for dir in std::env::split_paths(&path_var) {
+                let exe = dir.join("dart.exe");
+                if exe.is_file() {
+                    return Command::new(exe);
+                }
+                let bat = dir.join("dart.bat");
+                if bat.is_file() {
+                    // Flutter/FVM places the real dart.exe under cache/dart-sdk/bin.
+                    let flutter_dart = dir.join("cache").join("dart-sdk").join("bin").join("dart.exe");
+                    if flutter_dart.is_file() {
+                        return Command::new(flutter_dart);
+                    }
+                    let mut cmd = Command::new("cmd");
+                    cmd.args(["/C", &bat.to_string_lossy()]);
+                    return cmd;
+                }
+                let cmd_shim = dir.join("dart.cmd");
+                if cmd_shim.is_file() {
+                    let mut cmd = Command::new("cmd");
+                    cmd.args(["/C", &cmd_shim.to_string_lossy()]);
+                    return cmd;
+                }
+            }
+        }
+    }
+    Command::new("dart")
+}
+
+/// Format every generated `.dart` file in a single `dart format` invocation by
+/// staging them into a temporary directory, formatting in place, and reading
+/// the results back. Avoids paying ~100 sequential Dart VM cold starts.
+fn format_dart_files(files: &mut [GeneratedFile]) -> Result<()> {
+    let dart_indices: Vec<usize> = files
+        .iter()
+        .enumerate()
+        .filter(|(_, file)| file.path.extension().is_some_and(|ext| ext == "dart"))
+        .map(|(index, _)| index)
+        .collect();
+    if dart_indices.is_empty() {
+        return Ok(());
+    }
+
+    let unique = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let stage_dir = std::env::temp_dir().join(format!(
+        "nativeapi-dart-format-{}-{unique}",
+        std::process::id()
+    ));
+    std::fs::create_dir_all(&stage_dir)
+        .with_context(|| format!("failed to create staging dir {}", stage_dir.display()))?;
+    let _guard = TempDirGuard(stage_dir.clone());
+
+    let mut staged: Vec<(usize, PathBuf)> = Vec::with_capacity(dart_indices.len());
+    for (slot, &file_index) in dart_indices.iter().enumerate() {
+        let stem = files[file_index]
+            .path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or("generated.dart");
+        let staged_path = stage_dir.join(format!("{slot:04}_{stem}"));
+        std::fs::write(&staged_path, &files[file_index].contents)
+            .with_context(|| format!("failed to stage {}", staged_path.display()))?;
+        staged.push((file_index, staged_path));
+    }
+
+    let run_fmt = |with_lang_version: bool| -> Result<std::process::Output> {
+        let mut cmd = dart_command();
+        cmd.args(["format", "--output=write", "--summary=none"]);
+        if with_lang_version {
+            cmd.arg("--language-version=3.9");
+        }
+        cmd.arg(&stage_dir);
+        cmd.output()
+            .context("Dart SDK is required to format generated Dart bindings")
+    };
+
+    let mut output = run_fmt(true)?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        if stderr.contains("language-version") {
+            output = run_fmt(false)?;
+        }
+    }
     anyhow::ensure!(
         output.status.success(),
-        "dart format failed for {}: {}",
-        path.display(),
+        "dart format failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
-    String::from_utf8(output.stdout).context("Dart formatter returned invalid UTF-8")
+
+    for (file_index, staged_path) in staged {
+        let formatted = std::fs::read_to_string(&staged_path)
+            .with_context(|| format!("failed to read formatted {}", staged_path.display()))?;
+        files[file_index].contents = formatted.replace("\r\n", "\n");
+    }
+    Ok(())
+}
+
+fn format_go_files(files: &mut [GeneratedFile]) -> Result<()> {
+    for file in files {
+        if file.path.extension().is_some_and(|ext| ext == "go") {
+            file.contents = format_go(&file.contents)?;
+        }
+    }
+    Ok(())
 }
 
 /// Output directory inside a binding repo, or `None` when the repo was not

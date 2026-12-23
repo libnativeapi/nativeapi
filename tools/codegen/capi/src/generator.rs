@@ -13,11 +13,12 @@ use codegen_shared::naming::{
     c_free_symbol, c_invalid_handle_macro, c_list_field, c_list_free_symbol, c_list_release_symbol,
     c_list_type_name, c_method_symbol, c_native_object_symbol, c_param_list, c_param_type,
     c_params, c_release_user_data_param, c_remove_listener_symbol, c_return_type, c_self_param,
-    c_to_cpp_fn, c_type_name, cpp_argument_expr, cpp_event_converter, cpp_event_releaser,
-    cpp_to_c_fn, foreign_types, header_dependencies, is_callback, listed_classes, relative_include,
-    struct_vector_element, TypeOrigins, COMMON_HEADER, LISTENER_ID_TYPE, RELEASE_USER_DATA_TYPE,
-    STRING_DUP_FN, STRING_FREE_FN, STRING_LIST_DUP_FN, STRING_LIST_FREE_FN, STRING_LIST_TYPE,
-    STRING_MAP_DUP_FN, STRING_MAP_TYPE, USER_DATA_HEADER,
+    c_struct_constant, c_struct_method_symbol, c_to_cpp_fn, c_type_name, cpp_argument_expr,
+    cpp_event_converter, cpp_event_releaser, cpp_to_c_fn, emitted_group, foreign_types,
+    header_dependencies, is_callback, listed_classes, relative_include, struct_vector_element,
+    TypeOrigins, COMMON_HEADER, LISTENER_ID_TYPE, RELEASE_USER_DATA_TYPE, STRING_DUP_FN,
+    STRING_FREE_FN, STRING_LIST_DUP_FN, STRING_LIST_FREE_FN, STRING_LIST_TYPE, STRING_MAP_DUP_FN,
+    STRING_MAP_TYPE, USER_DATA_HEADER,
 };
 use codegen_shared::naming::{c_callback_param_type, callback_has_payload};
 use codegen_shared::GeneratedFile;
@@ -140,6 +141,41 @@ pub fn generate_common(capi_out: &Path, prefix: &str) -> GeneratedFile {
     .unwrap();
     writeln!(out).unwrap();
     for line in [
+        "/// 64-bit-safe variant of `handle_finalize` taking the handle value directly,",
+        "/// avoiding pointer truncation on 32-bit targets.",
+    ] {
+        writeln!(out, "{line}").unwrap();
+    }
+    writeln!(
+        out,
+        "FFI_PLUGIN_EXPORT void {prefix}handle_finalize_u64(uint64_t handle);"
+    )
+    .unwrap();
+    writeln!(out).unwrap();
+    for line in [
+        "/// Allocates a heap box holding a 64-bit handle for `void*`-only native",
+        "/// finalizers on 32-bit targets. Release with `handle_box_free` when detached",
+        "/// or let `handle_finalize_box` consume and finalize it.",
+    ] {
+        writeln!(out, "{line}").unwrap();
+    }
+    writeln!(
+        out,
+        "FFI_PLUGIN_EXPORT void* {prefix}handle_box(uint64_t handle);"
+    )
+    .unwrap();
+    writeln!(
+        out,
+        "FFI_PLUGIN_EXPORT void {prefix}handle_box_free(void* boxed_handle);"
+    )
+    .unwrap();
+    writeln!(
+        out,
+        "FFI_PLUGIN_EXPORT void {prefix}handle_finalize_box(void* boxed_handle);"
+    )
+    .unwrap();
+    writeln!(out).unwrap();
+    for line in [
         "/// Tells the core a binding's runtime is gone for this user_data, from a",
         "/// native finalizer like the one above: from now on it calls neither the",
         "/// callback that travels with it nor its release. Safe from any thread.",
@@ -167,7 +203,7 @@ pub fn generate_common(capi_out: &Path, prefix: &str) -> GeneratedFile {
 pub fn generate_common_source(capi_out: &Path, prefix: &str) -> GeneratedFile {
     let mut out = String::new();
     write_banner(&mut out);
-    out.push_str("#include \"common_c.h\"\n#include \"event_delivery.h\"\n#include \"../foundation/dispatcher.h\"\n#include \"../foundation/handle_table.h\"\n#include \"user_data.h\"\n\n");
+    out.push_str("#include \"common_c.h\"\n#include <new>\n#include \"event_delivery.h\"\n#include \"../foundation/dispatcher.h\"\n#include \"../foundation/handle_table.h\"\n#include \"user_data.h\"\n\n");
     writeln!(out, "uint64_t {prefix}handle_retain(uint64_t handle) {{ try {{ return nativeapi::HandleTable::GetInstance().Retain(handle); }} catch (...) {{ return 0; }} }}").unwrap();
     writeln!(
         out,
@@ -182,17 +218,34 @@ pub fn generate_common_source(capi_out: &Path, prefix: &str) -> GeneratedFile {
     .unwrap();
     out.push_str("  auto& table = nativeapi::HandleTable::GetInstance();\n  auto value = table.Resolve<nativeapi::capi::EventDelivery>(delivery);\n  if (!value || !value->Complete(accept)) return false;\n  table.Release(delivery);\n  return true;\n}\n");
     writeln!(out).unwrap();
-    writeln!(out, "void {prefix}handle_finalize(void* handle) {{").unwrap();
+    writeln!(out, "void {prefix}handle_finalize_u64(uint64_t handle) {{").unwrap();
     out.push_str(concat!(
-        "  const auto value = static_cast<nativeapi::HandleValue>(\n",
-        "      reinterpret_cast<uintptr_t>(handle));\n",
+        "  const auto value = static_cast<nativeapi::HandleValue>(handle);\n",
         "  // Always posted, even from the main thread: destroying a platform object\n",
         "  // off it is unsafe, and a runtime shutting down revokes its callbacks in\n",
         "  // its other finalizers first, which the destruction may otherwise call.\n",
         "  auto release = [value] { nativeapi::HandleTable::GetInstance().Release(value); };\n",
         "  if (!nativeapi::RunOnMainThread(release) && !nativeapi::IsMainThreadDispatchSupported()) release();\n",
-        "}\n",
+        "}\n\n",
     ));
+    writeln!(out, "void {prefix}handle_finalize(void* handle) {{").unwrap();
+    writeln!(
+        out,
+        "  {prefix}handle_finalize_u64(static_cast<uint64_t>(reinterpret_cast<uintptr_t>(handle)));"
+    )
+    .unwrap();
+    writeln!(out, "}}").unwrap();
+    writeln!(out).unwrap();
+    writeln!(out, "void* {prefix}handle_box(uint64_t handle) {{").unwrap();
+    out.push_str("  return new (std::nothrow) uint64_t(handle);\n}\n\n");
+    writeln!(out, "void {prefix}handle_box_free(void* boxed_handle) {{").unwrap();
+    out.push_str("  delete static_cast<uint64_t*>(boxed_handle);\n}\n\n");
+    writeln!(out, "void {prefix}handle_finalize_box(void* boxed_handle) {{").unwrap();
+    writeln!(
+        out,
+        "  if (!boxed_handle) return;\n  auto* box = static_cast<uint64_t*>(boxed_handle);\n  const auto value = *box;\n  delete box;\n  {prefix}handle_finalize_u64(value);\n}}"
+    )
+    .unwrap();
     writeln!(out).unwrap();
     writeln!(out, "void {prefix}user_data_revoke(void* user_data) {{").unwrap();
     out.push_str("  nativeapi::capi::RevokedUserData::Revoke(user_data);\n}\n");
@@ -851,14 +904,6 @@ fn listener_receiver_param(class: &Class, prefix: &str) -> String {
     }
 }
 
-fn emitted_group<'a>(api: &'a Api, class: &Class) -> Option<&'a EventGroup> {
-    let event = class.event.as_ref()?;
-    api.headers
-        .iter()
-        .flat_map(|header| header.events.iter())
-        .find(|group| &group.name == event)
-}
-
 // ---------------------------------------------------------------------------
 // Enums, structs, callbacks
 // ---------------------------------------------------------------------------
@@ -961,25 +1006,6 @@ fn render_struct_api_decl(out: &mut String, item: &Struct, prefix: &str) {
         .unwrap();
         writeln!(out).unwrap();
     }
-}
-
-fn c_struct_constant(prefix: &str, struct_name: &str, constant: &str) -> String {
-    use heck::ToShoutySnakeCase;
-    format!(
-        "{}_{}_{}",
-        prefix.trim_end_matches('_').to_shouty_snake_case(),
-        struct_name.to_shouty_snake_case(),
-        constant.to_shouty_snake_case()
-    )
-}
-
-fn c_struct_method_symbol(prefix: &str, item: &Struct, method: &Method) -> String {
-    format!(
-        "{}{}_{}",
-        prefix,
-        item.name.to_snake_case(),
-        method.name.to_snake_case()
-    )
 }
 
 /// Struct methods take the value itself, not a handle: a struct is a value type
@@ -2000,7 +2026,7 @@ fn render_return(out: &mut String, ty: &TypeRef, call: &str, prefix: &str, inden
                 writeln!(out, "{indent}const auto cpp_result = {call};").unwrap();
                 writeln!(
                     out,
-                    "{indent}return cpp_result ? {STRING_DUP_FN}(*cpp_result) : nullptr;"
+                    "{indent}return cpp_result ? (cpp_result->empty() ? new char[1]{{0}} : {STRING_DUP_FN}(*cpp_result)) : nullptr;"
                 )
                 .unwrap();
             }
@@ -2052,26 +2078,42 @@ fn render_c_list_return(
     writeln!(out, "{indent}}}").unwrap();
     writeln!(
         out,
-        "{indent}list.{field} = new (std::nothrow) {handle}[items.size()];"
+        "{indent}list.{field} = new (std::nothrow) {handle}[items.size()]();"
     )
     .unwrap();
     writeln!(out, "{indent}if (!list.{field}) {{").unwrap();
     writeln!(out, "{indent}  return list;").unwrap();
     writeln!(out, "{indent}}}").unwrap();
-    writeln!(out, "{indent}for (size_t i = 0; i < items.size(); ++i) {{").unwrap();
+    writeln!(out, "{indent}size_t inserted = 0;").unwrap();
+    writeln!(out, "{indent}try {{").unwrap();
+    writeln!(out, "{indent}  for (size_t i = 0; i < items.size(); ++i) {{").unwrap();
     if shared {
         writeln!(
             out,
-            "{indent}  list.{field}[i] = nativeapi::HandleTable::GetInstance().Insert(items[i]);"
+            "{indent}    list.{field}[i] = nativeapi::HandleTable::GetInstance().Insert(items[i]);"
         )
         .unwrap();
     } else {
         writeln!(
             out,
-            "{indent}  list.{field}[i] = nativeapi::HandleTable::GetInstance().Insert(\n{indent}      std::make_shared<{qualified_name}>(items[i]));"
+            "{indent}    list.{field}[i] = nativeapi::HandleTable::GetInstance().Insert(\n{indent}        std::make_shared<{qualified_name}>(items[i]));"
         )
         .unwrap();
     }
+    writeln!(out, "{indent}    ++inserted;").unwrap();
+    writeln!(out, "{indent}  }}").unwrap();
+    writeln!(out, "{indent}}} catch (...) {{").unwrap();
+    writeln!(out, "{indent}  for (size_t i = 0; i < inserted; ++i) {{").unwrap();
+    writeln!(
+        out,
+        "{indent}    nativeapi::HandleTable::GetInstance().Release(list.{field}[i]);"
+    )
+    .unwrap();
+    writeln!(out, "{indent}  }}").unwrap();
+    writeln!(out, "{indent}  delete[] list.{field};").unwrap();
+    writeln!(out, "{indent}  list.{field} = nullptr;").unwrap();
+    writeln!(out, "{indent}  list.count = 0;").unwrap();
+    writeln!(out, "{indent}  throw;").unwrap();
     writeln!(out, "{indent}}}").unwrap();
     writeln!(out, "{indent}list.count = static_cast<long>(items.size());").unwrap();
     writeln!(out, "{indent}return list;").unwrap();
@@ -2441,6 +2483,15 @@ fn render_listener_impl(out: &mut String, api: &Api, class: &Class, prefix: &str
     .unwrap();
     writeln!(out, "          if (holder->revoked()) return;").unwrap();
     writeln!(out, "          {event_type} c_event = {{}};").unwrap();
+    writeln!(out, "          struct EventGuard {{").unwrap();
+    writeln!(out, "            {event_type}* value;").unwrap();
+    writeln!(
+        out,
+        "            ~EventGuard() {{ {}(value); }}",
+        cpp_event_releaser(&group.name)
+    )
+    .unwrap();
+    writeln!(out, "          }} guard{{&c_event}};").unwrap();
     writeln!(
         out,
         "          if (!{}(event, &c_event)) {{",
@@ -2450,12 +2501,6 @@ fn render_listener_impl(out: &mut String, api: &Api, class: &Class, prefix: &str
     writeln!(out, "            return;").unwrap();
     writeln!(out, "          }}").unwrap();
     writeln!(out, "          callback(&c_event, holder->get());").unwrap();
-    writeln!(
-        out,
-        "          {}(&c_event);",
-        cpp_event_releaser(&group.name)
-    )
-    .unwrap();
     writeln!(out, "        }}));").unwrap();
     writeln!(out, "  }} catch (...) {{").unwrap();
     writeln!(out, "    return 0;").unwrap();
@@ -3206,37 +3251,37 @@ fn render_payload_callback(out: &mut String, name: &str, params: &[TypeRef], ind
             .join(", ")
     )
     .unwrap();
-    writeln!(out, "{indent}if ({name}) {{\n{indent}  {name}_cpp = [{name}, holder = {name}_holder]({signature}) {{\n{indent}    if (holder->revoked()) return;\n{indent}    struct Payload {{").unwrap();
+    writeln!(out, "{indent}if ({name}) {{\n{indent}  {name}_cpp = [{name}, holder = {name}_holder]({signature}) {{\n{indent}    if (holder->revoked()) return;\n{indent}    {prefix}event_delivery_t delivery = 0;\n{indent}    try {{\n{indent}      struct Payload {{").unwrap();
     for (i, ty) in params.iter().enumerate() {
         writeln!(
             out,
-            "{indent}      {} arg{i}{{}};",
+            "{indent}        {} arg{i}{{}};",
             c_field_type(ty, prefix)
         )
         .unwrap();
     }
-    writeln!(out, "{indent}    }};\n{indent}    auto payload = std::shared_ptr<Payload>(new Payload{{}}, [](Payload* value) {{").unwrap();
+    writeln!(out, "{indent}      }};\n{indent}      auto payload = std::shared_ptr<Payload>(new Payload{{}}, [](Payload* value) {{").unwrap();
     for (i, ty) in params.iter().enumerate() {
         release_value(
             out,
             ty,
             &format!("value->arg{i}"),
-            &format!("{indent}      "),
+            &format!("{indent}        "),
             prefix,
         );
     }
-    writeln!(out, "{indent}      delete value;\n{indent}    }});").unwrap();
+    writeln!(out, "{indent}        delete value;\n{indent}      }});").unwrap();
     for (i, ty) in params.iter().enumerate() {
         assign_value(
             out,
             ty,
             &format!("payload->arg{i}"),
             &format!("arg{i}"),
-            &format!("{indent}    "),
+            &format!("{indent}      "),
             prefix,
         );
     }
-    writeln!(out, "{indent}    auto context = std::make_shared<nativeapi::capi::EventDeliveryContext>(holder);\n{indent}    auto lease = std::make_shared<nativeapi::capi::EventDelivery>(context, payload, nullptr);\n{indent}    auto delivery = nativeapi::HandleTable::GetInstance().Insert(lease);").unwrap();
+    writeln!(out, "{indent}      auto context = std::make_shared<nativeapi::capi::EventDeliveryContext>(holder);\n{indent}      auto lease = std::make_shared<nativeapi::capi::EventDelivery>(context, payload, nullptr);\n{indent}      delivery = nativeapi::HandleTable::GetInstance().Insert(lease);").unwrap();
     let forwarded = params
         .iter()
         .enumerate()
@@ -3255,7 +3300,7 @@ fn render_payload_callback(out: &mut String, name: &str, params: &[TypeRef], ind
         .join(", ");
     writeln!(
         out,
-        "{indent}    {name}({forwarded});\n{indent}  }};\n{indent}}}"
+        "{indent}      {name}({forwarded});\n{indent}    }} catch (...) {{\n{indent}      if (delivery) {prefix}event_delivery_complete(delivery, false);\n{indent}    }}\n{indent}  }};\n{indent}}}"
     )
     .unwrap();
 }

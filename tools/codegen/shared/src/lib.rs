@@ -98,8 +98,10 @@ fn is_generated(contents: &str) -> bool {
 /// What happened to one file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Written {
-    /// Written, or verified identical in check mode.
+    /// Written to disk, or verified identical in check mode.
     Ok,
+    /// Already identical on disk; left untouched to preserve mtime.
+    Unchanged,
     /// Left alone: a hand-written file already occupies that path.
     SkippedHandWritten,
 }
@@ -118,15 +120,18 @@ pub fn write_or_check(file: &GeneratedFile, check: bool) -> Result<Written> {
         if !is_generated(existing) {
             return Ok(Written::SkippedHandWritten);
         }
-    }
-
-    if check {
-        let existing =
-            existing.with_context(|| format!("{} does not exist", file.path.display()))?;
-        if existing.replace("\r\n", "\n") != file.contents.replace("\r\n", "\n") {
+        if existing.replace("\r\n", "\n") == file.contents.replace("\r\n", "\n") {
+            return Ok(if check {
+                Written::Ok
+            } else {
+                Written::Unchanged
+            });
+        }
+        if check {
             bail!("{} is not up to date", file.path.display());
         }
-        return Ok(Written::Ok);
+    } else if check {
+        bail!("{} does not exist", file.path.display());
     }
 
     if let Some(parent) = file.path.parent() {
@@ -144,9 +149,11 @@ pub fn write_files(files: &[GeneratedFile], check: bool) -> Result<()> {
     let mut stale = Vec::new();
     let mut skipped = Vec::new();
     let mut written = 0usize;
+    let mut unchanged = 0usize;
     for file in files {
         match write_or_check(file, check) {
             Ok(Written::Ok) => written += 1,
+            Ok(Written::Unchanged) => unchanged += 1,
             Ok(Written::SkippedHandWritten) => skipped.push(file.path.clone()),
             Err(err) => {
                 if !check {
@@ -179,7 +186,8 @@ pub fn write_files(files: &[GeneratedFile], check: bool) -> Result<()> {
     if check {
         eprintln!("  ✓ {written} file(s) up to date{suffix}");
     } else {
-        eprintln!("  ✓ done ({written} files{suffix})");
+        let total = written + unchanged;
+        eprintln!("  ✓ done ({total} files, {written} updated, {unchanged} unchanged{suffix})");
     }
 
     Ok(())

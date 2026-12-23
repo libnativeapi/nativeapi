@@ -6,13 +6,16 @@ use std::path::{Path, PathBuf};
 use heck::{ToLowerCamelCase, ToSnakeCase, ToUpperCamelCase};
 
 use codegen_shared::ir::{
-    Api, Class, Constructor, EventGroup, Header, Method, Param, Struct, TypeRef,
+    Api, Class, Constructor, Enum, EnumVariant, EventGroup, EventVariant, Field, Header, Method,
+    Param, Struct, TypeRef,
 };
 use codegen_shared::naming::{
-    ancestor_constructors, ancestor_methods, c_add_listener_symbol, c_constructor_symbol, c_free_symbol,
-    c_list_field, c_list_free_symbol, c_list_release_symbol, c_list_type_name, c_method_symbol, c_native_object_symbol,
-    c_remove_listener_symbol, c_type_name, constructor_suffix, is_binding_accessor, listed_classes,
-    listed_enums, struct_has_owned_fields, TypeOrigins, STRING_FREE_FN, STRING_LIST_FREE_FN, STRING_MAP_FREE_FN,
+    ancestor_constructors, ancestor_methods, c_add_listener_symbol, c_constructor_symbol,
+    c_free_symbol, c_list_field, c_list_free_symbol, c_list_release_symbol, c_list_type_name,
+    c_method_symbol, c_native_object_symbol, c_remove_listener_symbol, c_type_name,
+    constructor_suffix, emitted_group, is_binding_accessor, listed_classes, listed_enums,
+    struct_has_owned_fields, struct_owns_memory, with_overload_suffix, TypeOrigins, STRING_FREE_FN,
+    STRING_LIST_FREE_FN, STRING_MAP_FREE_FN,
 };
 use codegen_shared::GeneratedFile;
 
@@ -87,6 +90,7 @@ fn banner(out: &mut String, namespace: &str, uses_raw: bool) {
     writeln!(out, "using System;").unwrap();
     writeln!(out, "using System.Collections.Generic;").unwrap();
     writeln!(out, "using System.Runtime.InteropServices;").unwrap();
+    writeln!(out, "using System.Threading;").unwrap();
     if uses_raw {
         writeln!(out, "using {RAW_NAMESPACE};").unwrap();
     }
@@ -166,7 +170,13 @@ public static class CallbackKeeper
     {{
         if (userData != IntPtr.Zero)
         {{
-            GCHandle.FromIntPtr(userData).Free();
+            try
+            {{
+                GCHandle.FromIntPtr(userData).Free();
+            }}
+            catch (Exception)
+            {{
+            }}
         }}
     }};
 
@@ -228,11 +238,24 @@ public static partial class Interop
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern ulong native_handle_retain(ulong handle);
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_handle_finalize_u64(ulong handle);
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
     public static extern bool native_event_delivery_is_active(ulong delivery);
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
     public static extern bool native_event_delivery_complete(ulong delivery, [MarshalAs(UnmanagedType.I1)] bool accept);
+
+    /// <summary>Retains a native handle and wraps it, or returns null when invalid.</summary>
+    public static T? RetainOwned<T>(ulong handle, Func<ulong, T> create) where T : class
+    {{
+        if (handle == 0)
+        {{
+            return null;
+        }}
+        var retained = native_handle_retain(handle);
+        return retained == 0 ? null : create(retained);
+    }}
 
     /// <summary>Copies a borrowed C string list, leaving it to its owner.</summary>
     public static string[] ReadStringList(in native_string_list_t list)
@@ -467,7 +490,7 @@ fn generate_struct(ctx: &mut Ctx, item: &Struct, prefix: &str) {
             TypeRef::Struct { name, .. } => format!("{name}.FromRaw(in {raw})"),
             TypeRef::Callback { .. } => "null".to_string(),
             TypeRef::Object { name, .. } => {
-                format!("{raw} == 0 ? null : new {name}(Interop.native_handle_retain({raw}))")
+                format!("Interop.RetainOwned({raw}, static h => new {name}(h))")
             }
             TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
                 format!("Interop.ReadStringList(in {raw})")
@@ -814,7 +837,8 @@ fn generate_handle_class(ctx: &mut Ctx, api: &Api, class: &Class, prefix: &str) 
         .unwrap();
         writeln!(out, "{}", class_decl(api, class)).unwrap();
         writeln!(out, "{{").unwrap();
-        writeln!(out, "    public ulong NativeHandle {{ get; private set; }}").unwrap();
+        writeln!(out, "    private ulong _nativeHandle;").unwrap();
+        writeln!(out, "    public ulong NativeHandle => Volatile.Read(ref _nativeHandle);").unwrap();
         writeln!(out, "    private readonly bool _ownsHandle;").unwrap();
         writeln!(out).unwrap();
         writeln!(
@@ -824,24 +848,39 @@ fn generate_handle_class(ctx: &mut Ctx, api: &Api, class: &Class, prefix: &str) 
         )
         .unwrap();
         writeln!(out, "    {{").unwrap();
-        writeln!(out, "        NativeHandle = nativeHandle;").unwrap();
+        writeln!(out, "        _nativeHandle = nativeHandle;").unwrap();
         writeln!(out, "        _ownsHandle = ownsHandle;").unwrap();
+        writeln!(out, "        if (!ownsHandle)").unwrap();
+        writeln!(out, "        {{").unwrap();
+        writeln!(out, "            GC.SuppressFinalize(this);").unwrap();
+        writeln!(out, "        }}").unwrap();
         writeln!(out, "    }}").unwrap();
         writeln!(out).unwrap();
-        writeln!(out, "    ~{}() => ReleaseHandle();", class.name).unwrap();
+        writeln!(out, "    ~{}() => ReleaseHandle(finalizing: true);", class.name).unwrap();
         writeln!(out).unwrap();
         writeln!(out, "    public void Dispose()").unwrap();
         writeln!(out, "    {{").unwrap();
-        writeln!(out, "        ReleaseHandle();").unwrap();
+        writeln!(out, "        ReleaseHandle(finalizing: false);").unwrap();
         writeln!(out, "        GC.SuppressFinalize(this);").unwrap();
         writeln!(out, "    }}").unwrap();
         writeln!(out).unwrap();
-        writeln!(out, "    private void ReleaseHandle()").unwrap();
+        writeln!(out, "    private void ReleaseHandle(bool finalizing)").unwrap();
         writeln!(out, "    {{").unwrap();
-        writeln!(out, "        if (_ownsHandle && NativeHandle != 0)").unwrap();
+        writeln!(out, "        if (!_ownsHandle)").unwrap();
         writeln!(out, "        {{").unwrap();
-        writeln!(out, "            Interop.{free_symbol}(NativeHandle);").unwrap();
-        writeln!(out, "            NativeHandle = 0;").unwrap();
+        writeln!(out, "            return;").unwrap();
+        writeln!(out, "        }}").unwrap();
+        writeln!(out, "        var handle = Interlocked.Exchange(ref _nativeHandle, 0);").unwrap();
+        writeln!(out, "        if (handle != 0)").unwrap();
+        writeln!(out, "        {{").unwrap();
+        writeln!(out, "            if (finalizing)").unwrap();
+        writeln!(out, "            {{").unwrap();
+        writeln!(out, "                Interop.native_handle_finalize_u64(handle);").unwrap();
+        writeln!(out, "            }}").unwrap();
+        writeln!(out, "            else").unwrap();
+        writeln!(out, "            {{").unwrap();
+        writeln!(out, "                Interop.{free_symbol}(handle);").unwrap();
+        writeln!(out, "            }}").unwrap();
         writeln!(out, "        }}").unwrap();
         writeln!(out, "    }}").unwrap();
         writeln!(out).unwrap();
@@ -862,12 +901,25 @@ fn generate_handle_class(ctx: &mut Ctx, api: &Api, class: &Class, prefix: &str) 
             "    /// <summary>Platform-specific native object behind this handle.</summary>"
         )
         .unwrap();
-        writeln!(
-            out,
-            "    public IntPtr NativeObject => Interop.{symbol}(NativeHandle);"
-        )
-        .unwrap();
+        writeln!(out, "    public IntPtr NativeObject").unwrap();
+        writeln!(out, "    {{").unwrap();
+        writeln!(out, "        get").unwrap();
+        writeln!(out, "        {{").unwrap();
+        writeln!(out, "            try").unwrap();
+        writeln!(out, "            {{").unwrap();
+        writeln!(out, "                return Interop.{symbol}(NativeHandle);").unwrap();
+        writeln!(out, "            }}").unwrap();
+        writeln!(out, "            finally").unwrap();
+        writeln!(out, "            {{").unwrap();
+        writeln!(out, "                GC.KeepAlive(this);").unwrap();
+        writeln!(out, "            }}").unwrap();
+        writeln!(out, "        }}").unwrap();
+        writeln!(out, "    }}").unwrap();
         writeln!(out).unwrap();
+    }
+
+    if class.name == "ClipboardScope" {
+        writeln!(ctx.public, "    private static bool ValidText(string? value)\n    {{\n        if (value is null) return true;\n        if (value.IndexOf((char)0) >= 0) return false;\n        try {{ new System.Text.UTF8Encoding(false, true).GetByteCount(value); return true; }}\n        catch (System.Text.EncoderFallbackException) {{ return false; }}\n    }}").unwrap();
     }
 
     generate_async_methods(ctx, class);
@@ -941,15 +993,48 @@ fn generate_constructor(ctx: &mut Ctx, api: &Api, class: &Class, ctor: &Construc
         prefix,
     ));
 
+    let probe_bindings = {
+        let mut scratch = String::new();
+        let mut dummy_delegates = BTreeMap::new();
+        render_param_bindings_inner(
+            &mut scratch,
+            api,
+            &mut dummy_delegates,
+            &owner,
+            &ctor.params,
+            prefix,
+            "        ",
+            false,
+        )
+    };
+    let needs_try = bindings_need_cleanup(api, &ctor.params, &probe_bindings);
+    let inner_indent = if needs_try { "            " } else { "        " };
+    let mut decls = String::new();
     let mut body = String::new();
-    let bindings = render_param_bindings(
-        &mut body,
-        &mut ctx.delegates,
-        &owner,
-        &ctor.params,
-        prefix,
-        "        ",
-    );
+    let bindings = if needs_try {
+        render_param_decls(&mut decls, api, &ctor.params, prefix, "        ");
+        render_param_bindings_inner(
+            &mut body,
+            api,
+            &mut ctx.delegates,
+            &owner,
+            &ctor.params,
+            prefix,
+            inner_indent,
+            true,
+        )
+    } else {
+        render_param_bindings_inner(
+            &mut body,
+            api,
+            &mut ctx.delegates,
+            &owner,
+            &ctor.params,
+            prefix,
+            inner_indent,
+            false,
+        )
+    };
 
     let out = &mut ctx.public;
     writeln!(
@@ -960,20 +1045,43 @@ fn generate_constructor(ctx: &mut Ctx, api: &Api, class: &Class, ctor: &Construc
     .unwrap();
     writeln!(out, "    {declaration}").unwrap();
     writeln!(out, "    {{").unwrap();
-    out.push_str(&body);
-    writeln!(
-        out,
-        "        var handle = Interop.{symbol}({});",
-        call_args(&ctor.params, None)
-    )
-    .unwrap();
-    render_param_cleanup(out, api, &ctor.params, &bindings, "        ");
-    writeln!(
-        out,
-        "        return handle == 0 ? null : new {}(handle);",
-        class.name
-    )
-    .unwrap();
+    if needs_try {
+        out.push_str(&decls);
+        writeln!(out, "        try").unwrap();
+        writeln!(out, "        {{").unwrap();
+        out.push_str(&body);
+        writeln!(
+            out,
+            "            var handle = Interop.{symbol}({});",
+            call_args(&ctor.params, None)
+        )
+        .unwrap();
+        writeln!(
+            out,
+            "            return handle == 0 ? null : new {}(handle);",
+            class.name
+        )
+        .unwrap();
+        writeln!(out, "        }}").unwrap();
+        writeln!(out, "        finally").unwrap();
+        writeln!(out, "        {{").unwrap();
+        render_param_cleanup(out, api, &ctor.params, &bindings, "            ");
+        writeln!(out, "        }}").unwrap();
+    } else {
+        out.push_str(&body);
+        writeln!(
+            out,
+            "        var handle = Interop.{symbol}({});",
+            call_args(&ctor.params, None)
+        )
+        .unwrap();
+        writeln!(
+            out,
+            "        return handle == 0 ? null : new {}(handle);",
+            class.name
+        )
+        .unwrap();
+    }
     writeln!(out, "    }}").unwrap();
     writeln!(out).unwrap();
 }
@@ -1001,14 +1109,42 @@ fn generate_method(ctx: &mut Ctx, api: &Api, class: &Class, method: &Method, pre
     } = method_decl(api, class, method);
     let indent = if property { "            " } else { "        " };
 
+    let probe_bindings = {
+        let mut scratch = String::new();
+        let mut dummy_delegates = BTreeMap::new();
+        render_param_bindings_inner(
+            &mut scratch,
+            api,
+            &mut dummy_delegates,
+            &owner,
+            &method.params,
+            prefix,
+            indent,
+            false,
+        )
+    };
+    let needs_cleanup = bindings_need_cleanup(api, &method.params, &probe_bindings);
+    let needs_try = needs_cleanup || instance;
+    let inner_indent = if needs_try {
+        format!("{indent}    ")
+    } else {
+        indent.to_string()
+    };
+
+    let mut decls = String::new();
     let mut body = String::new();
-    let bindings = render_param_bindings(
+    if needs_cleanup {
+        render_param_decls(&mut decls, api, &method.params, prefix, indent);
+    }
+    let bindings = render_param_bindings_inner(
         &mut body,
+        api,
         &mut ctx.delegates,
         &owner,
         &method.params,
         prefix,
-        indent,
+        &inner_indent,
+        needs_cleanup,
     );
 
     let out = &mut ctx.public;
@@ -1019,29 +1155,76 @@ fn generate_method(ctx: &mut Ctx, api: &Api, class: &Class, method: &Method, pre
         writeln!(out, "        {{").unwrap();
     }
 
-    if class.name == "Clipboard" {
-        let condition = match method.name.as_str() {
-            "Write" => "!ValidText(data.Text) || !ValidText(data.Html) || Array.Exists(data.FilePaths ?? Array.Empty<string>(), path => !ValidText(path))",
-            "WriteText" => "!ValidText(text)",
-            "WriteHtml" => "!ValidText(html)",
-            "WriteFilePaths" => "System.Linq.Enumerable.Any(filePaths, path => !ValidText(path))",
-            _ => "",
-        };
-        if !condition.is_empty() {
-            writeln!(out, "{indent}if ({condition}) return false;").unwrap();
+    if class.name == "Clipboard" || class.name == "ClipboardScope" {
+        let data_invalid = "!ValidText(data.Text) || !ValidText(data.Html) || !ValidText(data.Rtf) || Array.Exists(data.FilePaths ?? Array.Empty<string>(), path => !ValidText(path))";
+        match method.name.as_str() {
+            "Write" => {
+                writeln!(out, "{indent}if ({data_invalid}) return false;").unwrap();
+            }
+            "WriteText" => {
+                writeln!(out, "{indent}if (!ValidText(text)) return false;").unwrap();
+            }
+            "WriteHtml" => {
+                writeln!(out, "{indent}if (!ValidText(html)) return false;").unwrap();
+            }
+            "WriteRtf" => {
+                writeln!(out, "{indent}if (!ValidText(rtf)) return false;").unwrap();
+            }
+            "WriteFilePaths" => {
+                writeln!(
+                    out,
+                    "{indent}if (System.Linq.Enumerable.Any(filePaths, path => !ValidText(path))) return false;"
+                )
+                .unwrap();
+            }
+            "WriteFormatBase64" => {
+                writeln!(
+                    out,
+                    "{indent}if (!ValidText(format) || !ValidText(base64Data)) return false;"
+                )
+                .unwrap();
+            }
+            "WriteAsync" => {
+                writeln!(out, "{indent}if ({data_invalid}) {{ callback(false); return; }}").unwrap();
+            }
+            "WriteTextAsync" => {
+                writeln!(out, "{indent}if (!ValidText(text)) {{ callback(false); return; }}").unwrap();
+            }
+            _ => {}
         }
     }
-    out.push_str(&body);
     let receiver = instance.then(|| "NativeHandle".to_string());
     let args = call_args(&method.params, receiver);
 
-    if matches!(method.return_type, TypeRef::Void) {
-        writeln!(out, "{indent}Interop.{symbol}({args});").unwrap();
-        render_param_cleanup(out, api, &method.params, &bindings, indent);
+    if needs_try {
+        out.push_str(&decls);
+        writeln!(out, "{indent}try").unwrap();
+        writeln!(out, "{indent}{{").unwrap();
+        out.push_str(&body);
+        if matches!(method.return_type, TypeRef::Void) {
+            writeln!(out, "{inner_indent}Interop.{symbol}({args});").unwrap();
+        } else {
+            writeln!(out, "{inner_indent}var rawResult = Interop.{symbol}({args});").unwrap();
+            render_return(out, api, &method.return_type, prefix, &inner_indent);
+        }
+        writeln!(out, "{indent}}}").unwrap();
+        writeln!(out, "{indent}finally").unwrap();
+        writeln!(out, "{indent}{{").unwrap();
+        if needs_cleanup {
+            render_param_cleanup(out, api, &method.params, &bindings, &inner_indent);
+        }
+        if instance {
+            writeln!(out, "{inner_indent}GC.KeepAlive(this);").unwrap();
+        }
+        writeln!(out, "{indent}}}").unwrap();
     } else {
-        writeln!(out, "{indent}var rawResult = Interop.{symbol}({args});").unwrap();
-        render_param_cleanup(out, api, &method.params, &bindings, indent);
-        render_return(out, api, &method.return_type, prefix, indent);
+        out.push_str(&body);
+        if matches!(method.return_type, TypeRef::Void) {
+            writeln!(out, "{indent}Interop.{symbol}({args});").unwrap();
+        } else {
+            writeln!(out, "{indent}var rawResult = Interop.{symbol}({args});").unwrap();
+            render_return(out, api, &method.return_type, prefix, indent);
+        }
     }
 
     if property {
@@ -1092,26 +1275,47 @@ fn generate_listener(ctx: &mut Ctx, api: &Api, class: &Class, prefix: &str) {
     writeln!(out, "    {{").unwrap();
     writeln!(out, "        {delegate} native = (evt, userData) =>").unwrap();
     writeln!(out, "        {{").unwrap();
-    writeln!(out, "            if (evt == IntPtr.Zero)").unwrap();
+    writeln!(out, "            try").unwrap();
     writeln!(out, "            {{").unwrap();
-    writeln!(out, "                return;").unwrap();
-    writeln!(out, "            }}").unwrap();
+    writeln!(out, "                if (evt == IntPtr.Zero)").unwrap();
+    writeln!(out, "                {{").unwrap();
+    writeln!(out, "                    return;").unwrap();
+    writeln!(out, "                }}").unwrap();
     writeln!(
         out,
-        "            var value = {}.FromRaw(Marshal.PtrToStructure<{raw_ty}>(evt));",
+        "                var value = {}.FromRaw(Marshal.PtrToStructure<{raw_ty}>(evt));",
         group.name
     )
     .unwrap();
-    writeln!(out, "            if (value is not null)").unwrap();
+    writeln!(out, "                if (value is not null)").unwrap();
+    writeln!(out, "                {{").unwrap();
+    writeln!(out, "                    callback(value);").unwrap();
+    writeln!(out, "                }}").unwrap();
+    writeln!(out, "            }}").unwrap();
+    writeln!(out, "            catch (Exception)").unwrap();
     writeln!(out, "            {{").unwrap();
-    writeln!(out, "                callback(value);").unwrap();
     writeln!(out, "            }}").unwrap();
     writeln!(out, "        }};").unwrap();
-    writeln!(
-        out,
-        "        return Interop.{add_symbol}({self_arg}native, CallbackKeeper.Hold(native), CallbackKeeper.Release);"
-    )
-    .unwrap();
+    if instance {
+        writeln!(out, "        try").unwrap();
+        writeln!(out, "        {{").unwrap();
+        writeln!(
+            out,
+            "            return Interop.{add_symbol}({self_arg}native, CallbackKeeper.Hold(native), CallbackKeeper.Release);"
+        )
+        .unwrap();
+        writeln!(out, "        }}").unwrap();
+        writeln!(out, "        finally").unwrap();
+        writeln!(out, "        {{").unwrap();
+        writeln!(out, "            GC.KeepAlive(this);").unwrap();
+        writeln!(out, "        }}").unwrap();
+    } else {
+        writeln!(
+            out,
+            "        return Interop.{add_symbol}({self_arg}native, CallbackKeeper.Hold(native), CallbackKeeper.Release);"
+        )
+        .unwrap();
+    }
     writeln!(out, "    }}").unwrap();
     writeln!(out).unwrap();
 
@@ -1122,21 +1326,28 @@ fn generate_listener(ctx: &mut Ctx, api: &Api, class: &Class, prefix: &str) {
     .unwrap();
     writeln!(out, "    {remove_declaration}").unwrap();
     writeln!(out, "    {{").unwrap();
-    writeln!(
-        out,
-        "        return Interop.{remove_symbol}({self_arg}listenerId);"
-    )
-    .unwrap();
+    if instance {
+        writeln!(out, "        try").unwrap();
+        writeln!(out, "        {{").unwrap();
+        writeln!(
+            out,
+            "            return Interop.{remove_symbol}({self_arg}listenerId);"
+        )
+        .unwrap();
+        writeln!(out, "        }}").unwrap();
+        writeln!(out, "        finally").unwrap();
+        writeln!(out, "        {{").unwrap();
+        writeln!(out, "            GC.KeepAlive(this);").unwrap();
+        writeln!(out, "        }}").unwrap();
+    } else {
+        writeln!(
+            out,
+            "        return Interop.{remove_symbol}({self_arg}listenerId);"
+        )
+        .unwrap();
+    }
     writeln!(out, "    }}").unwrap();
     writeln!(out).unwrap();
-}
-
-fn emitted_group<'a>(api: &'a Api, class: &Class) -> Option<&'a EventGroup> {
-    let event = class.event.as_ref()?;
-    api.headers
-        .iter()
-        .flat_map(|header| header.events.iter())
-        .find(|group| &group.name == event)
 }
 
 // ---------------------------------------------------------------------------
@@ -1239,20 +1450,30 @@ fn trampoline_lambda(args: &[TypeRef], body: &str) -> String {
         let values = args.iter().enumerate().map(|(i, ty)| {
             let arg = format!("arg{i}");
             match ty {
-                TypeRef::Struct { name, .. } => { let raw = format!("raw{i}"); write!(locals, "var {raw} = Marshal.PtrToStructure<{}>({arg}); ", c_type_name("native_", name)).unwrap(); format!("{name}.FromRaw(in {raw})") }
+                TypeRef::Struct { name, .. } => {
+                    let raw = format!("raw{i}");
+                    write!(locals, "if ({arg} == IntPtr.Zero) return; var {raw} = Marshal.PtrToStructure<{}>({arg}); ", c_type_name("native_", name)).unwrap();
+                    format!("{name}.FromRaw(in {raw})")
+                }
                 TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
-                    write!(locals, "var raw{i} = Marshal.PtrToStructure<native_string_list_t>({arg}); ").unwrap(); format!("Interop.ReadStringList(in raw{i})")
+                    write!(locals, "if ({arg} == IntPtr.Zero) return; var raw{i} = Marshal.PtrToStructure<native_string_list_t>({arg}); ").unwrap();
+                    format!("Interop.ReadStringList(in raw{i})")
                 }
                 TypeRef::Vector { element } => {
-                    let name = element.named_type().unwrap(); let list = c_list_type_name("native_", name);
-                    write!(locals, "var raw{i} = Marshal.PtrToStructure<{list}>({arg}); var values{i} = new {name}[checked((int)raw{i}.count.Value)]; for (var i = 0; i < values{i}.Length; ++i) values{i}[i] = ({name})Marshal.ReadInt32(raw{i}.values, i * sizeof(int)); ").unwrap(); format!("values{i}")
+                    let name = element.named_type().unwrap();
+                    let list = c_list_type_name("native_", name);
+                    write!(locals, "if ({arg} == IntPtr.Zero) return; var raw{i} = Marshal.PtrToStructure<{list}>({arg}); var count{i} = raw{i}.values == IntPtr.Zero ? 0 : checked((int)raw{i}.count.Value); var values{i} = new {name}[count{i}]; for (var i = 0; i < values{i}.Length; ++i) values{i}[i] = ({name})Marshal.ReadInt32(raw{i}.values, i * sizeof(int)); ").unwrap();
+                    format!("values{i}")
                 }
-                TypeRef::Object { name, .. } => format!("{arg} == 0 ? null : new {name}(Interop.native_handle_retain({arg}))"),
+                TypeRef::Object { name, .. } => {
+                    write!(locals, "var retained{i} = {arg} == 0 ? 0UL : Interop.native_handle_retain({arg}); ").unwrap();
+                    format!("retained{i} == 0 ? null : new {name}(retained{i})")
+                }
                 TypeRef::Optional { inner } => cs_callback_arg_expr(inner, &arg),
                 _ => cs_callback_arg_expr(ty, &arg),
             }
         }).collect::<Vec<_>>();
-        return format!("({}) => {{ try {{ if (!Interop.native_event_delivery_is_active(delivery)) return; {locals}{body}({}); }} catch (Exception) {{ }} finally {{ Interop.native_event_delivery_complete(delivery, true); }} }}", names.join(", "), values.join(", "));
+        return format!("({}) => {{ var accept = false; try {{ if (!Interop.native_event_delivery_is_active(delivery)) return; {locals}{body}({}); accept = true; }} catch (Exception) {{ }} finally {{ Interop.native_event_delivery_complete(delivery, accept); }} }}", names.join(", "), values.join(", "));
     }
 
     let mut params: Vec<String> = (0..args.len()).map(|index| format!("arg{index}")).collect();
@@ -1263,7 +1484,7 @@ fn trampoline_lambda(args: &[TypeRef], body: &str) -> String {
         .map(|(index, ty)| cs_callback_arg_expr(ty, &format!("arg{index}")))
         .collect();
     format!(
-        "({}) => {body}({})",
+        "({}) => {{ try {{ {body}({}); }} catch (Exception) {{ }} }}",
         params.join(", "),
         converted.join(", ")
     )
@@ -1466,21 +1687,81 @@ fn cs_action_type(params: &[TypeRef]) -> String {
 }
 
 /// Locals the call needs; returns what each parameter left behind.
-fn render_param_bindings(
+fn bindings_need_cleanup(api: &Api, params: &[Param], bindings: &[Binding]) -> bool {
+    params.iter().zip(bindings.iter()).any(|(p, b)| match b {
+        Binding::StructRaw => matches!(
+            p.ty.unwrap_optional(),
+            TypeRef::Struct { name, .. } if struct_owns_memory(api, name)
+        ),
+        Binding::StructPtr
+        | Binding::StructList
+        | Binding::StringList
+        | Binding::StringMap => true,
+        _ => false,
+    })
+}
+
+fn render_param_decls(out: &mut String, api: &Api, params: &[Param], prefix: &str, indent: &str) {
+    for param in params {
+        let local = param.name.to_snake_case().to_upper_camel_case();
+        match &param.ty {
+            TypeRef::Struct { name, .. } if struct_owns_memory(api, name) => {
+                writeln!(out, "{indent}{} raw{local} = default;", c_type_name(prefix, name)).unwrap();
+                writeln!(out, "{indent}var hasRaw{local} = false;").unwrap();
+            }
+            TypeRef::Struct { .. } => {}
+            TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Struct { .. }) => {
+                let TypeRef::Struct { name, .. } = element.as_ref() else {
+                    unreachable!()
+                };
+                let c_ty = c_type_name(prefix, name);
+                writeln!(out, "{indent}{c_ty}[]? raw{local}Items = null;").unwrap();
+                writeln!(out, "{indent}var built{local}Count = 0;").unwrap();
+                writeln!(out, "{indent}var ptr{local} = IntPtr.Zero;").unwrap();
+            }
+            TypeRef::Vector { .. } => {
+                writeln!(out, "{indent}IntPtr[]? items{local} = null;").unwrap();
+                writeln!(out, "{indent}var block{local} = IntPtr.Zero;").unwrap();
+            }
+            TypeRef::Map { .. } => {
+                writeln!(out, "{indent}IntPtr[]? keyItems{local} = null;").unwrap();
+                writeln!(out, "{indent}IntPtr[]? valueItems{local} = null;").unwrap();
+                writeln!(out, "{indent}var keyBlock{local} = IntPtr.Zero;").unwrap();
+                writeln!(out, "{indent}var valueBlock{local} = IntPtr.Zero;").unwrap();
+            }
+            TypeRef::Optional { inner }
+                if matches!(inner.as_ref(), TypeRef::Struct { .. }) =>
+            {
+                writeln!(out, "{indent}var ptr{local} = IntPtr.Zero;").unwrap();
+            }
+            _ => {}
+        }
+    }
+}
+
+fn render_param_bindings_inner(
     out: &mut String,
+    api: &Api,
     delegates: &mut BTreeMap<String, String>,
     owner: &str,
     params: &[Param],
     prefix: &str,
     indent: &str,
+    predeclared: bool,
 ) -> Vec<Binding> {
+    let decl_kw = if predeclared { "" } else { "var " };
     let mut bindings = Vec::new();
     for param in params {
         let name = cs_ident(&param.name);
         let local = param.name.to_snake_case().to_upper_camel_case();
         let binding = match &param.ty {
-            TypeRef::Struct { .. } => {
-                writeln!(out, "{indent}var raw{local} = {name}.ToRaw();").unwrap();
+            TypeRef::Struct { name: type_name, .. } => {
+                let owns = struct_owns_memory(api, type_name);
+                let kw = if predeclared && owns { "" } else { "var " };
+                writeln!(out, "{indent}{kw}raw{local} = {name}.ToRaw();").unwrap();
+                if predeclared && owns {
+                    writeln!(out, "{indent}hasRaw{local} = true;").unwrap();
+                }
                 Binding::StructRaw
             }
             TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Struct { .. }) => {
@@ -1491,8 +1772,10 @@ fn render_param_bindings(
                     unreachable!()
                 };
                 let c_ty = c_type_name(prefix, type_name);
-                writeln!(out, "{indent}var raw{local}Items = new {c_ty}[{name}.Count];").unwrap();
-                writeln!(out, "{indent}var ptr{local} = IntPtr.Zero;").unwrap();
+                writeln!(out, "{indent}{decl_kw}raw{local}Items = new {c_ty}[{name}.Count];").unwrap();
+                if !predeclared {
+                    writeln!(out, "{indent}var ptr{local} = IntPtr.Zero;").unwrap();
+                }
                 writeln!(out, "{indent}if ({name}.Count > 0)").unwrap();
                 writeln!(out, "{indent}{{").unwrap();
                 writeln!(
@@ -1508,6 +1791,9 @@ fn render_param_bindings(
                 writeln!(out, "{indent}    for (var i = 0; i < {name}.Count; ++i)").unwrap();
                 writeln!(out, "{indent}    {{").unwrap();
                 writeln!(out, "{indent}        raw{local}Items[i] = {name}[i].ToRaw();").unwrap();
+                if predeclared {
+                    writeln!(out, "{indent}        built{local}Count = i + 1;").unwrap();
+                }
                 writeln!(
                     out,
                     "{indent}        Marshal.StructureToPtr(raw{local}Items[i], IntPtr.Add(ptr{local}, i * itemSize{local}), false);"
@@ -1520,12 +1806,12 @@ fn render_param_bindings(
             TypeRef::Vector { .. } => {
                 writeln!(
                     out,
-                    "{indent}var items{local} = Interop.AllocUtf8Array({name});"
+                    "{indent}{decl_kw}items{local} = Interop.AllocUtf8Array({name});"
                 )
                 .unwrap();
                 writeln!(
                     out,
-                    "{indent}var block{local} = Interop.AllocPointerArray(items{local});"
+                    "{indent}{decl_kw}block{local} = Interop.AllocPointerArray(items{local});"
                 )
                 .unwrap();
                 writeln!(
@@ -1538,22 +1824,22 @@ fn render_param_bindings(
             TypeRef::Map { .. } => {
                 writeln!(
                     out,
-                    "{indent}var keyItems{local} = Interop.AllocUtf8Array(System.Linq.Enumerable.ToArray({name}.Keys));"
+                    "{indent}{decl_kw}keyItems{local} = Interop.AllocUtf8Array(System.Linq.Enumerable.ToArray({name}.Keys));"
                 )
                 .unwrap();
                 writeln!(
                     out,
-                    "{indent}var valueItems{local} = Interop.AllocUtf8Array(System.Linq.Enumerable.ToArray({name}.Values));"
+                    "{indent}{decl_kw}valueItems{local} = Interop.AllocUtf8Array(System.Linq.Enumerable.ToArray({name}.Values));"
                 )
                 .unwrap();
                 writeln!(
                     out,
-                    "{indent}var keyBlock{local} = Interop.AllocPointerArray(keyItems{local});"
+                    "{indent}{decl_kw}keyBlock{local} = Interop.AllocPointerArray(keyItems{local});"
                 )
                 .unwrap();
                 writeln!(
                     out,
-                    "{indent}var valueBlock{local} = Interop.AllocPointerArray(valueItems{local});"
+                    "{indent}{decl_kw}valueBlock{local} = Interop.AllocPointerArray(valueItems{local});"
                 )
                 .unwrap();
                 writeln!(
@@ -1579,7 +1865,9 @@ fn render_param_bindings(
                     name: type_name, ..
                 } => {
                     let c_ty = c_type_name(prefix, type_name);
-                    writeln!(out, "{indent}var ptr{local} = IntPtr.Zero;").unwrap();
+                    if !predeclared {
+                        writeln!(out, "{indent}var ptr{local} = IntPtr.Zero;").unwrap();
+                    }
                     writeln!(out, "{indent}if ({name} is {{ }} value{local})").unwrap();
                     writeln!(out, "{indent}{{").unwrap();
                     writeln!(out, "{indent}    var raw{local} = value{local}.ToRaw();").unwrap();
@@ -1633,7 +1921,7 @@ fn render_param_cleanup(
             Binding::StructRaw => {
                 if let TypeRef::Struct { name, .. } = param.ty.unwrap_optional() {
                     if struct_owns_memory(api, name) {
-                        writeln!(out, "{indent}{name}.ReleaseRaw(ref raw{local});").unwrap();
+                        writeln!(out, "{indent}if (hasRaw{local}) {name}.ReleaseRaw(ref raw{local});").unwrap();
                     }
                 }
             }
@@ -1655,14 +1943,14 @@ fn render_param_cleanup(
                 writeln!(out, "{indent}}}").unwrap();
             }
             Binding::StructList => {
-                writeln!(out, "{indent}if (ptr{local} != IntPtr.Zero)").unwrap();
-                writeln!(out, "{indent}{{").unwrap();
                 if let TypeRef::Vector { element } = &param.ty {
                     if let TypeRef::Struct { name, .. } = element.as_ref() {
                         if struct_owns_memory(api, name) {
+                            writeln!(out, "{indent}if (raw{local}Items is not null)").unwrap();
+                            writeln!(out, "{indent}{{").unwrap();
                             writeln!(
                                 out,
-                                "{indent}    for (var i = 0; i < raw{local}Items.Length; ++i)"
+                                "{indent}    for (var i = 0; i < built{local}Count; ++i)"
                             )
                             .unwrap();
                             writeln!(
@@ -1670,32 +1958,28 @@ fn render_param_cleanup(
                                 "{indent}        {name}.ReleaseRaw(ref raw{local}Items[i]);"
                             )
                             .unwrap();
+                            writeln!(out, "{indent}}}").unwrap();
                         }
                     }
                 }
+                writeln!(out, "{indent}if (ptr{local} != IntPtr.Zero)").unwrap();
+                writeln!(out, "{indent}{{").unwrap();
                 writeln!(out, "{indent}    Marshal.FreeHGlobal(ptr{local});").unwrap();
                 writeln!(out, "{indent}}}").unwrap();
             }
             Binding::StringList => {
-                writeln!(out, "{indent}Interop.FreeUtf8Array(items{local});").unwrap();
-                writeln!(out, "{indent}Marshal.FreeHGlobal(block{local});").unwrap();
+                writeln!(out, "{indent}if (items{local} is not null) Interop.FreeUtf8Array(items{local});").unwrap();
+                writeln!(out, "{indent}if (block{local} != IntPtr.Zero) Marshal.FreeHGlobal(block{local});").unwrap();
             }
             Binding::StringMap => {
-                writeln!(out, "{indent}Interop.FreeUtf8Array(keyItems{local});").unwrap();
-                writeln!(out, "{indent}Interop.FreeUtf8Array(valueItems{local});").unwrap();
-                writeln!(out, "{indent}Marshal.FreeHGlobal(keyBlock{local});").unwrap();
-                writeln!(out, "{indent}Marshal.FreeHGlobal(valueBlock{local});").unwrap();
+                writeln!(out, "{indent}if (keyItems{local} is not null) Interop.FreeUtf8Array(keyItems{local});").unwrap();
+                writeln!(out, "{indent}if (valueItems{local} is not null) Interop.FreeUtf8Array(valueItems{local});").unwrap();
+                writeln!(out, "{indent}if (keyBlock{local} != IntPtr.Zero) Marshal.FreeHGlobal(keyBlock{local});").unwrap();
+                writeln!(out, "{indent}if (valueBlock{local} != IntPtr.Zero) Marshal.FreeHGlobal(valueBlock{local});").unwrap();
             }
             Binding::Callback | Binding::None => {}
         }
     }
-}
-
-fn struct_owns_memory(api: &Api, name: &str) -> bool {
-    api.headers
-        .iter()
-        .flat_map(|header| header.structs.iter())
-        .any(|item| item.name == name && struct_has_owned_fields(item))
 }
 
 fn call_args(params: &[Param], receiver: Option<String>) -> String {
@@ -2089,27 +2373,6 @@ fn cs_method_name(class: &Class, method: &Method) -> String {
     pascal(&with_overload_suffix(base.to_snake_case(), class, method))
 }
 
-fn with_overload_suffix(base: String, class: &Class, method: &Method) -> String {
-    let overloaded = class
-        .methods
-        .iter()
-        .filter(|other| other.name == method.name)
-        .count()
-        > 1;
-    if !overloaded || method.params.is_empty() {
-        return base;
-    }
-    format!(
-        "{base}_with_{}",
-        method
-            .params
-            .iter()
-            .map(|param| param.name.to_snake_case())
-            .collect::<Vec<_>>()
-            .join("_and_")
-    )
-}
-
 fn generate_async_methods(ctx: &mut Ctx, class: &Class) {
     for method in &class.methods {
         if let Some(AsyncDecl {
@@ -2337,87 +2600,85 @@ fn listener_decls(group: &EventGroup) -> [String; 2] {
 /// and struct constants (the public struct carries fields only), and
 /// constructors of singletons (they get a `Shared` instance instead).
 pub fn reference(
-    api: &codegen_shared::ir::Api,
-    _origins: &codegen_shared::naming::TypeOrigins,
+    api: &Api,
+    _origins: &TypeOrigins,
     _prefix: &str,
 ) -> crate::reference::Reference {
-    use codegen_shared::symbols;
-
-    let mut reference = crate::reference::Reference::default();
-    for header in &api.headers {
-        for item in &header.enums {
-            reference.insert(&item.name, &item.name, enum_decl(item));
-            for (key, variant) in symbols::enum_variants(item).into_iter().zip(&item.variants) {
-                reference.insert(
-                    key,
-                    format!("{}.{}", item.name, enum_member(&variant.name)),
-                    enum_variant_decl(variant),
-                );
-            }
+    struct Emitter<'a> {
+        api: &'a Api,
+    }
+    impl crate::reference::ReferenceEmitter for Emitter<'_> {
+        fn enum_head(&mut self, item: &Enum) -> Option<(String, String)> {
+            Some((item.name.clone(), enum_decl(item)))
         }
-
-        for item in &header.structs {
-            reference.insert(&item.name, &item.name, struct_decl(item));
-            for (key, field) in symbols::struct_fields(item).into_iter().zip(&item.fields) {
-                reference.insert(key, pascal(&field.name), struct_field_decl(field));
-            }
+        fn enum_variant(&mut self, item: &Enum, variant: &EnumVariant) -> Option<(String, String)> {
+            Some((
+                format!("{}.{}", item.name, enum_member(&variant.name)),
+                enum_variant_decl(variant),
+            ))
         }
-
-        for group in &header.events {
-            reference.insert(&group.name, &group.name, event_group_decl(group));
+        fn struct_head(&mut self, item: &Struct) -> Option<(String, String)> {
+            Some((item.name.clone(), struct_decl(item)))
+        }
+        fn struct_field(&mut self, _item: &Struct, field: &Field) -> Option<(String, String)> {
+            Some((pascal(&field.name), struct_field_decl(field)))
+        }
+        fn event_group_head(&mut self, group: &EventGroup) -> Option<(String, String)> {
+            Some((group.name.clone(), event_group_decl(group)))
+        }
+        fn event_common_field(
+            &mut self,
+            group: &EventGroup,
+            field: &Field,
+        ) -> Option<(String, String)> {
             // Common fields are positional parameters of every variant record.
-            if !group.variants.is_empty() {
-                for (key, field) in symbols::event_common_fields(group)
-                    .into_iter()
-                    .zip(&group.common)
-                {
-                    reference.insert(key, pascal(&field.name), event_field_decl(field));
-                }
-            }
-            for variant in &group.variants {
-                reference.insert(
-                    &variant.name,
-                    format!("{}.{}", group.name, pascal(&variant.discriminant)),
-                    event_variant_decl(group, variant),
-                );
-                for (key, field) in symbols::event_variant_fields(variant)
-                    .into_iter()
-                    .zip(&variant.fields)
-                {
-                    reference.insert(key, pascal(&field.name), event_field_decl(field));
-                }
-            }
+            (!group.variants.is_empty()).then(|| (pascal(&field.name), event_field_decl(field)))
         }
-
-        for class in &header.classes {
-            reference.insert(&class.name, &class.name, class_decl(api, class));
-            if class.is_instance() {
-                for (key, ctor) in symbols::constructors(class)
-                    .into_iter()
-                    .zip(&class.constructors)
-                {
-                    let (label, declaration) = constructor_decl(api, class, ctor);
-                    reference.insert(key, label, declaration);
-                }
-            }
-            for (key, method) in symbols::class_methods(class).into_iter().zip(&class.methods) {
-                let MethodDecl {
-                    name, declaration, ..
-                } = method_decl(api, class, method);
-                let signature = match async_decl(method) {
-                    Some(task) => format!("{declaration}\n{}", task.declaration),
-                    None => declaration,
-                };
-                reference.insert(key, name, signature);
-            }
-            if let Some(group) = emitted_group(api, class) {
-                reference.insert(
-                    symbols::listener(class),
-                    "AddListener",
-                    listener_decls(group).join("\n"),
-                );
-            }
+        fn event_variant_head(
+            &mut self,
+            group: &EventGroup,
+            variant: &EventVariant,
+            _index: usize,
+        ) -> Option<(String, String)> {
+            Some((
+                format!("{}.{}", group.name, pascal(&variant.discriminant)),
+                event_variant_decl(group, variant),
+            ))
+        }
+        fn event_variant_field(
+            &mut self,
+            _group: &EventGroup,
+            _variant: &EventVariant,
+            field: &Field,
+        ) -> Option<(String, String)> {
+            Some((pascal(&field.name), event_field_decl(field)))
+        }
+        fn class_head(&mut self, class: &Class) -> Option<(String, String)> {
+            Some((class.name.clone(), class_decl(self.api, class)))
+        }
+        fn constructor(&mut self, class: &Class, ctor: &Constructor) -> Option<(String, String)> {
+            class
+                .is_instance()
+                .then(|| constructor_decl(self.api, class, ctor))
+        }
+        fn class_method(&mut self, class: &Class, method: &Method) -> Option<(String, String)> {
+            let MethodDecl {
+                name, declaration, ..
+            } = method_decl(self.api, class, method);
+            let signature = match async_decl(method) {
+                Some(task) => format!("{declaration}\n{}", task.declaration),
+                None => declaration,
+            };
+            Some((name, signature))
+        }
+        fn listener(
+            &mut self,
+            _class: &Class,
+            group: Option<&EventGroup>,
+        ) -> Option<(String, String)> {
+            let group = group?;
+            Some(("AddListener".to_string(), listener_decls(group).join("\n")))
         }
     }
-    reference
+    crate::reference::collect(api, &mut Emitter { api })
 }

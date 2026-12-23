@@ -1,8 +1,7 @@
 # C ABI 句柄所有权规则
 
 状态：**已决策，实施中**
-核实基准：2026-08-31 —— `g_windows` 已确认消灭；`window_windows.cpp:200`、
-`window_manager_macos.mm:169` 两处行号引用仍准确
+核实基准：2026-12-23 —— `g_windows` 已确认消灭；Windows `WM_NCDESTROY` 已接入 `WindowRegistry::Remove`
 
 本文是 C ABI 句柄语义的唯一权威说明。绑定作者和纯 C 调用方都以此为准。
 
@@ -72,18 +71,18 @@ typedef uint64_t native_handle_t;
 
 **`WindowRegistry` 是以 WindowId 为键的包装对象缓存，不是所有权登记表。** 窗口的真实身份存在原生对象上（macOS 的 `kWindowIdKey` associated object、Windows 的 `kWindowIdProperty`）。同一个 `NSWindow` 可以有多个 `Window` C++ 包装对象，它们共享同一个 WindowId。
 
-因此**不能**把注销放进 `Window::~Window()`：任何一个临时包装对象析构，都会把注册表条目删掉，而原生窗口还活着。`window_windows.cpp:200` 目前正是这么做的，只是常见路径下碰巧不出问题。`window.h` 构造函数文档声称「自动注册到 WindowRegistry」——那个设计本身是错的，文档要改，不是让实现去对齐它。
+因此**不能**把注销放进 `Window::~Window()`：任何一个临时包装对象析构，都会把注册表条目删掉，而原生窗口还活着。`window.h` 构造函数文档曾声称「自动注册到 WindowRegistry」——那个设计本身是错的，文档应以注册表缓存语义为准，而不是让实现去对齐它。
 
 正确的移除时机是**原生窗口关闭**：
 
 | 平台 | 钩子 | 现状 |
 |---|---|---|
 | macOS | `NSWindowWillCloseNotification` | **已实施**（2026-09-25）：`OnWindowEvent("closing")` 在派发 `WindowClosedEvent` 之后 `Remove`，并给 `NSWindow` 打上已关闭标记，`GetAll()` 不再把它登记回来；窗口重新显示时标记清除 |
-| Windows | `WM_NCDESTROY` | 未接；现用包装对象析构代替 |
-| Linux | GTK `destroy` 信号 | 未接 |
+| Windows | `WM_NCDESTROY` | **已实施**：`window_windows.cpp` 的 `WindowLifecycleSubclassProc` 在 `WM_NCDESTROY` 中清理属性并调用 `WindowRegistry::GetInstance().Remove(...)`；`~Window()` 不再注销注册表 |
+| Linux | GTK `destroy` 信号 | 见 Linux 窗口生命周期实现（须在原生销毁时调用 `WindowRegistry::Remove`，避免僵尸对象与 ID 归零） |
 | iOS / Android / OHOS | — | 未接 |
 
-macOS 已实施，其余平台仍是 T4.4 的剩余部分。
+此外，跨静态析构期仍可能被原生窗口销毁通知或 GC finalizer 访问的内部表（如 `RevokedUserData`、`WindowCloseState` 的 `Registry()`、Windows `WindowTasks()`）采用永生（immortal）堆分配单例，不参与 C++ 静态析构，避免退出期悬空访问。
 
 macOS 上与之配套的一条：每个 `Window` 包装对象都持有它的 `NSWindow`（MRC 下显式
 `retain`，ARC 下由强引用成员持有）。否则窗口关闭后 AppKit 会释放它，调用方手里的

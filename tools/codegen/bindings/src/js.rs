@@ -28,11 +28,11 @@ use codegen_shared::ir::{
 };
 use codegen_shared::naming::{
     ancestor_constructors, ancestor_methods, c_add_listener_symbol, c_callback_param_type,
-    c_constructor_symbol,
-    c_event_variant, c_event_variant_field, c_free_symbol, c_list_field, c_list_free_symbol, c_list_release_symbol,
-    c_method_symbol, c_native_object_symbol, c_param_type, c_release_user_data_param,
-    c_remove_listener_symbol, c_type_name, c_user_data_param, callback_has_payload,
-    constructor_suffix, is_binding_accessor, struct_has_owned_fields, swift_method_name,
+    c_constructor_symbol, c_event_variant, c_event_variant_field, c_free_symbol, c_list_field,
+    c_list_free_symbol, c_list_release_symbol, c_method_symbol, c_native_object_symbol,
+    c_param_type, c_release_user_data_param, c_remove_listener_symbol, c_struct_constant,
+    c_struct_method_symbol, c_type_name, c_user_data_param, callback_has_payload,
+    constructor_suffix, emitted_group, is_binding_accessor, struct_owns_memory, swift_method_name,
     TypeOrigins, STRING_FREE_FN, STRING_LIST_FREE_FN, STRING_MAP_FREE_FN,
 };
 use codegen_shared::GeneratedFile;
@@ -220,6 +220,10 @@ fn render_struct_converters(out: &mut String, item: &Struct, prefix: &str) {
 
     // Missing properties keep the zero value, so a partial object literal is a
     // valid argument; wrong types still throw.
+    let has_callbacks = item
+        .fields
+        .iter()
+        .any(|f| matches!(f.ty.unwrap_optional(), TypeRef::Callback { .. }));
     writeln!(
         out,
         "inline bool FromJs(napi_env env, napi_value value, {c_ty}* out, Arena& arena) {{"
@@ -233,16 +237,43 @@ fn render_struct_converters(out: &mut String, item: &Struct, prefix: &str) {
     .unwrap();
     writeln!(out, "    return false;").unwrap();
     writeln!(out, "  }}").unwrap();
+    if has_callbacks {
+        writeln!(out, "  std::vector<Callback*> allocated_callbacks;").unwrap();
+        writeln!(out, "  auto fail = [&] {{").unwrap();
+        writeln!(out, "    for (Callback* cb : allocated_callbacks) {{").unwrap();
+        writeln!(out, "      Callback::ReleaseUserData(cb);").unwrap();
+        writeln!(out, "    }}").unwrap();
+        writeln!(out, "    *out = {{}};").unwrap();
+        writeln!(out, "    return false;").unwrap();
+        writeln!(out, "  }};").unwrap();
+    }
+    let fail_ret = if has_callbacks {
+        "return fail();"
+    } else {
+        "return false;"
+    };
     writeln!(out, "  napi_value field = nullptr;").unwrap();
     for field in &item.fields {
         let raw = field.name.to_snake_case();
+        let nullable_field = matches!(
+            &field.ty,
+            TypeRef::Optional { .. }
+                | TypeRef::Object { .. }
+                | TypeRef::Callback { .. }
+                | TypeRef::Vector { .. }
+        );
+        let getter = if nullable_field {
+            "GetOptionalField"
+        } else {
+            "GetField"
+        };
         writeln!(
             out,
-            "  if (!GetField(env, value, \"{}\", &field)) {{",
+            "  if (!{getter}(env, value, \"{}\", &field)) {{",
             js_field(&field.name)
         )
         .unwrap();
-        writeln!(out, "    return false;").unwrap();
+        writeln!(out, "    {fail_ret}").unwrap();
         writeln!(out, "  }}").unwrap();
         writeln!(out, "  if (field != nullptr) {{").unwrap();
         match field.ty.unwrap_optional() {
@@ -254,8 +285,10 @@ fn render_struct_converters(out: &mut String, item: &Struct, prefix: &str) {
                     "    if (!GetCallback(env, field, /*optional=*/true, &callback)) {{"
                 )
                 .unwrap();
-                writeln!(out, "      return false;").unwrap();
+                writeln!(out, "      {fail_ret}").unwrap();
                 writeln!(out, "    }}").unwrap();
+                writeln!(out, "    if (callback) allocated_callbacks.push_back(callback);")
+                    .unwrap();
                 writeln!(
                     out,
                     "    out->{raw} = callback ? {} : nullptr;",
@@ -273,7 +306,7 @@ fn render_struct_converters(out: &mut String, item: &Struct, prefix: &str) {
             other => {
                 let read = read_into(other, "field", &format!("&out->{raw}"));
                 writeln!(out, "    if (!{read}) {{").unwrap();
-                writeln!(out, "      return false;").unwrap();
+                writeln!(out, "      {fail_ret}").unwrap();
                 writeln!(out, "    }}").unwrap();
             }
         }
@@ -352,7 +385,7 @@ fn value_expr(ty: &TypeRef, access: &str) -> String {
             format!("CopyStringList({access})")
         }
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Enum { .. }) => {
-            format!("[&] {{ Value result = Value::Array(); for (long i = 0; i < {access}.count; ++i) result.Push(Value::Number({access}.values[i])); return result; }}()")
+            format!("[&] {{ Value result = Value::Array(); if ({access}.values) {{ for (long i = 0; i < {access}.count; ++i) result.Push(Value::Number({access}.values[i])); }} return result; }}()")
         }
         TypeRef::Map { .. } => format!("CopyStringMap({access})"),
         TypeRef::RawPointer => format!("Value::BigInt(reinterpret_cast<uintptr_t>({access}))"),
@@ -409,6 +442,7 @@ fn trampoline(params: &[TypeRef], prefix: &str) -> String {
         decl.push("native_event_delivery_t delivery".into());
     }
     decl.push("void* user_data".into());
+    let mut null_checks: Vec<String> = Vec::new();
     let args: Vec<String> = params
         .iter()
         .enumerate()
@@ -418,6 +452,7 @@ fn trampoline(params: &[TypeRef], prefix: &str) -> String {
                     ty.unwrap_optional(),
                     TypeRef::Struct { .. } | TypeRef::Vector { .. } | TypeRef::Map { .. }
                 ) {
+                null_checks.push(format!("arg{i} == nullptr"));
                 format!("(*arg{i})")
             } else {
                 format!("arg{i}")
@@ -425,8 +460,16 @@ fn trampoline(params: &[TypeRef], prefix: &str) -> String {
             value_expr(ty, &value)
         })
         .collect();
+    let null_guard = if rich && !null_checks.is_empty() {
+        format!(
+            "if ({}) {{ native_event_delivery_complete(delivery, false); return; }} ",
+            null_checks.join(" || ")
+        )
+    } else {
+        String::new()
+    };
     format!(
-        "+[]({}) {{ Callback::{}(user_data, {{{}}}{}); }}",
+        "+[]({}) {{ {null_guard}Callback::{}(user_data, {{{}}}{}); }}",
         decl.join(", "),
         if rich { "DispatchEvent" } else { "Dispatch" },
         args.join(", "),
@@ -860,8 +903,10 @@ fn render_return(out: &mut String, api: &Api, prefix: &str, ty: &TypeRef) {
             TypeRef::Object { name, .. } => {
                 let field = c_list_field(name);
                 writeln!(out, "  Value value = Value::Array();").unwrap();
-                writeln!(out, "  for (long i = 0; i < result.count; ++i) {{").unwrap();
-                writeln!(out, "    value.Push(Value::BigInt(result.{field}[i]));").unwrap();
+                writeln!(out, "  if (result.{field}) {{").unwrap();
+                writeln!(out, "    for (long i = 0; i < result.count; ++i) {{").unwrap();
+                writeln!(out, "      value.Push(Value::BigInt(result.{field}[i]));").unwrap();
+                writeln!(out, "    }}").unwrap();
                 writeln!(out, "  }}").unwrap();
                 writeln!(
                     out,
@@ -873,12 +918,14 @@ fn render_return(out: &mut String, api: &Api, prefix: &str, ty: &TypeRef) {
             }
             TypeRef::Enum { name, .. } => {
                 writeln!(out, "  Value value = Value::Array();").unwrap();
-                writeln!(out, "  for (long i = 0; i < result.count; ++i) {{").unwrap();
+                writeln!(out, "  if (result.values) {{").unwrap();
+                writeln!(out, "    for (long i = 0; i < result.count; ++i) {{").unwrap();
                 writeln!(
                     out,
-                    "    value.Push(Value::Number(static_cast<double>(result.values[i])));"
+                    "      value.Push(Value::Number(static_cast<double>(result.values[i])));"
                 )
                 .unwrap();
+                writeln!(out, "    }}").unwrap();
                 writeln!(out, "  }}").unwrap();
                 writeln!(out, "  {}(&result);", c_list_free_symbol(prefix, name)).unwrap();
                 writeln!(out, "  return value.ToJs(env);").unwrap();
@@ -898,40 +945,6 @@ fn render_return(out: &mut String, api: &Api, prefix: &str, ty: &TypeRef) {
             writeln!(out, "  return {}.ToJs(env);", value_expr(other, "result")).unwrap();
         }
     }
-}
-
-fn struct_owns_memory(api: &Api, name: &str) -> bool {
-    api.headers
-        .iter()
-        .flat_map(|header| header.structs.iter())
-        .any(|item| item.name == name && struct_has_owned_fields(item))
-}
-
-fn emitted_group<'a>(api: &'a Api, class: &Class) -> Option<&'a EventGroup> {
-    let event = class.event.as_ref()?;
-    api.headers
-        .iter()
-        .flat_map(|header| header.events.iter())
-        .find(|group| &group.name == event)
-}
-
-fn c_struct_method_symbol(prefix: &str, item: &Struct, method: &Method) -> String {
-    format!(
-        "{}{}_{}",
-        prefix,
-        item.name.to_snake_case(),
-        method.name.to_snake_case()
-    )
-}
-
-fn c_struct_constant(prefix: &str, struct_name: &str, constant: &str) -> String {
-    use heck::ToShoutySnakeCase;
-    format!(
-        "{}_{}_{}",
-        prefix.trim_end_matches('_').to_shouty_snake_case(),
-        struct_name.to_shouty_snake_case(),
-        constant.to_shouty_snake_case()
-    )
 }
 
 // ---------------------------------------------------------------------------
@@ -1544,16 +1557,50 @@ fn ts_method(out: &mut String, api: &Api, class: &Class, method: &Method, symbol
     let result = ts_wrap_result(&method.return_type, &call);
 
     writeln!(out, "  {decl} {{").unwrap();
-    if class.name == "Clipboard" {
-        let condition = match method.name.as_str() {
-            "Write" => "!validClipboardText(data.text) || !validClipboardText(data.html) || (data.filePaths ?? []).some(path => !validClipboardText(path))",
-            "WriteText" => "!validClipboardText(text)",
-            "WriteHtml" => "!validClipboardText(html)",
-            "WriteFilePaths" => "filePaths.some(path => !validClipboardText(path))",
-            _ => "",
-        };
-        if !condition.is_empty() {
-            writeln!(out, "    if ({condition}) return false;").unwrap();
+    if class.name == "Clipboard" || class.name == "ClipboardScope" {
+        let data_invalid = "!validClipboardText(data.text) || !validClipboardText(data.html) || !validClipboardText(data.rtf) || (data.filePaths ?? []).some(path => !validClipboardText(path))";
+        match method.name.as_str() {
+            "Write" => {
+                writeln!(out, "    if ({data_invalid}) return false;").unwrap();
+            }
+            "WriteText" => {
+                writeln!(out, "    if (!validClipboardText(text)) return false;").unwrap();
+            }
+            "WriteHtml" => {
+                writeln!(out, "    if (!validClipboardText(html)) return false;").unwrap();
+            }
+            "WriteRtf" => {
+                writeln!(out, "    if (!validClipboardText(rtf)) return false;").unwrap();
+            }
+            "WriteFilePaths" => {
+                writeln!(
+                    out,
+                    "    if (filePaths.some(path => !validClipboardText(path))) return false;"
+                )
+                .unwrap();
+            }
+            "WriteFormatBase64" => {
+                writeln!(
+                    out,
+                    "    if (!validClipboardText(format) || !validClipboardText(base64Data)) return false;"
+                )
+                .unwrap();
+            }
+            "WriteAsync" => {
+                writeln!(
+                    out,
+                    "    if ({data_invalid}) {{ callback(false); return; }}"
+                )
+                .unwrap();
+            }
+            "WriteTextAsync" => {
+                writeln!(
+                    out,
+                    "    if (!validClipboardText(text)) {{ callback(false); return; }}"
+                )
+                .unwrap();
+            }
+            _ => {}
         }
     }
     if matches!(method.return_type, TypeRef::Void) {
@@ -1937,7 +1984,7 @@ fn ts_payload_value(api: &Api, ty: &TypeRef, value: &str, input: bool) -> String
             if input {
                 format!("{value}?.nativeHandle ?? 0n")
             } else {
-                format!("({value} ? new {name}(native.retainHandle({value})) : null)")
+                format!("({value} ? wrapHandle({name}, native.retainHandle({value})) : null)")
             }
         }
         TypeRef::Struct { name, .. } => {
@@ -2004,125 +2051,135 @@ fn ts_method_arg(api: &Api, param: &Param) -> String {
 /// `ts_*` renderers write, so each entry is the line as generated, minus its
 /// body, a trailing `{` / `;` / `,` and indentation.
 pub fn reference(api: &Api, origins: &TypeOrigins, prefix: &str) -> crate::reference::Reference {
-    use codegen_shared::symbols;
-
-    let mut reference = crate::reference::Reference::default();
-    for header in &api.headers {
-        for alias in &header.aliases {
-            if alias_emitted(origins, header, alias) {
-                reference.insert(&alias.name, &alias.name, ts_alias_decl(alias));
-            }
+    struct Emitter<'a> {
+        api: &'a Api,
+        origins: &'a TypeOrigins,
+        prefix: &'a str,
+        inherited: Vec<String>,
+    }
+    impl crate::reference::ReferenceEmitter for Emitter<'_> {
+        fn alias(
+            &mut self,
+            header: &Header,
+            alias: &Alias,
+            _already_present: bool,
+        ) -> Option<(String, String)> {
+            alias_emitted(self.origins, header, alias)
+                .then(|| (alias.name.clone(), ts_alias_decl(alias)))
         }
-
-        for item in &header.enums {
+        fn enum_head(&mut self, item: &Enum) -> Option<(String, String)> {
             let (head, ty) = ts_enum_decls(item);
-            reference.insert(&item.name, &item.name, format!("{head}\n{ty}"));
-            for (key, variant) in symbols::enum_variants(item).into_iter().zip(&item.variants) {
-                reference.insert(
-                    key,
-                    format!("{}.{}", item.name, enum_member(&variant.name)),
-                    ts_enum_variant_decl(variant),
-                );
-            }
+            Some((item.name.clone(), format!("{head}\n{ty}")))
         }
-
-        for item in &header.structs {
+        fn enum_variant(&mut self, item: &Enum, variant: &EnumVariant) -> Option<(String, String)> {
+            Some((
+                format!("{}.{}", item.name, enum_member(&variant.name)),
+                ts_enum_variant_decl(variant),
+            ))
+        }
+        fn struct_head(&mut self, item: &Struct) -> Option<(String, String)> {
             let (head, companion) = ts_struct_decls(item);
             let signature = match companion {
                 Some(companion) => format!("{head}\n{companion}"),
                 None => head,
             };
-            reference.insert(&item.name, &item.name, signature);
-            for (key, field) in symbols::struct_fields(item).into_iter().zip(&item.fields) {
-                reference.insert(key, js_field(&field.name), ts_struct_field_decl(field));
-            }
-            for (key, constant) in symbols::struct_constants(item)
-                .into_iter()
-                .zip(&item.constants)
-            {
-                reference.insert(
-                    key,
-                    format!("{}.{constant}", item.name),
-                    ts_struct_constant_decl(item, constant, prefix),
-                );
-            }
-            for (key, method) in symbols::struct_methods(item).into_iter().zip(&item.methods) {
-                reference.insert(
-                    key,
-                    format!("{}.{}", item.name, ts_struct_method_name(method)),
-                    ts_struct_method_decl(item, method),
-                );
-            }
+            Some((item.name.clone(), signature))
         }
-
-        for group in &header.events {
-            reference.insert(&group.name, &group.name, ts_event_head(group));
-            for (key, field) in symbols::event_common_fields(group)
-                .into_iter()
-                .zip(&group.common)
-            {
-                reference.insert(key, js_field(&field.name), ts_event_field_decl(field));
-            }
-            for variant in &group.variants {
-                reference.insert(
-                    &variant.name,
-                    ts_event_variant_name(group, variant),
-                    ts_event_variant_decl(group, variant),
-                );
-                for (key, field) in symbols::event_variant_fields(variant)
-                    .into_iter()
-                    .zip(&variant.fields)
-                {
-                    reference.insert(key, js_field(&field.name), ts_event_field_decl(field));
-                }
-            }
+        fn struct_field(&mut self, _item: &Struct, field: &Field) -> Option<(String, String)> {
+            Some((js_field(&field.name), ts_struct_field_decl(field)))
         }
-
-        for class in &header.classes {
-            reference.insert(&class.name, &class.name, ts_class_head(class));
-            // Only handle-backed classes get static factories.
-            if class.is_instance() {
-                let inherited = ts_inherited_constructors(api, class);
-                for (key, ctor) in symbols::constructors(class)
-                    .into_iter()
-                    .zip(&class.constructors)
-                {
-                    reference.insert(
-                        key,
-                        ts_constructor_name(class, ctor),
-                        ts_constructor_decl(api, class, ctor, &inherited),
-                    );
-                }
+        fn struct_constant(&mut self, item: &Struct, constant: &str) -> Option<(String, String)> {
+            Some((
+                format!("{}.{constant}", item.name),
+                ts_struct_constant_decl(item, constant, self.prefix),
+            ))
+        }
+        fn struct_method(&mut self, item: &Struct, method: &Method) -> Option<(String, String)> {
+            Some((
+                format!("{}.{}", item.name, ts_struct_method_name(method)),
+                ts_struct_method_decl(item, method),
+            ))
+        }
+        fn event_group_head(&mut self, group: &EventGroup) -> Option<(String, String)> {
+            Some((group.name.clone(), ts_event_head(group)))
+        }
+        fn event_common_field(
+            &mut self,
+            _group: &EventGroup,
+            field: &Field,
+        ) -> Option<(String, String)> {
+            Some((js_field(&field.name), ts_event_field_decl(field)))
+        }
+        fn event_variant_head(
+            &mut self,
+            group: &EventGroup,
+            variant: &EventVariant,
+            _index: usize,
+        ) -> Option<(String, String)> {
+            Some((
+                ts_event_variant_name(group, variant),
+                ts_event_variant_decl(group, variant),
+            ))
+        }
+        fn event_variant_field(
+            &mut self,
+            _group: &EventGroup,
+            _variant: &EventVariant,
+            field: &Field,
+        ) -> Option<(String, String)> {
+            Some((js_field(&field.name), ts_event_field_decl(field)))
+        }
+        fn begin_class(&mut self, class: &Class) {
+            self.inherited = if class.is_instance() {
+                ts_inherited_constructors(self.api, class)
+            } else {
+                Vec::new()
+            };
+        }
+        fn class_head(&mut self, class: &Class) -> Option<(String, String)> {
+            Some((class.name.clone(), ts_class_head(class)))
+        }
+        fn constructor(&mut self, class: &Class, ctor: &Constructor) -> Option<(String, String)> {
+            class.is_instance().then(|| {
+                (
+                    ts_constructor_name(class, ctor),
+                    ts_constructor_decl(self.api, class, ctor, &self.inherited),
+                )
+            })
+        }
+        fn class_method(&mut self, class: &Class, method: &Method) -> Option<(String, String)> {
+            let symbol = c_method_symbol(self.prefix, class, method);
+            if let Some((name, decl)) = loop_method_decl(&symbol) {
+                return Some((name.to_string(), decl.to_string()));
             }
-            for (key, method) in symbols::class_methods(class)
-                .into_iter()
-                .zip(&class.methods)
-            {
-                let symbol = c_method_symbol(prefix, class, method);
-                if let Some((name, decl)) = loop_method_decl(&symbol) {
-                    reference.insert(key, name, decl);
-                    continue;
-                }
-                let TsMethodDecls {
-                    name,
-                    decl,
-                    async_decl,
-                } = ts_method_decls(api, class, method);
-                let signature = match async_decl {
-                    Some(async_decl) => format!("{decl}\n{async_decl}"),
-                    None => decl,
-                };
-                reference.insert(key, name, signature);
-            }
-            if let Some(group) = emitted_group(api, class) {
-                let (add, remove) = ts_listener_decls(class, group);
-                reference.insert(
-                    symbols::listener(class),
-                    "addListener",
-                    format!("{add}\n{remove}"),
-                );
-            }
+            let TsMethodDecls {
+                name,
+                decl,
+                async_decl,
+            } = ts_method_decls(self.api, class, method);
+            let signature = match async_decl {
+                Some(async_decl) => format!("{decl}\n{async_decl}"),
+                None => decl,
+            };
+            Some((name, signature))
+        }
+        fn listener(
+            &mut self,
+            class: &Class,
+            group: Option<&EventGroup>,
+        ) -> Option<(String, String)> {
+            let group = group?;
+            let (add, remove) = ts_listener_decls(class, group);
+            Some(("addListener".to_string(), format!("{add}\n{remove}")))
         }
     }
-    reference
+    crate::reference::collect(
+        api,
+        &mut Emitter {
+            api,
+            origins,
+            prefix,
+            inherited: Vec::new(),
+        },
+    )
 }

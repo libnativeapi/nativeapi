@@ -26,8 +26,9 @@ use codegen_shared::ir::{
 use codegen_shared::naming::{
     c_add_listener_symbol, c_constructor_symbol, c_free_symbol, c_list_field, c_list_free_symbol,
     c_list_release_symbol, c_list_type_name, c_method_symbol, c_native_object_symbol,
-    c_release_user_data_param, c_remove_listener_symbol, c_type_name, c_user_data_param,
-    constructor_suffix, is_binding_accessor, listed_classes, struct_has_owned_fields, TypeOrigins,
+    c_release_user_data_param, c_remove_listener_symbol, c_struct_constant, c_struct_method_symbol,
+    c_type_name, c_user_data_param, constructor_suffix, emitted_group, is_binding_accessor,
+    listed_classes, struct_has_owned_fields, struct_owns_memory, TypeOrigins,
     RELEASE_USER_DATA_TYPE, STRING_FREE_FN, STRING_LIST_FREE_FN, STRING_LIST_TYPE,
     STRING_MAP_FREE_FN, STRING_MAP_TYPE,
 };
@@ -255,6 +256,16 @@ fn capi_module(api: &Api, prefix: &str) -> String {
     ] {
         writeln!(out, "{}", function_decl(symbol, "None", &[arg])).unwrap();
     }
+    writeln!(
+        out,
+        "{}",
+        function_decl(
+            &format!("{prefix}handle_finalize_u64"),
+            "None",
+            &["c_uint64".to_string()]
+        )
+    )
+    .unwrap();
     writeln!(out).unwrap();
 
     writeln!(out, "# --- structures ---\n\n").unwrap();
@@ -761,39 +772,6 @@ fn raw_field_name(name: &str) -> String {
     name.to_snake_case()
 }
 
-fn c_struct_method_symbol(prefix: &str, item: &Struct, method: &Method) -> String {
-    format!(
-        "{}{}_{}",
-        prefix,
-        item.name.to_snake_case(),
-        method.name.to_snake_case()
-    )
-}
-
-fn c_struct_constant(prefix: &str, struct_name: &str, constant: &str) -> String {
-    format!(
-        "{}_{}_{}",
-        prefix.trim_end_matches('_').to_shouty_snake_case(),
-        struct_name.to_shouty_snake_case(),
-        constant.to_shouty_snake_case()
-    )
-}
-
-fn emitted_group<'a>(api: &'a Api, class: &Class) -> Option<&'a EventGroup> {
-    let event = class.event.as_ref()?;
-    api.headers
-        .iter()
-        .flat_map(|header| header.events.iter())
-        .find(|group| &group.name == event)
-}
-
-fn struct_owns_memory(api: &Api, name: &str) -> bool {
-    api.headers
-        .iter()
-        .flat_map(|header| header.structs.iter())
-        .any(|item| item.name == name && struct_has_owned_fields(item))
-}
-
 // ---------------------------------------------------------------------------
 // <stem>.py: the public API
 // ---------------------------------------------------------------------------
@@ -989,8 +967,19 @@ fn render_struct(out: &mut String, module: &mut Module, item: &Struct) {
 
     // _to_c: a C value borrowing from the Python one; ctypes keeps the
     // encoded strings and callbacks alive as long as the C value.
+    let has_callbacks = item
+        .fields
+        .iter()
+        .any(|field| matches!(field.ty.unwrap_optional(), TypeRef::Callback { .. }));
     writeln!(out, "    def _to_c(self) -> {c_ty}:").unwrap();
     writeln!(out, "        raw = {c_ty}()").unwrap();
+    let indent = if has_callbacks {
+        writeln!(out, "        registered: list[int] = []").unwrap();
+        writeln!(out, "        try:").unwrap();
+        "            "
+    } else {
+        "        "
+    };
     for field in &item.fields {
         let raw = format!("raw.{}", raw_field_name(&field.name));
         let value = format!("self.{}", py_ident(&field.name.to_snake_case()));
@@ -1001,24 +990,31 @@ fn render_struct(out: &mut String, module: &mut Module, item: &Struct) {
                     callback_type(&mut Callbacks::new(), params, module.prefix)
                 );
                 let trampoline = callback_trampoline(module, params, "fn");
-                writeln!(out, "        if {value} is not None:").unwrap();
-                writeln!(out, "            fn = {value}").unwrap();
+                writeln!(out, "{indent}if {value} is not None:").unwrap();
+                writeln!(out, "{indent}    fn = {value}").unwrap();
+                // Bind to a local before assigning to `raw.<field>`: reading a
+                // ctypes struct callback field back yields a non-owning wrapper
+                // that drops the libffi closure once `raw` is destroyed (C2).
                 write_call(
                     out,
-                    &format!("            {raw} = _rt.make_callback("),
+                    &format!("{indent}    cb = _rt.make_callback("),
                     &[cb_ty, trampoline],
                     ")",
                 );
+                writeln!(out, "{indent}    {raw} = cb").unwrap();
+                writeln!(out, "{indent}    ud = _rt.user_data(cb)").unwrap();
+                writeln!(out, "{indent}    if ud is not None:").unwrap();
+                writeln!(out, "{indent}        registered.append(ud)").unwrap();
                 // Released by the core once it drops the callback.
                 writeln!(
                     out,
-                    "            raw.{} = _rt.user_data({raw})",
+                    "{indent}    raw.{} = ud",
                     c_user_data_param(&field.name)
                 )
                 .unwrap();
                 writeln!(
                     out,
-                    "            raw.{} = _rt.release_user_data",
+                    "{indent}    raw.{} = _rt.release_user_data",
                     c_release_user_data_param(&field.name)
                 )
                 .unwrap();
@@ -1026,12 +1022,18 @@ fn render_struct(out: &mut String, module: &mut Module, item: &Struct) {
             _ => {
                 writeln!(
                     out,
-                    "        {raw} = {}",
+                    "{indent}{raw} = {}",
                     c_value(module, &field.ty, &value)
                 )
                 .unwrap();
             }
         }
+    }
+    if has_callbacks {
+        writeln!(out, "        except BaseException:").unwrap();
+        writeln!(out, "            for ud in registered:").unwrap();
+        writeln!(out, "                _rt.release_user_data(ud)").unwrap();
+        writeln!(out, "            raise").unwrap();
     }
     writeln!(out, "        return raw").unwrap();
 
@@ -1482,16 +1484,32 @@ fn render_method(out: &mut String, module: &mut Module, class: &Class, method: &
     }
     let instance = class.is_instance() && !method.is_static;
     write_indented(out, &method_decl(module, class, method));
-    if class.name == "Clipboard" {
-        let condition = match method.name.as_str() {
-            "Write" => "(\n            not _rt.valid_clipboard_text(data.text)\n            or not _rt.valid_clipboard_text(data.html)\n            or any(not _rt.valid_clipboard_text(path) for path in data.file_paths)\n        )",
-            "WriteText" => "not _rt.valid_clipboard_text(text)",
-            "WriteHtml" => "not _rt.valid_clipboard_text(html)",
-            "WriteFilePaths" => "any(not _rt.valid_clipboard_text(path) for path in file_paths)",
-            _ => "",
+    if matches!(class.name.as_str(), "Clipboard" | "ClipboardScope") {
+        let data_cond = "(\n            not _rt.valid_clipboard_text(data.text)\n            or not _rt.valid_clipboard_text(data.html)\n            or not _rt.valid_clipboard_text(data.rtf)\n            or any(not _rt.valid_clipboard_text(path) for path in data.file_paths)\n        )";
+        let (condition, async_cb) = match method.name.as_str() {
+            "Write" => (data_cond, false),
+            "WriteText" => ("not _rt.valid_clipboard_text(text)", false),
+            "WriteHtml" => ("not _rt.valid_clipboard_text(html)", false),
+            "WriteRtf" => ("not _rt.valid_clipboard_text(rtf)", false),
+            "WriteFilePaths" => ("any(not _rt.valid_clipboard_text(path) for path in file_paths)", false),
+            "WriteFormatBase64" => (
+                "not _rt.valid_clipboard_text(format) or not _rt.valid_clipboard_text(base64_data)",
+                false,
+            ),
+            "WriteAsync" => (data_cond, true),
+            "WriteTextAsync" => ("not _rt.valid_clipboard_text(text)", true),
+            _ => ("", false),
         };
         if !condition.is_empty() {
-            writeln!(out, "        if {condition}:\n            return False").unwrap();
+            if async_cb {
+                writeln!(
+                    out,
+                    "        if {condition}:\n            callback(False)\n            return"
+                )
+                .unwrap();
+            } else {
+                writeln!(out, "        if {condition}:\n            return False").unwrap();
+            }
         }
     }
     let receiver = if instance {
@@ -1602,6 +1620,8 @@ fn render_listener(out: &mut String, module: &mut Module, class: &Class) {
     }
     writeln!(out).unwrap();
     writeln!(out, "        def trampoline(raw, _user_data):").unwrap();
+    writeln!(out, "            if not raw:").unwrap();
+    writeln!(out, "                return").unwrap();
     writeln!(out, "            event = {event}._from_c(raw.contents)").unwrap();
     writeln!(out, "            if event is not None:").unwrap();
     writeln!(out, "                _rt.deliver_event(callback, event)").unwrap();
@@ -1891,16 +1911,20 @@ fn callback_trampoline(module: &mut Module, params: &[TypeRef], target: &str) ->
         let values = params
             .iter()
             .zip(&names)
-            .map(|(ty, name)| {
-                let access = if matches!(
-                    ty,
-                    TypeRef::Struct { .. } | TypeRef::Vector { .. } | TypeRef::Map { .. }
-                ) {
-                    format!("{name}.contents")
-                } else {
-                    name.clone()
-                };
-                owned_value(module, ty, &access)
+            .map(|(ty, name)| match ty {
+                TypeRef::Struct { name: ty_name, .. } => {
+                    let converted = owned_value(module, ty, &format!("{name}.contents"));
+                    format!("({converted} if {name} else {}())", module.qual(ty_name))
+                }
+                TypeRef::Vector { .. } => {
+                    let converted = owned_value(module, ty, &format!("{name}.contents"));
+                    format!("({converted} if {name} else [])")
+                }
+                TypeRef::Map { .. } => {
+                    let converted = owned_value(module, ty, &format!("{name}.contents"));
+                    format!("({converted} if {name} else {{}})")
+                }
+                _ => owned_value(module, ty, name),
             })
             .collect::<Vec<_>>();
         return format!(
@@ -2133,7 +2157,7 @@ fn owned_value(module: &mut Module, ty: &TypeRef, access: &str) -> String {
             format!("None if {access} is None else _rt.decode({access})")
         }
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Enum { .. }) => format!(
-            "[{}({access}.values[i]) for i in range({access}.count)]",
+            "[{}({access}.values[i]) for i in range({access}.count)] if {access}.values else []",
             module.qual(element.named_type().unwrap())
         ),
         _ => borrowed_value(module, ty, access),
@@ -2188,132 +2212,165 @@ fn render_async_method(out: &mut String, module: &mut Module, class: &Class, met
 /// Signatures this generator emits, keyed by `codegen_shared::symbols`. Every
 /// declaration comes from the helper the renderer writes it with.
 pub fn reference(
-    api: &codegen_shared::ir::Api,
-    origins: &codegen_shared::naming::TypeOrigins,
+    api: &Api,
+    origins: &TypeOrigins,
     prefix: &str,
 ) -> crate::reference::Reference {
-    use codegen_shared::symbols;
-
-    let mut reference = crate::reference::Reference::default();
-    for header in &api.headers {
-        let mut module = Module {
+    struct Emitter<'a> {
+        api: &'a Api,
+        origins: &'a TypeOrigins,
+        prefix: &'a str,
+        stem: String,
+        emitted_ctors: Vec<*const Constructor>,
+        setters: Vec<(*const Method, String)>,
+    }
+    impl<'a> Emitter<'a> {
+        fn module(&self) -> Module<'_> {
+            Module {
+                api: self.api,
+                stem: &self.stem,
+                origins: self.origins,
+                prefix: self.prefix,
+                imports: BTreeSet::new(),
+            }
+        }
+    }
+    impl crate::reference::ReferenceEmitter for Emitter<'_> {
+        fn begin_header(&mut self, header: &Header) {
+            self.stem = header.stem.clone();
+        }
+        fn alias(
+            &mut self,
+            _header: &Header,
+            alias: &Alias,
+            _already_present: bool,
+        ) -> Option<(String, String)> {
+            let mut module = self.module();
+            Some((alias.name.clone(), alias_decl(&mut module, alias)))
+        }
+        fn enum_head(&mut self, item: &Enum) -> Option<(String, String)> {
+            Some((item.name.clone(), enum_decl(item)))
+        }
+        fn enum_variant(&mut self, _item: &Enum, variant: &EnumVariant) -> Option<(String, String)> {
+            Some((enum_member(&variant.name), enum_variant_decl(variant)))
+        }
+        fn struct_head(&mut self, item: &Struct) -> Option<(String, String)> {
+            Some((item.name.clone(), struct_decl(item)))
+        }
+        fn struct_field(&mut self, _item: &Struct, field: &Field) -> Option<(String, String)> {
+            let mut module = self.module();
+            Some((py_field_name(field), struct_field_decl(&mut module, field)))
+        }
+        fn struct_constant(&mut self, item: &Struct, constant: &str) -> Option<(String, String)> {
+            Some((
+                struct_constant_name(constant),
+                struct_constant_decl(item, constant),
+            ))
+        }
+        fn struct_method(&mut self, _item: &Struct, method: &Method) -> Option<(String, String)> {
+            let mut module = self.module();
+            Some((
+                struct_method_name(method),
+                struct_method_decl(&mut module, method),
+            ))
+        }
+        fn event_group_head(&mut self, group: &EventGroup) -> Option<(String, String)> {
+            Some((group.name.clone(), event_group_decl(group)))
+        }
+        fn event_common_field(
+            &mut self,
+            _group: &EventGroup,
+            field: &Field,
+        ) -> Option<(String, String)> {
+            let mut module = self.module();
+            Some((py_field_name(field), event_field_decl(&mut module, field)))
+        }
+        fn event_variant_head(
+            &mut self,
+            group: &EventGroup,
+            variant: &EventVariant,
+            _index: usize,
+        ) -> Option<(String, String)> {
+            Some((variant.name.clone(), event_variant_decl(group, variant)))
+        }
+        fn event_variant_field(
+            &mut self,
+            _group: &EventGroup,
+            _variant: &EventVariant,
+            field: &Field,
+        ) -> Option<(String, String)> {
+            let mut module = self.module();
+            Some((py_field_name(field), event_field_decl(&mut module, field)))
+        }
+        fn begin_class(&mut self, class: &Class) {
+            self.emitted_ctors = emitted_constructors(class)
+                .into_iter()
+                .map(|c| c as *const Constructor)
+                .collect();
+            let mut module = self.module();
+            self.setters = property_setters(&mut module, class)
+                .into_iter()
+                .map(|(m, decl)| (m as *const Method, decl))
+                .collect();
+        }
+        fn class_head(&mut self, class: &Class) -> Option<(String, String)> {
+            Some((class.name.clone(), class_decl(None, class)))
+        }
+        fn constructor(&mut self, class: &Class, ctor: &Constructor) -> Option<(String, String)> {
+            if !self
+                .emitted_ctors
+                .iter()
+                .any(|&other| std::ptr::eq(other, ctor))
+            {
+                return None;
+            }
+            let mut module = self.module();
+            Some(constructor_decl(&mut module, class, ctor))
+        }
+        fn class_method(&mut self, class: &Class, method: &Method) -> Option<(String, String)> {
+            let mut module = self.module();
+            let symbol = c_method_symbol(module.prefix, class, method);
+            // `RunWithWindow` is folded into `run(window=None)`, which serves it.
+            let symbol = if is_folded_method(module.prefix, class, method) {
+                LOOP_RUN
+            } else {
+                symbol.as_str()
+            };
+            if let Some(decls) = loop_method_decls(&mut module, symbol) {
+                let name = if symbol == LOOP_QUIT { "quit" } else { "run" };
+                return Some((name.to_string(), decls.join("\n")));
+            }
+            let mut decls = vec![method_decl(&mut module, class, method)];
+            decls.extend(async_method_decl(&mut module, class, method));
+            decls.extend(
+                self.setters
+                    .iter()
+                    .filter(|(setter, _)| std::ptr::eq(*setter, method))
+                    .map(|(_, decl)| decl.clone()),
+            );
+            Some((py_method_name(class, method), decls.join("\n")))
+        }
+        fn listener(
+            &mut self,
+            class: &Class,
+            group: Option<&EventGroup>,
+        ) -> Option<(String, String)> {
+            let group = group?;
+            let mut module = self.module();
+            let event = module.qual(&group.name);
+            let (add, remove) = listener_decls(class, &event);
+            Some(("add_listener".to_string(), format!("{add}\n{remove}")))
+        }
+    }
+    crate::reference::collect(
+        api,
+        &mut Emitter {
             api,
-            stem: &header.stem,
             origins,
             prefix,
-            imports: BTreeSet::new(),
-        };
-        let module = &mut module;
-
-        for alias in &header.aliases {
-            reference.insert(&alias.name, &alias.name, alias_decl(module, alias));
-        }
-
-        for item in &header.enums {
-            reference.insert(&item.name, &item.name, enum_decl(item));
-            for (key, variant) in symbols::enum_variants(item).into_iter().zip(&item.variants) {
-                reference.insert(key, enum_member(&variant.name), enum_variant_decl(variant));
-            }
-        }
-
-        for item in &header.structs {
-            reference.insert(&item.name, &item.name, struct_decl(item));
-            for (key, field) in symbols::struct_fields(item).into_iter().zip(&item.fields) {
-                reference.insert(key, py_field_name(field), struct_field_decl(module, field));
-            }
-            for (key, constant) in symbols::struct_constants(item)
-                .into_iter()
-                .zip(&item.constants)
-            {
-                reference.insert(
-                    key,
-                    struct_constant_name(constant),
-                    struct_constant_decl(item, constant),
-                );
-            }
-            for (key, method) in symbols::struct_methods(item).into_iter().zip(&item.methods) {
-                reference.insert(
-                    key,
-                    struct_method_name(method),
-                    struct_method_decl(module, method),
-                );
-            }
-        }
-
-        for group in &header.events {
-            reference.insert(&group.name, &group.name, event_group_decl(group));
-            for (key, field) in symbols::event_common_fields(group)
-                .into_iter()
-                .zip(&group.common)
-            {
-                reference.insert(key, py_field_name(field), event_field_decl(module, field));
-            }
-            for variant in &group.variants {
-                reference.insert(
-                    &variant.name,
-                    &variant.name,
-                    event_variant_decl(group, variant),
-                );
-                for (key, field) in symbols::event_variant_fields(variant)
-                    .into_iter()
-                    .zip(&variant.fields)
-                {
-                    reference.insert(key, py_field_name(field), event_field_decl(module, field));
-                }
-            }
-        }
-
-        for class in &header.classes {
-            reference_class(&mut reference, module, class);
-        }
-    }
-    reference
-}
-
-fn reference_class(reference: &mut crate::reference::Reference, module: &mut Module, class: &Class) {
-    use codegen_shared::symbols;
-
-    reference.insert(&class.name, &class.name, class_decl(None, class));
-
-    let emitted = emitted_constructors(class);
-    for (key, ctor) in symbols::constructors(class)
-        .into_iter()
-        .zip(&class.constructors)
-    {
-        if emitted.iter().any(|other| std::ptr::eq(*other, ctor)) {
-            let (name, decl) = constructor_decl(module, class, ctor);
-            reference.insert(key, name, decl);
-        }
-    }
-
-    let setters = property_setters(module, class);
-    for (key, method) in symbols::class_methods(class).into_iter().zip(&class.methods) {
-        let symbol = c_method_symbol(module.prefix, class, method);
-        // `RunWithWindow` is folded into `run(window=None)`, which serves it.
-        let symbol = if is_folded_method(module.prefix, class, method) {
-            LOOP_RUN
-        } else {
-            symbol.as_str()
-        };
-        if let Some(decls) = loop_method_decls(module, symbol) {
-            let name = if symbol == LOOP_QUIT { "quit" } else { "run" };
-            reference.insert(key, name, decls.join("\n"));
-            continue;
-        }
-        let mut decls = vec![method_decl(module, class, method)];
-        decls.extend(async_method_decl(module, class, method));
-        decls.extend(
-            setters
-                .iter()
-                .filter(|(setter, _)| std::ptr::eq(*setter, method))
-                .map(|(_, decl)| decl.clone()),
-        );
-        reference.insert(key, py_method_name(class, method), decls.join("\n"));
-    }
-
-    if let Some(group) = emitted_group(module.api, class) {
-        let event = module.qual(&group.name);
-        let (add, remove) = listener_decls(class, &event);
-        reference.insert(symbols::listener(class), "add_listener", format!("{add}\n{remove}"));
-    }
+            stem: String::new(),
+            emitted_ctors: Vec::new(),
+            setters: Vec::new(),
+        },
+    )
 }

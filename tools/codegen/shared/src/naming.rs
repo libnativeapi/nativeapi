@@ -3,7 +3,9 @@ use std::path::{Path, PathBuf};
 
 use heck::{ToLowerCamelCase, ToShoutySnakeCase, ToSnakeCase, ToUpperCamelCase};
 
-use crate::ir::{Api, Class, Constructor, Enum, Header, Method, Param, Struct, TypeRef};
+use crate::ir::{
+    Api, Class, Constructor, Enum, EventGroup, Header, Method, Param, Struct, TypeRef,
+};
 
 /// Maps every user-defined type name to the stem of the header declaring it,
 /// so generators can emit cross-header includes / imports.
@@ -226,6 +228,32 @@ pub fn cpp_argument_expr(ty: &TypeRef, name: &str) -> String {
         TypeRef::Callback { .. } => format!("{name}_cpp"),
         _ => name,
     }
+}
+
+pub fn emitted_group<'a>(api: &'a Api, class: &Class) -> Option<&'a EventGroup> {
+    let event = class.event.as_ref()?;
+    api.headers
+        .iter()
+        .flat_map(|header| header.events.iter())
+        .find(|group| &group.name == event)
+}
+
+pub fn c_struct_constant(prefix: &str, struct_name: &str, constant: &str) -> String {
+    format!(
+        "{}_{}_{}",
+        prefix.trim_end_matches('_').to_shouty_snake_case(),
+        struct_name.to_shouty_snake_case(),
+        constant.to_shouty_snake_case()
+    )
+}
+
+pub fn c_struct_method_symbol(prefix: &str, item: &Struct, method: &Method) -> String {
+    format!(
+        "{}{}_{}",
+        prefix,
+        item.name.to_snake_case(),
+        method.name.to_snake_case()
+    )
 }
 
 pub fn c_method_symbol(prefix: &str, class: &Class, method: &Method) -> String {
@@ -554,7 +582,7 @@ pub fn swift_method_name(class: &Class, method: &Method) -> String {
     .to_lower_camel_case()
 }
 
-fn with_overload_suffix(base: String, class: &Class, method: &Method) -> String {
+pub fn with_overload_suffix(base: String, class: &Class, method: &Method) -> String {
     let overloaded = class
         .methods
         .iter()
@@ -630,8 +658,7 @@ pub fn c_field_type(ty: &TypeRef, prefix: &str) -> String {
     match ty {
         TypeRef::Void => "void".to_string(),
         TypeRef::Bool => "bool".to_string(),
-        TypeRef::Int { name } => c_int_type(name),
-        TypeRef::Float { name } => c_float_type(name),
+        TypeRef::Int { name } | TypeRef::Float { name } => name.clone(),
         TypeRef::String => "char*".to_string(),
         TypeRef::CString => "const char*".to_string(),
         TypeRef::Alias { name, .. } => c_type_name(prefix, name),
@@ -652,26 +679,6 @@ pub fn c_field_type(ty: &TypeRef, prefix: &str) -> String {
         TypeRef::Callback { .. } | TypeRef::RawPointer | TypeRef::Unsupported { .. } => {
             "void*".to_string()
         }
-    }
-}
-
-pub fn c_float_type(name: &str) -> String {
-    match name {
-        "float" => "float".to_string(),
-        "double" => "double".to_string(),
-        "long double" => "long double".to_string(),
-        _ => name.to_string(),
-    }
-}
-
-pub fn c_int_type(name: &str) -> String {
-    match name {
-        "unsigned char" => "unsigned char".to_string(),
-        "unsigned short" => "unsigned short".to_string(),
-        "unsigned int" => "unsigned int".to_string(),
-        "unsigned long" => "unsigned long".to_string(),
-        "unsigned long long" => "unsigned long long".to_string(),
-        _ => name.to_string(),
     }
 }
 
@@ -738,6 +745,13 @@ pub fn rust_int_type(name: &str) -> String {
 
 pub fn struct_has_owned_fields(item: &Struct) -> bool {
     item.fields.iter().any(|field| owns_c_memory(&field.ty))
+}
+
+pub fn struct_owns_memory(api: &Api, name: &str) -> bool {
+    api.headers
+        .iter()
+        .flat_map(|header| header.structs.iter())
+        .any(|item| item.name == name && struct_has_owned_fields(item))
 }
 
 pub fn relative_include(from_dir: &Path, target: &Path) -> String {

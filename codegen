@@ -26,6 +26,7 @@ repository under bindings/ and builds against the core/ submodule directly.
 """
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import re
@@ -55,12 +56,33 @@ BINDINGS = {
 
 
 
-def run(binary: str, *extra: str) -> None:
+_BUILT_BINS: set[str] = set()
+
+
+def ensure_built(*binaries: str) -> None:
+    missing = [b for b in binaries if b not in _BUILT_BINS]
+    if not missing:
+        return
     cmd = [
-        "cargo", "run", "--quiet", "--release",
+        "cargo", "build", "--quiet", "--release",
         "--manifest-path", str(CODEGEN / "Cargo.toml"),
-        "-p", binary, "--", *extra,
     ]
+    for b in missing:
+        cmd += ["-p", b]
+    result = subprocess.run(cmd)
+    if result.returncode != 0:
+        sys.exit(result.returncode)
+    _BUILT_BINS.update(missing)
+
+
+def binary_path(binary: str) -> Path:
+    suffix = ".exe" if os.name == "nt" else ""
+    return CODEGEN / "target" / "release" / f"{binary}{suffix}"
+
+
+def run(binary: str, *extra: str) -> None:
+    ensure_built(binary)
+    cmd = [str(binary_path(binary)), *extra]
     result = subprocess.run(cmd)
     if result.returncode != 0:
         sys.exit(result.returncode)
@@ -83,9 +105,19 @@ def run_capi(ir: Path, check: bool, parse_only: bool = False) -> None:
     run("codegen-capi", *extra)
 
 
-def run_bindings(ir: Path, langs: list[str], check: bool) -> None:
-    extra = ["--ir", str(ir), "--repo", str(CORE), *binding_flags(langs),
-             "--api-reference", str(API_REFERENCE)]
+def run_bindings(
+    ir: Path | None,
+    langs: list[str],
+    check: bool,
+    include_api_reference: bool | None = None,
+) -> None:
+    extra = ["--repo", str(CORE), *binding_flags(langs)]
+    if ir is not None:
+        extra = ["--ir", str(ir), *extra]
+    if include_api_reference is None:
+        include_api_reference = set(langs) == set(BINDINGS)
+    if include_api_reference:
+        extra += ["--api-reference", str(API_REFERENCE)]
     if check:
         extra.append("--check")
     run("codegen-bindings", *extra)
@@ -212,12 +244,19 @@ def regen_dart_ffi(repo: Path) -> bool:
     """Run ffigen over bindings/dart/cnativeapi/ffigen.yaml (written by the
     bindings generator), refreshing lib/src/bindings_generated.dart."""
     package = repo / "cnativeapi"
-    if shutil.which("dart") is None:
+    dart_bin = shutil.which("dart")
+    if dart_bin is None:
         print("warning: dart not installed, skipped ffigen", file=sys.stderr)
         return False
-    if subprocess.run(["dart", "pub", "get"], cwd=package).returncode != 0:
-        print("warning: dart pub get failed; skipped ffigen", file=sys.stderr)
-        return False
+    package_config = package / ".dart_tool" / "package_config.json"
+    pubspec = package / "pubspec.yaml"
+    needs_pub_get = not package_config.exists() or (
+        pubspec.exists() and pubspec.stat().st_mtime > package_config.stat().st_mtime
+    )
+    if needs_pub_get:
+        if subprocess.run([dart_bin, "pub", "get"], cwd=package).returncode != 0:
+            print("warning: dart pub get failed; skipped ffigen", file=sys.stderr)
+            return False
     config = package / "ffigen.yaml"
     temporary = None
     try:
@@ -235,7 +274,7 @@ def regen_dart_ffi(repo: Path) -> bool:
                 for candidate in (llvm, llvm.parent):
                     out.write("  - " + json.dumps(str(candidate)) + "\n")
             temporary = config = Path(out.name)
-        result = subprocess.run(["dart", "run", "ffigen", "--config", str(config)],
+        result = subprocess.run([dart_bin, "run", "ffigen", "--config", str(config)],
                                 cwd=package)
     finally:
         if temporary:
@@ -263,6 +302,7 @@ def cmd_sync(args, langs: list[str], ir: Path) -> None:
     current_branch(WORKSPACE)
 
     print("==> regenerating C ABI and bindings")
+    ensure_built("codegen-capi", "codegen-bindings")
     run_capi(ir, check=False)
     run_bindings(ir, langs, check=False)
 
@@ -276,12 +316,21 @@ def cmd_sync(args, langs: list[str], ir: Path) -> None:
     short = core_sha[:9]
 
     sync_message = f"Sync with core {short}"
+    ffi_tasks = []
     for binding in bindings:
         print(f"==> syncing {binding.relative_to(WORKSPACE)}")
         if binding == BINDINGS["rust"][1]:
-            regen_rust_raw_ffi(binding)
+            ffi_tasks.append((regen_rust_raw_ffi, binding))
         if binding == BINDINGS["dart"][1]:
-            regen_dart_ffi(binding)
+            ffi_tasks.append((regen_dart_ffi, binding))
+    if len(ffi_tasks) > 1:
+        with ThreadPoolExecutor(max_workers=len(ffi_tasks)) as pool:
+            futures = [pool.submit(fn, repo) for fn, repo in ffi_tasks]
+            for fut in futures:
+                fut.result()
+    else:
+        for fn, repo in ffi_tasks:
+            fn(repo)
 
     # The core pointer, everything under the synced bindings, and the API
     # reference the website builds from.
@@ -339,6 +388,7 @@ def main() -> None:
 
     if args.command in ("all", "check"):
         readmes_clean = sync_readmes(check)
+        ensure_built("codegen-capi", "codegen-bindings")
         run_capi(ir, check)
         run_bindings(ir, langs, check)
         if check and not readmes_clean:
@@ -348,11 +398,19 @@ def main() -> None:
     elif args.command == "capi":
         run_capi(ir, check=False)
     elif args.command == "bindings":
-        run_capi(ir, check=False, parse_only=True)
-        run_bindings(ir, langs, check=False)
+        if args.dump_ir:
+            ensure_built("codegen-capi", "codegen-bindings")
+            run_capi(ir, check=False, parse_only=True)
+            run_bindings(ir, langs, check=False)
+        else:
+            run_bindings(None, langs, check=False)
     elif args.command == "ffigen":
-        run_capi(ir, check=False, parse_only=True)
-        run_bindings(ir, ["dart"], check=False)
+        if args.dump_ir:
+            ensure_built("codegen-capi", "codegen-bindings")
+            run_capi(ir, check=False, parse_only=True)
+            run_bindings(ir, ["dart"], check=False, include_api_reference=False)
+        else:
+            run_bindings(None, ["dart"], check=False, include_api_reference=False)
         if not regen_dart_ffi(BINDINGS["dart"][1]):
             sys.exit(1)
     elif args.command == "sync":

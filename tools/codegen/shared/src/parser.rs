@@ -1,9 +1,10 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 use anyhow::{anyhow, Context, Result};
 use clang::diagnostic::Severity;
-use clang::{Accessibility, Clang, Entity, EntityKind, Index, Type, TypeKind};
+use clang::{Accessibility, Clang, Entity, EntityKind, Index, Type, TypeKind, Unsaved};
 
 use crate::ir::{
     Alias, Api, Class, ClassKind, Constructor, Doc, Enum, EnumVariant, EventGroup, EventVariant,
@@ -79,25 +80,194 @@ struct TypeEntry {
 type TypeIndex = HashMap<String, TypeEntry>;
 
 pub fn parse(headers: &[PathBuf], includes: &[PathBuf]) -> Result<Api> {
+    if headers.is_empty() {
+        return Ok(Api {
+            headers: Vec::new(),
+            diagnostics: Vec::new(),
+            docs: Docs::new(),
+        });
+    }
+
     let clang = Clang::new().map_err(|err| anyhow!("failed to initialize libclang: {err}"))?;
     let index = Index::new(&clang, false, false);
-    let mut parsed_headers = Vec::new();
-    let mut diagnostics = Vec::new();
-    let mut docs = Docs::new();
+
+    // Canonicalize each requested header once so entity attribution is a fast
+    // lookup instead of repeated filesystem roundtrips.
+    let mut canon_cache: HashMap<PathBuf, PathBuf> = HashMap::new();
+    let canonical_headers: Vec<PathBuf> = headers
+        .iter()
+        .map(|path| canonicalize_cached(path, &mut canon_cache))
+        .collect();
 
     // Types are only resolvable if they are declared by a header we generate
     // bindings for; anything else has no C ABI representation.
-    let scope: HashSet<PathBuf> = headers
-        .iter()
-        .map(|path| path.canonicalize().unwrap_or_else(|_| path.clone()))
-        .collect();
+    let scope: HashSet<PathBuf> = canonical_headers.iter().cloned().collect();
 
+    let mut args = vec![
+        "-x".to_string(),
+        "c++".to_string(),
+        "-std=c++17".to_string(),
+    ];
+    // libclang does not apply the driver's platform defaults, so without this
+    // the standard library is missing and `std::string` silently degrades to
+    // `int` in the AST.
+    args.extend_from_slice(platform_args());
+    for include in includes {
+        // Clang's include search does not accept Windows verbatim path prefixes.
+        args.push(format!("-I{}", clang_include_path(include)));
+    }
+
+    // Parse all API headers in a single synthetic in-memory umbrella TU so the
+    // C++17 standard library and shared core headers are lexed and parsed once
+    // instead of once per header.
+    let mut umbrella_source = String::new();
     for header in headers {
-        let parsed = parse_header(&index, header, includes, &scope)
-            .with_context(|| format!("failed to parse {}", header.display()))?;
-        diagnostics.extend(parsed.1);
-        docs.extend(parsed.2);
-        parsed_headers.push(parsed.0);
+        umbrella_source.push_str("#include \"");
+        umbrella_source.push_str(&clang_include_path(header));
+        umbrella_source.push_str("\"\n");
+    }
+    let umbrella_path = includes
+        .first()
+        .cloned()
+        .unwrap_or_else(|| PathBuf::from("."))
+        .join("__nativeapi_codegen_umbrella__.cpp");
+    let umbrella_file = Unsaved::new(&umbrella_path, &umbrella_source);
+
+    let tu = index
+        .parser(&umbrella_path)
+        .arguments(&args)
+        .unsaved(&[umbrella_file])
+        .parse()
+        .context("libclang could not parse synthetic umbrella translation unit")?;
+
+    // A missing include yields a valid-looking AST full of `int`s, so refuse to
+    // generate anything from a translation unit that did not compile cleanly.
+    let fatal: Vec<String> = tu
+        .get_diagnostics()
+        .into_iter()
+        .filter(|diagnostic| matches!(diagnostic.get_severity(), Severity::Error | Severity::Fatal))
+        .map(|diagnostic| diagnostic.get_text())
+        .collect();
+    if !fatal.is_empty() {
+        return Err(anyhow!(
+            "libclang reported errors while parsing headers:\n  {}",
+            fatal.join("\n  ")
+        ));
+    }
+
+    let root = tu.get_entity();
+
+    // Collect ALL namespace blocks named "nativeapi" (there may be multiple
+    // from different included headers). Children must be gathered from all of
+    // them since C++ allows re-opening the same namespace across multiple files.
+    let namespaces: Vec<_> = root
+        .get_children()
+        .into_iter()
+        .filter(|entity| {
+            entity.get_kind() == EntityKind::Namespace
+                && entity.get_name().as_deref() == Some("nativeapi")
+        })
+        .collect();
+    if namespaces.is_empty() {
+        return Err(anyhow!("missing namespace nativeapi in parsed headers"));
+    }
+
+    // Partition in-scope namespace children by their canonical source file in a
+    // single pass, while indexing every type declared by any in-scope header.
+    let mut types: TypeIndex = HashMap::new();
+    let mut children_by_file: HashMap<PathBuf, Vec<Entity>> = HashMap::new();
+    for ns in &namespaces {
+        for child in ns.get_children() {
+            let Some(file) = entity_file_cached(&child, &mut canon_cache) else {
+                continue;
+            };
+            if !scope.contains(&file) {
+                continue;
+            }
+            index_entity(&child, None, &mut types);
+            children_by_file.entry(file).or_default().push(child);
+        }
+    }
+
+    let mut parsed_headers = Vec::with_capacity(headers.len());
+    let mut diagnostics = Vec::new();
+    let mut docs = Docs::new();
+
+    for (header, header_canon) in headers.iter().zip(canonical_headers) {
+        let mut enums = Vec::new();
+        let mut structs = Vec::new();
+        let mut classes = Vec::new();
+        let mut aliases = Vec::new();
+        let mut event_classes = Vec::new();
+
+        if let Some(children) = children_by_file.get(&header_canon) {
+            for child in children {
+                match child.get_kind() {
+                    EntityKind::EnumDecl => {
+                        if let Some(item) = parse_enum(child, None) {
+                            record_enum_docs(child, &item, &mut docs);
+                            enums.push(item);
+                        }
+                    }
+                    EntityKind::StructDecl => {
+                        if let Some(item) = parse_struct(child, &types, &mut diagnostics, &mut docs)
+                        {
+                            structs.push(item);
+                        }
+                    }
+                    EntityKind::ClassDecl => {
+                        // Forward declarations (`class Window;`) carry no members.
+                        if !child.is_definition() {
+                            continue;
+                        }
+                        if is_event_class(child) {
+                            event_classes.push(*child);
+                            continue;
+                        }
+                        // Nested enums have no C++ enclosing scope in C, so they are
+                        // hoisted to the header's top level under a flattened name.
+                        for (entity, item) in nested_enums(child) {
+                            record_enum_docs(&entity, &item, &mut docs);
+                            enums.push(item);
+                        }
+                        if let Some(item) = parse_class(child, &types, &mut diagnostics, &mut docs)
+                        {
+                            classes.push(item);
+                        }
+                    }
+                    EntityKind::TypedefDecl | EntityKind::TypeAliasDecl => {
+                        if let Some(item) = parse_alias(child, &types) {
+                            record_doc(&mut docs, item.name.clone(), child);
+                            aliases.push(item);
+                        }
+                    }
+                    EntityKind::FunctionDecl => {
+                        diagnostics.push(format!(
+                            "skipped free function {}: free functions are outside the MVP",
+                            child.get_display_name().unwrap_or_default()
+                        ));
+                    }
+                    _ => {}
+                }
+            }
+        }
+
+        let events = parse_event_groups(&event_classes, &types, &mut docs);
+
+        parsed_headers.push(Header {
+            path: header_canon,
+            stem: header
+                .file_stem()
+                .and_then(|name| name.to_str())
+                .unwrap_or("generated")
+                .to_string(),
+            namespace: "nativeapi".to_string(),
+            enums,
+            structs,
+            classes,
+            aliases,
+            events,
+        });
     }
 
     // A base is only meaningful when it is exported itself; an abstract
@@ -123,174 +293,18 @@ pub fn parse(headers: &[PathBuf], includes: &[PathBuf]) -> Result<Api> {
     })
 }
 
-fn parse_header(
-    index: &Index,
-    header: &Path,
-    includes: &[PathBuf],
-    scope: &HashSet<PathBuf>,
-) -> Result<(Header, Vec<String>, Docs)> {
-    let mut args = vec![
-        "-x".to_string(),
-        "c++".to_string(),
-        "-std=c++17".to_string(),
-    ];
-    // libclang does not apply the driver's platform defaults, so without this
-    // the standard library is missing and `std::string` silently degrades to
-    // `int` in the AST.
-    args.extend(platform_args());
-    for include in includes {
-        // Clang's include search does not accept Windows verbatim path prefixes.
-        let path = include.to_string_lossy();
-        args.push(format!(
-            "-I{}",
-            path.strip_prefix(r"\\?\")
-                .unwrap_or(&path)
-                .replace('\\', "/")
-        ));
+fn clang_include_path(path: &Path) -> String {
+    let raw = path.to_string_lossy();
+    raw.strip_prefix(r"\\?\").unwrap_or(&raw).replace('\\', "/")
+}
+
+fn canonicalize_cached(path: &Path, cache: &mut HashMap<PathBuf, PathBuf>) -> PathBuf {
+    if let Some(cached) = cache.get(path) {
+        return cached.clone();
     }
-
-    let tu = index
-        .parser(header)
-        .arguments(&args)
-        .parse()
-        .with_context(|| format!("libclang could not parse {}", header.display()))?;
-
-    // A missing include yields a valid-looking AST full of `int`s, so refuse to
-    // generate anything from a translation unit that did not compile cleanly.
-    let fatal: Vec<String> = tu
-        .get_diagnostics()
-        .into_iter()
-        .filter(|diagnostic| matches!(diagnostic.get_severity(), Severity::Error | Severity::Fatal))
-        .map(|diagnostic| diagnostic.get_text())
-        .collect();
-    if !fatal.is_empty() {
-        return Err(anyhow!(
-            "libclang reported errors in {}:\n  {}",
-            header.display(),
-            fatal.join("\n  ")
-        ));
-    }
-
-    let mut diagnostics = Vec::new();
-    let mut docs = Docs::new();
-    let root = tu.get_entity();
-
-    // Collect ALL namespace blocks named "nativeapi" (there may be multiple
-    // from different included headers). Children must be gathered from all of
-    // them since C++ allows re-opening the same namespace across multiple files.
-    let namespaces: Vec<_> = root
-        .get_children()
-        .into_iter()
-        .filter(|entity| {
-            entity.get_kind() == EntityKind::Namespace
-                && entity.get_name().as_deref() == Some("nativeapi")
-        })
-        .collect();
-    if namespaces.is_empty() {
-        return Err(anyhow!(
-            "missing namespace nativeapi in {}",
-            header.display()
-        ));
-    }
-
-    let header_canon = header
-        .canonicalize()
-        .unwrap_or_else(|_| header.to_path_buf());
-
-    // Index every type declared by any in-scope header reachable from this
-    // translation unit, so cross-header references (e.g. `Point` from
-    // geometry.h used by display.h) resolve instead of degrading to
-    // `Unsupported`.
-    let mut types: TypeIndex = HashMap::new();
-    for ns in &namespaces {
-        for child in ns.get_children() {
-            if !is_in_scope(&child, scope) {
-                continue;
-            }
-            index_entity(&child, None, &mut types);
-        }
-    }
-
-    let mut enums = Vec::new();
-    let mut structs = Vec::new();
-    let mut classes = Vec::new();
-    let mut aliases = Vec::new();
-    let mut event_classes = Vec::new();
-
-    for namespace in &namespaces {
-        for child in namespace.get_children() {
-            if !is_from_file(&child, &header_canon) {
-                continue;
-            }
-
-            match child.get_kind() {
-                EntityKind::EnumDecl => {
-                    if let Some(item) = parse_enum(&child, None) {
-                        record_enum_docs(&child, &item, &mut docs);
-                        enums.push(item);
-                    }
-                }
-                EntityKind::StructDecl => {
-                    if let Some(item) = parse_struct(&child, &types, &mut diagnostics, &mut docs) {
-                        structs.push(item);
-                    }
-                }
-                EntityKind::ClassDecl => {
-                    // Forward declarations (`class Window;`) carry no members.
-                    if !child.is_definition() {
-                        continue;
-                    }
-                    if is_event_class(&child) {
-                        event_classes.push(child);
-                        continue;
-                    }
-                    // Nested enums have no C++ enclosing scope in C, so they are
-                    // hoisted to the header's top level under a flattened name.
-                    for (entity, item) in nested_enums(&child) {
-                        record_enum_docs(&entity, &item, &mut docs);
-                        enums.push(item);
-                    }
-                    if let Some(item) = parse_class(&child, &types, &mut diagnostics, &mut docs) {
-                        classes.push(item);
-                    }
-                }
-                EntityKind::TypedefDecl | EntityKind::TypeAliasDecl => {
-                    if let Some(item) = parse_alias(&child, &types) {
-                        record_doc(&mut docs, item.name.clone(), &child);
-                        aliases.push(item);
-                    }
-                }
-                EntityKind::FunctionDecl => {
-                    diagnostics.push(format!(
-                        "skipped free function {}: free functions are outside the MVP",
-                        child.get_display_name().unwrap_or_default()
-                    ));
-                }
-                _ => {}
-            }
-        }
-    }
-
-    let events = parse_event_groups(&event_classes, &types, &mut docs);
-
-    Ok((
-        Header {
-            path: header_canon,
-            stem: header
-                .file_stem()
-                .and_then(|name| name.to_str())
-                .unwrap_or("generated")
-                .to_string(),
-            namespace: "nativeapi".to_string(),
-            enums,
-            structs,
-            classes,
-            aliases,
-            events,
-        },
-        diagnostics,
-        docs,
-    ))
+    let canonical = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+    cache.insert(path.to_path_buf(), canonical.clone());
+    canonical
 }
 
 /// Records `entity` and every nested type it declares under all the spellings a
@@ -378,26 +392,29 @@ fn record_enum_docs(entity: &Entity, item: &Enum, docs: &mut Docs) {
 
 /// Extra clang arguments the compiler driver would normally inject. On macOS
 /// the SDK path is required for the C++ standard library to resolve.
-fn platform_args() -> Vec<String> {
-    if !cfg!(target_os = "macos") {
-        return Vec::new();
-    }
-    let output = std::process::Command::new("xcrun")
-        .args(["--show-sdk-path"])
-        .output()
-        .ok()
-        .filter(|output| output.status.success());
-    match output {
-        Some(output) => {
-            let sdk = String::from_utf8_lossy(&output.stdout).trim().to_string();
-            if sdk.is_empty() {
-                Vec::new()
-            } else {
-                vec!["-isysroot".to_string(), sdk]
-            }
+fn platform_args() -> &'static [String] {
+    static ARGS: OnceLock<Vec<String>> = OnceLock::new();
+    ARGS.get_or_init(|| {
+        if !cfg!(target_os = "macos") {
+            return Vec::new();
         }
-        None => Vec::new(),
-    }
+        let output = std::process::Command::new("xcrun")
+            .args(["--show-sdk-path"])
+            .output()
+            .ok()
+            .filter(|output| output.status.success());
+        match output {
+            Some(output) => {
+                let sdk = String::from_utf8_lossy(&output.stdout).trim().to_string();
+                if sdk.is_empty() {
+                    Vec::new()
+                } else {
+                    vec!["-isysroot".to_string(), sdk]
+                }
+            }
+            None => Vec::new(),
+        }
+    })
 }
 
 /// `typedef IdAllocator::IdType WindowId;` and friends. Only integer aliases
@@ -1389,22 +1406,14 @@ fn normalize_type_name(name: &str) -> String {
         .to_string()
 }
 
-fn entity_file(entity: &Entity) -> Option<PathBuf> {
+fn entity_file_cached(
+    entity: &Entity,
+    canon_cache: &mut HashMap<PathBuf, PathBuf>,
+) -> Option<PathBuf> {
     entity
         .get_location()
         .and_then(|location| location.get_file_location().file)
-        .map(|file| {
-            let path = file.get_path();
-            path.canonicalize().unwrap_or(path)
-        })
-}
-
-fn is_from_file(entity: &Entity, header: &Path) -> bool {
-    entity_file(entity).is_some_and(|path| path == header)
-}
-
-fn is_in_scope(entity: &Entity, scope: &HashSet<PathBuf>) -> bool {
-    entity_file(entity).is_some_and(|path| scope.contains(&path))
+        .map(|file| canonicalize_cached(&file.get_path(), canon_cache))
 }
 
 fn entity_tokens_contain_std_string(entity: &Entity) -> bool {

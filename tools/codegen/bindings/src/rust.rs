@@ -9,11 +9,12 @@ use codegen_shared::ir::{
     Method, Param, Struct, TypeRef,
 };
 use codegen_shared::naming::{
-    c_add_listener_symbol, c_constructor_symbol, c_event_variant, c_free_symbol, c_list_field,
-    c_list_free_symbol, c_list_release_symbol, c_method_symbol, c_native_object_symbol, c_remove_listener_symbol,
-    c_type_name, foreign_types, rust_constructor_name, rust_enum_variant, rust_ident,
-    rust_int_type, rust_method_name, rust_public_type, struct_has_owned_fields, TypeOrigins,
-    STRING_FREE_FN, STRING_LIST_FREE_FN, STRING_MAP_FREE_FN,
+    c_add_listener_symbol, c_constructor_symbol, c_event_variant, c_event_variant_field,
+    c_free_symbol, c_list_field, c_list_free_symbol, c_list_release_symbol, c_method_symbol,
+    c_native_object_symbol, c_remove_listener_symbol, c_type_name, emitted_group, foreign_types,
+    is_callback, rust_constructor_name, rust_enum_variant, rust_ident, rust_int_type,
+    rust_method_name, rust_public_type, struct_has_owned_fields, TypeOrigins, STRING_FREE_FN,
+    STRING_LIST_FREE_FN, STRING_MAP_FREE_FN,
 };
 use codegen_shared::GeneratedFile;
 
@@ -600,10 +601,6 @@ fn rust_event_field_type(ty: &TypeRef) -> String {
     }
 }
 
-fn c_event_variant_field(discriminant: &str) -> String {
-    codegen_shared::naming::c_event_variant_field(discriminant)
-}
-
 /// Reads one event payload field out of the raw struct.
 fn raw_field_expr(ty: &TypeRef, access: &str) -> String {
     match ty {
@@ -612,7 +609,7 @@ fn raw_field_expr(ty: &TypeRef, access: &str) -> String {
         ),
         // Borrowed: the C side frees the list when the callback returns.
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => format!(
-            "if {access}.items.is_null() {{ Vec::new() }} else {{ (0..{access}.count as usize).filter_map(|index| {{ let ptr = *{access}.items.add(index); if ptr.is_null() {{ None }} else {{ Some(CStr::from_ptr(ptr).to_string_lossy().into_owned()) }} }}).collect() }}"
+            "if {access}.items.is_null() {{ Vec::new() }} else {{ (0..{access}.count as usize).map(|index| {{ let ptr = *{access}.items.add(index); if ptr.is_null() {{ String::new() }} else {{ CStr::from_ptr(ptr).to_string_lossy().into_owned() }} }}).collect() }}"
         ),
         TypeRef::Enum { name, .. } => format!("{name}::from_raw({access})"),
         TypeRef::Struct { name, .. } => format!("{name}::from_raw(&{access})"),
@@ -660,22 +657,28 @@ fn render_rust_listener(out: &mut String, api: &Api, class: &Class, prefix: &str
     writeln!(out, "            }}").unwrap();
     writeln!(
         out,
-        "            let callback = &*(user_data as *const Box<dyn Fn(&{})>);",
+        "            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {{"
+    )
+    .unwrap();
+    writeln!(
+        out,
+        "                let callback = &*(user_data as *const Box<dyn Fn(&{}) + Send + Sync>);",
         group.name
     )
     .unwrap();
     writeln!(
         out,
-        "            if let Some(event) = {}::from_raw(&*event) {{",
+        "                if let Some(event) = {}::from_raw(&*event) {{",
         group.name
     )
     .unwrap();
-    writeln!(out, "                callback(&event);").unwrap();
-    writeln!(out, "            }}").unwrap();
+    writeln!(out, "                    callback(&event);").unwrap();
+    writeln!(out, "                }}").unwrap();
+    writeln!(out, "            }}));").unwrap();
     writeln!(out, "        }}").unwrap();
     writeln!(
         out,
-        "        let boxed: Box<Box<dyn Fn(&{})>> = Box::new(Box::new(callback));",
+        "        let boxed: Box<Box<dyn Fn(&{}) + Send + Sync>> = Box::new(Box::new(callback));",
         group.name
     )
     .unwrap();
@@ -689,12 +692,20 @@ fn render_rust_listener(out: &mut String, api: &Api, class: &Class, prefix: &str
         "        unsafe extern \"C\" fn release(user_data: *mut std::ffi::c_void) {{"
     )
     .unwrap();
+    writeln!(out, "            if !user_data.is_null() {{").unwrap();
     writeln!(
         out,
-        "            drop(Box::from_raw(user_data as *mut Box<dyn Fn(&{})>));",
+        "                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {{"
+    )
+    .unwrap();
+    writeln!(
+        out,
+        "                    drop(Box::from_raw(user_data as *mut Box<dyn Fn(&{}) + Send + Sync>));",
         group.name
     )
     .unwrap();
+    writeln!(out, "                }}));").unwrap();
+    writeln!(out, "            }}").unwrap();
     writeln!(out, "        }}").unwrap();
     writeln!(
         out,
@@ -719,14 +730,6 @@ fn render_rust_listener(out: &mut String, api: &Api, class: &Class, prefix: &str
     .unwrap();
     writeln!(out, "    }}").unwrap();
     writeln!(out).unwrap();
-}
-
-fn emitted_group<'a>(api: &'a Api, class: &Class) -> Option<&'a EventGroup> {
-    let event = class.event.as_ref()?;
-    api.headers
-        .iter()
-        .flat_map(|header| header.events.iter())
-        .find(|group| &group.name == event)
 }
 
 // ---------------------------------------------------------------------------
@@ -942,16 +945,50 @@ fn render_rust_method(
     render_pointer_safety(out, &method.params);
     writeln!(out, "    {} {{", method_decl(class, method).1).unwrap();
 
-    if class.name == "Clipboard" {
-        let condition = match method.name.as_str() {
-            "Write" => "data.text.as_ref().is_some_and(|s| s.contains('\\0')) || data.html.as_ref().is_some_and(|s| s.contains('\\0')) || data.file_paths.iter().any(|s| s.contains('\\0'))",
-            "WriteText" => "text.contains('\\0')",
-            "WriteHtml" => "html.contains('\\0')",
-            "WriteFilePaths" => "file_paths.iter().any(|s| s.contains('\\0'))",
-            _ => "",
-        };
-        if !condition.is_empty() {
-            writeln!(out, "        if {condition} {{ return false; }}").unwrap();
+    if class.name == "Clipboard" || class.name == "ClipboardScope" {
+        let data_has_nul = "data.text.as_ref().is_some_and(|s| s.contains('\\0')) || data.html.as_ref().is_some_and(|s| s.contains('\\0')) || data.rtf.as_ref().is_some_and(|s| s.contains('\\0')) || data.file_paths.iter().any(|s| s.contains('\\0'))";
+        match method.name.as_str() {
+            "Write" => {
+                writeln!(out, "        if {data_has_nul} {{ return false; }}").unwrap();
+            }
+            "WriteText" => {
+                writeln!(out, "        if text.contains('\\0') {{ return false; }}").unwrap();
+            }
+            "WriteHtml" => {
+                writeln!(out, "        if html.contains('\\0') {{ return false; }}").unwrap();
+            }
+            "WriteRtf" => {
+                writeln!(out, "        if rtf.contains('\\0') {{ return false; }}").unwrap();
+            }
+            "WriteFilePaths" => {
+                writeln!(
+                    out,
+                    "        if file_paths.iter().any(|s| s.contains('\\0')) {{ return false; }}"
+                )
+                .unwrap();
+            }
+            "WriteFormatBase64" => {
+                writeln!(
+                    out,
+                    "        if format.contains('\\0') || base64_data.contains('\\0') {{ return false; }}"
+                )
+                .unwrap();
+            }
+            "WriteAsync" => {
+                writeln!(
+                    out,
+                    "        if {data_has_nul} {{ callback(false); return; }}"
+                )
+                .unwrap();
+            }
+            "WriteTextAsync" => {
+                writeln!(
+                    out,
+                    "        if text.contains('\\0') {{ callback(false); return; }}"
+                )
+                .unwrap();
+            }
+            _ => {}
         }
     }
     render_param_bindings(out, &method.params, "        ");
@@ -1036,13 +1073,18 @@ fn rust_param_type(ty: &TypeRef) -> String {
             "&[String]".to_string()
         }
         TypeRef::Map { .. } => "&std::collections::HashMap<String, String>".to_string(),
-        TypeRef::Callback { .. } => format!("impl Fn({}) + 'static", callback_signature(ty)),
+        TypeRef::Callback { .. } => {
+            format!("impl Fn({}) + Send + Sync + 'static", callback_signature(ty))
+        }
         TypeRef::Optional { inner } => match inner.as_ref() {
             TypeRef::String | TypeRef::CString => "Option<&str>".to_string(),
             TypeRef::Object { name, .. } => format!("Option<&{name}>"),
             TypeRef::Struct { name, .. } => format!("Option<&{name}>"),
             TypeRef::Callback { .. } => {
-                format!("Option<Box<dyn Fn({})>>", callback_signature(inner))
+                format!(
+                    "Option<Box<dyn Fn({}) + Send + Sync>>",
+                    callback_signature(inner)
+                )
             }
             other => rust_param_type(other),
         },
@@ -1214,14 +1256,24 @@ fn render_callback_trampoline(out: &mut String, params: &[TypeRef], indent: &str
     )
     .unwrap();
     if callback_has_payload(params) {
-        writeln!(out, "{indent}    struct Delivery(cnativeapi::native_event_delivery_t);\n{indent}    impl Drop for Delivery {{ fn drop(&mut self) {{ unsafe {{ cnativeapi::native_event_delivery_complete(self.0, true); }} }} }}\n{indent}    let _delivery = Delivery(delivery);\n{indent}    if !cnativeapi::native_event_delivery_is_active(delivery) {{ return; }}").unwrap();
+        writeln!(out, "{indent}    struct Delivery(cnativeapi::native_event_delivery_t, bool);\n{indent}    impl Drop for Delivery {{ fn drop(&mut self) {{ unsafe {{ cnativeapi::native_event_delivery_complete(self.0, self.1); }} }} }}\n{indent}    let mut delivery_guard = Delivery(delivery, false);\n{indent}    if !cnativeapi::native_event_delivery_is_active(delivery) {{ return; }}").unwrap();
     }
     writeln!(out, "{indent}    if user_data.is_null() {{").unwrap();
     writeln!(out, "{indent}        return;").unwrap();
     writeln!(out, "{indent}    }}").unwrap();
+    if callback_has_payload(params) {
+        for (ty, arg) in params.iter().zip(&args) {
+            if matches!(
+                ty,
+                TypeRef::Struct { .. } | TypeRef::Vector { .. } | TypeRef::Map { .. }
+            ) {
+                writeln!(out, "{indent}    if {arg}.is_null() {{ return; }}").unwrap();
+            }
+        }
+    }
     writeln!(
         out,
-        "{indent}    let callback = &*(user_data as *const std::sync::Arc<dyn Fn({})>);",
+        "{indent}    let callback = &*(user_data as *const std::sync::Arc<dyn Fn({}) + Send + Sync>);",
         signature.join(", ")
     )
     .unwrap();
@@ -1245,14 +1297,24 @@ fn render_callback_trampoline(out: &mut String, params: &[TypeRef], indent: &str
         args.clone()
     };
     if callback_has_payload(params) {
-        writeln!(out, "{indent}    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback({})));", values.join(", ")).unwrap();
+        writeln!(
+            out,
+            "{indent}    if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback({}))).is_ok() {{ delivery_guard.1 = true; }}",
+            values.join(", ")
+        )
+        .unwrap();
     } else {
-        writeln!(out, "{indent}    callback({});", values.join(", ")).unwrap();
+        writeln!(
+            out,
+            "{indent}    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback({})));",
+            values.join(", ")
+        )
+        .unwrap();
     }
     writeln!(out, "{indent}}}").unwrap();
     writeln!(
         out,
-        "{indent}fn into_user_data(callback: std::sync::Arc<dyn Fn({})>) -> *mut std::ffi::c_void {{",
+        "{indent}fn into_user_data(callback: std::sync::Arc<dyn Fn({}) + Send + Sync>) -> *mut std::ffi::c_void {{",
         signature.join(", ")
     )
     .unwrap();
@@ -1270,10 +1332,16 @@ fn render_callback_trampoline(out: &mut String, params: &[TypeRef], indent: &str
     writeln!(out, "{indent}    if !user_data.is_null() {{").unwrap();
     writeln!(
         out,
-        "{indent}        drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn({})>));",
+        "{indent}        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {{"
+    )
+    .unwrap();
+    writeln!(
+        out,
+        "{indent}            drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn({}) + Send + Sync>));",
         signature.join(", ")
     )
     .unwrap();
+    writeln!(out, "{indent}        }}));").unwrap();
     writeln!(out, "{indent}    }}").unwrap();
     writeln!(out, "{indent}}}").unwrap();
 }
@@ -1394,9 +1462,11 @@ fn render_return(
                 "                    let ptr = *list.items.offset(index);"
             )
             .unwrap();
-            writeln!(out, "                    if !ptr.is_null() {{").unwrap();
-            writeln!(out, "                        items.push(CStr::from_ptr(ptr).to_string_lossy().into_owned());").unwrap();
-            writeln!(out, "                    }}").unwrap();
+            writeln!(
+                out,
+                "                    items.push(if ptr.is_null() {{ String::new() }} else {{ CStr::from_ptr(ptr).to_string_lossy().into_owned() }});"
+            )
+            .unwrap();
             writeln!(out, "                }}").unwrap();
             writeln!(out, "            }}").unwrap();
             writeln!(
@@ -1523,12 +1593,6 @@ fn render_rust_list_return(
     writeln!(out, "            items").unwrap();
 }
 
-fn is_callback(ty: &TypeRef) -> bool {
-    codegen_shared::naming::is_callback(ty)
-}
-
-fn _unused(_: &Field) {}
-
 fn callback_raw_type(ty: &TypeRef) -> String {
     match ty {
         TypeRef::Optional { inner } => callback_raw_type(inner),
@@ -1588,7 +1652,7 @@ fn struct_field_decl(field: &Field) -> (String, String) {
     // stores the closure and installs it in `to_raw`.
     let ty = if is_callback(&field.ty) {
         format!(
-            "Option<std::sync::Arc<dyn Fn({})>>",
+            "Option<std::sync::Arc<dyn Fn({}) + Send + Sync>>",
             callback_signature(&field.ty)
         )
     } else {
@@ -1681,7 +1745,7 @@ fn listener_decls(class: &Class, group: &EventGroup) -> (String, String) {
     let receiver = if class.is_instance() { "&self, " } else { "" };
     (
         format!(
-            "pub fn add_listener({receiver}callback: impl Fn(&{}) + 'static) -> ListenerId",
+            "pub fn add_listener({receiver}callback: impl Fn(&{}) + Send + Sync + 'static) -> ListenerId",
             group.name
         ),
         format!("pub fn remove_listener({receiver}listener_id: ListenerId) -> bool"),
@@ -1693,61 +1757,62 @@ fn listener_decls(class: &Class, group: &EventGroup) -> (String, String) {
 /// Struct methods and struct constants (`Color::FromHex`, `Color::Black`) are
 /// not generated for Rust, so their keys are absent.
 pub fn reference(
-    api: &codegen_shared::ir::Api,
-    origins: &codegen_shared::naming::TypeOrigins,
+    api: &Api,
+    origins: &TypeOrigins,
     _prefix: &str,
 ) -> crate::reference::Reference {
-    use codegen_shared::symbols;
-
-    let mut reference = crate::reference::Reference::default();
-    for header in &api.headers {
-        for alias in &header.aliases {
-            // Rendered only by the module that owns it.
-            if origins.get(&alias.name).map(String::as_str) != Some(header.stem.as_str()) {
-                continue;
-            }
-            reference.insert(&alias.name, &alias.name, alias_decl(alias));
+    struct Emitter<'a> {
+        origins: &'a TypeOrigins,
+    }
+    impl crate::reference::ReferenceEmitter for Emitter<'_> {
+        fn alias(
+            &mut self,
+            header: &Header,
+            alias: &Alias,
+            _already_present: bool,
+        ) -> Option<(String, String)> {
+            (self.origins.get(&alias.name).map(String::as_str) == Some(header.stem.as_str()))
+                .then(|| (alias.name.clone(), alias_decl(alias)))
         }
-
-        for item in &header.enums {
-            reference.insert(&item.name, &item.name, enum_decl(item));
-            for (key, variant) in symbols::enum_variants(item).into_iter().zip(&item.variants) {
-                let (name, decl) = enum_variant_decl(item, variant);
-                reference.insert(key, name, decl);
-            }
+        fn enum_head(&mut self, item: &Enum) -> Option<(String, String)> {
+            Some((item.name.clone(), enum_decl(item)))
         }
-
-        for item in &header.structs {
-            reference.insert(&item.name, &item.name, struct_decl(item));
-            for (key, field) in symbols::struct_fields(item).into_iter().zip(&item.fields) {
-                let (name, decl) = struct_field_decl(field);
-                reference.insert(key, name, decl);
-            }
+        fn enum_variant(&mut self, item: &Enum, variant: &EnumVariant) -> Option<(String, String)> {
+            Some(enum_variant_decl(item, variant))
         }
-
-        for group in &header.events {
-            reference.insert(&group.name, &group.name, event_decl(group));
-            for (key, field) in symbols::event_common_fields(group)
-                .into_iter()
-                .zip(&group.common)
-            {
-                let (name, decl) = event_field_decl(field);
-                reference.insert(key, name, decl);
-            }
-            for variant in &group.variants {
-                let (name, decl) = event_variant_decl(group, variant);
-                reference.insert(&variant.name, name, decl);
-                for (key, field) in symbols::event_variant_fields(variant)
-                    .into_iter()
-                    .zip(&variant.fields)
-                {
-                    let (name, decl) = event_field_decl(field);
-                    reference.insert(key, name, decl);
-                }
-            }
+        fn struct_head(&mut self, item: &Struct) -> Option<(String, String)> {
+            Some((item.name.clone(), struct_decl(item)))
         }
-
-        for class in &header.classes {
+        fn struct_field(&mut self, _item: &Struct, field: &Field) -> Option<(String, String)> {
+            Some(struct_field_decl(field))
+        }
+        fn event_group_head(&mut self, group: &EventGroup) -> Option<(String, String)> {
+            Some((group.name.clone(), event_decl(group)))
+        }
+        fn event_common_field(
+            &mut self,
+            _group: &EventGroup,
+            field: &Field,
+        ) -> Option<(String, String)> {
+            Some(event_field_decl(field))
+        }
+        fn event_variant_head(
+            &mut self,
+            group: &EventGroup,
+            variant: &EventVariant,
+            _index: usize,
+        ) -> Option<(String, String)> {
+            Some(event_variant_decl(group, variant))
+        }
+        fn event_variant_field(
+            &mut self,
+            _group: &EventGroup,
+            _variant: &EventVariant,
+            field: &Field,
+        ) -> Option<(String, String)> {
+            Some(event_field_decl(field))
+        }
+        fn class_head(&mut self, class: &Class) -> Option<(String, String)> {
             let mut head = class_decl(class);
             if class.is_instance() {
                 if let Some(base) = &class.base {
@@ -1755,31 +1820,23 @@ pub fn reference(
                     head = format!("{head}\n{deref_impl}\n{deref_target}");
                 }
             }
-            reference.insert(&class.name, &class.name, head);
-
-            for (key, ctor) in symbols::constructors(class)
-                .into_iter()
-                .zip(&class.constructors)
-            {
-                let (name, decl) = constructor_decl(class, ctor);
-                reference.insert(key, name, decl);
-            }
-            for (key, method) in symbols::class_methods(class)
-                .into_iter()
-                .zip(&class.methods)
-            {
-                let (name, decl) = method_decl(class, method);
-                reference.insert(key, name, decl);
-            }
-            if let Some(group) = emitted_group(api, class) {
-                let (add, remove) = listener_decls(class, group);
-                reference.insert(
-                    symbols::listener(class),
-                    "add_listener",
-                    format!("{add}\n{remove}"),
-                );
-            }
+            Some((class.name.clone(), head))
+        }
+        fn constructor(&mut self, class: &Class, ctor: &Constructor) -> Option<(String, String)> {
+            Some(constructor_decl(class, ctor))
+        }
+        fn class_method(&mut self, class: &Class, method: &Method) -> Option<(String, String)> {
+            Some(method_decl(class, method))
+        }
+        fn listener(
+            &mut self,
+            class: &Class,
+            group: Option<&EventGroup>,
+        ) -> Option<(String, String)> {
+            let group = group?;
+            let (add, remove) = listener_decls(class, group);
+            Some(("add_listener".to_string(), format!("{add}\n{remove}")))
         }
     }
-    reference
+    crate::reference::collect(api, &mut Emitter { origins })
 }

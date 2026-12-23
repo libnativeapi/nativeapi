@@ -11,14 +11,16 @@ use std::path::Path;
 use heck::{ToLowerCamelCase, ToShoutySnakeCase, ToSnakeCase, ToUpperCamelCase};
 
 use codegen_shared::ir::{
-    Api, Class, Constructor, Enum, EventGroup, Header, Method, Param, Struct, TypeRef,
+    Alias, Api, Class, Constructor, Enum, EnumVariant, EventGroup, EventVariant, Field, Header,
+    Method, Param, Struct, TypeRef,
 };
 use codegen_shared::naming::{
-    ancestor_constructors, ancestor_methods, c_add_listener_symbol, c_constructor_symbol, c_enum_variant,
-    c_event_variant, c_event_variant_field, c_free_symbol, c_invalid_handle_macro, c_list_field,
-    c_list_free_symbol, c_list_release_symbol, c_method_symbol, c_native_object_symbol, c_release_user_data_param,
-    c_remove_listener_symbol, c_type_name, c_user_data_param, constructor_suffix,
-    is_binding_accessor, struct_has_owned_fields, swift_method_name, TypeOrigins, STRING_FREE_FN,
+    ancestor_constructors, ancestor_methods, c_add_listener_symbol, c_constructor_symbol,
+    c_enum_variant, c_event_variant, c_event_variant_field, c_free_symbol, c_invalid_handle_macro,
+    c_list_field, c_list_free_symbol, c_list_release_symbol, c_method_symbol,
+    c_native_object_symbol, c_release_user_data_param, c_remove_listener_symbol, c_type_name,
+    c_user_data_param, constructor_suffix, emitted_group, is_binding_accessor, struct_owns_memory,
+    swift_method_name, TypeOrigins, STRING_FREE_FN,
     STRING_LIST_FREE_FN, STRING_LIST_TYPE, STRING_MAP_FREE_FN, STRING_MAP_TYPE,
 };
 use codegen_shared::GeneratedFile;
@@ -53,7 +55,7 @@ pub fn generate(
     }
 }
 
-fn swift_preamble() -> String {
+fn swift_support_preamble() -> String {
     let mut out = String::new();
     write!(out, "{BANNER}").unwrap();
     writeln!(out, "import CNativeAPI").unwrap();
@@ -78,12 +80,56 @@ fn swift_preamble() -> String {
     out
 }
 
+fn swift_module_preamble() -> String {
+    let mut out = String::new();
+    write!(out, "{BANNER}").unwrap();
+    writeln!(out, "import CNativeAPI").unwrap();
+    writeln!(out).unwrap();
+    out
+}
+
 /// Swift has one namespace per module, so anything shared between generated
 /// files is declared exactly once here.
 pub fn generate_support(api: &Api, swift_out: &Path) -> GeneratedFile {
-    let mut out = swift_preamble();
+    let mut out = swift_support_preamble();
     writeln!(out, "/// Identifies one registered event listener.").unwrap();
     writeln!(out, "public typealias ListenerId = native_listener_id_t").unwrap();
+    writeln!(out).unwrap();
+    writeln!(
+        out,
+        "/// Duplicates a Swift string with libc `strdup` so other generated files need not import libc."
+    )
+    .unwrap();
+    writeln!(
+        out,
+        "func nativeapiStrdup(_ value: String) -> UnsafeMutablePointer<CChar>? {{"
+    )
+    .unwrap();
+    writeln!(out, "  strdup(value)").unwrap();
+    writeln!(out, "}}").unwrap();
+    writeln!(out).unwrap();
+    writeln!(out, "/// Frees a C allocation created by `nativeapiStrdup`.").unwrap();
+    writeln!(
+        out,
+        "func nativeapiFree(_ pointer: UnsafeMutableRawPointer?) {{"
+    )
+    .unwrap();
+    writeln!(out, "  free(pointer)").unwrap();
+    writeln!(out, "}}").unwrap();
+    writeln!(out).unwrap();
+    writeln!(
+        out,
+        "/// Rejects strings containing interior NUL bytes before crossing C string APIs."
+    )
+    .unwrap();
+    writeln!(
+        out,
+        "func nativeapiValidClipboardText(_ value: String?) -> Bool {{"
+    )
+    .unwrap();
+    writeln!(out, "  guard let value else {{ return true }}").unwrap();
+    writeln!(out, "  return !value.utf8.contains(0)").unwrap();
+    writeln!(out, "}}").unwrap();
     writeln!(out).unwrap();
     writeln!(
         out,
@@ -120,8 +166,8 @@ pub fn generate_support(api: &Api, swift_out: &Path) -> GeneratedFile {
     )
     .unwrap();
     writeln!(out, "  guard let items = raw.items else {{ return [] }}").unwrap();
-    writeln!(out, "  return (0..<Int(raw.count)).compactMap {{ index in").unwrap();
-    writeln!(out, "    items[index].map {{ String(cString: $0) }}").unwrap();
+    writeln!(out, "  return (0..<Int(raw.count)).map {{ index in").unwrap();
+    writeln!(out, "    items[index].map {{ String(cString: $0) }} ?? \"\"").unwrap();
     writeln!(out, "  }}").unwrap();
     writeln!(out, "}}").unwrap();
     writeln!(out).unwrap();
@@ -184,7 +230,7 @@ fn trim_trailing_newlines(mut text: String) -> String {
 }
 
 fn generate_swift(api: &Api, header: &Header, origins: &TypeOrigins, prefix: &str) -> String {
-    let mut out = swift_preamble();
+    let mut out = swift_module_preamble();
 
     for alias in &header.aliases {
         if origins.get(&alias.name).map(String::as_str) != Some(header.stem.as_str()) {
@@ -606,7 +652,7 @@ fn generate_swift_handle_class(out: &mut String, api: &Api, class: &Class, prefi
     writeln!(out, "/// Owned handle to a native `{}`.", class.name).unwrap();
     if let Some(base) = &class.base {
         writeln!(out, "public class {}: {} {{", class.name, base).unwrap();
-        writeln!(out, "  public override func releaseNativeHandle() {{").unwrap();
+        writeln!(out, "  override func performReleaseNativeHandle() {{").unwrap();
         writeln!(out, "    {free}(nativeHandle)").unwrap();
         writeln!(out, "  }}").unwrap();
         writeln!(out).unwrap();
@@ -627,14 +673,11 @@ fn generate_swift_handle_class(out: &mut String, api: &Api, class: &Class, prefi
         writeln!(out).unwrap();
         writeln!(out, "  deinit {{").unwrap();
         writeln!(out, "    guard ownsHandle, !disposed else {{ return }}").unwrap();
+        writeln!(out, "    disposed = true").unwrap();
         writeln!(out, "    #if os(WASI)").unwrap();
-        writeln!(out, "    releaseNativeHandle()").unwrap();
+        writeln!(out, "    performReleaseNativeHandle()").unwrap();
         writeln!(out, "    #else").unwrap();
-        writeln!(
-            out,
-            "    native_handle_finalize(UnsafeMutableRawPointer(bitPattern: UInt(nativeHandle)))"
-        )
-        .unwrap();
+        writeln!(out, "    native_handle_finalize_u64(nativeHandle)").unwrap();
         writeln!(out, "    #endif").unwrap();
         writeln!(out, "  }}").unwrap();
         writeln!(out).unwrap();
@@ -644,17 +687,21 @@ fn generate_swift_handle_class(out: &mut String, api: &Api, class: &Class, prefi
         )
         .unwrap();
         writeln!(out, "  public func dispose() {{").unwrap();
-        writeln!(out, "    guard ownsHandle, !disposed else {{ return }}").unwrap();
-        writeln!(out, "    disposed = true").unwrap();
         writeln!(out, "    releaseNativeHandle()").unwrap();
         writeln!(out, "  }}").unwrap();
         writeln!(out).unwrap();
         writeln!(
             out,
-            "  /// Releases this reference with its own C ABI function."
+            "  /// Releases this reference with its own C ABI function if owned and not yet disposed."
         )
         .unwrap();
         writeln!(out, "  public func releaseNativeHandle() {{").unwrap();
+        writeln!(out, "    guard ownsHandle, !disposed else {{ return }}").unwrap();
+        writeln!(out, "    disposed = true").unwrap();
+        writeln!(out, "    performReleaseNativeHandle()").unwrap();
+        writeln!(out, "  }}").unwrap();
+        writeln!(out).unwrap();
+        writeln!(out, "  func performReleaseNativeHandle() {{").unwrap();
         writeln!(out, "    {free}(nativeHandle)").unwrap();
         writeln!(out, "  }}").unwrap();
         writeln!(out).unwrap();
@@ -767,6 +814,64 @@ fn generate_swift_method(
     if class.name == "Application" && (method.name == "Run" || method.name == "RunWithWindow") {
         writeln!(out, "{body_indent}native_swift_install_main_queue()").unwrap();
     }
+    if class.name == "Clipboard" || class.name == "ClipboardScope" {
+        let data_invalid = "!nativeapiValidClipboardText(data.text) || !nativeapiValidClipboardText(data.html) || !nativeapiValidClipboardText(data.rtf) || data.filePaths.contains(where: { !nativeapiValidClipboardText($0) })";
+        match method.name.as_str() {
+            "Write" => {
+                writeln!(out, "{body_indent}if {data_invalid} {{ return false }}").unwrap();
+            }
+            "WriteText" => {
+                writeln!(
+                    out,
+                    "{body_indent}if !nativeapiValidClipboardText(text) {{ return false }}"
+                )
+                .unwrap();
+            }
+            "WriteHtml" => {
+                writeln!(
+                    out,
+                    "{body_indent}if !nativeapiValidClipboardText(html) {{ return false }}"
+                )
+                .unwrap();
+            }
+            "WriteRtf" => {
+                writeln!(
+                    out,
+                    "{body_indent}if !nativeapiValidClipboardText(rtf) {{ return false }}"
+                )
+                .unwrap();
+            }
+            "WriteFilePaths" => {
+                writeln!(
+                    out,
+                    "{body_indent}if filePaths.contains(where: {{ !nativeapiValidClipboardText($0) }}) {{ return false }}"
+                )
+                .unwrap();
+            }
+            "WriteFormatBase64" => {
+                writeln!(
+                    out,
+                    "{body_indent}if !nativeapiValidClipboardText(format) || !nativeapiValidClipboardText(base64Data) {{ return false }}"
+                )
+                .unwrap();
+            }
+            "WriteAsync" => {
+                writeln!(
+                    out,
+                    "{body_indent}if {data_invalid} {{ callback(false); return }}"
+                )
+                .unwrap();
+            }
+            "WriteTextAsync" => {
+                writeln!(
+                    out,
+                    "{body_indent}if !nativeapiValidClipboardText(text) {{ callback(false); return }}"
+                )
+                .unwrap();
+            }
+            _ => {}
+        }
+    }
     render_param_bindings(out, api, &method.params, prefix, &body_indent);
 
     let symbol = c_method_symbol(prefix, class, method);
@@ -872,14 +977,6 @@ fn generate_swift_listener(out: &mut String, api: &Api, class: &Class, prefix: &
     writeln!(out).unwrap();
 }
 
-fn emitted_group<'a>(api: &'a Api, class: &Class) -> Option<&'a EventGroup> {
-    let event = class.event.as_ref()?;
-    api.headers
-        .iter()
-        .flat_map(|header| header.events.iter())
-        .find(|group| &group.name == event)
-}
-
 // ---------------------------------------------------------------------------
 // Parameters and returns
 // ---------------------------------------------------------------------------
@@ -949,8 +1046,8 @@ fn render_param_bindings(
         let name = swift_ident(&param.name.to_lower_camel_case());
         match &param.ty {
             TypeRef::String | TypeRef::CString => {
-                writeln!(out, "{indent}let {name}CString = strdup({name})").unwrap();
-                writeln!(out, "{indent}defer {{ free({name}CString) }}").unwrap();
+                writeln!(out, "{indent}let {name}CString = nativeapiStrdup({name})").unwrap();
+                writeln!(out, "{indent}defer {{ nativeapiFree({name}CString) }}").unwrap();
             }
             TypeRef::Struct {
                 name: type_name, ..
@@ -1020,12 +1117,12 @@ fn render_param_bindings(
             TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
                 writeln!(
                     out,
-                    "{indent}let {name}Pointers = {name}.map {{ strdup($0) }}"
+                    "{indent}let {name}Pointers = {name}.map {{ nativeapiStrdup($0) }}"
                 )
                 .unwrap();
                 writeln!(
                     out,
-                    "{indent}defer {{ {name}Pointers.forEach {{ free($0) }} }}"
+                    "{indent}defer {{ {name}Pointers.forEach {{ nativeapiFree($0) }} }}"
                 )
                 .unwrap();
                 writeln!(out, "{indent}var {name}List = native_string_list_t()").unwrap();
@@ -1047,17 +1144,17 @@ fn render_param_bindings(
             TypeRef::Map { .. } => {
                 writeln!(
                     out,
-                    "{indent}let {name}Keys = {name}.keys.map {{ strdup($0) }}"
+                    "{indent}let {name}Keys = {name}.keys.map {{ nativeapiStrdup($0) }}"
                 )
                 .unwrap();
                 writeln!(
                     out,
-                    "{indent}let {name}Values = {name}.values.map {{ strdup($0) }}"
+                    "{indent}let {name}Values = {name}.values.map {{ nativeapiStrdup($0) }}"
                 )
                 .unwrap();
                 writeln!(
                     out,
-                    "{indent}defer {{ {name}Keys.forEach {{ free($0) }}; {name}Values.forEach {{ free($0) }} }}"
+                    "{indent}defer {{ {name}Keys.forEach {{ nativeapiFree($0) }}; {name}Values.forEach {{ nativeapiFree($0) }} }}"
                 )
                 .unwrap();
                 writeln!(out, "{indent}var {name}Map = native_string_map_t()").unwrap();
@@ -1097,10 +1194,10 @@ fn render_param_bindings(
                 TypeRef::String | TypeRef::CString => {
                     writeln!(
                         out,
-                        "{indent}let {name}CString = {name}.map {{ strdup($0) }} ?? nil"
+                        "{indent}let {name}CString = {name}.flatMap {{ nativeapiStrdup($0) }}"
                     )
                     .unwrap();
-                    writeln!(out, "{indent}defer {{ free({name}CString) }}").unwrap();
+                    writeln!(out, "{indent}defer {{ nativeapiFree({name}CString) }}").unwrap();
                 }
                 TypeRef::Struct {
                     name: type_name, ..
@@ -1191,9 +1288,15 @@ fn render_callback_trampoline(out: &mut String, name: &str, params: &[TypeRef], 
     .unwrap();
     let inner = format!("{indent}  ");
     if delivery {
+        writeln!(out, "{inner}var accept = false").unwrap();
         writeln!(
             out,
-            "{inner}defer {{ _ = native_event_delivery_complete(delivery, true) }}"
+            "{inner}defer {{ _ = native_event_delivery_complete(delivery, accept) }}"
+        )
+        .unwrap();
+        writeln!(
+            out,
+            "{inner}guard native_event_delivery_is_active(delivery) else {{ return }}"
         )
         .unwrap();
     }
@@ -1214,6 +1317,9 @@ fn render_callback_trampoline(out: &mut String, name: &str, params: &[TypeRef], 
         values.join(", ")
     )
     .unwrap();
+    if delivery {
+        writeln!(out, "{inner}accept = true").unwrap();
+    }
     writeln!(out, "{indent}}}").unwrap();
 }
 
@@ -1517,7 +1623,7 @@ fn swift_field_to_raw(
         TypeRef::String | TypeRef::CString => {
             writeln!(
                 out,
-                "{indent}raw.{raw} = self.{public}.map {{ strdup($0) }}"
+                "{indent}raw.{raw} = self.{public}.flatMap {{ nativeapiStrdup($0) }}"
             )
             .unwrap();
         }
@@ -1525,7 +1631,7 @@ fn swift_field_to_raw(
             TypeRef::String | TypeRef::CString => {
                 writeln!(
                     out,
-                    "{indent}raw.{raw} = self.{public}.map {{ strdup($0) }}"
+                    "{indent}raw.{raw} = self.{public}.flatMap {{ nativeapiStrdup($0) }}"
                 )
                 .unwrap();
             }
@@ -1562,7 +1668,7 @@ fn swift_field_to_raw(
             writeln!(out, "{indent}if !self.{public}.isEmpty {{").unwrap();
             writeln!(
                 out,
-                "{indent}  let pointers = self.{public}.map {{ strdup($0) }}"
+                "{indent}  let pointers = self.{public}.map {{ nativeapiStrdup($0) }}"
             )
             .unwrap();
             writeln!(out, "{indent}  raw.{raw}.count = numericCast(pointers.count)").unwrap();
@@ -1582,12 +1688,12 @@ fn swift_field_to_raw(
             writeln!(out, "{indent}if !self.{public}.isEmpty {{").unwrap();
             writeln!(
                 out,
-                "{indent}  let keys = self.{public}.keys.map {{ strdup($0) }}"
+                "{indent}  let keys = self.{public}.keys.map {{ nativeapiStrdup($0) }}"
             )
             .unwrap();
             writeln!(
                 out,
-                "{indent}  let values = self.{public}.values.map {{ strdup($0) }}"
+                "{indent}  let values = self.{public}.values.map {{ nativeapiStrdup($0) }}"
             )
             .unwrap();
             writeln!(out, "{indent}  raw.{raw}.count = numericCast(keys.count)").unwrap();
@@ -1691,12 +1797,12 @@ fn callback_c_field_names(params: &[TypeRef]) -> Vec<String> {
 fn swift_field_release(out: &mut String, api: &Api, ty: &TypeRef, raw: &str, indent: &str) {
     match ty {
         TypeRef::String | TypeRef::CString => {
-            writeln!(out, "{indent}free(raw.{raw})").unwrap();
+            writeln!(out, "{indent}nativeapiFree(raw.{raw})").unwrap();
             writeln!(out, "{indent}raw.{raw} = nil").unwrap();
         }
         TypeRef::Optional { inner } => match inner.as_ref() {
             TypeRef::String | TypeRef::CString => {
-                writeln!(out, "{indent}free(raw.{raw})").unwrap();
+                writeln!(out, "{indent}nativeapiFree(raw.{raw})").unwrap();
                 writeln!(out, "{indent}raw.{raw} = nil").unwrap();
             }
             TypeRef::Struct { name, .. } => {
@@ -1719,7 +1825,7 @@ fn swift_field_release(out: &mut String, api: &Api, ty: &TypeRef, raw: &str, ind
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
             writeln!(out, "{indent}if let items = raw.{raw}.items {{").unwrap();
             writeln!(out, "{indent}  for index in 0..<Int(raw.{raw}.count) {{").unwrap();
-            writeln!(out, "{indent}    free(items[index])").unwrap();
+            writeln!(out, "{indent}    nativeapiFree(items[index])").unwrap();
             writeln!(out, "{indent}  }}").unwrap();
             writeln!(out, "{indent}  items.deallocate()").unwrap();
             writeln!(out, "{indent}}}").unwrap();
@@ -1732,8 +1838,8 @@ fn swift_field_release(out: &mut String, api: &Api, ty: &TypeRef, raw: &str, ind
             )
             .unwrap();
             writeln!(out, "{indent}  for index in 0..<Int(raw.{raw}.count) {{").unwrap();
-            writeln!(out, "{indent}    free(keys[index])").unwrap();
-            writeln!(out, "{indent}    free(values[index])").unwrap();
+            writeln!(out, "{indent}    nativeapiFree(keys[index])").unwrap();
+            writeln!(out, "{indent}    nativeapiFree(values[index])").unwrap();
             writeln!(out, "{indent}  }}").unwrap();
             writeln!(out, "{indent}  keys.deallocate()").unwrap();
             writeln!(out, "{indent}  values.deallocate()").unwrap();
@@ -1764,14 +1870,6 @@ fn struct_allocates_named(api: &Api, name: &str) -> bool {
         .flat_map(|header| header.structs.iter())
         .find(|item| item.name == name)
         .is_some_and(|item| struct_allocates(api, item))
-}
-
-fn struct_owns_memory(api: &Api, name: &str) -> bool {
-    api.headers
-        .iter()
-        .flat_map(|header| header.structs.iter())
-        .find(|item| item.name == name)
-        .is_some_and(struct_has_owned_fields)
 }
 
 // ---------------------------------------------------------------------------
@@ -1996,149 +2094,121 @@ fn constructor_overrides(api: &Api, class: &Class, ctor: &Constructor) -> bool {
 /// What this binding generates for every symbol, keyed like the docs.
 pub fn reference(
     api: &Api,
-    _origins: &codegen_shared::naming::TypeOrigins,
+    _origins: &TypeOrigins,
     _prefix: &str,
 ) -> crate::reference::Reference {
-    use codegen_shared::symbols;
-    let mut reference = crate::reference::Reference::default();
-    for header in &api.headers {
-        for alias in &header.aliases {
-            if reference.entries.contains_key(&alias.name) {
-                continue;
-            }
-            reference.insert(
-                alias.name.as_str(),
-                alias.name.as_str(),
-                format!(
-                    "typealias {} = {}",
-                    alias.name,
-                    swift_public_type(&alias.underlying)
-                ),
-            );
+    struct Emitter<'a> {
+        api: &'a Api,
+    }
+    impl crate::reference::ReferenceEmitter for Emitter<'_> {
+        fn alias(
+            &mut self,
+            _header: &Header,
+            alias: &Alias,
+            already_present: bool,
+        ) -> Option<(String, String)> {
+            (!already_present).then(|| {
+                (
+                    alias.name.clone(),
+                    format!(
+                        "typealias {} = {}",
+                        alias.name,
+                        swift_public_type(&alias.underlying)
+                    ),
+                )
+            })
         }
-        for item in &header.enums {
+        fn enum_head(&mut self, item: &Enum) -> Option<(String, String)> {
+            let decl = if is_option_set(&item.name) {
+                format!("struct {}: OptionSet", item.name)
+            } else {
+                format!("enum {}: CInt", item.name)
+            };
+            Some((item.name.clone(), decl))
+        }
+        fn enum_variant(&mut self, item: &Enum, variant: &EnumVariant) -> Option<(String, String)> {
             if is_option_set(&item.name) {
-                reference.insert(
-                    item.name.as_str(),
-                    item.name.as_str(),
-                    format!("struct {}: OptionSet", item.name),
-                );
-                for (key, variant) in symbols::enum_variants(item).into_iter().zip(&item.variants) {
-                    if variant.value == 0 {
-                        continue;
-                    }
-                    let name = swift_ident(&swift_enum_case(&variant.name));
-                    reference.insert(
-                        key,
-                        name.clone(),
-                        format!("static let {name}: {} = {}", item.name, variant.value),
-                    );
+                if variant.value == 0 {
+                    return None;
                 }
-                continue;
+                let name = swift_ident(&swift_enum_case(&variant.name));
+                let decl = format!("static let {name}: {} = {}", item.name, variant.value);
+                return Some((name, decl));
             }
-            reference.insert(
-                item.name.as_str(),
-                item.name.as_str(),
-                format!("enum {}: CInt", item.name),
-            );
-            for (key, variant) in symbols::enum_variants(item).into_iter().zip(&item.variants) {
-                let case = swift_ident(&swift_enum_case(&variant.name));
-                reference.insert(
-                    key,
-                    case.clone(),
-                    format!("case {case} = {}", variant.value),
-                );
-            }
+            let case = swift_ident(&swift_enum_case(&variant.name));
+            let decl = format!("case {case} = {}", variant.value);
+            Some((case, decl))
         }
-        for item in &header.structs {
-            reference.insert(
-                item.name.as_str(),
-                item.name.as_str(),
-                format!("struct {}", item.name),
-            );
-            for (key, field) in symbols::struct_fields(item).into_iter().zip(&item.fields) {
-                let name = swift_ident(&field.name.to_lower_camel_case());
-                reference.insert(
-                    key,
-                    name.clone(),
-                    format!("var {name}: {}", swift_field_type(&field.ty)),
-                );
-            }
+        fn struct_head(&mut self, item: &Struct) -> Option<(String, String)> {
+            Some((item.name.clone(), format!("struct {}", item.name)))
+        }
+        fn struct_field(&mut self, _item: &Struct, field: &Field) -> Option<(String, String)> {
+            let name = swift_ident(&field.name.to_lower_camel_case());
+            let decl = format!("var {name}: {}", swift_field_type(&field.ty));
+            Some((name, decl))
+        }
+        fn struct_constant(&mut self, item: &Struct, constant: &str) -> Option<(String, String)> {
+            let name = swift_ident(&constant.to_lower_camel_case());
+            let decl = format!("static let {name}: {}", item.name);
+            Some((name, decl))
+        }
+        fn struct_method(&mut self, item: &Struct, method: &Method) -> Option<(String, String)> {
             let class = struct_pseudo_class(item);
-            for (key, method) in symbols::struct_methods(item).into_iter().zip(&item.methods) {
-                let shape = method_shape(&class, method);
-                reference.insert(
-                    key,
-                    swift_ident(&shape.name),
-                    method_declaration(&class, method, &shape),
-                );
-            }
-            for (key, constant) in symbols::struct_constants(item)
-                .into_iter()
-                .zip(&item.constants)
-            {
-                let name = swift_ident(&constant.to_lower_camel_case());
-                reference.insert(
-                    key,
-                    name.clone(),
-                    format!("static let {name}: {}", item.name),
-                );
-            }
+            let shape = method_shape(&class, method);
+            Some((
+                swift_ident(&shape.name),
+                method_declaration(&class, method, &shape),
+            ))
         }
-        for group in &header.events {
-            reference.insert(
-                group.name.as_str(),
-                group.name.as_str(),
-                format!("enum {}", group.name),
-            );
-            for (key, field) in symbols::event_common_fields(group)
-                .into_iter()
-                .zip(&group.common)
-            {
-                let name = swift_ident(&field.name.to_lower_camel_case());
-                reference.insert(
-                    key,
-                    name.clone(),
-                    format!("var {name}: {}", swift_event_field_type(&field.ty)),
-                );
-            }
-            for variant in &group.variants {
-                let case = swift_ident(&variant.discriminant.to_lower_camel_case());
-                let fields: Vec<String> = group
-                    .common
-                    .iter()
-                    .chain(variant.fields.iter())
-                    .map(|field| {
-                        format!(
-                            "{}: {}",
-                            swift_ident(&field.name.to_lower_camel_case()),
-                            swift_event_field_type(&field.ty)
-                        )
-                    })
-                    .collect();
-                reference.insert(
-                    variant.name.as_str(),
-                    case.clone(),
-                    if fields.is_empty() {
-                        format!("case {case}")
-                    } else {
-                        format!("case {case}({})", fields.join(", "))
-                    },
-                );
-                for (key, field) in symbols::event_variant_fields(variant)
-                    .into_iter()
-                    .zip(&variant.fields)
-                {
-                    let name = swift_ident(&field.name.to_lower_camel_case());
-                    reference.insert(
-                        key,
-                        name.clone(),
-                        format!("var {name}: {}", swift_event_field_type(&field.ty)),
-                    );
-                }
-            }
+        fn event_group_head(&mut self, group: &EventGroup) -> Option<(String, String)> {
+            Some((group.name.clone(), format!("enum {}", group.name)))
         }
-        for class in &header.classes {
+        fn event_common_field(
+            &mut self,
+            _group: &EventGroup,
+            field: &Field,
+        ) -> Option<(String, String)> {
+            let name = swift_ident(&field.name.to_lower_camel_case());
+            let decl = format!("var {name}: {}", swift_event_field_type(&field.ty));
+            Some((name, decl))
+        }
+        fn event_variant_head(
+            &mut self,
+            group: &EventGroup,
+            variant: &EventVariant,
+            _index: usize,
+        ) -> Option<(String, String)> {
+            let case = swift_ident(&variant.discriminant.to_lower_camel_case());
+            let fields: Vec<String> = group
+                .common
+                .iter()
+                .chain(variant.fields.iter())
+                .map(|field| {
+                    format!(
+                        "{}: {}",
+                        swift_ident(&field.name.to_lower_camel_case()),
+                        swift_event_field_type(&field.ty)
+                    )
+                })
+                .collect();
+            let decl = if fields.is_empty() {
+                format!("case {case}")
+            } else {
+                format!("case {case}({})", fields.join(", "))
+            };
+            Some((case, decl))
+        }
+        fn event_variant_field(
+            &mut self,
+            _group: &EventGroup,
+            _variant: &EventVariant,
+            field: &Field,
+        ) -> Option<(String, String)> {
+            let name = swift_ident(&field.name.to_lower_camel_case());
+            let decl = format!("var {name}: {}", swift_event_field_type(&field.ty));
+            Some((name, decl))
+        }
+        fn class_head(&mut self, class: &Class) -> Option<(String, String)> {
             let declaration = if class.is_static() {
                 format!("enum {}", class.name)
             } else if class.is_singleton() {
@@ -2148,53 +2218,47 @@ pub fn reference(
             } else {
                 format!("class {}", class.name)
             };
-            reference.insert(class.name.as_str(), class.name.as_str(), declaration);
-            for (key, ctor) in symbols::constructors(class)
-                .into_iter()
-                .zip(&class.constructors)
-            {
-                let label = match constructor_suffix(class, ctor) {
-                    Some(suffix) => format!("create{}", suffix.to_upper_camel_case()),
-                    None => "create".to_string(),
-                };
-                reference.insert(
-                    key,
-                    label.clone(),
-                    format!(
-                        "{}class func {label}({}) -> {}?",
-                        if constructor_overrides(api, class, ctor) {
-                            "override "
-                        } else {
-                            ""
-                        },
-                        swift_params(&ctor.params),
-                        class.name
-                    ),
-                );
-            }
-            for (key, method) in symbols::class_methods(class)
-                .into_iter()
-                .zip(&class.methods)
-            {
-                let shape = method_shape(class, method);
-                reference.insert(
-                    key,
-                    swift_ident(&shape.name),
-                    method_declaration(class, method, &shape),
-                );
-            }
-            if let Some(event) = &class.event {
-                reference.insert(
-                    symbols::listener(class),
-                    "addListener",
-                    format!(
-                        "func addListener(_ callback: @escaping ({event}) -> Void) -> ListenerId\nfunc removeListener(_ listenerId: ListenerId) -> Bool"
-                    ),
-                );
-            }
+            Some((class.name.clone(), declaration))
+        }
+        fn constructor(&mut self, class: &Class, ctor: &Constructor) -> Option<(String, String)> {
+            let label = match constructor_suffix(class, ctor) {
+                Some(suffix) => format!("create{}", suffix.to_upper_camel_case()),
+                None => "create".to_string(),
+            };
+            let decl = format!(
+                "{}class func {label}({}) -> {}?",
+                if constructor_overrides(self.api, class, ctor) {
+                    "override "
+                } else {
+                    ""
+                },
+                swift_params(&ctor.params),
+                class.name
+            );
+            Some((label, decl))
+        }
+        fn class_method(&mut self, class: &Class, method: &Method) -> Option<(String, String)> {
+            let shape = method_shape(class, method);
+            Some((
+                swift_ident(&shape.name),
+                method_declaration(class, method, &shape),
+            ))
+        }
+        fn listener(
+            &mut self,
+            class: &Class,
+            _group: Option<&EventGroup>,
+        ) -> Option<(String, String)> {
+            let event = class.event.as_ref()?;
+            Some((
+                "addListener".to_string(),
+                format!(
+                    "func addListener(_ callback: @escaping ({event}) -> Void) -> ListenerId\nfunc removeListener(_ listenerId: ListenerId) -> Bool"
+                ),
+            ))
         }
     }
-    reference
+    crate::reference::collect(api, &mut Emitter { api })
 }
 
 #[cfg(test)]
