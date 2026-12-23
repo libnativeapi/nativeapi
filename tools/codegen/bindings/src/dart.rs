@@ -17,9 +17,8 @@ use codegen_shared::naming::{
     c_method_symbol, c_native_object_symbol, c_release_user_data_param, c_remove_listener_symbol,
     c_type_name, c_user_data_param, constructor_suffix, emitted_group, foreign_types,
     is_binding_accessor, is_callback, struct_has_owned_fields, swift_method_name, TypeOrigins,
-    STRING_FREE_FN, STRING_LIST_FREE_FN, STRING_MAP_FREE_FN,
 };
-use codegen_shared::GeneratedFile;
+use codegen_shared::{emit, GeneratedFile};
 
 /// Alias for the raw ffigen bindings inside every generated file.
 const C: &str = "c";
@@ -56,65 +55,6 @@ fn fill(template: &str, value: &str) -> String {
     template.replace("{}", value)
 }
 
-/// ffigen's header list, which has to name every generated `*_c.h`. Keeping it
-/// hand-written meant it silently drifted: `placement_c.h` was missing from it
-/// even though the module existed.
-/// `core_rel` is the core checkout relative to `cnativeapi_root`, `/`-separated.
-pub fn generate_ffigen_config(api: &Api, cnativeapi_root: &Path, core_rel: &str) -> GeneratedFile {
-    let mut out = String::new();
-    writeln!(out, "# AUTO-GENERATED. DO NOT EDIT.").unwrap();
-    writeln!(
-        out,
-        "# Any manual changes WILL BE LOST when this file is regenerated."
-    )
-    .unwrap();
-    writeln!(out, "#").unwrap();
-    writeln!(out, "# Run with `dart run ffigen --config ffigen.yaml`.").unwrap();
-    writeln!(out, "name: CNativeApiBindings").unwrap();
-    writeln!(out, "description: |").unwrap();
-    writeln!(out, "  Bindings for `nativeapi capi`.").unwrap();
-    writeln!(out, "output: \"lib/src/bindings_generated.dart\"").unwrap();
-    // `@Native` functions, resolved against the code asset that the package's
-    // build hook (hook/build.dart) compiles from core.
-    writeln!(out, "ffi-native:").unwrap();
-    writeln!(out, "  asset-id: \"package:cnativeapi/cnativeapi.dart\"").unwrap();
-
-    let mut headers: Vec<String> = api
-        .headers
-        .iter()
-        .map(|header| format!("{core_rel}/src/capi/{}_c.h", header.stem))
-        .collect();
-    headers.push(format!("{core_rel}/src/capi/common_c.h"));
-    headers.push(format!("{core_rel}/src/capi/string_utils_c.h"));
-    headers.sort();
-
-    writeln!(out, "headers:").unwrap();
-    writeln!(out, "  entry-points:").unwrap();
-    for header in &headers {
-        writeln!(out, "    - \"{header}\"").unwrap();
-    }
-    writeln!(out).unwrap();
-    writeln!(out, "  include-directives:").unwrap();
-    for header in &headers {
-        writeln!(out, "    - \"{header}\"").unwrap();
-    }
-    writeln!(out).unwrap();
-    writeln!(out, "preamble: |").unwrap();
-    writeln!(out, "  // ignore_for_file: always_specify_types").unwrap();
-    writeln!(out, "  // ignore_for_file: camel_case_types").unwrap();
-    writeln!(out, "  // ignore_for_file: non_constant_identifier_names").unwrap();
-    writeln!(out, "comments:").unwrap();
-    writeln!(out, "  style: any").unwrap();
-    writeln!(out, "  length: full").unwrap();
-    writeln!(out, "silence-enum-warning: true").unwrap();
-    writeln!(out, "ignore-source-errors: true").unwrap();
-
-    GeneratedFile {
-        path: cnativeapi_root.join("ffigen.yaml"),
-        contents: out,
-    }
-}
-
 pub fn generate(
     api: &Api,
     header: &Header,
@@ -133,8 +73,8 @@ pub fn generate(
 pub fn generate_support(dart_out: &Path) -> GeneratedFile {
     let mut out = String::new();
     write_banner(&mut out);
-    writeln!(out, "/// Identifies one registered event listener.").unwrap();
-    writeln!(out, "typedef ListenerId = int;").unwrap();
+    emit!(out, "/// Identifies one registered event listener.");
+    emit!(out, "typedef ListenerId = int;");
     GeneratedFile {
         path: dart_out.join("support.dart"),
         contents: out,
@@ -157,6 +97,142 @@ import 'dart:ffi' as ffi;
 import 'dart:math' as math;
 
 import 'package:cnativeapi/cnativeapi.dart' as c;
+import 'package:ffi/ffi.dart' as pkg_ffi;
+
+/// Shared lifecycle base for every native handle-backed wrapper.
+abstract class NativeHandle implements ffi.Finalizable {
+  /// Adopts a handle returned by the C API and releases it when this
+  /// object becomes unreachable.
+  NativeHandle.fromHandle(this.nativeHandle, void Function(int) free)
+    : _free = free {
+    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
+      _finalizer.attach(
+        this,
+        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
+        detach: this,
+      );
+    } else {
+      final box = c.native_handle_box(nativeHandle);
+      if (box != ffi.nullptr) {
+        _finalizerBox = box;
+        _boxedFinalizer.attach(this, box, detach: this);
+      }
+    }
+  }
+
+  /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
+  NativeHandle.borrowed(this.nativeHandle) : _free = null;
+
+  /// The underlying handle-table entry.
+  final int nativeHandle;
+  final void Function(int)? _free;
+  bool _disposed = false;
+  ffi.Pointer<ffi.Void>? _finalizerBox;
+
+  static final _finalizer = ffi.NativeFinalizer(
+    ffi.Native.addressOf<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+      c.native_handle_finalize,
+    ),
+  );
+
+  static final _boxedFinalizer = ffi.NativeFinalizer(
+    ffi.Native.addressOf<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+      c.native_handle_finalize_box,
+    ),
+  );
+
+  /// Releases the underlying native resource immediately rather than waiting
+  /// for garbage collection. Safe to call more than once; a no-op on borrowed
+  /// wrappers.
+  void dispose() {
+    final free = _free;
+    if (free == null || _disposed) return;
+    _disposed = true;
+    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
+      _finalizer.detach(this);
+    } else {
+      _boxedFinalizer.detach(this);
+      final box = _finalizerBox;
+      _finalizerBox = null;
+      if (box != null && box != ffi.nullptr) {
+        c.native_handle_box_free(box);
+      }
+    }
+    free(nativeHandle);
+  }
+}
+
+/// Shared C ABI conversion helpers used by generated native modules.
+abstract final class NativeFfi {
+  static String? fromCString(ffi.Pointer<ffi.Char> ptr) =>
+      ptr == ffi.nullptr ? null : ptr.cast<pkg_ffi.Utf8>().toDartString();
+
+  static String? consumeCString(ffi.Pointer<ffi.Char> ptr) {
+    if (ptr == ffi.nullptr) return null;
+    final result = ptr.cast<pkg_ffi.Utf8>().toDartString();
+    c.free_c_str(ptr);
+    return result;
+  }
+
+  static List<String> readStringList(c.native_string_list_t list) {
+    if (list.items == ffi.nullptr) return <String>[];
+    return [
+      for (var i = 0; i < list.count; i++)
+        list.items[i] == ffi.nullptr
+            ? ''
+            : list.items[i].cast<pkg_ffi.Utf8>().toDartString(),
+    ];
+  }
+
+  static List<String> consumeStringList(c.native_string_list_t list) {
+    final items = readStringList(list);
+    final ptr = pkg_ffi.calloc<c.native_string_list_t>();
+    ptr.ref = list;
+    c.native_string_list_free(ptr);
+    pkg_ffi.calloc.free(ptr);
+    return items;
+  }
+
+  static Map<String, String> consumeStringMap(c.native_string_map_t raw) {
+    final entries = <String, String>{};
+    if (raw.keys != ffi.nullptr && raw.values != ffi.nullptr) {
+      for (var i = 0; i < raw.count; i++) {
+        final key = raw.keys[i];
+        if (key == ffi.nullptr) continue;
+        final value = raw.values[i];
+        entries[key.cast<pkg_ffi.Utf8>().toDartString()] =
+            value == ffi.nullptr ? '' : value.cast<pkg_ffi.Utf8>().toDartString();
+      }
+    }
+    final ptr = pkg_ffi.calloc<c.native_string_map_t>();
+    ptr.ref = raw;
+    c.native_string_map_free(ptr);
+    pkg_ffi.calloc.free(ptr);
+    return entries;
+  }
+
+  static T? retainOwned<T>(int handle, T Function(int) wrap) {
+    final retained = handle == 0 ? 0 : c.native_handle_retain(handle);
+    return retained == 0 ? null : wrap(retained);
+  }
+
+  static bool validClipboardText(String? value) {
+    if (value == null) return true;
+    final units = value.codeUnits;
+    for (var i = 0; i < units.length; ++i) {
+      final unit = units[i];
+      if (unit == 0) return false;
+      if (unit >= 0xd800 && unit <= 0xdbff) {
+        if (++i == units.length || units[i] < 0xdc00 || units[i] > 0xdfff) {
+          return false;
+        }
+      } else if (unit >= 0xdc00 && unit <= 0xdfff) {
+        return false;
+      }
+    }
+    return true;
+  }
+}
 
 /// A callable the core holds. When the isolate group shuts down with it still
 /// registered (a Flutter hot restart, for one), its native finalizer revokes
@@ -263,13 +339,39 @@ pub fn generate_barrel(api: &Api, dart_out: &Path) -> GeneratedFile {
                 .replace('\\', "/")
         })
         .collect();
+    paths.push("shared_types.dart".to_string());
     paths.push("support.dart".to_string());
     paths.sort();
     for path in paths {
-        writeln!(out, "export '{path}';").unwrap();
+        emit!(out, "export '{path}';");
     }
     GeneratedFile {
         path: dart_out.join("generated.dart"),
+        contents: out,
+    }
+}
+
+/// Pure-Dart aliases and enums shared between the native FFI and web exports
+/// with zero `dart:ffi` dependency.
+pub fn generate_shared_types(api: &Api, origins: &TypeOrigins, dart_out: &Path) -> GeneratedFile {
+    let mut out = String::new();
+    write_banner(&mut out);
+    for header in &api.headers {
+        for alias in &header.aliases {
+            if !alias_emitted(origins, header, alias) {
+                continue;
+            }
+            if let Some(doc) = api.docs.get(&alias.name) {
+                render_dart_doc(&mut out, doc, "", false, None);
+            }
+            emit!(out, "{};\n", dart_alias_decl(alias));
+        }
+        for item in &header.enums {
+            render_dart_enum(&mut out, api, item, "native_", true);
+        }
+    }
+    GeneratedFile {
+        path: dart_out.join("shared_types.dart"),
         contents: out,
     }
 }
@@ -281,101 +383,64 @@ pub fn generate_barrel(api: &Api, dart_out: &Path) -> GeneratedFile {
 // `dart:ffi` does not exist on the web, and importing it is a compile error
 // for the whole program, so an app that also targets the web could not even
 // depend on package:nativeapi. `lib/nativeapi.dart` therefore exports the FFI
-// modules only `if (dart.library.ffi)`, and this pure-Dart mirror otherwise:
-// the same enums, value types, events and classes, minus the members that
-// expose the C form (`raw`, `fromNative`, `allocNative`, `nativeObject`, raw
-// pointers). Every call into the platform throws `UnsupportedError`.
+// modules only `if (dart.library.ffi)`, and this pure-Dart single-file mirror
+// otherwise: shared aliases/enums via `shared_types.dart`, plus structs,
+// events and compact `=> _unsupported()` class stubs.
 
 /// Where the web mirror lives, under the generated `lib/src`.
 const WEB_DIR: &str = "web";
 
-/// One module of the web mirror.
-pub fn generate_web(
-    api: &Api,
-    header: &Header,
-    origins: &TypeOrigins,
-    dart_out: &Path,
-    prefix: &str,
-) -> GeneratedFile {
-    GeneratedFile {
-        path: dart_out.join(WEB_DIR).join(dart_relative_path(header)),
-        contents: generate_dart_web(api, header, origins, prefix),
-    }
-}
-
-/// The web mirror's barrel, `support.dart`, and the helper every stub throws
-/// through.
-pub fn generate_web_shared(api: &Api, dart_out: &Path) -> Vec<GeneratedFile> {
-    let web_out = dart_out.join(WEB_DIR);
-    let mut unsupported = String::new();
-    write_banner(&mut unsupported);
-    unsupported.push_str(
-        r#"/// What every platform call does on the web, where nativeapi has no backend.
-Never unsupported() => throw UnsupportedError(
-  'nativeapi is not available on the web. Guard the call with kIsWeb.',
-);
-"#,
-    );
-    vec![
-        generate_barrel(api, &web_out),
-        generate_support(&web_out),
-        GeneratedFile {
-            path: web_out.join("unsupported.dart"),
-            contents: unsupported,
-        },
-    ]
-}
-
-fn generate_dart_web(api: &Api, header: &Header, origins: &TypeOrigins, prefix: &str) -> String {
+/// Helper `web/unsupported.dart` shared by `web/generated.dart` and hand-written
+/// `run_native_app_web.dart`.
+pub fn generate_web_unsupported(dart_out: &Path) -> GeneratedFile {
     let mut out = String::new();
     write_banner(&mut out);
-    writeln!(out, "// ignore_for_file: unused_import, unnecessary_import").unwrap();
-    writeln!(out).unwrap();
-    let here = dart_relative_path(header);
-    if header.classes.iter().any(|class| class.event.is_some()) {
-        writeln!(out, "import 'dart:async';").unwrap();
-        writeln!(out).unwrap();
+    out.push_str(
+        "/// What every platform call does on the web, where nativeapi has no backend.\nNever unsupported() => throw UnsupportedError(\n  'nativeapi is not available on the web. Guard the call with kIsWeb.',\n);\n",
+    );
+    GeneratedFile {
+        path: dart_out.join(WEB_DIR).join("unsupported.dart"),
+        contents: out,
     }
-    let mut imports = module_imports(api, header, origins);
-    if header.classes.iter().any(|class| class.event.is_some()) {
-        imports.push(dart_import_path(&here, Path::new("support.dart")));
-    }
-    if !header.classes.is_empty() {
-        imports.push(dart_import_path(&here, Path::new("unsupported.dart")));
-    }
-    for import in &imports {
-        writeln!(out, "import '{import}';").unwrap();
-    }
-    if !imports.is_empty() {
-        writeln!(out).unwrap();
-    }
+}
 
-    for alias in &header.aliases {
-        if !alias_emitted(origins, header, alias) {
-            continue;
+/// Single-file web mirror (`web/generated.dart`), re-exporting shared pure
+/// types and emitting compact structs, events, and unsupported class stubs.
+pub fn generate_web_bundle(api: &Api, dart_out: &Path, prefix: &str) -> GeneratedFile {
+    let mut out = String::new();
+    write_banner(&mut out);
+    out.push_str(
+        r#"// ignore_for_file: unused_import, unnecessary_import
+
+import 'dart:async';
+
+import '../shared_types.dart';
+import '../support.dart';
+import 'unsupported.dart';
+
+export '../shared_types.dart';
+export '../support.dart';
+
+"#,
+    );
+    for header in &api.headers {
+        for item in &header.structs {
+            if host_type(&item.name).is_some() {
+                continue;
+            }
+            render_dart_struct(&mut out, api, item, prefix, true);
         }
-        if let Some(doc) = api.docs.get(&alias.name) {
-            render_dart_doc(&mut out, doc, "", false, None);
+        for group in &header.events {
+            render_dart_event(&mut out, api, group, prefix, true);
         }
-        writeln!(out, "{};", dart_alias_decl(alias)).unwrap();
-        writeln!(out).unwrap();
-    }
-    for item in &header.enums {
-        render_dart_enum(&mut out, api, item, prefix, true);
-    }
-    for item in &header.structs {
-        if host_type(&item.name).is_some() {
-            continue;
+        for class in &header.classes {
+            render_dart_class_web(&mut out, api, class);
         }
-        render_dart_struct(&mut out, api, item, prefix, true);
     }
-    for group in &header.events {
-        render_dart_event(&mut out, api, group, prefix, true);
+    GeneratedFile {
+        path: dart_out.join(WEB_DIR).join("generated.dart"),
+        contents: out,
     }
-    for class in &header.classes {
-        render_dart_class_web(&mut out, api, class);
-    }
-    out
 }
 
 /// Whether a signature names a raw platform pointer, which has no web form.
@@ -385,135 +450,46 @@ fn mentions_raw_pointer<'a>(mut types: impl Iterator<Item = &'a TypeRef>) -> boo
 
 fn render_dart_class_web(out: &mut String, api: &Api, class: &Class) {
     let name = &class.name;
-    if let Some(doc) = api.docs.get(&class.name) {
-        render_dart_doc(out, doc, "", false, None);
-    }
     if let Some(base) = &class.base {
-        writeln!(out, "class {name} extends {base} {{").unwrap();
-        writeln!(
-            out,
-            "  /// Adopts a handle returned by the C API and releases it when this"
-        )
-        .unwrap();
-        writeln!(out, "  /// object becomes unreachable.").unwrap();
-        writeln!(
-            out,
-            "  {name}.fromHandle(super.nativeHandle) : super.fromHandle();"
-        )
-        .unwrap();
-        writeln!(out).unwrap();
-        writeln!(
-            out,
-            "  /// Wraps a handle owned elsewhere; releasing it stays the owner's job."
-        )
-        .unwrap();
-        writeln!(
-            out,
-            "  {name}.borrowed(super.nativeHandle) : super.borrowed();"
-        )
-        .unwrap();
-        writeln!(out).unwrap();
+        emit!(out, "class {name} extends {base} {{");
+        emit!(out, "  {name}.fromHandle(super.nativeHandle) : super.fromHandle();");
+        emit!(out, "  {name}.borrowed(super.nativeHandle) : super.borrowed();");
     } else if class.is_instance() {
-        writeln!(out, "class {name} {{").unwrap();
-        writeln!(
-            out,
-            "  /// Adopts a handle returned by the C API and releases it when this"
-        )
-        .unwrap();
-        writeln!(out, "  /// object becomes unreachable.").unwrap();
-        writeln!(out, "  {name}.fromHandle(this.nativeHandle);").unwrap();
-        writeln!(
-            out,
-            "  /// Wraps a handle owned elsewhere; releasing it stays the owner's job."
-        )
-        .unwrap();
-        writeln!(out, "  {name}.borrowed(this.nativeHandle);").unwrap();
-        writeln!(out).unwrap();
-        writeln!(out, "  /// The underlying handle-table entry.").unwrap();
-        writeln!(out, "  final int nativeHandle;").unwrap();
-        writeln!(out).unwrap();
-        render_dart_dispose_doc(out, class);
-        writeln!(out, "  void dispose() => unsupported();").unwrap();
-        writeln!(out).unwrap();
+        emit!(out, "class {name} {{");
+        emit!(out, "  {name}.fromHandle(this.nativeHandle);");
+        emit!(out, "  {name}.borrowed(this.nativeHandle);");
+        emit!(out, "  final int nativeHandle;");
+        emit!(out, "  void dispose() => unsupported();");
+    } else if class.is_static() {
+        emit!(out, "class {name} {{\n  {name}._();");
     } else {
-        writeln!(out, "class {name} {{").unwrap();
-        writeln!(out, "  const {name}._();").unwrap();
-        writeln!(out).unwrap();
-        writeln!(
-            out,
-            "  /// The shared instance backed by the native singleton."
-        )
-        .unwrap();
-        writeln!(out, "  static const {name} instance = {name}._();").unwrap();
-        writeln!(out).unwrap();
+        emit!(out, "class {name} {{");
+        emit!(out, "  const {name}._();");
+        emit!(out, "  static const {name} instance = {name}._();");
     }
 
-    for (key, ctor) in symbols::constructors(class)
-        .into_iter()
-        .zip(&class.constructors)
-    {
+    for ctor in &class.constructors {
         if mentions_raw_pointer(ctor.params.iter().map(|param| &param.ty)) {
             continue;
         }
-        render_dart_constructor_doc(out, api, class, &key);
-        writeln!(
-            out,
-            "{} => unsupported();",
-            dart_constructor_signature(class, ctor)
-        )
-        .unwrap();
-        writeln!(out).unwrap();
+        emit!(out, "{} => unsupported();", dart_constructor_signature(class, ctor));
     }
-    for (key, method) in symbols::class_methods(class).into_iter().zip(&class.methods) {
+    for method in &class.methods {
         let types = method.params.iter().map(|param| &param.ty);
         if mentions_raw_pointer(types.chain(std::iter::once(&method.return_type))) {
             continue;
         }
-        if let Some(doc) = api.docs.get(&key) {
-            render_dart_doc(
-                out,
-                doc,
-                "  ",
-                dart_setter_name(class, method).is_some(),
-                None,
-            );
-        }
         if dart_method_overrides(api, class, method) {
-            writeln!(out, "  @override").unwrap();
+            emit!(out, "  @override");
         }
-        writeln!(
-            out,
-            "{} => unsupported();",
-            dart_method_signature(class, method)
-        )
-        .unwrap();
-        writeln!(out).unwrap();
+        emit!(out, "{} => unsupported();", dart_method_signature(class, method));
     }
-    render_dart_async(out, api, class);
+    render_dart_async(out, api, class, true);
     if let Some(group) = emitted_group(api, class) {
-        writeln!(
-            out,
-            "  /// Registers [callback] for every `{}` this `{}` emits.",
-            group.name, class.name
-        )
-        .unwrap();
-        writeln!(
-            out,
-            "  {} => unsupported();",
-            dart_add_listener_signature(group)
-        )
-        .unwrap();
-        writeln!(out).unwrap();
-        writeln!(
-            out,
-            "  /// Unregisters a listener. Returns false if unknown."
-        )
-        .unwrap();
-        writeln!(out, "  {DART_REMOVE_LISTENER_SIGNATURE} => unsupported();").unwrap();
-        writeln!(out).unwrap();
+        emit!(out, "  {} => unsupported();", dart_add_listener_signature(group));
+        emit!(out, "  {DART_REMOVE_LISTENER_SIGNATURE} => unsupported();");
     }
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "}}\n");
 }
 
 /// `foundation/geometry.h` -> `foundation/geometry.dart`, mirroring the source
@@ -530,73 +506,53 @@ fn dart_relative_path(header: &Header) -> PathBuf {
 }
 
 fn write_banner(out: &mut String) {
-    writeln!(out, "// AUTO-GENERATED. DO NOT EDIT.").unwrap();
-    writeln!(
+    emit!(out, "// AUTO-GENERATED. DO NOT EDIT.");
+    emit!(
         out,
         "// Any manual changes WILL BE LOST when this file is regenerated."
-    )
-    .unwrap();
-    writeln!(out).unwrap();
+    );
+    emit!(out);
 }
 
 fn generate_dart(api: &Api, header: &Header, origins: &TypeOrigins, prefix: &str) -> String {
     let mut out = String::new();
     write_banner(&mut out);
-    writeln!(out, "// ignore_for_file: unused_import, unnecessary_import").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "// ignore_for_file: unused_import, unnecessary_import");
+    emit!(out);
     if header.classes.iter().any(|class| class.event.is_some()) {
-        writeln!(out, "import 'dart:async';").unwrap();
+        emit!(out, "import 'dart:async';");
     }
-    writeln!(out, "import 'dart:ffi' as ffi;").unwrap();
-    writeln!(out).unwrap();
-    writeln!(out, "import 'package:cnativeapi/cnativeapi.dart' as {C};").unwrap();
-    writeln!(out, "import 'package:ffi/ffi.dart' as pkg_ffi;").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "import 'dart:ffi' as ffi;");
+    emit!(out);
+    emit!(out, "import 'package:cnativeapi/cnativeapi.dart' as {C};");
+    emit!(out, "import 'package:ffi/ffi.dart' as pkg_ffi;");
+    emit!(out);
 
     let here = dart_relative_path(header);
     let imports = module_imports(api, header, origins);
     if !imports.is_empty() {
         for import in &imports {
-            writeln!(out, "import '{import}';").unwrap();
+            emit!(out, "import '{import}';");
         }
-        writeln!(out).unwrap();
+        emit!(out);
     }
 
+    emit!(out, "import '{}';", dart_import_path(&here, Path::new("shared_types.dart")));
+    emit!(out, "import '{}';", dart_import_path(&here, Path::new("callbacks.dart")));
     if header.classes.iter().any(|class| class.event.is_some()) {
-        writeln!(
-            out,
-            "import '{}';",
-            dart_import_path(&here, Path::new("support.dart"))
-        )
-        .unwrap();
-        writeln!(out).unwrap();
+        emit!(out, "import '{}';", dart_import_path(&here, Path::new("support.dart")));
     }
-
-    if header_passes_callbacks(header) {
-        writeln!(
-            out,
-            "import '{}';",
-            dart_import_path(&here, Path::new("callbacks.dart"))
-        )
-        .unwrap();
-        writeln!(out).unwrap();
-    }
+    emit!(out);
 
     let prelude = std::mem::take(&mut out);
 
-    for alias in &header.aliases {
-        if !alias_emitted(origins, header, alias) {
-            continue;
-        }
-        if let Some(doc) = api.docs.get(&alias.name) {
-            render_dart_doc(&mut out, doc, "", false, None);
-        }
-        writeln!(out, "{};", dart_alias_decl(alias)).unwrap();
-        writeln!(out).unwrap();
-    }
-
     for item in &header.enums {
-        render_dart_enum(&mut out, api, item, prefix, false);
+        let c_ty = format!("{C}.{}", c_type_name(prefix, &item.name));
+        emit!(
+            out,
+            "/// Raw C enum conversion for [{}].\nextension {}NativeRaw on {} {{\n  /// The corresponding raw C enum value.\n  {c_ty} get raw => {c_ty}.fromValue(value);\n}}\n",
+            item.name, item.name, item.name
+        );
     }
 
     for item in &header.structs {
@@ -671,7 +627,7 @@ fn render_dart_enum(out: &mut String, api: &Api, item: &Enum, prefix: &str, web:
     if let Some(doc) = api.docs.get(&item.name) {
         render_dart_doc(out, doc, "", false, None);
     }
-    writeln!(out, "{} {{", dart_enum_head(item)).unwrap();
+    emit!(out, "{} {{", dart_enum_head(item));
     let variant_keys = symbols::enum_variants(item);
     for (index, (key, variant)) in variant_keys.iter().zip(&item.variants).enumerate() {
         let sep = if index + 1 == item.variants.len() {
@@ -682,50 +638,37 @@ fn render_dart_enum(out: &mut String, api: &Api, item: &Enum, prefix: &str, web:
         if let Some(doc) = api.docs.get(key) {
             render_dart_doc(out, doc, "  ", false, None);
         }
-        writeln!(out, "  {}{sep}", dart_enum_variant_decl(variant)).unwrap();
+        emit!(out, "  {}{sep}", dart_enum_variant_decl(variant));
     }
-    writeln!(out).unwrap();
-    writeln!(out, "  /// Creates a [{}] with its native integer [value].", item.name).unwrap();
-    writeln!(out, "  const {}(this.value);", item.name).unwrap();
-    writeln!(out, "  /// The underlying native integer value.").unwrap();
-    writeln!(out, "  final int value;").unwrap();
-    writeln!(out).unwrap();
+    emit!(out);
+    emit!(out, "  /// Creates a [{}] with its native integer [value].", item.name);
+    emit!(out, "  const {}(this.value);", item.name);
+    emit!(out, "  /// The underlying native integer value.");
+    emit!(out, "  final int value;");
+    emit!(out);
     let fallback = item
         .variants
         .first()
         .map(|variant| dart_enum_case(&variant.name))
         .unwrap_or_else(|| "unknown".to_string());
-    writeln!(
+    emit!(
         out,
         "  /// Returns the [{}] matching [value], falling back to [{}.{}].",
         item.name, item.name, fallback
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "  static {} fromValue(int value) => switch (value) {{",
-        item.name
-    )
-    .unwrap();
+    );
+    emit!(out, "  static {} fromValue(int value) => switch (value) {{", item.name);
     for variant in &item.variants {
-        writeln!(
-            out,
-            "    {} => {}.{},",
-            variant.value,
-            item.name,
-            dart_enum_case(&variant.name)
-        )
-        .unwrap();
+        emit!(out, "    {} => {}.{},", variant.value, item.name, dart_enum_case(&variant.name));
     }
-    writeln!(out, "    _ => {}.{fallback},", item.name).unwrap();
-    writeln!(out, "  }};").unwrap();
+    emit!(out, "    _ => {}.{fallback},", item.name);
+    emit!(out, "  }};");
     if !web {
-        writeln!(out).unwrap();
-        writeln!(out, "  /// The corresponding raw C enum value.").unwrap();
-        writeln!(out, "  {c_ty} get raw => {c_ty}.fromValue(value);").unwrap();
+        emit!(out);
+        emit!(out, "  /// The corresponding raw C enum value.");
+        emit!(out, "  {c_ty} get raw => {c_ty}.fromValue(value);");
     }
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "}}");
+    emit!(out);
 }
 
 /// `==`, `hashCode` and `toString` over a value struct's data fields.
@@ -745,8 +688,8 @@ fn render_dart_value_members(out: &mut String, item: &Struct) {
         .iter()
         .any(|(_, ty)| matches!(ty, TypeRef::Map { .. }));
 
-    writeln!(out, "  @override").unwrap();
-    writeln!(out, "  bool operator ==(Object other) =>").unwrap();
+    emit!(out, "  @override");
+    emit!(out, "  bool operator ==(Object other) =>");
     write!(
         out,
         "      identical(this, other) ||\n      (other is {}",
@@ -763,8 +706,8 @@ fn render_dart_value_members(out: &mut String, item: &Struct) {
         }
         .unwrap();
     }
-    writeln!(out, ");").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, ");");
+    emit!(out);
 
     let hashes: Vec<String> = fields
         .iter()
@@ -776,7 +719,7 @@ fn render_dart_value_members(out: &mut String, item: &Struct) {
             _ => name.clone(),
         })
         .collect();
-    writeln!(out, "  @override").unwrap();
+    emit!(out, "  @override");
     match hashes.as_slice() {
         [] => writeln!(out, "  int get hashCode => 0;"),
         [single] => writeln!(out, "  int get hashCode => {single}.hashCode;"),
@@ -787,62 +730,52 @@ fn render_dart_value_members(out: &mut String, item: &Struct) {
         ),
     }
     .unwrap();
-    writeln!(out).unwrap();
+    emit!(out);
 
     // `Point(x: 1.0, y: 2.0)`, like a named-argument constructor call.
     let parts: Vec<String> = fields
         .iter()
         .map(|(name, _)| format!("{name}: ${name}"))
         .collect();
-    writeln!(out, "  @override").unwrap();
-    writeln!(
-        out,
-        "  String toString() => '{}({})';",
-        item.name,
-        parts.join(", ")
-    )
-    .unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "  @override");
+    emit!(out, "  String toString() => '{}({})';", item.name, parts.join(", "));
+    emit!(out);
 
     if uses_list {
-        writeln!(out, "  static bool _listEquals<T>(List<T> a, List<T> b) {{").unwrap();
-        writeln!(out, "    if (a.length != b.length) return false;").unwrap();
-        writeln!(out, "    for (var i = 0; i < a.length; i++) {{").unwrap();
-        writeln!(out, "      if (a[i] != b[i]) return false;").unwrap();
-        writeln!(out, "    }}").unwrap();
-        writeln!(out, "    return true;").unwrap();
-        writeln!(out, "  }}").unwrap();
-        writeln!(out).unwrap();
+        emit!(out, "  static bool _listEquals<T>(List<T> a, List<T> b) {{");
+        emit!(out, "    if (a.length != b.length) return false;");
+        emit!(out, "    for (var i = 0; i < a.length; i++) {{");
+        emit!(out, "      if (a[i] != b[i]) return false;");
+        emit!(out, "    }}");
+        emit!(out, "    return true;");
+        emit!(out, "  }}");
+        emit!(out);
     }
     if uses_map {
-        writeln!(
-            out,
-            "  static bool _mapEquals<K, V>(Map<K, V> a, Map<K, V> b) {{"
-        )
-        .unwrap();
-        writeln!(out, "    if (a.length != b.length) return false;").unwrap();
-        writeln!(out, "    for (final entry in a.entries) {{").unwrap();
-        writeln!(
-            out,
-            "      if (!b.containsKey(entry.key) || b[entry.key] != entry.value) {{"
-        )
-        .unwrap();
-        writeln!(out, "        return false;").unwrap();
-        writeln!(out, "      }}").unwrap();
-        writeln!(out, "    }}").unwrap();
-        writeln!(out, "    return true;").unwrap();
-        writeln!(out, "  }}").unwrap();
-        writeln!(out).unwrap();
+        emit!(out, "  static bool _mapEquals<K, V>(Map<K, V> a, Map<K, V> b) {{");
+        emit!(out, "    if (a.length != b.length) return false;");
+        emit!(out, "    for (final entry in a.entries) {{");
+        emit!(out, "      if (!b.containsKey(entry.key) || b[entry.key] != entry.value) {{");
+        emit!(out, "        return false;");
+        emit!(out, "      }}");
+        emit!(out, "    }}");
+        emit!(out, "    return true;");
+        emit!(out, "  }}");
+        emit!(out);
     }
 }
 
 fn render_dart_struct(out: &mut String, api: &Api, item: &Struct, prefix: &str, web: bool) {
     let c_ty = format!("{C}.{}", c_type_name(prefix, &item.name));
-    if let Some(doc) = api.docs.get(&item.name) {
-        render_dart_doc(out, doc, "", false, None);
+    if !web {
+        if let Some(doc) = api.docs.get(&item.name) {
+            render_dart_doc(out, doc, "", false, None);
+        }
     }
-    writeln!(out, "{} {{", dart_struct_head(item)).unwrap();
-    writeln!(out, "  /// Creates a [{}] value.", item.name).unwrap();
+    emit!(out, "{} {{", dart_struct_head(item));
+    if !web {
+        emit!(out, "  /// Creates a [{}] value.", item.name);
+    }
     write!(out, "  const {}({{", item.name).unwrap();
     for field in &item.fields {
         if is_callback(&field.ty)
@@ -860,122 +793,90 @@ fn render_dart_struct(out: &mut String, api: &Api, item: &Struct, prefix: &str, 
             write!(out, "required this.{}, ", field.name.to_lower_camel_case()).unwrap();
         }
     }
-    writeln!(out, "}});").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "}});");
+    emit!(out);
     for (key, field) in symbols::struct_fields(item).into_iter().zip(&item.fields) {
-        if let Some(doc) = api.docs.get(&key) {
-            render_dart_doc(out, doc, "  ", false, None);
+        if !web {
+            if let Some(doc) = api.docs.get(&key) {
+                render_dart_doc(out, doc, "  ", false, None);
+            }
         }
-        writeln!(out, "  {};", dart_struct_field_decl(field)).unwrap();
+        emit!(out, "  {};", dart_struct_field_decl(field));
     }
-    writeln!(out).unwrap();
+    emit!(out);
     render_dart_value_members(out, item);
     if web {
-        writeln!(out, "}}").unwrap();
-        writeln!(out).unwrap();
+        emit!(out, "}}");
+        emit!(out);
         return;
     }
 
-    writeln!(out, "  /// Reads a [{}] from its native C form.", item.name).unwrap();
-    writeln!(
-        out,
-        "  factory {}.fromNative({c_ty} raw) => {}(",
-        item.name, item.name
-    )
-    .unwrap();
+    emit!(out, "  /// Reads a [{}] from its native C form.", item.name);
+    emit!(out, "  factory {}.fromNative({c_ty} raw) => {}(", item.name, item.name);
     for field in &item.fields {
         let name = field.name.to_lower_camel_case();
         if is_callback(&field.ty) {
             continue;
         }
-        writeln!(
-            out,
-            "    {name}: {},",
-            dart_owned_from_native(&field.ty, &format!("raw.{}", c_field(field)))
-        )
-        .unwrap();
+        emit!(out, "    {name}: {},", dart_owned_from_native(&field.ty, &format!("raw.{}", c_field(field))));
     }
-    writeln!(out, "  );").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "  );");
+    emit!(out);
 
     // An ffi.Struct cannot exist off-heap in Dart, so anything passing one by
     // value has to allocate it first and free it after the call.
-    writeln!(
+    emit!(
         out,
         "  /// Allocates the C form; free it with [freeNative]."
-    )
-    .unwrap();
-    writeln!(out, "  ffi.Pointer<{c_ty}> allocNative() {{").unwrap();
-    writeln!(out, "    final pointer = pkg_ffi.calloc<{c_ty}>();").unwrap();
+    );
+    emit!(out, "  ffi.Pointer<{c_ty}> allocNative() {{");
+    emit!(out, "    final pointer = pkg_ffi.calloc<{c_ty}>();");
     for field in &item.fields {
         let name = field.name.to_lower_camel_case();
         let raw = field.name.to_snake_case();
         match &field.ty {
             TypeRef::String | TypeRef::CString => {
-                writeln!(
-                    out,
-                    "    pointer.ref.{raw} = {name} == null\n        ? ffi.nullptr\n        : {name}!.toNativeUtf8().cast<ffi.Char>();"
-                )
-                .unwrap();
+                emit!(out, "    pointer.ref.{raw} = {name} == null\n        ? ffi.nullptr\n        : {name}!.toNativeUtf8().cast<ffi.Char>();");
             }
             TypeRef::Optional { inner } if matches!(inner.as_ref(), TypeRef::String) => {
-                writeln!(out, "    pointer.ref.{raw} = {name}?.toNativeUtf8().cast<ffi.Char>() ?? ffi.nullptr;").unwrap();
+                emit!(out, "    pointer.ref.{raw} = {name}?.toNativeUtf8().cast<ffi.Char>() ?? ffi.nullptr;");
             }
             TypeRef::Object { .. } => {
-                writeln!(out, "    pointer.ref.{raw} = {name}?.nativeHandle ?? 0;").unwrap();
+                emit!(out, "    pointer.ref.{raw} = {name}?.nativeHandle ?? 0;");
             }
             TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
-                writeln!(out, "    final {name}Items = pkg_ffi.calloc<ffi.Pointer<ffi.Char>>({name}.length);\n    for (var i = 0; i < {name}.length; ++i) {{ {name}Items[i] = {name}[i].toNativeUtf8().cast<ffi.Char>(); }}\n    pointer.ref.{raw}.items = {name}Items;\n    pointer.ref.{raw}.count = {name}.length;").unwrap();
+                emit!(out, "    final {name}Items = pkg_ffi.calloc<ffi.Pointer<ffi.Char>>({name}.length);\n    for (var i = 0; i < {name}.length; ++i) {{ {name}Items[i] = {name}[i].toNativeUtf8().cast<ffi.Char>(); }}\n    pointer.ref.{raw}.items = {name}Items;\n    pointer.ref.{raw}.count = {name}.length;");
             }
             TypeRef::Enum { .. } => {
-                writeln!(out, "    pointer.ref.{raw}AsInt = {name}.value;").unwrap();
+                emit!(out, "    pointer.ref.{raw}AsInt = {name}.value;");
             }
             TypeRef::Struct { .. } => {
-                writeln!(out, "    final {name}Pointer = {name}.allocNative();").unwrap();
-                writeln!(out, "    pointer.ref.{raw} = {name}Pointer.ref;").unwrap();
-                writeln!(out, "    pkg_ffi.calloc.free({name}Pointer);").unwrap();
+                emit!(out, "    final {name}Pointer = {name}.allocNative();");
+                emit!(out, "    pointer.ref.{raw} = {name}Pointer.ref;");
+                emit!(out, "    pkg_ffi.calloc.free({name}Pointer);");
             }
             TypeRef::Callback { params } => {
                 // Released by the core with the struct's callback, once the
                 // call that received the struct lets it go.
-                writeln!(out, "    final {name} = this.{name};").unwrap();
+                emit!(out, "    final {name} = this.{name};");
                 render_callback_binding(out, &name, params, "    ", true);
-                writeln!(
-                    out,
-                    "    pointer.ref.{raw} = {name}Callable?.nativeFunction ?? ffi.nullptr;"
-                )
-                .unwrap();
-                writeln!(
-                    out,
-                    "    pointer.ref.{} = NativeCallbacks.userData({name}Callable);",
-                    c_user_data_param(&field.name)
-                )
-                .unwrap();
-                writeln!(
-                    out,
-                    "    pointer.ref.{} = NativeCallbacks.release;",
-                    c_release_user_data_param(&field.name)
-                )
-                .unwrap();
+                emit!(out, "    pointer.ref.{raw} = {name}Callable?.nativeFunction ?? ffi.nullptr;");
+                emit!(out, "    pointer.ref.{} = NativeCallbacks.userData({name}Callable);", c_user_data_param(&field.name));
+                emit!(out, "    pointer.ref.{} = NativeCallbacks.release;", c_release_user_data_param(&field.name));
             }
             _ => {
-                writeln!(out, "    pointer.ref.{raw} = {name};").unwrap();
+                emit!(out, "    pointer.ref.{raw} = {name};");
             }
         }
     }
-    writeln!(out, "    return pointer;").unwrap();
-    writeln!(out, "  }}").unwrap();
-    writeln!(out).unwrap();
-    writeln!(
+    emit!(out, "    return pointer;");
+    emit!(out, "  }}");
+    emit!(out);
+    emit!(
         out,
         "  /// Frees a native C struct previously allocated by [allocNative]."
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "  static void freeNative(ffi.Pointer<{c_ty}> pointer) {{"
-    )
-    .unwrap();
+    );
+    emit!(out, "  static void freeNative(ffi.Pointer<{c_ty}> pointer) {{");
     if struct_has_owned_fields(item) {
         for field in &item.fields {
             if matches!(
@@ -983,22 +884,22 @@ fn render_dart_struct(out: &mut String, api: &Api, item: &Struct, prefix: &str, 
                 TypeRef::String | TypeRef::CString
             ) {
                 let raw = field.name.to_snake_case();
-                writeln!(out, "    if (pointer.ref.{raw} != ffi.nullptr) {{").unwrap();
-                writeln!(out, "      pkg_ffi.calloc.free(pointer.ref.{raw});").unwrap();
-                writeln!(out, "    }}").unwrap();
+                emit!(out, "    if (pointer.ref.{raw} != ffi.nullptr) {{");
+                emit!(out, "      pkg_ffi.calloc.free(pointer.ref.{raw});");
+                emit!(out, "    }}");
             }
             if let TypeRef::Vector { element } = &field.ty {
                 if matches!(element.as_ref(), TypeRef::String) {
                     let raw = field.name.to_snake_case();
-                    writeln!(out, "    for (var i = 0; i < pointer.ref.{raw}.count; ++i) {{ pkg_ffi.calloc.free(pointer.ref.{raw}.items[i]); }}\n    pkg_ffi.calloc.free(pointer.ref.{raw}.items);").unwrap();
+                    emit!(out, "    for (var i = 0; i < pointer.ref.{raw}.count; ++i) {{ pkg_ffi.calloc.free(pointer.ref.{raw}.items[i]); }}\n    pkg_ffi.calloc.free(pointer.ref.{raw}.items);");
                 }
             }
         }
     }
-    writeln!(out, "    pkg_ffi.calloc.free(pointer);").unwrap();
-    writeln!(out, "  }}").unwrap();
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "    pkg_ffi.calloc.free(pointer);");
+    emit!(out, "  }}");
+    emit!(out, "}}");
+    emit!(out);
 }
 
 // ---------------------------------------------------------------------------
@@ -1006,46 +907,56 @@ fn render_dart_struct(out: &mut String, api: &Api, item: &Struct, prefix: &str, 
 // ---------------------------------------------------------------------------
 
 fn render_dart_event(out: &mut String, api: &Api, group: &EventGroup, prefix: &str, web: bool) {
-    if let Some(doc) = api.docs.get(&group.name) {
-        render_dart_doc(out, doc, "", false, None);
-    } else {
-        writeln!(out, "/// One `{}`, in its concrete form.", group.name).unwrap();
+    if !web {
+        if let Some(doc) = api.docs.get(&group.name) {
+            render_dart_doc(out, doc, "", false, None);
+        } else {
+            emit!(out, "/// One `{}`, in its concrete form.", group.name);
+        }
     }
-    writeln!(out, "{} {{", dart_event_group_head(group)).unwrap();
-    writeln!(out, "  /// Creates a [{}].", group.name).unwrap();
-    writeln!(out, "  const {}();", group.name).unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "{} {{", dart_event_group_head(group));
+    if !web {
+        emit!(out, "  /// Creates a [{}].", group.name);
+    }
+    emit!(out, "  const {}();", group.name);
+    emit!(out);
     // What every variant carries can be read without matching the variant.
     for (key, field) in symbols::event_common_fields(group)
         .into_iter()
         .zip(&group.common)
     {
-        if let Some(doc) = api.docs.get(&key) {
-            render_dart_doc(out, doc, "  ", false, None);
+        if !web {
+            if let Some(doc) = api.docs.get(&key) {
+                render_dart_doc(out, doc, "  ", false, None);
+            }
         }
-        writeln!(out, "  {};", dart_event_common_decl(field)).unwrap();
+        emit!(out, "  {};", dart_event_common_decl(field));
     }
     if !group.common.is_empty() && !web {
-        writeln!(out).unwrap();
+        emit!(out);
     }
     if !web {
         render_dart_event_from_native(out, group, prefix);
     }
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "}}");
+    emit!(out);
 
     for variant in &group.variants {
         let class_name = event_variant_class(variant);
         let fields: Vec<&codegen_shared::ir::Field> =
             group.common.iter().chain(variant.fields.iter()).collect();
         let variant_field_keys = symbols::event_variant_fields(variant);
-        if let Some(doc) = api.docs.get(&variant.name) {
-            render_dart_doc(out, doc, "", false, None);
-        } else {
-            writeln!(out, "/// A [{}] variant.", group.name).unwrap();
+        if !web {
+            if let Some(doc) = api.docs.get(&variant.name) {
+                render_dart_doc(out, doc, "", false, None);
+            } else {
+                emit!(out, "/// A [{}] variant.", group.name);
+            }
         }
-        writeln!(out, "{} {{", dart_event_variant_head(group, variant)).unwrap();
-        writeln!(out, "  /// Creates a [{class_name}].").unwrap();
+        emit!(out, "{} {{", dart_event_variant_head(group, variant));
+        if !web {
+            emit!(out, "  /// Creates a [{class_name}].");
+        }
         write!(out, "  const {class_name}(").unwrap();
         if !fields.is_empty() {
             write!(out, "{{").unwrap();
@@ -1054,20 +965,22 @@ fn render_dart_event(out: &mut String, api: &Api, group: &EventGroup, prefix: &s
             }
             write!(out, "}}").unwrap();
         }
-        writeln!(out, ");").unwrap();
+        emit!(out, ");");
         if !fields.is_empty() {
-            writeln!(out).unwrap();
+            emit!(out);
         }
         for (index, field) in fields.iter().enumerate() {
             if index < group.common.len() {
-                writeln!(out, "  @override").unwrap();
-            } else if let Some(doc) = api.docs.get(&variant_field_keys[index - group.common.len()]) {
-                render_dart_doc(out, doc, "  ", false, None);
+                emit!(out, "  @override");
+            } else if !web {
+                if let Some(doc) = api.docs.get(&variant_field_keys[index - group.common.len()]) {
+                    render_dart_doc(out, doc, "  ", false, None);
+                }
             }
-            writeln!(out, "  {};", dart_event_field_decl(field)).unwrap();
+            emit!(out, "  {};", dart_event_field_decl(field));
         }
-        writeln!(out, "}}").unwrap();
-        writeln!(out).unwrap();
+        emit!(out, "}}");
+        emit!(out);
     }
 }
 
@@ -1078,13 +991,12 @@ fn render_dart_event_from_native(out: &mut String, group: &EventGroup, prefix: &
         "{C}.{}",
         codegen_shared::naming::c_event_type_enum(prefix, &group.name)
     );
-    writeln!(
+    emit!(
         out,
         "  /// Reads the event out of its C form. Returns null for a variant this"
-    )
-    .unwrap();
-    writeln!(out, "  /// binding does not know about.").unwrap();
-    writeln!(out, "  static {}? fromNative({c_ty} raw) {{", group.name).unwrap();
+    );
+    emit!(out, "  /// binding does not know about.");
+    emit!(out, "  static {}? fromNative({c_ty} raw) {{", group.name);
     for variant in &group.variants {
         let payload = c_event_variant_field(&variant.discriminant);
         let mut args: Vec<String> = Vec::new();
@@ -1102,23 +1014,12 @@ fn render_dart_event_from_native(out: &mut String, group: &EventGroup, prefix: &
                 dart_from_native(&field.ty, &format!("raw.data.{payload}.{}", c_field(field)))
             ));
         }
-        writeln!(
-            out,
-            "    if (raw.typeAsInt == {type_enum}.{}.value) {{",
-            c_event_variant(prefix, &group.name, &variant.discriminant)
-        )
-        .unwrap();
-        writeln!(
-            out,
-            "      return {}({});",
-            event_variant_class(variant),
-            args.join(", ")
-        )
-        .unwrap();
-        writeln!(out, "    }}").unwrap();
+        emit!(out, "    if (raw.typeAsInt == {type_enum}.{}.value) {{", c_event_variant(prefix, &group.name, &variant.discriminant));
+        emit!(out, "      return {}({});", event_variant_class(variant), args.join(", "));
+        emit!(out, "    }}");
     }
-    writeln!(out, "    return null;").unwrap();
-    writeln!(out, "  }}").unwrap();
+    emit!(out, "    return null;");
+    emit!(out, "  }}");
 }
 
 /// `WindowEvent` + `Focused` -> `WindowFocusedEvent`, matching the C++ name.
@@ -1144,156 +1045,39 @@ fn render_dart_class(out: &mut String, api: &Api, header: &Header, class: &Class
     if let Some(doc) = api.docs.get(&class.name) {
         render_dart_doc(out, doc, "", false, None);
     }
-    writeln!(out, "{} {{", dart_class_head(class)).unwrap();
-    if class.base.is_some() {
-        writeln!(
-            out,
-            "  /// Adopts a handle returned by the C API and releases it when this"
-        )
-        .unwrap();
-        writeln!(out, "  /// object becomes unreachable.").unwrap();
-        writeln!(
-            out,
-            "  {}.fromHandle(super.nativeHandle) : super.fromHandle();",
-            class.name
-        )
-        .unwrap();
-        writeln!(out).unwrap();
-        writeln!(
-            out,
-            "  /// Wraps a handle owned elsewhere; releasing it stays the owner's job."
-        )
-        .unwrap();
-        writeln!(
-            out,
-            "  {}.borrowed(super.nativeHandle) : super.borrowed();",
-            class.name
-        )
-        .unwrap();
-        writeln!(out).unwrap();
-    }
-
-    if class.base.is_some() {
-        // Handle field, finalizer and dispose() are inherited.
+    if let Some(base) = &class.base {
+        emit!(out, "class {} extends {base} {{", class.name);
     } else if instance {
-        writeln!(
+        emit!(out, "class {} extends NativeHandle {{", class.name);
+    } else {
+        emit!(out, "class {} {{", class.name);
+    }
+    if class.base.is_some() {
+        emit!(
             out,
-            "  /// Adopts a handle returned by the C API and releases it when this"
-        )
-        .unwrap();
-        writeln!(out, "  /// object becomes unreachable.").unwrap();
-        writeln!(
-            out,
-            "  {}.fromHandle(this.nativeHandle) : _owned = true {{",
+            "  /// Adopts a handle returned by the C API and releases it when this\n  /// object becomes unreachable.\n  {0}.fromHandle(super.nativeHandle) : super.fromHandle();\n\n  /// Wraps a handle owned elsewhere; releasing it stays the owner's job.\n  {0}.borrowed(super.nativeHandle) : super.borrowed();\n",
             class.name
-        )
-        .unwrap();
-        writeln!(out, "    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {{").unwrap();
-        writeln!(
+        );
+    } else if instance {
+        emit!(
             out,
-            "      _finalizer.attach(\n        this,\n        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),\n        detach: this,\n      );"
-        )
-        .unwrap();
-        writeln!(out, "    }} else {{").unwrap();
-        writeln!(
-            out,
-            "      final box = {C}.{prefix}handle_box(nativeHandle);"
-        )
-        .unwrap();
-        writeln!(out, "      if (box != ffi.nullptr) {{").unwrap();
-        writeln!(out, "        _finalizerBox = box;").unwrap();
-        writeln!(
-            out,
-            "        _boxedFinalizer.attach(this, box, detach: this);"
-        )
-        .unwrap();
-        writeln!(out, "      }}").unwrap();
-        writeln!(out, "    }}").unwrap();
-        writeln!(out, "  }}").unwrap();
-        writeln!(out).unwrap();
-        writeln!(
-            out,
-            "  /// Wraps a handle owned elsewhere; releasing it stays the owner's job."
-        )
-        .unwrap();
-        writeln!(
-            out,
-            "  {}.borrowed(this.nativeHandle) : _owned = false;",
-            class.name
-        )
-        .unwrap();
-        writeln!(out).unwrap();
-        writeln!(out, "  /// The underlying handle-table entry.").unwrap();
-        writeln!(out, "  final int nativeHandle;").unwrap();
-        writeln!(out, "  final bool _owned;").unwrap();
-        writeln!(out, "  bool _disposed = false;").unwrap();
-        writeln!(out, "  ffi.Pointer<ffi.Void>? _finalizerBox;").unwrap();
-        writeln!(out).unwrap();
-        // A NativeFinalizer, not a Finalizer: it also runs when the isolate group
-        // shuts down, as on a Flutter hot restart, so the native object does not
-        // outlive the program that created it. The core hands the release to the
-        // main thread, wherever the finalizer runs.
-        writeln!(out, "  static final _finalizer = ffi.NativeFinalizer(").unwrap();
-        writeln!(
-            out,
-            "    ffi.Native.addressOf<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(\n      {C}.{prefix}handle_finalize,\n    ),"
-        )
-        .unwrap();
-        writeln!(out, "  );").unwrap();
-        writeln!(out).unwrap();
-        writeln!(
-            out,
-            "  static final _boxedFinalizer = ffi.NativeFinalizer("
-        )
-        .unwrap();
-        writeln!(
-            out,
-            "    ffi.Native.addressOf<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(\n      {C}.{prefix}handle_finalize_box,\n    ),"
-        )
-        .unwrap();
-        writeln!(out, "  );").unwrap();
-        writeln!(out).unwrap();
-        render_dart_dispose_doc(out, class);
-        writeln!(out, "  void dispose() {{").unwrap();
-        writeln!(out, "    if (!_owned || _disposed) return;").unwrap();
-        writeln!(out, "    _disposed = true;").unwrap();
-        writeln!(out, "    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {{").unwrap();
-        writeln!(out, "      _finalizer.detach(this);").unwrap();
-        writeln!(out, "    }} else {{").unwrap();
-        writeln!(out, "      _boxedFinalizer.detach(this);").unwrap();
-        writeln!(out, "      final box = _finalizerBox;").unwrap();
-        writeln!(out, "      _finalizerBox = null;").unwrap();
-        writeln!(out, "      if (box != null && box != ffi.nullptr) {{").unwrap();
-        writeln!(out, "        {C}.{prefix}handle_box_free(box);").unwrap();
-        writeln!(out, "      }}").unwrap();
-        writeln!(out, "    }}").unwrap();
-        writeln!(
-            out,
-            "    {C}.{}(nativeHandle);",
+            "  /// Adopts a handle returned by the C API and releases it when this\n  /// object becomes unreachable.\n  {0}.fromHandle(int nativeHandle)\n    : super.fromHandle(nativeHandle, {C}.{1});\n\n  /// Wraps a handle owned elsewhere; releasing it stays the owner's job.\n  {0}.borrowed(super.nativeHandle) : super.borrowed();\n",
+            class.name,
             c_free_symbol(prefix, &class.name)
-        )
-        .unwrap();
-        writeln!(out, "  }}").unwrap();
-        writeln!(out).unwrap();
+        );
     } else if class.is_static() {
-        writeln!(out, "  {}._();", class.name).unwrap();
+        emit!(out, "  {}._();", class.name);
     } else {
         // Singletons surface as `.instance` rather than static namespaces so
         // they can implement interfaces and be swapped in tests.
-        writeln!(out, "  const {}._();", class.name).unwrap();
-        writeln!(out).unwrap();
-        writeln!(
+        emit!(out, "  const {}._();", class.name);
+        emit!(out);
+        emit!(
             out,
             "  /// The shared instance backed by the native singleton."
-        )
-        .unwrap();
-        writeln!(
-            out,
-            "  static const {} instance = {}._();",
-            class.name, class.name
-        )
-        .unwrap();
-        writeln!(out).unwrap();
+        );
+        emit!(out, "  static const {} instance = {}._();", class.name, class.name);
+        emit!(out);
     }
 
     for (key, ctor) in symbols::constructors(class)
@@ -1308,29 +1092,20 @@ fn render_dart_class(out: &mut String, api: &Api, header: &Header, class: &Class
     }
 
     if instance && class.native_object {
-        writeln!(
+        emit!(
             out,
             "  /// Platform-specific native object behind this handle."
-        )
-        .unwrap();
-        writeln!(out, "  ffi.Pointer<ffi.Void> get nativeObject =>").unwrap();
-        writeln!(
-            out,
-            "      {C}.{}(nativeHandle);",
-            c_native_object_symbol(prefix, &class.name)
-        )
-        .unwrap();
-        writeln!(out).unwrap();
+        );
+        emit!(out, "  ffi.Pointer<ffi.Void> get nativeObject =>");
+        emit!(out, "      {C}.{}(nativeHandle);", c_native_object_symbol(prefix, &class.name));
+        emit!(out);
     }
 
-    if class.name == "Clipboard" || class.name == "ClipboardScope" {
-        writeln!(out, "  static bool _validText(String? value) {{\n    if (value == null) return true;\n    final units = value.codeUnits;\n    for (var i = 0; i < units.length; ++i) {{\n      final unit = units[i];\n      if (unit == 0) return false;\n      if (unit >= 0xd800 && unit <= 0xdbff) {{\n        if (++i == units.length || units[i] < 0xdc00 || units[i] > 0xdfff) {{ return false; }}\n      }} else if (unit >= 0xdc00 && unit <= 0xdfff) {{ return false; }}\n    }}\n    return true;\n  }}").unwrap();
-    }
-    render_dart_async(out, api, class);
+    render_dart_async(out, api, class, false);
     render_dart_listener(out, api, class, prefix);
 
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "}}");
+    emit!(out);
 }
 
 /// The static factory a constructor becomes: `create`, `createWithTitle`.
@@ -1360,20 +1135,14 @@ fn render_dart_constructor(
     prefix: &str,
 ) {
     render_dart_constructor_doc(out, api, class, key);
-    writeln!(out, "{} {{", dart_constructor_signature(class, ctor)).unwrap();
+    emit!(out, "{} {{", dart_constructor_signature(class, ctor));
     render_param_bindings(out, &ctor.params, prefix, "    ");
-    writeln!(
-        out,
-        "    final handle = {C}.{}({});",
-        c_constructor_symbol(prefix, class, ctor),
-        call_args(&ctor.params, None)
-    )
-    .unwrap();
+    emit!(out, "    final handle = {C}.{}({});", c_constructor_symbol(prefix, class, ctor), call_args(&ctor.params, None));
     render_param_cleanup(out, &ctor.params, "    ");
-    writeln!(out, "    if (handle == 0) return null;").unwrap();
-    writeln!(out, "    return {}.fromHandle(handle);", class.name).unwrap();
-    writeln!(out, "  }}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "    if (handle == 0) return null;");
+    emit!(out, "    return {}.fromHandle(handle);", class.name);
+    emit!(out, "  }}");
+    emit!(out);
 }
 
 /// A method's declaration as a property setter, getter or plain method,
@@ -1453,9 +1222,9 @@ fn render_dart_method(
         render_dart_doc(out, doc, "  ", setter.is_some(), None);
     }
     if dart_method_overrides(api, class, method) {
-        writeln!(out, "  @override").unwrap();
+        emit!(out, "  @override");
     }
-    writeln!(out, "{} {{", dart_method_signature(class, method)).unwrap();
+    emit!(out, "{} {{", dart_method_signature(class, method));
 
     // The property form renames the single parameter to `value`.
     let params: Vec<Param> = if setter.is_some() {
@@ -1467,51 +1236,16 @@ fn render_dart_method(
     } else {
         method.params.clone()
     };
-    if class.name == "Clipboard" || class.name == "ClipboardScope" {
-        let data_invalid = "!_validText(data.text) || !_validText(data.html) || !_validText(data.rtf) || data.filePaths.any((path) => !_validText(path))";
-        match method.name.as_str() {
-            "Write" => {
-                writeln!(out, "    if ({data_invalid}) {{ return false; }}").unwrap();
-            }
-            "WriteText" => {
-                writeln!(out, "    if (!_validText(text)) {{ return false; }}").unwrap();
-            }
-            "WriteHtml" => {
-                writeln!(out, "    if (!_validText(html)) {{ return false; }}").unwrap();
-            }
-            "WriteRtf" => {
-                writeln!(out, "    if (!_validText(rtf)) {{ return false; }}").unwrap();
-            }
-            "WriteFilePaths" => {
-                writeln!(
-                    out,
-                    "    if (filePaths.any((path) => !_validText(path))) {{ return false; }}"
-                )
-                .unwrap();
-            }
-            "WriteFormatBase64" => {
-                writeln!(
-                    out,
-                    "    if (!_validText(format) || !_validText(base64Data)) {{ return false; }}"
-                )
-                .unwrap();
-            }
-            "WriteAsync" => {
-                writeln!(
-                    out,
-                    "    if ({data_invalid}) {{ callback(false); return; }}"
-                )
-                .unwrap();
-            }
-            "WriteTextAsync" => {
-                writeln!(
-                    out,
-                    "    if (!_validText(text)) {{ callback(false); return; }}"
-                )
-                .unwrap();
-            }
-            _ => {}
-        }
+    if let Some(g) = codegen_shared::naming::clipboard_guard(class, method) {
+        let data_invalid = "!NativeFfi.validClipboardText(data.text) || !NativeFfi.validClipboardText(data.html) || !NativeFfi.validClipboardText(data.rtf) || data.filePaths.any((path) => !NativeFfi.validClipboardText(path))";
+        let (cond, is_async) = match g {
+            codegen_shared::naming::ClipboardGuard::Data { is_async } => (data_invalid.to_string(), is_async),
+            codegen_shared::naming::ClipboardGuard::Single { param, is_async } => (format!("!NativeFfi.validClipboardText({param})"), is_async),
+            codegen_shared::naming::ClipboardGuard::FilePaths => ("filePaths.any((path) => !NativeFfi.validClipboardText(path))".into(), false),
+            codegen_shared::naming::ClipboardGuard::FormatBase64 => ("!NativeFfi.validClipboardText(format) || !NativeFfi.validClipboardText(base64Data)".into(), false),
+        };
+        let ret = if is_async { "callback(false); return;" } else { "return false;" };
+        emit!(out, "    if ({cond}) {{ {ret} }}");
     }
     render_param_bindings(out, &params, prefix, "    ");
     let receiver = instance.then(|| "nativeHandle".to_string());
@@ -1521,8 +1255,8 @@ fn render_dart_method(
         call_args(&params, receiver)
     );
     render_return(out, &method.return_type, &call, &params, header, prefix);
-    writeln!(out, "  }}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "  }}");
+    emit!(out);
 }
 
 /// The property name a `SetX(value)` method should use, when the class also
@@ -1563,91 +1297,49 @@ fn render_dart_listener(out: &mut String, api: &Api, class: &Class, prefix: &str
     let keyword = "  ";
     let self_arg = if instance { "nativeHandle, " } else { "" };
 
-    writeln!(
+    emit!(
         out,
         "  /// Registers [callback] for every `{}` this `{}` emits.",
         group.name, class.name
-    )
-    .unwrap();
-    writeln!(out, "  ///").unwrap();
-    writeln!(
+    );
+    emit!(out, "  ///");
+    emit!(
         out,
         "  /// Delivered on the registering isolate, including events from native UI threads."
-    )
-    .unwrap();
-    writeln!(
+    );
+    emit!(
         out,
         "  /// The callback may return a Future; borrowed handles stay valid until it completes."
-    )
-    .unwrap();
-    writeln!(
+    );
+    emit!(
         out,
         "  /// Events queued before removal are skipped if their callback has not started."
-    )
-    .unwrap();
-    writeln!(out, "{keyword}{} {{", dart_add_listener_signature(group)).unwrap();
+    );
+    emit!(out, "{keyword}{} {{", dart_add_listener_signature(group));
     // The event arrives as `Pointer<Void>` and is cast back in the body: a
     // struct named in a NativeCallable signature crashes gen_snapshot when
     // the registration is dead code after `Platform.isX` folding
     // (dart-lang/sdk#50540, libnativeapi/nativeapi#26).
-    writeln!(out, "    final callable = ffi.NativeCallable<\n        ffi.Void Function(ffi.Pointer<ffi.Void>, ffi.Uint64, ffi.Pointer<ffi.Void>)>.listener(").unwrap();
-    writeln!(
-        out,
-        "      (ffi.Pointer<ffi.Void> event, int delivery, ffi.Pointer<ffi.Void> _) {{"
-    )
-    .unwrap();
-    writeln!(out, "        unawaited(NativeCallbacks.deliverEvent(").unwrap();
-    writeln!(out, "          delivery,").unwrap();
-    writeln!(
-        out,
-        "          () => event == ffi.nullptr ? null : {}.fromNative(event.cast<{c_event}>().ref),",
-        group.name
-    )
-    .unwrap();
-    writeln!(out, "          callback,").unwrap();
-    writeln!(out, "        ));").unwrap();
-    writeln!(out, "      }},").unwrap();
-    writeln!(out, "    );").unwrap();
-    writeln!(out, "    return {C}.{}_async({self_arg}callable.nativeFunction.cast(), NativeCallbacks.userData(callable), NativeCallbacks.release);", c_add_listener_symbol(prefix, &class.name)).unwrap();
-    writeln!(out, "  }}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "    final callable = ffi.NativeCallable<\n        ffi.Void Function(ffi.Pointer<ffi.Void>, ffi.Uint64, ffi.Pointer<ffi.Void>)>.listener(");
+    emit!(out, "      (ffi.Pointer<ffi.Void> event, int delivery, ffi.Pointer<ffi.Void> _) {{");
+    emit!(out, "        unawaited(NativeCallbacks.deliverEvent(");
+    emit!(out, "          delivery,");
+    emit!(out, "          () => event == ffi.nullptr ? null : {}.fromNative(event.cast<{c_event}>().ref),", group.name);
+    emit!(out, "          callback,");
+    emit!(out, "        ));");
+    emit!(out, "      }},");
+    emit!(out, "    );");
+    emit!(out, "    return {C}.{}_async({self_arg}callable.nativeFunction.cast(), NativeCallbacks.userData(callable), NativeCallbacks.release);", c_add_listener_symbol(prefix, &class.name));
+    emit!(out, "  }}");
+    emit!(out);
 
-    writeln!(
+    emit!(
         out,
         "  /// Unregisters a listener. Returns false if unknown."
-    )
-    .unwrap();
-    writeln!(out, "{keyword}{} =>", DART_REMOVE_LISTENER_SIGNATURE).unwrap();
-    writeln!(
-        out,
-        "      {C}.{}({self_arg}listenerId);",
-        c_remove_listener_symbol(prefix, &class.name)
-    )
-    .unwrap();
-    writeln!(out).unwrap();
-}
-
-/// Whether a module hands any callback to the C API, and so needs
-/// `NativeCallbacks`.
-fn header_passes_callbacks(header: &Header) -> bool {
-    header
-        .structs
-        .iter()
-        .any(|item| item.fields.iter().any(|field| is_callback(&field.ty)))
-        || header.classes.iter().any(|class| {
-            class.event.is_some()
-                || class
-                    .methods
-                    .iter()
-                    .flat_map(|method| method.params.iter())
-                    .chain(
-                        class
-                            .constructors
-                            .iter()
-                            .flat_map(|ctor| ctor.params.iter()),
-                    )
-                    .any(|param| is_callback(&param.ty))
-        })
+    );
+    emit!(out, "{keyword}{} =>", DART_REMOVE_LISTENER_SIGNATURE);
+    emit!(out, "      {C}.{}({self_arg}listenerId);", c_remove_listener_symbol(prefix, &class.name));
+    emit!(out);
 }
 
 // ---------------------------------------------------------------------------
@@ -1711,33 +1403,19 @@ fn render_param_bindings(out: &mut String, params: &[Param], prefix: &str, inden
         let name = param.name.to_lower_camel_case();
         match &param.ty {
             TypeRef::String | TypeRef::CString => {
-                writeln!(
-                    out,
-                    "{indent}final {name}Native = {name}.toNativeUtf8().cast<ffi.Char>();"
-                )
-                .unwrap();
+                emit!(out, "{indent}final {name}Native = {name}.toNativeUtf8().cast<ffi.Char>();");
             }
             TypeRef::Struct {
                 name: type_name, ..
             } => match host_type(type_name) {
                 Some(host) => {
-                    writeln!(
-                        out,
-                        "{indent}final {name}Pointer = pkg_ffi.calloc<{C}.{}>();",
-                        c_type_name(prefix, type_name)
-                    )
-                    .unwrap();
+                    emit!(out, "{indent}final {name}Pointer = pkg_ffi.calloc<{C}.{}>();", c_type_name(prefix, type_name));
                     for (field, getter) in host.fields {
-                        writeln!(
-                            out,
-                            "{indent}{name}Pointer.ref.{field} = {};",
-                            fill(getter, &name)
-                        )
-                        .unwrap();
+                        emit!(out, "{indent}{name}Pointer.ref.{field} = {};", fill(getter, &name));
                     }
                 }
                 None => {
-                    writeln!(out, "{indent}final {name}Pointer = {name}.allocNative();").unwrap();
+                    emit!(out, "{indent}final {name}Pointer = {name}.allocNative();");
                 }
             },
             TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Struct { .. }) => {
@@ -1750,134 +1428,66 @@ fn render_param_bindings(out: &mut String, params: &[Param], prefix: &str, inden
                 let c_ty = c_type_name(prefix, type_name);
                 match host_type(type_name) {
                     Some(host) => {
-                        writeln!(
-                            out,
-                            "{indent}final {name}Buffer = {name}.isEmpty\n{indent}    ? ffi.nullptr.cast<{C}.{c_ty}>()\n{indent}    : pkg_ffi.calloc<{C}.{c_ty}>({name}.length);"
-                        )
-                        .unwrap();
-                        writeln!(out, "{indent}for (var i = 0; i < {name}.length; i++) {{").unwrap();
-                        writeln!(out, "{indent}  final item = {name}[i];").unwrap();
+                        emit!(out, "{indent}final {name}Buffer = {name}.isEmpty\n{indent}    ? ffi.nullptr.cast<{C}.{c_ty}>()\n{indent}    : pkg_ffi.calloc<{C}.{c_ty}>({name}.length);");
+                        emit!(out, "{indent}for (var i = 0; i < {name}.length; i++) {{");
+                        emit!(out, "{indent}  final item = {name}[i];");
                         for (field, getter) in host.fields {
-                            writeln!(
-                                out,
-                                "{indent}  {name}Buffer[i].{field} = {};",
-                                fill(getter, "item")
-                            )
-                            .unwrap();
+                            emit!(out, "{indent}  {name}Buffer[i].{field} = {};", fill(getter, "item"));
                         }
-                        writeln!(out, "{indent}}}").unwrap();
+                        emit!(out, "{indent}}}");
                     }
                     None => {
-                        writeln!(
-                            out,
-                            "{indent}final {name}ItemPointers = [for (final item in {name}) item.allocNative()];"
-                        )
-                        .unwrap();
-                        writeln!(
-                            out,
-                            "{indent}final {name}Buffer = {name}.isEmpty\n{indent}    ? ffi.nullptr.cast<{C}.{c_ty}>()\n{indent}    : pkg_ffi.calloc<{C}.{c_ty}>({name}.length);"
-                        )
-                        .unwrap();
-                        writeln!(out, "{indent}for (var i = 0; i < {name}.length; i++) {{").unwrap();
-                        writeln!(out, "{indent}  {name}Buffer[i] = {name}ItemPointers[i].ref;")
-                            .unwrap();
-                        writeln!(out, "{indent}}}").unwrap();
+                        emit!(out, "{indent}final {name}ItemPointers = [for (final item in {name}) item.allocNative()];");
+                        emit!(out, "{indent}final {name}Buffer = {name}.isEmpty\n{indent}    ? ffi.nullptr.cast<{C}.{c_ty}>()\n{indent}    : pkg_ffi.calloc<{C}.{c_ty}>({name}.length);");
+                        emit!(out, "{indent}for (var i = 0; i < {name}.length; i++) {{");
+                        emit!(out, "{indent}  {name}Buffer[i] = {name}ItemPointers[i].ref;");
+                        emit!(out, "{indent}}}");
                     }
                 }
             }
             TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
-                writeln!(
-                    out,
-                    "{indent}final {name}Items = pkg_ffi.calloc<ffi.Pointer<ffi.Char>>({name}.length);"
-                )
-                .unwrap();
-                writeln!(out, "{indent}for (var i = 0; i < {name}.length; i++) {{").unwrap();
-                writeln!(
-                    out,
-                    "{indent}  {name}Items[i] = {name}[i].toNativeUtf8().cast<ffi.Char>();"
-                )
-                .unwrap();
-                writeln!(out, "{indent}}}").unwrap();
-                writeln!(
-                    out,
-                    "{indent}final {name}List = pkg_ffi.calloc<{C}.native_string_list_t>();"
-                )
-                .unwrap();
-                writeln!(out, "{indent}{name}List.ref.items = {name}Items;").unwrap();
-                writeln!(out, "{indent}{name}List.ref.count = {name}.length;").unwrap();
+                emit!(out, "{indent}final {name}Items = pkg_ffi.calloc<ffi.Pointer<ffi.Char>>({name}.length);");
+                emit!(out, "{indent}for (var i = 0; i < {name}.length; i++) {{");
+                emit!(out, "{indent}  {name}Items[i] = {name}[i].toNativeUtf8().cast<ffi.Char>();");
+                emit!(out, "{indent}}}");
+                emit!(out, "{indent}final {name}List = pkg_ffi.calloc<{C}.native_string_list_t>();");
+                emit!(out, "{indent}{name}List.ref.items = {name}Items;");
+                emit!(out, "{indent}{name}List.ref.count = {name}.length;");
             }
             TypeRef::Map { .. } => {
-                writeln!(
-                    out,
-                    "{indent}final {name}Keys = pkg_ffi.calloc<ffi.Pointer<ffi.Char>>({name}.length);"
-                )
-                .unwrap();
-                writeln!(
-                    out,
-                    "{indent}final {name}Values = pkg_ffi.calloc<ffi.Pointer<ffi.Char>>({name}.length);"
-                )
-                .unwrap();
-                writeln!(out, "{indent}var {name}Index = 0;").unwrap();
-                writeln!(out, "{indent}{name}.forEach((key, value) {{").unwrap();
-                writeln!(
-                    out,
-                    "{indent}  {name}Keys[{name}Index] = key.toNativeUtf8().cast<ffi.Char>();"
-                )
-                .unwrap();
-                writeln!(
-                    out,
-                    "{indent}  {name}Values[{name}Index] = value.toNativeUtf8().cast<ffi.Char>();"
-                )
-                .unwrap();
-                writeln!(out, "{indent}  {name}Index++;").unwrap();
-                writeln!(out, "{indent}}});").unwrap();
-                writeln!(
-                    out,
-                    "{indent}final {name}Map = pkg_ffi.calloc<{C}.native_string_map_t>();"
-                )
-                .unwrap();
-                writeln!(out, "{indent}{name}Map.ref.keys = {name}Keys;").unwrap();
-                writeln!(out, "{indent}{name}Map.ref.values = {name}Values;").unwrap();
-                writeln!(out, "{indent}{name}Map.ref.count = {name}.length;").unwrap();
+                emit!(out, "{indent}final {name}Keys = pkg_ffi.calloc<ffi.Pointer<ffi.Char>>({name}.length);");
+                emit!(out, "{indent}final {name}Values = pkg_ffi.calloc<ffi.Pointer<ffi.Char>>({name}.length);");
+                emit!(out, "{indent}var {name}Index = 0;");
+                emit!(out, "{indent}{name}.forEach((key, value) {{");
+                emit!(out, "{indent}  {name}Keys[{name}Index] = key.toNativeUtf8().cast<ffi.Char>();");
+                emit!(out, "{indent}  {name}Values[{name}Index] = value.toNativeUtf8().cast<ffi.Char>();");
+                emit!(out, "{indent}  {name}Index++;");
+                emit!(out, "{indent}}});");
+                emit!(out, "{indent}final {name}Map = pkg_ffi.calloc<{C}.native_string_map_t>();");
+                emit!(out, "{indent}{name}Map.ref.keys = {name}Keys;");
+                emit!(out, "{indent}{name}Map.ref.values = {name}Values;");
+                emit!(out, "{indent}{name}Map.ref.count = {name}.length;");
             }
             TypeRef::Callback { params: args } => {
                 render_callback_binding(out, &name, args, indent, false);
             }
             TypeRef::Optional { inner } => match inner.as_ref() {
                 TypeRef::String | TypeRef::CString => {
-                    writeln!(
-                        out,
-                        "{indent}final {name}Native = {name} == null\n{indent}    ? ffi.nullptr\n{indent}    : {name}.toNativeUtf8().cast<ffi.Char>();"
-                    )
-                    .unwrap();
+                    emit!(out, "{indent}final {name}Native = {name} == null\n{indent}    ? ffi.nullptr\n{indent}    : {name}.toNativeUtf8().cast<ffi.Char>();");
                 }
                 TypeRef::Struct {
                     name: type_name, ..
                 } => match host_type(type_name) {
                     Some(host) => {
-                        writeln!(
-                            out,
-                            "{indent}final {name}Pointer = {name} == null\n{indent}    ? ffi.nullptr\n{indent}    : pkg_ffi.calloc<{C}.{}>();",
-                            c_type_name(prefix, type_name)
-                        )
-                        .unwrap();
-                        writeln!(out, "{indent}if ({name} != null) {{").unwrap();
+                        emit!(out, "{indent}final {name}Pointer = {name} == null\n{indent}    ? ffi.nullptr\n{indent}    : pkg_ffi.calloc<{C}.{}>();", c_type_name(prefix, type_name));
+                        emit!(out, "{indent}if ({name} != null) {{");
                         for (field, getter) in host.fields {
-                            writeln!(
-                                out,
-                                "{indent}  {name}Pointer.ref.{field} = {};",
-                                fill(getter, &name)
-                            )
-                            .unwrap();
+                            emit!(out, "{indent}  {name}Pointer.ref.{field} = {};", fill(getter, &name));
                         }
-                        writeln!(out, "{indent}}}").unwrap();
+                        emit!(out, "{indent}}}");
                     }
                     None => {
-                        writeln!(
-                            out,
-                            "{indent}final {name}Pointer = {name}?.allocNative() ?? ffi.nullptr;"
-                        )
-                        .unwrap();
+                        emit!(out, "{indent}final {name}Pointer = {name}?.allocNative() ?? ffi.nullptr;");
                     }
                 },
                 TypeRef::Callback { params: args } => {
@@ -1919,16 +1529,11 @@ fn render_callback_binding(
     } else {
         String::new()
     };
-    writeln!(
-        out,
-        "{indent}final {name}Callable = {guard}ffi.NativeCallable<\n{indent}    ffi.Void Function({})>.listener(",
-        c_args.join(", ")
-    )
-    .unwrap();
-    writeln!(out, "{indent}  ({}) {{", dart_args.join(", ")).unwrap();
-    writeln!(out, "{indent}    {name}({});", forwarded.join(", ")).unwrap();
-    writeln!(out, "{indent}  }},").unwrap();
-    writeln!(out, "{indent});").unwrap();
+    emit!(out, "{indent}final {name}Callable = {guard}ffi.NativeCallable<\n{indent}    ffi.Void Function({})>.listener(", c_args.join(", "));
+    emit!(out, "{indent}  ({}) {{", dart_args.join(", "));
+    emit!(out, "{indent}    {name}({});", forwarded.join(", "));
+    emit!(out, "{indent}  }},");
+    emit!(out, "{indent});");
 }
 
 /// Frees whatever `render_param_bindings` allocated, after the call.
@@ -1937,15 +1542,15 @@ fn render_param_cleanup(out: &mut String, params: &[Param], indent: &str) {
         let name = param.name.to_lower_camel_case();
         match &param.ty {
             TypeRef::String | TypeRef::CString => {
-                writeln!(out, "{indent}pkg_ffi.calloc.free({name}Native);").unwrap();
+                emit!(out, "{indent}pkg_ffi.calloc.free({name}Native);");
             }
             TypeRef::Struct {
                 name: type_name, ..
             } => {
                 if host_type(type_name).is_some() {
-                    writeln!(out, "{indent}pkg_ffi.calloc.free({name}Pointer);").unwrap();
+                    emit!(out, "{indent}pkg_ffi.calloc.free({name}Pointer);");
                 } else {
-                    writeln!(out, "{indent}{type_name}.freeNative({name}Pointer);").unwrap();
+                    emit!(out, "{indent}{type_name}.freeNative({name}Pointer);");
                 }
             }
             TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Struct { .. }) => {
@@ -1956,41 +1561,33 @@ fn render_param_cleanup(out: &mut String, params: &[Param], indent: &str) {
                     unreachable!()
                 };
                 if host_type(type_name).is_none() {
-                    writeln!(
-                        out,
-                        "{indent}for (final itemPointer in {name}ItemPointers) {{"
-                    )
-                    .unwrap();
-                    writeln!(out, "{indent}  {type_name}.freeNative(itemPointer);").unwrap();
-                    writeln!(out, "{indent}}}").unwrap();
+                    emit!(out, "{indent}for (final itemPointer in {name}ItemPointers) {{");
+                    emit!(out, "{indent}  {type_name}.freeNative(itemPointer);");
+                    emit!(out, "{indent}}}");
                 }
-                writeln!(out, "{indent}if ({name}Buffer != ffi.nullptr) {{").unwrap();
-                writeln!(out, "{indent}  pkg_ffi.calloc.free({name}Buffer);").unwrap();
-                writeln!(out, "{indent}}}").unwrap();
+                emit!(out, "{indent}if ({name}Buffer != ffi.nullptr) {{");
+                emit!(out, "{indent}  pkg_ffi.calloc.free({name}Buffer);");
+                emit!(out, "{indent}}}");
             }
             TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
-                writeln!(out, "{indent}for (var i = 0; i < {name}.length; i++) {{").unwrap();
-                writeln!(out, "{indent}  pkg_ffi.calloc.free({name}Items[i]);").unwrap();
-                writeln!(out, "{indent}}}").unwrap();
-                writeln!(out, "{indent}pkg_ffi.calloc.free({name}Items);").unwrap();
-                writeln!(out, "{indent}pkg_ffi.calloc.free({name}List);").unwrap();
+                emit!(out, "{indent}for (var i = 0; i < {name}.length; i++) {{");
+                emit!(out, "{indent}  pkg_ffi.calloc.free({name}Items[i]);");
+                emit!(out, "{indent}}}");
+                emit!(out, "{indent}pkg_ffi.calloc.free({name}Items);");
+                emit!(out, "{indent}pkg_ffi.calloc.free({name}List);");
             }
             TypeRef::Map { .. } => {
-                writeln!(out, "{indent}for (var i = 0; i < {name}.length; i++) {{").unwrap();
-                writeln!(out, "{indent}  pkg_ffi.calloc.free({name}Keys[i]);").unwrap();
-                writeln!(out, "{indent}  pkg_ffi.calloc.free({name}Values[i]);").unwrap();
-                writeln!(out, "{indent}}}").unwrap();
-                writeln!(out, "{indent}pkg_ffi.calloc.free({name}Keys);").unwrap();
-                writeln!(out, "{indent}pkg_ffi.calloc.free({name}Values);").unwrap();
-                writeln!(out, "{indent}pkg_ffi.calloc.free({name}Map);").unwrap();
+                emit!(out, "{indent}for (var i = 0; i < {name}.length; i++) {{");
+                emit!(out, "{indent}  pkg_ffi.calloc.free({name}Keys[i]);");
+                emit!(out, "{indent}  pkg_ffi.calloc.free({name}Values[i]);");
+                emit!(out, "{indent}}}");
+                emit!(out, "{indent}pkg_ffi.calloc.free({name}Keys);");
+                emit!(out, "{indent}pkg_ffi.calloc.free({name}Values);");
+                emit!(out, "{indent}pkg_ffi.calloc.free({name}Map);");
             }
             TypeRef::Optional { inner } => match inner.as_ref() {
                 TypeRef::String | TypeRef::CString => {
-                    writeln!(
-                        out,
-                        "{indent}if ({name}Native != ffi.nullptr) pkg_ffi.calloc.free({name}Native);"
-                    )
-                    .unwrap();
+                    emit!(out, "{indent}if ({name}Native != ffi.nullptr) pkg_ffi.calloc.free({name}Native);");
                 }
                 TypeRef::Struct {
                     name: type_name, ..
@@ -2000,11 +1597,7 @@ fn render_param_cleanup(out: &mut String, params: &[Param], indent: &str) {
                     } else {
                         format!("{type_name}.freeNative({name}Pointer.cast())")
                     };
-                    writeln!(
-                        out,
-                        "{indent}if ({name}Pointer != ffi.nullptr) {{\n{indent}  {free};\n{indent}}}"
-                    )
-                    .unwrap();
+                    emit!(out, "{indent}if ({name}Pointer != ffi.nullptr) {{\n{indent}  {free};\n{indent}}}");
                 }
                 _ => {}
             },
@@ -2072,32 +1665,25 @@ fn render_return(
 
     match ty {
         TypeRef::Void => {
-            writeln!(out, "    {call};").unwrap();
+            emit!(out, "    {call};");
             if needs_cleanup {
                 render_param_cleanup(out, params, "    ");
             }
         }
         TypeRef::String | TypeRef::CString => {
-            writeln!(out, "    final resultPointer = {call};").unwrap();
+            emit!(out, "    final resultPointer = {call};");
             if needs_cleanup {
                 render_param_cleanup(out, params, "    ");
             }
-            writeln!(out, "    if (resultPointer == ffi.nullptr) return null;").unwrap();
-            writeln!(
-                out,
-                "    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();"
-            )
-            .unwrap();
-            writeln!(out, "    {C}.{STRING_FREE_FN}(resultPointer);").unwrap();
-            writeln!(out, "    return result;").unwrap();
+            emit!(out, "    return NativeFfi.consumeCString(resultPointer);");
         }
         TypeRef::Struct { name, .. } => {
-            writeln!(out, "    final raw = {call};").unwrap();
+            emit!(out, "    final raw = {call};");
             if needs_cleanup {
                 render_param_cleanup(out, params, "    ");
             }
             if let Some(host) = host_type(name) {
-                writeln!(out, "    return {};", fill(host.from_raw, "raw")).unwrap();
+                emit!(out, "    return {};", fill(host.from_raw, "raw"));
                 return;
             }
             let owns = header
@@ -2105,166 +1691,98 @@ fn render_return(
                 .iter()
                 .any(|item| item.name == *name && struct_has_owned_fields(item));
             if owns {
-                writeln!(out, "    final result = {name}.fromNative(raw);").unwrap();
-                writeln!(
-                    out,
-                    "    final rawPointer = pkg_ffi.calloc<{C}.{}>();",
-                    c_type_name(prefix, name)
-                )
-                .unwrap();
-                writeln!(out, "    rawPointer.ref = raw;").unwrap();
-                writeln!(out, "    {C}.{}(rawPointer);", c_free_symbol(prefix, name)).unwrap();
-                writeln!(out, "    pkg_ffi.calloc.free(rawPointer);").unwrap();
-                writeln!(out, "    return result;").unwrap();
+                emit!(out, "    final result = {name}.fromNative(raw);");
+                emit!(out, "    final rawPointer = pkg_ffi.calloc<{C}.{}>();", c_type_name(prefix, name));
+                emit!(out, "    rawPointer.ref = raw;");
+                emit!(out, "    {C}.{}(rawPointer);", c_free_symbol(prefix, name));
+                emit!(out, "    pkg_ffi.calloc.free(rawPointer);");
+                emit!(out, "    return result;");
             } else {
-                writeln!(out, "    return {name}.fromNative(raw);").unwrap();
+                emit!(out, "    return {name}.fromNative(raw);");
             }
         }
         TypeRef::Enum { name, .. } => {
-            writeln!(out, "    final raw = {call};").unwrap();
+            emit!(out, "    final raw = {call};");
             if needs_cleanup {
                 render_param_cleanup(out, params, "    ");
             }
-            writeln!(out, "    return {name}.fromValue(raw.value);").unwrap();
+            emit!(out, "    return {name}.fromValue(raw.value);");
         }
         TypeRef::Object { name, .. } => {
-            writeln!(out, "    final handle = {call};").unwrap();
+            emit!(out, "    final handle = {call};");
             if needs_cleanup {
                 render_param_cleanup(out, params, "    ");
             }
-            writeln!(out, "    if (handle == 0) return null;").unwrap();
-            writeln!(out, "    return {name}.fromHandle(handle);").unwrap();
+            emit!(out, "    if (handle == 0) return null;");
+            emit!(out, "    return {name}.fromHandle(handle);");
         }
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
-            writeln!(out, "    final list = {call};").unwrap();
+            emit!(out, "    final list = {call};");
             if needs_cleanup {
                 render_param_cleanup(out, params, "    ");
             }
-            writeln!(out, "    final items = <String>[];").unwrap();
-            writeln!(out, "    if (list.items != ffi.nullptr) {{").unwrap();
-            writeln!(out, "      for (var i = 0; i < list.count; i++) {{").unwrap();
-            writeln!(out, "        final item = list.items[i];").unwrap();
-            writeln!(
-                out,
-                "        items.add(item == ffi.nullptr ? '' : item.cast<pkg_ffi.Utf8>().toDartString());"
-            )
-            .unwrap();
-            writeln!(out, "      }}").unwrap();
-            writeln!(out, "    }}").unwrap();
-            writeln!(
-                out,
-                "    final listPointer = pkg_ffi.calloc<{C}.native_string_list_t>();"
-            )
-            .unwrap();
-            writeln!(out, "    listPointer.ref = list;").unwrap();
-            writeln!(out, "    {C}.{STRING_LIST_FREE_FN}(listPointer);").unwrap();
-            writeln!(out, "    pkg_ffi.calloc.free(listPointer);").unwrap();
-            writeln!(out, "    return items;").unwrap();
+            emit!(out, "    return NativeFfi.consumeStringList(list);");
         }
         TypeRef::Vector { element } => {
             if let TypeRef::Enum { name, .. } = element.as_ref() {
-                writeln!(out, "    final list = {call};").unwrap();
+                emit!(out, "    final list = {call};");
                 if needs_cleanup {
                     render_param_cleanup(out, params, "    ");
                 }
-                writeln!(out, "    final items = <{name}>[];").unwrap();
-                writeln!(out, "    if (list.values != ffi.nullptr) {{").unwrap();
-                writeln!(out, "      for (var i = 0; i < list.count; i++) {{").unwrap();
-                writeln!(out, "        items.add({name}.fromValue(list.values[i]));").unwrap();
-                writeln!(out, "      }}").unwrap();
-                writeln!(out, "    }}").unwrap();
-                writeln!(
-                    out,
-                    "    final listPointer = pkg_ffi.calloc<{C}.{}>();",
-                    codegen_shared::naming::c_list_type_name(prefix, name)
-                )
-                .unwrap();
-                writeln!(out, "    listPointer.ref = list;").unwrap();
-                writeln!(
-                    out,
-                    "    {C}.{}(listPointer);",
-                    c_list_free_symbol(prefix, name)
-                )
-                .unwrap();
-                writeln!(out, "    pkg_ffi.calloc.free(listPointer);").unwrap();
-                writeln!(out, "    return items;").unwrap();
+                emit!(out, "    final items = <{name}>[];");
+                emit!(out, "    if (list.values != ffi.nullptr) {{");
+                emit!(out, "      for (var i = 0; i < list.count; i++) {{");
+                emit!(out, "        items.add({name}.fromValue(list.values[i]));");
+                emit!(out, "      }}");
+                emit!(out, "    }}");
+                emit!(out, "    final listPointer = pkg_ffi.calloc<{C}.{}>();", codegen_shared::naming::c_list_type_name(prefix, name));
+                emit!(out, "    listPointer.ref = list;");
+                emit!(out, "    {C}.{}(listPointer);", c_list_free_symbol(prefix, name));
+                emit!(out, "    pkg_ffi.calloc.free(listPointer);");
+                emit!(out, "    return items;");
                 return;
             }
             let TypeRef::Object { name, .. } = element.as_ref() else {
-                writeln!(out, "    return {call};").unwrap();
+                emit!(out, "    return {call};");
                 return;
             };
             let field = c_list_field(name);
-            writeln!(out, "    final list = {call};").unwrap();
+            emit!(out, "    final list = {call};");
             if needs_cleanup {
                 render_param_cleanup(out, params, "    ");
             }
-            writeln!(out, "    final items = <{name}>[];").unwrap();
-            writeln!(out, "    if (list.{field} != ffi.nullptr) {{").unwrap();
-            writeln!(out, "      for (var i = 0; i < list.count; i++) {{").unwrap();
-            writeln!(out, "        final handle = list.{field}[i];").unwrap();
-            writeln!(
-                out,
-                "        if (handle != 0) items.add({name}.fromHandle(handle));"
-            )
-            .unwrap();
-            writeln!(out, "      }}").unwrap();
-            writeln!(out, "    }}").unwrap();
-            writeln!(
-                out,
-                "    final listPointer = pkg_ffi.calloc<{C}.{}>();",
-                codegen_shared::naming::c_list_type_name(prefix, name)
-            )
-            .unwrap();
-            writeln!(out, "    listPointer.ref = list;").unwrap();
-            writeln!(
+            emit!(out, "    final items = <{name}>[];");
+            emit!(out, "    if (list.{field} != ffi.nullptr) {{");
+            emit!(out, "      for (var i = 0; i < list.count; i++) {{");
+            emit!(out, "        final handle = list.{field}[i];");
+            emit!(out, "        if (handle != 0) items.add({name}.fromHandle(handle));");
+            emit!(out, "      }}");
+            emit!(out, "    }}");
+            emit!(out, "    final listPointer = pkg_ffi.calloc<{C}.{}>();", codegen_shared::naming::c_list_type_name(prefix, name));
+            emit!(out, "    listPointer.ref = list;");
+            emit!(
                 out,
                 "    // The handles now belong to `items`; free just the array."
-            )
-            .unwrap();
-            writeln!(
-                out,
-                "    {C}.{}(listPointer);",
-                c_list_release_symbol(prefix, name)
-            )
-            .unwrap();
-            writeln!(out, "    pkg_ffi.calloc.free(listPointer);").unwrap();
-            writeln!(out, "    return items;").unwrap();
+            );
+            emit!(out, "    {C}.{}(listPointer);", c_list_release_symbol(prefix, name));
+            emit!(out, "    pkg_ffi.calloc.free(listPointer);");
+            emit!(out, "    return items;");
         }
         TypeRef::Map { .. } => {
-            writeln!(out, "    final raw = {call};").unwrap();
+            emit!(out, "    final raw = {call};");
             if needs_cleanup {
                 render_param_cleanup(out, params, "    ");
             }
-            writeln!(out, "    final entries = <String, String>{{}};").unwrap();
-            writeln!(out, "    for (var i = 0; i < raw.count; i++) {{").unwrap();
-            writeln!(out, "      final key = raw.keys[i];").unwrap();
-            writeln!(out, "      if (key == ffi.nullptr) continue;").unwrap();
-            writeln!(out, "      final value = raw.values[i];").unwrap();
-            writeln!(
-                out,
-                "      entries[key.cast<pkg_ffi.Utf8>().toDartString()] = value == ffi.nullptr\n          ? ''\n          : value.cast<pkg_ffi.Utf8>().toDartString();"
-            )
-            .unwrap();
-            writeln!(out, "    }}").unwrap();
-            writeln!(
-                out,
-                "    final rawPointer = pkg_ffi.calloc<{C}.native_string_map_t>();"
-            )
-            .unwrap();
-            writeln!(out, "    rawPointer.ref = raw;").unwrap();
-            writeln!(out, "    {C}.{STRING_MAP_FREE_FN}(rawPointer);").unwrap();
-            writeln!(out, "    pkg_ffi.calloc.free(rawPointer);").unwrap();
-            writeln!(out, "    return entries;").unwrap();
+            emit!(out, "    return NativeFfi.consumeStringMap(raw);");
         }
         TypeRef::Optional { inner } => render_return(out, inner, call, params, header, prefix),
         _ => {
             if needs_cleanup {
-                writeln!(out, "    final result = {call};").unwrap();
+                emit!(out, "    final result = {call};");
                 render_param_cleanup(out, params, "    ");
-                writeln!(out, "    return result;").unwrap();
+                emit!(out, "    return result;");
             } else {
-                writeln!(out, "    return {call};").unwrap();
+                emit!(out, "    return {call};");
             }
         }
     }
@@ -2348,13 +1866,11 @@ fn dart_from_native(ty: &TypeRef, access: &str) -> String {
     match ty {
         TypeRef::Optional { inner } => dart_from_native(inner, access),
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Enum { .. }) => format!("{access}.values == ffi.nullptr ? <{}>[] : [for (var i = 0; i < {access}.count; ++i) {}.fromValue({access}.values[i]) ]", element.named_type().unwrap(), element.named_type().unwrap()),
-        TypeRef::String | TypeRef::CString => format!(
-            "{access} == ffi.nullptr ? null : {access}.cast<pkg_ffi.Utf8>().toDartString()"
-        ),
+        TypeRef::String | TypeRef::CString => format!("NativeFfi.fromCString({access})"),
         // Copied out: the C side frees the list when the callback returns.
-        TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => format!(
-            "{access}.items == ffi.nullptr ? <String>[] : [for (var i = 0; i < {access}.count; i++) {access}.items[i] == ffi.nullptr ? '' : {access}.items[i].cast<pkg_ffi.Utf8>().toDartString()]"
-        ),
+        TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
+            format!("NativeFfi.readStringList({access})")
+        }
         // In a struct, ffigen types a C enum as a plain int; only parameters and
         // returns get the generated Dart enum.
         TypeRef::Enum { name, .. } => format!("{name}.fromValue({access})"),
@@ -2425,9 +1941,7 @@ mod tests {
 
 fn dart_owned_from_native(ty: &TypeRef, access: &str) -> String {
     if let TypeRef::Object { name, .. } = ty {
-        format!(
-            "(() {{ final retained = {access} == 0 ? 0 : {C}.native_handle_retain({access}); return retained == 0 ? null : {name}.fromHandle(retained); }})()"
-        )
+        format!("NativeFfi.retainOwned({access}, {name}.fromHandle)")
     } else {
         dart_from_native(ty, access)
     }
@@ -2486,27 +2000,30 @@ fn render_dart_payload_callback(
     } else {
         format!("{indent}    {}\n", ptr_checks.join(" "))
     };
-    writeln!(
+    emit!(
         out,
         "{indent}final {name}Callable = {guard}ffi.NativeCallable<ffi.Void Function({})>.listener(({}) {{\n{indent}  var accept = false;\n{indent}  try {{\n{indent}    if (!{C}.native_event_delivery_is_active(delivery)) return;\n{null_guards}{indent}    {name}({});\n{indent}    accept = true;\n{indent}  }} finally {{ {C}.native_event_delivery_complete(delivery, accept); }}\n{indent}}});",
         native_args.join(", "),
         args.join(", "),
         values.join(", ")
-    )
-    .unwrap();
+    );
 }
 
-fn render_dart_async(out: &mut String, api: &Api, class: &Class) {
+fn render_dart_async(out: &mut String, api: &Api, class: &Class, web: bool) {
     for (key, method) in symbols::class_methods(class).into_iter().zip(&class.methods) {
         if let Some((name, ty)) = dart_async_method(method) {
-            writeln!(out, "  /// Asynchronous [Future]-based version of [{name}].").unwrap();
+            if web {
+                emit!(out, "  {} => unsupported();", dart_async_signature(&name, &ty));
+                continue;
+            }
+            emit!(out, "  /// Asynchronous [Future]-based version of [{name}].");
             if let Some(doc) = api.docs.get(&key) {
                 if !doc.summary.is_empty() {
-                    writeln!(out, "  ///").unwrap();
+                    emit!(out, "  ///");
                     write_dart_doc_lines(out, &sanitize_dart_markdown(&doc.summary), "  ");
                 }
             }
-            writeln!(out, "  {} {{\n    final completer = Completer<{ty}>();\n    {name}((success, value) {{\n      if (success) {{ completer.complete(value); }}\n      else {{ completer.completeError(StateError('Clipboard operation failed')); }}\n    }});\n    return completer.future;\n  }}", dart_async_signature(&name, &ty)).unwrap();
+            emit!(out, "  {} {{\n    final completer = Completer<{ty}>();\n    {name}((success, value) {{\n      if (success) {{ completer.complete(value); }}\n      else {{ completer.completeError(StateError('Clipboard operation failed')); }}\n    }});\n    return completer.future;\n  }}", dart_async_signature(&name, &ty));
         }
     }
 }
@@ -2744,45 +2261,11 @@ fn render_dart_constructor_doc(out: &mut String, api: &Api, class: &Class, key: 
     if let Some(doc) = api.docs.get(key) {
         render_dart_doc(out, doc, "  ", false, Some(fallback_return));
     } else {
-        writeln!(
+        emit!(
             out,
             "  /// Creates a new `{}`; returns null if the native side failed.",
             class.name
-        )
-        .unwrap();
-    }
-}
-
-fn render_dart_dispose_doc(out: &mut String, class: &Class) {
-    if class.native_object {
-        writeln!(
-            out,
-            "  /// Releases the Dart wrapper handle now instead of waiting for garbage"
-        )
-        .unwrap();
-        writeln!(out, "  /// collection.").unwrap();
-        writeln!(out, "  ///").unwrap();
-        writeln!(
-            out,
-            "  /// When wrapping an existing native object owned by the host (such as a"
-        )
-        .unwrap();
-        writeln!(
-            out,
-            "  /// Flutter window), this releases only the wrapper and its listeners and"
-        )
-        .unwrap();
-        writeln!(
-            out,
-            "  /// does not close or destroy the underlying native object."
-        )
-        .unwrap();
-    } else {
-        writeln!(
-            out,
-            "  /// Releases the handle now instead of at collection."
-        )
-        .unwrap();
+        );
     }
 }
 
@@ -2850,9 +2333,9 @@ fn render_dart_doc(
 fn write_dart_doc_lines(out: &mut String, text: &str, indent: &str) {
     for line in text.lines() {
         if line.trim().is_empty() {
-            writeln!(out, "{indent}///").unwrap();
+            emit!(out, "{indent}///");
         } else {
-            writeln!(out, "{indent}/// {line}").unwrap();
+            emit!(out, "{indent}/// {line}");
         }
     }
 }

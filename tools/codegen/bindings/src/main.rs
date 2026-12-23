@@ -15,6 +15,7 @@ mod dart;
 mod go;
 mod js;
 mod python;
+mod raw_ffi;
 mod reference;
 mod rust;
 mod swift;
@@ -86,13 +87,6 @@ struct CliArgs {
     check: bool,
 }
 
-/// `to` relative to `from`, `/`-separated, for paths written into generated files.
-fn relative_path(from: &Path, to: &Path) -> String {
-    let from = from.canonicalize().unwrap_or_else(|_| from.to_path_buf());
-    let to = to.canonicalize().unwrap_or_else(|_| to.to_path_buf());
-    naming::relative_include(&from, &to)
-}
-
 fn main() -> Result<()> {
     let args = CliArgs::parse();
 
@@ -157,8 +151,8 @@ fn main() -> Result<()> {
     let api_ref = &api;
     let origins_ref = &origins;
     let subdirs_ref = &subdirs;
-    let repo_root_ref = &repo_root;
     let src_dir_ref = &src_dir;
+    let rust_repo_ref = args.rust.as_deref();
     let dart_repo_ref = args.dart.as_deref();
     let dump_path_ref = args.dump_reference.as_deref();
     let api_ref_out_ref = args.api_reference.as_deref();
@@ -175,7 +169,16 @@ fn main() -> Result<()> {
     ) = std::thread::scope(|s| {
         let rust_job = rust_out.as_deref().map(|out| {
             s.spawn(move || {
-                let mut out_files = Vec::with_capacity(api_ref.headers.len() + 1);
+                let mut out_files = Vec::with_capacity(api_ref.headers.len() + 3);
+                if let Some(rust_repo) = rust_repo_ref {
+                    out_files.push(raw_ffi::generate_rust(
+                        api_ref,
+                        origins_ref,
+                        &rust_repo.join("cnativeapi/src"),
+                        prefix,
+                    ));
+                }
+                out_files.push(rust::generate_support(out));
                 out_files.push(rust::generate_modules(api_ref, origins_ref, out));
                 for header in &api_ref.headers {
                     out_files.push(rust::generate(api_ref, header, origins_ref, out, prefix));
@@ -186,23 +189,23 @@ fn main() -> Result<()> {
 
         let dart_job = dart_out.as_deref().map(|out| {
             s.spawn(move || {
-                let mut out_files = Vec::with_capacity(api_ref.headers.len() * 2 + 8);
+                let mut out_files = Vec::with_capacity(api_ref.headers.len() + 8);
                 out_files.push(dart::generate_barrel(api_ref, out));
+                out_files.push(dart::generate_shared_types(api_ref, origins_ref, out));
                 out_files.push(dart::generate_support(out));
                 out_files.push(dart::generate_callbacks(out));
-                out_files.extend(dart::generate_web_shared(api_ref, out));
+                out_files.push(dart::generate_web_unsupported(out));
+                out_files.push(dart::generate_web_bundle(api_ref, out, prefix));
                 if let Some(dart_repo) = dart_repo_ref {
-                    let cnativeapi_root = dart_repo.join("cnativeapi");
-                    let core_rel = relative_path(&cnativeapi_root, repo_root_ref);
-                    out_files.push(dart::generate_ffigen_config(
+                    out_files.push(raw_ffi::generate_dart(
                         api_ref,
-                        &cnativeapi_root,
-                        &core_rel,
+                        origins_ref,
+                        &dart_repo.join("cnativeapi/lib/src"),
+                        prefix,
                     ));
                 }
                 for header in &api_ref.headers {
                     out_files.push(dart::generate(api_ref, header, origins_ref, out, prefix));
-                    out_files.push(dart::generate_web(api_ref, header, origins_ref, out, prefix));
                 }
                 out_files
             })
@@ -693,7 +696,7 @@ mod tests {
         assert!(dart_file.contents.contains("TextRun.freeNative(itemPointer);"));
         assert!(dart_file.contents.contains("updatesBuffer, updates.length"));
         assert!(dart_file.contents.contains("runsBuffer, runs.length"));
-        let dart_web = dart::generate_web(&api, batch, &origins, Path::new("dart"), prefix);
+        let dart_web = dart::generate_web_bundle(&api, Path::new("dart"), prefix);
         assert!(dart_web.contents.contains("static void setFrames(List<ViewFrameUpdate> updates)"));
         assert!(dart_web.contents.contains("bool setTextRuns(List<TextRun> runs)"));
 
@@ -756,7 +759,18 @@ mod tests {
         assert!(!swift_file.contents.contains("ViewFrameUpdate.releaseRaw"));
         assert!(swift_file.contents.contains("numericCast(runs.count)"));
 
-        // 8. API references across all 7 languages
+        // 8. Direct-IR raw FFI (Rust cnativeapi + Dart cnativeapi)
+        let raw_rs = raw_ffi::generate_rust(&api, &origins, Path::new("rust"), prefix);
+        assert!(raw_rs.contents.contains("pub struct native_view_frame_update_t"));
+        assert!(raw_rs.contents.contains("pub fn native_batch_surface_set_frames(updates: *const native_view_frame_update_t, updates_count: usize);"));
+        assert!(raw_rs.contents.contains("pub fn native_batch_surface_set_text_runs(batch_surface: native_batch_surface_t, runs: *const native_text_run_t, runs_count: usize) -> bool;"));
+        let raw_dart = raw_ffi::generate_dart(&api, &origins, Path::new("dart"), prefix);
+        assert!(raw_dart.contents.contains("const int NATIVE_INVALID_LISTENER_ID = 0;"));
+        assert!(raw_dart.contents.contains("final class native_view_frame_update_t extends Struct"));
+        assert!(raw_dart.contents.contains("external void native_batch_surface_set_frames(Pointer<native_view_frame_update_t> updates, int updates_count);"));
+        assert!(raw_dart.contents.contains("external bool native_batch_surface_set_text_runs(int batch_surface, Pointer<native_text_run_t> runs, int runs_count);"));
+
+        // 9. API references across all 7 languages
         let refs = references(&api, &origins, prefix);
         for lang in ["rust", "dart", "csharp", "js", "python", "go", "swift"] {
             let lang_ref = refs.get(lang).expect(lang);

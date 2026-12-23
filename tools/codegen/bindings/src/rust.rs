@@ -16,7 +16,7 @@ use codegen_shared::naming::{
     rust_method_name, rust_public_type, struct_has_owned_fields, TypeOrigins, STRING_FREE_FN,
     STRING_LIST_FREE_FN, STRING_MAP_FREE_FN,
 };
-use codegen_shared::GeneratedFile;
+use codegen_shared::{emit, GeneratedFile};
 
 pub fn generate(
     api: &Api,
@@ -31,23 +31,143 @@ pub fn generate(
     }
 }
 
+/// Shared internal macros and FFI lifecycle helpers for all generated Rust modules.
+pub fn generate_support(rust_out: &Path) -> GeneratedFile {
+    let contents = r#"// AUTO-GENERATED. DO NOT EDIT.
+// Any manual changes WILL BE LOST when this file is regenerated.
+#![allow(dead_code)]
+
+use std::ffi::{c_void, CStr};
+use std::panic::{catch_unwind, AssertUnwindSafe};
+
+pub(crate) struct DeliveryGuard(cnativeapi::native_event_delivery_t, bool);
+
+impl DeliveryGuard {
+    pub(crate) fn new(delivery: cnativeapi::native_event_delivery_t) -> Self {
+        Self(delivery, false)
+    }
+    pub(crate) fn accept(&mut self) {
+        self.1 = true;
+    }
+}
+
+impl Drop for DeliveryGuard {
+    fn drop(&mut self) {
+        unsafe { cnativeapi::native_event_delivery_complete(self.0, self.1); }
+    }
+}
+
+pub(crate) fn box_user_data<T>(value: T) -> *mut c_void {
+    Box::into_raw(Box::new(value)) as *mut c_void
+}
+
+pub(crate) unsafe extern "C" fn release_user_data<T>(user_data: *mut c_void) {
+    if !user_data.is_null() {
+        let _ = catch_unwind(AssertUnwindSafe(|| {
+            drop(Box::from_raw(user_data as *mut T));
+        }));
+    }
+}
+
+pub(crate) unsafe fn read_c_string(ptr: *const std::os::raw::c_char) -> Option<String> {
+    if ptr.is_null() { None } else { Some(CStr::from_ptr(ptr).to_string_lossy().into_owned()) }
+}
+
+pub(crate) unsafe fn read_string_list(list: &cnativeapi::native_string_list_t) -> Vec<String> {
+    if list.items.is_null() {
+        return Vec::new();
+    }
+    (0..list.count as usize)
+        .map(|i| {
+            let ptr = *list.items.add(i);
+            if ptr.is_null() { String::new() } else { CStr::from_ptr(ptr).to_string_lossy().into_owned() }
+        })
+        .collect()
+}
+
+macro_rules! define_enum {
+    ($name:ident, $c_ty:ty, $fallback:ident, $($variant:ident => $c_const:ident = $val:expr),* $(,)?) => {
+        #[repr(i32)]
+        #[derive(Debug, Copy, Clone, PartialEq, Eq)]
+        pub enum $name { $($variant = $val),* }
+        impl $name {
+            pub(crate) fn from_raw(raw: $c_ty) -> Self {
+                match raw { $(cnativeapi::$c_const => Self::$variant,)* _ => Self::$fallback }
+            }
+            pub(crate) fn to_raw(self) -> $c_ty { self as $c_ty }
+        }
+    };
+}
+
+macro_rules! define_handle {
+    ($name:ident, $ref_name:ident, $c_ty:ty, $free_fn:ident $(, base = $base:ident)? $(, native_object = $native_obj:ident)?) => {
+        #[derive(Debug)]
+        #[repr(transparent)]
+        pub struct $name { handle: $c_ty }
+        impl $name {
+            /// Adopts a handle returned by the C API.
+            ///
+            /// # Safety
+            /// `handle` must be a live handle that is not owned elsewhere.
+            pub unsafe fn from_raw(handle: $c_ty) -> Option<Self> {
+                (handle != 0).then_some(Self { handle })
+            }
+            /// Borrows the underlying C handle.
+            pub fn as_raw(&self) -> $c_ty { self.handle }
+            $(
+                /// Platform-specific native object behind this handle.
+                pub fn native_object(&self) -> *mut std::ffi::c_void {
+                    unsafe { cnativeapi::$native_obj(self.handle) }
+                }
+            )?
+        }
+        $(
+            impl std::ops::Deref for $name {
+                type Target = $base;
+                fn deref(&self) -> &$base { unsafe { &*(self as *const $name as *const $base) } }
+            }
+            impl AsRef<$base> for $name { fn as_ref(&self) -> &$base { self } }
+        )?
+        impl Drop for $name {
+            fn drop(&mut self) {
+                if self.handle != 0 { unsafe { cnativeapi::$free_fn(self.handle) }; }
+            }
+        }
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub struct $ref_name($c_ty);
+        impl $ref_name {
+            pub(crate) fn from_raw(handle: $c_ty) -> Self { Self(handle) }
+            pub fn as_raw(&self) -> $c_ty { self.0 }
+            pub fn with<R>(&self, f: impl FnOnce(&$name) -> R) -> R {
+                let borrowed = std::mem::ManuallyDrop::new($name { handle: self.0 });
+                f(&borrowed)
+            }
+        }
+    };
+}
+"#;
+    GeneratedFile {
+        path: rust_out.join("support.rs"),
+        contents: contents.to_string(),
+    }
+}
+
 /// The crate's module list. `lib.rs` stays hand-written — it also holds the
 /// crate's error type — and pulls this in with `include!("modules.rs");`.
 pub fn generate_modules(api: &Api, origins: &TypeOrigins, rust_out: &Path) -> GeneratedFile {
     let mut out = String::new();
-    writeln!(out, "// AUTO-GENERATED. DO NOT EDIT.").unwrap();
-    writeln!(
+    emit!(out, "// AUTO-GENERATED. DO NOT EDIT.");
+    emit!(
         out,
         "// Any manual changes WILL BE LOST when this file is regenerated."
-    )
-    .unwrap();
-    writeln!(out).unwrap();
-    writeln!(
+    );
+    emit!(out);
+    emit!(
         out,
         "// Pulled into lib.rs with `include!(\"modules.rs\");`."
-    )
-    .unwrap();
-    writeln!(out).unwrap();
+    );
+    emit!(out);
+    emit!(out, "#[macro_use]\npub(crate) mod support;\n");
     let mut modules: Vec<(&str, Vec<String>)> = api
         .headers
         .iter()
@@ -56,20 +176,19 @@ pub fn generate_modules(api: &Api, origins: &TypeOrigins, rust_out: &Path) -> Ge
     modules.sort_unstable_by_key(|(stem, _)| *stem);
 
     for (stem, _) in &modules {
-        writeln!(out, "pub mod {stem};").unwrap();
+        emit!(out, "pub mod {stem};");
     }
-    writeln!(out).unwrap();
-    writeln!(
+    emit!(out);
+    emit!(
         out,
         "// Flat re-exports, so `use nativeapi::Display;` works alongside"
-    )
-    .unwrap();
-    writeln!(out, "// `use nativeapi::display::Display;`.").unwrap();
+    );
+    emit!(out, "// `use nativeapi::display::Display;`.");
     for (stem, names) in &modules {
         if names.is_empty() {
             continue;
         }
-        writeln!(out, "pub use {stem}::{{{}}};", names.join(", ")).unwrap();
+        emit!(out, "pub use {stem}::{{{}}};", names.join(", "));
     }
     GeneratedFile {
         path: rust_out.join("modules.rs"),
@@ -109,18 +228,17 @@ fn reexports(header: &Header, origins: &TypeOrigins) -> Vec<String> {
 
 fn render_rust_wrapper(api: &Api, header: &Header, origins: &TypeOrigins, prefix: &str) -> String {
     let mut out = String::new();
-    writeln!(out, "// AUTO-GENERATED. DO NOT EDIT.").unwrap();
-    writeln!(
+    emit!(out, "// AUTO-GENERATED. DO NOT EDIT.");
+    emit!(
         out,
         "// Any manual changes WILL BE LOST when this file is regenerated."
-    )
-    .unwrap();
-    writeln!(out, "#![allow(dead_code)]").unwrap();
-    writeln!(out, "#![allow(unused_imports)]").unwrap();
-    writeln!(out).unwrap();
-    writeln!(out, "use cnativeapi;").unwrap();
-    writeln!(out, "use std::ffi::{{CStr, CString}};").unwrap();
-    writeln!(out).unwrap();
+    );
+    emit!(out, "#![allow(dead_code)]");
+    emit!(out, "#![allow(unused_imports)]");
+    emit!(out);
+    emit!(out, "use cnativeapi;");
+    emit!(out, "use std::ffi::{{CStr, CString}};");
+    emit!(out);
 
     // Types owned by other generated modules of this crate.
     let mut imports: Vec<(String, String)> = foreign_types(header, origins)
@@ -167,25 +285,21 @@ fn render_rust_wrapper(api: &Api, header: &Header, origins: &TypeOrigins, prefix
             names.push(name);
         }
         write_use(&mut out, &current, &names);
-        writeln!(out).unwrap();
+        emit!(out);
     }
 
     if header.classes.iter().any(|class| class.event.is_some()) {
-        writeln!(out, "/// Identifies one registered event listener.").unwrap();
-        writeln!(
-            out,
-            "pub type ListenerId = cnativeapi::native_listener_id_t;"
-        )
-        .unwrap();
-        writeln!(out).unwrap();
+        emit!(out, "/// Identifies one registered event listener.");
+        emit!(out, "pub type ListenerId = cnativeapi::native_listener_id_t;");
+        emit!(out);
     }
 
     for alias in &header.aliases {
         if origins.get(&alias.name).map(String::as_str) != Some(header.stem.as_str()) {
             continue;
         }
-        writeln!(out, "{}", alias_decl(alias)).unwrap();
-        writeln!(out).unwrap();
+        emit!(out, "{}", alias_decl(alias));
+        emit!(out);
     }
 
     for item in &header.enums {
@@ -202,31 +316,21 @@ fn render_rust_wrapper(api: &Api, header: &Header, origins: &TypeOrigins, prefix
 
     for class in &header.classes {
         if class.is_instance() {
-            render_rust_handle_type(&mut out, class, prefix);
+            render_rust_handle_macro(&mut out, class, prefix);
         } else {
-            writeln!(out, "{};", class_decl(class)).unwrap();
-            writeln!(out).unwrap();
+            emit!(out, "{};\n", class_decl(class));
         }
 
-        writeln!(out, "impl {} {{", class.name).unwrap();
-        if class.is_instance() {
-            render_rust_handle_helpers(&mut out, class, prefix);
-        }
+        let mut impl_body = String::new();
         for ctor in &class.constructors {
-            render_rust_constructor(&mut out, class, ctor, prefix);
+            render_rust_constructor(&mut impl_body, class, ctor, prefix);
         }
         for method in &class.methods {
-            render_rust_method(&mut out, class, method, header, prefix);
+            render_rust_method(&mut impl_body, class, method, header, prefix);
         }
-        if class.is_instance() && class.native_object {
-            render_rust_native_object(&mut out, class, prefix);
-        }
-        render_rust_listener(&mut out, api, class, prefix);
-        writeln!(out, "}}").unwrap();
-        writeln!(out).unwrap();
-
-        if class.is_instance() {
-            render_rust_drop(&mut out, class, prefix);
+        render_rust_listener(&mut impl_body, api, class, prefix);
+        if !impl_body.is_empty() {
+            emit!(out, "impl {} {{\n{impl_body}}}\n", class.name);
         }
     }
 
@@ -238,9 +342,9 @@ fn write_use(out: &mut String, module: &str, names: &[String]) {
         return;
     }
     if names.len() == 1 {
-        writeln!(out, "use crate::{module}::{};", names[0]).unwrap();
+        emit!(out, "use crate::{module}::{};", names[0]);
     } else {
-        writeln!(out, "use crate::{module}::{{{}}};", names.join(", ")).unwrap();
+        emit!(out, "use crate::{module}::{{{}}};", names.join(", "));
     }
 }
 
@@ -249,42 +353,25 @@ fn write_use(out: &mut String, module: &str, names: &[String]) {
 // ---------------------------------------------------------------------------
 
 fn render_rust_enum(out: &mut String, item: &codegen_shared::ir::Enum, prefix: &str) {
-    writeln!(out, "#[repr(i32)]").unwrap();
-    writeln!(out, "#[derive(Debug, Copy, Clone, PartialEq, Eq)]").unwrap();
-    writeln!(out, "{} {{", enum_decl(item)).unwrap();
-    for variant in &item.variants {
-        writeln!(out, "    {},", enum_variant_decl(item, variant).1).unwrap();
-    }
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
-
     let c_ty = format!("cnativeapi::{}", c_type_name(prefix, &item.name));
-    writeln!(out, "impl {} {{", item.name).unwrap();
-    writeln!(out, "    pub(crate) fn from_raw(raw: {c_ty}) -> Self {{").unwrap();
-    writeln!(out, "        match raw {{").unwrap();
-    for variant in &item.variants {
-        writeln!(
-            out,
-            "            cnativeapi::{} => Self::{},",
-            c_enum_variant_const(prefix, item, &variant.name),
-            rust_enum_variant(&variant.name)
-        )
-        .unwrap();
-    }
     let fallback = item
         .variants
         .first()
         .map(|variant| rust_enum_variant(&variant.name))
         .unwrap_or_else(|| "Unknown".to_string());
-    writeln!(out, "            _ => Self::{fallback},").unwrap();
-    writeln!(out, "        }}").unwrap();
-    writeln!(out, "    }}").unwrap();
-    writeln!(out).unwrap();
-    writeln!(out, "    pub(crate) fn to_raw(self) -> {c_ty} {{").unwrap();
-    writeln!(out, "        self as {c_ty}").unwrap();
-    writeln!(out, "    }}").unwrap();
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
+    let entries: Vec<String> = item
+        .variants
+        .iter()
+        .map(|v| {
+            format!(
+                "{} => {} = {}",
+                rust_enum_variant(&v.name),
+                c_enum_variant_const(prefix, item, &v.name),
+                v.value
+            )
+        })
+        .collect();
+    emit!(out, "define_enum!({}, {c_ty}, {fallback}, {});\n", item.name, entries.join(", "));
 }
 
 /// bindgen keeps the C spelling for enum constants.
@@ -299,157 +386,125 @@ fn render_rust_struct(out: &mut String, api: &Api, item: &Struct, prefix: &str) 
     let names: Vec<_> = [(1, "Debug"), (2, "Clone"), (4, "PartialEq"), (8, "Eq")]
         .into_iter().filter_map(|(bit, name)| (traits & bit != 0).then_some(name)).collect();
     if !names.is_empty() {
-        writeln!(out, "#[derive({})]", names.join(", ")).unwrap();
+        emit!(out, "#[derive({})]", names.join(", "));
     }
-    writeln!(out, "{} {{", struct_decl(item)).unwrap();
+    emit!(out, "{} {{", struct_decl(item));
     for field in &item.fields {
-        writeln!(out, "    {},", struct_field_decl(field).1).unwrap();
+        emit!(out, "    {},", struct_field_decl(field).1);
     }
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "}}");
+    emit!(out);
 
     let ffi_struct = format!("cnativeapi::{}", c_type_name(prefix, &item.name));
-    writeln!(out, "impl {} {{", item.name).unwrap();
-    writeln!(
-        out,
-        "    pub(crate) unsafe fn from_raw(raw: &{ffi_struct}) -> Self {{"
-    )
-    .unwrap();
-    writeln!(out, "        Self {{").unwrap();
+    emit!(out, "impl {} {{", item.name);
+    emit!(out, "    pub(crate) unsafe fn from_raw(raw: &{ffi_struct}) -> Self {{");
+    emit!(out, "        Self {{");
     for field in &item.fields {
         let name = rust_ident(&field.name.to_snake_case());
         let raw = field.name.to_snake_case();
         match &field.ty {
             TypeRef::String | TypeRef::CString => {
-                writeln!(out, "            {name}: if raw.{raw}.is_null() {{ None }} else {{ Some(CStr::from_ptr(raw.{raw}).to_string_lossy().into_owned()) }},").unwrap();
+                emit!(out, "            {name}: if raw.{raw}.is_null() {{ None }} else {{ Some(CStr::from_ptr(raw.{raw}).to_string_lossy().into_owned()) }},");
             }
             TypeRef::Enum {
                 name: enum_name, ..
             } => {
-                writeln!(out, "            {name}: {enum_name}::from_raw(raw.{raw}),").unwrap();
+                emit!(out, "            {name}: {enum_name}::from_raw(raw.{raw}),");
             }
             TypeRef::Struct {
                 name: struct_name, ..
             } => {
-                writeln!(
-                    out,
-                    "            {name}: {struct_name}::from_raw(&raw.{raw}),"
-                )
-                .unwrap();
+                emit!(out, "            {name}: {struct_name}::from_raw(&raw.{raw}),");
             }
             TypeRef::Optional { .. } | TypeRef::Object { .. } | TypeRef::Vector { .. } => {
-                writeln!(
-                    out,
-                    "            {name}: {},",
-                    owned_raw_expr(&field.ty, &format!("raw.{raw}"))
-                )
-                .unwrap();
+                emit!(out, "            {name}: {},", owned_raw_expr(&field.ty, &format!("raw.{raw}")));
             }
             TypeRef::Callback { .. } => {
-                writeln!(out, "            {name}: None,").unwrap();
+                emit!(out, "            {name}: None,");
             }
             _ => {
-                writeln!(out, "            {name}: raw.{raw},").unwrap();
+                emit!(out, "            {name}: raw.{raw},");
             }
         }
     }
-    writeln!(out, "        }}").unwrap();
-    writeln!(out, "    }}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "        }}");
+    emit!(out, "    }}");
+    emit!(out);
 
     // The reverse direction: needed wherever a struct crosses as a parameter.
-    writeln!(
-        out,
-        "    pub(crate) fn to_raw(&self) -> RawOf{} {{",
-        item.name
-    )
-    .unwrap();
-    writeln!(out, "        let mut raw = {ffi_struct}::default();").unwrap();
+    emit!(out, "    pub(crate) fn to_raw(&self) -> RawOf{} {{", item.name);
+    emit!(out, "        let mut raw = {ffi_struct}::default();");
     let mut owned = Vec::new();
     for field in &item.fields {
         let name = rust_ident(&field.name.to_snake_case());
         let raw = field.name.to_snake_case();
         match &field.ty {
             TypeRef::String | TypeRef::CString => {
-                writeln!(
-                    out,
-                    "        let {raw}_owned = self.{name}.as_deref().map(|value| CString::new(value).unwrap_or_default());"
-                )
-                .unwrap();
-                writeln!(
-                    out,
-                    "        raw.{raw} = {raw}_owned.as_ref().map_or(std::ptr::null_mut(), |value| value.as_ptr() as *mut _);"
-                )
-                .unwrap();
+                emit!(out, "        let {raw}_owned = self.{name}.as_deref().map(|value| CString::new(value).unwrap_or_default());");
+                emit!(out, "        raw.{raw} = {raw}_owned.as_ref().map_or(std::ptr::null_mut(), |value| value.as_ptr() as *mut _);");
                 owned.push(format!("{raw}_owned"));
             }
             TypeRef::Enum { .. } => {
-                writeln!(out, "        raw.{raw} = self.{name}.to_raw();").unwrap();
+                emit!(out, "        raw.{raw} = self.{name}.to_raw();");
             }
             TypeRef::Struct { .. } => {
-                writeln!(out, "        let {raw}_nested = self.{name}.to_raw();").unwrap();
-                writeln!(out, "        raw.{raw} = {raw}_nested.raw;").unwrap();
+                emit!(out, "        let {raw}_nested = self.{name}.to_raw();");
+                emit!(out, "        raw.{raw} = {raw}_nested.raw;");
                 owned.push(format!("{raw}_nested"));
             }
             TypeRef::Optional { inner } if matches!(inner.as_ref(), TypeRef::String) => {
-                writeln!(out, "        let {raw}_owned = self.{name}.as_deref().map(|v| CString::new(v).expect(\"interior NUL\"));\n        raw.{raw} = {raw}_owned.as_ref().map_or(std::ptr::null_mut(), |v| v.as_ptr() as *mut _);").unwrap();
+                emit!(out, "        let {raw}_owned = self.{name}.as_deref().map(|v| CString::new(v).expect(\"interior NUL\"));\n        raw.{raw} = {raw}_owned.as_ref().map_or(std::ptr::null_mut(), |v| v.as_ptr() as *mut _);");
                 owned.push(format!("{raw}_owned"));
             }
             TypeRef::Object { .. } => {
-                writeln!(
-                    out,
-                    "        raw.{raw} = self.{name}.as_ref().map_or(0, |v| v.as_raw());"
-                )
-                .unwrap();
+                emit!(out, "        raw.{raw} = self.{name}.as_ref().map_or(0, |v| v.as_raw());");
             }
             TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
-                writeln!(out, "        let {raw}_owned: Vec<CString> = self.{name}.iter().map(|v| CString::new(v.as_str()).expect(\"interior NUL\")).collect();\n        let mut {raw}_items: Vec<*mut std::os::raw::c_char> = {raw}_owned.iter().map(|v| v.as_ptr() as *mut _).collect();\n        raw.{raw} = cnativeapi::native_string_list_t {{ items: {raw}_items.as_mut_ptr(), count: {raw}_items.len() as _ }};").unwrap();
+                emit!(out, "        let {raw}_owned: Vec<CString> = self.{name}.iter().map(|v| CString::new(v.as_str()).expect(\"interior NUL\")).collect();\n        let mut {raw}_items: Vec<*mut std::os::raw::c_char> = {raw}_owned.iter().map(|v| v.as_ptr() as *mut _).collect();\n        raw.{raw} = cnativeapi::native_string_list_t {{ items: {raw}_items.as_mut_ptr(), count: {raw}_items.len() as _ }};");
                 owned.push(format!("{raw}_owned"));
                 owned.push(format!("{raw}_items"));
             }
             TypeRef::Callback { params } => {
                 let user_data = codegen_shared::naming::c_user_data_param(&field.name);
                 let release = codegen_shared::naming::c_release_user_data_param(&field.name);
-                writeln!(out, "        if let Some(callback) = &self.{name} {{").unwrap();
+                emit!(out, "        if let Some(callback) = &self.{name} {{");
                 render_callback_trampoline(out, params, "            ");
-                writeln!(
+                emit!(
                     out,
-                    "            raw.{raw} = Some(trampoline);\n            raw.{user_data} = into_user_data(callback.clone());\n            raw.{release} = Some(release);"
-                )
-                .unwrap();
-                writeln!(out, "        }}").unwrap();
+                    "            raw.{raw} = Some(trampoline);\n            raw.{user_data} = crate::support::box_user_data(callback.clone());\n            raw.{release} = Some(crate::support::release_user_data::<std::sync::Arc<dyn Fn({}) + Send + Sync>>);",
+                    params.iter().map(rust_cb_sig_param).collect::<Vec<_>>().join(", ")
+                );
+                emit!(out, "        }}");
             }
             _ => {
-                writeln!(out, "        raw.{raw} = self.{name};").unwrap();
+                emit!(out, "        raw.{raw} = self.{name};");
             }
         }
     }
-    writeln!(out, "        RawOf{} {{ raw, _owned: ({}) }}", item.name, {
+    emit!(out, "        RawOf{} {{ raw, _owned: ({}) }}", item.name, {
         let mut parts = owned.clone();
         if parts.len() == 1 {
             parts.push(String::new());
             parts[1] = "()".to_string();
         }
         parts.join(", ")
-    })
-    .unwrap();
-    writeln!(out, "    }}").unwrap();
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
+    });
+    emit!(out, "    }}");
+    emit!(out, "}}");
+    emit!(out);
 
     // Anything the raw struct points at has to outlive the call, so `to_raw`
     // hands back the backing storage alongside the struct instead of dangling.
-    writeln!(
+    emit!(
         out,
         "/// `{}` in its C form, keeping any borrowed buffers alive.",
         item.name
-    )
-    .unwrap();
-    writeln!(out, "pub(crate) struct RawOf{} {{", item.name).unwrap();
-    writeln!(out, "    pub(crate) raw: {ffi_struct},").unwrap();
-    writeln!(out, "    _owned: ({}),", owned_tuple_type(item)).unwrap();
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
+    );
+    emit!(out, "pub(crate) struct RawOf{} {{", item.name);
+    emit!(out, "    pub(crate) raw: {ffi_struct},");
+    emit!(out, "    _owned: ({}),", owned_tuple_type(item));
+    emit!(out, "}}");
+    emit!(out);
 }
 
 fn owned_tuple_type(item: &Struct) -> String {
@@ -532,23 +587,19 @@ mod struct_tests {
 // ---------------------------------------------------------------------------
 
 fn render_rust_event(out: &mut String, group: &EventGroup, prefix: &str) {
-    writeln!(out, "/// One `{}`, in its concrete form.", group.name).unwrap();
-    writeln!(out, "#[derive(Debug, Clone, PartialEq)]").unwrap();
-    writeln!(out, "{} {{", event_decl(group)).unwrap();
+    emit!(out, "/// One `{}`, in its concrete form.", group.name);
+    emit!(out, "#[derive(Debug, Clone, PartialEq)]");
+    emit!(out, "{} {{", event_decl(group));
     for variant in &group.variants {
-        writeln!(out, "    {},", event_variant_decl(group, variant).1).unwrap();
+        emit!(out, "    {},", event_variant_decl(group, variant).1);
     }
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "}}");
+    emit!(out);
 
     let raw_ty = format!("cnativeapi::{}", c_type_name(prefix, &group.name));
-    writeln!(out, "impl {} {{", group.name).unwrap();
-    writeln!(
-        out,
-        "    pub(crate) unsafe fn from_raw(raw: &{raw_ty}) -> Option<Self> {{"
-    )
-    .unwrap();
-    writeln!(out, "        Some(match raw.type_ {{").unwrap();
+    emit!(out, "impl {} {{", group.name);
+    emit!(out, "    pub(crate) unsafe fn from_raw(raw: &{raw_ty}) -> Option<Self> {{");
+    emit!(out, "        Some(match raw.type_ {{");
     for variant in &group.variants {
         let payload = c_event_variant_field(&variant.discriminant);
         let mut fields: Vec<String> = Vec::new();
@@ -578,18 +629,13 @@ fn render_rust_event(out: &mut String, group: &EventGroup, prefix: &str) {
                 fields.join(", ")
             )
         };
-        writeln!(
-            out,
-            "            cnativeapi::{} => {constructor},",
-            c_event_variant(prefix, &group.name, &variant.discriminant)
-        )
-        .unwrap();
+        emit!(out, "            cnativeapi::{} => {constructor},", c_event_variant(prefix, &group.name, &variant.discriminant));
     }
-    writeln!(out, "            _ => return None,").unwrap();
-    writeln!(out, "        }})").unwrap();
-    writeln!(out, "    }}").unwrap();
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "            _ => return None,");
+    emit!(out, "        }})");
+    emit!(out, "    }}");
+    emit!(out, "}}");
+    emit!(out);
 }
 
 /// Payload field type. A handle in an event is borrowed, so it surfaces as the
@@ -629,282 +675,37 @@ fn render_rust_listener(out: &mut String, api: &Api, class: &Class, prefix: &str
     let (add_decl, remove_decl) = listener_decls(class, group);
     let self_arg = if instance { "self.handle, " } else { "" };
 
-    writeln!(
-        out,
-        "    /// Registers `callback` for every `{}` this `{}` emits.",
-        group.name, class.name
-    )
-    .unwrap();
-    writeln!(out, "    ///").unwrap();
-    writeln!(
-        out,
-        "    /// The closure is dropped on the main thread once the listener is removed"
-    )
-    .unwrap();
-    writeln!(out, "    /// or its emitter destroyed.").unwrap();
-    writeln!(out, "    {add_decl} {{").unwrap();
-    writeln!(
-        out,
-        "        unsafe extern \"C\" fn trampoline(event: *const {raw_ty}, user_data: *mut std::ffi::c_void) {{"
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "            if event.is_null() || user_data.is_null() {{"
-    )
-    .unwrap();
-    writeln!(out, "                return;").unwrap();
-    writeln!(out, "            }}").unwrap();
-    writeln!(
-        out,
-        "            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {{"
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "                let callback = &*(user_data as *const Box<dyn Fn(&{}) + Send + Sync>);",
-        group.name
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "                if let Some(event) = {}::from_raw(&*event) {{",
-        group.name
-    )
-    .unwrap();
-    writeln!(out, "                    callback(&event);").unwrap();
-    writeln!(out, "                }}").unwrap();
-    writeln!(out, "            }}));").unwrap();
-    writeln!(out, "        }}").unwrap();
-    writeln!(
-        out,
-        "        let boxed: Box<Box<dyn Fn(&{}) + Send + Sync>> = Box::new(Box::new(callback));",
-        group.name
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "        let user_data = Box::into_raw(boxed) as *mut std::ffi::c_void;"
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "        unsafe extern \"C\" fn release(user_data: *mut std::ffi::c_void) {{"
-    )
-    .unwrap();
-    writeln!(out, "            if !user_data.is_null() {{").unwrap();
-    writeln!(
-        out,
-        "                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {{"
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "                    drop(Box::from_raw(user_data as *mut Box<dyn Fn(&{}) + Send + Sync>));",
-        group.name
-    )
-    .unwrap();
-    writeln!(out, "                }}));").unwrap();
-    writeln!(out, "            }}").unwrap();
-    writeln!(out, "        }}").unwrap();
-    writeln!(
-        out,
-        "        unsafe {{ cnativeapi::{}({self_arg}Some(trampoline), user_data, Some(release)) }}",
-        c_add_listener_symbol(prefix, &class.name)
-    )
-    .unwrap();
-    writeln!(out, "    }}").unwrap();
-    writeln!(out).unwrap();
-
-    writeln!(
-        out,
-        "    /// Unregisters a listener. Returns false if unknown."
-    )
-    .unwrap();
-    writeln!(out, "    {remove_decl} {{").unwrap();
-    writeln!(
-        out,
-        "        unsafe {{ cnativeapi::{}({self_arg}listener_id) }}",
-        c_remove_listener_symbol(prefix, &class.name)
-    )
-    .unwrap();
-    writeln!(out, "    }}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "    /// Registers `callback` for every `{}` this `{}` emits.", group.name, class.name);
+    emit!(out, "    {add_decl} {{");
+    emit!(out, "        unsafe extern \"C\" fn trampoline(event: *const {raw_ty}, user_data: *mut std::ffi::c_void) {{");
+    emit!(out, "            if event.is_null() || user_data.is_null() {{ return; }}");
+    emit!(out, "            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {{");
+    emit!(out, "                let cb = &*(user_data as *const Box<dyn Fn(&{0}) + Send + Sync>); if let Some(ev) = {0}::from_raw(&*event) {{ cb(&ev); }}", group.name);
+    emit!(out, "            }}));");
+    emit!(out, "        }}");
+    emit!(out, "        let user_data = crate::support::box_user_data::<Box<dyn Fn(&{}) + Send + Sync>>(Box::new(callback));", group.name);
+    emit!(out, "        unsafe {{ cnativeapi::{}({self_arg}Some(trampoline), user_data, Some(crate::support::release_user_data::<Box<dyn Fn(&{}) + Send + Sync>>)) }}", c_add_listener_symbol(prefix, &class.name), group.name);
+    emit!(out, "    }}\n");
+    emit!(out, "    /// Unregisters a listener. Returns false if unknown.");
+    emit!(out, "    {remove_decl} {{ unsafe {{ cnativeapi::{}({self_arg}listener_id) }} }}\n", c_remove_listener_symbol(prefix, &class.name));
 }
 
 // ---------------------------------------------------------------------------
 // Handles
 // ---------------------------------------------------------------------------
 
-fn render_rust_handle_type(out: &mut String, class: &Class, prefix: &str) {
-    let handle_ty = format!("cnativeapi::{}", c_type_name(prefix, &class.name));
-    writeln!(out, "/// Owned handle to a native `{}`.", class.name).unwrap();
-    if let Some(base) = &class.base {
-        writeln!(out, "///").unwrap();
-        writeln!(
-            out,
-            "/// Derefs to [`{base}`]: the C ABI resolves this handle as a `{base}` too, so"
-        )
-        .unwrap();
-        writeln!(
-            out,
-            "/// every `{base}` method is available and a `&{}` coerces to `&{base}`.",
-            class.name
-        )
-        .unwrap();
-    }
-    writeln!(out, "#[derive(Debug)]").unwrap();
-    // Transparent over the handle so a derived class can reinterpret itself as
-    // its base (same single field, same layout).
-    writeln!(out, "#[repr(transparent)]").unwrap();
-    writeln!(out, "{} {{", class_decl(class)).unwrap();
-    writeln!(out, "    handle: {handle_ty},").unwrap();
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
-    if let Some(base) = &class.base {
-        let (deref_impl, deref_target) = deref_decls(class, base);
-        writeln!(out, "{deref_impl} {{").unwrap();
-        writeln!(out, "    {deref_target}").unwrap();
-        writeln!(out, "    fn deref(&self) -> &{base} {{").unwrap();
-        writeln!(
-            out,
-            "        // Both are #[repr(transparent)] over the same handle type."
-        )
-        .unwrap();
-        writeln!(
-            out,
-            "        unsafe {{ &*(self as *const {} as *const {base}) }}",
-            class.name
-        )
-        .unwrap();
-        writeln!(out, "    }}").unwrap();
-        writeln!(out, "}}").unwrap();
-        writeln!(out).unwrap();
-        writeln!(out, "impl AsRef<{base}> for {} {{", class.name).unwrap();
-        writeln!(out, "    fn as_ref(&self) -> &{base} {{").unwrap();
-        writeln!(out, "        self").unwrap();
-        writeln!(out, "    }}").unwrap();
-        writeln!(out, "}}").unwrap();
-        writeln!(out).unwrap();
-    }
-}
-
-fn render_rust_handle_helpers(out: &mut String, class: &Class, prefix: &str) {
-    let handle_ty = format!("cnativeapi::{}", c_type_name(prefix, &class.name));
-    writeln!(out, "    /// Adopts a handle returned by the C API.").unwrap();
-    writeln!(out, "    ///").unwrap();
-    writeln!(out, "    /// # Safety").unwrap();
-    writeln!(
-        out,
-        "    /// `handle` must be a live handle that is not owned elsewhere."
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "    pub unsafe fn from_raw(handle: {handle_ty}) -> Option<Self> {{"
-    )
-    .unwrap();
-    // A handle is a table index; zero is the "no object" sentinel.
-    writeln!(out, "        if handle == 0 {{").unwrap();
-    writeln!(out, "            None").unwrap();
-    writeln!(out, "        }} else {{").unwrap();
-    writeln!(out, "            Some(Self {{ handle }})").unwrap();
-    writeln!(out, "        }}").unwrap();
-    writeln!(out, "    }}").unwrap();
-    writeln!(out).unwrap();
-    writeln!(out, "    /// Borrows the underlying C handle.").unwrap();
-    writeln!(out, "    pub fn as_raw(&self) -> {handle_ty} {{").unwrap();
-    writeln!(out, "        self.handle").unwrap();
-    writeln!(out, "    }}").unwrap();
-    writeln!(out).unwrap();
-}
-
-/// A handle someone else owns. Event payloads hand these out: the C side
-/// releases the handle as soon as the callback returns, so a value that ran
-/// `Drop` would double-release it.
-fn render_rust_borrowed_handle(out: &mut String, class: &Class, prefix: &str) {
-    let handle_ty = format!("cnativeapi::{}", c_type_name(prefix, &class.name));
+fn render_rust_handle_macro(out: &mut String, class: &Class, prefix: &str) {
     let name = &class.name;
-    writeln!(
-        out,
-        "/// A `{name}` owned elsewhere; using it does not release it."
-    )
-    .unwrap();
-    writeln!(out, "#[derive(Debug, Clone, Copy, PartialEq, Eq)]").unwrap();
-    writeln!(out, "pub struct {name}Ref({handle_ty});").unwrap();
-    writeln!(out).unwrap();
-    writeln!(out, "impl {name}Ref {{").unwrap();
-    writeln!(
-        out,
-        "    pub(crate) fn from_raw(handle: {handle_ty}) -> Self {{"
-    )
-    .unwrap();
-    writeln!(out, "        Self(handle)").unwrap();
-    writeln!(out, "    }}").unwrap();
-    writeln!(out).unwrap();
-    writeln!(out, "    pub fn as_raw(&self) -> {handle_ty} {{").unwrap();
-    writeln!(out, "        self.0").unwrap();
-    writeln!(out, "    }}").unwrap();
-    writeln!(out).unwrap();
-    writeln!(
-        out,
-        "    /// Runs `f` against the borrowed handle. The `{name}` it receives"
-    )
-    .unwrap();
-    writeln!(out, "    /// must not outlive the call.").unwrap();
-    writeln!(
-        out,
-        "    pub fn with<R>(&self, f: impl FnOnce(&{name}) -> R) -> R {{"
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "        let borrowed = std::mem::ManuallyDrop::new({name} {{ handle: self.0 }});"
-    )
-    .unwrap();
-    writeln!(out, "        f(&borrowed)").unwrap();
-    writeln!(out, "    }}").unwrap();
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
-}
-
-fn render_rust_native_object(out: &mut String, class: &Class, prefix: &str) {
-    writeln!(
-        out,
-        "    /// Platform-specific native object behind this handle."
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "    pub fn native_object(&self) -> *mut std::ffi::c_void {{"
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "        unsafe {{ cnativeapi::{}(self.handle) }}",
-        c_native_object_symbol(prefix, &class.name)
-    )
-    .unwrap();
-    writeln!(out, "    }}").unwrap();
-    writeln!(out).unwrap();
-}
-
-fn render_rust_drop(out: &mut String, class: &Class, prefix: &str) {
-    writeln!(out, "impl Drop for {} {{", class.name).unwrap();
-    writeln!(out, "    fn drop(&mut self) {{").unwrap();
-    writeln!(out, "        if self.handle != 0 {{").unwrap();
-    writeln!(
-        out,
-        "            unsafe {{ cnativeapi::{}(self.handle) }};",
-        c_free_symbol(prefix, &class.name)
-    )
-    .unwrap();
-    writeln!(out, "        }}").unwrap();
-    writeln!(out, "    }}").unwrap();
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
-
-    render_rust_borrowed_handle(out, class, prefix);
+    let c_ty = format!("cnativeapi::{}", c_type_name(prefix, name));
+    let free = c_free_symbol(prefix, name);
+    let mut extras = String::new();
+    if let Some(base) = &class.base {
+        write!(extras, ", base = {base}").unwrap();
+    }
+    if class.native_object {
+        write!(extras, ", native_object = {}", c_native_object_symbol(prefix, name)).unwrap();
+    }
+    emit!(out, "define_handle!({name}, {name}Ref, {c_ty}, {free}{extras});\n");
 }
 
 // ---------------------------------------------------------------------------
@@ -912,26 +713,19 @@ fn render_rust_drop(out: &mut String, class: &Class, prefix: &str) {
 // ---------------------------------------------------------------------------
 
 fn render_rust_constructor(out: &mut String, class: &Class, ctor: &Constructor, prefix: &str) {
-    writeln!(
+    emit!(
         out,
         "    /// Creates a new `{}`; returns `None` if the native side failed.",
         class.name
-    )
-    .unwrap();
+    );
     render_pointer_safety(out, &ctor.params);
-    writeln!(out, "    {} {{", constructor_decl(class, ctor).1).unwrap();
+    emit!(out, "    {} {{", constructor_decl(class, ctor).1);
     render_param_bindings(out, &ctor.params, "        ");
-    writeln!(out, "        unsafe {{").unwrap();
-    writeln!(
-        out,
-        "            Self::from_raw(cnativeapi::{}({}))",
-        c_constructor_symbol(prefix, class, ctor),
-        call_args(&ctor.params, None)
-    )
-    .unwrap();
-    writeln!(out, "        }}").unwrap();
-    writeln!(out, "    }}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "        unsafe {{");
+    emit!(out, "            Self::from_raw(cnativeapi::{}({}))", c_constructor_symbol(prefix, class, ctor), call_args(&ctor.params, None));
+    emit!(out, "        }}");
+    emit!(out, "    }}");
+    emit!(out);
 }
 
 fn render_rust_method(
@@ -943,56 +737,21 @@ fn render_rust_method(
 ) {
     let instance = method_has_receiver(class, method);
     render_pointer_safety(out, &method.params);
-    writeln!(out, "    {} {{", method_decl(class, method).1).unwrap();
+    emit!(out, "    {} {{", method_decl(class, method).1);
 
-    if class.name == "Clipboard" || class.name == "ClipboardScope" {
+    if let Some(g) = codegen_shared::naming::clipboard_guard(class, method) {
         let data_has_nul = "data.text.as_ref().is_some_and(|s| s.contains('\\0')) || data.html.as_ref().is_some_and(|s| s.contains('\\0')) || data.rtf.as_ref().is_some_and(|s| s.contains('\\0')) || data.file_paths.iter().any(|s| s.contains('\\0'))";
-        match method.name.as_str() {
-            "Write" => {
-                writeln!(out, "        if {data_has_nul} {{ return false; }}").unwrap();
-            }
-            "WriteText" => {
-                writeln!(out, "        if text.contains('\\0') {{ return false; }}").unwrap();
-            }
-            "WriteHtml" => {
-                writeln!(out, "        if html.contains('\\0') {{ return false; }}").unwrap();
-            }
-            "WriteRtf" => {
-                writeln!(out, "        if rtf.contains('\\0') {{ return false; }}").unwrap();
-            }
-            "WriteFilePaths" => {
-                writeln!(
-                    out,
-                    "        if file_paths.iter().any(|s| s.contains('\\0')) {{ return false; }}"
-                )
-                .unwrap();
-            }
-            "WriteFormatBase64" => {
-                writeln!(
-                    out,
-                    "        if format.contains('\\0') || base64_data.contains('\\0') {{ return false; }}"
-                )
-                .unwrap();
-            }
-            "WriteAsync" => {
-                writeln!(
-                    out,
-                    "        if {data_has_nul} {{ callback(false); return; }}"
-                )
-                .unwrap();
-            }
-            "WriteTextAsync" => {
-                writeln!(
-                    out,
-                    "        if text.contains('\\0') {{ callback(false); return; }}"
-                )
-                .unwrap();
-            }
-            _ => {}
-        }
+        let (cond, is_async) = match g {
+            codegen_shared::naming::ClipboardGuard::Data { is_async } => (data_has_nul.to_string(), is_async),
+            codegen_shared::naming::ClipboardGuard::Single { param, is_async } => (format!("{param}.contains('\\0')"), is_async),
+            codegen_shared::naming::ClipboardGuard::FilePaths => ("file_paths.iter().any(|s| s.contains('\\0'))".into(), false),
+            codegen_shared::naming::ClipboardGuard::FormatBase64 => ("format.contains('\\0') || base64_data.contains('\\0')".into(), false),
+        };
+        let ret = if is_async { "callback(false); return;" } else { "return false;" };
+        emit!(out, "        if {cond} {{ {ret} }}");
     }
     render_param_bindings(out, &method.params, "        ");
-    writeln!(out, "        unsafe {{").unwrap();
+    emit!(out, "        unsafe {{");
 
     let receiver = instance.then(|| "self.handle".to_string());
     let args = call_args(&method.params, receiver);
@@ -1001,9 +760,9 @@ fn render_rust_method(
 
     render_return(out, &method.return_type, &ffi_fn, &args, header, prefix);
 
-    writeln!(out, "        }}").unwrap();
-    writeln!(out, "    }}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "        }}");
+    emit!(out, "    }}");
+    emit!(out);
 }
 
 /// `unsafe ` when a parameter is a raw pointer, else nothing.
@@ -1023,23 +782,20 @@ fn render_pointer_safety(out: &mut String, params: &[Param]) {
     if pointer_safety(params).is_empty() {
         return;
     }
-    writeln!(out, "    ///").unwrap();
-    writeln!(out, "    /// # Safety").unwrap();
-    writeln!(
+    emit!(out, "    ///");
+    emit!(out, "    /// # Safety");
+    emit!(
         out,
         "    /// Raw pointers must reference valid platform objects of the expected type."
-    )
-    .unwrap();
-    writeln!(
+    );
+    emit!(
         out,
         "    /// The caller must uphold the native API's thread and lifetime requirements,"
-    )
-    .unwrap();
-    writeln!(
+    );
+    emit!(
         out,
         "    /// including keeping objects alive while the returned wrapper uses them."
-    )
-    .unwrap();
+    );
 }
 
 fn rust_param_list(params: &[Param]) -> Vec<String> {
@@ -1115,101 +871,52 @@ fn render_param_bindings(out: &mut String, params: &[Param], indent: &str) {
         let name = rust_ident(&param.name.to_snake_case());
         match &param.ty {
             TypeRef::String | TypeRef::CString => {
-                writeln!(
-                    out,
-                    "{indent}let {name}_native = CString::new({name}).expect(\"string argument contains interior nul byte\");"
-                )
-                .unwrap();
+                emit!(out, "{indent}let {name}_native = CString::new({name}).expect(\"string argument contains interior nul byte\");");
             }
             TypeRef::Struct { .. } => {
-                writeln!(out, "{indent}let {name}_raw = {name}.to_raw();").unwrap();
+                emit!(out, "{indent}let {name}_raw = {name}.to_raw();");
             }
             TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Struct { .. }) => {
-                writeln!(
-                    out,
-                    "{indent}let {name}_owned: Vec<_> = {name}.iter().map(|value| value.to_raw()).collect();"
-                )
-                .unwrap();
-                writeln!(
-                    out,
-                    "{indent}let {name}_raw: Vec<_> = {name}_owned.iter().map(|value| value.raw).collect();"
-                )
-                .unwrap();
+                emit!(out, "{indent}let {name}_owned: Vec<_> = {name}.iter().map(|value| value.to_raw()).collect();");
+                emit!(out, "{indent}let {name}_raw: Vec<_> = {name}_owned.iter().map(|value| value.raw).collect();");
             }
             TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
-                writeln!(
-                    out,
-                    "{indent}let {name}_owned: Vec<CString> = {name}\n{indent}    .iter()\n{indent}    .map(|value| CString::new(value.as_str()).unwrap_or_default())\n{indent}    .collect();"
-                )
-                .unwrap();
-                writeln!(
-                    out,
-                    "{indent}let mut {name}_ptrs: Vec<*mut std::os::raw::c_char> =\n{indent}    {name}_owned.iter().map(|value| value.as_ptr() as *mut _).collect();"
-                )
-                .unwrap();
-                writeln!(
+                emit!(out, "{indent}let {name}_owned: Vec<CString> = {name}\n{indent}    .iter()\n{indent}    .map(|value| CString::new(value.as_str()).unwrap_or_default())\n{indent}    .collect();");
+                emit!(out, "{indent}let mut {name}_ptrs: Vec<*mut std::os::raw::c_char> =\n{indent}    {name}_owned.iter().map(|value| value.as_ptr() as *mut _).collect();");
+                emit!(
                     out,
                     "{indent}let {name}_native = cnativeapi::native_string_list_t {{\n{indent}    items: {name}_ptrs.as_mut_ptr(),\n{indent}    count: {name}_ptrs.len() as std::os::raw::c_long,\n{indent}}};"
-                )
-                .unwrap();
+                );
             }
             TypeRef::Map { .. } => {
-                writeln!(
-                    out,
-                    "{indent}let {name}_keys: Vec<CString> = {name}.keys().map(|value| CString::new(value.as_str()).unwrap_or_default()).collect();"
-                )
-                .unwrap();
-                writeln!(
-                    out,
-                    "{indent}let {name}_values: Vec<CString> = {name}.values().map(|value| CString::new(value.as_str()).unwrap_or_default()).collect();"
-                )
-                .unwrap();
-                writeln!(
-                    out,
-                    "{indent}let mut {name}_key_ptrs: Vec<*mut std::os::raw::c_char> = {name}_keys.iter().map(|value| value.as_ptr() as *mut _).collect();"
-                )
-                .unwrap();
-                writeln!(
-                    out,
-                    "{indent}let mut {name}_value_ptrs: Vec<*mut std::os::raw::c_char> = {name}_values.iter().map(|value| value.as_ptr() as *mut _).collect();"
-                )
-                .unwrap();
-                writeln!(
+                emit!(out, "{indent}let {name}_keys: Vec<CString> = {name}.keys().map(|value| CString::new(value.as_str()).unwrap_or_default()).collect();");
+                emit!(out, "{indent}let {name}_values: Vec<CString> = {name}.values().map(|value| CString::new(value.as_str()).unwrap_or_default()).collect();");
+                emit!(out, "{indent}let mut {name}_key_ptrs: Vec<*mut std::os::raw::c_char> = {name}_keys.iter().map(|value| value.as_ptr() as *mut _).collect();");
+                emit!(out, "{indent}let mut {name}_value_ptrs: Vec<*mut std::os::raw::c_char> = {name}_values.iter().map(|value| value.as_ptr() as *mut _).collect();");
+                emit!(
                     out,
                     "{indent}let {name}_native = cnativeapi::native_string_map_t {{\n{indent}    keys: {name}_key_ptrs.as_mut_ptr(),\n{indent}    values: {name}_value_ptrs.as_mut_ptr(),\n{indent}    count: {name}_key_ptrs.len() as std::os::raw::c_long,\n{indent}}};"
-                )
-                .unwrap();
+                );
             }
             TypeRef::Callback { params: args } => {
                 render_callback_trampoline(out, args, indent);
-                writeln!(
-                    out,
-                    "{indent}let {name}_user_data = into_user_data(std::sync::Arc::new({name}));"
-                )
-                .unwrap();
+                let sig = args.iter().map(rust_cb_sig_param).collect::<Vec<_>>().join(", ");
+                emit!(out, "{indent}let {name}_user_data = crate::support::box_user_data::<std::sync::Arc<dyn Fn({sig}) + Send + Sync>>(std::sync::Arc::new({name}));");
             }
             TypeRef::Optional { inner } => match inner.as_ref() {
                 TypeRef::String | TypeRef::CString => {
-                    writeln!(
-                        out,
-                        "{indent}let {name}_native = {name}.map(|value| CString::new(value).expect(\"string argument contains interior nul byte\"));"
-                    )
-                    .unwrap();
+                    emit!(out, "{indent}let {name}_native = {name}.map(|value| CString::new(value).expect(\"string argument contains interior nul byte\"));");
                 }
                 TypeRef::Struct { .. } => {
-                    writeln!(
-                        out,
-                        "{indent}let {name}_raw = {name}.map(|value| value.to_raw());"
-                    )
-                    .unwrap();
+                    emit!(out, "{indent}let {name}_raw = {name}.map(|value| value.to_raw());");
                 }
                 TypeRef::Callback { params: args } => {
                     render_callback_trampoline(out, args, indent);
-                    writeln!(
+                    let sig = args.iter().map(rust_cb_sig_param).collect::<Vec<_>>().join(", ");
+                    emit!(
                         out,
-                        "{indent}let {name}_user_data = {name}\n{indent}    .map(|value| into_user_data(std::sync::Arc::from(value)))\n{indent}    .unwrap_or(std::ptr::null_mut());"
-                    )
-                    .unwrap();
+                        "{indent}let {name}_user_data = {name}.map(|v| crate::support::box_user_data::<std::sync::Arc<dyn Fn({sig}) + Send + Sync>>(std::sync::Arc::from(v))).unwrap_or(std::ptr::null_mut());"
+                    );
                 }
                 _ => {}
             },
@@ -1218,132 +925,64 @@ fn render_param_bindings(out: &mut String, params: &[Param], indent: &str) {
     }
 }
 
-/// Emits the `extern "C"` shim, the `user_data` boxing, and the release the
-/// core calls once it drops the callback. All local to the enclosing function
-/// so their names never collide.
-fn render_callback_trampoline(out: &mut String, params: &[TypeRef], indent: &str) {
-    let signature = params
-        .iter()
-        .map(|param| match param {
-            TypeRef::Int { name } => rust_int_type(name),
-            TypeRef::Alias { underlying, .. } => rust_public_type(underlying),
-            TypeRef::Bool => "bool".to_string(),
-            other => rust_public_type(other),
-        })
-        .collect::<Vec<_>>();
-    let args: Vec<String> = (0..params.len())
-        .map(|index| format!("arg{index}"))
-        .collect();
-    let mut decl: Vec<String> = args
-        .iter()
-        .zip(signature.iter())
-        .map(|(name, ty)| format!("{name}: {ty}"))
-        .collect();
+fn rust_cb_sig_param(param: &TypeRef) -> String {
+    match param {
+        TypeRef::Int { name } => rust_int_type(name),
+        TypeRef::Alias { underlying, .. } => rust_public_type(underlying),
+        TypeRef::Bool => "bool".to_string(),
+        other => rust_public_type(other),
+    }
+}
 
-    if callback_has_payload(params) {
-        decl = params
+/// Emits the `extern "C"` trampoline shim local to the enclosing function.
+fn render_callback_trampoline(out: &mut String, params: &[TypeRef], indent: &str) {
+    let signature: Vec<String> = params.iter().map(rust_cb_sig_param).collect();
+    let args: Vec<String> = (0..params.len()).map(|i| format!("arg{i}")).collect();
+    let mut decl: Vec<String> = if callback_has_payload(params) {
+        let mut d: Vec<String> = params
             .iter()
             .enumerate()
             .map(|(i, ty)| format!("arg{i}: {}", callback_raw_type(ty)))
             .collect();
-        decl.push("delivery: cnativeapi::native_event_delivery_t".into());
-    }
-    writeln!(
-        out,
-        "{indent}unsafe extern \"C\" fn trampoline({}{}user_data: *mut std::ffi::c_void) {{",
-        decl.join(", "),
-        if decl.is_empty() { "" } else { ", " }
-    )
-    .unwrap();
+        d.push("delivery: cnativeapi::native_event_delivery_t".into());
+        d
+    } else {
+        args.iter().zip(&signature).map(|(n, ty)| format!("{n}: {ty}")).collect()
+    };
+    decl.push("user_data: *mut std::ffi::c_void".into());
+
+    emit!(out, "{indent}unsafe extern \"C\" fn trampoline({}) {{", decl.join(", "));
     if callback_has_payload(params) {
-        writeln!(out, "{indent}    struct Delivery(cnativeapi::native_event_delivery_t, bool);\n{indent}    impl Drop for Delivery {{ fn drop(&mut self) {{ unsafe {{ cnativeapi::native_event_delivery_complete(self.0, self.1); }} }} }}\n{indent}    let mut delivery_guard = Delivery(delivery, false);\n{indent}    if !cnativeapi::native_event_delivery_is_active(delivery) {{ return; }}").unwrap();
+        emit!(out, "{indent}    let mut _guard = crate::support::DeliveryGuard::new(delivery);");
+        emit!(out, "{indent}    if !cnativeapi::native_event_delivery_is_active(delivery) {{ return; }}");
     }
-    writeln!(out, "{indent}    if user_data.is_null() {{").unwrap();
-    writeln!(out, "{indent}        return;").unwrap();
-    writeln!(out, "{indent}    }}").unwrap();
+    emit!(out, "{indent}    if user_data.is_null() {{ return; }}");
     if callback_has_payload(params) {
         for (ty, arg) in params.iter().zip(&args) {
-            if matches!(
-                ty,
-                TypeRef::Struct { .. } | TypeRef::Vector { .. } | TypeRef::Map { .. }
-            ) {
-                writeln!(out, "{indent}    if {arg}.is_null() {{ return; }}").unwrap();
+            if matches!(ty, TypeRef::Struct { .. } | TypeRef::Vector { .. } | TypeRef::Map { .. }) {
+                emit!(out, "{indent}    if {arg}.is_null() {{ return; }}");
             }
         }
     }
-    writeln!(
-        out,
-        "{indent}    let callback = &*(user_data as *const std::sync::Arc<dyn Fn({}) + Send + Sync>);",
-        signature.join(", ")
-    )
-    .unwrap();
-    let values = if callback_has_payload(params) {
-        params
-            .iter()
-            .zip(&args)
-            .map(|(ty, arg)| {
-                let access = if matches!(
-                    ty,
-                    TypeRef::Struct { .. } | TypeRef::Vector { .. } | TypeRef::Map { .. }
-                ) {
-                    format!("(*{arg})")
-                } else {
-                    arg.clone()
-                };
-                owned_raw_expr(ty, &access)
-            })
-            .collect::<Vec<_>>()
+    emit!(out, "{indent}    let cb = &*(user_data as *const std::sync::Arc<dyn Fn({}) + Send + Sync>);", signature.join(", "));
+    let values: Vec<String> = if callback_has_payload(params) {
+        params.iter().zip(&args).map(|(ty, arg)| {
+            let access = if matches!(ty, TypeRef::Struct { .. } | TypeRef::Vector { .. } | TypeRef::Map { .. }) {
+                format!("(*{arg})")
+            } else {
+                arg.clone()
+            };
+            owned_raw_expr(ty, &access)
+        }).collect()
     } else {
         args.clone()
     };
     if callback_has_payload(params) {
-        writeln!(
-            out,
-            "{indent}    if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback({}))).is_ok() {{ delivery_guard.1 = true; }}",
-            values.join(", ")
-        )
-        .unwrap();
+        emit!(out, "{indent}    if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| cb({}))).is_ok() {{ _guard.accept(); }}", values.join(", "));
     } else {
-        writeln!(
-            out,
-            "{indent}    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback({})));",
-            values.join(", ")
-        )
-        .unwrap();
+        emit!(out, "{indent}    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| cb({})));", values.join(", "));
     }
-    writeln!(out, "{indent}}}").unwrap();
-    writeln!(
-        out,
-        "{indent}fn into_user_data(callback: std::sync::Arc<dyn Fn({}) + Send + Sync>) -> *mut std::ffi::c_void {{",
-        signature.join(", ")
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "{indent}    Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void"
-    )
-    .unwrap();
-    writeln!(out, "{indent}}}").unwrap();
-    writeln!(
-        out,
-        "{indent}unsafe extern \"C\" fn release(user_data: *mut std::ffi::c_void) {{"
-    )
-    .unwrap();
-    writeln!(out, "{indent}    if !user_data.is_null() {{").unwrap();
-    writeln!(
-        out,
-        "{indent}        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {{"
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "{indent}            drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn({}) + Send + Sync>));",
-        signature.join(", ")
-    )
-    .unwrap();
-    writeln!(out, "{indent}        }}));").unwrap();
-    writeln!(out, "{indent}    }}").unwrap();
-    writeln!(out, "{indent}}}").unwrap();
+    emit!(out, "{indent}}}");
 }
 
 /// The C argument list, assuming `render_param_bindings` ran first.
@@ -1366,11 +1005,12 @@ fn call_args(params: &[Param], receiver: Option<String>) -> String {
                 args.push(format!("{name}_raw.len()"));
             }
             TypeRef::Vector { .. } | TypeRef::Map { .. } => args.push(format!("{name}_native")),
-            // A callback occupies two C parameters.
-            TypeRef::Callback { .. } => {
+            // A callback occupies three C parameters.
+            TypeRef::Callback { params: cb_params } => {
+                let sig = cb_params.iter().map(rust_cb_sig_param).collect::<Vec<_>>().join(", ");
                 args.push("Some(trampoline)".to_string());
                 args.push(format!("{name}_user_data"));
-                args.push("Some(release)".to_string());
+                args.push(format!("Some(crate::support::release_user_data::<std::sync::Arc<dyn Fn({sig}) + Send + Sync>>)"));
             }
             TypeRef::Optional { inner } => match inner.as_ref() {
                 TypeRef::String | TypeRef::CString => args.push(format!(
@@ -1382,12 +1022,13 @@ fn call_args(params: &[Param], receiver: Option<String>) -> String {
                 TypeRef::Struct { .. } => args.push(format!(
                     "{name}_raw.as_ref().map_or(std::ptr::null(), |value| &value.raw as *const _)"
                 )),
-                TypeRef::Callback { .. } => {
+                TypeRef::Callback { params: cb_params } => {
+                    let sig = cb_params.iter().map(rust_cb_sig_param).collect::<Vec<_>>().join(", ");
                     args.push(format!(
                         "if {name}_user_data.is_null() {{ None }} else {{ Some(trampoline) }}"
                     ));
                     args.push(format!("{name}_user_data"));
-                    args.push("Some(release)".to_string());
+                    args.push(format!("Some(crate::support::release_user_data::<std::sync::Arc<dyn Fn({sig}) + Send + Sync>>)"));
                 }
                 _ => args.push(name),
             },
@@ -1407,7 +1048,7 @@ fn render_return(
 ) {
     match ty {
         TypeRef::Void => {
-            writeln!(out, "            {ffi_fn}({args});").unwrap();
+            emit!(out, "            {ffi_fn}({args});");
         }
         TypeRef::Struct { name, .. } => {
             let owns_memory = header
@@ -1415,116 +1056,67 @@ fn render_return(
                 .iter()
                 .any(|item| item.name == *name && struct_has_owned_fields(item));
             if owns_memory {
-                writeln!(out, "            let mut raw = {ffi_fn}({args});").unwrap();
-                writeln!(out, "            let result = {name}::from_raw(&raw);").unwrap();
-                writeln!(
-                    out,
-                    "            cnativeapi::{}(&mut raw);",
-                    c_free_symbol(prefix, name)
-                )
-                .unwrap();
-                writeln!(out, "            result").unwrap();
+                emit!(out, "            let mut raw = {ffi_fn}({args});");
+                emit!(out, "            let result = {name}::from_raw(&raw);");
+                emit!(out, "            cnativeapi::{}(&mut raw);", c_free_symbol(prefix, name));
+                emit!(out, "            result");
             } else {
-                writeln!(out, "            let raw = {ffi_fn}({args});").unwrap();
-                writeln!(out, "            {name}::from_raw(&raw)").unwrap();
+                emit!(out, "            let raw = {ffi_fn}({args});");
+                emit!(out, "            {name}::from_raw(&raw)");
             }
         }
         TypeRef::Enum { name, .. } => {
-            writeln!(out, "            {name}::from_raw({ffi_fn}({args}))").unwrap();
+            emit!(out, "            {name}::from_raw({ffi_fn}({args}))");
         }
         TypeRef::String | TypeRef::CString => {
-            writeln!(out, "            let ptr = {ffi_fn}({args});").unwrap();
-            writeln!(out, "            if ptr.is_null() {{").unwrap();
-            writeln!(out, "                return None;").unwrap();
-            writeln!(out, "            }}").unwrap();
-            writeln!(
-                out,
-                "            let value = CStr::from_ptr(ptr).to_string_lossy().into_owned();"
-            )
-            .unwrap();
-            writeln!(out, "            cnativeapi::{STRING_FREE_FN}(ptr);").unwrap();
-            writeln!(out, "            Some(value)").unwrap();
+            emit!(out, "            let ptr = {ffi_fn}({args});");
+            emit!(out, "            if ptr.is_null() {{");
+            emit!(out, "                return None;");
+            emit!(out, "            }}");
+            emit!(out, "            let value = CStr::from_ptr(ptr).to_string_lossy().into_owned();");
+            emit!(out, "            cnativeapi::{STRING_FREE_FN}(ptr);");
+            emit!(out, "            Some(value)");
         }
         TypeRef::Object { name, .. } => {
-            writeln!(out, "            {name}::from_raw({ffi_fn}({args}))").unwrap();
+            emit!(out, "            {name}::from_raw({ffi_fn}({args}))");
         }
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
-            writeln!(out, "            let mut list = {ffi_fn}({args});").unwrap();
-            writeln!(out, "            let mut items = Vec::new();").unwrap();
-            writeln!(out, "            if !list.items.is_null() {{").unwrap();
-            writeln!(
-                out,
-                "                for index in 0..list.count as isize {{"
-            )
-            .unwrap();
-            writeln!(
-                out,
-                "                    let ptr = *list.items.offset(index);"
-            )
-            .unwrap();
-            writeln!(
-                out,
-                "                    items.push(if ptr.is_null() {{ String::new() }} else {{ CStr::from_ptr(ptr).to_string_lossy().into_owned() }});"
-            )
-            .unwrap();
-            writeln!(out, "                }}").unwrap();
-            writeln!(out, "            }}").unwrap();
-            writeln!(
-                out,
-                "            cnativeapi::{STRING_LIST_FREE_FN}(&mut list);"
-            )
-            .unwrap();
-            writeln!(out, "            items").unwrap();
+            emit!(out, "            let mut list = {ffi_fn}({args});");
+            emit!(out, "            let mut items = Vec::new();");
+            emit!(out, "            if !list.items.is_null() {{");
+            emit!(out, "                for index in 0..list.count as isize {{");
+            emit!(out, "                    let ptr = *list.items.offset(index);");
+            emit!(out, "                    items.push(if ptr.is_null() {{ String::new() }} else {{ CStr::from_ptr(ptr).to_string_lossy().into_owned() }});");
+            emit!(out, "                }}");
+            emit!(out, "            }}");
+            emit!(out, "            cnativeapi::{STRING_LIST_FREE_FN}(&mut list);");
+            emit!(out, "            items");
         }
         TypeRef::Vector { element } => {
             render_rust_list_return(out, element, prefix, ffi_fn, args);
         }
         TypeRef::Map { .. } => {
-            writeln!(out, "            let mut raw = {ffi_fn}({args});").unwrap();
-            writeln!(
-                out,
-                "            let mut entries = std::collections::HashMap::new();"
-            )
-            .unwrap();
-            writeln!(
-                out,
-                "            if !raw.keys.is_null() && !raw.values.is_null() {{"
-            )
-            .unwrap();
-            writeln!(out, "                for index in 0..raw.count as isize {{").unwrap();
-            writeln!(
-                out,
-                "                    let key = *raw.keys.offset(index);"
-            )
-            .unwrap();
-            writeln!(
-                out,
-                "                    let value = *raw.values.offset(index);"
-            )
-            .unwrap();
-            writeln!(out, "                    if key.is_null() {{").unwrap();
-            writeln!(out, "                        continue;").unwrap();
-            writeln!(out, "                    }}").unwrap();
-            writeln!(out, "                    entries.insert(").unwrap();
-            writeln!(
-                out,
-                "                        CStr::from_ptr(key).to_string_lossy().into_owned(),"
-            )
-            .unwrap();
-            writeln!(out, "                        if value.is_null() {{ String::new() }} else {{ CStr::from_ptr(value).to_string_lossy().into_owned() }},").unwrap();
-            writeln!(out, "                    );").unwrap();
-            writeln!(out, "                }}").unwrap();
-            writeln!(out, "            }}").unwrap();
-            writeln!(
-                out,
-                "            cnativeapi::{STRING_MAP_FREE_FN}(&mut raw);"
-            )
-            .unwrap();
-            writeln!(out, "            entries").unwrap();
+            emit!(out, "            let mut raw = {ffi_fn}({args});");
+            emit!(out, "            let mut entries = std::collections::HashMap::new();");
+            emit!(out, "            if !raw.keys.is_null() && !raw.values.is_null() {{");
+            emit!(out, "                for index in 0..raw.count as isize {{");
+            emit!(out, "                    let key = *raw.keys.offset(index);");
+            emit!(out, "                    let value = *raw.values.offset(index);");
+            emit!(out, "                    if key.is_null() {{");
+            emit!(out, "                        continue;");
+            emit!(out, "                    }}");
+            emit!(out, "                    entries.insert(");
+            emit!(out, "                        CStr::from_ptr(key).to_string_lossy().into_owned(),");
+            emit!(out, "                        if value.is_null() {{ String::new() }} else {{ CStr::from_ptr(value).to_string_lossy().into_owned() }},");
+            emit!(out, "                    );");
+            emit!(out, "                }}");
+            emit!(out, "            }}");
+            emit!(out, "            cnativeapi::{STRING_MAP_FREE_FN}(&mut raw);");
+            emit!(out, "            entries");
         }
         TypeRef::Optional { inner } => render_return(out, inner, ffi_fn, args, header, prefix),
         _ => {
-            writeln!(out, "            {ffi_fn}({args})").unwrap();
+            emit!(out, "            {ffi_fn}({args})");
         }
     }
 }
@@ -1537,24 +1129,15 @@ fn render_rust_list_return(
     args: &str,
 ) {
     if let TypeRef::Enum { name, .. } = element {
-        writeln!(out, "            let mut list = {ffi_fn}({args});").unwrap();
-        writeln!(out, "            let mut items = Vec::new();").unwrap();
-        writeln!(out, "            if !list.values.is_null() {{").unwrap();
-        writeln!(out, "                for index in 0..list.count as isize {{").unwrap();
-        writeln!(
-            out,
-            "                    items.push({name}::from_raw(*list.values.offset(index)));"
-        )
-        .unwrap();
-        writeln!(out, "                }}").unwrap();
-        writeln!(out, "            }}").unwrap();
-        writeln!(
-            out,
-            "            cnativeapi::{}(&mut list);",
-            c_list_free_symbol(prefix, name)
-        )
-        .unwrap();
-        writeln!(out, "            items").unwrap();
+        emit!(out, "            let mut list = {ffi_fn}({args});");
+        emit!(out, "            let mut items = Vec::new();");
+        emit!(out, "            if !list.values.is_null() {{");
+        emit!(out, "                for index in 0..list.count as isize {{");
+        emit!(out, "                    items.push({name}::from_raw(*list.values.offset(index)));");
+        emit!(out, "                }}");
+        emit!(out, "            }}");
+        emit!(out, "            cnativeapi::{}(&mut list);", c_list_free_symbol(prefix, name));
+        emit!(out, "            items");
         return;
     }
     let name = match element {
@@ -1562,35 +1145,21 @@ fn render_rust_list_return(
         _ => return,
     };
     let field = c_list_field(name);
-    writeln!(out, "            let mut list = {ffi_fn}({args});").unwrap();
-    writeln!(out, "            let mut items = Vec::new();").unwrap();
-    writeln!(out, "            if !list.{field}.is_null() {{").unwrap();
-    writeln!(
-        out,
-        "                for index in 0..list.count as isize {{"
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "                    if let Some(item) = {name}::from_raw(*list.{field}.offset(index)) {{"
-    )
-    .unwrap();
-    writeln!(out, "                        items.push(item);").unwrap();
-    writeln!(out, "                    }}").unwrap();
-    writeln!(out, "                }}").unwrap();
-    writeln!(out, "            }}").unwrap();
-    writeln!(
+    emit!(out, "            let mut list = {ffi_fn}({args});");
+    emit!(out, "            let mut items = Vec::new();");
+    emit!(out, "            if !list.{field}.is_null() {{");
+    emit!(out, "                for index in 0..list.count as isize {{");
+    emit!(out, "                    if let Some(item) = {name}::from_raw(*list.{field}.offset(index)) {{");
+    emit!(out, "                        items.push(item);");
+    emit!(out, "                    }}");
+    emit!(out, "                }}");
+    emit!(out, "            }}");
+    emit!(
         out,
         "            // Handles are now owned by `items`; drop just the array."
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "            cnativeapi::{}(&mut list);",
-        c_list_release_symbol(prefix, name)
-    )
-    .unwrap();
-    writeln!(out, "            items").unwrap();
+    );
+    emit!(out, "            cnativeapi::{}(&mut list);", c_list_release_symbol(prefix, name));
+    emit!(out, "            items");
 }
 
 fn callback_raw_type(ty: &TypeRef) -> String {

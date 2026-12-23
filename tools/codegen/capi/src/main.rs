@@ -7,6 +7,7 @@ use codegen_shared::ir::serializer;
 use codegen_shared::{parser, resolve_cwd_path, resolve_repo_root, write_files, API_HEADERS};
 
 mod generator;
+mod modules;
 
 #[derive(Debug, Parser)]
 #[command(name = "codegen-capi")]
@@ -66,7 +67,9 @@ fn main() -> Result<()> {
     let mut files = vec![
         generator::generate_common(&capi_dir, prefix),
         generator::generate_common_source(&capi_dir, prefix),
+        generator::generate_helpers(&capi_dir, prefix),
         generator::generate_umbrella(&api, &repo_root.join("include"), &capi_dir),
+        modules::generate(&src_dir),
     ];
     for header in &api.headers {
         files.extend(generator::generate(

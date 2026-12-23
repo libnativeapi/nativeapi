@@ -73,6 +73,18 @@ pub struct GeneratedFile {
 /// marker. It is what makes overwriting a file safe.
 pub const GENERATED_BANNER: &str = "AUTO-GENERATED. DO NOT EDIT.";
 
+/// Appends a formatted line to a `String` buffer without `.unwrap()` noise.
+#[macro_export]
+macro_rules! emit {
+    ($out:expr $(,)?) => {
+        $out.push('\n');
+    };
+    ($out:expr, $($arg:tt)*) => {{
+        use ::std::fmt::Write as _;
+        let _ = $out.write_fmt(format_args!("{}\n", format_args!($($arg)*)));
+    }};
+}
+
 /// Whether `contents` carries the generated banner, in any of the comment
 /// syntaxes the outputs use (`//` for C-likes, `#` for YAML). JSON has no
 /// comments, so a generated JSON object opens with a `"$comment"` key holding

@@ -1,5 +1,4 @@
 use std::collections::BTreeSet;
-use std::fmt::Write;
 use std::path::Path;
 
 use heck::ToSnakeCase;
@@ -8,20 +7,21 @@ use codegen_shared::ir::{
     Api, Class, Constructor, Enum, EventGroup, Field, Header, Method, Param, Struct, TypeRef,
 };
 use codegen_shared::naming::{
-    c_add_listener_symbol, c_call_args, c_callback_type_name, c_constructor_symbol, c_enum_variant,
-    c_event_callback_type, c_event_type_enum, c_event_variant, c_event_variant_field, c_field_type,
-    c_free_symbol, c_invalid_handle_macro, c_list_field, c_list_free_symbol, c_list_release_symbol,
-    c_list_type_name, c_method_symbol, c_native_object_symbol, c_param_list, c_param_type,
-    c_params, c_release_user_data_param, c_remove_listener_symbol, c_return_type, c_self_param,
-    c_struct_constant, c_struct_method_symbol, c_to_cpp_fn, c_type_name, cpp_argument_expr,
-    cpp_event_converter, cpp_event_releaser, cpp_to_c_fn, emitted_group, foreign_types,
-    header_dependencies, is_callback, listed_classes, relative_include, struct_vector_element,
+    c_add_listener_symbol, c_call_args, c_callback_param_type, c_callback_type_name,
+    c_constructor_symbol, c_enum_variant, c_event_callback_type, c_event_type_enum,
+    c_event_variant, c_event_variant_field, c_field_type, c_free_symbol, c_invalid_handle_macro,
+    c_list_field, c_list_free_symbol, c_list_release_symbol, c_list_type_name, c_method_symbol,
+    c_native_object_symbol, c_param_list, c_param_type, c_params, c_release_user_data_param,
+    c_remove_listener_symbol, c_return_type, c_self_param, c_struct_constant,
+    c_struct_method_symbol, c_to_cpp_fn, c_type_name, callback_has_payload, collect_callbacks,
+    cpp_argument_expr, cpp_event_converter, cpp_event_releaser, cpp_to_c_fn, ctor_member_name,
+    emitted_group, foreign_types, header_dependencies, header_enum_lists, is_callback,
+    is_flags_enum, listed_classes, relative_include, struct_vector_element, CallbackDecl,
     TypeOrigins, COMMON_HEADER, LISTENER_ID_TYPE, RELEASE_USER_DATA_TYPE, STRING_DUP_FN,
     STRING_FREE_FN, STRING_LIST_DUP_FN, STRING_LIST_FREE_FN, STRING_LIST_TYPE, STRING_MAP_DUP_FN,
     STRING_MAP_TYPE, USER_DATA_HEADER,
 };
-use codegen_shared::naming::{c_callback_param_type, callback_has_payload};
-use codegen_shared::GeneratedFile;
+use codegen_shared::{emit, GeneratedFile};
 
 pub fn generate(
     api: &Api,
@@ -50,207 +50,404 @@ pub fn generate(
 /// The one header every generated header includes: the handful of definitions
 /// that have no natural owner among the C++ headers.
 pub fn generate_common(capi_out: &Path, prefix: &str) -> GeneratedFile {
-    let mut out = String::new();
-    write_banner(&mut out);
-    writeln!(out, "#pragma once").unwrap();
-    writeln!(out).unwrap();
-    writeln!(out, "#include <stdbool.h>").unwrap();
-    writeln!(out, "#include <stdint.h>").unwrap();
-    writeln!(out).unwrap();
-    write_export_macro(&mut out);
-    writeln!(out, "#ifdef __cplusplus").unwrap();
-    writeln!(out, "extern \"C\" {{").unwrap();
-    writeln!(out, "#endif").unwrap();
-    writeln!(out).unwrap();
-    writeln!(out, "/// Identifies one registered event listener.").unwrap();
-    writeln!(out, "typedef uint64_t {LISTENER_ID_TYPE};").unwrap();
-    writeln!(out).unwrap();
-    writeln!(
-        out,
-        "/// Returned by add_listener when registration failed."
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "#define {}INVALID_LISTENER_ID (({LISTENER_ID_TYPE})0)",
-        prefix.to_uppercase()
-    )
-    .unwrap();
-    writeln!(out).unwrap();
-    for line in [
-        "/// Takes back the `user_data` passed with a callback.",
-        "///",
-        "/// Every function taking a callback also takes one of these (may be NULL).",
-        "/// The core calls it exactly once per call — including when the call fails",
-        "/// or the callback is NULL — after the last time it can call that callback:",
-        "/// when a listener is removed, a callback replaced, a registration ended, or",
-        "/// its owner destroyed. It runs on the main thread, never inside the call",
-        "/// that let the callback go.",
-    ] {
-        writeln!(out, "{line}").unwrap();
-    }
-    writeln!(
-        out,
-        "typedef void (*{RELEASE_USER_DATA_TYPE})(void* user_data);"
-    )
-    .unwrap();
-    writeln!(out).unwrap();
-    writeln!(
-        out,
-        "/// Owns an asynchronous event payload until acknowledged exactly once."
-    )
-    .unwrap();
-    writeln!(out, "typedef uint64_t {prefix}event_delivery_t;").unwrap();
-    writeln!(
-        out,
-        "/// Creates an independently owned reference; returns zero for invalid handles."
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "FFI_PLUGIN_EXPORT uint64_t {prefix}handle_retain(uint64_t handle);"
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "/// Whether the originating listener is still registered. False for stale handles."
-    )
-    .unwrap();
-    writeln!(out, "FFI_PLUGIN_EXPORT bool {prefix}event_delivery_is_active({prefix}event_delivery_t delivery);").unwrap();
-    writeln!(out, "/// Releases the payload and its borrowed handles; accept resolves the implicit request vote.").unwrap();
-    writeln!(
-        out,
-        "/// Pass false on failure. Returns false for duplicate, stale or type-confused handles."
-    )
-    .unwrap();
-    writeln!(out, "FFI_PLUGIN_EXPORT bool {prefix}event_delivery_complete({prefix}event_delivery_t delivery, bool accept);").unwrap();
-    writeln!(out).unwrap();
-    for line in [
-        "/// Releases a handle of any type for a garbage collector's native finalizer,",
-        "/// such as Dart's NativeFinalizer, which runs it on an arbitrary thread and",
-        "/// also when the runtime shuts down (a Flutter hot restart, for one). `handle`",
-        "/// is the handle's value cast to a pointer; the release itself runs on the",
-        "/// main thread. Stale or invalid handles are ignored.",
-    ] {
-        writeln!(out, "{line}").unwrap();
-    }
-    writeln!(
-        out,
-        "FFI_PLUGIN_EXPORT void {prefix}handle_finalize(void* handle);"
-    )
-    .unwrap();
-    writeln!(out).unwrap();
-    for line in [
-        "/// 64-bit-safe variant of `handle_finalize` taking the handle value directly,",
-        "/// avoiding pointer truncation on 32-bit targets.",
-    ] {
-        writeln!(out, "{line}").unwrap();
-    }
-    writeln!(
-        out,
-        "FFI_PLUGIN_EXPORT void {prefix}handle_finalize_u64(uint64_t handle);"
-    )
-    .unwrap();
-    writeln!(out).unwrap();
-    for line in [
-        "/// Allocates a heap box holding a 64-bit handle for `void*`-only native",
-        "/// finalizers on 32-bit targets. Release with `handle_box_free` when detached",
-        "/// or let `handle_finalize_box` consume and finalize it.",
-    ] {
-        writeln!(out, "{line}").unwrap();
-    }
-    writeln!(
-        out,
-        "FFI_PLUGIN_EXPORT void* {prefix}handle_box(uint64_t handle);"
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "FFI_PLUGIN_EXPORT void {prefix}handle_box_free(void* boxed_handle);"
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "FFI_PLUGIN_EXPORT void {prefix}handle_finalize_box(void* boxed_handle);"
-    )
-    .unwrap();
-    writeln!(out).unwrap();
-    for line in [
-        "/// Tells the core a binding's runtime is gone for this user_data, from a",
-        "/// native finalizer like the one above: from now on it calls neither the",
-        "/// callback that travels with it nor its release. Safe from any thread.",
-        "/// A binding must not pass a revoked value again.",
-    ] {
-        writeln!(out, "{line}").unwrap();
-    }
-    writeln!(
-        out,
-        "FFI_PLUGIN_EXPORT void {prefix}user_data_revoke(void* user_data);"
-    )
-    .unwrap();
-    writeln!(out).unwrap();
-    writeln!(out, "#ifdef __cplusplus").unwrap();
-    writeln!(out, "}}").unwrap();
-    writeln!(out, "#endif").unwrap();
+    let upper = prefix.to_uppercase();
+    let contents = format!(
+        r#"// AUTO-GENERATED. DO NOT EDIT.
+// Any manual changes WILL BE LOST when this file is regenerated.
 
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#if _WIN32
+#define FFI_PLUGIN_EXPORT __declspec(dllexport)
+#elif defined(__GNUC__) || defined(__clang__)
+#define FFI_PLUGIN_EXPORT __attribute__((visibility("default")))
+#else
+#define FFI_PLUGIN_EXPORT
+#endif
+
+#ifdef __cplusplus
+extern "C" {{
+#endif
+
+/// Identifies one registered event listener.
+typedef uint64_t {LISTENER_ID_TYPE};
+
+/// Returned by add_listener when registration failed.
+#define {upper}INVALID_LISTENER_ID (({LISTENER_ID_TYPE})0)
+
+/// Takes back the `user_data` passed with a callback.
+///
+/// Every function taking a callback also takes one of these (may be NULL).
+/// The core calls it exactly once per call — including when the call fails
+/// or the callback is NULL — after the last time it can call that callback:
+/// when a listener is removed, a callback replaced, a registration ended, or
+/// its owner destroyed. It runs on the main thread, never inside the call
+/// that let the callback go.
+typedef void (*{RELEASE_USER_DATA_TYPE})(void* user_data);
+
+/// Owns an asynchronous event payload until acknowledged exactly once.
+typedef uint64_t {prefix}event_delivery_t;
+/// Creates an independently owned reference; returns zero for invalid handles.
+FFI_PLUGIN_EXPORT uint64_t {prefix}handle_retain(uint64_t handle);
+/// Whether the originating listener is still registered. False for stale handles.
+FFI_PLUGIN_EXPORT bool {prefix}event_delivery_is_active({prefix}event_delivery_t delivery);
+/// Releases the payload and its borrowed handles; accept resolves the implicit request vote.
+/// Pass false on failure. Returns false for duplicate, stale or type-confused handles.
+FFI_PLUGIN_EXPORT bool {prefix}event_delivery_complete({prefix}event_delivery_t delivery, bool accept);
+
+/// Releases a handle of any type for a garbage collector's native finalizer,
+/// such as Dart's NativeFinalizer, which runs it on an arbitrary thread and
+/// also when the runtime shuts down (a Flutter hot restart, for one). `handle`
+/// is the handle's value cast to a pointer; the release itself runs on the
+/// main thread. Stale or invalid handles are ignored.
+FFI_PLUGIN_EXPORT void {prefix}handle_finalize(void* handle);
+
+/// 64-bit-safe variant of `handle_finalize` taking the handle value directly,
+/// avoiding pointer truncation on 32-bit targets.
+FFI_PLUGIN_EXPORT void {prefix}handle_finalize_u64(uint64_t handle);
+
+/// Allocates a heap box holding a 64-bit handle for `void*`-only native
+/// finalizers on 32-bit targets. Release with `handle_box_free` when detached
+/// or let `handle_finalize_box` consume and finalize it.
+FFI_PLUGIN_EXPORT void* {prefix}handle_box(uint64_t handle);
+FFI_PLUGIN_EXPORT void {prefix}handle_box_free(void* boxed_handle);
+FFI_PLUGIN_EXPORT void {prefix}handle_finalize_box(void* boxed_handle);
+
+/// Tells the core a binding's runtime is gone for this user_data, from a
+/// native finalizer like the one above: from now on it calls neither the
+/// callback that travels with it nor its release. Safe from any thread.
+/// A binding must not pass a revoked value again.
+FFI_PLUGIN_EXPORT void {prefix}user_data_revoke(void* user_data);
+
+#ifdef __cplusplus
+}}
+#endif
+"#
+    );
     GeneratedFile {
         path: capi_out.join(COMMON_HEADER),
-        contents: out,
+        contents,
     }
 }
 
 /// Uniform support functions shared by every asynchronous subscription.
 pub fn generate_common_source(capi_out: &Path, prefix: &str) -> GeneratedFile {
-    let mut out = String::new();
-    write_banner(&mut out);
-    out.push_str("#include \"common_c.h\"\n#include <new>\n#include \"event_delivery.h\"\n#include \"../foundation/dispatcher.h\"\n#include \"../foundation/handle_table.h\"\n#include \"user_data.h\"\n\n");
-    writeln!(out, "uint64_t {prefix}handle_retain(uint64_t handle) {{ try {{ return nativeapi::HandleTable::GetInstance().Retain(handle); }} catch (...) {{ return 0; }} }}").unwrap();
-    writeln!(
-        out,
-        "bool {prefix}event_delivery_is_active({prefix}event_delivery_t delivery) {{"
-    )
-    .unwrap();
-    out.push_str("  auto value = nativeapi::HandleTable::GetInstance().Resolve<nativeapi::capi::EventDelivery>(delivery);\n  return value && value->IsActive();\n}\n\n");
-    writeln!(
-        out,
-        "bool {prefix}event_delivery_complete({prefix}event_delivery_t delivery, bool accept) {{"
-    )
-    .unwrap();
-    out.push_str("  auto& table = nativeapi::HandleTable::GetInstance();\n  auto value = table.Resolve<nativeapi::capi::EventDelivery>(delivery);\n  if (!value || !value->Complete(accept)) return false;\n  table.Release(delivery);\n  return true;\n}\n");
-    writeln!(out).unwrap();
-    writeln!(out, "void {prefix}handle_finalize_u64(uint64_t handle) {{").unwrap();
-    out.push_str(concat!(
-        "  const auto value = static_cast<nativeapi::HandleValue>(handle);\n",
-        "  // Always posted, even from the main thread: destroying a platform object\n",
-        "  // off it is unsafe, and a runtime shutting down revokes its callbacks in\n",
-        "  // its other finalizers first, which the destruction may otherwise call.\n",
-        "  auto release = [value] { nativeapi::HandleTable::GetInstance().Release(value); };\n",
-        "  if (!nativeapi::RunOnMainThread(release) && !nativeapi::IsMainThreadDispatchSupported()) release();\n",
-        "}\n\n",
-    ));
-    writeln!(out, "void {prefix}handle_finalize(void* handle) {{").unwrap();
-    writeln!(
-        out,
-        "  {prefix}handle_finalize_u64(static_cast<uint64_t>(reinterpret_cast<uintptr_t>(handle)));"
-    )
-    .unwrap();
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
-    writeln!(out, "void* {prefix}handle_box(uint64_t handle) {{").unwrap();
-    out.push_str("  return new (std::nothrow) uint64_t(handle);\n}\n\n");
-    writeln!(out, "void {prefix}handle_box_free(void* boxed_handle) {{").unwrap();
-    out.push_str("  delete static_cast<uint64_t*>(boxed_handle);\n}\n\n");
-    writeln!(out, "void {prefix}handle_finalize_box(void* boxed_handle) {{").unwrap();
-    writeln!(
-        out,
-        "  if (!boxed_handle) return;\n  auto* box = static_cast<uint64_t*>(boxed_handle);\n  const auto value = *box;\n  delete box;\n  {prefix}handle_finalize_u64(value);\n}}"
-    )
-    .unwrap();
-    writeln!(out).unwrap();
-    writeln!(out, "void {prefix}user_data_revoke(void* user_data) {{").unwrap();
-    out.push_str("  nativeapi::capi::RevokedUserData::Revoke(user_data);\n}\n");
+    let contents = format!(
+        r#"// AUTO-GENERATED. DO NOT EDIT.
+// Any manual changes WILL BE LOST when this file is regenerated.
+
+#include "common_c.h"
+#include <new>
+#include "event_delivery.h"
+#include "../foundation/dispatcher.h"
+#include "../foundation/handle_table.h"
+#include "user_data.h"
+
+uint64_t {prefix}handle_retain(uint64_t handle) {{ try {{ return nativeapi::HandleTable::GetInstance().Retain(handle); }} catch (...) {{ return 0; }} }}
+bool {prefix}event_delivery_is_active({prefix}event_delivery_t delivery) {{
+  auto value = nativeapi::HandleTable::GetInstance().Resolve<nativeapi::capi::EventDelivery>(delivery);
+  return value && value->IsActive();
+}}
+
+bool {prefix}event_delivery_complete({prefix}event_delivery_t delivery, bool accept) {{
+  auto& table = nativeapi::HandleTable::GetInstance();
+  auto value = table.Resolve<nativeapi::capi::EventDelivery>(delivery);
+  if (!value || !value->Complete(accept)) return false;
+  table.Release(delivery);
+  return true;
+}}
+
+void {prefix}handle_finalize_u64(uint64_t handle) {{
+  const auto value = static_cast<nativeapi::HandleValue>(handle);
+  // Always posted, even from the main thread: destroying a platform object
+  // off it is unsafe, and a runtime shutting down revokes its callbacks in
+  // its other finalizers first, which the destruction may otherwise call.
+  auto release = [value] {{ nativeapi::HandleTable::GetInstance().Release(value); }};
+  if (!nativeapi::RunOnMainThread(release) && !nativeapi::IsMainThreadDispatchSupported()) release();
+}}
+
+void {prefix}handle_finalize(void* handle) {{
+  {prefix}handle_finalize_u64(static_cast<uint64_t>(reinterpret_cast<uintptr_t>(handle)));
+}}
+
+void* {prefix}handle_box(uint64_t handle) {{
+  return new (std::nothrow) uint64_t(handle);
+}}
+
+void {prefix}handle_box_free(void* boxed_handle) {{
+  delete static_cast<uint64_t*>(boxed_handle);
+}}
+
+void {prefix}handle_finalize_box(void* boxed_handle) {{
+  if (!boxed_handle) return;
+  auto* box = static_cast<uint64_t*>(boxed_handle);
+  const auto value = *box;
+  delete box;
+  {prefix}handle_finalize_u64(value);
+}}
+
+void {prefix}user_data_revoke(void* user_data) {{
+  nativeapi::capi::RevokedUserData::Revoke(user_data);
+}}
+"#
+    );
     GeneratedFile {
         path: capi_out.join("common_c.cpp"),
+        contents,
+    }
+}
+
+/// Generates `capi_helpers.h`, the private C++17 template helper header shared
+/// by every generated `*_c.cpp` implementation file.
+pub fn generate_helpers(capi_out: &Path, prefix: &str) -> GeneratedFile {
+    let out = format!(
+        r#"// AUTO-GENERATED. DO NOT EDIT.
+// Any manual changes WILL BE LOST when this file is regenerated.
+
+#pragma once
+
+#include <cstdio>
+#include <cstdlib>
+#include <exception>
+#include <memory>
+#include <new>
+#include <optional>
+#include <string>
+#include <type_traits>
+#include <utility>
+#include <vector>
+
+#include "common_c.h"
+#include "string_utils_c.h"
+#include "user_data.h"
+#include "../foundation/handle_table.h"
+#include "../foundation/log.h"
+
+namespace nativeapi::capi {{
+
+template <typename Ret, typename Fn>
+inline Ret Call(const char* fn, Ret fallback, Fn&& body) {{
+  try {{
+    return body();
+  }} catch (const std::exception& e) {{
+    NATIVEAPI_LOG_ERROR("CApi", fn << ": unexpected exception: " << e.what());
+    return fallback;
+  }} catch (...) {{
+    NATIVEAPI_LOG_ERROR("CApi", fn << ": unexpected exception");
+    return fallback;
+  }}
+}}
+
+template <typename Fn>
+inline void CallVoid(const char* fn, Fn&& body) {{
+  try {{
+    body();
+  }} catch (const std::exception& e) {{
+    NATIVEAPI_LOG_ERROR("CApi", fn << ": unexpected exception: " << e.what());
+  }} catch (...) {{
+    NATIVEAPI_LOG_ERROR("CApi", fn << ": unexpected exception");
+  }}
+}}
+
+template <typename T, typename Ret, typename Fn>
+inline Ret WithHandle(uint64_t handle, const char* fn, Ret fallback, Fn&& body) {{
+  auto self = nativeapi::HandleTable::GetInstance().Resolve<T>(handle);
+  if (!self) return fallback;
+  return Call<Ret>(fn, std::move(fallback), [&]() -> Ret {{ return body(self); }});
+}}
+
+template <typename T, typename Fn>
+inline void WithHandleVoid(uint64_t handle, const char* fn, Fn&& body) {{
+  auto self = nativeapi::HandleTable::GetInstance().Resolve<T>(handle);
+  if (!self) return;
+  CallVoid(fn, [&] {{ body(self); }});
+}}
+
+template <typename T>
+inline uint64_t Insert(std::shared_ptr<T> obj) {{
+  return nativeapi::HandleTable::GetInstance().Insert(std::move(obj));
+}}
+
+template <typename T>
+inline uint64_t InsertValue(T value) {{
+  return nativeapi::HandleTable::GetInstance().Insert(std::make_shared<T>(std::move(value)));
+}}
+
+template <typename T>
+inline uint64_t InsertOptional(const std::optional<std::shared_ptr<T>>& value) {{
+  return value ? nativeapi::HandleTable::GetInstance().Insert(*value) : 0;
+}}
+
+inline char* OptionalToCStr(const std::optional<std::string>& value) {{
+  return value ? (value->empty() ? new char[1]{{0}} : {STRING_DUP_FN}(*value)) : nullptr;
+}}
+
+inline void Release(uint64_t handle) {{
+  nativeapi::HandleTable::GetInstance().Release(handle);
+}}
+
+template <typename T>
+inline void* GetNativeObject(uint64_t handle) {{
+  auto self = nativeapi::HandleTable::GetInstance().Resolve<T>(handle);
+  return self ? self->GetNativeObject() : nullptr;
+}}
+
+template <typename ListT, typename ElemT, ElemT* ListT::*Field, typename T>
+inline ListT MakeSharedHandleList(const std::vector<std::shared_ptr<T>>& items) {{
+  ListT list = {{}};
+  if (items.empty()) return list;
+  list.*Field = new (std::nothrow) ElemT[items.size()]();
+  if (!(list.*Field)) return list;
+  size_t inserted = 0;
+  try {{
+    for (size_t i = 0; i < items.size(); ++i) {{
+      (list.*Field)[i] = Insert(items[i]);
+      ++inserted;
+    }}
+  }} catch (...) {{
+    for (size_t i = 0; i < inserted; ++i) Release((list.*Field)[i]);
+    delete[] (list.*Field);
+    list.*Field = nullptr;
+    list.count = 0;
+    throw;
+  }}
+  list.count = static_cast<long>(items.size());
+  return list;
+}}
+
+template <typename ListT, typename ElemT, ElemT* ListT::*Field, typename T>
+inline ListT MakeValueHandleList(const std::vector<T>& items) {{
+  ListT list = {{}};
+  if (items.empty()) return list;
+  list.*Field = new (std::nothrow) ElemT[items.size()]();
+  if (!(list.*Field)) return list;
+  size_t inserted = 0;
+  try {{
+    for (size_t i = 0; i < items.size(); ++i) {{
+      (list.*Field)[i] = InsertValue(items[i]);
+      ++inserted;
+    }}
+  }} catch (...) {{
+    for (size_t i = 0; i < inserted; ++i) Release((list.*Field)[i]);
+    delete[] (list.*Field);
+    list.*Field = nullptr;
+    list.count = 0;
+    throw;
+  }}
+  list.count = static_cast<long>(items.size());
+  return list;
+}}
+
+template <typename ListT, typename ElemT, ElemT* ListT::*Field>
+inline void FreeHandleList(ListT* list) {{
+  if (!list || !(list->*Field)) return;
+  for (long i = 0; i < list->count; ++i) Release((list->*Field)[i]);
+  delete[] (list->*Field);
+  list->*Field = nullptr;
+  list->count = 0;
+}}
+
+template <typename ListT, typename ElemT, ElemT* ListT::*Field>
+inline void ReleaseHandleList(ListT* list) {{
+  if (!list) return;
+  delete[] (list->*Field);
+  list->*Field = nullptr;
+  list->count = 0;
+}}
+
+template <typename ListT>
+inline void FreeEnumList(ListT* list) {{
+  if (!list) return;
+  std::free(list->values);
+  list->values = nullptr;
+  list->count = 0;
+}}
+
+template <typename T, void (*FreeFn)(T*)>
+struct EventGuard {{
+  T* value;
+  ~EventGuard() {{ FreeFn(value); }}
+}};
+
+template <typename EventT, typename CEventT, bool (*ConvertFn)(const EventT&, CEventT*),
+          void (*FreeFn)(CEventT*), typename EmitterT, typename CallbackT>
+inline {LISTENER_ID_TYPE} AddSyncListener(EmitterT& emitter, CallbackT callback,
+                                          std::shared_ptr<UserData> holder) {{
+  if (!callback) return 0;
+  try {{
+    return static_cast<{LISTENER_ID_TYPE}>(emitter.template AddListener<EventT>(
+        [callback, holder = std::move(holder)](const EventT& event) {{
+          if (holder->revoked()) return;
+          CEventT c_event = {{}};
+          EventGuard<CEventT, FreeFn> guard{{&c_event}};
+          if (!ConvertFn(event, &c_event)) return;
+          callback(&c_event, holder->get());
+        }}));
+  }} catch (...) {{
+    return 0;
+  }}
+}}
+
+#ifdef NATIVEAPI_CAPI_HAS_EVENT_DELIVERY
+template <typename EventT, typename CEventT, bool (*ConvertFn)(const EventT&, CEventT*),
+          void (*FreeFn)(CEventT*), typename EmitterT, typename CallbackT, typename ExtractReqFn>
+inline {LISTENER_ID_TYPE} AddAsyncListener(EmitterT& emitter, CallbackT callback,
+                                           std::shared_ptr<UserData> holder,
+                                           ExtractReqFn&& extract_req) {{
+  if (!callback) return 0;
+  try {{
+    auto registration = std::make_shared<EventDeliveryRegistration>(std::move(holder));
+    return static_cast<{LISTENER_ID_TYPE}>(
+        nativeapi::detail::EventListenerDispatch::AddListener<EventT>(
+            emitter,
+            [callback, registration, extract = std::forward<ExtractReqFn>(extract_req)](
+                const EventT& event) {{
+              if (registration->context->holder->revoked()) return;
+              std::shared_ptr<nativeapi::EventRequest> request = extract(event);
+              auto vote = request && request->IsCancelable() ? request->Defer() : nullptr;
+              {prefix}event_delivery_t delivery = 0;
+              try {{
+                auto payload = std::shared_ptr<CEventT>(
+                    new CEventT{{}}, [](CEventT* value) {{ FreeFn(value); delete value; }});
+                if (!ConvertFn(event, payload.get())) {{
+                  if (request) request->Cancel();
+                  return;
+                }}
+                auto* event_pointer = payload.get();
+                auto lease = std::make_shared<EventDelivery>(
+                    registration->context, std::move(payload), std::move(vote));
+                delivery = Insert(lease);
+                callback(event_pointer, delivery, registration->context->holder->get());
+              }} catch (...) {{
+                if (request) request->Cancel();
+                if (delivery) {prefix}event_delivery_complete(delivery, false);
+              }}
+            }},
+            registration->context->active));
+  }} catch (...) {{
+    return 0;
+  }}
+}}
+#endif
+
+template <typename EmitterT>
+inline bool RemoveListener(EmitterT& emitter, {LISTENER_ID_TYPE} listener_id) {{
+  try {{
+    return emitter.RemoveListener(static_cast<size_t>(listener_id));
+  }} catch (...) {{
+    return false;
+  }}
+}}
+
+}}  // namespace nativeapi::capi
+"#
+    );
+
+    GeneratedFile {
+        path: capi_out.join("capi_helpers.h"),
         contents: out,
     }
 }
@@ -262,10 +459,10 @@ pub fn generate_common_source(capi_out: &Path, prefix: &str) -> GeneratedFile {
 pub fn generate_umbrella(api: &Api, include_out: &Path, capi_dir: &Path) -> GeneratedFile {
     let mut out = String::new();
     write_banner(&mut out);
-    writeln!(out, "#pragma once").unwrap();
-    writeln!(out).unwrap();
-    writeln!(out, "#ifdef __cplusplus").unwrap();
-    writeln!(out, "// C++ API").unwrap();
+    emit!(out, "#pragma once");
+    emit!(out);
+    emit!(out, "#ifdef __cplusplus");
+    emit!(out, "// C++ API");
     let mut cpp: Vec<String> = api
         .headers
         .iter()
@@ -273,11 +470,11 @@ pub fn generate_umbrella(api: &Api, include_out: &Path, capi_dir: &Path) -> Gene
         .collect();
     cpp.sort();
     for include in cpp {
-        writeln!(out, "#include \"{include}\"").unwrap();
+        emit!(out, "#include \"{include}\"");
     }
-    writeln!(out, "#endif").unwrap();
-    writeln!(out).unwrap();
-    writeln!(out, "// C API (usable from both C and C++)").unwrap();
+    emit!(out, "#endif");
+    emit!(out);
+    emit!(out, "// C API (usable from both C and C++)");
     let capi_prefix = relative_include(include_out, capi_dir);
     let mut c: Vec<String> = api
         .headers
@@ -291,7 +488,7 @@ pub fn generate_umbrella(api: &Api, include_out: &Path, capi_dir: &Path) -> Gene
     ));
     c.sort();
     for include in c {
-        writeln!(out, "#include \"{include}\"").unwrap();
+        emit!(out, "#include \"{include}\"");
     }
 
     GeneratedFile {
@@ -384,22 +581,17 @@ fn render_c_header(
 ) -> String {
     let mut out = String::new();
     write_banner(&mut out);
-    writeln!(out, "#pragma once").unwrap();
-    writeln!(out).unwrap();
-    writeln!(out, "#include <stdbool.h>").unwrap();
+    emit!(out, "#pragma once");
+    emit!(out);
+    emit!(out, "#include <stdbool.h>");
     if header_uses_struct_vector_params(header) {
-        writeln!(out, "#include <stddef.h>").unwrap();
+        emit!(out, "#include <stddef.h>");
     }
-    writeln!(out, "#include <stdint.h>").unwrap();
-    writeln!(out).unwrap();
-    writeln!(out, "#include \"{COMMON_HEADER}\"").unwrap();
+    emit!(out, "#include <stdint.h>");
+    emit!(out);
+    emit!(out, "#include \"{COMMON_HEADER}\"");
     if header_uses_string_containers(header) {
-        writeln!(
-            out,
-            "#include \"{}\"",
-            codegen_shared::naming::STRING_UTILS_HEADER
-        )
-        .unwrap();
+        emit!(out, "#include \"{}\"", codegen_shared::naming::STRING_UTILS_HEADER);
     }
     // Handles are all uint64_t, so a foreign class can be forward-declared
     // before its header is included. That is what lets two headers refer to
@@ -415,21 +607,21 @@ fn render_c_header(
         })
         .collect();
     for name in &foreign_handles {
-        writeln!(out, "typedef uint64_t {};", c_type_name(prefix, name)).unwrap();
+        emit!(out, "typedef uint64_t {};", c_type_name(prefix, name));
     }
     if !foreign_handles.is_empty() {
-        writeln!(out).unwrap();
+        emit!(out);
     }
     for dep in header_dependencies(header, origins) {
-        writeln!(out, "#include \"{dep}_c.h\"").unwrap();
+        emit!(out, "#include \"{dep}_c.h\"");
     }
-    writeln!(out).unwrap();
+    emit!(out);
 
     write_export_macro(&mut out);
-    writeln!(out, "#ifdef __cplusplus").unwrap();
-    writeln!(out, "extern \"C\" {{").unwrap();
-    writeln!(out, "#endif").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "#ifdef __cplusplus");
+    emit!(out, "extern \"C\" {{");
+    emit!(out, "#endif");
+    emit!(out);
 
     for alias in &header.aliases {
         // Only the owning header declares it; the rest include that header, so
@@ -437,14 +629,8 @@ fn render_c_header(
         if origins.get(&alias.name).map(String::as_str) != Some(header.stem.as_str()) {
             continue;
         }
-        writeln!(
-            out,
-            "typedef {} {};",
-            c_field_type(&alias.underlying, prefix),
-            c_type_name(prefix, &alias.name)
-        )
-        .unwrap();
-        writeln!(out).unwrap();
+        emit!(out, "typedef {} {};", c_field_type(&alias.underlying, prefix), c_type_name(prefix, &alias.name));
+        emit!(out);
     }
 
     for item in &header.enums {
@@ -452,11 +638,7 @@ fn render_c_header(
         if header_enum_lists(header).contains(&item.name) {
             let ty = c_type_name(prefix, &item.name);
             let list = c_list_type_name(prefix, &item.name);
-            writeln!(
-                out,
-                "typedef struct {{ {ty}* values; long count; }} {list};"
-            )
-            .unwrap();
+            emit!(out, "typedef struct {{ {ty}* values; long count; }} {list};");
         }
     }
 
@@ -474,7 +656,7 @@ fn render_c_header(
         .filter(|item| callback_structs.contains(&item.name))
     {
         let name = c_type_name(prefix, &item.name);
-        writeln!(out, "typedef struct {name} {name};").unwrap();
+        emit!(out, "typedef struct {name} {name};");
     }
     // Function-pointer typedefs come before anything that names them.
     for callback in collect_callbacks(header, prefix) {
@@ -506,50 +688,30 @@ fn render_c_header(
 
     for name in header_enum_lists(header) {
         let list = c_list_type_name(prefix, &name);
-        writeln!(out, "/// Frees the array owned by @p list.").unwrap();
-        writeln!(out, "FFI_PLUGIN_EXPORT").unwrap();
-        writeln!(
-            out,
-            "void {}({list}* list);",
-            c_list_free_symbol(prefix, &name)
-        )
-        .unwrap();
-        writeln!(out).unwrap();
+        emit!(out, "/// Frees the array owned by @p list.");
+        emit!(out, "FFI_PLUGIN_EXPORT");
+        emit!(out, "void {}({list}* list);", c_list_free_symbol(prefix, &name));
+        emit!(out);
     }
 
     for class in &header.classes {
         for ctor in &class.constructors {
-            writeln!(
+            emit!(
                 out,
                 "/// Creates a {} instance; release it with {}().",
                 class.name,
                 c_free_symbol(prefix, &class.name)
-            )
-            .unwrap();
-            writeln!(out, "FFI_PLUGIN_EXPORT").unwrap();
-            writeln!(
-                out,
-                "{} {}({});",
-                c_type_name(prefix, &class.name),
-                c_constructor_symbol(prefix, class, ctor),
-                c_ctor_params(class, ctor, prefix)
-            )
-            .unwrap();
-            writeln!(out).unwrap();
+            );
+            emit!(out, "FFI_PLUGIN_EXPORT");
+            emit!(out, "{} {}({});", c_type_name(prefix, &class.name), c_constructor_symbol(prefix, class, ctor), c_ctor_params(class, ctor, prefix));
+            emit!(out);
         }
 
         for method in &class.methods {
             write_ownership_note(&mut out, &method.return_type, prefix);
-            writeln!(out, "FFI_PLUGIN_EXPORT").unwrap();
-            writeln!(
-                out,
-                "{} {}({});",
-                c_return_type(&method.return_type, prefix),
-                c_method_symbol(prefix, class, method),
-                c_params(method, Some(class), prefix)
-            )
-            .unwrap();
-            writeln!(out).unwrap();
+            emit!(out, "FFI_PLUGIN_EXPORT");
+            emit!(out, "{} {}({});", c_return_type(&method.return_type, prefix), c_method_symbol(prefix, class, method), c_params(method, Some(class), prefix));
+            emit!(out);
         }
 
         if class.is_instance() {
@@ -558,9 +720,9 @@ fn render_c_header(
         render_listener_decl(&mut out, api, class, prefix);
     }
 
-    writeln!(out, "#ifdef __cplusplus").unwrap();
-    writeln!(out, "}}").unwrap();
-    writeln!(out, "#endif").unwrap();
+    emit!(out, "#ifdef __cplusplus");
+    emit!(out, "}}");
+    emit!(out, "#endif");
 
     render_cpp_bridge_decl(&mut out, header, prefix);
     render_cpp_converters(&mut out, header, capi_out, prefix);
@@ -580,30 +742,19 @@ fn render_cpp_converters(out: &mut String, header: &Header, capi_out: &Path, pre
         return;
     }
 
-    writeln!(out).unwrap();
-    writeln!(out, "#ifdef __cplusplus").unwrap();
+    emit!(out);
+    emit!(out, "#ifdef __cplusplus");
     // The C++ original of these types, plus the string/container primitives the
     // converters hand their owned members to.
-    writeln!(
-        out,
-        "#include \"{}\"",
-        relative_include(capi_out, &header.path)
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "#include \"{}\"",
-        codegen_shared::naming::STRING_UTILS_HEADER
-    )
-    .unwrap();
-    writeln!(out, "#include \"{USER_DATA_HEADER}\"").unwrap();
-    writeln!(out).unwrap();
-    writeln!(
+    emit!(out, "#include \"{}\"", relative_include(capi_out, &header.path));
+    emit!(out, "#include \"{}\"", codegen_shared::naming::STRING_UTILS_HEADER);
+    emit!(out, "#include \"{USER_DATA_HEADER}\"");
+    emit!(out);
+    emit!(
         out,
         "// Conversion helpers between these C types and their C++ originals."
-    )
-    .unwrap();
-    writeln!(out).unwrap();
+    );
+    emit!(out);
 
     let complex_fields = header
         .structs
@@ -616,50 +767,18 @@ fn render_cpp_converters(out: &mut String, header: &Header, capi_out: &Path, pre
             )
         });
     if complex_fields || !header_enum_lists(header).is_empty() {
-        writeln!(
-            out,
-            "#include <cstdlib>\n#include <stdexcept>\n#include \"../foundation/handle_table.h\""
-        )
-        .unwrap();
+        emit!(out, "#include <cstdlib>\n#include <stdexcept>\n#include \"../foundation/handle_table.h\"");
     }
     // Declared up front so a converter can call one defined further down.
     for item in &header.enums {
-        writeln!(
-            out,
-            "inline {} {}({} value);",
-            c_type_name(prefix, &item.name),
-            cpp_to_c_fn(&item.name),
-            item.qualified_name
-        )
-        .unwrap();
-        writeln!(
-            out,
-            "inline {} {}({} value);",
-            item.qualified_name,
-            c_to_cpp_fn(&item.name),
-            c_type_name(prefix, &item.name)
-        )
-        .unwrap();
+        emit!(out, "inline {} {}({} value);", c_type_name(prefix, &item.name), cpp_to_c_fn(&item.name), item.qualified_name);
+        emit!(out, "inline {} {}({} value);", item.qualified_name, c_to_cpp_fn(&item.name), c_type_name(prefix, &item.name));
     }
     for item in &header.structs {
-        writeln!(
-            out,
-            "inline {} {}(const {}& value);",
-            c_type_name(prefix, &item.name),
-            cpp_to_c_fn(&item.name),
-            item.qualified_name
-        )
-        .unwrap();
-        writeln!(
-            out,
-            "inline {} {}(const {}& value);",
-            item.qualified_name,
-            c_to_cpp_fn(&item.name),
-            c_type_name(prefix, &item.name)
-        )
-        .unwrap();
+        emit!(out, "inline {} {}(const {}& value);", c_type_name(prefix, &item.name), cpp_to_c_fn(&item.name), item.qualified_name);
+        emit!(out, "inline {} {}(const {}& value);", item.qualified_name, c_to_cpp_fn(&item.name), c_type_name(prefix, &item.name));
     }
-    writeln!(out).unwrap();
+    emit!(out);
 
     for item in &header.enums {
         render_c_enum_converter(out, item, prefix);
@@ -668,44 +787,38 @@ fn render_cpp_converters(out: &mut String, header: &Header, capi_out: &Path, pre
     for name in header_enum_lists(header) {
         let ty = c_type_name(prefix, &name);
         let list = c_list_type_name(prefix, &name);
-        writeln!(out, "inline {list} to_c_{name}_list(const std::vector<nativeapi::{name}>& value) {{\n  {list} result{{}};\n  if (!value.empty()) {{\n    result.values = static_cast<{ty}*>(std::calloc(value.size(), sizeof({ty})));\n    if (!result.values) return result;\n    result.count = static_cast<long>(value.size());\n    for (size_t i = 0; i < value.size(); ++i) result.values[i] = {}(value[i]);\n  }}\n  return result;\n}}", cpp_to_c_fn(&name)).unwrap();
+        emit!(out, "inline {list} to_c_{name}_list(const std::vector<nativeapi::{name}>& value) {{\n  {list} result{{}};\n  if (!value.empty()) {{\n    result.values = static_cast<{ty}*>(std::calloc(value.size(), sizeof({ty})));\n    if (!result.values) return result;\n    result.count = static_cast<long>(value.size());\n    for (size_t i = 0; i < value.size(); ++i) result.values[i] = {}(value[i]);\n  }}\n  return result;\n}}", cpp_to_c_fn(&name));
     }
     for item in &header.structs {
         render_c_struct_converter(out, item, prefix);
         render_cpp_struct_converter(out, item, prefix);
     }
 
-    writeln!(out, "#endif  // __cplusplus").unwrap();
+    emit!(out, "#endif  // __cplusplus");
 }
 
 fn write_export_macro(out: &mut String) {
-    writeln!(out, "#if _WIN32").unwrap();
-    writeln!(out, "#define FFI_PLUGIN_EXPORT __declspec(dllexport)").unwrap();
-    writeln!(out, "#elif defined(__GNUC__) || defined(__clang__)").unwrap();
-    writeln!(
-        out,
-        "#define FFI_PLUGIN_EXPORT __attribute__((visibility(\"default\")))"
-    )
-    .unwrap();
-    writeln!(out, "#else").unwrap();
-    writeln!(out, "#define FFI_PLUGIN_EXPORT").unwrap();
-    writeln!(out, "#endif").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "#if _WIN32");
+    emit!(out, "#define FFI_PLUGIN_EXPORT __declspec(dllexport)");
+    emit!(out, "#elif defined(__GNUC__) || defined(__clang__)");
+    emit!(out, "#define FFI_PLUGIN_EXPORT __attribute__((visibility(\"default\")))");
+    emit!(out, "#else");
+    emit!(out, "#define FFI_PLUGIN_EXPORT");
+    emit!(out, "#endif");
+    emit!(out);
 }
 
 fn write_ownership_note(out: &mut String, ty: &TypeRef, prefix: &str) {
     match ty.unwrap_optional() {
-        TypeRef::String => writeln!(
+        TypeRef::String => emit!(
             out,
             "/// Caller owns the returned string; free it with {STRING_FREE_FN}()."
-        )
-        .unwrap(),
-        TypeRef::Object { name, .. } => writeln!(
+        ),
+        TypeRef::Object { name, .. } => emit!(
             out,
             "/// Caller owns the returned handle; release it with {}().",
             c_free_symbol(prefix, name)
-        )
-        .unwrap(),
+        ),
         _ => {}
     }
 }
@@ -714,55 +827,46 @@ fn write_ownership_note(out: &mut String, ty: &TypeRef, prefix: &str) {
 /// "no window" — handles are table indices, so NULL has no meaning here.
 fn render_c_handle_types(out: &mut String, class: &Class, listed: bool, prefix: &str) {
     let handle = c_type_name(prefix, &class.name);
-    writeln!(out, "/// Opaque {} handle.", class.name).unwrap();
-    writeln!(out, "///").unwrap();
-    writeln!(
+    emit!(out, "/// Opaque {} handle.", class.name);
+    emit!(out, "///");
+    emit!(
         out,
         "/// A generational index into the library's handle table, NOT a pointer:"
-    )
-    .unwrap();
-    writeln!(
+    );
+    emit!(
         out,
         "/// never dereference it, and compare it against {} rather than NULL.",
         c_invalid_handle_macro(prefix, &class.name)
-    )
-    .unwrap();
-    writeln!(
+    );
+    emit!(
         out,
         "/// Releasing a handle invalidates it; later calls fail safely instead of"
-    )
-    .unwrap();
-    writeln!(out, "/// touching freed memory.").unwrap();
+    );
+    emit!(out, "/// touching freed memory.");
     if let Some(base) = &class.base {
-        writeln!(out, "///").unwrap();
-        writeln!(
+        emit!(out, "///");
+        emit!(
             out,
             "/// A {} is a {base}: this handle is accepted wherever a {} is,",
             class.name,
             c_type_name(prefix, base)
-        )
-        .unwrap();
-        writeln!(out, "/// including its listener registration.").unwrap();
+        );
+        emit!(out, "/// including its listener registration.");
     }
-    writeln!(out, "typedef uint64_t {handle};").unwrap();
-    writeln!(out).unwrap();
-    writeln!(out, "/// Never refers to a live {}.", class.name).unwrap();
-    writeln!(
-        out,
-        "#define {} (({handle})0)",
-        c_invalid_handle_macro(prefix, &class.name)
-    )
-    .unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "typedef uint64_t {handle};");
+    emit!(out);
+    emit!(out, "/// Never refers to a live {}.", class.name);
+    emit!(out, "#define {} (({handle})0)", c_invalid_handle_macro(prefix, &class.name));
+    emit!(out);
     if !listed {
         return;
     }
-    writeln!(out, "/// Owning list of {} handles.", class.name).unwrap();
-    writeln!(out, "typedef struct {{").unwrap();
-    writeln!(out, "  {handle}* {};", c_list_field(&class.name)).unwrap();
-    writeln!(out, "  long count;").unwrap();
-    writeln!(out, "}} {};", c_list_type_name(prefix, &class.name)).unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "/// Owning list of {} handles.", class.name);
+    emit!(out, "typedef struct {{");
+    emit!(out, "  {handle}* {};", c_list_field(&class.name));
+    emit!(out, "  long count;");
+    emit!(out, "}} {};", c_list_type_name(prefix, &class.name));
+    emit!(out);
 }
 
 fn render_c_handle_functions_decl(out: &mut String, class: &Class, listed: bool, prefix: &str) {
@@ -771,67 +875,43 @@ fn render_c_handle_functions_decl(out: &mut String, class: &Class, listed: bool,
     let list_type = c_list_type_name(prefix, &class.name);
 
     if class.native_object {
-        writeln!(
+        emit!(
             out,
             "/// Platform-specific native object (NSScreen*, HMONITOR, ...)."
-        )
-        .unwrap();
-        writeln!(out, "FFI_PLUGIN_EXPORT").unwrap();
-        writeln!(
-            out,
-            "void* {}({handle} {self_param});",
-            c_native_object_symbol(prefix, &class.name)
-        )
-        .unwrap();
-        writeln!(out).unwrap();
+        );
+        emit!(out, "FFI_PLUGIN_EXPORT");
+        emit!(out, "void* {}({handle} {self_param});", c_native_object_symbol(prefix, &class.name));
+        emit!(out);
     }
 
-    writeln!(
+    emit!(
         out,
         "/// Releases the caller's reference. Safe to call with an invalid or"
-    )
-    .unwrap();
-    writeln!(out, "/// already-released handle.").unwrap();
-    writeln!(out, "FFI_PLUGIN_EXPORT").unwrap();
-    writeln!(
-        out,
-        "void {}({handle} {self_param});",
-        c_free_symbol(prefix, &class.name)
-    )
-    .unwrap();
-    writeln!(out).unwrap();
+    );
+    emit!(out, "/// already-released handle.");
+    emit!(out, "FFI_PLUGIN_EXPORT");
+    emit!(out, "void {}({handle} {self_param});", c_free_symbol(prefix, &class.name));
+    emit!(out);
 
     if !listed {
         return;
     }
 
-    writeln!(
+    emit!(
         out,
         "/// Frees the array and releases every handle it contains."
-    )
-    .unwrap();
-    writeln!(out, "FFI_PLUGIN_EXPORT").unwrap();
-    writeln!(
-        out,
-        "void {}({list_type}* list);",
-        c_list_free_symbol(prefix, &class.name)
-    )
-    .unwrap();
-    writeln!(out).unwrap();
+    );
+    emit!(out, "FFI_PLUGIN_EXPORT");
+    emit!(out, "void {}({list_type}* list);", c_list_free_symbol(prefix, &class.name));
+    emit!(out);
 
-    writeln!(
+    emit!(
         out,
         "/// Frees only the array; the caller takes over the handles."
-    )
-    .unwrap();
-    writeln!(out, "FFI_PLUGIN_EXPORT").unwrap();
-    writeln!(
-        out,
-        "void {}({list_type}* list);",
-        c_list_release_symbol(prefix, &class.name)
-    )
-    .unwrap();
-    writeln!(out).unwrap();
+    );
+    emit!(out, "FFI_PLUGIN_EXPORT");
+    emit!(out, "void {}({list_type}* list);", c_list_release_symbol(prefix, &class.name));
+    emit!(out);
 }
 
 /// Listener registration for a class deriving from `EventEmitter<T>`.
@@ -842,53 +922,37 @@ fn render_listener_decl(out: &mut String, api: &Api, class: &Class, prefix: &str
     let callback = c_event_callback_type(prefix, &group.name);
     let receiver = listener_receiver_param(class, prefix);
 
-    writeln!(
+    emit!(
         out,
         "/// Registers @p callback for every {} this {} emits.",
         group.name, class.name
-    )
-    .unwrap();
-    writeln!(
+    );
+    emit!(
         out,
         "/// @return the listener id, or {}INVALID_LISTENER_ID on failure.",
         prefix.to_uppercase()
-    )
-    .unwrap();
-    writeln!(out, "FFI_PLUGIN_EXPORT").unwrap();
-    writeln!(
-        out,
-        "{LISTENER_ID_TYPE} {}({}{callback} callback, void* user_data, {RELEASE_USER_DATA_TYPE} release_user_data);",
-        c_add_listener_symbol(prefix, &class.name),
-        receiver
-    )
-    .unwrap();
-    writeln!(out).unwrap();
+    );
+    emit!(out, "FFI_PLUGIN_EXPORT");
+    emit!(out, "{LISTENER_ID_TYPE} {}({}{callback} callback, void* user_data, {RELEASE_USER_DATA_TYPE} release_user_data);", c_add_listener_symbol(prefix, &class.name), receiver);
+    emit!(out);
 
-    writeln!(
+    emit!(
         out,
         "/// Registers an asynchronous callback. Its event, borrowed handles and user_data"
-    )
-    .unwrap();
-    writeln!(
+    );
+    emit!(
         out,
         "/// remain valid until event_delivery_complete is called, including after removal."
-    )
-    .unwrap();
-    writeln!(out, "/// Every delivered payload must be acknowledged. Check is_active before invoking a queued callback.").unwrap();
-    writeln!(out, "FFI_PLUGIN_EXPORT").unwrap();
-    writeln!(out, "{LISTENER_ID_TYPE} {}_async({}{callback}_async callback, void* user_data, {RELEASE_USER_DATA_TYPE} release_user_data);", c_add_listener_symbol(prefix, &class.name), receiver).unwrap();
-    writeln!(out).unwrap();
+    );
+    emit!(out, "/// Every delivered payload must be acknowledged. Check is_active before invoking a queued callback.");
+    emit!(out, "FFI_PLUGIN_EXPORT");
+    emit!(out, "{LISTENER_ID_TYPE} {}_async({}{callback}_async callback, void* user_data, {RELEASE_USER_DATA_TYPE} release_user_data);", c_add_listener_symbol(prefix, &class.name), receiver);
+    emit!(out);
 
-    writeln!(out, "/// Unregisters a listener. Returns false if unknown.").unwrap();
-    writeln!(out, "FFI_PLUGIN_EXPORT").unwrap();
-    writeln!(
-        out,
-        "bool {}({}{LISTENER_ID_TYPE} listener_id);",
-        c_remove_listener_symbol(prefix, &class.name),
-        receiver
-    )
-    .unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "/// Unregisters a listener. Returns false if unknown.");
+    emit!(out, "FFI_PLUGIN_EXPORT");
+    emit!(out, "bool {}({}{LISTENER_ID_TYPE} listener_id);", c_remove_listener_symbol(prefix, &class.name), receiver);
+    emit!(out);
 }
 
 /// `native_menu_t menu, ` for instance emitters, empty for singletons.
@@ -909,57 +973,36 @@ fn listener_receiver_param(class: &Class, prefix: &str) -> String {
 // ---------------------------------------------------------------------------
 
 fn render_c_enum(out: &mut String, item: &Enum, prefix: &str) {
-    writeln!(out, "typedef enum {{").unwrap();
+    emit!(out, "typedef enum {{");
     for variant in &item.variants {
-        writeln!(
-            out,
-            "  {} = {},",
-            c_enum_variant(prefix, item, &variant.name),
-            variant.value
-        )
-        .unwrap();
+        emit!(out, "  {} = {},", c_enum_variant(prefix, item, &variant.name), variant.value);
     }
-    writeln!(out, "}} {};", c_type_name(prefix, &item.name)).unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "}} {};", c_type_name(prefix, &item.name));
+    emit!(out);
 }
 
 fn render_c_struct(out: &mut String, item: &Struct, prefix: &str, tagged: bool) {
     if tagged {
-        writeln!(out, "struct {} {{", c_type_name(prefix, &item.name)).unwrap();
+        emit!(out, "struct {} {{", c_type_name(prefix, &item.name));
     } else {
-        writeln!(out, "typedef struct {{").unwrap();
+        emit!(out, "typedef struct {{");
     }
     for field in &item.fields {
         let name = field.name.to_snake_case();
         if is_callback(&field.ty) {
-            writeln!(
-                out,
-                "  {} {name};",
-                c_callback_type_name(prefix, &item.name, &field.name)
-            )
-            .unwrap();
-            writeln!(
-                out,
-                "  void* {};",
-                codegen_shared::naming::c_user_data_param(&field.name)
-            )
-            .unwrap();
-            writeln!(
-                out,
-                "  {RELEASE_USER_DATA_TYPE} {};",
-                c_release_user_data_param(&field.name)
-            )
-            .unwrap();
+            emit!(out, "  {} {name};", c_callback_type_name(prefix, &item.name, &field.name));
+            emit!(out, "  void* {};", codegen_shared::naming::c_user_data_param(&field.name));
+            emit!(out, "  {RELEASE_USER_DATA_TYPE} {};", c_release_user_data_param(&field.name));
             continue;
         }
-        writeln!(out, "  {} {name};", c_field_type(&field.ty, prefix)).unwrap();
+        emit!(out, "  {} {name};", c_field_type(&field.ty, prefix));
     }
     if tagged {
-        writeln!(out, "}};").unwrap();
+        emit!(out, "}};");
     } else {
-        writeln!(out, "}} {};", c_type_name(prefix, &item.name)).unwrap();
+        emit!(out, "}} {};", c_type_name(prefix, &item.name));
     }
-    writeln!(out).unwrap();
+    emit!(out);
 }
 
 /// Free function declarations attached to a struct: static factories, const
@@ -968,43 +1011,26 @@ fn render_struct_api_decl(out: &mut String, item: &Struct, prefix: &str) {
     let c_name = c_type_name(prefix, &item.name);
 
     for constant in &item.constants {
-        writeln!(out, "FFI_PLUGIN_EXPORT").unwrap();
-        writeln!(
-            out,
-            "extern const {c_name} {};",
-            c_struct_constant(prefix, &item.name, constant)
-        )
-        .unwrap();
-        writeln!(out).unwrap();
+        emit!(out, "FFI_PLUGIN_EXPORT");
+        emit!(out, "extern const {c_name} {};", c_struct_constant(prefix, &item.name, constant));
+        emit!(out);
     }
 
     for method in &item.methods {
         write_ownership_note(out, &method.return_type, prefix);
-        writeln!(out, "FFI_PLUGIN_EXPORT").unwrap();
-        writeln!(
-            out,
-            "{} {}({});",
-            c_return_type(&method.return_type, prefix),
-            c_struct_method_symbol(prefix, item, method),
-            c_struct_method_params(item, method, prefix)
-        )
-        .unwrap();
-        writeln!(out).unwrap();
+        emit!(out, "FFI_PLUGIN_EXPORT");
+        emit!(out, "{} {}({});", c_return_type(&method.return_type, prefix), c_struct_method_symbol(prefix, item, method), c_struct_method_params(item, method, prefix));
+        emit!(out);
     }
 
     // Every value struct has a releaser, including PODs (a no-op). Nested
     // structs and callback payloads can then compose cleanup without needing
     // the definition of a struct owned by another header at the call site.
     {
-        writeln!(out, "/// Frees everything the struct owns.").unwrap();
-        writeln!(out, "FFI_PLUGIN_EXPORT").unwrap();
-        writeln!(
-            out,
-            "void {}({c_name}* value);",
-            c_free_symbol(prefix, &item.name)
-        )
-        .unwrap();
-        writeln!(out).unwrap();
+        emit!(out, "/// Frees everything the struct owns.");
+        emit!(out, "FFI_PLUGIN_EXPORT");
+        emit!(out, "void {}({c_name}* value);", c_free_symbol(prefix, &item.name));
+        emit!(out);
     }
 }
 
@@ -1031,67 +1057,6 @@ fn c_struct_method_params(item: &Struct, method: &Method, prefix: &str) -> Strin
     params.join(", ")
 }
 
-/// Every callback typedef this header needs, in declaration order.
-struct CallbackDecl {
-    name: String,
-    params: Vec<TypeRef>,
-}
-
-fn collect_callbacks(header: &Header, prefix: &str) -> Vec<CallbackDecl> {
-    let mut seen = BTreeSet::new();
-    let mut out = Vec::new();
-    let mut push = |owner: &str, member: &str, ty: &TypeRef, out: &mut Vec<CallbackDecl>| {
-        let TypeRef::Callback { params } = ty.unwrap_optional() else {
-            return;
-        };
-        let name = c_callback_type_name(prefix, owner, member);
-        if seen.insert(name.clone()) {
-            out.push(CallbackDecl {
-                name,
-                params: params.clone(),
-            });
-        }
-    };
-
-    for item in &header.structs {
-        for field in &item.fields {
-            push(&item.name, &field.name, &field.ty, &mut out);
-        }
-        for method in &item.methods {
-            for param in &method.params {
-                push(&item.name, &method.name, &param.ty, &mut out);
-            }
-        }
-    }
-    for class in &header.classes {
-        for ctor in &class.constructors {
-            for param in &ctor.params {
-                push(
-                    &class.name,
-                    &ctor_member_name(class, ctor),
-                    &param.ty,
-                    &mut out,
-                );
-            }
-        }
-        for method in &class.methods {
-            for param in &method.params {
-                push(&class.name, &method.name, &param.ty, &mut out);
-            }
-        }
-    }
-    out
-}
-
-/// Callback typedefs for constructor parameters are named after the C symbol
-/// the constructor produces, so overloads do not collide.
-fn ctor_member_name(class: &Class, ctor: &Constructor) -> String {
-    match codegen_shared::naming::constructor_suffix(class, ctor) {
-        Some(suffix) => format!("create_{}", suffix.to_snake_case()),
-        None => "create".to_string(),
-    }
-}
-
 fn render_callback_typedef(out: &mut String, decl: &CallbackDecl, prefix: &str) {
     let mut params: Vec<String> = decl
         .params
@@ -1109,12 +1074,12 @@ fn render_callback_typedef(out: &mut String, decl: &CallbackDecl, prefix: &str) 
         })
         .collect();
     if callback_has_payload(&decl.params) {
-        writeln!(out, "/// Arguments are borrowed until event_delivery_complete(delivery, ...), which is required exactly once.").unwrap();
+        emit!(out, "/// Arguments are borrowed until event_delivery_complete(delivery, ...), which is required exactly once.");
         params.push(format!("{prefix}event_delivery_t delivery"));
     }
     params.push("void* user_data".to_string());
-    writeln!(out, "typedef void (*{})({});", decl.name, params.join(", ")).unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "typedef void (*{})({});", decl.name, params.join(", "));
+    emit!(out);
 }
 
 // ---------------------------------------------------------------------------
@@ -1123,41 +1088,28 @@ fn render_callback_typedef(out: &mut String, decl: &CallbackDecl, prefix: &str) 
 
 fn render_c_event_types(out: &mut String, group: &EventGroup, prefix: &str) {
     let type_enum = c_event_type_enum(prefix, &group.name);
-    writeln!(out, "/// Which concrete {} arrived.", group.name).unwrap();
-    writeln!(out, "typedef enum {{").unwrap();
+    emit!(out, "/// Which concrete {} arrived.", group.name);
+    emit!(out, "typedef enum {{");
     for (index, variant) in group.variants.iter().enumerate() {
-        writeln!(
-            out,
-            "  {} = {index},",
-            c_event_variant(prefix, &group.name, &variant.discriminant)
-        )
-        .unwrap();
+        emit!(out, "  {} = {index},", c_event_variant(prefix, &group.name, &variant.discriminant));
     }
-    writeln!(out, "}} {type_enum};").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "}} {type_enum};");
+    emit!(out);
 
-    writeln!(out, "/// One {}, tagged by its concrete type.", group.name).unwrap();
-    writeln!(out, "///").unwrap();
-    writeln!(
+    emit!(out, "/// One {}, tagged by its concrete type.", group.name);
+    emit!(out, "///");
+    emit!(
         out,
         "/// Synchronous callbacks borrow this payload until they return. Async callbacks"
-    )
-    .unwrap();
-    writeln!(
+    );
+    emit!(
         out,
         "/// borrow it until event_delivery_complete. Copy anything needed after that."
-    )
-    .unwrap();
-    writeln!(out, "typedef struct {{").unwrap();
-    writeln!(out, "  {type_enum} type;").unwrap();
+    );
+    emit!(out, "typedef struct {{");
+    emit!(out, "  {type_enum} type;");
     for field in &group.common {
-        writeln!(
-            out,
-            "  {} {};",
-            c_field_type(&field.ty, prefix),
-            field.name.to_snake_case()
-        )
-        .unwrap();
+        emit!(out, "  {} {};", c_field_type(&field.ty, prefix), field.name.to_snake_case());
     }
     let payloads: Vec<_> = group
         .variants
@@ -1165,39 +1117,22 @@ fn render_c_event_types(out: &mut String, group: &EventGroup, prefix: &str) {
         .filter(|variant| !variant.fields.is_empty())
         .collect();
     if !payloads.is_empty() {
-        writeln!(out, "  union {{").unwrap();
+        emit!(out, "  union {{");
         for variant in payloads {
-            writeln!(out, "    struct {{").unwrap();
+            emit!(out, "    struct {{");
             for field in &variant.fields {
-                writeln!(
-                    out,
-                    "      {} {};",
-                    c_field_type(&field.ty, prefix),
-                    field.name.to_snake_case()
-                )
-                .unwrap();
+                emit!(out, "      {} {};", c_field_type(&field.ty, prefix), field.name.to_snake_case());
             }
-            writeln!(
-                out,
-                "    }} {};",
-                c_event_variant_field(&variant.discriminant)
-            )
-            .unwrap();
+            emit!(out, "    }} {};", c_event_variant_field(&variant.discriminant));
         }
-        writeln!(out, "  }} data;").unwrap();
+        emit!(out, "  }} data;");
     }
-    writeln!(out, "}} {};", c_type_name(prefix, &group.name)).unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "}} {};", c_type_name(prefix, &group.name));
+    emit!(out);
 
-    writeln!(
-        out,
-        "typedef void (*{})(const {}* event, void* user_data);",
-        c_event_callback_type(prefix, &group.name),
-        c_type_name(prefix, &group.name)
-    )
-    .unwrap();
-    writeln!(out, "typedef void (*{}_async)(const {}* event, {prefix}event_delivery_t delivery, void* user_data);", c_event_callback_type(prefix, &group.name), c_type_name(prefix, &group.name)).unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "typedef void (*{})(const {}* event, void* user_data);", c_event_callback_type(prefix, &group.name), c_type_name(prefix, &group.name));
+    emit!(out, "typedef void (*{}_async)(const {}* event, {prefix}event_delivery_t delivery, void* user_data);", c_event_callback_type(prefix, &group.name), c_type_name(prefix, &group.name));
+    emit!(out);
 }
 
 /// C++-only declarations that let another translation unit turn a live C++
@@ -1207,45 +1142,30 @@ fn render_cpp_bridge_decl(out: &mut String, header: &Header, prefix: &str) {
     if header.events.is_empty() {
         return;
     }
-    writeln!(out).unwrap();
-    writeln!(out, "#ifdef __cplusplus").unwrap();
-    writeln!(out, "namespace nativeapi {{").unwrap();
+    emit!(out);
+    emit!(out, "#ifdef __cplusplus");
+    emit!(out, "namespace nativeapi {{");
     for group in &header.events {
-        writeln!(out, "class {};", group.name).unwrap();
+        emit!(out, "class {};", group.name);
     }
-    writeln!(out, "}}  // namespace nativeapi").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "}}  // namespace nativeapi");
+    emit!(out);
     for group in &header.events {
-        writeln!(
+        emit!(
             out,
             "/// Fills @p out from @p event. Returns false when the event is not one"
-        )
-        .unwrap();
-        writeln!(out, "/// of the concrete types the C ABI knows about.").unwrap();
-        writeln!(
-            out,
-            "bool {}(const {}& event, {}* out);",
-            cpp_event_converter(&group.name),
-            group.qualified_name,
-            c_type_name(prefix, &group.name)
-        )
-        .unwrap();
-        writeln!(
+        );
+        emit!(out, "/// of the concrete types the C ABI knows about.");
+        emit!(out, "bool {}(const {}& event, {}* out);", cpp_event_converter(&group.name), group.qualified_name, c_type_name(prefix, &group.name));
+        emit!(
             out,
             "/// Releases everything {}() allocated.",
             cpp_event_converter(&group.name)
-        )
-        .unwrap();
-        writeln!(
-            out,
-            "void {}({}* value);",
-            cpp_event_releaser(&group.name),
-            c_type_name(prefix, &group.name)
-        )
-        .unwrap();
-        writeln!(out).unwrap();
+        );
+        emit!(out, "void {}({}* value);", cpp_event_releaser(&group.name), c_type_name(prefix, &group.name));
+        emit!(out);
     }
-    writeln!(out, "#endif").unwrap();
+    emit!(out, "#endif");
 }
 
 // ---------------------------------------------------------------------------
@@ -1267,53 +1187,23 @@ fn render_c_source(
     let source_include = relative_include(capi_out, &header.path);
     let mut out = String::new();
     write_banner(&mut out);
-    writeln!(out, "#include \"{}\"", c_header_name).unwrap();
-    writeln!(out).unwrap();
-
-    writeln!(out, "#include <cstdio>").unwrap();
-    writeln!(out, "#include <exception>").unwrap();
-    writeln!(out, "#include <memory>").unwrap();
-    writeln!(out, "#include <new>").unwrap();
-    writeln!(out, "#include <optional>").unwrap();
-    writeln!(out, "#include <string>").unwrap();
-    writeln!(out, "#include <utility>").unwrap();
-    writeln!(out, "#include <vector>").unwrap();
-    writeln!(out).unwrap();
-
-    writeln!(
-        out,
-        "#include \"{}\"",
-        codegen_shared::naming::STRING_UTILS_HEADER
-    )
-    .unwrap();
-    writeln!(out, "#include \"{USER_DATA_HEADER}\"").unwrap();
-    writeln!(out, "#include \"../foundation/log.h\"").unwrap();
+    emit!(out, "#include \"{}\"", c_header_name);
     if header.classes.iter().any(|class| class.event.is_some())
         || collect_callbacks(header, prefix)
             .iter()
             .any(|cb| callback_has_payload(&cb.params))
     {
-        writeln!(out, "#include \"event_delivery.h\"").unwrap();
+        emit!(out, "#include \"event_delivery.h\"");
+        emit!(out, "#define NATIVEAPI_CAPI_HAS_EVENT_DELIVERY 1");
     }
-
-    writeln!(
-        out,
-        "#include \"{}\"",
-        relative_include(capi_out, &handle_table_path(&header.path))
-    )
-    .unwrap();
+    emit!(out, "#include \"capi_helpers.h\"");
     // C++ declarations of types owned by other headers.
     for other in &imported_headers {
-        writeln!(
-            out,
-            "#include \"{}\"",
-            relative_include(capi_out, &other.path)
-        )
-        .unwrap();
-        writeln!(out, "#include \"{}_c.h\"", other.stem).unwrap();
+        emit!(out, "#include \"{}\"", relative_include(capi_out, &other.path));
+        emit!(out, "#include \"{}_c.h\"", other.stem);
     }
-    writeln!(out, "#include \"{}\"", source_include).unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "#include \"{}\"", source_include);
+    emit!(out);
 
     for item in &header.structs {
         render_struct_api(&mut out, item, prefix);
@@ -1321,20 +1211,10 @@ fn render_c_source(
 
     for name in header_enum_lists(header) {
         let list = c_list_type_name(prefix, &name);
-        writeln!(
-            out,
-            "void {}({list}* list) {{",
-            c_list_free_symbol(prefix, &name)
-        )
-        .unwrap();
-        writeln!(out, "  if (!list) {{").unwrap();
-        writeln!(out, "    return;").unwrap();
-        writeln!(out, "  }}").unwrap();
-        writeln!(out, "  std::free(list->values);").unwrap();
-        writeln!(out, "  list->values = nullptr;").unwrap();
-        writeln!(out, "  list->count = 0;").unwrap();
-        writeln!(out, "}}").unwrap();
-        writeln!(out).unwrap();
+        emit!(out, "void {}({list}* list) {{ nativeapi::capi::FreeEnumList(list); }}", c_list_free_symbol(prefix, &name));
+    }
+    if !header_enum_lists(header).is_empty() {
+        emit!(out);
     }
 
     for class in &header.classes {
@@ -1357,17 +1237,6 @@ fn render_c_source(
     out
 }
 
-/// `src/foundation/handle_table.h`, derived from the header being generated for
-/// so the include stays relative to `src/capi/`.
-fn handle_table_path(header: &Path) -> std::path::PathBuf {
-    let mut dir = header.parent().unwrap_or(Path::new(".")).to_path_buf();
-    // Headers live either in `src/` or `src/foundation/`.
-    if dir.file_name().and_then(|name| name.to_str()) == Some("foundation") {
-        dir.pop();
-    }
-    dir.join("foundation").join("handle_table.h")
-}
-
 /// Stand-in for the enclosing header when rendering something that cannot name
 /// enum fallbacks anyway (constructors, struct helpers).
 fn empty_header() -> Header {
@@ -1385,265 +1254,139 @@ fn empty_header() -> Header {
 
 /// Where a module's C++ <-> C converters live.
 fn write_banner(out: &mut String) {
-    writeln!(out, "// AUTO-GENERATED. DO NOT EDIT.").unwrap();
-    writeln!(
+    emit!(out, "// AUTO-GENERATED. DO NOT EDIT.");
+    emit!(
         out,
         "// Any manual changes WILL BE LOST when this file is regenerated."
-    )
-    .unwrap();
-    writeln!(out).unwrap();
+    );
+    emit!(out);
 }
 
 fn render_c_enum_converter(out: &mut String, item: &Enum, prefix: &str) {
-    writeln!(
-        out,
-        "inline {} {}({} value) {{",
-        c_type_name(prefix, &item.name),
-        cpp_to_c_fn(&item.name),
-        item.qualified_name
-    )
-    .unwrap();
-    writeln!(out, "  switch (value) {{").unwrap();
+    emit!(out, "inline {} {}({} value) {{", c_type_name(prefix, &item.name), cpp_to_c_fn(&item.name), item.qualified_name);
+    emit!(out, "  switch (value) {{");
     for variant in &item.variants {
-        writeln!(out, "    case {}::{}:", item.qualified_name, variant.name).unwrap();
-        writeln!(
-            out,
-            "      return {};",
-            c_enum_variant(prefix, item, &variant.name)
-        )
-        .unwrap();
+        emit!(out, "    case {}::{}:", item.qualified_name, variant.name);
+        emit!(out, "      return {};", c_enum_variant(prefix, item, &variant.name));
     }
-    writeln!(out, "    default:").unwrap();
+    emit!(out, "    default:");
     let fallback = item
         .variants
         .first()
         .map(|variant| c_enum_variant(prefix, item, &variant.name))
         .unwrap_or_else(|| "0".to_string());
-    // A flags enum also has valid combinations without a named variant.
-    // Mirror the binding generators' power-of-two test, preserving every bit.
-    let is_flags = item
-        .variants
-        .iter()
-        .all(|v| v.value == 0 || (v.value > 0 && v.value & (v.value - 1) == 0))
-        && item.variants.iter().any(|v| v.value >= 4);
-    if is_flags {
-        writeln!(
-            out,
-            "      return static_cast<{}>(value);",
-            c_type_name(prefix, &item.name)
-        )
-        .unwrap();
+    if is_flags_enum(item) {
+        emit!(out, "      return static_cast<{}>(value);", c_type_name(prefix, &item.name));
     } else {
-        writeln!(out, "      return {};", fallback).unwrap();
+        emit!(out, "      return {};", fallback);
     }
-    writeln!(out, "  }}").unwrap();
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "  }}");
+    emit!(out, "}}");
+    emit!(out);
 }
 
 fn render_cpp_enum_converter(out: &mut String, item: &Enum, prefix: &str) {
-    writeln!(
-        out,
-        "inline {} {}({} value) {{",
-        item.qualified_name,
-        c_to_cpp_fn(&item.name),
-        c_type_name(prefix, &item.name)
-    )
-    .unwrap();
-    writeln!(out, "  switch (value) {{").unwrap();
+    emit!(out, "inline {} {}({} value) {{", item.qualified_name, c_to_cpp_fn(&item.name), c_type_name(prefix, &item.name));
+    emit!(out, "  switch (value) {{");
     for variant in &item.variants {
-        writeln!(
-            out,
-            "    case {}:",
-            c_enum_variant(prefix, item, &variant.name)
-        )
-        .unwrap();
-        writeln!(
-            out,
-            "      return {}::{};",
-            item.qualified_name, variant.name
-        )
-        .unwrap();
+        emit!(out, "    case {}:", c_enum_variant(prefix, item, &variant.name));
+        emit!(out, "      return {}::{};", item.qualified_name, variant.name);
     }
-    writeln!(out, "    default:").unwrap();
+    emit!(out, "    default:");
     // Keep unknown input values so the C++ API can reject them. Substituting
     // the first variant turns an invalid setter into a successful reset.
-    writeln!(
-        out,
-        "      return static_cast<{}>(value);",
-        item.qualified_name
-    )
-    .unwrap();
-    writeln!(out, "  }}").unwrap();
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "      return static_cast<{}>(value);", item.qualified_name);
+    emit!(out, "  }}");
+    emit!(out, "}}");
+    emit!(out);
 }
 
 fn render_c_struct_converter(out: &mut String, item: &Struct, prefix: &str) {
-    writeln!(
-        out,
-        "inline {} {}(const {}& value) {{",
-        c_type_name(prefix, &item.name),
-        cpp_to_c_fn(&item.name),
-        item.qualified_name
-    )
-    .unwrap();
-    writeln!(out, "  {} result = {{}};", c_type_name(prefix, &item.name)).unwrap();
+    emit!(out, "inline {} {}(const {}& value) {{", c_type_name(prefix, &item.name), cpp_to_c_fn(&item.name), item.qualified_name);
+    emit!(out, "  {} result = {{}};", c_type_name(prefix, &item.name));
     for field in &item.fields {
         let c_name = field.name.to_snake_case();
         match &field.ty {
             TypeRef::String => {
-                writeln!(
-                    out,
-                    "  result.{c_name} = {STRING_DUP_FN}(value.{});",
-                    field.name
-                )
-                .unwrap();
+                emit!(out, "  result.{c_name} = {STRING_DUP_FN}(value.{});", field.name);
             }
             TypeRef::Enum { name, .. } => {
-                writeln!(
-                    out,
-                    "  result.{c_name} = {}(value.{});",
-                    cpp_to_c_fn(name),
-                    field.name
-                )
-                .unwrap();
+                emit!(out, "  result.{c_name} = {}(value.{});", cpp_to_c_fn(name), field.name);
             }
             TypeRef::Struct { name, .. } => {
-                writeln!(
-                    out,
-                    "  result.{c_name} = {}(value.{});",
-                    cpp_to_c_fn(name),
-                    field.name
-                )
-                .unwrap();
+                emit!(out, "  result.{c_name} = {}(value.{});", cpp_to_c_fn(name), field.name);
             }
             // A callback field has no meaningful C++ -> C direction: the C side
             // supplies it, never receives it.
             TypeRef::Optional { inner } if matches!(inner.as_ref(), TypeRef::String) => {
-                writeln!(out, "  result.{c_name} = value.{} ? (value.{}->empty() ? new char[1]{{0}} : {STRING_DUP_FN}(*value.{})) : nullptr;", field.name, field.name, field.name).unwrap();
+                emit!(out, "  result.{c_name} = value.{} ? (value.{}->empty() ? new char[1]{{0}} : {STRING_DUP_FN}(*value.{})) : nullptr;", field.name, field.name, field.name);
             }
             TypeRef::Object { .. } => {
-                writeln!(
-                    out,
-                    "  result.{c_name} = nativeapi::HandleTable::GetInstance().Insert(value.{});",
-                    field.name
-                )
-                .unwrap();
+                emit!(out, "  result.{c_name} = nativeapi::HandleTable::GetInstance().Insert(value.{});", field.name);
             }
             TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
-                writeln!(
-                    out,
-                    "  result.{c_name} = {STRING_LIST_DUP_FN}(value.{});",
-                    field.name
-                )
-                .unwrap();
+                emit!(out, "  result.{c_name} = {STRING_LIST_DUP_FN}(value.{});", field.name);
             }
             TypeRef::Callback { .. } | TypeRef::Optional { .. } => {}
             _ => {
-                writeln!(out, "  result.{c_name} = value.{};", field.name).unwrap();
+                emit!(out, "  result.{c_name} = value.{};", field.name);
             }
         }
     }
-    writeln!(out, "  return result;").unwrap();
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "  return result;");
+    emit!(out, "}}");
+    emit!(out);
 }
 
 fn render_cpp_struct_converter(out: &mut String, item: &Struct, prefix: &str) {
-    writeln!(
-        out,
-        "inline bool try_{}(const {}& value, {}& result) {{",
-        c_to_cpp_fn(&item.name),
-        c_type_name(prefix, &item.name),
-        item.qualified_name
-    )
-    .unwrap();
-    writeln!(out, "  result = {{}};").unwrap();
+    emit!(out, "inline bool try_{}(const {}& value, {}& result) {{", c_to_cpp_fn(&item.name), c_type_name(prefix, &item.name), item.qualified_name);
+    emit!(out, "  result = {{}};");
     for field in &item.fields {
         let c_name = field.name.to_snake_case();
         match &field.ty {
             TypeRef::String => {
-                writeln!(
-                    out,
-                    "  result.{} = value.{c_name} ? value.{c_name} : \"\";",
-                    field.name
-                )
-                .unwrap();
+                emit!(out, "  result.{} = value.{c_name} ? value.{c_name} : \"\";", field.name);
             }
             TypeRef::Enum { name, .. } => {
-                writeln!(
-                    out,
-                    "  result.{} = {}(value.{c_name});",
-                    field.name,
-                    c_to_cpp_fn(name)
-                )
-                .unwrap();
+                emit!(out, "  result.{} = {}(value.{c_name});", field.name, c_to_cpp_fn(name));
             }
             TypeRef::Struct { name, .. } => {
-                writeln!(
-                    out,
-                    "  if (!try_{}(value.{c_name}, result.{})) return false;",
-                    c_to_cpp_fn(name),
-                    field.name
-                )
-                .unwrap();
+                emit!(out, "  if (!try_{}(value.{c_name}, result.{})) return false;", c_to_cpp_fn(name), field.name);
             }
             TypeRef::Callback { .. } => {
                 let user_data = codegen_shared::naming::c_user_data_param(&field.name);
                 let release = c_release_user_data_param(&field.name);
                 // Created unconditionally, so a NULL callback still releases.
-                writeln!(
-                    out,
-                    "  auto {c_name}_holder = nativeapi::capi::UserData::Make(value.{user_data}, value.{release});"
-                )
-                .unwrap();
-                writeln!(out, "  if (value.{c_name}) {{").unwrap();
-                writeln!(out, "    auto callback = value.{c_name};").unwrap();
-                writeln!(
-                    out,
-                    "    result.{} = [callback, holder = {c_name}_holder]() {{ if (!holder->revoked()) callback(holder->get()); }};",
-                    field.name
-                )
-                .unwrap();
-                writeln!(out, "  }}").unwrap();
+                emit!(out, "  auto {c_name}_holder = nativeapi::capi::UserData::Make(value.{user_data}, value.{release});");
+                emit!(out, "  if (value.{c_name}) {{");
+                emit!(out, "    auto callback = value.{c_name};");
+                emit!(out, "    result.{} = [callback, holder = {c_name}_holder]() {{ if (!holder->revoked()) callback(holder->get()); }};", field.name);
+                emit!(out, "  }}");
             }
             TypeRef::Optional { inner } if matches!(inner.as_ref(), TypeRef::String) => {
-                writeln!(
-                    out,
-                    "  if (value.{c_name}) result.{} = std::string(value.{c_name});",
-                    field.name
-                )
-                .unwrap();
+                emit!(out, "  if (value.{c_name}) result.{} = std::string(value.{c_name});", field.name);
             }
             TypeRef::Object { qualified_name, .. } => {
-                writeln!(out, "  result.{} = nativeapi::HandleTable::GetInstance().Resolve<{qualified_name}>(value.{c_name});\n  if (value.{c_name} && !result.{}) return false;", field.name, field.name).unwrap();
+                emit!(out, "  result.{} = nativeapi::HandleTable::GetInstance().Resolve<{qualified_name}>(value.{c_name});\n  if (value.{c_name} && !result.{}) return false;", field.name, field.name);
             }
             TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
-                writeln!(out, "  if (value.{c_name}.count < 0 || (value.{c_name}.count && !value.{c_name}.items)) return false;\n  for (long i = 0; i < value.{c_name}.count; ++i) {{\n    if (!value.{c_name}.items[i]) return false;\n    result.{}.emplace_back(value.{c_name}.items[i]);\n  }}", field.name).unwrap();
+                emit!(out, "  if (value.{c_name}.count < 0 || (value.{c_name}.count && !value.{c_name}.items)) return false;\n  for (long i = 0; i < value.{c_name}.count; ++i) {{\n    if (!value.{c_name}.items[i]) return false;\n    result.{}.emplace_back(value.{c_name}.items[i]);\n  }}", field.name);
             }
             TypeRef::Optional { .. } => {}
             _ => {
-                writeln!(out, "  result.{} = value.{c_name};", field.name).unwrap();
+                emit!(out, "  result.{} = value.{c_name};", field.name);
             }
         }
     }
-    writeln!(out, "  return true;").unwrap();
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
-    writeln!(
-        out,
-        "inline {} {}(const {}& value) {{",
-        item.qualified_name,
-        c_to_cpp_fn(&item.name),
-        c_type_name(prefix, &item.name)
-    )
-    .unwrap();
-    writeln!(out, "  {} result = {{}};", item.qualified_name).unwrap();
-    writeln!(out, "  (void)try_{}(value, result);", c_to_cpp_fn(&item.name)).unwrap();
-    writeln!(out, "  return result;").unwrap();
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "  return true;");
+    emit!(out, "}}");
+    emit!(out);
+    emit!(out, "inline {} {}(const {}& value) {{", item.qualified_name, c_to_cpp_fn(&item.name), c_type_name(prefix, &item.name));
+    emit!(out, "  {} result = {{}};", item.qualified_name);
+    emit!(out, "  (void)try_{}(value, result);", c_to_cpp_fn(&item.name));
+    emit!(out, "  return result;");
+    emit!(out, "}}");
+    emit!(out);
 }
 
 // ---------------------------------------------------------------------------
@@ -1669,38 +1412,29 @@ fn render_param_bindings(
                 qualified_name,
                 shared,
             } => {
-                writeln!(
-                    out,
-                    "{indent}auto {name}_cpp = nativeapi::HandleTable::GetInstance().Resolve<{qualified_name}>({name});"
-                )
-                .unwrap();
+                emit!(out, "{indent}auto {name}_cpp = nativeapi::HandleTable::GetInstance().Resolve<{qualified_name}>({name});");
                 if header.stem == "clipboard" && *shared {
-                    writeln!(out, "{indent}if ({name} && !{name}_cpp) {{").unwrap();
+                    emit!(out, "{indent}if ({name} && !{name}_cpp) {{");
                     fail_return(out, &format!("{indent}  "));
-                    writeln!(out, "{indent}}}").unwrap();
+                    emit!(out, "{indent}}}");
                 }
                 // A shared parameter may legitimately be null (clearing an icon,
                 // for instance); a by-value one is about to be dereferenced.
                 if !shared {
-                    writeln!(out, "{indent}if (!{name}_cpp) {{").unwrap();
+                    emit!(out, "{indent}if (!{name}_cpp) {{");
                     let _ = type_name;
                     fail_return(out, indent);
-                    writeln!(out, "{indent}}}").unwrap();
+                    emit!(out, "{indent}}}");
                 }
             }
             TypeRef::Struct {
                 name: type_name,
                 qualified_name,
             } => {
-                writeln!(out, "{indent}{qualified_name} {name}_cpp = {{}};").unwrap();
-                writeln!(
-                    out,
-                    "{indent}if (!try_{}({name}, {name}_cpp)) {{",
-                    c_to_cpp_fn(type_name)
-                )
-                .unwrap();
+                emit!(out, "{indent}{qualified_name} {name}_cpp = {{}};");
+                emit!(out, "{indent}if (!try_{}({name}, {name}_cpp)) {{", c_to_cpp_fn(type_name));
                 fail_return(out, &format!("{indent}  "));
-                writeln!(out, "{indent}}}").unwrap();
+                emit!(out, "{indent}}}");
             }
             TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Struct { .. }) => {
                 let TypeRef::Struct {
@@ -1710,48 +1444,37 @@ fn render_param_bindings(
                 else {
                     unreachable!()
                 };
-                writeln!(out, "{indent}if ({name}_count > 0 && !{name}) {{").unwrap();
+                emit!(out, "{indent}if ({name}_count > 0 && !{name}) {{");
                 fail_return(out, &format!("{indent}  "));
-                writeln!(out, "{indent}}}").unwrap();
-                writeln!(out, "{indent}std::vector<{qualified_name}> {name}_cpp;").unwrap();
-                writeln!(out, "{indent}{name}_cpp.reserve({name}_count);").unwrap();
-                writeln!(out, "{indent}for (size_t i = 0; i < {name}_count; ++i) {{").unwrap();
-                writeln!(out, "{indent}  {name}_cpp.emplace_back();").unwrap();
-                writeln!(
-                    out,
-                    "{indent}  if (!try_{}({name}[i], {name}_cpp.back())) {{",
-                    c_to_cpp_fn(type_name)
-                )
-                .unwrap();
+                emit!(out, "{indent}}}");
+                emit!(out, "{indent}std::vector<{qualified_name}> {name}_cpp;");
+                emit!(out, "{indent}{name}_cpp.reserve({name}_count);");
+                emit!(out, "{indent}for (size_t i = 0; i < {name}_count; ++i) {{");
+                emit!(out, "{indent}  {name}_cpp.emplace_back();");
+                emit!(out, "{indent}  if (!try_{}({name}[i], {name}_cpp.back())) {{", c_to_cpp_fn(type_name));
                 fail_return(out, &format!("{indent}    "));
-                writeln!(out, "{indent}  }}").unwrap();
-                writeln!(out, "{indent}}}").unwrap();
+                emit!(out, "{indent}  }}");
+                emit!(out, "{indent}}}");
             }
             TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
                 if header.stem == "clipboard" {
-                    writeln!(
-                        out,
-                        "{indent}if ({name}.count < 0 || ({name}.count > 0 && !{name}.items)) {{"
-                    )
-                    .unwrap();
+                    emit!(out, "{indent}if ({name}.count < 0 || ({name}.count > 0 && !{name}.items)) {{");
                     fail_return(out, &format!("{indent}  "));
-                    writeln!(out, "{indent}}}").unwrap();
-                    writeln!(out, "{indent}for (long i = 0; i < {name}.count; ++i) {{\n{indent}  if (!{name}.items[i]) {{").unwrap();
+                    emit!(out, "{indent}}}");
+                    emit!(out, "{indent}for (long i = 0; i < {name}.count; ++i) {{\n{indent}  if (!{name}.items[i]) {{");
                     fail_return(out, &format!("{indent}    "));
-                    writeln!(out, "{indent}  }}\n{indent}}}").unwrap();
+                    emit!(out, "{indent}  }}\n{indent}}}");
                 }
-                writeln!(
+                emit!(
                     out,
                     "{indent}std::vector<std::string> {name}_cpp;\n{indent}for (long i = 0; i < {name}.count; ++i) {{\n{indent}  {name}_cpp.emplace_back({name}.items[i] ? {name}.items[i] : \"\");\n{indent}}}"
-                )
-                .unwrap();
+                );
             }
             TypeRef::Map { .. } => {
-                writeln!(
+                emit!(
                     out,
                     "{indent}std::map<std::string, std::string> {name}_cpp;\n{indent}for (long i = 0; i < {name}.count; ++i) {{\n{indent}  {name}_cpp[{name}.entries[i].key ? {name}.entries[i].key : \"\"] =\n{indent}      {name}.entries[i].value ? {name}.entries[i].value : \"\";\n{indent}}}"
-                )
-                .unwrap();
+                );
             }
             TypeRef::Optional { inner } => {
                 render_optional_binding(out, &name, inner, fail_return, indent)
@@ -1774,36 +1497,23 @@ fn render_optional_binding(
 ) {
     match inner {
         TypeRef::String => {
-            writeln!(
-                out,
-                "{indent}std::optional<std::string> {name}_cpp;\n{indent}if ({name}) {{\n{indent}  {name}_cpp = std::string({name});\n{indent}}}"
-            )
-            .unwrap();
+            emit!(out, "{indent}std::optional<std::string> {name}_cpp;\n{indent}if ({name}) {{\n{indent}  {name}_cpp = std::string({name});\n{indent}}}");
         }
         TypeRef::Object { qualified_name, .. } => {
-            writeln!(
-                out,
-                "{indent}auto {name}_cpp = nativeapi::HandleTable::GetInstance().Resolve<{qualified_name}>({name});"
-            )
-            .unwrap();
+            emit!(out, "{indent}auto {name}_cpp = nativeapi::HandleTable::GetInstance().Resolve<{qualified_name}>({name});");
         }
         TypeRef::Struct {
             name: type_name,
             qualified_name,
         } => {
-            writeln!(out, "{indent}std::optional<{qualified_name}> {name}_cpp;").unwrap();
-            writeln!(out, "{indent}if ({name}) {{").unwrap();
-            writeln!(out, "{indent}  {qualified_name} {name}_value = {{}};").unwrap();
-            writeln!(
-                out,
-                "{indent}  if (!try_{}(*{name}, {name}_value)) {{",
-                c_to_cpp_fn(type_name)
-            )
-            .unwrap();
+            emit!(out, "{indent}std::optional<{qualified_name}> {name}_cpp;");
+            emit!(out, "{indent}if ({name}) {{");
+            emit!(out, "{indent}  {qualified_name} {name}_value = {{}};");
+            emit!(out, "{indent}  if (!try_{}(*{name}, {name}_value)) {{", c_to_cpp_fn(type_name));
             fail_return(out, &format!("{indent}    "));
-            writeln!(out, "{indent}  }}").unwrap();
-            writeln!(out, "{indent}  {name}_cpp = std::move({name}_value);").unwrap();
-            writeln!(out, "{indent}}}").unwrap();
+            emit!(out, "{indent}  }}");
+            emit!(out, "{indent}  {name}_cpp = std::move({name}_value);");
+            emit!(out, "{indent}}}");
         }
         TypeRef::Callback { params } => {
             render_callback_binding(out, name, params, indent, /* optional */ true);
@@ -1817,13 +1527,7 @@ fn render_optional_binding(
 fn render_user_data_holders(out: &mut String, params: &[Param]) {
     for param in params.iter().filter(|param| is_callback(&param.ty)) {
         let name = param.name.to_snake_case();
-        writeln!(
-            out,
-            "  auto {name}_holder = nativeapi::capi::UserData::Make({}, {});",
-            codegen_shared::naming::c_user_data_param(&param.name),
-            c_release_user_data_param(&param.name)
-        )
-        .unwrap();
+        emit!(out, "  auto {name}_holder = nativeapi::capi::UserData::Make({}, {});", codegen_shared::naming::c_user_data_param(&param.name), c_release_user_data_param(&param.name));
     }
 }
 
@@ -1853,56 +1557,22 @@ fn render_callback_binding(
         .map(|(index, ty)| format!("{} arg{index}", cpp_lambda_param(ty)))
         .collect();
 
-    if optional {
-        writeln!(
-            out,
-            "{indent}std::optional<std::function<void({})>> {name}_cpp;",
-            params
-                .iter()
-                .map(cpp_lambda_param)
-                .collect::<Vec<_>>()
-                .join(", ")
-        )
-        .unwrap();
-        writeln!(out, "{indent}if ({name}) {{").unwrap();
-        writeln!(
-            out,
-            "{indent}  {name}_cpp = [{name}, {holder}]({}) {{ if (!{holder}->revoked()) {name}({}); }};",
-            lambda_params.join(", "),
-            args.iter()
-                .cloned()
-                .chain(std::iter::once(user_data.clone()))
-                .collect::<Vec<_>>()
-                .join(", ")
-        )
-        .unwrap();
-        writeln!(out, "{indent}}}").unwrap();
-        return;
-    }
-
-    writeln!(
-        out,
-        "{indent}std::function<void({})> {name}_cpp;",
-        params
-            .iter()
-            .map(cpp_lambda_param)
-            .collect::<Vec<_>>()
-            .join(", ")
-    )
-    .unwrap();
-    writeln!(out, "{indent}if ({name}) {{").unwrap();
-    writeln!(
-        out,
-        "{indent}  {name}_cpp = [{name}, {holder}]({}) {{ if (!{holder}->revoked()) {name}({}); }};",
-        lambda_params.join(", "),
-        args.iter()
-            .cloned()
-            .chain(std::iter::once(user_data.clone()))
-            .collect::<Vec<_>>()
-            .join(", ")
-    )
-    .unwrap();
-    writeln!(out, "{indent}}}").unwrap();
+    let fn_sig = params.iter().map(cpp_lambda_param).collect::<Vec<_>>().join(", ");
+    let decl_ty = if optional {
+        format!("std::optional<std::function<void({fn_sig})>>")
+    } else {
+        format!("std::function<void({fn_sig})>")
+    };
+    let fwd = args
+        .iter()
+        .cloned()
+        .chain(std::iter::once(user_data))
+        .collect::<Vec<_>>()
+        .join(", ");
+    emit!(out, "{indent}{decl_ty} {name}_cpp;");
+    emit!(out, "{indent}if ({name}) {{");
+    emit!(out, "{indent}  {name}_cpp = [{name}, {holder}]({}) {{ if (!{holder}->revoked()) {name}({fwd}); }};", lambda_params.join(", "));
+    emit!(out, "{indent}}}");
 }
 
 /// C++ spelling of a callback argument. The callback receives the same C types
@@ -1925,38 +1595,22 @@ fn render_c_method(
 ) {
     let symbol = c_method_symbol(prefix, class, method);
     let instance = class.is_instance() && !method.is_static;
+    let ret_ty = c_return_type(&method.return_type, prefix);
+    let is_void = matches!(method.return_type, TypeRef::Void);
+    let fallback = c_default_expr(header, &method.return_type, prefix);
 
-    writeln!(
-        out,
-        "{} {}({}) {{",
-        c_return_type(&method.return_type, prefix),
-        symbol,
-        c_params(method, Some(class), prefix)
-    )
-    .unwrap();
-
-    let return_type = method.return_type.clone();
-    let header_ref = header;
-    let fail = move |out: &mut String, indent: &str| {
-        render_c_default_return(out, header_ref, &return_type, prefix, indent);
-    };
-
+    emit!(out, "{ret_ty} {symbol}({}) {{", c_params(method, Some(class), prefix));
     render_user_data_holders(out, &method.params);
-    if instance {
-        let self_param = c_self_param(class);
-        writeln!(
-            out,
-            "  auto self = nativeapi::HandleTable::GetInstance().Resolve<{}>({self_param});",
-            class.qualified_name
-        )
-        .unwrap();
-        writeln!(out, "  if (!self) {{").unwrap();
-        fail(out, "  ");
-        writeln!(out, "  }}").unwrap();
-    }
 
-    writeln!(out, "  try {{").unwrap();
-    render_param_bindings(out, header, &method.params, prefix, &fail, "    ");
+    let mut bindings = String::new();
+    let fail = |buf: &mut String, indent: &str| {
+        if is_void {
+            emit!(buf, "{indent}  return;");
+        } else {
+            emit!(buf, "{indent}  return {fallback};");
+        }
+    };
+    render_param_bindings(&mut bindings, header, &method.params, prefix, &fail, "    ");
 
     let receiver = if instance {
         "self->".to_string()
@@ -1966,193 +1620,94 @@ fn render_c_method(
         format!("{}::", class.qualified_name)
     };
     let call = format!("{receiver}{}({})", method.name, c_call_args(method));
+    let ret_expr = c_return_expr(&method.return_type, &call, prefix);
 
-    render_return(out, &method.return_type, &call, prefix, "    ");
+    let call_prefix = match (instance, is_void) {
+        (true, true) => format!(
+            "  nativeapi::capi::WithHandleVoid<{}>({}, \"{symbol}\", [&](const auto& self)",
+            class.qualified_name,
+            c_self_param(class)
+        ),
+        (true, false) => format!(
+            "  return nativeapi::capi::WithHandle<{}, {ret_ty}>({}, \"{symbol}\", {fallback}, [&](const auto& self)",
+            class.qualified_name,
+            c_self_param(class)
+        ),
+        (false, true) => format!("  nativeapi::capi::CallVoid(\"{symbol}\", [&]()"),
+        (false, false) => format!("  return nativeapi::capi::Call<{ret_ty}>(\"{symbol}\", {fallback}, [&]()"),
+    };
 
-    render_catch(out, &symbol, &fail);
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
+    if bindings.is_empty() {
+        if is_void {
+            emit!(out, "{call_prefix} {{ {ret_expr}; }});");
+        } else {
+            emit!(out, "{call_prefix} -> {ret_ty} {{ return {ret_expr}; }});");
+        }
+    } else {
+        if is_void {
+            emit!(out, "{call_prefix} {{");
+            out.push_str(&bindings);
+            emit!(out, "    {ret_expr};");
+        } else {
+            emit!(out, "{call_prefix} -> {ret_ty} {{");
+            out.push_str(&bindings);
+            emit!(out, "    return {ret_expr};");
+        }
+        emit!(out, "  }});");
+    }
+    emit!(out, "}}\n");
 }
 
-/// Emits the `return` for one call, converting the C++ result to its C form.
-fn render_return(out: &mut String, ty: &TypeRef, call: &str, prefix: &str, indent: &str) {
+/// Converts a C++ call expression to its C ABI return expression.
+fn c_return_expr(ty: &TypeRef, call: &str, prefix: &str) -> String {
     match ty {
-        TypeRef::Void => {
-            writeln!(out, "{indent}{call};").unwrap();
-            writeln!(out, "{indent}return;").unwrap();
+        TypeRef::Void => call.to_string(),
+        TypeRef::String => format!("{STRING_DUP_FN}({call})"),
+        TypeRef::Struct { name, .. } | TypeRef::Enum { name, .. } => {
+            format!("{}({call})", cpp_to_c_fn(name))
         }
-        TypeRef::String => {
-            writeln!(out, "{indent}return {STRING_DUP_FN}({call});").unwrap();
-        }
-        TypeRef::Struct { name, .. } => {
-            writeln!(out, "{indent}const auto cpp_result = {call};").unwrap();
-            writeln!(out, "{indent}return {}(cpp_result);", cpp_to_c_fn(name)).unwrap();
-        }
-        TypeRef::Enum { name, .. } => {
-            writeln!(out, "{indent}return {}({call});", cpp_to_c_fn(name)).unwrap();
-        }
-        // Both shapes end up owning a `shared_ptr` in the handle table; a
-        // by-value result just has to be moved into one first.
         TypeRef::Object {
             qualified_name,
             shared,
             ..
         } => {
             if *shared {
-                writeln!(
-                    out,
-                    "{indent}return nativeapi::HandleTable::GetInstance().Insert({call});"
-                )
-                .unwrap();
+                format!("nativeapi::capi::Insert({call})")
             } else {
-                writeln!(
-                    out,
-                    "{indent}return nativeapi::HandleTable::GetInstance().Insert(\n{indent}    std::make_shared<{qualified_name}>({call}));"
-                )
-                .unwrap();
+                format!("nativeapi::capi::InsertValue<{qualified_name}>({call})")
             }
         }
-        TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
-            writeln!(out, "{indent}return {STRING_LIST_DUP_FN}({call});").unwrap();
-        }
-        TypeRef::Vector { element } => {
-            render_c_list_return(out, element, prefix, call, indent);
-        }
-        TypeRef::Map { .. } => {
-            writeln!(out, "{indent}return {STRING_MAP_DUP_FN}({call});").unwrap();
-        }
-        TypeRef::Optional { inner } => match inner.as_ref() {
-            TypeRef::String => {
-                writeln!(out, "{indent}const auto cpp_result = {call};").unwrap();
-                writeln!(
-                    out,
-                    "{indent}return cpp_result ? (cpp_result->empty() ? new char[1]{{0}} : {STRING_DUP_FN}(*cpp_result)) : nullptr;"
-                )
-                .unwrap();
+        TypeRef::Vector { element } => match element.as_ref() {
+            TypeRef::String => format!("{STRING_LIST_DUP_FN}({call})"),
+            TypeRef::Enum { name, .. } => format!("to_c_{name}_list({call})"),
+            TypeRef::Object { name, shared, .. } => {
+                let list_type = c_list_type_name(prefix, name);
+                let handle = c_type_name(prefix, name);
+                let field = c_list_field(name);
+                let helper = if *shared {
+                    "MakeSharedHandleList"
+                } else {
+                    "MakeValueHandleList"
+                };
+                format!("nativeapi::capi::{helper}<{list_type}, {handle}, &{list_type}::{field}>({call})")
             }
-            TypeRef::Object { .. } => {
-                writeln!(out, "{indent}const auto cpp_result = {call};").unwrap();
-                writeln!(
-                    out,
-                    "{indent}return cpp_result\n{indent}    ? nativeapi::HandleTable::GetInstance().Insert(*cpp_result)\n{indent}    : 0;"
-                )
-                .unwrap();
-            }
-            _ => writeln!(out, "{indent}return {call};").unwrap(),
+            _ => call.to_string(),
         },
-        _ => {
-            writeln!(out, "{indent}return {call};").unwrap();
-        }
+        TypeRef::Map { .. } => format!("{STRING_MAP_DUP_FN}({call})"),
+        TypeRef::Optional { inner } => match inner.as_ref() {
+            TypeRef::String => format!("nativeapi::capi::OptionalToCStr({call})"),
+            TypeRef::Object { .. } => format!("nativeapi::capi::InsertOptional({call})"),
+            _ => call.to_string(),
+        },
+        _ => call.to_string(),
     }
 }
 
-/// `std::vector<Display>` -> `native_display_list_t` of fresh handles.
-fn render_c_list_return(
-    out: &mut String,
-    element: &TypeRef,
-    prefix: &str,
-    call: &str,
-    indent: &str,
-) {
-    if let TypeRef::Enum { name, .. } = element {
-        writeln!(out, "{indent}const auto items = {call};").unwrap();
-        writeln!(out, "{indent}return to_c_{name}_list(items);").unwrap();
-        return;
-    }
-    let (name, qualified_name, shared) = match element {
-        TypeRef::Object {
-            name,
-            qualified_name,
-            shared,
-        } => (name, qualified_name, *shared),
-        _ => return,
-    };
-    let list_type = c_list_type_name(prefix, name);
-    let handle = c_type_name(prefix, name);
-    let field = c_list_field(name);
-
-    writeln!(out, "{indent}const auto items = {call};").unwrap();
-    writeln!(out, "{indent}{list_type} list = {{}};").unwrap();
-    writeln!(out, "{indent}if (items.empty()) {{").unwrap();
-    writeln!(out, "{indent}  return list;").unwrap();
-    writeln!(out, "{indent}}}").unwrap();
-    writeln!(
-        out,
-        "{indent}list.{field} = new (std::nothrow) {handle}[items.size()]();"
-    )
-    .unwrap();
-    writeln!(out, "{indent}if (!list.{field}) {{").unwrap();
-    writeln!(out, "{indent}  return list;").unwrap();
-    writeln!(out, "{indent}}}").unwrap();
-    writeln!(out, "{indent}size_t inserted = 0;").unwrap();
-    writeln!(out, "{indent}try {{").unwrap();
-    writeln!(out, "{indent}  for (size_t i = 0; i < items.size(); ++i) {{").unwrap();
-    if shared {
-        writeln!(
-            out,
-            "{indent}    list.{field}[i] = nativeapi::HandleTable::GetInstance().Insert(items[i]);"
-        )
-        .unwrap();
-    } else {
-        writeln!(
-            out,
-            "{indent}    list.{field}[i] = nativeapi::HandleTable::GetInstance().Insert(\n{indent}        std::make_shared<{qualified_name}>(items[i]));"
-        )
-        .unwrap();
-    }
-    writeln!(out, "{indent}    ++inserted;").unwrap();
-    writeln!(out, "{indent}  }}").unwrap();
-    writeln!(out, "{indent}}} catch (...) {{").unwrap();
-    writeln!(out, "{indent}  for (size_t i = 0; i < inserted; ++i) {{").unwrap();
-    writeln!(
-        out,
-        "{indent}    nativeapi::HandleTable::GetInstance().Release(list.{field}[i]);"
-    )
-    .unwrap();
-    writeln!(out, "{indent}  }}").unwrap();
-    writeln!(out, "{indent}  delete[] list.{field};").unwrap();
-    writeln!(out, "{indent}  list.{field} = nullptr;").unwrap();
-    writeln!(out, "{indent}  list.count = 0;").unwrap();
-    writeln!(out, "{indent}  throw;").unwrap();
-    writeln!(out, "{indent}}}").unwrap();
-    writeln!(out, "{indent}list.count = static_cast<long>(items.size());").unwrap();
-    writeln!(out, "{indent}return list;").unwrap();
-}
-
-/// Closes a `try` block: logs the escaped exception through the internal
-/// logger (off unless NATIVEAPI_LOG is set) and returns the failure value.
-fn render_catch(out: &mut String, symbol: &str, fail: &dyn Fn(&mut String, &str)) {
-    writeln!(out, "  }} catch (const std::exception& e) {{").unwrap();
-    writeln!(
-        out,
-        "    NATIVEAPI_LOG_ERROR(\"CApi\", \"{symbol}: unexpected exception: \" << e.what());"
-    )
-    .unwrap();
-    fail(out, "  ");
-    writeln!(out, "  }} catch (...) {{").unwrap();
-    writeln!(
-        out,
-        "    NATIVEAPI_LOG_ERROR(\"CApi\", \"{symbol}: unexpected exception\");"
-    )
-    .unwrap();
-    fail(out, "  ");
-    writeln!(out, "  }}").unwrap();
-}
-
-fn render_c_default_return(
-    out: &mut String,
-    header: &Header,
-    ty: &TypeRef,
-    prefix: &str,
-    indent: &str,
-) {
+fn c_default_expr(header: &Header, ty: &TypeRef, prefix: &str) -> String {
     match ty {
-        TypeRef::Void => writeln!(out, "{indent}  return;").unwrap(),
-        TypeRef::Bool => writeln!(out, "{indent}  return false;").unwrap(),
-        TypeRef::Int { .. } | TypeRef::Float { .. } => {
-            writeln!(out, "{indent}  return 0;").unwrap()
-        }
-        TypeRef::Object { .. } => writeln!(out, "{indent}  return 0;").unwrap(),
+        TypeRef::Void => String::new(),
+        TypeRef::Bool => "false".to_string(),
+        TypeRef::Int { .. } | TypeRef::Float { .. } | TypeRef::Object { .. } => "0".to_string(),
         TypeRef::Enum { name, .. } => {
             let fallback = header
                 .enums
@@ -2164,33 +1719,9 @@ fn render_c_default_return(
                         .map(|variant| c_enum_variant(prefix, item, &variant.name))
                 })
                 .unwrap_or_else(|| "0".to_string());
-            writeln!(
-                out,
-                "{indent}  return ({}){};",
-                c_type_name(prefix, name),
-                fallback
-            )
-            .unwrap();
+            format!("static_cast<{}>({fallback})", c_type_name(prefix, name))
         }
-        TypeRef::Struct { name, .. } => {
-            writeln!(
-                out,
-                "{indent}  {} result = {{}};",
-                c_type_name(prefix, name)
-            )
-            .unwrap();
-            if let Some(item) = header.structs.iter().find(|item| item.name == *name) {
-                for field in &item.fields {
-                    match field.name.as_str() {
-                        "success" if matches!(field.ty, TypeRef::Bool) => {
-                            writeln!(out, "{indent}  result.success = false;").unwrap();
-                        }
-                        _ => {}
-                    }
-                }
-            }
-            writeln!(out, "{indent}  return result;").unwrap();
-        }
+        TypeRef::Struct { name, .. } => format!("{}{{}}", c_type_name(prefix, name)),
         TypeRef::Vector { element } => {
             let list_type = match element.as_ref() {
                 TypeRef::Object { name, .. } | TypeRef::Enum { name, .. } => {
@@ -2199,21 +1730,15 @@ fn render_c_default_return(
                 TypeRef::String => STRING_LIST_TYPE.to_string(),
                 _ => "void*".to_string(),
             };
-            writeln!(out, "{indent}  {list_type} empty = {{}};").unwrap();
-            writeln!(out, "{indent}  return empty;").unwrap();
+            format!("{list_type}{{}}")
         }
-        TypeRef::Map { .. } => {
-            writeln!(out, "{indent}  {STRING_MAP_TYPE} empty = {{}};").unwrap();
-            writeln!(out, "{indent}  return empty;").unwrap();
-        }
-        TypeRef::Optional { inner } => render_c_default_return(out, header, inner, prefix, indent),
-        TypeRef::Alias { underlying, .. } => {
-            render_c_default_return(out, header, underlying, prefix, indent)
-        }
+        TypeRef::Map { .. } => format!("{STRING_MAP_TYPE}{{}}"),
+        TypeRef::Optional { inner } => c_default_expr(header, inner, prefix),
+        TypeRef::Alias { underlying, .. } => c_default_expr(header, underlying, prefix),
         TypeRef::String | TypeRef::CString | TypeRef::RawPointer | TypeRef::Callback { .. } => {
-            writeln!(out, "{indent}  return nullptr;").unwrap()
+            "nullptr".to_string()
         }
-        TypeRef::Unsupported { .. } => writeln!(out, "{indent}  return {{}};").unwrap(),
+        TypeRef::Unsupported { .. } => "{}".to_string(),
     }
 }
 
@@ -2232,31 +1757,25 @@ fn c_ctor_params(class: &Class, ctor: &Constructor, prefix: &str) -> String {
 
 fn render_c_constructor(out: &mut String, class: &Class, ctor: &Constructor, prefix: &str) {
     let symbol = c_constructor_symbol(prefix, class, ctor);
-    writeln!(
-        out,
-        "{} {symbol}({}) {{",
-        c_type_name(prefix, &class.name),
-        c_ctor_params(class, ctor, prefix)
-    )
-    .unwrap();
+    let ret_ty = c_type_name(prefix, &class.name);
+    emit!(out, "{ret_ty} {symbol}({}) {{", c_ctor_params(class, ctor, prefix));
     render_user_data_holders(out, &ctor.params);
-    writeln!(out, "  try {{").unwrap();
-    let fail = |out: &mut String, indent: &str| {
-        writeln!(out, "{indent}  return 0;").unwrap();
-    };
-    render_param_bindings(out, &empty_header(), &ctor.params, prefix, &fail, "    ");
-    writeln!(
-        out,
-        "    return nativeapi::HandleTable::GetInstance().Insert(\n        std::make_shared<{}>({}));",
+    let mut bindings = String::new();
+    let fail = |buf: &mut String, indent: &str| emit!(buf, "{indent}  return 0;");
+    render_param_bindings(&mut bindings, &empty_header(), &ctor.params, prefix, &fail, "    ");
+    let make_expr = format!(
+        "nativeapi::capi::Insert(std::make_shared<{}>({}))",
         class.qualified_name,
         ctor_call_args(ctor)
-    )
-    .unwrap();
-    render_catch(out, &symbol, &|out: &mut String, indent: &str| {
-        writeln!(out, "{indent}  return 0;").unwrap();
-    });
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
+    );
+    if bindings.is_empty() {
+        emit!(out, "  return nativeapi::capi::Call<{ret_ty}>(\"{symbol}\", 0, [&]() -> {ret_ty} {{ return {make_expr}; }});");
+    } else {
+        emit!(out, "  return nativeapi::capi::Call<{ret_ty}>(\"{symbol}\", 0, [&]() -> {ret_ty} {{");
+        out.push_str(&bindings);
+        emit!(out, "    return {make_expr};\n  }});");
+    }
+    emit!(out, "}}\n");
 }
 
 fn ctor_call_args(ctor: &Constructor) -> String {
@@ -2275,89 +1794,16 @@ fn render_c_handle_functions(out: &mut String, class: &Class, listed: bool, pref
     let field = c_list_field(&class.name);
 
     if class.native_object {
-        writeln!(
-            out,
-            "void* {}({handle} {self_param}) {{",
-            c_native_object_symbol(prefix, &class.name)
-        )
-        .unwrap();
-        writeln!(
-            out,
-            "  auto self = nativeapi::HandleTable::GetInstance().Resolve<{cpp}>({self_param});"
-        )
-        .unwrap();
-        writeln!(out, "  if (!self) {{").unwrap();
-        writeln!(out, "    return nullptr;").unwrap();
-        writeln!(out, "  }}").unwrap();
-        writeln!(out, "  return self->GetNativeObject();").unwrap();
-        writeln!(out, "}}").unwrap();
-        writeln!(out).unwrap();
+        emit!(out, "void* {}({handle} {self_param}) {{ return nativeapi::capi::GetNativeObject<{cpp}>({self_param}); }}", c_native_object_symbol(prefix, &class.name));
     }
 
-    writeln!(
-        out,
-        "void {}({handle} {self_param}) {{",
-        c_free_symbol(prefix, &class.name)
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "  // The table invalidates the handle itself, so releasing an unknown or"
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "  // already-released one is a no-op rather than a double free."
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "  nativeapi::HandleTable::GetInstance().Release({self_param});"
-    )
-    .unwrap();
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "void {}({handle} {self_param}) {{ nativeapi::capi::Release({self_param}); }}", c_free_symbol(prefix, &class.name));
 
-    if !listed {
-        return;
+    if listed {
+        emit!(out, "void {}({list_type}* list) {{ nativeapi::capi::FreeHandleList<{list_type}, {handle}, &{list_type}::{field}>(list); }}", c_list_free_symbol(prefix, &class.name));
+        emit!(out, "void {}({list_type}* list) {{ nativeapi::capi::ReleaseHandleList<{list_type}, {handle}, &{list_type}::{field}>(list); }}", c_list_release_symbol(prefix, &class.name));
     }
-
-    writeln!(
-        out,
-        "void {}({list_type}* list) {{",
-        c_list_free_symbol(prefix, &class.name)
-    )
-    .unwrap();
-    writeln!(out, "  if (!list || !list->{field}) {{").unwrap();
-    writeln!(out, "    return;").unwrap();
-    writeln!(out, "  }}").unwrap();
-    writeln!(out, "  for (long i = 0; i < list->count; ++i) {{").unwrap();
-    writeln!(
-        out,
-        "    nativeapi::HandleTable::GetInstance().Release(list->{field}[i]);"
-    )
-    .unwrap();
-    writeln!(out, "  }}").unwrap();
-    writeln!(out, "  delete[] list->{field};").unwrap();
-    writeln!(out, "  list->{field} = nullptr;").unwrap();
-    writeln!(out, "  list->count = 0;").unwrap();
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
-
-    writeln!(
-        out,
-        "void {}({list_type}* list) {{",
-        c_list_release_symbol(prefix, &class.name)
-    )
-    .unwrap();
-    writeln!(out, "  if (!list) {{").unwrap();
-    writeln!(out, "    return;").unwrap();
-    writeln!(out, "  }}").unwrap();
-    writeln!(out, "  delete[] list->{field};").unwrap();
-    writeln!(out, "  list->{field} = nullptr;").unwrap();
-    writeln!(out, "  list->count = 0;").unwrap();
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out);
 }
 
 /// Struct constants, static factories and const accessors.
@@ -2365,77 +1811,80 @@ fn render_struct_api(out: &mut String, item: &Struct, prefix: &str) {
     let c_name = c_type_name(prefix, &item.name);
 
     for constant in &item.constants {
-        writeln!(
-            out,
-            "const {c_name} {} = {}({}::{constant});",
-            c_struct_constant(prefix, &item.name, constant),
-            cpp_to_c_fn(&item.name),
-            item.qualified_name
-        )
-        .unwrap();
-        writeln!(out).unwrap();
+        emit!(out, "const {c_name} {} = {}({}::{constant});", c_struct_constant(prefix, &item.name, constant), cpp_to_c_fn(&item.name), item.qualified_name);
+    }
+    if !item.constants.is_empty() {
+        emit!(out);
     }
 
+    let scratch = empty_header();
     for method in &item.methods {
         let symbol = c_struct_method_symbol(prefix, item, method);
-        writeln!(
-            out,
-            "{} {symbol}({}) {{",
-            c_return_type(&method.return_type, prefix),
-            c_struct_method_params(item, method, prefix)
-        )
-        .unwrap();
-        writeln!(out, "  try {{").unwrap();
+        let ret_ty = c_return_type(&method.return_type, prefix);
+        let is_void = matches!(method.return_type, TypeRef::Void);
+        let fallback = c_default_expr(&scratch, &method.return_type, prefix);
+        emit!(out, "{ret_ty} {symbol}({}) {{", c_struct_method_params(item, method, prefix));
+        let mut bindings = String::new();
         let receiver = if method.is_static {
             format!("{}::", item.qualified_name)
         } else {
-            writeln!(
-                out,
-                "    const auto self = {}({});",
-                c_to_cpp_fn(&item.name),
-                item.name.to_snake_case()
-            )
-            .unwrap();
+            emit!(&mut bindings, "    const auto self = {}({});", c_to_cpp_fn(&item.name), item.name.to_snake_case());
             "self.".to_string()
         };
-        let scratch = empty_header();
-        let return_type = method.return_type.clone();
-        let fail = |out: &mut String, indent: &str| {
-            render_c_default_return(out, &scratch, &return_type, prefix, indent);
+        let fail = |buf: &mut String, indent: &str| {
+            if is_void {
+                emit!(buf, "{indent}  return;");
+            } else {
+                emit!(buf, "{indent}  return {fallback};");
+            }
         };
-        render_param_bindings(out, &scratch, &method.params, prefix, &fail, "    ");
+        render_param_bindings(&mut bindings, &scratch, &method.params, prefix, &fail, "    ");
         let call = format!("{receiver}{}({})", method.name, c_call_args(method));
-        render_return(out, &method.return_type, &call, prefix, "    ");
-        render_catch(out, &symbol, &fail);
-        writeln!(out, "}}").unwrap();
-        writeln!(out).unwrap();
+        let ret_expr = c_return_expr(&method.return_type, &call, prefix);
+        if bindings.is_empty() {
+            if is_void {
+                emit!(out, "  nativeapi::capi::CallVoid(\"{symbol}\", [&]() {{ {ret_expr}; }});");
+            } else {
+                emit!(out, "  return nativeapi::capi::Call<{ret_ty}>(\"{symbol}\", {fallback}, [&]() -> {ret_ty} {{ return {ret_expr}; }});");
+            }
+        } else {
+            if is_void {
+                emit!(out, "  nativeapi::capi::CallVoid(\"{symbol}\", [&]() {{");
+                out.push_str(&bindings);
+                emit!(out, "    {ret_expr};\n  }});");
+            } else {
+                emit!(out, "  return nativeapi::capi::Call<{ret_ty}>(\"{symbol}\", {fallback}, [&]() -> {ret_ty} {{");
+                out.push_str(&bindings);
+                emit!(out, "    return {ret_expr};\n  }});");
+            }
+        }
+        emit!(out, "}}\n");
     }
 
     render_c_free(out, item, prefix);
 }
 
 fn render_c_free(out: &mut String, item: &Struct, prefix: &str) {
-    writeln!(
-        out,
-        "void {}({}* value) {{",
-        c_free_symbol(prefix, &item.name),
-        c_type_name(prefix, &item.name)
-    )
-    .unwrap();
-    writeln!(out, "  if (!value) {{").unwrap();
-    writeln!(out, "    return;").unwrap();
-    writeln!(out, "  }}").unwrap();
+    let mut body = String::new();
     for field in &item.fields {
         release_value(
-            out,
+            &mut body,
             &field.ty,
             &format!("value->{}", field.name.to_snake_case()),
             "  ",
             prefix,
         );
     }
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
+    let sym = c_free_symbol(prefix, &item.name);
+    let c_ty = c_type_name(prefix, &item.name);
+    if body.is_empty() {
+        emit!(out, "void {sym}({c_ty}* value) {{ (void)value; }}\n");
+    } else {
+        emit!(out, "void {sym}({c_ty}* value) {{");
+        emit!(out, "  if (!value) return;");
+        out.push_str(&body);
+        emit!(out, "}}\n");
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -2450,202 +1899,85 @@ fn render_listener_impl(out: &mut String, api: &Api, class: &Class, prefix: &str
     let event_type = c_type_name(prefix, &group.name);
     let receiver_param = listener_receiver_param(class, prefix);
     let instance = class.is_instance();
+    let self_param = c_self_param(class);
+    let conv = cpp_event_converter(&group.name);
+    let free = cpp_event_releaser(&group.name);
+    let qn = &group.qualified_name;
+    let cqn = &class.qualified_name;
 
     // add_listener
-    writeln!(
-        out,
-        "{LISTENER_ID_TYPE} {}({receiver_param}{callback_type} callback, void* user_data, {RELEASE_USER_DATA_TYPE} release_user_data) {{",
-        c_add_listener_symbol(prefix, &class.name)
-    )
-    .unwrap();
-    // First, so every failure below still releases user_data.
-    writeln!(
-        out,
-        "  auto holder = nativeapi::capi::UserData::Make(user_data, release_user_data);"
-    )
-    .unwrap();
-    writeln!(out, "  if (!callback) {{").unwrap();
-    writeln!(out, "    return 0;").unwrap();
-    writeln!(out, "  }}").unwrap();
-    let receiver = render_emitter_receiver(out, class, instance, "  ", "0");
-    writeln!(out, "  try {{").unwrap();
-    writeln!(
-        out,
-        "    return static_cast<{LISTENER_ID_TYPE}>({receiver}AddListener<{}>(",
-        group.qualified_name
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "        [callback, holder](const {}& event) {{",
-        group.qualified_name
-    )
-    .unwrap();
-    writeln!(out, "          if (holder->revoked()) return;").unwrap();
-    writeln!(out, "          {event_type} c_event = {{}};").unwrap();
-    writeln!(out, "          struct EventGuard {{").unwrap();
-    writeln!(out, "            {event_type}* value;").unwrap();
-    writeln!(
-        out,
-        "            ~EventGuard() {{ {}(value); }}",
-        cpp_event_releaser(&group.name)
-    )
-    .unwrap();
-    writeln!(out, "          }} guard{{&c_event}};").unwrap();
-    writeln!(
-        out,
-        "          if (!{}(event, &c_event)) {{",
-        cpp_event_converter(&group.name)
-    )
-    .unwrap();
-    writeln!(out, "            return;").unwrap();
-    writeln!(out, "          }}").unwrap();
-    writeln!(out, "          callback(&c_event, holder->get());").unwrap();
-    writeln!(out, "        }}));").unwrap();
-    writeln!(out, "  }} catch (...) {{").unwrap();
-    writeln!(out, "    return 0;").unwrap();
-    writeln!(out, "  }}").unwrap();
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "{LISTENER_ID_TYPE} {}({receiver_param}{callback_type} callback, void* user_data, {RELEASE_USER_DATA_TYPE} release_user_data) {{", c_add_listener_symbol(prefix, &class.name));
+    emit!(out, "  auto holder = nativeapi::capi::UserData::Make(user_data, release_user_data);");
+    if instance {
+        emit!(out, "  auto self = nativeapi::HandleTable::GetInstance().Resolve<{cqn}>({self_param});");
+        emit!(out, "  return self ? nativeapi::capi::AddSyncListener<{qn}, {event_type}, {conv}, {free}>(*self, callback, std::move(holder)) : 0;\n}}\n");
+    } else {
+        emit!(out, "  return nativeapi::capi::AddSyncListener<{qn}, {event_type}, {conv}, {free}>({cqn}::GetInstance(), callback, std::move(holder));\n}}\n");
+    }
 
     render_async_listener_impl(out, group, class, prefix);
 
     // remove_listener
-    writeln!(
-        out,
-        "bool {}({receiver_param}{LISTENER_ID_TYPE} listener_id) {{",
-        c_remove_listener_symbol(prefix, &class.name)
-    )
-    .unwrap();
-    let receiver = render_emitter_receiver(out, class, instance, "  ", "false");
-    writeln!(out, "  try {{").unwrap();
-    writeln!(
-        out,
-        "    return {receiver}RemoveListener(static_cast<size_t>(listener_id));"
-    )
-    .unwrap();
-    writeln!(out, "  }} catch (...) {{").unwrap();
-    writeln!(out, "    return false;").unwrap();
-    writeln!(out, "  }}").unwrap();
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "bool {}({receiver_param}{LISTENER_ID_TYPE} listener_id) {{", c_remove_listener_symbol(prefix, &class.name));
+    if instance {
+        emit!(out, "  auto self = nativeapi::HandleTable::GetInstance().Resolve<{cqn}>({self_param});");
+        emit!(out, "  return self ? nativeapi::capi::RemoveListener(*self, listener_id) : false;\n}}\n");
+    } else {
+        emit!(out, "  return nativeapi::capi::RemoveListener({cqn}::GetInstance(), listener_id);\n}}\n");
+    }
 }
 
 fn render_async_listener_impl(out: &mut String, group: &EventGroup, class: &Class, prefix: &str) {
     let callback = c_event_callback_type(prefix, &group.name);
     let event_type = c_type_name(prefix, &group.name);
     let receiver_param = listener_receiver_param(class, prefix);
-    writeln!(out, "{LISTENER_ID_TYPE} {}_async({receiver_param}{callback}_async callback, void* user_data, {RELEASE_USER_DATA_TYPE} release_user_data) {{", c_add_listener_symbol(prefix, &class.name)).unwrap();
-    out.push_str("  auto holder = nativeapi::capi::UserData::Make(user_data, release_user_data);\n  if (!callback) return 0;\n");
-    let receiver = render_emitter_receiver(out, class, class.is_instance(), "  ", "0");
-    out.push_str("  try {\n    auto registration = std::make_shared<nativeapi::capi::EventDeliveryRegistration>(holder);\n");
-    writeln!(
-        out,
-        "    return static_cast<{LISTENER_ID_TYPE}>(nativeapi::detail::EventListenerDispatch::AddListener<{}>({},",
-        group.qualified_name,
-        if class.is_instance() { "*self".to_string() } else { receiver.trim_end_matches('.').to_string() }
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "        [callback, registration](const {}& event) {{",
-        group.qualified_name
-    )
-    .unwrap();
-    // A revoked listener casts no vote: its runtime can no longer answer one.
-    out.push_str("          if (registration->context->holder->revoked()) return;\n");
-    out.push_str("          std::shared_ptr<nativeapi::EventRequest> request;\n");
-    // Requests are discovered from the IR, rather than hard-coded emitter names.
+    let conv = cpp_event_converter(&group.name);
+    let free = cpp_event_releaser(&group.name);
+    let qn = &group.qualified_name;
+    let cqn = &class.qualified_name;
+    let mut extract = String::new();
     for field in &group.common {
-        if matches!(&field.ty, TypeRef::Object { name, shared: true, .. } if name == "EventRequest")
-        {
-            writeln!(out, "          request = event.Get{}();", field.name).unwrap();
+        if matches!(&field.ty, TypeRef::Object { name, shared: true, .. } if name == "EventRequest") {
+            emit!(&mut extract, "    request = event.Get{}();", field.name);
         }
     }
     for variant in &group.variants {
         for field in &variant.fields {
-            if matches!(&field.ty, TypeRef::Object { name, shared: true, .. } if name == "EventRequest")
-            {
-                writeln!(out, "          if (const auto* typed = dynamic_cast<const {}*>(&event)) request = typed->Get{}();", variant.qualified_name, field.name).unwrap();
+            if matches!(&field.ty, TypeRef::Object { name, shared: true, .. } if name == "EventRequest") {
+                emit!(&mut extract, "    if (const auto* typed = dynamic_cast<const {}*>(&event)) request = typed->Get{}();", variant.qualified_name, field.name);
             }
         }
     }
-    out.push_str(
-        "          auto vote = request && request->IsCancelable() ? request->Defer() : nullptr;\n",
-    );
-    writeln!(out, "          {prefix}event_delivery_t delivery = 0;").unwrap();
-    out.push_str("          try {\n");
-    writeln!(out, "            auto payload = std::shared_ptr<{event_type}>(new {event_type}{{}}, []({event_type}* value) {{ {}(value); delete value; }});", cpp_event_releaser(&group.name)).unwrap();
-    writeln!(
-        out,
-        "            if (!{}(event, payload.get())) {{ if (request) request->Cancel(); return; }}",
-        cpp_event_converter(&group.name)
-    )
-    .unwrap();
-    out.push_str("            auto* event_pointer = payload.get();\n            auto lease = std::make_shared<nativeapi::capi::EventDelivery>(registration->context, std::move(payload), std::move(vote));\n            delivery = nativeapi::HandleTable::GetInstance().Insert(lease);\n            callback(event_pointer, delivery, registration->context->holder->get());\n          } catch (...) {\n            if (request) request->Cancel();\n");
-    writeln!(
-        out,
-        "            if (delivery) {prefix}event_delivery_complete(delivery, false);"
-    )
-    .unwrap();
-    out.push_str("          }\n        }, registration->context->active));\n  } catch (...) {\n    return 0;\n  }\n}\n\n");
-}
-
-/// Emits the lines that produce the emitter and returns the receiver prefix.
-fn render_emitter_receiver(
-    out: &mut String,
-    class: &Class,
-    instance: bool,
-    indent: &str,
-    fail_value: &str,
-) -> String {
-    if !instance {
-        return format!("{}::GetInstance().", class.qualified_name);
+    let extractor = if extract.is_empty() {
+        format!("[](const {qn}&) -> std::shared_ptr<nativeapi::EventRequest> {{ return nullptr; }}")
+    } else {
+        format!("[](const {qn}& event) -> std::shared_ptr<nativeapi::EventRequest> {{\n    std::shared_ptr<nativeapi::EventRequest> request;\n{extract}    return request;\n  }}")
+    };
+    emit!(out, "{LISTENER_ID_TYPE} {}_async({receiver_param}{callback}_async callback, void* user_data, {RELEASE_USER_DATA_TYPE} release_user_data) {{", c_add_listener_symbol(prefix, &class.name));
+    emit!(out, "  auto holder = nativeapi::capi::UserData::Make(user_data, release_user_data);");
+    if class.is_instance() {
+        emit!(out, "  auto self = nativeapi::HandleTable::GetInstance().Resolve<{cqn}>({});", c_self_param(class));
+        emit!(out, "  return self ? nativeapi::capi::AddAsyncListener<{qn}, {event_type}, {conv}, {free}>(*self, callback, std::move(holder), {extractor}) : 0;\n}}\n");
+    } else {
+        emit!(out, "  return nativeapi::capi::AddAsyncListener<{qn}, {event_type}, {conv}, {free}>({cqn}::GetInstance(), callback, std::move(holder), {extractor});\n}}\n");
     }
-    let self_param = c_self_param(class);
-    writeln!(
-        out,
-        "{indent}auto self = nativeapi::HandleTable::GetInstance().Resolve<{}>({self_param});",
-        class.qualified_name
-    )
-    .unwrap();
-    writeln!(out, "{indent}if (!self) {{").unwrap();
-    writeln!(out, "{indent}  return {fail_value};").unwrap();
-    writeln!(out, "{indent}}}").unwrap();
-    "self->".to_string()
 }
 
 /// The C++ -> C converter for an event hierarchy, plus its releaser.
 fn render_event_bridge(out: &mut String, group: &EventGroup, prefix: &str) {
     let c_name = c_type_name(prefix, &group.name);
 
-    writeln!(
-        out,
-        "bool {}(const {}& event, {c_name}* out) {{",
-        cpp_event_converter(&group.name),
-        group.qualified_name
-    )
-    .unwrap();
-    writeln!(out, "  if (!out) {{").unwrap();
-    writeln!(out, "    return false;").unwrap();
-    writeln!(out, "  }}").unwrap();
-    writeln!(out, "  *out = {c_name}{{}};").unwrap();
+    emit!(out, "bool {}(const {}& event, {c_name}* out) {{", cpp_event_converter(&group.name), group.qualified_name);
+    emit!(out, "  if (!out) {{");
+    emit!(out, "    return false;");
+    emit!(out, "  }}");
+    emit!(out, "  *out = {c_name}{{}};");
     for field in &group.common {
         render_event_field_assign(out, "out->", "event.", field, "  ");
     }
     for variant in &group.variants {
-        writeln!(
-            out,
-            "  if (const auto* typed = dynamic_cast<const {}*>(&event)) {{",
-            variant.qualified_name
-        )
-        .unwrap();
-        writeln!(
-            out,
-            "    out->type = {};",
-            c_event_variant(prefix, &group.name, &variant.discriminant)
-        )
-        .unwrap();
+        emit!(out, "  if (const auto* typed = dynamic_cast<const {}*>(&event)) {{", variant.qualified_name);
+        emit!(out, "    out->type = {};", c_event_variant(prefix, &group.name, &variant.discriminant));
         let target = format!(
             "out->data.{}.",
             c_event_variant_field(&variant.discriminant)
@@ -2654,24 +1986,19 @@ fn render_event_bridge(out: &mut String, group: &EventGroup, prefix: &str) {
             render_event_field_assign(out, &target, "typed->", field, "    ");
         }
         if variant.fields.is_empty() {
-            writeln!(out, "    (void)typed;").unwrap();
+            emit!(out, "    (void)typed;");
         }
-        writeln!(out, "    return true;").unwrap();
-        writeln!(out, "  }}").unwrap();
+        emit!(out, "    return true;");
+        emit!(out, "  }}");
     }
-    writeln!(out, "  return false;").unwrap();
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "  return false;");
+    emit!(out, "}}");
+    emit!(out);
 
-    writeln!(
-        out,
-        "void {}({c_name}* value) {{",
-        cpp_event_releaser(&group.name)
-    )
-    .unwrap();
-    writeln!(out, "  if (!value) {{").unwrap();
-    writeln!(out, "    return;").unwrap();
-    writeln!(out, "  }}").unwrap();
+    emit!(out, "void {}({c_name}* value) {{", cpp_event_releaser(&group.name));
+    emit!(out, "  if (!value) {{");
+    emit!(out, "    return;");
+    emit!(out, "  }}");
     for field in &group.common {
         render_event_field_release(out, "value->", field, "  ");
     }
@@ -2679,12 +2006,7 @@ fn render_event_bridge(out: &mut String, group: &EventGroup, prefix: &str) {
         if variant.fields.iter().all(|field| !event_field_owns(field)) {
             continue;
         }
-        writeln!(
-            out,
-            "  if (value->type == {}) {{",
-            c_event_variant(prefix, &group.name, &variant.discriminant)
-        )
-        .unwrap();
+        emit!(out, "  if (value->type == {}) {{", c_event_variant(prefix, &group.name, &variant.discriminant));
         let target = format!(
             "value->data.{}.",
             c_event_variant_field(&variant.discriminant)
@@ -2692,10 +2014,10 @@ fn render_event_bridge(out: &mut String, group: &EventGroup, prefix: &str) {
         for field in &variant.fields {
             render_event_field_release(out, &target, field, "    ");
         }
-        writeln!(out, "  }}").unwrap();
+        emit!(out, "  }}");
     }
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "}}");
+    emit!(out);
 }
 
 fn render_event_field_assign(
@@ -2709,14 +2031,10 @@ fn render_event_field_assign(
     let getter = format!("{source}Get{}()", field.name);
     match &field.ty {
         TypeRef::String => {
-            writeln!(out, "{indent}{target}{name} = {STRING_DUP_FN}({getter});").unwrap();
+            emit!(out, "{indent}{target}{name} = {STRING_DUP_FN}({getter});");
         }
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
-            writeln!(
-                out,
-                "{indent}{target}{name} = {STRING_LIST_DUP_FN}({getter});"
-            )
-            .unwrap();
+            emit!(out, "{indent}{target}{name} = {STRING_LIST_DUP_FN}({getter});");
         }
         TypeRef::Enum {
             name: type_name, ..
@@ -2724,12 +2042,7 @@ fn render_event_field_assign(
         | TypeRef::Struct {
             name: type_name, ..
         } => {
-            writeln!(
-                out,
-                "{indent}{target}{name} = {}({getter});",
-                cpp_to_c_fn(type_name)
-            )
-            .unwrap();
+            emit!(out, "{indent}{target}{name} = {}({getter});", cpp_to_c_fn(type_name));
         }
         TypeRef::Object {
             qualified_name,
@@ -2740,21 +2053,13 @@ fn render_event_field_assign(
             // it right after, so a listener that wants to keep it must resolve
             // and re-insert on its own.
             if *shared {
-                writeln!(
-                    out,
-                    "{indent}{target}{name} = nativeapi::HandleTable::GetInstance().Insert({getter});"
-                )
-                .unwrap();
+                emit!(out, "{indent}{target}{name} = nativeapi::HandleTable::GetInstance().Insert({getter});");
             } else {
-                writeln!(
-                    out,
-                    "{indent}{target}{name} = nativeapi::HandleTable::GetInstance().Insert(\n{indent}    std::make_shared<{qualified_name}>({getter}));"
-                )
-                .unwrap();
+                emit!(out, "{indent}{target}{name} = nativeapi::HandleTable::GetInstance().Insert(\n{indent}    std::make_shared<{qualified_name}>({getter}));");
             }
         }
         _ => {
-            writeln!(out, "{indent}{target}{name} = {getter};").unwrap();
+            emit!(out, "{indent}{target}{name} = {getter};");
         }
     }
 }
@@ -2763,19 +2068,15 @@ fn render_event_field_release(out: &mut String, target: &str, field: &Field, ind
     let name = field.name.to_snake_case();
     match &field.ty {
         TypeRef::String => {
-            writeln!(out, "{indent}{STRING_FREE_FN}({target}{name});").unwrap();
-            writeln!(out, "{indent}{target}{name} = nullptr;").unwrap();
+            emit!(out, "{indent}{STRING_FREE_FN}({target}{name});");
+            emit!(out, "{indent}{target}{name} = nullptr;");
         }
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
-            writeln!(out, "{indent}{STRING_LIST_FREE_FN}(&{target}{name});").unwrap();
+            emit!(out, "{indent}{STRING_LIST_FREE_FN}(&{target}{name});");
         }
         TypeRef::Object { .. } => {
-            writeln!(
-                out,
-                "{indent}nativeapi::HandleTable::GetInstance().Release({target}{name});"
-            )
-            .unwrap();
-            writeln!(out, "{indent}{target}{name} = 0;").unwrap();
+            emit!(out, "{indent}nativeapi::HandleTable::GetInstance().Release({target}{name});");
+            emit!(out, "{indent}{target}{name} = 0;");
         }
         _ => {}
     }
@@ -3149,57 +2450,24 @@ mod tests {
     }
 }
 
-fn header_enum_lists(header: &Header) -> BTreeSet<String> {
-    fn walk(ty: &TypeRef, found: &mut BTreeSet<String>) {
-        match ty {
-            TypeRef::Vector { element } => {
-                if let TypeRef::Enum { name, .. } = element.as_ref() {
-                    found.insert(name.clone());
-                }
-            }
-            TypeRef::Callback { params } => {
-                for ty in params {
-                    walk(ty, found);
-                }
-            }
-            TypeRef::Optional { inner } => walk(inner, found),
-            _ => {}
-        }
-    }
-    let mut found = BTreeSet::new();
-    for class in &header.classes {
-        for method in &class.methods {
-            walk(&method.return_type, &mut found);
-            for param in &method.params {
-                walk(&param.ty, &mut found);
-            }
-        }
-    }
-    found
-}
-
 fn release_value(out: &mut String, ty: &TypeRef, value: &str, indent: &str, prefix: &str) {
     match ty {
         TypeRef::String => {
-            writeln!(out, "{indent}{STRING_FREE_FN}({value});").unwrap();
-            writeln!(out, "{indent}{value} = nullptr;").unwrap();
+            emit!(out, "{indent}{STRING_FREE_FN}({value});");
+            emit!(out, "{indent}{value} = nullptr;");
         }
         TypeRef::Optional { inner } => release_value(out, inner, value, indent, prefix),
         TypeRef::Object { .. } => {
-            writeln!(
-                out,
-                "{indent}nativeapi::HandleTable::GetInstance().Release({value}); {value} = 0;"
-            )
-            .unwrap();
+            emit!(out, "{indent}nativeapi::HandleTable::GetInstance().Release({value}); {value} = 0;");
         }
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
-            writeln!(out, "{indent}{STRING_LIST_FREE_FN}(&{value});").unwrap();
+            emit!(out, "{indent}{STRING_LIST_FREE_FN}(&{value});");
         }
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Enum { .. }) => {
-            writeln!(out, "{indent}std::free({value}.values); {value} = {{}};").unwrap();
+            emit!(out, "{indent}std::free({value}.values); {value} = {{}};");
         }
         TypeRef::Struct { name, .. } => {
-            writeln!(out, "{indent}{}(&{value});", c_free_symbol(prefix, name)).unwrap();
+            emit!(out, "{indent}{}(&{value});", c_free_symbol(prefix, name));
         }
         _ => {}
     }
@@ -3230,7 +2498,7 @@ fn assign_value(
         }
         _ => value.to_owned(),
     };
-    writeln!(out, "{indent}{target} = {expr};").unwrap();
+    emit!(out, "{indent}{target} = {expr};");
 }
 
 fn render_payload_callback(out: &mut String, name: &str, params: &[TypeRef], indent: &str) {
@@ -3241,26 +2509,12 @@ fn render_payload_callback(out: &mut String, name: &str, params: &[TypeRef], ind
         .map(|(i, ty)| format!("{} arg{i}", cpp_payload_type(ty)))
         .collect::<Vec<_>>()
         .join(", ");
-    writeln!(
-        out,
-        "{indent}std::function<void({})> {name}_cpp;",
-        params
-            .iter()
-            .map(cpp_payload_type)
-            .collect::<Vec<_>>()
-            .join(", ")
-    )
-    .unwrap();
-    writeln!(out, "{indent}if ({name}) {{\n{indent}  {name}_cpp = [{name}, holder = {name}_holder]({signature}) {{\n{indent}    if (holder->revoked()) return;\n{indent}    {prefix}event_delivery_t delivery = 0;\n{indent}    try {{\n{indent}      struct Payload {{").unwrap();
+    emit!(out, "{indent}std::function<void({})> {name}_cpp;", params .iter() .map(cpp_payload_type) .collect::<Vec<_>>() .join(", "));
+    emit!(out, "{indent}if ({name}) {{\n{indent}  {name}_cpp = [{name}, holder = {name}_holder]({signature}) {{\n{indent}    if (holder->revoked()) return;\n{indent}    {prefix}event_delivery_t delivery = 0;\n{indent}    try {{\n{indent}      struct Payload {{");
     for (i, ty) in params.iter().enumerate() {
-        writeln!(
-            out,
-            "{indent}        {} arg{i}{{}};",
-            c_field_type(ty, prefix)
-        )
-        .unwrap();
+        emit!(out, "{indent}        {} arg{i}{{}};", c_field_type(ty, prefix));
     }
-    writeln!(out, "{indent}      }};\n{indent}      auto payload = std::shared_ptr<Payload>(new Payload{{}}, [](Payload* value) {{").unwrap();
+    emit!(out, "{indent}      }};\n{indent}      auto payload = std::shared_ptr<Payload>(new Payload{{}}, [](Payload* value) {{");
     for (i, ty) in params.iter().enumerate() {
         release_value(
             out,
@@ -3270,7 +2524,7 @@ fn render_payload_callback(out: &mut String, name: &str, params: &[TypeRef], ind
             prefix,
         );
     }
-    writeln!(out, "{indent}        delete value;\n{indent}      }});").unwrap();
+    emit!(out, "{indent}        delete value;\n{indent}      }});");
     for (i, ty) in params.iter().enumerate() {
         assign_value(
             out,
@@ -3281,7 +2535,7 @@ fn render_payload_callback(out: &mut String, name: &str, params: &[TypeRef], ind
             prefix,
         );
     }
-    writeln!(out, "{indent}      auto context = std::make_shared<nativeapi::capi::EventDeliveryContext>(holder);\n{indent}      auto lease = std::make_shared<nativeapi::capi::EventDelivery>(context, payload, nullptr);\n{indent}      delivery = nativeapi::HandleTable::GetInstance().Insert(lease);").unwrap();
+    emit!(out, "{indent}      auto context = std::make_shared<nativeapi::capi::EventDeliveryContext>(holder);\n{indent}      auto lease = std::make_shared<nativeapi::capi::EventDelivery>(context, payload, nullptr);\n{indent}      delivery = nativeapi::HandleTable::GetInstance().Insert(lease);");
     let forwarded = params
         .iter()
         .enumerate()
@@ -3298,11 +2552,10 @@ fn render_payload_callback(out: &mut String, name: &str, params: &[TypeRef], ind
         .chain(["delivery".to_owned(), "holder->get()".to_owned()])
         .collect::<Vec<_>>()
         .join(", ");
-    writeln!(
+    emit!(
         out,
         "{indent}      {name}({forwarded});\n{indent}    }} catch (...) {{\n{indent}      if (delivery) {prefix}event_delivery_complete(delivery, false);\n{indent}    }}\n{indent}  }};\n{indent}}}"
-    )
-    .unwrap();
+    );
 }
 
 fn cpp_payload_type(ty: &TypeRef) -> String {

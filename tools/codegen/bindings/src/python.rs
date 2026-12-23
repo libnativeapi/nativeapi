@@ -32,7 +32,7 @@ use codegen_shared::naming::{
     RELEASE_USER_DATA_TYPE, STRING_FREE_FN, STRING_LIST_FREE_FN, STRING_LIST_TYPE,
     STRING_MAP_FREE_FN, STRING_MAP_TYPE,
 };
-use codegen_shared::GeneratedFile;
+use codegen_shared::{emit, GeneratedFile};
 
 const BANNER: &str = "# AUTO-GENERATED. DO NOT EDIT.\n# Any manual changes WILL BE LOST when this file is regenerated.\n";
 
@@ -78,11 +78,7 @@ const RUNTIME_EXPORTS: &[&str] = &["NativeApiError", "NativeObject", "is_event_l
 
 fn init_module(api: &Api) -> String {
     let mut out = String::from(BANNER);
-    writeln!(
-        out,
-        "\"\"\"Native desktop APIs (windows, tray icons, menus, displays, shortcuts,\ndialogs, storage) for Python, over the libnativeapi C ABI.\"\"\"\n"
-    )
-    .unwrap();
+    emit!(out, "\"\"\"Native desktop APIs (windows, tray icons, menus, displays, shortcuts,\ndialogs, storage) for Python, over the libnativeapi C ABI.\"\"\"\n");
     // Module -> names, sorted the way isort sorts them.
     let mut modules: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     modules.insert(
@@ -104,7 +100,7 @@ fn init_module(api: &Api) -> String {
         }
     }
     for (module, names) in &modules {
-        writeln!(out, "from .{module} import (").unwrap();
+        emit!(out, "from .{module} import (");
         let mut names: Vec<&String> = names.iter().collect();
         // isort's order-by-type: constants, then classes, then the rest.
         names.sort_by_key(|name| {
@@ -118,17 +114,17 @@ fn init_module(api: &Api) -> String {
             (kind, name.to_lowercase(), name.to_string())
         });
         for name in names {
-            writeln!(out, "    {name},").unwrap();
+            emit!(out, "    {name},");
         }
-        writeln!(out, ")").unwrap();
+        emit!(out, ")");
     }
     let all: BTreeSet<&String> = modules.values().flatten().collect();
-    writeln!(out).unwrap();
-    writeln!(out, "__all__ = [").unwrap();
+    emit!(out);
+    emit!(out, "__all__ = [");
     for name in &all {
-        writeln!(out, "    \"{name}\",").unwrap();
+        emit!(out, "    \"{name}\",");
     }
-    writeln!(out, "]").unwrap();
+    emit!(out, "]");
     out
 }
 
@@ -230,52 +226,34 @@ fn capi_module(api: &Api, prefix: &str) -> String {
     }
 
     let mut out = String::from(BANNER);
-    writeln!(
-        out,
-        "\"\"\"The C ABI as ctypes declarations, one to one. Application code should use\nthe public modules instead.\"\"\"\n"
-    )
-    .unwrap();
+    emit!(out, "\"\"\"The C ABI as ctypes declarations, one to one. Application code should use\nthe public modules instead.\"\"\"\n");
     let out_header = out;
     let mut out = String::new();
 
-    writeln!(out, "# --- string containers (string_utils_c.h) ---\n\n").unwrap();
-    writeln!(
-        out,
-        "class {STRING_LIST_TYPE}(Structure):\n    _fields_ = [(\"items\", POINTER(c_char_p)), (\"count\", c_long)]\n\n"
-    )
-    .unwrap();
-    writeln!(
+    emit!(out, "# --- string containers (string_utils_c.h) ---\n\n");
+    emit!(out, "class {STRING_LIST_TYPE}(Structure):\n    _fields_ = [(\"items\", POINTER(c_char_p)), (\"count\", c_long)]\n\n");
+    emit!(
         out,
         "class {STRING_MAP_TYPE}(Structure):\n    _fields_ = [\n        (\"keys\", POINTER(c_char_p)),\n        (\"values\", POINTER(c_char_p)),\n        (\"count\", c_long),\n    ]\n\n"
-    )
-    .unwrap();
+    );
     for (symbol, arg) in [
         (STRING_FREE_FN, "c_void_p".to_string()),
         (STRING_LIST_FREE_FN, format!("POINTER({STRING_LIST_TYPE})")),
         (STRING_MAP_FREE_FN, format!("POINTER({STRING_MAP_TYPE})")),
     ] {
-        writeln!(out, "{}", function_decl(symbol, "None", &[arg])).unwrap();
+        emit!(out, "{}", function_decl(symbol, "None", &[arg]));
     }
-    writeln!(
-        out,
-        "{}",
-        function_decl(
-            &format!("{prefix}handle_finalize_u64"),
-            "None",
-            &["c_uint64".to_string()]
-        )
-    )
-    .unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "{}", function_decl(&format!("{prefix}handle_finalize_u64"), "None", &["c_uint64".to_string()]));
+    emit!(out);
 
-    writeln!(out, "# --- structures ---\n\n").unwrap();
+    emit!(out, "# --- structures ---\n\n");
     for aggregate in &aggregates {
         let base = if aggregate.union {
             "Union"
         } else {
             "Structure"
         };
-        writeln!(out, "class {}({base}):\n    pass\n\n", aggregate.name).unwrap();
+        emit!(out, "class {}({base}):\n    pass\n\n", aggregate.name);
     }
 
     // Functions are rendered first so every callback signature they mention
@@ -285,29 +263,29 @@ fn capi_module(api: &Api, prefix: &str) -> String {
         render_header_functions(&mut functions, api, header, &mut callbacks, prefix);
     }
 
-    writeln!(out, "# --- callbacks ---\n").unwrap();
+    emit!(out, "# --- callbacks ---\n");
     for (name, signature) in &callbacks {
         let line = format!("{name} = {signature}");
         match signature.strip_prefix("CFUNCTYPE(") {
             Some(args) if line.len() > 88 => {
-                writeln!(out, "{name} = CFUNCTYPE(").unwrap();
+                emit!(out, "{name} = CFUNCTYPE(");
                 for arg in split_args(args.strip_suffix(')').unwrap_or(args)) {
-                    writeln!(out, "    {arg},").unwrap();
+                    emit!(out, "    {arg},");
                 }
-                writeln!(out, ")").unwrap();
+                emit!(out, ")");
             }
-            _ => writeln!(out, "{line}").unwrap(),
+            _ => emit!(out, "{line}"),
         }
     }
-    writeln!(out).unwrap();
+    emit!(out);
 
-    writeln!(out, "# --- structure layouts, in dependency order ---\n").unwrap();
+    emit!(out, "# --- structure layouts, in dependency order ---\n");
     let names: BTreeSet<&str> = aggregates.iter().map(|item| item.name.as_str()).collect();
     let mut done: BTreeSet<String> = BTreeSet::new();
     for aggregate in &aggregates {
         emit_fields(&mut out, aggregate, &aggregates, &names, &mut done);
     }
-    writeln!(out).unwrap();
+    emit!(out);
 
     let constants: Vec<(String, String)> = api
         .headers
@@ -323,24 +301,24 @@ fn capi_module(api: &Api, prefix: &str) -> String {
         })
         .collect();
     if !constants.is_empty() {
-        writeln!(out, "# --- constants ---\n").unwrap();
+        emit!(out, "# --- constants ---\n");
         for (symbol, ty) in constants {
-            writeln!(out, "{symbol} = constant(\"{symbol}\", {ty})").unwrap();
+            emit!(out, "{symbol} = constant(\"{symbol}\", {ty})");
         }
-        writeln!(out).unwrap();
+        emit!(out);
     }
 
-    writeln!(out, "# --- functions ---").unwrap();
+    emit!(out, "# --- functions ---");
     out.push_str(&functions);
 
     let mut result = out_header;
-    writeln!(result, "from ctypes import (").unwrap();
+    emit!(result, "from ctypes import (");
     for name in CTYPES_NAMES {
         if uses_ident(&out, name) {
-            writeln!(result, "    {name},").unwrap();
+            emit!(result, "    {name},");
         }
     }
-    writeln!(result, ")\n\nfrom ._library import constant, function\n").unwrap();
+    emit!(result, ")\n\nfrom ._library import constant, function\n");
     result.push_str(&out);
     result
 }
@@ -397,19 +375,19 @@ fn emit_fields(
         }
     }
     if aggregate.fields.is_empty() {
-        writeln!(out, "{}._fields_ = []", aggregate.name).unwrap();
+        emit!(out, "{}._fields_ = []", aggregate.name);
         return;
     }
-    writeln!(out, "{}._fields_ = [", aggregate.name).unwrap();
+    emit!(out, "{}._fields_ = [", aggregate.name);
     for (name, ty) in &aggregate.fields {
         let field = format!("    (\"{name}\", {ty}),");
         if field.len() <= 88 {
-            writeln!(out, "{field}").unwrap();
+            emit!(out, "{field}");
         } else {
-            writeln!(out, "    (\n        \"{name}\",\n        {ty},\n    ),").unwrap();
+            emit!(out, "    (\n        \"{name}\",\n        {ty},\n    ),");
         }
     }
-    writeln!(out, "]").unwrap();
+    emit!(out, "]");
 }
 
 /// The tagged event struct: `type`, the common fields, then a union of the
@@ -610,26 +588,14 @@ fn render_header_functions(
     }
     let path = header.path.to_string_lossy().replace('\\', "/");
     let name = path.rsplit("/src/").next().unwrap_or(&path);
-    writeln!(out, "\n# {name}\n").unwrap();
+    emit!(out, "\n# {name}\n");
     for line in lines {
-        writeln!(out, "{line}").unwrap();
+        emit!(out, "{line}");
     }
 }
 
 fn function_decl(symbol: &str, restype: &str, args: &[String]) -> String {
-    let one_line = format!(
-        "{symbol} = function(\"{symbol}\", {restype}, [{}])",
-        args.join(", ")
-    );
-    if one_line.len() <= 88 {
-        return one_line;
-    }
-    let mut out = format!("{symbol} = function(\n    \"{symbol}\",\n    {restype},\n    [\n");
-    for arg in args {
-        writeln!(out, "        {arg},").unwrap();
-    }
-    out.push_str("    ],\n)");
-    out
+    format!("{symbol} = function(\"{symbol}\", {restype}, [{}])", args.join(", "))
 }
 
 fn param_ctypes(params: &[Param], callbacks: &mut Callbacks, prefix: &str) -> Vec<String> {
@@ -815,7 +781,7 @@ fn public_module(api: &Api, header: &Header, origins: &TypeOrigins, prefix: &str
     let mut aliases = BTreeSet::new();
     for alias in &header.aliases {
         if aliases.insert(alias.name.clone()) {
-            writeln!(body, "{}\n", alias_decl(&mut module, alias)).unwrap();
+            emit!(body, "{}\n", alias_decl(&mut module, alias));
         }
     }
     if !aliases.is_empty() {
@@ -837,8 +803,8 @@ fn public_module(api: &Api, header: &Header, origins: &TypeOrigins, prefix: &str
     let mut out = String::from(BANNER);
     let path = header.path.to_string_lossy().replace('\\', "/");
     let name = path.rsplit("/src/").next().unwrap_or(&path);
-    writeln!(out, "\"\"\"Generated from {name}.\"\"\"\n").unwrap();
-    writeln!(out, "from __future__ import annotations\n").unwrap();
+    emit!(out, "\"\"\"Generated from {name}.\"\"\"\n");
+    emit!(out, "from __future__ import annotations\n");
     // isort order: stdlib (`import x`, then `from x import`, alphabetically),
     // then the package's own modules.
     let mut stdlib = Vec::new();
@@ -895,11 +861,11 @@ fn alias_decl(module: &mut Module, alias: &Alias) -> String {
 }
 
 fn render_enum(out: &mut String, item: &Enum) {
-    writeln!(out, "{}", enum_decl(item)).unwrap();
+    emit!(out, "{}", enum_decl(item));
     for variant in &item.variants {
         write_indented(out, &enum_variant_decl(variant));
     }
-    writeln!(out, "\n").unwrap();
+    emit!(out, "\n");
 }
 
 fn enum_decl(item: &Enum) -> String {
@@ -918,12 +884,7 @@ fn enum_variant_decl(variant: &EnumVariant) -> String {
 /// Bit flags: every non-zero value a distinct power of two, reaching past
 /// what a plain `0, 1, 2` sequence would.
 fn is_flag_enum(item: &Enum) -> bool {
-    let values: Vec<i64> = item.variants.iter().map(|variant| variant.value).collect();
-    values
-        .iter()
-        .all(|value| *value == 0 || (*value > 0 && value & (value - 1) == 0))
-        && values.iter().any(|value| *value >= 4)
-        && !values.contains(&3)
+    codegen_shared::naming::is_flags_enum(item)
 }
 
 fn enum_member(name: &str) -> String {
@@ -938,17 +899,17 @@ fn enum_member(name: &str) -> String {
 
 fn render_struct(out: &mut String, module: &mut Module, item: &Struct) {
     let c_ty = format!("_C.{}", c_type_name(module.prefix, &item.name));
-    writeln!(out, "{}", struct_decl(item)).unwrap();
+    emit!(out, "{}", struct_decl(item));
     for field in &item.fields {
         write_indented(out, &struct_field_decl(module, field));
     }
     for constant in &item.constants {
         write_indented(out, &struct_constant_decl(item, constant));
     }
-    writeln!(out).unwrap();
+    emit!(out);
 
     // _from_c: copies a C value out; the caller frees it if it owns it.
-    writeln!(out, "    @classmethod").unwrap();
+    emit!(out, "    @classmethod");
     write_indented(out, &def_decl_raw("_from_c", &["cls".into(), format!("raw: {c_ty}")], &item.name));
     let values: Vec<String> = item
         .fields
@@ -963,7 +924,7 @@ fn render_struct(out: &mut String, module: &mut Module, item: &Struct) {
         })
         .collect();
     write_call(out, "        return cls(", &values, ")");
-    writeln!(out).unwrap();
+    emit!(out);
 
     // _to_c: a C value borrowing from the Python one; ctypes keeps the
     // encoded strings and callbacks alive as long as the C value.
@@ -971,11 +932,11 @@ fn render_struct(out: &mut String, module: &mut Module, item: &Struct) {
         .fields
         .iter()
         .any(|field| matches!(field.ty.unwrap_optional(), TypeRef::Callback { .. }));
-    writeln!(out, "    def _to_c(self) -> {c_ty}:").unwrap();
-    writeln!(out, "        raw = {c_ty}()").unwrap();
+    emit!(out, "    def _to_c(self) -> {c_ty}:");
+    emit!(out, "        raw = {c_ty}()");
     let indent = if has_callbacks {
-        writeln!(out, "        registered: list[int] = []").unwrap();
-        writeln!(out, "        try:").unwrap();
+        emit!(out, "        registered: list[int] = []");
+        emit!(out, "        try:");
         "            "
     } else {
         "        "
@@ -990,8 +951,8 @@ fn render_struct(out: &mut String, module: &mut Module, item: &Struct) {
                     callback_type(&mut Callbacks::new(), params, module.prefix)
                 );
                 let trampoline = callback_trampoline(module, params, "fn");
-                writeln!(out, "{indent}if {value} is not None:").unwrap();
-                writeln!(out, "{indent}    fn = {value}").unwrap();
+                emit!(out, "{indent}if {value} is not None:");
+                emit!(out, "{indent}    fn = {value}");
                 // Bind to a local before assigning to `raw.<field>`: reading a
                 // ctypes struct callback field back yields a non-owning wrapper
                 // that drops the libffi closure once `raw` is destroyed (C2).
@@ -1001,61 +962,38 @@ fn render_struct(out: &mut String, module: &mut Module, item: &Struct) {
                     &[cb_ty, trampoline],
                     ")",
                 );
-                writeln!(out, "{indent}    {raw} = cb").unwrap();
-                writeln!(out, "{indent}    ud = _rt.user_data(cb)").unwrap();
-                writeln!(out, "{indent}    if ud is not None:").unwrap();
-                writeln!(out, "{indent}        registered.append(ud)").unwrap();
+                emit!(out, "{indent}    {raw} = cb");
+                emit!(out, "{indent}    ud = _rt.user_data(cb)");
+                emit!(out, "{indent}    if ud is not None:");
+                emit!(out, "{indent}        registered.append(ud)");
                 // Released by the core once it drops the callback.
-                writeln!(
-                    out,
-                    "{indent}    raw.{} = ud",
-                    c_user_data_param(&field.name)
-                )
-                .unwrap();
-                writeln!(
-                    out,
-                    "{indent}    raw.{} = _rt.release_user_data",
-                    c_release_user_data_param(&field.name)
-                )
-                .unwrap();
+                emit!(out, "{indent}    raw.{} = ud", c_user_data_param(&field.name));
+                emit!(out, "{indent}    raw.{} = _rt.release_user_data", c_release_user_data_param(&field.name));
             }
             _ => {
-                writeln!(
-                    out,
-                    "{indent}{raw} = {}",
-                    c_value(module, &field.ty, &value)
-                )
-                .unwrap();
+                emit!(out, "{indent}{raw} = {}", c_value(module, &field.ty, &value));
             }
         }
     }
     if has_callbacks {
-        writeln!(out, "        except BaseException:").unwrap();
-        writeln!(out, "            for ud in registered:").unwrap();
-        writeln!(out, "                _rt.release_user_data(ud)").unwrap();
-        writeln!(out, "            raise").unwrap();
+        emit!(out, "        except BaseException:");
+        emit!(out, "            for ud in registered:");
+        emit!(out, "                _rt.release_user_data(ud)");
+        emit!(out, "            raise");
     }
-    writeln!(out, "        return raw").unwrap();
+    emit!(out, "        return raw");
 
     for method in &item.methods {
-        writeln!(out).unwrap();
+        emit!(out);
         render_struct_method(out, module, item, method);
     }
-    writeln!(out, "\n").unwrap();
+    emit!(out, "\n");
 
     for constant in &item.constants {
-        writeln!(
-            out,
-            "{}.{} = {}._from_c(_C.{})",
-            item.name,
-            struct_constant_name(constant),
-            item.name,
-            c_struct_constant(module.prefix, &item.name, constant)
-        )
-        .unwrap();
+        emit!(out, "{}.{} = {}._from_c(_C.{})", item.name, struct_constant_name(constant), item.name, c_struct_constant(module.prefix, &item.name, constant));
     }
     if !item.constants.is_empty() {
-        writeln!(out, "\n").unwrap();
+        emit!(out, "\n");
     }
 }
 
@@ -1127,28 +1065,23 @@ fn render_struct_method(out: &mut String, module: &mut Module, item: &Struct, me
 
 fn render_event(out: &mut String, module: &mut Module, group: &EventGroup) {
     let c_ty = format!("_C.{}", c_type_name(module.prefix, &group.name));
-    writeln!(out, "{}", event_group_decl(group)).unwrap();
-    writeln!(
-        out,
-        "    \"\"\"Base of every {}; listeners receive one of its subclasses.\"\"\"",
-        group.name
-    )
-    .unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "{}", event_group_decl(group));
+    emit!(out, "    \"\"\"Base of every {}; listeners receive one of its subclasses.\"\"\"", group.name);
+    emit!(out);
     for field in &group.common {
         write_indented(out, &event_field_decl(module, field));
     }
     if !group.common.is_empty() {
-        writeln!(out).unwrap();
+        emit!(out);
     }
-    writeln!(out, "    @staticmethod").unwrap();
+    emit!(out, "    @staticmethod");
     let from_c_sig = format!("    def _from_c(raw: {c_ty}) -> {} | None:", group.name);
     if from_c_sig.len() > 88 {
-        writeln!(out, "    def _from_c(").unwrap();
-        writeln!(out, "        raw: {c_ty},").unwrap();
-        writeln!(out, "    ) -> {} | None:", group.name).unwrap();
+        emit!(out, "    def _from_c(");
+        emit!(out, "        raw: {c_ty},");
+        emit!(out, "    ) -> {} | None:", group.name);
     } else {
-        writeln!(out, "{from_c_sig}").unwrap();
+        emit!(out, "{from_c_sig}");
     }
     let common: Vec<String> = group
         .common
@@ -1162,11 +1095,11 @@ fn render_event(out: &mut String, module: &mut Module, group: &EventGroup) {
             .iter()
             .map(|field| event_value(module, field, &payload))
             .collect();
-        writeln!(out, "        if raw.type == {index}:").unwrap();
+        emit!(out, "        if raw.type == {index}:");
         // An argument line is indented 16 and ends in a comma; past ruff's 88
         // columns, read the payload through a local instead.
         let fields = if fields.iter().any(|value| 16 + value.len() + 1 > 88) {
-            writeln!(out, "            data = {payload}").unwrap();
+            emit!(out, "            data = {payload}");
             variant
                 .fields
                 .iter()
@@ -1184,18 +1117,18 @@ fn render_event(out: &mut String, module: &mut Module, group: &EventGroup) {
             ")",
         );
     }
-    writeln!(out, "        return None").unwrap();
-    writeln!(out, "\n").unwrap();
+    emit!(out, "        return None");
+    emit!(out, "\n");
 
     for variant in &group.variants {
-        writeln!(out, "{}", event_variant_decl(group, variant)).unwrap();
+        emit!(out, "{}", event_variant_decl(group, variant));
         if variant.fields.is_empty() {
-            writeln!(out, "    pass").unwrap();
+            emit!(out, "    pass");
         }
         for field in &variant.fields {
             write_indented(out, &event_field_decl(module, field));
         }
-        writeln!(out, "\n").unwrap();
+        emit!(out, "\n");
     }
 }
 
@@ -1233,11 +1166,11 @@ fn event_value(module: &mut Module, field: &Field, base: &str) -> String {
 
 fn render_class(out: &mut String, module: &mut Module, class: &Class) {
     if class.is_static() {
-        writeln!(out, "{}", class_decl(Some(module), class)).unwrap();
-        writeln!(out, "    def __init__(self) -> None:").unwrap();
-        writeln!(out, "        raise TypeError(\"{} contains only static methods\")", class.name).unwrap();
+        emit!(out, "{}", class_decl(Some(module), class));
+        emit!(out, "    def __init__(self) -> None:");
+        emit!(out, "        raise TypeError(\"{} contains only static methods\")", class.name);
         render_methods(out, module, class);
-        writeln!(out, "\n").unwrap();
+        emit!(out, "\n");
         return;
     }
     match class.kind {
@@ -1248,22 +1181,16 @@ fn render_class(out: &mut String, module: &mut Module, class: &Class) {
 
 fn render_instance_class(out: &mut String, module: &mut Module, class: &Class) {
     let prefix = module.prefix;
-    writeln!(out, "{}", class_decl(Some(module), class)).unwrap();
-    writeln!(
+    emit!(out, "{}", class_decl(Some(module), class));
+    emit!(
         out,
         "    \"\"\"Owned reference to a native {}.\n\n    `dispose()` (or `with`) releases it; otherwise it is released when the\n    wrapper is garbage collected.\n    \"\"\"",
         class.name
-    )
-    .unwrap();
-    writeln!(out).unwrap();
-    writeln!(out, "    __slots__ = ()").unwrap();
+    );
+    emit!(out);
+    emit!(out, "    __slots__ = ()");
     if class.base.is_none() {
-        writeln!(
-            out,
-            "    _free = staticmethod(_C.{})",
-            c_free_symbol(prefix, &class.name)
-        )
-        .unwrap();
+        emit!(out, "    _free = staticmethod(_C.{})", c_free_symbol(prefix, &class.name));
     }
 
     for ctor in emitted_constructors(class) {
@@ -1273,7 +1200,7 @@ fn render_instance_class(out: &mut String, module: &mut Module, class: &Class) {
         } else {
             "return cls._owned(handle)"
         };
-        writeln!(out).unwrap();
+        emit!(out);
         write_indented(out, &decl);
         render_constructor_body(out, module, class, ctor, finish);
     }
@@ -1281,25 +1208,16 @@ fn render_instance_class(out: &mut String, module: &mut Module, class: &Class) {
     render_methods(out, module, class);
 
     if class.native_object {
-        writeln!(out).unwrap();
-        writeln!(out, "    @property").unwrap();
-        writeln!(out, "    def native_object(self) -> int | None:").unwrap();
-        writeln!(
-            out,
-            "        \"\"\"The platform object behind this handle (NSWindow*, HWND, ...).\"\"\""
-        )
-        .unwrap();
-        writeln!(
-            out,
-            "        return _C.{}(self._handle)",
-            c_native_object_symbol(prefix, &class.name)
-        )
-        .unwrap();
+        emit!(out);
+        emit!(out, "    @property");
+        emit!(out, "    def native_object(self) -> int | None:");
+        emit!(out, "        \"\"\"The platform object behind this handle (NSWindow*, HWND, ...).\"\"\"");
+        emit!(out, "        return _C.{}(self._handle)", c_native_object_symbol(prefix, &class.name));
     }
 
     render_setters(out, module, class);
     render_listener(out, module, class);
-    writeln!(out, "\n").unwrap();
+    emit!(out, "\n");
 }
 
 /// `obj.title = value` for every `GetTitle` property with a matching
@@ -1308,9 +1226,9 @@ fn render_instance_class(out: &mut String, module: &mut Module, class: &Class) {
 fn render_setters(out: &mut String, module: &mut Module, class: &Class) {
     for (setter, decl) in property_setters(module, class) {
         let method = py_method_name(class, setter);
-        writeln!(out).unwrap();
+        emit!(out);
         write_indented(out, &decl);
-        writeln!(out, "        self.{method}(value)").unwrap();
+        emit!(out, "        self.{method}(value)");
     }
 }
 
@@ -1404,7 +1322,7 @@ fn render_methods(out: &mut String, module: &mut Module, class: &Class) {
         if is_folded_method(module.prefix, class, method) {
             continue;
         }
-        writeln!(out).unwrap();
+        emit!(out);
         render_method(out, module, class, method);
         render_async_method(out, module, class, method);
     }
@@ -1426,35 +1344,20 @@ fn render_constructor_body(
     render_callback_locals(out, module, &ctor.params, "        ");
     let args = call_args(module, &ctor.params, Vec::new());
     write_call(out, &format!("        handle = {symbol}("), &args, ")");
-    writeln!(out, "        if not handle:").unwrap();
-    writeln!(
-        out,
-        "            raise _rt.NativeApiError(\"failed to create a {}\")",
-        class.name
-    )
-    .unwrap();
-    writeln!(out, "        {finish}").unwrap();
+    emit!(out, "        if not handle:");
+    emit!(out, "            raise _rt.NativeApiError(\"failed to create a {}\")", class.name);
+    emit!(out, "        {finish}");
 }
 
 fn render_singleton_class(out: &mut String, module: &mut Module, class: &Class) {
-    writeln!(out, "{}", class_decl(Some(module), class)).unwrap();
-    writeln!(
-        out,
-        "    \"\"\"The process-wide {}; every member is static.\"\"\"",
-        class.name
-    )
-    .unwrap();
-    writeln!(out).unwrap();
-    writeln!(out, "    def __init__(self) -> None:").unwrap();
-    writeln!(
-        out,
-        "        raise TypeError(\"{} is a singleton; call its static methods\")",
-        class.name
-    )
-    .unwrap();
+    emit!(out, "{}", class_decl(Some(module), class));
+    emit!(out, "    \"\"\"The process-wide {}; every member is static.\"\"\"", class.name);
+    emit!(out);
+    emit!(out, "    def __init__(self) -> None:");
+    emit!(out, "        raise TypeError(\"{} is a singleton; call its static methods\")", class.name);
     render_methods(out, module, class);
     render_listener(out, module, class);
-    writeln!(out, "\n").unwrap();
+    emit!(out, "\n");
 }
 
 /// Declaration of an ordinary (not loop) method: a property, an instance
@@ -1484,32 +1387,18 @@ fn render_method(out: &mut String, module: &mut Module, class: &Class, method: &
     }
     let instance = class.is_instance() && !method.is_static;
     write_indented(out, &method_decl(module, class, method));
-    if matches!(class.name.as_str(), "Clipboard" | "ClipboardScope") {
+    if let Some(g) = codegen_shared::naming::clipboard_guard(class, method) {
         let data_cond = "(\n            not _rt.valid_clipboard_text(data.text)\n            or not _rt.valid_clipboard_text(data.html)\n            or not _rt.valid_clipboard_text(data.rtf)\n            or any(not _rt.valid_clipboard_text(path) for path in data.file_paths)\n        )";
-        let (condition, async_cb) = match method.name.as_str() {
-            "Write" => (data_cond, false),
-            "WriteText" => ("not _rt.valid_clipboard_text(text)", false),
-            "WriteHtml" => ("not _rt.valid_clipboard_text(html)", false),
-            "WriteRtf" => ("not _rt.valid_clipboard_text(rtf)", false),
-            "WriteFilePaths" => ("any(not _rt.valid_clipboard_text(path) for path in file_paths)", false),
-            "WriteFormatBase64" => (
-                "not _rt.valid_clipboard_text(format) or not _rt.valid_clipboard_text(base64_data)",
-                false,
-            ),
-            "WriteAsync" => (data_cond, true),
-            "WriteTextAsync" => ("not _rt.valid_clipboard_text(text)", true),
-            _ => ("", false),
+        let (cond, is_async) = match g {
+            codegen_shared::naming::ClipboardGuard::Data { is_async } => (data_cond.to_string(), is_async),
+            codegen_shared::naming::ClipboardGuard::Single { param, is_async } => (format!("not _rt.valid_clipboard_text({param})"), is_async),
+            codegen_shared::naming::ClipboardGuard::FilePaths => ("any(not _rt.valid_clipboard_text(path) for path in file_paths)".into(), false),
+            codegen_shared::naming::ClipboardGuard::FormatBase64 => ("not _rt.valid_clipboard_text(format) or not _rt.valid_clipboard_text(base64_data)".into(), false),
         };
-        if !condition.is_empty() {
-            if async_cb {
-                writeln!(
-                    out,
-                    "        if {condition}:\n            callback(False)\n            return"
-                )
-                .unwrap();
-            } else {
-                writeln!(out, "        if {condition}:\n            return False").unwrap();
-            }
+        if is_async {
+            emit!(out, "        if {cond}:\n            callback(False)\n            return");
+        } else {
+            emit!(out, "        if {cond}:\n            return False");
         }
     }
     let receiver = if instance {
@@ -1537,30 +1426,27 @@ fn render_loop_method(out: &mut String, module: &mut Module, symbol: &str) -> bo
     match symbol {
         LOOP_RUN => {
             write_indented(out, &decls[0]);
-            writeln!(
+            emit!(
                 out,
                 "        \"\"\"Runs the platform event loop until `quit()`; returns the exit code.\n\n        Blocks the calling thread, which must be the main thread. With `window`,\n        it is shown and made the primary window. See `run_async()` to keep an\n        asyncio loop running alongside.\n        \"\"\""
-            )
-            .unwrap();
-            writeln!(out, "        return _rt.run_event_loop(window)").unwrap();
-            writeln!(out).unwrap();
+            );
+            emit!(out, "        return _rt.run_event_loop(window)");
+            emit!(out);
             write_indented(out, &decls[1]);
-            writeln!(
+            emit!(
                 out,
                 "        \"\"\"Pumps the platform event loop from the running asyncio loop until\n        `quit()`; resolves with the exit code.\n\n        Tasks, timers and I/O keep running while windows are up. Must be awaited\n        on the main thread.\n        \"\"\""
-            )
-            .unwrap();
-            writeln!(out, "        return await _rt.run_event_loop_async(window)").unwrap();
+            );
+            emit!(out, "        return await _rt.run_event_loop_async(window)");
             true
         }
         LOOP_QUIT => {
             write_indented(out, &decls[0]);
-            writeln!(
+            emit!(
                 out,
                 "        \"\"\"Requests exit of the loop started by `run()` or `run_async()`.\n\n        Returns after requesting confirmation. A quit-request listener may\n        cancel, or defer with an owned EventDecision while awaiting asyncio\n        work. Once all decisions accept, the loop returns `exit_code`.\n        \"\"\""
-            )
-            .unwrap();
-            writeln!(out, "        _rt.quit_event_loop(exit_code)").unwrap();
+            );
+            emit!(out, "        _rt.quit_event_loop(exit_code)");
             true
         }
         _ => false,
@@ -1598,34 +1484,32 @@ fn render_listener(out: &mut String, module: &mut Module, class: &Class) {
     let callback_ty = event_callback_type(prefix, &group.name);
     let (add_decl, remove_decl) = listener_decls(class, &event);
 
-    writeln!(out).unwrap();
+    emit!(out);
     write_indented(out, &add_decl);
     let summary = format!(
         "        \"\"\"Calls `callback` with every {} this {} emits.",
         group.name, class.name
     );
     if summary.len() > 88 {
-        writeln!(
+        emit!(
             out,
             "        \"\"\"Calls `callback` with every {}\n        this {} emits.\n\n        Callbacks run synchronously; coroutine callbacks are not accepted.\n        Use an owned EventDecision for asynchronous request confirmation.\n        Returns the listener id for `remove_listener()`.\n        \"\"\"",
             group.name, class.name
-        )
-        .unwrap();
+        );
     } else {
-        writeln!(
+        emit!(
             out,
             "{summary}\n\n        Callbacks run synchronously; coroutine callbacks are not accepted.\n        Use an owned EventDecision for asynchronous request confirmation.\n        Returns the listener id for `remove_listener()`.\n        \"\"\""
-        )
-        .unwrap();
+        );
     }
-    writeln!(out).unwrap();
-    writeln!(out, "        def trampoline(raw, _user_data):").unwrap();
-    writeln!(out, "            if not raw:").unwrap();
-    writeln!(out, "                return").unwrap();
-    writeln!(out, "            event = {event}._from_c(raw.contents)").unwrap();
-    writeln!(out, "            if event is not None:").unwrap();
-    writeln!(out, "                _rt.deliver_event(callback, event)").unwrap();
-    writeln!(out).unwrap();
+    emit!(out);
+    emit!(out, "        def trampoline(raw, _user_data):");
+    emit!(out, "            if not raw:");
+    emit!(out, "                return");
+    emit!(out, "            event = {event}._from_c(raw.contents)");
+    emit!(out, "            if event is not None:");
+    emit!(out, "                _rt.deliver_event(callback, event)");
+    emit!(out);
     let mut add_args = vec![
         format!("_C.{add}"),
         format!("_C.{callback_ty}"),
@@ -1635,13 +1519,9 @@ fn render_listener(out: &mut String, module: &mut Module, class: &Class) {
         add_args.push("self._handle".to_string());
     }
     write_call(out, "        return _rt.add_listener(", &add_args, ")");
-    writeln!(out).unwrap();
+    emit!(out);
     write_indented(out, &remove_decl);
-    writeln!(
-        out,
-        "        \"\"\"Unregisters a listener. Returns False if unknown.\"\"\""
-    )
-    .unwrap();
+    emit!(out, "        \"\"\"Unregisters a listener. Returns False if unknown.\"\"\"");
     let mut remove_args = vec![format!("_C.{remove}"), "listener_id".to_string()];
     if class.is_instance() {
         remove_args.push("self._handle".to_string());
@@ -1707,8 +1587,8 @@ fn render_callback_locals(out: &mut String, module: &mut Module, params: &[Param
             if matches!(param.ty, TypeRef::Optional { .. }) {
                 // ctypes rejects None for a CFUNCTYPE argument; an empty
                 // instance is the NULL function pointer.
-                writeln!(out, "{indent}native_{name} = {cb_ty}()").unwrap();
-                writeln!(out, "{indent}if {name} is not None:").unwrap();
+                emit!(out, "{indent}native_{name} = {cb_ty}()");
+                emit!(out, "{indent}if {name} is not None:");
                 write_call(
                     out,
                     &format!("{indent}    native_{name} = _rt.make_callback("),
@@ -1730,13 +1610,13 @@ fn render_callback_locals(out: &mut String, module: &mut Module, params: &[Param
             {
                 let name = py_ident(&param.name.to_snake_case());
                 let c_ty = c_type_name(module.prefix, struct_name);
-                writeln!(out, "{indent}native_{name} = (").unwrap();
-                writeln!(out, "{indent}    (_C.{c_ty} * len({name}))(").unwrap();
-                writeln!(out, "{indent}        *(item._to_c() for item in {name})").unwrap();
-                writeln!(out, "{indent}    )").unwrap();
-                writeln!(out, "{indent}    if {name}").unwrap();
-                writeln!(out, "{indent}    else None").unwrap();
-                writeln!(out, "{indent})").unwrap();
+                emit!(out, "{indent}native_{name} = (");
+                emit!(out, "{indent}    (_C.{c_ty} * len({name}))(");
+                emit!(out, "{indent}        *(item._to_c() for item in {name})");
+                emit!(out, "{indent}    )");
+                emit!(out, "{indent}    if {name}");
+                emit!(out, "{indent}    else None");
+                emit!(out, "{indent})");
             }
         }
     }
@@ -1756,14 +1636,9 @@ fn render_return(out: &mut String, module: &mut Module, ty: &TypeRef, indent: &s
         }
         TypeRef::Struct { name, .. } if struct_owns_memory(module.api, name) => {
             let ty = module.qual(name);
-            writeln!(out, "{indent}value = {ty}._from_c(raw)").unwrap();
-            writeln!(
-                out,
-                "{indent}_C.{}(_rt.byref(raw))",
-                c_free_symbol(prefix, name)
-            )
-            .unwrap();
-            writeln!(out, "{indent}return value").unwrap();
+            emit!(out, "{indent}value = {ty}._from_c(raw)");
+            emit!(out, "{indent}_C.{}(_rt.byref(raw))", c_free_symbol(prefix, name));
+            emit!(out, "{indent}return value");
             return;
         }
         TypeRef::Struct { name, .. } => format!("{}._from_c(raw)", module.qual(name)),
@@ -1793,7 +1668,7 @@ fn render_return(out: &mut String, module: &mut Module, ty: &TypeRef, indent: &s
             return;
         }
     }
-    writeln!(out, "{indent}return {value}").unwrap();
+    emit!(out, "{indent}return {value}");
 }
 
 /// Top-level comma-separated arguments of a call.
@@ -1955,7 +1830,7 @@ const MEMBER_INDENT: &str = "    ";
 /// `decl` (a declaration as the reference shows it) at class level.
 fn write_indented(out: &mut String, decl: &str) {
     for line in decl.lines() {
-        writeln!(out, "{MEMBER_INDENT}{line}").unwrap();
+        emit!(out, "{MEMBER_INDENT}{line}");
     }
 }
 
@@ -1984,7 +1859,7 @@ fn def_decl_raw(name: &str, parts: &[String], ret: &str) -> String {
     }
     let mut out = format!("def {name}(\n");
     for part in parts {
-        writeln!(out, "    {part},").unwrap();
+        emit!(out, "    {part},");
     }
     write!(out, ") -> {ret}:").unwrap();
     out
@@ -1994,21 +1869,21 @@ fn def_decl_raw(name: &str, parts: &[String], ret: &str) -> String {
 /// when it would not fit.
 fn write_call(out: &mut String, head: &str, values: &[String], tail: &str) {
     let line = format!("{head}{}{tail}", values.join(", "));
-    if line.len() <= 88 || values.is_empty() {
-        writeln!(out, "{line}").unwrap();
+    if line.len() <= 120 || values.is_empty() {
+        emit!(out, "{line}");
         return;
     }
     let indent: String = head.chars().take_while(|c| *c == ' ').collect();
-    writeln!(out, "{head}").unwrap();
+    emit!(out, "{head}");
     for value in values {
         for line in value.lines() {
-            writeln!(out, "{indent}    {line}").unwrap();
+            emit!(out, "{indent}    {line}");
         }
         // Attach the separator to the final line of a multiline expression.
         out.pop();
         out.push_str(",\n");
     }
-    writeln!(out, "{indent}{tail}").unwrap();
+    emit!(out, "{indent}{tail}");
 }
 
 // --- types ---
@@ -2193,15 +2068,10 @@ fn render_async_method(out: &mut String, module: &mut Module, class: &Class, met
     let instance = class.is_instance() && !method.is_static;
     let name = py_method_name(class, method);
     if !instance {
-        writeln!(out).unwrap();
+        emit!(out);
     }
     write_indented(out, &decl);
-    writeln!(
-        out,
-        "        return await _rt.read_async({}.{name})",
-        if instance { "self" } else { &class.name }
-    )
-    .unwrap();
+    emit!(out, "        return await _rt.read_async({}.{name})", if instance {"self"} else {&class.name});
 }
 
 // ---------------------------------------------------------------------------

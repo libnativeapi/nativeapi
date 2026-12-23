@@ -2,7 +2,6 @@
 //! runtime/cgo.Handle integers; no Go pointer crosses a callback lifetime.
 use codegen_shared::naming::{c_callback_param_type, callback_has_payload};
 use std::collections::{BTreeMap, BTreeSet};
-use std::fmt::Write;
 use std::path::Path;
 
 use codegen_shared::ir::{
@@ -10,7 +9,7 @@ use codegen_shared::ir::{
     Header, Method, Param, Struct, TypeRef,
 };
 use codegen_shared::naming::*;
-use codegen_shared::GeneratedFile;
+use codegen_shared::{emit, GeneratedFile};
 use heck::{ToShoutySnakeCase, ToSnakeCase, ToUpperCamelCase};
 
 const PREFIX: &str = "native_";
@@ -310,9 +309,9 @@ fn from_c(t: &TypeRef, value: &str, borrowed: bool) -> String {
 // call. Callback contexts are transferred to the C ABI, which releases them.
 fn cleanup(out: &mut String, call: &str, deferred: bool) {
     if deferred {
-        writeln!(out, "defer {call}").unwrap();
+        emit!(out, "defer {call}");
     } else {
-        writeln!(out, "cleanup = append(cleanup, func() {{ {call} }})").unwrap();
+        emit!(out, "cleanup = append(cleanup, func() {{ {call} }})");
     }
 }
 fn to_c(
@@ -324,7 +323,7 @@ fn to_c(
     deferred: bool,
 ) -> Vec<String> {
     if is_callback(t) {
-        writeln!(out, "var {local}Fn C.{callback}\nvar {local}Data unsafe.Pointer\nvar {local}Release C.native_release_user_data_t\nif {value} != nil {{\n{local}Data = newCallback({value})\n{local}Fn = C.{callback}(C.go_get_{callback}())\n{local}Release = C.native_release_user_data_t(C.go_get_release_callback())\n}}").unwrap();
+        emit!(out, "var {local}Fn C.{callback}\nvar {local}Data unsafe.Pointer\nvar {local}Release C.native_release_user_data_t\nif {value} != nil {{\n{local}Data = newCallback({value})\n{local}Fn = C.{callback}(C.go_get_{callback}())\n{local}Release = C.native_release_user_data_t(C.go_get_release_callback())\n}}");
         return vec![
             format!("{local}Fn"),
             format!("{local}Data"),
@@ -333,37 +332,33 @@ fn to_c(
     }
     let expr = match t {
         TypeRef::String | TypeRef::CString => {
-            writeln!(out, "{local} := C.CString({value})").unwrap();
+            emit!(out, "{local} := C.CString({value})");
             cleanup(out, &format!("C.free(unsafe.Pointer({local}))"), deferred);
             local.to_owned()
         }
         TypeRef::Optional { inner } => match inner.as_ref() {
             TypeRef::String | TypeRef::CString => {
-                writeln!(
-                    out,
-                    "var {local} *C.char\nif {value} != nil {{ {local} = C.CString(*{value})"
-                )
-                .unwrap();
+                emit!(out, "var {local} *C.char\nif {value} != nil {{ {local} = C.CString(*{value})");
                 cleanup(out, &format!("C.free(unsafe.Pointer({local}))"), deferred);
-                writeln!(out, "}}").unwrap();
+                emit!(out, "}}");
                 local.to_owned()
             }
             TypeRef::Struct { name: n, .. } => {
-                writeln!(out,"var {local} *C.{}\nif {value} != nil {{ temp, {local}Cleanup := toC{}(*{value}); {local} = &temp",c_type_name(PREFIX,n),name(n)).unwrap();
+                emit!(out,"var {local} *C.{}\nif {value} != nil {{ temp, {local}Cleanup := toC{}(*{value}); {local} = &temp",c_type_name(PREFIX,n),name(n));
                 cleanup(out, &format!("{local}Cleanup()"), deferred);
-                writeln!(out, "}}").unwrap();
+                emit!(out, "}}");
                 local.to_owned()
             }
             other => return to_c(out, other, value, local, callback, deferred),
         },
         TypeRef::Struct { name: n, .. } => {
-            writeln!(out, "{local}, {local}Cleanup := toC{}({value})", name(n)).unwrap();
+            emit!(out, "{local}, {local}Cleanup := toC{}({value})", name(n));
             cleanup(out, &format!("{local}Cleanup()"), deferred);
             local.to_owned()
         }
         TypeRef::Object { .. } => format!("{}({value}.nativeHandleValue())", cty(t)),
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
-            writeln!(out, "{local}, {local}Cleanup := stringsToC({value})").unwrap();
+            emit!(out, "{local}, {local}Cleanup := stringsToC({value})");
             cleanup(out, &format!("{local}Cleanup()"), deferred);
             local.to_owned()
         }
@@ -372,21 +367,17 @@ fn to_c(
                 unreachable!()
             };
             let c_struct = c_type_name(PREFIX, n);
-            writeln!(out, "var {local} *C.{c_struct}").unwrap();
-            writeln!(out, "if len({value}) > 0 {{").unwrap();
-            writeln!(
-                out,
-                "{local} = (*C.{c_struct})(C.malloc(C.size_t(len({value})) * C.size_t(unsafe.Sizeof(C.{c_struct}{{}}))))"
-            )
-            .unwrap();
+            emit!(out, "var {local} *C.{c_struct}");
+            emit!(out, "if len({value}) > 0 {{");
+            emit!(out, "{local} = (*C.{c_struct})(C.malloc(C.size_t(len({value})) * C.size_t(unsafe.Sizeof(C.{c_struct}{{}}))))");
             cleanup(out, &format!("C.free(unsafe.Pointer({local}))"), deferred);
-            writeln!(out, "{local}Slice := unsafe.Slice({local}, len({value}))").unwrap();
-            writeln!(out, "for i, item := range {value} {{").unwrap();
-            writeln!(out, "itemC, itemCleanup := toC{}(item)", name(n)).unwrap();
+            emit!(out, "{local}Slice := unsafe.Slice({local}, len({value}))");
+            emit!(out, "for i, item := range {value} {{");
+            emit!(out, "itemC, itemCleanup := toC{}(item)", name(n));
             cleanup(out, "itemCleanup()", deferred);
-            writeln!(out, "{local}Slice[i] = itemC").unwrap();
-            writeln!(out, "}}").unwrap();
-            writeln!(out, "}}").unwrap();
+            emit!(out, "{local}Slice[i] = itemC");
+            emit!(out, "}}");
+            emit!(out, "}}");
             return vec![local.to_owned(), format!("C.size_t(len({value}))")];
         }
         TypeRef::RawPointer => value.to_owned(),
@@ -437,13 +428,13 @@ fn return_value(
     operation: &str,
 ) {
     if matches!(t, TypeRef::Void) {
-        writeln!(out, "{call}").unwrap();
+        emit!(out, "{call}");
         return;
     }
-    writeln!(out, "result := {call}").unwrap();
+    emit!(out, "result := {call}");
     match t.unwrap_optional() {
         TypeRef::String | TypeRef::CString => {
-            writeln!(out, "defer C.free_c_str(result)").unwrap();
+            emit!(out, "defer C.free_c_str(result)");
         }
         TypeRef::Struct { name, .. } => {
             if api
@@ -452,7 +443,7 @@ fn return_value(
                 .flat_map(|h| &h.structs)
                 .any(|s| s.name == *name && struct_has_owned_fields(s))
             {
-                writeln!(out, "defer C.{}(&result)", c_free_symbol(PREFIX, name)).unwrap();
+                emit!(out, "defer C.{}(&result)", c_free_symbol(PREFIX, name));
             }
         }
         TypeRef::Vector { element } => {
@@ -462,30 +453,21 @@ fn return_value(
                 TypeRef::Enum { name, .. } => c_list_free_symbol(PREFIX, name),
                 _ => panic!("unsupported Go list return"),
             };
-            writeln!(out, "defer C.{free}(&result)").unwrap();
+            emit!(out, "defer C.{free}(&result)");
         }
         TypeRef::Map { .. } => {
-            writeln!(out, "defer C.native_string_map_free(&result)").unwrap();
+            emit!(out, "defer C.native_string_map_free(&result)");
         }
         _ => (),
     }
     if error {
         if matches!(t, TypeRef::Bool) {
-            writeln!(
-                out,
-                "if !bool(result) {{ return nativeError(\"{operation}\") }}\nreturn nil"
-            )
-            .unwrap();
+            emit!(out, "if !bool(result) {{ return nativeError(\"{operation}\") }}\nreturn nil");
         } else {
-            writeln!(
-                out,
-                "if result == 0 {{ return nil, nativeError(\"{operation}\") }}\nreturn {}, nil",
-                from_c(t, "result", false)
-            )
-            .unwrap();
+            emit!(out, "if result == 0 {{ return nil, nativeError(\"{operation}\") }}\nreturn {}, nil", from_c(t, "result", false));
         }
     } else {
-        writeln!(out, "return {}", from_c(t, "result", false)).unwrap();
+        emit!(out, "return {}", from_c(t, "result", false));
     }
 }
 
@@ -511,12 +493,8 @@ fn callback_bridge(out: &mut String, bridge: &mut String, cb: &Callback) {
     let mut go_args = vec!["uintptr_t handle".to_owned()];
     go_args.extend(declarations);
     // None of the API's ordinary callbacks currently carries a const pointer.
-    writeln!(bridge,"extern void goCall_{n}({});\nstatic inline void go_{n}({}) {{ if (!data) return; goCall_{n}(*(uintptr_t*)data{}); }}",go_args.join(", "),c_args.join(", "),cb.params.iter().enumerate().map(|(i,_)|format!(", arg{i}")).collect::<String>()).unwrap();
-    writeln!(
-        bridge,
-        "static inline {n} go_get_{n}(void) {{ return go_{n}; }}"
-    )
-    .unwrap();
+    emit!(bridge,"extern void goCall_{n}({});\nstatic inline void go_{n}({}) {{ if (!data) return; goCall_{n}(*(uintptr_t*)data{}); }}",go_args.join(", "),c_args.join(", "),cb.params.iter().enumerate().map(|(i,_)|format!(", arg{i}")).collect::<String>());
+    emit!(bridge, "static inline {n} go_get_{n}(void) {{ return go_{n}; }}");
     let mut go_params = vec!["handle C.uintptr_t".to_owned()];
     go_params.extend(
         cb.params
@@ -524,7 +502,7 @@ fn callback_bridge(out: &mut String, bridge: &mut String, cb: &Callback) {
             .enumerate()
             .map(|(i, t)| format!("arg{i} {}", cty(t))),
     );
-    writeln!(
+    emit!(
         out,
         "//export goCall_{n}\nfunc goCall_{n}({}) {{\ndefer func() {{ _ = recover() }}()\ncgo.Handle(handle).Value().({})({})\n}}",
         go_params.join(", "),
@@ -537,8 +515,7 @@ fn callback_bridge(out: &mut String, bridge: &mut String, cb: &Callback) {
             .map(|(i, t)| from_c(t, &format!("arg{i}"), true))
             .collect::<Vec<_>>()
             .join(", ")
-    )
-    .unwrap();
+    );
 }
 
 // Declaration helpers. The renderers below and `reference` both build every
@@ -695,15 +672,14 @@ fn listener_decls(c: &Class, event: &str) -> (FuncDecl, FuncDecl) {
 fn events(out: &mut String, bridge: &mut String, group: &EventGroup) {
     let gn = name(&group.name);
     let cn = c_type_name(PREFIX, &group.name);
-    writeln!(
+    emit!(
         out,
         "// {gn}Type identifies the active event variant.\ntype {gn}Type int32\nconst ("
-    )
-    .unwrap();
+    );
     for (i, v) in group.variants.iter().enumerate() {
-        writeln!(out, "{}", event_variant_decl(group, v, i)).unwrap();
+        emit!(out, "{}", event_variant_decl(group, v, i));
     }
-    writeln!(out,")\n// {gn} copies an event payload. Handle fields are borrowed until the callback returns.\n// Only fields belonging to Type are populated.\n{} {{\nType {gn}Type", struct_decl(&gn)).unwrap();
+    emit!(out,")\n// {gn} copies an event payload. Handle fields are borrowed until the callback returns.\n// Only fields belonging to Type are populated.\n{} {{\nType {gn}Type", struct_decl(&gn));
     let mut seen = BTreeMap::new();
     for f in group
         .common
@@ -714,57 +690,30 @@ fn events(out: &mut String, bridge: &mut String, group: &EventGroup) {
             assert_eq!(t, f.ty, "conflicting Go event fields");
             continue;
         }
-        writeln!(out, "{}", field_decl(f)).unwrap();
+        emit!(out, "{}", field_decl(f));
     }
-    writeln!(
-        out,
-        "}}\nfunc fromC{gn}(raw *C.{cn}) {gn} {{\nvalue := {gn}{{Type: {gn}Type(raw._type)}}"
-    )
-    .unwrap();
+    emit!(out, "}}\nfunc fromC{gn}(raw *C.{cn}) {gn} {{\nvalue := {gn}{{Type: {gn}Type(raw._type)}}");
     for f in &group.common {
-        writeln!(
-            out,
-            "value.{} = {}",
-            name(&f.name),
-            from_c(&f.ty, &format!("raw.{}", field(&f.name)), true)
-        )
-        .unwrap();
+        emit!(out, "value.{} = {}", name(&f.name), from_c(&f.ty, &format!("raw.{}", field(&f.name)), true));
     }
-    writeln!(out, "switch value.Type {{").unwrap();
+    emit!(out, "switch value.Type {{");
     for v in &group.variants {
-        writeln!(out, "case {gn}{}:", name(&v.discriminant)).unwrap();
+        emit!(out, "case {gn}{}:", name(&v.discriminant));
         for f in &v.fields {
             let helper = format!(
                 "go_{cn}_{}_{}",
                 c_event_variant_field(&v.discriminant),
                 f.name
             );
-            writeln!(
-                bridge,
-                "static inline {} {helper}(const {cn}* event) {{ return event->data.{}.{}; }}",
-                c_field_type(&f.ty, PREFIX),
-                c_event_variant_field(&v.discriminant),
-                f.name.to_snake_case()
-            )
-            .unwrap();
-            writeln!(
-                out,
-                "value.{} = {}",
-                name(&f.name),
-                from_c(&f.ty, &format!("C.{helper}(raw)"), true)
-            )
-            .unwrap();
+            emit!(bridge, "static inline {} {helper}(const {cn}* event) {{ return event->data.{}.{}; }}", c_field_type(&f.ty, PREFIX), c_event_variant_field(&v.discriminant), f.name.to_snake_case());
+            emit!(out, "value.{} = {}", name(&f.name), from_c(&f.ty, &format!("C.{helper}(raw)"), true));
         }
     }
-    writeln!(out, "}}\nreturn value\n}}").unwrap();
+    emit!(out, "}}\nreturn value\n}}");
     let cb = c_event_callback_type(PREFIX, &group.name);
-    writeln!(bridge,"extern void goEvent_{cn}(uintptr_t handle, {cn}* event);\nstatic inline void go_{cb}(const {cn}* event, void* data) {{ if (!data || !event) return; goEvent_{cn}(*(uintptr_t*)data, ({cn}*)event); }}").unwrap();
-    writeln!(
-        bridge,
-        "static inline {cb} go_get_{cb}(void) {{ return go_{cb}; }}"
-    )
-    .unwrap();
-    writeln!(out,"//export goEvent_{cn}\nfunc goEvent_{cn}(handle C.uintptr_t, event *C.{cn}) {{\ndefer func() {{ _ = recover() }}()\nif event == nil {{ return }}\ncgo.Handle(handle).Value().(func({gn}))(fromC{gn}(event))\n}}").unwrap();
+    emit!(bridge,"extern void goEvent_{cn}(uintptr_t handle, {cn}* event);\nstatic inline void go_{cb}(const {cn}* event, void* data) {{ if (!data || !event) return; goEvent_{cn}(*(uintptr_t*)data, ({cn}*)event); }}");
+    emit!(bridge, "static inline {cb} go_get_{cb}(void) {{ return go_{cb}; }}");
+    emit!(out,"//export goEvent_{cn}\nfunc goEvent_{cn}(handle C.uintptr_t, event *C.{cn}) {{\ndefer func() {{ _ = recover() }}()\nif event == nil {{ return }}\ncgo.Handle(handle).Value().(func({gn}))(fromC{gn}(event))\n}}");
 }
 
 fn class(out: &mut String, api: &Api, c: &Class) {
@@ -773,7 +722,7 @@ fn class(out: &mut String, api: &Api, c: &Class) {
     let recv = receiver(c, &[]);
     let singleton_type = ident(&c.name);
     if c.is_singleton() {
-        writeln!(out, "type {singleton_type} struct {{}}\n// {n} provides access to the native {n} singleton.\n// It has no owned handle and does not need to be released.\n{}\n", singleton_decl(c)).unwrap();
+        emit!(out, "type {singleton_type} struct {{}}\n{}\n", singleton_decl(c));
     }
     if c.is_instance() {
         let member = c
@@ -781,13 +730,13 @@ fn class(out: &mut String, api: &Api, c: &Class) {
             .as_ref()
             .map(|b| name(b))
             .unwrap_or_else(|| "nativeHandle".into());
-        writeln!(out,"// {n} owns a native handle. Call Release on the UI thread when done.\n// Copies share ownership state; borrowed event handles must not outlive their callback.\n{} {{ *{member} }}\nfunc wrap{n}(value uint64, borrowed bool) *{n} {{\nif value == 0 {{ return nil }}\nstate := &nativeHandle{{value: value, borrowed: borrowed}}\nif !borrowed {{\nruntime.SetFinalizer(state, func(h *nativeHandle) {{\nif h.value != 0 && !h.borrowed {{\nC.native_handle_finalize_u64(C.uint64_t(h.value))\nh.value = 0\n}}\n}})\n}}\nreturn wrap{n}State(state)\n}}\nfunc wrap{n}State(state *nativeHandle) *{n} {{", struct_decl(&n)).unwrap();
+        emit!(out, "{} {{ *{member} }}\nfunc wrap{n}(value uint64, borrowed bool) *{n} {{ if value == 0 {{ return nil }}; return wrap{n}State(newNativeHandle(value, borrowed)) }}\nfunc wrap{n}State(state *nativeHandle) *{n} {{", struct_decl(&n));
         if let Some(base) = &c.base {
-            writeln!(out, "return &{n}{{wrap{}State(state)}}", name(base)).unwrap();
+            emit!(out, "return &{n}{{wrap{}State(state)}}", name(base));
         } else {
-            writeln!(out, "return &{n}{{state}}").unwrap();
+            emit!(out, "return &{n}{{state}}");
         }
-        writeln!(out,"}}\nfunc ({recv} *{n}) nativeHandleValue() uint64 {{\nif {recv} == nil || {recv}.{member} == nil {{ return 0 }}\nreturn {recv}.{member}.nativeHandleValue()\n}}\n// Release drops this owned reference. Repeated calls and nil receivers are safe.\nfunc ({recv} *{n}) Release() {{\nif {recv}.nativeHandleValue() == 0 || {recv}.borrowed {{ return }}\nruntime.SetFinalizer({recv}.nativeHandle, nil)\nC.{}(C.{cn}({recv}.value))\n{recv}.value = 0\n}}",c_free_symbol(PREFIX,&c.name)).unwrap();
+        emit!(out, "}}\nfunc ({recv} *{n}) nativeHandleValue() uint64 {{ if {recv} == nil || {recv}.{member} == nil {{ return 0 }}; return {recv}.{member}.nativeHandleValue() }}\nfunc ({recv} *{n}) Release() {{ if {recv}.nativeHandleValue() != 0 {{ releaseNativeHandle({recv}.nativeHandle, func(v uint64) {{ C.{}(C.{cn}(v)) }}) }} }}", c_free_symbol(PREFIX, &c.name));
     }
     let mut exported = BTreeSet::new();
     if c.is_instance() {
@@ -800,13 +749,13 @@ fn class(out: &mut String, api: &Api, c: &Class) {
             exported.insert(function.clone()),
             "Go constructor collision: {function}"
         );
-        writeln!(out, "// {function} creates an owned {n}.\n// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.\n{}", decl.open()).unwrap();
+        emit!(out, "{}", decl.open());
         let symbol = c_constructor_symbol(PREFIX, c, ctor);
         let member = symbol
             .strip_prefix(&format!("native_{}_", c.name.to_snake_case()))
             .unwrap();
         let args = arguments(out, &ctor.params, &c.name, member);
-        writeln!(out, "result := C.{symbol}({})\nif result == 0 {{ return nil, nativeError(\"{function}\") }}\nreturn wrap{n}(uint64(result), false), nil\n}}",args.join(", ")).unwrap();
+        emit!(out, "result := C.{symbol}({})\nif result == 0 {{ return nil, nativeError(\"{function}\") }}\nreturn wrap{n}(uint64(result), false), nil\n}}", args.join(", "));
     }
     for m in &c.methods {
         let Some(decl) = class_method_decl(c, m) else {
@@ -819,74 +768,17 @@ fn class(out: &mut String, api: &Api, c: &Class) {
             "Go method collision: {n}.{function}"
         );
         let recv = receiver(c, &m.params);
-        writeln!(
-            out,
-            "// {function} invokes the native {} operation.",
-            m.name
-        )
-        .unwrap();
-        if bool_is_error(m) || object_is_error(c, m) {
-            writeln!(
-                out,
-                "// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause."
-            )
-            .unwrap();
-        } else if matches!(m.return_type, TypeRef::Object { .. }) {
-            writeln!(
-                out,
-                "// The returned reference is owned; nil means no object is available."
-            )
-            .unwrap();
-        }
-        writeln!(out, "{}", decl.open()).unwrap();
-        if c.name == "Clipboard" || c.name == "ClipboardScope" {
+        emit!(out, "{}", decl.open());
+        if let Some(g) = codegen_shared::naming::clipboard_guard(c, m) {
             let data_invalid = "!validClipboardOptionalText(data.Text) || !validClipboardOptionalText(data.HTML) || !validClipboardOptionalText(data.RTF) || !validClipboardPaths(data.FilePaths)";
-            match m.name.as_str() {
-                "Write" => {
-                    writeln!(out, "if {data_invalid} {{ return ErrOperationFailed }}").unwrap();
-                }
-                "WriteText" => {
-                    writeln!(out, "if !validClipboardText(text) {{ return ErrOperationFailed }}")
-                        .unwrap();
-                }
-                "WriteHtml" => {
-                    writeln!(out, "if !validClipboardText(html) {{ return ErrOperationFailed }}")
-                        .unwrap();
-                }
-                "WriteRtf" => {
-                    writeln!(out, "if !validClipboardText(rtf) {{ return ErrOperationFailed }}")
-                        .unwrap();
-                }
-                "WriteFilePaths" => {
-                    writeln!(
-                        out,
-                        "if !validClipboardPaths(filePaths) {{ return ErrOperationFailed }}"
-                    )
-                    .unwrap();
-                }
-                "WriteFormatBase64" => {
-                    writeln!(
-                        out,
-                        "if !validClipboardText(format) || !validClipboardText(base64Data) {{ return ErrOperationFailed }}"
-                    )
-                    .unwrap();
-                }
-                "WriteAsync" => {
-                    writeln!(
-                        out,
-                        "if {data_invalid} {{ if callback != nil {{ callback(false) }}; return }}"
-                    )
-                    .unwrap();
-                }
-                "WriteTextAsync" => {
-                    writeln!(
-                        out,
-                        "if !validClipboardText(text) {{ if callback != nil {{ callback(false) }}; return }}"
-                    )
-                    .unwrap();
-                }
-                _ => {}
-            }
+            let (cond, is_async) = match g {
+                codegen_shared::naming::ClipboardGuard::Data { is_async } => (data_invalid.to_string(), is_async),
+                codegen_shared::naming::ClipboardGuard::Single { param, is_async } => (format!("!validClipboardText({param})"), is_async),
+                codegen_shared::naming::ClipboardGuard::FilePaths => ("!validClipboardPaths(filePaths)".into(), false),
+                codegen_shared::naming::ClipboardGuard::FormatBase64 => ("!validClipboardText(format) || !validClipboardText(base64Data)".into(), false),
+            };
+            let ret = if is_async { "if callback != nil { callback(false) }; return" } else { "return ErrOperationFailed" };
+            emit!(out, "if {cond} {{ {ret} }}");
         }
         let mut args = Vec::new();
         if instance {
@@ -905,28 +797,27 @@ fn class(out: &mut String, api: &Api, c: &Class) {
                 function.clone()
             },
         );
-        writeln!(out, "}}").unwrap();
+        emit!(out, "}}");
     }
     if c.native_object {
-        writeln!(out,"// NativeObject returns a borrowed platform pointer.\nfunc ({recv} *{n}) NativeObject() unsafe.Pointer {{ return C.{}(C.{cn}({recv}.nativeHandleValue())) }}",c_native_object_symbol(PREFIX,&c.name)).unwrap();
+        emit!(out, "func ({recv} *{n}) NativeObject() unsafe.Pointer {{ return C.{}(C.{cn}({recv}.nativeHandleValue())) }}", c_native_object_symbol(PREFIX, &c.name));
     }
     if let Some(event) = &c.event {
         let (add, remove) = listener_decls(c, event);
         let (add, remove) = (add.open(), remove.open());
         let cb = c_event_callback_type(PREFIX, event);
-        let prefix = "";
         let handle = if c.is_instance() {
             format!("C.{cn}({recv}.nativeHandleValue()), ")
         } else {
             String::new()
         };
         let operation = format!("{n}.");
-        writeln!(out,"// {prefix}AddListener invokes callback synchronously on the native UI thread.\n// Remove the listener before releasing its owner. A nil callback is invalid.\n{add}\nif callback == nil {{ return 0, invalidArgument(\"{operation}AddListener\") }}\ndata := newCallback(callback)\nid := C.{}({handle}C.{cb}(C.go_get_{cb}()), data, C.native_release_user_data_t(C.go_get_release_callback()))\nif id == 0 {{ return 0, nativeError(\"{operation}AddListener\") }}\nreturn ListenerID(id), nil\n}}\n// {prefix}RemoveListener unregisters id; an unknown id returns an error.\n{remove}\nif !bool(C.{}({handle}C.native_listener_id_t(id))) {{ return nativeError(\"{operation}RemoveListener\") }}\nreturn nil\n}}",c_add_listener_symbol(PREFIX,&c.name),c_remove_listener_symbol(PREFIX,&c.name)).unwrap();
+        emit!(out, "{add}\nif callback == nil {{ return 0, invalidArgument(\"{operation}AddListener\") }}\ndata := newCallback(callback)\nid := C.{}({handle}C.{cb}(C.go_get_{cb}()), data, C.native_release_user_data_t(C.go_get_release_callback()))\nif id == 0 {{ return 0, nativeError(\"{operation}AddListener\") }}\nreturn ListenerID(id), nil\n}}\n{remove}\nif !bool(C.{}({handle}C.native_listener_id_t(id))) {{ return nativeError(\"{operation}RemoveListener\") }}\nreturn nil\n}}", c_add_listener_symbol(PREFIX, &c.name), c_remove_listener_symbol(PREFIX, &c.name));
     }
 }
 
 pub fn generate(api: &Api, out_dir: &Path) -> Vec<GeneratedFile> {
-    let mut out = format!("{BANNER}package nativeapi\n\n/*\n#include \"bridge.gen.h\"\n*/\nimport \"C\"\nimport (\"runtime\"; \"runtime/cgo\"; \"unsafe\")\n\n");
+    let mut out = format!("{BANNER}package nativeapi\n\n/*\n#include \"bridge.gen.h\"\n*/\nimport \"C\"\nimport (\"runtime\"; \"runtime/cgo\"; \"unsafe\")\n\nfunc newNativeHandle(value uint64, borrowed bool) *nativeHandle {{\n\tstate := &nativeHandle{{value: value, borrowed: borrowed}}\n\tif !borrowed {{\n\t\truntime.SetFinalizer(state, func(h *nativeHandle) {{\n\t\t\tif h.value != 0 && !h.borrowed {{\n\t\t\t\tC.native_handle_finalize_u64(C.uint64_t(h.value))\n\t\t\t\th.value = 0\n\t\t\t}}\n\t\t}})\n\t}}\n\treturn state\n}}\nfunc releaseNativeHandle(h *nativeHandle, free func(uint64)) {{\n\tif h == nil || h.value == 0 || h.borrowed {{ return }}\n\truntime.SetFinalizer(h, nil)\n\tfree(h.value)\n\th.value = 0\n}}\n\n");
     let mut bridge = format!("{BANNER}#pragma once\n#include \"nativeapi.h\"\n#include <stdlib.h>\n#include <stdint.h>\nextern void goReleaseCallback(uintptr_t handle);\nstatic inline void go_release_callback(void* data) {{\nif (data) {{ goReleaseCallback(*(uintptr_t*)data); free(data); }}\n}}\n");
     bridge.push_str("static inline native_release_user_data_t go_get_release_callback(void) { return go_release_callback; }\n");
     let mut callbacks = BTreeMap::new();
@@ -934,48 +825,29 @@ pub fn generate(api: &Api, out_dir: &Path) -> Vec<GeneratedFile> {
     for h in &api.headers {
         for a in &h.aliases {
             if seen_aliases.insert(&a.name) {
-                writeln!(
-                    out,
-                    "// {} identifies a native object.\n{}",
-                    name(&a.name),
-                    alias_decl(a)
-                )
-                .unwrap();
+                emit!(out, "{}", alias_decl(a));
             }
         }
         for e in &h.enums {
-            writeln!(
-                out,
-                "// {} represents native {} values.\n{}\nconst (",
-                name(&e.name),
-                e.name,
-                enum_decl(e)
-            )
-            .unwrap();
+            emit!(out, "{}\nconst (", enum_decl(e));
             for v in &e.variants {
-                writeln!(out, "{}", enum_variant_decl(e, v)).unwrap();
+                emit!(out, "{}", enum_variant_decl(e, v));
             }
-            writeln!(out, ")").unwrap();
+            emit!(out, ")");
         }
         for s in &h.structs {
             let n = name(&s.name);
             let cn = c_type_name(PREFIX, &s.name);
-            writeln!(
-                out,
-                "// {n} holds the native {} value.\n{} {{",
-                s.name,
-                struct_decl(&n)
-            )
-            .unwrap();
+            emit!(out, "{} {{", struct_decl(&n));
             for f in &s.fields {
-                writeln!(out, "{}", field_decl(f)).unwrap();
+                emit!(out, "{}", field_decl(f));
             }
-            writeln!(out, "}}\nfunc fromC{n}(raw C.{cn}) {n} {{\nreturn {n}{{").unwrap();
+            emit!(out, "}}\nfunc fromC{n}(raw C.{cn}) {n} {{\nreturn {n}{{");
             for f in &s.fields {
                 if is_callback(&f.ty) {
                     continue;
                 }
-                writeln!(
+                emit!(
                     out,
                     "{}: {},",
                     name(&f.name),
@@ -987,10 +859,9 @@ pub fn generate(api: &Api, out_dir: &Path) -> Vec<GeneratedFile> {
                         ),
                         _ => from_c(&f.ty, &format!("raw.{}", field(&f.name)), true),
                     }
-                )
-                .unwrap();
+                );
             }
-            writeln!(out,"}}\n}}\nfunc toC{n}(value {n}) (C.{cn}, func()) {{\nvar raw C.{cn}\nvar cleanup []func()").unwrap();
+            emit!(out,"}}\n}}\nfunc toC{n}(value {n}) (C.{cn}, func()) {{\nvar raw C.{cn}\nvar cleanup []func()");
             for (i, f) in s.fields.iter().enumerate() {
                 let cb = c_callback_type_name(PREFIX, &s.name, &f.name);
                 let args = to_c(
@@ -1001,14 +872,9 @@ pub fn generate(api: &Api, out_dir: &Path) -> Vec<GeneratedFile> {
                     &cb,
                     false,
                 );
-                writeln!(out, "raw.{} = {}", field(&f.name), args[0]).unwrap();
+                emit!(out, "raw.{} = {}", field(&f.name), args[0]);
                 if is_callback(&f.ty) {
-                    writeln!(
-                        out,
-                        "raw.{}_user_data = {}\nraw.{}_release_user_data = {}",
-                        f.name, args[1], f.name, args[2]
-                    )
-                    .unwrap();
+                    emit!(out, "raw.{}_user_data = {}\nraw.{}_release_user_data = {}", f.name, args[1], f.name, args[2]);
                     if let TypeRef::Callback { params } = f.ty.unwrap_optional() {
                         callbacks.insert(
                             cb.clone(),
@@ -1020,20 +886,13 @@ pub fn generate(api: &Api, out_dir: &Path) -> Vec<GeneratedFile> {
                     }
                 }
             }
-            writeln!(out,"return raw, func() {{ for i := len(cleanup)-1; i >= 0; i-- {{ cleanup[i]() }} }}\n}}").unwrap();
+            emit!(out,"return raw, func() {{ for i := len(cleanup)-1; i >= 0; i-- {{ cleanup[i]() }} }}\n}}");
             let pseudo = struct_pseudo_class(s);
             for m in &s.methods {
                 let decl = struct_method_decl(&pseudo, m);
                 let mn = method_name(&pseudo, m);
                 let recv = receiver(&pseudo, &m.params);
-                writeln!(
-                    out,
-                    "// {} invokes the native {} operation.\n{}",
-                    decl.name,
-                    m.name,
-                    decl.open()
-                )
-                .unwrap();
+                    emit!(out, "{}", decl.open());
                 let mut args = Vec::new();
                 if !m.is_static {
                     args.extend(to_c(
@@ -1061,18 +920,17 @@ pub fn generate(api: &Api, out_dir: &Path) -> Vec<GeneratedFile> {
                     bool_is_error(m) || object_is_error(&pseudo, m),
                     &format!("{n}.{mn}"),
                 );
-                writeln!(out, "}}").unwrap();
+                emit!(out, "}}");
             }
             for constant in &s.constants {
                 let (value, decl) = struct_constant_decl(s, constant);
-                writeln!(
+                emit!(
                     out,
                     "// {value} is the native {} value.\n{decl} = fromC{n}(C.NATIVE_{}_{})",
                     constant.to_snake_case(),
                     s.name.to_shouty_snake_case(),
                     constant.to_shouty_snake_case()
-                )
-                .unwrap();
+                );
             }
         }
         for group in &h.events {
@@ -1096,7 +954,7 @@ pub fn generate(api: &Api, out_dir: &Path) -> Vec<GeneratedFile> {
         let gn = name(&n);
         let cn = c_list_type_name(PREFIX, &n);
         let f = c_list_field(&n);
-        writeln!(out,"func list{gn}FromC(raw C.{cn}, borrowed bool) []*{gn} {{\nresult := make([]*{gn}, int(raw.count))\nfor i, handle := range unsafe.Slice(raw.{f}, int(raw.count)) {{ result[i] = wrap{gn}(uint64(handle), borrowed) }}\nreturn result\n}}").unwrap();
+        emit!(out,"func list{gn}FromC(raw C.{cn}, borrowed bool) []*{gn} {{\nresult := make([]*{gn}, int(raw.count))\nfor i, handle := range unsafe.Slice(raw.{f}, int(raw.count)) {{ result[i] = wrap{gn}(uint64(handle), borrowed) }}\nreturn result\n}}");
     }
     for cb in callbacks.values() {
         callback_bridge(&mut out, &mut bridge, cb);
@@ -1256,7 +1114,7 @@ fn payload_callback_bridge(out: &mut String, bridge: &mut String, cb: &Callback)
             }
         })
         .collect::<Vec<_>>();
-    writeln!(bridge, "extern void goCall_{n}(uintptr_t handle, {}, native_event_delivery_t delivery);\nstatic inline void go_{n}({}) {{ if (!data) {{ native_event_delivery_complete(delivery, false); return; }} goCall_{n}(*(uintptr_t*)data, {}, delivery); }}\nstatic inline {n} go_get_{n}(void) {{ return go_{n}; }}", go_decl.join(", "), cargs.join(", "), forwarded.join(", ")).unwrap();
+    emit!(bridge, "extern void goCall_{n}(uintptr_t handle, {}, native_event_delivery_t delivery);\nstatic inline void go_{n}({}) {{ if (!data) {{ native_event_delivery_complete(delivery, false); return; }} goCall_{n}(*(uintptr_t*)data, {}, delivery); }}\nstatic inline {n} go_get_{n}(void) {{ return go_{n}; }}", go_decl.join(", "), cargs.join(", "), forwarded.join(", "));
     let mut ptr_checks = Vec::new();
     let args = cb
         .params
@@ -1311,7 +1169,7 @@ fn payload_callback_bridge(out: &mut String, bridge: &mut String, cb: &Callback)
     } else {
         format!("{}\n", ptr_checks.join("\n"))
     };
-    writeln!(
+    emit!(
         out,
         "//export goCall_{n}\nfunc goCall_{n}(handle C.uintptr_t, {}, delivery C.native_event_delivery_t) {{\naccept := false\ndefer func() {{\nif r := recover(); r != nil {{\naccept = false\n}}\nC.native_event_delivery_complete(delivery, C.bool(accept))\n}}()\nif !bool(C.native_event_delivery_is_active(delivery)) {{ return }}\n{guards}cgo.Handle(handle).Value().({})({})\naccept = true\n}}",
         go_args.join(", "),
@@ -1319,8 +1177,7 @@ fn payload_callback_bridge(out: &mut String, bridge: &mut String, cb: &Callback)
             params: cb.params.clone()
         }),
         args.join(", ")
-    )
-    .unwrap();
+    );
 }
 
 /// Signatures this generator emits, keyed by `codegen_shared::symbols`.

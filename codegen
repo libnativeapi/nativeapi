@@ -8,11 +8,10 @@ Orchestrates the Rust generators in tools/codegen against the workspace layout:
     ./codegen bindings           # bindings only (parses headers, writes no C ABI)
     ./codegen bindings --lang rust,go,swift
     ./codegen check              # verify everything is up to date (CI mode)
-    ./codegen ffigen             # Dart bindings, then ffigen (cnativeapi's raw FFI)
+    ./codegen ffigen             # regenerate Dart bindings (including cnativeapi raw FFI)
     ./codegen readme             # copy the shared README sections into every repo
-    ./codegen sync               # after a core change: regenerate everything,
-                                 #   rerun bindgen/ffigen, and commit core,
-                                 #   then the workspace
+    ./codegen sync               # after a core change: regenerate everything
+                                 #   and commit core, then the workspace
     ./codegen sync -m "Add Foo API" --push
     ./codegen --dump-ir ir.json  # also keep the intermediate IR at this path
 
@@ -26,14 +25,10 @@ repository under bindings/ and builds against the core/ submodule directly.
 """
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor
-import json
 import os
 import re
-import shutil
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 WORKSPACE = Path(__file__).resolve().parent
@@ -210,82 +205,6 @@ def current_branch(repo: Path) -> str:
     return branch
 
 
-def regen_rust_raw_ffi(repo: Path) -> bool:
-    if shutil.which("bindgen") is None:
-        print("warning: bindgen not installed, skipped regenerating "
-              "bindings/rust/cnativeapi/src/bindings.rs", file=sys.stderr)
-        return False
-    clang_args = ["-x", "c"]
-    if sys.platform == "darwin":
-        sysroot = subprocess.run(
-            ["xcrun", "--show-sdk-path"], capture_output=True, text=True, check=True,
-        ).stdout.strip()
-        clang_args += ["-isysroot", sysroot]
-    cmd = [
-        "bindgen", str(CORE / "include" / "nativeapi.h"),
-        "--allowlist-function", "native_.*|free_c_str",
-        "--allowlist-type", "native_.*",
-        "--allowlist-var", "NATIVE_.*",
-        "--with-derive-default", "--no-layout-tests", "--no-prepend-enum-name",
-        "--raw-line", "#![allow(non_upper_case_globals)]",
-        "--raw-line", "#![allow(non_camel_case_types)]",
-        "--raw-line", "#![allow(non_snake_case)]",
-        "-o", str(repo / "cnativeapi" / "src" / "bindings.rs"),
-        "--", *clang_args,
-        f"-I{CORE / 'src'}", f"-I{CORE / 'include'}",
-    ]
-    if subprocess.run(cmd).returncode != 0:
-        print("warning: bindgen failed; bindings.rs may be stale", file=sys.stderr)
-        return False
-    return True
-
-
-def regen_dart_ffi(repo: Path) -> bool:
-    """Run ffigen over bindings/dart/cnativeapi/ffigen.yaml (written by the
-    bindings generator), refreshing lib/src/bindings_generated.dart."""
-    package = repo / "cnativeapi"
-    dart_bin = shutil.which("dart")
-    if dart_bin is None:
-        print("warning: dart not installed, skipped ffigen", file=sys.stderr)
-        return False
-    package_config = package / ".dart_tool" / "package_config.json"
-    pubspec = package / "pubspec.yaml"
-    needs_pub_get = not package_config.exists() or (
-        pubspec.exists() and pubspec.stat().st_mtime > package_config.stat().st_mtime
-    )
-    if needs_pub_get:
-        if subprocess.run([dart_bin, "pub", "get"], cwd=package).returncode != 0:
-            print("warning: dart pub get failed; skipped ffigen", file=sys.stderr)
-            return False
-    config = package / "ffigen.yaml"
-    temporary = None
-    try:
-        # LIBCLANG_PATH names libclang or its directory; ffigen wants the LLVM
-        # root in llvm-path. Keep that machine-specific path out of the
-        # checked-in configuration by passing it through a temporary copy.
-        if os.environ.get("LIBCLANG_PATH"):
-            llvm = Path(os.environ["LIBCLANG_PATH"])
-            if llvm.is_file():
-                llvm = llvm.parent
-            with tempfile.NamedTemporaryFile(mode="w", suffix=".yaml", dir=package,
-                                             encoding="utf-8", delete=False) as out:
-                out.write(config.read_text(encoding="utf-8"))
-                out.write("\nllvm-path:\n")
-                for candidate in (llvm, llvm.parent):
-                    out.write("  - " + json.dumps(str(candidate)) + "\n")
-            temporary = config = Path(out.name)
-        result = subprocess.run([dart_bin, "run", "ffigen", "--config", str(config)],
-                                cwd=package)
-    finally:
-        if temporary:
-            temporary.unlink()
-    if result.returncode != 0:
-        print("warning: ffigen failed; bindings_generated.dart may be stale",
-              file=sys.stderr)
-        return False
-    return True
-
-
 def commit_if_dirty(repo: Path, message: str) -> bool:
     if not dirty(repo):
         return False
@@ -316,21 +235,6 @@ def cmd_sync(args, langs: list[str], ir: Path) -> None:
     short = core_sha[:9]
 
     sync_message = f"Sync with core {short}"
-    ffi_tasks = []
-    for binding in bindings:
-        print(f"==> syncing {binding.relative_to(WORKSPACE)}")
-        if binding == BINDINGS["rust"][1]:
-            ffi_tasks.append((regen_rust_raw_ffi, binding))
-        if binding == BINDINGS["dart"][1]:
-            ffi_tasks.append((regen_dart_ffi, binding))
-    if len(ffi_tasks) > 1:
-        with ThreadPoolExecutor(max_workers=len(ffi_tasks)) as pool:
-            futures = [pool.submit(fn, repo) for fn, repo in ffi_tasks]
-            for fut in futures:
-                fut.result()
-    else:
-        for fn, repo in ffi_tasks:
-            fn(repo)
 
     # The core pointer, everything under the synced bindings, and the API
     # reference the website builds from.
@@ -411,8 +315,6 @@ def main() -> None:
             run_bindings(ir, ["dart"], check=False, include_api_reference=False)
         else:
             run_bindings(None, ["dart"], check=False, include_api_reference=False)
-        if not regen_dart_ffi(BINDINGS["dart"][1]):
-            sys.exit(1)
     elif args.command == "sync":
         cmd_sync(args, langs, ir)
 

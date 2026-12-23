@@ -1050,3 +1050,137 @@ pub fn listed_enums(api: &Api) -> BTreeSet<String> {
     }
     result
 }
+
+/// Every callback typedef a header needs, in declaration order.
+#[derive(Debug, Clone)]
+pub struct CallbackDecl {
+    pub name: String,
+    pub params: Vec<TypeRef>,
+}
+
+/// Callback typedefs for constructor parameters are named after the C symbol
+/// the constructor produces, so overloads do not collide.
+pub fn ctor_member_name(class: &Class, ctor: &Constructor) -> String {
+    match constructor_suffix(class, ctor) {
+        Some(suffix) => format!("create_{}", suffix.to_snake_case()),
+        None => "create".to_string(),
+    }
+}
+
+pub fn collect_callbacks(header: &Header, prefix: &str) -> Vec<CallbackDecl> {
+    let mut seen = BTreeSet::new();
+    let mut out = Vec::new();
+    let mut push = |owner: &str, member: &str, ty: &TypeRef, out: &mut Vec<CallbackDecl>| {
+        let TypeRef::Callback { params } = ty.unwrap_optional() else {
+            return;
+        };
+        let name = c_callback_type_name(prefix, owner, member);
+        if seen.insert(name.clone()) {
+            out.push(CallbackDecl {
+                name,
+                params: params.clone(),
+            });
+        }
+    };
+
+    for item in &header.structs {
+        for field in &item.fields {
+            push(&item.name, &field.name, &field.ty, &mut out);
+        }
+        for method in &item.methods {
+            for param in &method.params {
+                push(&item.name, &method.name, &param.ty, &mut out);
+            }
+        }
+    }
+    for class in &header.classes {
+        for ctor in &class.constructors {
+            for param in &ctor.params {
+                push(&class.name, &ctor_member_name(class, ctor), &param.ty, &mut out);
+            }
+        }
+        for method in &class.methods {
+            for param in &method.params {
+                push(&class.name, &method.name, &param.ty, &mut out);
+            }
+        }
+    }
+    out
+}
+
+pub fn header_enum_lists(header: &Header) -> BTreeSet<String> {
+    fn walk(ty: &TypeRef, found: &mut BTreeSet<String>) {
+        match ty {
+            TypeRef::Vector { element } => {
+                if let TypeRef::Enum { name, .. } = element.as_ref() {
+                    found.insert(name.clone());
+                }
+            }
+            TypeRef::Callback { params } => {
+                for ty in params {
+                    walk(ty, found);
+                }
+            }
+            TypeRef::Optional { inner } => walk(inner, found),
+            _ => {}
+        }
+    }
+    let mut found = BTreeSet::new();
+    for class in &header.classes {
+        for method in &class.methods {
+            walk(&method.return_type, &mut found);
+            for param in &method.params {
+                walk(&param.ty, &mut found);
+            }
+        }
+    }
+    found
+}
+
+/// Shared NUL-byte input validation classification for clipboard write methods,
+/// avoiding duplicating the 8-method match table across every binding generator.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClipboardGuard {
+    Data { is_async: bool },
+    Single { param: &'static str, is_async: bool },
+    FilePaths,
+    FormatBase64,
+}
+
+pub fn clipboard_guard(class: &Class, method: &Method) -> Option<ClipboardGuard> {
+    if !matches!(class.name.as_str(), "Clipboard" | "ClipboardScope") {
+        return None;
+    }
+    match method.name.as_str() {
+        "Write" => Some(ClipboardGuard::Data { is_async: false }),
+        "WriteText" => Some(ClipboardGuard::Single {
+            param: "text",
+            is_async: false,
+        }),
+        "WriteHtml" => Some(ClipboardGuard::Single {
+            param: "html",
+            is_async: false,
+        }),
+        "WriteRtf" => Some(ClipboardGuard::Single {
+            param: "rtf",
+            is_async: false,
+        }),
+        "WriteFilePaths" => Some(ClipboardGuard::FilePaths),
+        "WriteFormatBase64" => Some(ClipboardGuard::FormatBase64),
+        "WriteAsync" => Some(ClipboardGuard::Data { is_async: true }),
+        "WriteTextAsync" => Some(ClipboardGuard::Single {
+            param: "text",
+            is_async: true,
+        }),
+        _ => None,
+    }
+}
+
+/// True when an enum's numeric values form a bitmask (0 or powers of two with
+/// at least one bit >= 4).
+pub fn is_flags_enum(item: &Enum) -> bool {
+    item.variants
+        .iter()
+        .all(|v| v.value == 0 || (v.value > 0 && v.value & (v.value - 1) == 0))
+        && item.variants.iter().any(|v| v.value >= 4)
+}

@@ -17,7 +17,6 @@
 //! The TypeScript uses erasable syntax only (no `enum`, no parameter
 //! properties), so Node's type stripping, Deno and Bun run it without a build.
 
-use std::fmt::Write;
 use std::path::Path;
 
 use heck::{ToLowerCamelCase, ToSnakeCase, ToUpperCamelCase};
@@ -35,7 +34,7 @@ use codegen_shared::naming::{
     constructor_suffix, emitted_group, is_binding_accessor, struct_owns_memory, swift_method_name,
     TypeOrigins, STRING_FREE_FN, STRING_LIST_FREE_FN, STRING_MAP_FREE_FN,
 };
-use codegen_shared::GeneratedFile;
+use codegen_shared::{emit, GeneratedFile};
 
 const BANNER: &str = "// AUTO-GENERATED. DO NOT EDIT.\n\
 // Any manual changes WILL BE LOST when this file is regenerated.\n";
@@ -107,30 +106,21 @@ pub fn generate_shared(api: &Api, js_root: &Path, prefix: &str) -> Vec<Generated
 fn modules_cc(api: &Api) -> String {
     let mut out = String::from(BANNER);
     out.push('\n');
-    writeln!(out, "#include \"../napi_support.h\"").unwrap();
-    writeln!(out).unwrap();
-    writeln!(out, "namespace nativeapi_js {{").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "#include \"../napi_support.h\"");
+    emit!(out);
+    emit!(out, "namespace nativeapi_js {{");
+    emit!(out);
     for header in &api.headers {
-        writeln!(
-            out,
-            "void {}(napi_env env, napi_value exports);",
-            register_fn(header)
-        )
-        .unwrap();
+        emit!(out, "void {}(napi_env env, napi_value exports);", register_fn(header));
     }
-    writeln!(out).unwrap();
-    writeln!(
-        out,
-        "void RegisterGenerated(napi_env env, napi_value exports) {{"
-    )
-    .unwrap();
+    emit!(out);
+    emit!(out, "void RegisterGenerated(napi_env env, napi_value exports) {{");
     for header in &api.headers {
-        writeln!(out, "  {}(env, exports);", register_fn(header)).unwrap();
+        emit!(out, "  {}(env, exports);", register_fn(header));
     }
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
-    writeln!(out, "}}  // namespace nativeapi_js").unwrap();
+    emit!(out, "}}");
+    emit!(out);
+    emit!(out, "}}  // namespace nativeapi_js");
     out
 }
 
@@ -138,7 +128,7 @@ fn modules_ts(api: &Api) -> String {
     let mut out = String::from(BANNER);
     out.push('\n');
     for header in &api.headers {
-        writeln!(out, "export * from \"./{}.ts\";", header.stem).unwrap();
+        emit!(out, "export * from \"./{}.ts\";", header.stem);
     }
     out
 }
@@ -154,34 +144,30 @@ fn register_fn(header: &Header) -> String {
 fn types_header(api: &Api, prefix: &str) -> String {
     let mut out = String::from(BANNER);
     out.push('\n');
-    writeln!(out, "#pragma once").unwrap();
-    writeln!(out).unwrap();
-    writeln!(out, "#include \"../napi_support.h\"").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "#pragma once");
+    emit!(out);
+    emit!(out, "#include \"../napi_support.h\"");
+    emit!(out);
     for header in &api.headers {
-        writeln!(out, "#include \"capi/{}_c.h\"", header.stem).unwrap();
+        emit!(out, "#include \"capi/{}_c.h\"", header.stem);
     }
-    writeln!(out).unwrap();
-    writeln!(out, "namespace nativeapi_js {{").unwrap();
-    writeln!(out).unwrap();
+    emit!(out);
+    emit!(out, "namespace nativeapi_js {{");
+    emit!(out);
 
     // Declarations first: converters call each other across headers.
     for header in &api.headers {
         for item in &header.structs {
             let c_ty = c_type_name(prefix, &item.name);
-            writeln!(out, "inline Value ToValue(const {c_ty}& value);").unwrap();
-            writeln!(
-                out,
-                "inline bool FromJs(napi_env env, napi_value value, {c_ty}* out, Arena& arena);"
-            )
-            .unwrap();
+            emit!(out, "inline Value ToValue(const {c_ty}& value);");
+            emit!(out, "inline bool FromJs(napi_env env, napi_value value, {c_ty}* out, Arena& arena);");
         }
         for group in &header.events {
             let c_ty = c_type_name(prefix, &group.name);
-            writeln!(out, "inline Value ToValue(const {c_ty}& event);").unwrap();
+            emit!(out, "inline Value ToValue(const {c_ty}& event);");
         }
     }
-    writeln!(out).unwrap();
+    emit!(out);
 
     for header in &api.headers {
         for item in &header.structs {
@@ -192,31 +178,25 @@ fn types_header(api: &Api, prefix: &str) -> String {
         }
     }
 
-    writeln!(out, "}}  // namespace nativeapi_js").unwrap();
+    emit!(out, "}}  // namespace nativeapi_js");
     out
 }
 
 fn render_struct_converters(out: &mut String, item: &Struct, prefix: &str) {
     let c_ty = c_type_name(prefix, &item.name);
 
-    writeln!(out, "inline Value ToValue(const {c_ty}& value) {{").unwrap();
-    writeln!(out, "  Value result = Value::Object();").unwrap();
+    emit!(out, "inline Value ToValue(const {c_ty}& value) {{");
+    emit!(out, "  Value result = Value::Object();");
     for field in &item.fields {
         if matches!(field.ty.unwrap_optional(), TypeRef::Callback { .. }) {
             continue;
         }
         let access = format!("value.{}", field.name.to_snake_case());
-        writeln!(
-            out,
-            "  result.Set(\"{}\", {});",
-            js_field(&field.name),
-            value_expr(&field.ty, &access)
-        )
-        .unwrap();
+        emit!(out, "  result.Set(\"{}\", {});", js_field(&field.name), value_expr(&field.ty, &access));
     }
-    writeln!(out, "  return result;").unwrap();
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "  return result;");
+    emit!(out, "}}");
+    emit!(out);
 
     // Missing properties keep the zero value, so a partial object literal is a
     // valid argument; wrong types still throw.
@@ -224,35 +204,13 @@ fn render_struct_converters(out: &mut String, item: &Struct, prefix: &str) {
         .fields
         .iter()
         .any(|f| matches!(f.ty.unwrap_optional(), TypeRef::Callback { .. }));
-    writeln!(
-        out,
-        "inline bool FromJs(napi_env env, napi_value value, {c_ty}* out, Arena& arena) {{"
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "  if (!ExpectObject(env, value, \"{}\")) {{",
-        item.name
-    )
-    .unwrap();
-    writeln!(out, "    return false;").unwrap();
-    writeln!(out, "  }}").unwrap();
+    emit!(out, "inline bool FromJs(napi_env env, napi_value value, {c_ty}* out, Arena& arena) {{");
+    emit!(out, "  if (!ExpectObject(env, value, \"{}\")) return false;", item.name);
     if has_callbacks {
-        writeln!(out, "  std::vector<Callback*> allocated_callbacks;").unwrap();
-        writeln!(out, "  auto fail = [&] {{").unwrap();
-        writeln!(out, "    for (Callback* cb : allocated_callbacks) {{").unwrap();
-        writeln!(out, "      Callback::ReleaseUserData(cb);").unwrap();
-        writeln!(out, "    }}").unwrap();
-        writeln!(out, "    *out = {{}};").unwrap();
-        writeln!(out, "    return false;").unwrap();
-        writeln!(out, "  }};").unwrap();
+        emit!(out, "  std::vector<Callback*> allocated_callbacks;\n  auto fail = [&] {{ for (Callback* cb : allocated_callbacks) Callback::ReleaseUserData(cb); *out = {{}}; return false; }};");
     }
-    let fail_ret = if has_callbacks {
-        "return fail();"
-    } else {
-        "return false;"
-    };
-    writeln!(out, "  napi_value field = nullptr;").unwrap();
+    let fail_ret = if has_callbacks { "return fail();" } else { "return false;" };
+    emit!(out, "  napi_value field = nullptr;");
     for field in &item.fields {
         let raw = field.name.to_snake_case();
         let nullable_field = matches!(
@@ -262,108 +220,54 @@ fn render_struct_converters(out: &mut String, item: &Struct, prefix: &str) {
                 | TypeRef::Callback { .. }
                 | TypeRef::Vector { .. }
         );
-        let getter = if nullable_field {
-            "GetOptionalField"
-        } else {
-            "GetField"
-        };
-        writeln!(
-            out,
-            "  if (!{getter}(env, value, \"{}\", &field)) {{",
-            js_field(&field.name)
-        )
-        .unwrap();
-        writeln!(out, "    {fail_ret}").unwrap();
-        writeln!(out, "  }}").unwrap();
-        writeln!(out, "  if (field != nullptr) {{").unwrap();
+        let getter = if nullable_field { "GetOptionalField" } else { "GetField" };
+        emit!(out, "  if (!{getter}(env, value, \"{}\", &field)) {fail_ret}", js_field(&field.name));
         match field.ty.unwrap_optional() {
             TypeRef::Callback { params } => {
                 let user_data = c_user_data_param(&field.name);
-                writeln!(out, "    Callback* callback = nullptr;").unwrap();
-                writeln!(
-                    out,
-                    "    if (!GetCallback(env, field, /*optional=*/true, &callback)) {{"
-                )
-                .unwrap();
-                writeln!(out, "      {fail_ret}").unwrap();
-                writeln!(out, "    }}").unwrap();
-                writeln!(out, "    if (callback) allocated_callbacks.push_back(callback);")
-                    .unwrap();
-                writeln!(
-                    out,
-                    "    out->{raw} = callback ? {} : nullptr;",
-                    trampoline(params, prefix)
-                )
-                .unwrap();
-                writeln!(out, "    out->{user_data} = callback;").unwrap();
-                writeln!(
-                    out,
-                    "    out->{} = &Callback::ReleaseUserData;",
-                    c_release_user_data_param(&field.name)
-                )
-                .unwrap();
+                emit!(out, "  if (field != nullptr) {{");
+                emit!(out, "    Callback* callback = nullptr;");
+                emit!(out, "    if (!GetCallback(env, field, /*optional=*/true, &callback)) {fail_ret}");
+                emit!(out, "    if (callback) allocated_callbacks.push_back(callback);");
+                emit!(out, "    out->{raw} = callback ? {} : nullptr;", trampoline(params, prefix));
+                emit!(out, "    out->{user_data} = callback;");
+                emit!(out, "    out->{} = &Callback::ReleaseUserData;", c_release_user_data_param(&field.name));
+                emit!(out, "  }}");
             }
             other => {
                 let read = read_into(other, "field", &format!("&out->{raw}"));
-                writeln!(out, "    if (!{read}) {{").unwrap();
-                writeln!(out, "      {fail_ret}").unwrap();
-                writeln!(out, "    }}").unwrap();
+                emit!(out, "  if (field != nullptr && !{read}) {fail_ret}");
             }
         }
-        writeln!(out, "  }}").unwrap();
     }
-    writeln!(out, "  return true;").unwrap();
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "  return true;\n}}\n");
 }
 
 fn render_event_converter(out: &mut String, group: &EventGroup, prefix: &str) {
     let c_ty = c_type_name(prefix, &group.name);
-    writeln!(out, "inline Value ToValue(const {c_ty}& event) {{").unwrap();
-    writeln!(out, "  Value result = Value::Object();").unwrap();
-    writeln!(out, "  switch (event.type) {{").unwrap();
+    emit!(out, "inline Value ToValue(const {c_ty}& event) {{");
+    emit!(out, "  Value result = Value::Object();");
+    emit!(out, "  switch (event.type) {{");
     for variant in &group.variants {
-        writeln!(
-            out,
-            "    case {}:",
-            c_event_variant(prefix, &group.name, &variant.discriminant)
-        )
-        .unwrap();
-        writeln!(
-            out,
-            "      result.Set(\"type\", Value::String(\"{}\"));",
-            event_tag(&variant.discriminant)
-        )
-        .unwrap();
+        emit!(out, "    case {}:", c_event_variant(prefix, &group.name, &variant.discriminant));
+        emit!(out, "      result.Set(\"type\", Value::String(\"{}\"));", event_tag(&variant.discriminant));
         let payload = c_event_variant_field(&variant.discriminant);
         for field in &variant.fields {
             let access = format!("event.data.{payload}.{}", field.name.to_snake_case());
-            writeln!(
-                out,
-                "      result.Set(\"{}\", {});",
-                js_field(&field.name),
-                value_expr(&field.ty, &access)
-            )
-            .unwrap();
+            emit!(out, "      result.Set(\"{}\", {});", js_field(&field.name), value_expr(&field.ty, &access));
         }
-        writeln!(out, "      break;").unwrap();
+        emit!(out, "      break;");
     }
-    writeln!(out, "    default:").unwrap();
-    writeln!(out, "      return Value::Null();").unwrap();
-    writeln!(out, "  }}").unwrap();
+    emit!(out, "    default:");
+    emit!(out, "      return Value::Null();");
+    emit!(out, "  }}");
     for field in &group.common {
         let access = format!("event.{}", field.name.to_snake_case());
-        writeln!(
-            out,
-            "  result.Set(\"{}\", {});",
-            js_field(&field.name),
-            value_expr(&field.ty, &access)
-        )
-        .unwrap();
+        emit!(out, "  result.Set(\"{}\", {});", js_field(&field.name), value_expr(&field.ty, &access));
     }
-    writeln!(out, "  return result;").unwrap();
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "  return result;");
+    emit!(out, "}}");
+    emit!(out);
 }
 
 /// A C value (struct field, event field, callback argument) as a `Value`.
@@ -508,42 +412,33 @@ fn glue_file(api: &Api, header: &Header, prefix: &str) -> String {
 
     let mut out = String::from(BANNER);
     out.push('\n');
-    writeln!(out, "#include \"types.h\"").unwrap();
-    writeln!(out).unwrap();
-    writeln!(out, "namespace nativeapi_js {{").unwrap();
+    emit!(out, "#include \"types.h\"");
+    emit!(out);
+    emit!(out, "namespace nativeapi_js {{");
     if !glue.out.is_empty() {
-        writeln!(out, "namespace {{").unwrap();
-        writeln!(out).unwrap();
+        emit!(out, "namespace {{");
+        emit!(out);
         out.push_str(&glue.out);
-        writeln!(out, "}}  // namespace").unwrap();
+        emit!(out, "}}  // namespace");
     }
-    writeln!(out).unwrap();
-    writeln!(
-        out,
-        "void {}(napi_env env, napi_value exports) {{",
-        register_fn(header)
-    )
-    .unwrap();
+    emit!(out);
+    emit!(out, "void {}(napi_env env, napi_value exports) {{", register_fn(header));
     for item in &header.structs {
         for constant in &item.constants {
             let symbol = c_struct_constant(prefix, &item.name, constant);
-            writeln!(
-                out,
-                "  ExportValue(env, exports, \"{symbol}\", ToValue({symbol}));"
-            )
-            .unwrap();
+            emit!(out, "  ExportValue(env, exports, \"{symbol}\", ToValue({symbol}));");
         }
     }
     for symbol in &glue.exports {
-        writeln!(out, "  Export(env, exports, \"{symbol}\", Js_{symbol});").unwrap();
+        emit!(out, "  Export(env, exports, \"{symbol}\", Js_{symbol});");
     }
     if glue.exports.is_empty() && header.structs.iter().all(|s| s.constants.is_empty()) {
-        writeln!(out, "  (void)env;").unwrap();
-        writeln!(out, "  (void)exports;").unwrap();
+        emit!(out, "  (void)env;");
+        emit!(out, "  (void)exports;");
     }
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
-    writeln!(out, "}}  // namespace nativeapi_js").unwrap();
+    emit!(out, "}}");
+    emit!(out);
+    emit!(out, "}}  // namespace nativeapi_js");
     out
 }
 
@@ -597,34 +492,24 @@ impl Glue<'_> {
         return_type: &TypeRef,
     ) {
         let out = &mut self.out;
-        writeln!(
-            out,
-            "napi_value Js_{symbol}(napi_env env, napi_callback_info info) {{"
-        )
-        .unwrap();
-        writeln!(out, "  Args args(env, info);").unwrap();
-        writeln!(out, "  if (!args.ok()) {{").unwrap();
-        writeln!(out, "    return nullptr;").unwrap();
-        writeln!(out, "  }}").unwrap();
-        writeln!(out, "  Arena arena;").unwrap();
-        writeln!(out, "  (void)arena;").unwrap();
+        let uses_arena = matches!(&receiver, Some(Receiver::Value(_)))
+            || params.iter().any(|p| param_needs_arena(&p.ty));
+        emit!(out, "napi_value Js_{symbol}(napi_env env, napi_callback_info info) {{");
+        emit!(out, "  NATIVEAPI_ARGS;");
+        if uses_arena {
+            emit!(out, "  Arena arena;");
+        }
 
         let mut call_args = Vec::new();
         let mut index = 0usize;
         match &receiver {
             Some(Receiver::Handle) => {
-                writeln!(out, "  uint64_t self = 0;").unwrap();
-                writeln!(out, "  if (!GetHandle(env, args[0], &self)) {{").unwrap();
-                writeln!(out, "    return nullptr;").unwrap();
-                writeln!(out, "  }}").unwrap();
+                emit!(out, "  NATIVEAPI_SELF;");
                 call_args.push("self".to_string());
                 index = 1;
             }
             Some(Receiver::Value(c_ty)) => {
-                writeln!(out, "  {c_ty} self = {{}};").unwrap();
-                writeln!(out, "  if (!FromJs(env, args[0], &self, arena)) {{").unwrap();
-                writeln!(out, "    return nullptr;").unwrap();
-                writeln!(out, "  }}").unwrap();
+                emit!(out, "  {c_ty} self = {{}}; NATIVEAPI_CHECK(FromJs(env, args[0], &self, arena));");
                 call_args.push("self".to_string());
                 index = 1;
             }
@@ -638,28 +523,23 @@ impl Glue<'_> {
         }
 
         let call = if self.hop {
-            format!(
-                "OnMainThread([&] {{ return {symbol}({}); }})",
-                call_args.join(", ")
-            )
+            format!("OnMainThread([&] {{ return {symbol}({}); }})", call_args.join(", "))
         } else {
             format!("{symbol}({})", call_args.join(", "))
         };
         if matches!(return_type, TypeRef::Void) {
             if symbol == c_free_symbol(self.prefix, "EventDecision") {
-                writeln!(out, "  ForgetEventDecision(self);").unwrap();
+                emit!(out, "  ForgetEventDecision(self);");
             }
-            writeln!(out, "  {call};").unwrap();
-            writeln!(out, "  return Undefined(env);").unwrap();
+            emit!(out, "  {call};\n  return Undefined(env);");
         } else {
-            writeln!(out, "  auto result = {call};").unwrap();
+            emit!(out, "  auto result = {call};");
             if matches!(return_type, TypeRef::Object { name, .. } if name == "EventDecision") {
-                writeln!(out, "  result = TrackEventDecision(env, result);").unwrap();
+                emit!(out, "  result = TrackEventDecision(env, result);");
             }
             render_return(out, self.api, self.prefix, return_type);
         }
-        writeln!(out, "}}").unwrap();
-        writeln!(out).unwrap();
+        emit!(out, "}}\n");
         self.exports.push(symbol.to_string());
     }
 
@@ -671,94 +551,49 @@ impl Glue<'_> {
         let instance = class.is_instance();
         let out = &mut self.out;
 
-        writeln!(
-            out,
-            "napi_value Js_{add}(napi_env env, napi_callback_info info) {{"
-        )
-        .unwrap();
-        writeln!(out, "  Args args(env, info);").unwrap();
-        writeln!(out, "  if (!args.ok()) {{").unwrap();
-        writeln!(out, "    return nullptr;").unwrap();
-        writeln!(out, "  }}").unwrap();
-        writeln!(out, "  uint64_t self = 0;").unwrap();
+        emit!(out, "napi_value Js_{add}(napi_env env, napi_callback_info info) {{");
+        emit!(out, "  NATIVEAPI_ARGS;");
         let callback_index = if instance {
-            writeln!(out, "  if (!GetHandle(env, args[0], &self)) {{").unwrap();
-            writeln!(out, "    return nullptr;").unwrap();
-            writeln!(out, "  }}").unwrap();
+            emit!(out, "  NATIVEAPI_SELF;");
             1
         } else {
+            emit!(out, "  uint64_t self = 0; (void)self;");
             0
         };
-        writeln!(out, "  Callback* callback = nullptr;").unwrap();
-        writeln!(
-            out,
-            "  if (!GetCallback(env, args[{callback_index}], /*optional=*/false, &callback)) {{"
-        )
-        .unwrap();
-        writeln!(out, "    return nullptr;").unwrap();
-        writeln!(out, "  }}").unwrap();
+        emit!(out, "  Callback* callback = nullptr; NATIVEAPI_CHECK(GetCallback(env, args[{callback_index}], false, &callback));");
         let self_arg = if instance { "self, " } else { "" };
-        writeln!(
+        emit!(
             out,
-            "  native_listener_id_t id = OnMainThread([&] {{ return {add}_async({self_arg}+[](const {event_ty}* event, native_event_delivery_t delivery, void* user_data) {{"
-        )
-        .unwrap();
-        writeln!(out, "    if (event != nullptr) {{").unwrap();
-        writeln!(
-            out,
-            "      Callback::DispatchEvent(user_data, {{ToValue(*event)}}, delivery);"
-        )
-        .unwrap();
-        writeln!(
-            out,
-            "    }} else {{ native_event_delivery_complete(delivery, false); }}"
-        )
-        .unwrap();
-        // The core releases `callback` once the listener is removed, its
-        // emitter destroyed, or registration failed.
-        writeln!(out, "  }}, callback, &Callback::ReleaseUserData); }});").unwrap();
-        writeln!(out, "  if (id) Callback::AttachRegistration(callback, [self, id] {{ (void){remove}({self_arg}id); }});").unwrap();
-        writeln!(
-            out,
-            "  return Value::Number(static_cast<double>(id)).ToJs(env);"
-        )
-        .unwrap();
-        writeln!(out, "}}").unwrap();
-        writeln!(out).unwrap();
+            "  native_listener_id_t id = OnMainThread([&] {{ return {add}_async({self_arg}+[](const {event_ty}* event, native_event_delivery_t delivery, void* user_data) {{ if (event) Callback::DispatchEvent(user_data, {{ToValue(*event)}}, delivery); else native_event_delivery_complete(delivery, false); }}, callback, &Callback::ReleaseUserData); }});"
+        );
+        emit!(out, "  if (id) Callback::AttachRegistration(callback, [self, id] {{ (void){remove}({self_arg}id); }});");
+        emit!(out, "  return Value::Number(static_cast<double>(id)).ToJs(env);\n}}\n");
 
-        writeln!(
-            out,
-            "napi_value Js_{remove}(napi_env env, napi_callback_info info) {{"
-        )
-        .unwrap();
-        writeln!(out, "  Args args(env, info);").unwrap();
-        writeln!(out, "  if (!args.ok()) {{").unwrap();
-        writeln!(out, "    return nullptr;").unwrap();
-        writeln!(out, "  }}").unwrap();
-        writeln!(out, "  uint64_t self = 0;").unwrap();
+        emit!(out, "napi_value Js_{remove}(napi_env env, napi_callback_info info) {{");
+        emit!(out, "  NATIVEAPI_ARGS;");
         let id_index = if instance {
-            writeln!(out, "  if (!GetHandle(env, args[0], &self)) {{").unwrap();
-            writeln!(out, "    return nullptr;").unwrap();
-            writeln!(out, "  }}").unwrap();
+            emit!(out, "  NATIVEAPI_SELF;");
             1
         } else {
             0
         };
-        writeln!(out, "  native_listener_id_t id = 0;").unwrap();
-        writeln!(out, "  if (!GetNumber(env, args[{id_index}], &id)) {{").unwrap();
-        writeln!(out, "    return nullptr;").unwrap();
-        writeln!(out, "  }}").unwrap();
-        writeln!(
-            out,
-            "  bool removed = OnMainThread([&] {{ return {remove}({self_arg}id); }});"
-        )
-        .unwrap();
-        writeln!(out, "  return Value::Bool(removed).ToJs(env);").unwrap();
-        writeln!(out, "}}").unwrap();
-        writeln!(out).unwrap();
+        emit!(out, "  native_listener_id_t id = 0; NATIVEAPI_CHECK(GetNumber(env, args[{id_index}], &id));");
+        emit!(out, "  return Value::Bool(OnMainThread([&] {{ return {remove}({self_arg}id); }})).ToJs(env);\n}}\n");
 
         self.exports.push(add);
         self.exports.push(remove);
+    }
+}
+
+fn param_needs_arena(ty: &TypeRef) -> bool {
+    match ty {
+        TypeRef::String
+        | TypeRef::CString
+        | TypeRef::Struct { .. }
+        | TypeRef::Vector { .. }
+        | TypeRef::Map { .. } => true,
+        TypeRef::Optional { inner } => param_needs_arena(inner),
+        _ => false,
     }
 }
 
@@ -777,96 +612,39 @@ fn render_param(
     local: &str,
     call_args: &mut Vec<String>,
 ) {
-    let bail = |out: &mut String, read: String| {
-        writeln!(out, "  if (!{read}) {{").unwrap();
-        writeln!(out, "    return nullptr;").unwrap();
-        writeln!(out, "  }}").unwrap();
-    };
     match &param.ty {
         TypeRef::Callback { params } => {
-            writeln!(out, "  Callback* {local} = nullptr;").unwrap();
-            bail(
-                out,
-                format!("GetCallback(env, {js}, /*optional=*/false, &{local})"),
-            );
+            emit!(out, "  Callback* {local} = nullptr; NATIVEAPI_CHECK(GetCallback(env, {js}, false, &{local}));");
             call_args.push(trampoline(params, prefix));
             call_args.push(local.to_string());
             call_args.push("&Callback::ReleaseUserData".to_string());
         }
         TypeRef::Optional { inner } if matches!(inner.as_ref(), TypeRef::Callback { .. }) => {
-            let TypeRef::Callback { params } = inner.as_ref() else {
-                unreachable!()
-            };
-            writeln!(out, "  Callback* {local} = nullptr;").unwrap();
-            bail(
-                out,
-                format!("GetCallback(env, {js}, /*optional=*/true, &{local})"),
-            );
-            call_args.push(format!(
-                "{local} ? {} : nullptr",
-                trampoline(params, prefix)
-            ));
+            let TypeRef::Callback { params } = inner.as_ref() else { unreachable!() };
+            emit!(out, "  Callback* {local} = nullptr; NATIVEAPI_CHECK(GetCallback(env, {js}, true, &{local}));");
+            call_args.push(format!("{local} ? {} : nullptr", trampoline(params, prefix)));
             call_args.push(local.to_string());
             call_args.push("&Callback::ReleaseUserData".to_string());
         }
         TypeRef::Optional { inner } if matches!(inner.as_ref(), TypeRef::Struct { .. }) => {
-            let TypeRef::Struct { name, .. } = inner.as_ref() else {
-                unreachable!()
-            };
+            let TypeRef::Struct { name, .. } = inner.as_ref() else { unreachable!() };
             let c_ty = c_type_name(prefix, name);
-            writeln!(out, "  {c_ty} {local}_value = {{}};").unwrap();
-            writeln!(out, "  const {c_ty}* {local} = nullptr;").unwrap();
-            writeln!(out, "  if (!IsNullish(env, {js})) {{").unwrap();
-            writeln!(out, "    if (!FromJs(env, {js}, &{local}_value, arena)) {{").unwrap();
-            writeln!(out, "      return nullptr;").unwrap();
-            writeln!(out, "    }}").unwrap();
-            writeln!(out, "    {local} = &{local}_value;").unwrap();
-            writeln!(out, "  }}").unwrap();
+            emit!(out, "  {c_ty} {local}_value = {{}}; const {c_ty}* {local} = nullptr;");
+            emit!(out, "  if (!IsNullish(env, {js})) {{ NATIVEAPI_CHECK(FromJs(env, {js}, &{local}_value, arena)); {local} = &{local}_value; }}");
             call_args.push(local.to_string());
         }
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Struct { .. }) => {
-            let TypeRef::Struct { name, .. } = element.as_ref() else {
-                unreachable!()
-            };
+            let TypeRef::Struct { name, .. } = element.as_ref() else { unreachable!() };
             let c_ty = c_type_name(prefix, name);
-            writeln!(out, "  bool {local}_is_array = false;").unwrap();
-            writeln!(
-                out,
-                "  if (napi_is_array(env, {js}, &{local}_is_array) != napi_ok || !{local}_is_array) {{"
-            )
-            .unwrap();
-            writeln!(
-                out,
-                "    napi_throw_type_error(env, nullptr, \"Expected array of {name}\");"
-            )
-            .unwrap();
-            writeln!(out, "    return nullptr;").unwrap();
-            writeln!(out, "  }}").unwrap();
-            writeln!(out, "  uint32_t {local}_len = 0;").unwrap();
-            writeln!(
-                out,
-                "  if (napi_get_array_length(env, {js}, &{local}_len) != napi_ok) {{"
-            )
-            .unwrap();
-            writeln!(out, "    return nullptr;").unwrap();
-            writeln!(out, "  }}").unwrap();
-            writeln!(out, "  std::vector<{c_ty}> {local}({local}_len);").unwrap();
-            writeln!(out, "  for (uint32_t i = 0; i < {local}_len; ++i) {{").unwrap();
-            writeln!(out, "    napi_value elem = nullptr;").unwrap();
-            writeln!(
-                out,
-                "    if (napi_get_element(env, {js}, i, &elem) != napi_ok || !FromJs(env, elem, &{local}[i], arena)) {{"
-            )
-            .unwrap();
-            writeln!(out, "      return nullptr;").unwrap();
-            writeln!(out, "    }}").unwrap();
-            writeln!(out, "  }}").unwrap();
+            emit!(out, "  bool {local}_is_array = false; if (napi_is_array(env, {js}, &{local}_is_array) != napi_ok || !{local}_is_array) {{ napi_throw_type_error(env, nullptr, \"Expected array of {name}\"); return nullptr; }}");
+            emit!(out, "  uint32_t {local}_len = 0; NATIVEAPI_CHECK(napi_get_array_length(env, {js}, &{local}_len) == napi_ok);");
+            emit!(out, "  std::vector<{c_ty}> {local}({local}_len);");
+            emit!(out, "  for (uint32_t i = 0; i < {local}_len; ++i) {{ napi_value elem = nullptr; NATIVEAPI_CHECK(napi_get_element(env, {js}, i, &elem) == napi_ok && FromJs(env, elem, &{local}[i], arena)); }}");
             call_args.push(format!("{local}.empty() ? nullptr : {local}.data()"));
             call_args.push(format!("{local}.size()"));
         }
         other => {
-            writeln!(out, "  {} {local} = {{}};", c_param_type(other, prefix)).unwrap();
-            bail(out, read_into(other, js, &format!("&{local}")));
+            emit!(out, "  {} {local} = {{}}; NATIVEAPI_CHECK({});", c_param_type(other, prefix), read_into(other, js, &format!("&{local}")));
             call_args.push(local.to_string());
         }
     }
@@ -874,75 +652,66 @@ fn render_param(
 
 fn render_return(out: &mut String, api: &Api, prefix: &str, ty: &TypeRef) {
     match ty {
-        TypeRef::Void => writeln!(out, "  return Undefined(env);").unwrap(),
+        TypeRef::Void => emit!(out, "  return Undefined(env);"),
         TypeRef::String | TypeRef::CString => {
             // A plain string result is never absent in C++; null here only
             // means the handle was invalid, which reads best as "".
-            writeln!(
-                out,
-                "  Value value = Value::String(result ? result : \"\");"
-            )
-            .unwrap();
-            writeln!(out, "  {STRING_FREE_FN}(result);").unwrap();
-            writeln!(out, "  return value.ToJs(env);").unwrap();
+            emit!(out, "  Value value = Value::String(result ? result : \"\");");
+            emit!(out, "  {STRING_FREE_FN}(result);");
+            emit!(out, "  return value.ToJs(env);");
         }
         TypeRef::Optional { inner } if matches!(inner.as_ref(), TypeRef::String) => {
-            writeln!(out, "  Value value = Value::String(result);").unwrap();
-            writeln!(out, "  {STRING_FREE_FN}(result);").unwrap();
-            writeln!(out, "  return value.ToJs(env);").unwrap();
+            emit!(out, "  Value value = Value::String(result);");
+            emit!(out, "  {STRING_FREE_FN}(result);");
+            emit!(out, "  return value.ToJs(env);");
         }
         TypeRef::Optional { inner } => render_return(out, api, prefix, inner),
         TypeRef::Struct { name, .. } => {
-            writeln!(out, "  Value value = ToValue(result);").unwrap();
+            emit!(out, "  Value value = ToValue(result);");
             if struct_owns_memory(api, name) {
-                writeln!(out, "  {}(&result);", c_free_symbol(prefix, name)).unwrap();
+                emit!(out, "  {}(&result);", c_free_symbol(prefix, name));
             }
-            writeln!(out, "  return value.ToJs(env);").unwrap();
+            emit!(out, "  return value.ToJs(env);");
         }
         TypeRef::Vector { element } => match element.as_ref() {
             TypeRef::Object { name, .. } => {
                 let field = c_list_field(name);
-                writeln!(out, "  Value value = Value::Array();").unwrap();
-                writeln!(out, "  if (result.{field}) {{").unwrap();
-                writeln!(out, "    for (long i = 0; i < result.count; ++i) {{").unwrap();
-                writeln!(out, "      value.Push(Value::BigInt(result.{field}[i]));").unwrap();
-                writeln!(out, "    }}").unwrap();
-                writeln!(out, "  }}").unwrap();
-                writeln!(
+                emit!(out, "  Value value = Value::Array();");
+                emit!(out, "  if (result.{field}) {{");
+                emit!(out, "    for (long i = 0; i < result.count; ++i) {{");
+                emit!(out, "      value.Push(Value::BigInt(result.{field}[i]));");
+                emit!(out, "    }}");
+                emit!(out, "  }}");
+                emit!(
                     out,
                     "  // The handles now belong to JS; free just the array."
-                )
-                .unwrap();
-                writeln!(out, "  {}(&result);", c_list_release_symbol(prefix, name)).unwrap();
-                writeln!(out, "  return value.ToJs(env);").unwrap();
+                );
+                emit!(out, "  {}(&result);", c_list_release_symbol(prefix, name));
+                emit!(out, "  return value.ToJs(env);");
             }
             TypeRef::Enum { name, .. } => {
-                writeln!(out, "  Value value = Value::Array();").unwrap();
-                writeln!(out, "  if (result.values) {{").unwrap();
-                writeln!(out, "    for (long i = 0; i < result.count; ++i) {{").unwrap();
-                writeln!(
-                    out,
-                    "      value.Push(Value::Number(static_cast<double>(result.values[i])));"
-                )
-                .unwrap();
-                writeln!(out, "    }}").unwrap();
-                writeln!(out, "  }}").unwrap();
-                writeln!(out, "  {}(&result);", c_list_free_symbol(prefix, name)).unwrap();
-                writeln!(out, "  return value.ToJs(env);").unwrap();
+                emit!(out, "  Value value = Value::Array();");
+                emit!(out, "  if (result.values) {{");
+                emit!(out, "    for (long i = 0; i < result.count; ++i) {{");
+                emit!(out, "      value.Push(Value::Number(static_cast<double>(result.values[i])));");
+                emit!(out, "    }}");
+                emit!(out, "  }}");
+                emit!(out, "  {}(&result);", c_list_free_symbol(prefix, name));
+                emit!(out, "  return value.ToJs(env);");
             }
             _ => {
-                writeln!(out, "  Value value = CopyStringList(result);").unwrap();
-                writeln!(out, "  {STRING_LIST_FREE_FN}(&result);").unwrap();
-                writeln!(out, "  return value.ToJs(env);").unwrap();
+                emit!(out, "  Value value = CopyStringList(result);");
+                emit!(out, "  {STRING_LIST_FREE_FN}(&result);");
+                emit!(out, "  return value.ToJs(env);");
             }
         },
         TypeRef::Map { .. } => {
-            writeln!(out, "  Value value = CopyStringMap(result);").unwrap();
-            writeln!(out, "  {STRING_MAP_FREE_FN}(&result);").unwrap();
-            writeln!(out, "  return value.ToJs(env);").unwrap();
+            emit!(out, "  Value value = CopyStringMap(result);");
+            emit!(out, "  {STRING_MAP_FREE_FN}(&result);");
+            emit!(out, "  return value.ToJs(env);");
         }
         other => {
-            writeln!(out, "  return {}.ToJs(env);", value_expr(other, "result")).unwrap();
+            emit!(out, "  return {}.ToJs(env);", value_expr(other, "result"));
         }
     }
 }
@@ -966,12 +735,12 @@ fn ts_file(api: &Api, header: &Header, origins: &TypeOrigins, prefix: &str) -> S
     let mut body = String::new();
 
     if header.stem == "clipboard" {
-        writeln!(body, "function validClipboardText(value: string | null | undefined): boolean {{\n  for (const character of value ?? \"\") {{\n    const point = character.codePointAt(0)!;\n    if (point === 0 || (point >= 0xd800 && point <= 0xdfff)) return false;\n  }}\n  return true;\n}}\n").unwrap();
+        emit!(body, "function validClipboardText(value: string | null | undefined): boolean {{\n  for (const character of value ?? \"\") {{\n    const point = character.codePointAt(0)!;\n    if (point === 0 || (point >= 0xd800 && point <= 0xdfff)) return false;\n  }}\n  return true;\n}}\n");
     }
     for alias in &header.aliases {
         if alias_emitted(origins, header, alias) {
-            writeln!(body, "{};", ts_alias_decl(alias)).unwrap();
-            writeln!(body).unwrap();
+            emit!(body, "{};", ts_alias_decl(alias));
+            emit!(body);
         }
     }
     for item in &header.enums {
@@ -995,23 +764,13 @@ fn ts_file(api: &Api, header: &Header, origins: &TypeOrigins, prefix: &str) -> S
         .map(|(name, _)| *name)
         .collect();
     if !runtime.is_empty() {
-        writeln!(
-            out,
-            "import {{ {} }} from \"./runtime.ts\";",
-            runtime.join(", ")
-        )
-        .unwrap();
+        emit!(out, "import {{ {} }} from \"./runtime.ts\";", runtime.join(", "));
     }
     for (stem, names) in foreign_imports(api, header, origins) {
-        writeln!(
-            out,
-            "import {{ {} }} from \"./{stem}.ts\";",
-            names.join(", ")
-        )
-        .unwrap();
+        emit!(out, "import {{ {} }} from \"./{stem}.ts\";", names.join(", "));
     }
     if out.lines().count() > 3 {
-        writeln!(out).unwrap();
+        emit!(out);
     }
     out.push_str(body.trim_end());
     out.push('\n');
@@ -1112,13 +871,13 @@ fn ts_enum_variant_decl(variant: &EnumVariant) -> String {
 
 fn ts_enum(out: &mut String, item: &Enum) {
     let (head, ty) = ts_enum_decls(item);
-    writeln!(out, "{head} {{").unwrap();
+    emit!(out, "{head} {{");
     for variant in &item.variants {
-        writeln!(out, "  {},", ts_enum_variant_decl(variant)).unwrap();
+        emit!(out, "  {},", ts_enum_variant_decl(variant));
     }
-    writeln!(out, "}} as const;").unwrap();
-    writeln!(out, "{ty};").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "}} as const;");
+    emit!(out, "{ty};");
+    emit!(out);
 }
 
 /// The struct's interface head and, when it has one, its companion object's
@@ -1180,25 +939,20 @@ fn ts_struct_method_decl(item: &Struct, method: &Method) -> String {
 
 fn ts_struct(out: &mut String, item: &Struct, prefix: &str) {
     let (head, companion) = ts_struct_decls(item);
-    writeln!(out, "{head} {{").unwrap();
+    emit!(out, "{head} {{");
     for field in &item.fields {
-        writeln!(out, "  {};", ts_struct_field_decl(field)).unwrap();
+        emit!(out, "  {};", ts_struct_field_decl(field));
     }
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "}}");
+    emit!(out);
 
     let Some(companion) = companion else {
         return;
     };
     let self_param = ts_struct_self_param(item);
-    writeln!(out, "{companion} {{").unwrap();
+    emit!(out, "{companion} {{");
     for constant in &item.constants {
-        writeln!(
-            out,
-            "  {},",
-            ts_struct_constant_decl(item, constant, prefix)
-        )
-        .unwrap();
+        emit!(out, "  {},", ts_struct_constant_decl(item, constant, prefix));
     }
     for method in &item.methods {
         let mut args: Vec<String> = Vec::new();
@@ -1207,20 +961,12 @@ fn ts_struct(out: &mut String, item: &Struct, prefix: &str) {
         }
         args.extend(method.params.iter().map(ts_arg));
         let symbol = c_struct_method_symbol(prefix, item, method);
-        writeln!(out, "  {} {{", ts_struct_method_decl(item, method)).unwrap();
-        writeln!(
-            out,
-            "    return {};",
-            ts_wrap_result(
-                &method.return_type,
-                &format!("native.{symbol}({})", args.join(", "))
-            )
-        )
-        .unwrap();
-        writeln!(out, "  }},").unwrap();
+        emit!(out, "  {} {{", ts_struct_method_decl(item, method));
+        emit!(out, "    return {};", ts_wrap_result(&method.return_type, &format!("native.{symbol}({})", args.join(", "))));
+        emit!(out, "  }},");
     }
-    writeln!(out, "}};").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "}};");
+    emit!(out);
 }
 
 fn ts_event_head(group: &EventGroup) -> String {
@@ -1257,84 +1003,51 @@ fn ts_event_variant_decl(group: &EventGroup, variant: &EventVariant) -> String {
 }
 
 fn ts_event(out: &mut String, group: &EventGroup) {
-    writeln!(out, "{}", ts_event_head(group)).unwrap();
+    emit!(out, "{}", ts_event_head(group));
     for variant in &group.variants {
-        writeln!(out, "  {}", ts_event_variant_decl(group, variant)).unwrap();
+        emit!(out, "  {}", ts_event_variant_decl(group, variant));
     }
     // Close the union on its own line so every variant diffs alike.
     let len = out.len();
     out.truncate(len - 1);
-    writeln!(out, ";").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, ";");
+    emit!(out);
 }
 
 fn ts_class(out: &mut String, api: &Api, class: &Class, prefix: &str) {
     if class.is_instance() {
-        writeln!(
-            out,
-            "/** A native {}, held through an owned handle. */",
-            class.name
-        )
-        .unwrap();
-        writeln!(out, "{} {{", ts_class_head(class)).unwrap();
+        emit!(out, "/** A native {}, held through an owned handle. */", class.name);
+        emit!(out, "{} {{", ts_class_head(class));
         match &class.base {
             Some(_) => {
-                writeln!(
-                    out,
-                    "  /** Wraps a raw handle; an owned one is released on `dispose()` or collection. */"
-                )
-                .unwrap();
-                writeln!(out, "  constructor(handle: bigint, owned = true) {{").unwrap();
-                writeln!(out, "    super(handle, owned);").unwrap();
-                writeln!(out, "  }}").unwrap();
-                writeln!(out).unwrap();
+                emit!(out, "  /** Wraps a raw handle; an owned one is released on `dispose()` or collection. */");
+                emit!(out, "  constructor(handle: bigint, owned = true) {{");
+                emit!(out, "    super(handle, owned);");
+                emit!(out, "  }}");
+                emit!(out);
             }
             None => {
-                writeln!(
-                    out,
-                    "  /** Wraps a raw handle; an owned one is released on `dispose()` or collection. */"
-                )
-                .unwrap();
-                writeln!(out, "  constructor(handle: bigint, owned = true) {{").unwrap();
-                writeln!(
-                    out,
-                    "    super(handle, owned ? native.{} : undefined);",
-                    c_free_symbol(prefix, &class.name)
-                )
-                .unwrap();
-                writeln!(out, "  }}").unwrap();
-                writeln!(out).unwrap();
+                emit!(out, "  /** Wraps a raw handle; an owned one is released on `dispose()` or collection. */");
+                emit!(out, "  constructor(handle: bigint, owned = true) {{");
+                emit!(out, "    super(handle, owned ? native.{} : undefined);", c_free_symbol(prefix, &class.name));
+                emit!(out, "  }}");
+                emit!(out);
             }
         }
         let inherited = ts_inherited_constructors(api, class);
         for ctor in &class.constructors {
             let symbol = c_constructor_symbol(prefix, class, ctor);
             let args: Vec<String> = ctor.params.iter().map(ts_arg).collect();
-            writeln!(
-                out,
-                "  {} {{",
-                ts_constructor_decl(api, class, ctor, &inherited)
-            )
-            .unwrap();
-            writeln!(
-                out,
-                "    const handle: bigint = native.{symbol}({});",
-                args.join(", ")
-            )
-            .unwrap();
-            writeln!(
-                out,
-                "    return handle ? new {}(handle) : null;",
-                class.name
-            )
-            .unwrap();
-            writeln!(out, "  }}").unwrap();
-            writeln!(out).unwrap();
+            emit!(out, "  {} {{", ts_constructor_decl(api, class, ctor, &inherited));
+            emit!(out, "    const handle: bigint = native.{symbol}({});", args.join(", "));
+            emit!(out, "    return handle ? new {}(handle) : null;", class.name);
+            emit!(out, "  }}");
+            emit!(out);
         }
     } else {
-        writeln!(out, "{} {{", ts_class_head(class)).unwrap();
-        writeln!(out, "  private constructor() {{}}").unwrap();
-        writeln!(out).unwrap();
+        emit!(out, "{} {{", ts_class_head(class));
+        emit!(out, "  private constructor() {{}}");
+        emit!(out);
     }
 
     for method in &class.methods {
@@ -1346,20 +1059,11 @@ fn ts_class(out: &mut String, api: &Api, class: &Class, prefix: &str) {
     }
 
     if class.is_instance() && class.native_object {
-        writeln!(
-            out,
-            "  /** The platform object behind this handle, as an address. */"
-        )
-        .unwrap();
-        writeln!(out, "  get nativeObject(): bigint {{").unwrap();
-        writeln!(
-            out,
-            "    return native.{}(this.nativeHandle);",
-            c_native_object_symbol(prefix, &class.name)
-        )
-        .unwrap();
-        writeln!(out, "  }}").unwrap();
-        writeln!(out).unwrap();
+        emit!(out, "  /** The platform object behind this handle, as an address. */");
+        emit!(out, "  get nativeObject(): bigint {{");
+        emit!(out, "    return native.{}(this.nativeHandle);", c_native_object_symbol(prefix, &class.name));
+        emit!(out, "  }}");
+        emit!(out);
     }
 
     if let Some(group) = emitted_group(api, class) {
@@ -1368,9 +1072,9 @@ fn ts_class(out: &mut String, api: &Api, class: &Class, prefix: &str) {
 
     let len = out.trim_end().len();
     out.truncate(len);
-    writeln!(out).unwrap();
-    writeln!(out, "}}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out);
+    emit!(out, "}}");
+    emit!(out);
 }
 
 fn ts_class_head(class: &Class) -> String {
@@ -1455,29 +1159,24 @@ fn loop_method_decl(symbol: &str) -> Option<(&'static str, &'static str)> {
 fn render_loop_method(out: &mut String, symbol: &str) -> bool {
     match symbol {
         LOOP_RUN => {
-            writeln!(
+            emit!(
                 out,
                 "  /**\n   * Runs the platform event loop until `quit()`; resolves with the exit code.\n   *\n   * The loop is pumped from the JS event loop, so timers, promises and I/O\n   * keep running. With `window`, it is shown and made the primary window.\n   */"
-            )
-            .unwrap();
-            writeln!(out, "  {} {{", LOOP_RUN_DECL.1).unwrap();
-            writeln!(out, "    return runEventLoop(window?.nativeHandle ?? 0n);").unwrap();
-            writeln!(out, "  }}").unwrap();
-            writeln!(out).unwrap();
+            );
+            emit!(out, "  {} {{", LOOP_RUN_DECL.1);
+            emit!(out, "    return runEventLoop(window?.nativeHandle ?? 0n);");
+            emit!(out, "  }}");
+            emit!(out);
             true
         }
         // Folded into `run(window?)` above.
         LOOP_RUN_WITH_WINDOW => true,
         LOOP_QUIT => {
-            writeln!(
-                out,
-                "  /** Requests quit; `run()` resolves with `exitCode` after confirmation accepts. */"
-            )
-            .unwrap();
-            writeln!(out, "  {} {{", LOOP_QUIT_DECL.1).unwrap();
-            writeln!(out, "    quitEventLoop(exitCode);").unwrap();
-            writeln!(out, "  }}").unwrap();
-            writeln!(out).unwrap();
+            emit!(out, "  /** Requests quit; `run()` resolves with `exitCode` after confirmation accepts. */");
+            emit!(out, "  {} {{", LOOP_QUIT_DECL.1);
+            emit!(out, "    quitEventLoop(exitCode);");
+            emit!(out, "  }}");
+            emit!(out);
             true
         }
         _ => false,
@@ -1556,62 +1255,30 @@ fn ts_method(out: &mut String, api: &Api, class: &Class, method: &Method, symbol
     let call = format!("native.{symbol}({})", args.join(", "));
     let result = ts_wrap_result(&method.return_type, &call);
 
-    writeln!(out, "  {decl} {{").unwrap();
-    if class.name == "Clipboard" || class.name == "ClipboardScope" {
+    emit!(out, "  {decl} {{");
+    if let Some(g) = codegen_shared::naming::clipboard_guard(class, method) {
         let data_invalid = "!validClipboardText(data.text) || !validClipboardText(data.html) || !validClipboardText(data.rtf) || (data.filePaths ?? []).some(path => !validClipboardText(path))";
-        match method.name.as_str() {
-            "Write" => {
-                writeln!(out, "    if ({data_invalid}) return false;").unwrap();
-            }
-            "WriteText" => {
-                writeln!(out, "    if (!validClipboardText(text)) return false;").unwrap();
-            }
-            "WriteHtml" => {
-                writeln!(out, "    if (!validClipboardText(html)) return false;").unwrap();
-            }
-            "WriteRtf" => {
-                writeln!(out, "    if (!validClipboardText(rtf)) return false;").unwrap();
-            }
-            "WriteFilePaths" => {
-                writeln!(
-                    out,
-                    "    if (filePaths.some(path => !validClipboardText(path))) return false;"
-                )
-                .unwrap();
-            }
-            "WriteFormatBase64" => {
-                writeln!(
-                    out,
-                    "    if (!validClipboardText(format) || !validClipboardText(base64Data)) return false;"
-                )
-                .unwrap();
-            }
-            "WriteAsync" => {
-                writeln!(
-                    out,
-                    "    if ({data_invalid}) {{ callback(false); return; }}"
-                )
-                .unwrap();
-            }
-            "WriteTextAsync" => {
-                writeln!(
-                    out,
-                    "    if (!validClipboardText(text)) {{ callback(false); return; }}"
-                )
-                .unwrap();
-            }
-            _ => {}
+        let (cond, is_async) = match g {
+            codegen_shared::naming::ClipboardGuard::Data { is_async } => (data_invalid.to_string(), is_async),
+            codegen_shared::naming::ClipboardGuard::Single { param, is_async } => (format!("!validClipboardText({param})"), is_async),
+            codegen_shared::naming::ClipboardGuard::FilePaths => ("filePaths.some(path => !validClipboardText(path))".into(), false),
+            codegen_shared::naming::ClipboardGuard::FormatBase64 => ("!validClipboardText(format) || !validClipboardText(base64Data)".into(), false),
+        };
+        if is_async {
+            emit!(out, "    if ({cond}) {{ callback(false); return; }}");
+        } else {
+            emit!(out, "    if ({cond}) return false;");
         }
     }
     if matches!(method.return_type, TypeRef::Void) {
-        writeln!(out, "    {result};").unwrap();
+        emit!(out, "    {result};");
     } else {
-        writeln!(out, "    return {result};").unwrap();
+        emit!(out, "    return {result};");
     }
-    writeln!(out, "  }}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "  }}");
+    emit!(out);
     if let Some(async_decl) = async_decl {
-        writeln!(out, "  {async_decl} {{\n    return new Promise((resolve, reject) => this.{name}((success, value) => {{\n      if (success) resolve(value);\n      else reject(new Error(\"nativeapi: operation failed\"));\n    }}));\n  }}\n").unwrap();
+        emit!(out, "  {async_decl} {{\n    return new Promise((resolve, reject) => this.{name}((success, value) => {{\n      if (success) resolve(value);\n      else reject(new Error(\"nativeapi: operation failed\"));\n    }}));\n  }}\n");
     }
 }
 
@@ -1642,36 +1309,24 @@ fn ts_listener(out: &mut String, class: &Class, group: &EventGroup, prefix: &str
         .collect();
 
     let (add_decl, remove_decl) = ts_listener_decls(class, group);
-    writeln!(out, "  /** Receives events on the JS thread. Borrowed objects stay valid until the returned Promise settles. */").unwrap();
-    writeln!(out, "  {add_decl} {{").unwrap();
-    writeln!(
-        out,
-        "    return native.{add}({self_arg}(event: Record<string, unknown>, delivery: bigint) =>"
-    )
-    .unwrap();
-    writeln!(out, "      deliverEvent(delivery, () => {{").unwrap();
+    emit!(out, "  /** Receives events on the JS thread. Borrowed objects stay valid until the returned Promise settles. */");
+    emit!(out, "  {add_decl} {{");
+    emit!(out, "    return native.{add}({self_arg}(event: Record<string, unknown>, delivery: bigint) =>");
+    emit!(out, "      deliverEvent(delivery, () => {{");
     for (field, name) in &objects {
-        writeln!(out, "        if (typeof event.{field} === \"bigint\") {{").unwrap();
-        writeln!(
-            out,
-            "          event.{field} = event.{field} ? new {name}(event.{field}, false) : null;"
-        )
-        .unwrap();
-        writeln!(out, "        }}").unwrap();
+        emit!(out, "        if (typeof event.{field} === \"bigint\") {{");
+        emit!(out, "          event.{field} = event.{field} ? new {name}(event.{field}, false) : null;");
+        emit!(out, "        }}");
     }
-    writeln!(out, "        return event as unknown as {};", group.name).unwrap();
-    writeln!(out, "      }}, listener));").unwrap();
-    writeln!(out, "  }}").unwrap();
-    writeln!(out).unwrap();
-    writeln!(
-        out,
-        "  /** Unregisters a listener; returns false if the id is unknown. */"
-    )
-    .unwrap();
-    writeln!(out, "  {remove_decl} {{").unwrap();
-    writeln!(out, "    return native.{remove}({self_arg}listenerId);").unwrap();
-    writeln!(out, "  }}").unwrap();
-    writeln!(out).unwrap();
+    emit!(out, "        return event as unknown as {};", group.name);
+    emit!(out, "      }}, listener));");
+    emit!(out, "  }}");
+    emit!(out);
+    emit!(out, "  /** Unregisters a listener; returns false if the id is unknown. */");
+    emit!(out, "  {remove_decl} {{");
+    emit!(out, "    return native.{remove}({self_arg}listenerId);");
+    emit!(out, "  }}");
+    emit!(out);
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
