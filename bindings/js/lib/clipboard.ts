@@ -35,7 +35,7 @@ export class Clipboard {
   }
 
   static read(callback: (arg0: boolean, arg1: ClipboardData) => void): void {
-    native.native_clipboard_read((arg0: any, arg1: any, delivery: bigint) => deliverEvent(delivery, () => [arg0, ({ ...arg1, image: (arg1.image ? new Image(native.retainHandle(arg1.image)) : null) })] as const, (values) => callback(...values)));
+    native.native_clipboard_read((arg0: any, arg1: any, delivery: bigint) => deliverEvent(delivery, () => [arg0, ({ ...arg1, image: (arg1.image ? wrapHandle(Image, native.retainHandle(arg1.image)) : null) })] as const, (values) => callback(...values)));
   }
 
   static readAsync(): Promise<ClipboardData> {
@@ -79,7 +79,7 @@ export class Clipboard {
   }
 
   static readImage(callback: (arg0: boolean, arg1: Image | null) => void): void {
-    native.native_clipboard_read_image((arg0: any, arg1: any, delivery: bigint) => deliverEvent(delivery, () => [arg0, (arg1 ? new Image(native.retainHandle(arg1)) : null)] as const, (values) => callback(...values)));
+    native.native_clipboard_read_image((arg0: any, arg1: any, delivery: bigint) => deliverEvent(delivery, () => [arg0, (arg1 ? wrapHandle(Image, native.retainHandle(arg1)) : null)] as const, (values) => callback(...values)));
   }
 
   static readImageAsync(): Promise<Image | null> {
@@ -105,7 +105,7 @@ export class Clipboard {
   }
 
   static write(data: ClipboardData): boolean {
-    if (!validClipboardText(data.text) || !validClipboardText(data.html) || (data.filePaths ?? []).some(path => !validClipboardText(path))) return false;
+    if (!validClipboardText(data.text) || !validClipboardText(data.html) || !validClipboardText(data.rtf) || (data.filePaths ?? []).some(path => !validClipboardText(path))) return false;
     return native.native_clipboard_write(({ ...data, image: data.image?.nativeHandle ?? 0n }));
   }
 
@@ -115,10 +115,12 @@ export class Clipboard {
   }
 
   static writeAsync(data: ClipboardData, callback: (arg0: boolean) => void): void {
+    if (!validClipboardText(data.text) || !validClipboardText(data.html) || !validClipboardText(data.rtf) || (data.filePaths ?? []).some(path => !validClipboardText(path))) { callback(false); return; }
     native.native_clipboard_write_async(({ ...data, image: data.image?.nativeHandle ?? 0n }), callback);
   }
 
   static writeTextAsync(text: string, callback: (arg0: boolean) => void): void {
+    if (!validClipboardText(text)) { callback(false); return; }
     native.native_clipboard_write_text_async(text, callback);
   }
 
@@ -128,6 +130,7 @@ export class Clipboard {
   }
 
   static writeRtf(rtf: string): boolean {
+    if (!validClipboardText(rtf)) return false;
     return native.native_clipboard_write_rtf(rtf);
   }
 
@@ -141,6 +144,7 @@ export class Clipboard {
   }
 
   static writeFormatBase64(format: string, base64Data: string): boolean {
+    if (!validClipboardText(format) || !validClipboardText(base64Data)) return false;
     return native.native_clipboard_write_format_base64(format, base64Data);
   }
 
@@ -234,7 +238,7 @@ export class ClipboardScope extends NativeObject {
   }
 
   read(callback: (arg0: boolean, arg1: ClipboardData) => void): void {
-    native.native_clipboard_scope_read(this.nativeHandle, (arg0: any, arg1: any, delivery: bigint) => deliverEvent(delivery, () => [arg0, ({ ...arg1, image: (arg1.image ? new Image(native.retainHandle(arg1.image)) : null) })] as const, (values) => callback(...values)));
+    native.native_clipboard_scope_read(this.nativeHandle, (arg0: any, arg1: any, delivery: bigint) => deliverEvent(delivery, () => [arg0, ({ ...arg1, image: (arg1.image ? wrapHandle(Image, native.retainHandle(arg1.image)) : null) })] as const, (values) => callback(...values)));
   }
 
   readAsync(): Promise<ClipboardData> {
@@ -278,7 +282,7 @@ export class ClipboardScope extends NativeObject {
   }
 
   readImage(callback: (arg0: boolean, arg1: Image | null) => void): void {
-    native.native_clipboard_scope_read_image(this.nativeHandle, (arg0: any, arg1: any, delivery: bigint) => deliverEvent(delivery, () => [arg0, (arg1 ? new Image(native.retainHandle(arg1)) : null)] as const, (values) => callback(...values)));
+    native.native_clipboard_scope_read_image(this.nativeHandle, (arg0: any, arg1: any, delivery: bigint) => deliverEvent(delivery, () => [arg0, (arg1 ? wrapHandle(Image, native.retainHandle(arg1)) : null)] as const, (values) => callback(...values)));
   }
 
   readImageAsync(): Promise<Image | null> {
@@ -304,18 +308,22 @@ export class ClipboardScope extends NativeObject {
   }
 
   write(data: ClipboardData): boolean {
+    if (!validClipboardText(data.text) || !validClipboardText(data.html) || !validClipboardText(data.rtf) || (data.filePaths ?? []).some(path => !validClipboardText(path))) return false;
     return native.native_clipboard_scope_write(this.nativeHandle, ({ ...data, image: data.image?.nativeHandle ?? 0n }));
   }
 
   writeText(text: string): boolean {
+    if (!validClipboardText(text)) return false;
     return native.native_clipboard_scope_write_text(this.nativeHandle, text);
   }
 
   writeHtml(html: string): boolean {
+    if (!validClipboardText(html)) return false;
     return native.native_clipboard_scope_write_html(this.nativeHandle, html);
   }
 
   writeRtf(rtf: string): boolean {
+    if (!validClipboardText(rtf)) return false;
     return native.native_clipboard_scope_write_rtf(this.nativeHandle, rtf);
   }
 
@@ -324,10 +332,12 @@ export class ClipboardScope extends NativeObject {
   }
 
   writeFilePaths(filePaths: string[]): boolean {
+    if (filePaths.some(path => !validClipboardText(path))) return false;
     return native.native_clipboard_scope_write_file_paths(this.nativeHandle, filePaths);
   }
 
   writeFormatBase64(format: string, base64Data: string): boolean {
+    if (!validClipboardText(format) || !validClipboardText(base64Data)) return false;
     return native.native_clipboard_scope_write_format_base64(this.nativeHandle, format, base64Data);
   }
 

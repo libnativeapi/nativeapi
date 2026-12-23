@@ -3,17 +3,6 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import CNativeAPI
-#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-import Darwin
-#elseif canImport(ucrt)
-import ucrt
-#elseif canImport(Glibc)
-import Glibc
-#elseif canImport(Musl)
-import Musl
-#elseif canImport(WASILibc)
-import WASILibc
-#endif
 
 public struct ModifierKey: OptionSet, Sendable {
   public let rawValue: UInt32
@@ -58,12 +47,12 @@ extension KeyboardAccelerator {
   func toRaw() -> native_keyboard_accelerator_t {
     var raw = native_keyboard_accelerator_t()
     raw.modifiers = self.modifiers.raw
-    raw.key = self.key.map { strdup($0) }
+    raw.key = self.key.flatMap { nativeapiStrdup($0) }
     return raw
   }
 
   static func releaseRaw(_ raw: inout native_keyboard_accelerator_t) {
-    free(raw.key)
+    nativeapiFree(raw.key)
     raw.key = nil
   }
 }

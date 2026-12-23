@@ -8,26 +8,23 @@
 #include <vector>
 
 #include "application_quit_dispatch.h"
-#include "capi/application_c.h"
-#include "capi/window_c.h"
-#include "foundation/dispatcher.h"
-
-namespace nativeapi_py {
-
-void ShowPrimaryWindow(uint64_t window) {
-  if (window == 0) {
-    return;
-  }
-  native_application_set_primary_window(window);
-  native_window_show(window);
-  native_window_focus(window);
-}
-
-}  // namespace nativeapi_py
+#include "capi/event_loop_shim.h"
 
 bool nativeapi_py_is_main_thread(void) {
-  return nativeapi::IsMainThread();
+  return nativeapi::capi::IsPlatformMainThread();
 }
+
+#if !defined(__APPLE__)
+
+void nativeapi_py_start_event_loop(uint64_t window) {
+  nativeapi::capi::StartPlatformEventLoop(window);
+}
+
+int nativeapi_py_pump_event_loop(void) {
+  return nativeapi::capi::PumpPlatformEventLoop();
+}
+
+#endif
 
 namespace {
 struct QuitCallback {

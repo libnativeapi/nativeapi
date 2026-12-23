@@ -90,7 +90,7 @@ class Toggle extends View {
         ? null
         : ffi.NativeCallable<
             ffi.Void Function(ffi.Bool, ffi.Pointer<ffi.Void>)
-          >.isolateLocal((bool arg0, ffi.Pointer<ffi.Void> _) {
+          >.listener((bool arg0, ffi.Pointer<ffi.Void> _) {
             handler(arg0);
           });
     c.native_toggle_set_changed_handler(
@@ -177,7 +177,7 @@ class Checkbox extends View {
         ? null
         : ffi.NativeCallable<
             ffi.Void Function(ffi.Bool, ffi.Pointer<ffi.Void>)
-          >.isolateLocal((bool arg0, ffi.Pointer<ffi.Void> _) {
+          >.listener((bool arg0, ffi.Pointer<ffi.Void> _) {
             handler(arg0);
           });
     c.native_checkbox_set_changed_handler(
@@ -279,7 +279,7 @@ class Slider extends View {
         ? null
         : ffi.NativeCallable<
             ffi.Void Function(ffi.Double, ffi.Pointer<ffi.Void>)
-          >.isolateLocal((double arg0, ffi.Pointer<ffi.Void> _) {
+          >.listener((double arg0, ffi.Pointer<ffi.Void> _) {
             handler(arg0);
           });
     c.native_slider_set_value_changed_handler(
@@ -344,10 +344,13 @@ class Picker extends View {
   List<String> get items {
     final list = c.native_picker_get_items(nativeHandle);
     final items = <String>[];
-    for (var i = 0; i < list.count; i++) {
-      final item = list.items[i];
-      if (item == ffi.nullptr) continue;
-      items.add(item.cast<pkg_ffi.Utf8>().toDartString());
+    if (list.items != ffi.nullptr) {
+      for (var i = 0; i < list.count; i++) {
+        final item = list.items[i];
+        items.add(
+          item == ffi.nullptr ? '' : item.cast<pkg_ffi.Utf8>().toDartString(),
+        );
+      }
     }
     final listPointer = pkg_ffi.calloc<c.native_string_list_t>();
     listPointer.ref = list;
@@ -378,7 +381,7 @@ class Picker extends View {
         ? null
         : ffi.NativeCallable<
             ffi.Void Function(ffi.Int, ffi.Pointer<ffi.Void>)
-          >.isolateLocal((int arg0, ffi.Pointer<ffi.Void> _) {
+          >.listener((int arg0, ffi.Pointer<ffi.Void> _) {
             handler(arg0);
           });
     c.native_picker_set_selection_changed_handler(

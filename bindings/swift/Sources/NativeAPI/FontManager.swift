@@ -3,17 +3,6 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import CNativeAPI
-#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-import Darwin
-#elseif canImport(ucrt)
-import ucrt
-#elseif canImport(Glibc)
-import Glibc
-#elseif canImport(Musl)
-import Musl
-#elseif canImport(WASILibc)
-import WASILibc
-#endif
 
 public struct FontFamilyInfo {
   public var name: String?
@@ -36,17 +25,17 @@ extension FontFamilyInfo {
 
   func toRaw() -> native_font_family_info_t {
     var raw = native_font_family_info_t()
-    raw.name = self.name.map { strdup($0) }
-    raw.display_name = self.displayName.map { strdup($0) }
+    raw.name = self.name.flatMap { nativeapiStrdup($0) }
+    raw.display_name = self.displayName.flatMap { nativeapiStrdup($0) }
     raw.is_monospace = self.isMonospace
     raw.is_available = self.isAvailable
     return raw
   }
 
   static func releaseRaw(_ raw: inout native_font_family_info_t) {
-    free(raw.name)
+    nativeapiFree(raw.name)
     raw.name = nil
-    free(raw.display_name)
+    nativeapiFree(raw.display_name)
     raw.display_name = nil
   }
 }
@@ -88,8 +77,8 @@ public final class FontManager: Sendable {
   }
 
   public func getFamilyInfo(_ familyName: String) -> FontFamilyInfo {
-    let familyNameCString = strdup(familyName)
-    defer { free(familyNameCString) }
+    let familyNameCString = nativeapiStrdup(familyName)
+    defer { nativeapiFree(familyNameCString) }
     var raw = native_font_manager_get_family_info(familyNameCString)
     let result = FontFamilyInfo(raw: raw)
     native_font_family_info_free(&raw)
@@ -97,8 +86,8 @@ public final class FontManager: Sendable {
   }
 
   public func hasFamily(_ familyName: String) -> Bool {
-    let familyNameCString = strdup(familyName)
-    defer { free(familyNameCString) }
+    let familyNameCString = nativeapiStrdup(familyName)
+    defer { nativeapiFree(familyNameCString) }
     return native_font_manager_has_family(familyNameCString)
   }
 

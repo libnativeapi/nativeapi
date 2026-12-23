@@ -71,13 +71,16 @@ sealed class DropTargetEvent {
       return DropTargetDroppedEvent(
         windowId: raw.window_id,
         position: Point.fromNative(raw.position),
-        filePaths: [
-          for (var i = 0; i < raw.data.dropped.file_paths.count; i++)
-            if (raw.data.dropped.file_paths.items[i] != ffi.nullptr)
-              raw.data.dropped.file_paths.items[i]
-                  .cast<pkg_ffi.Utf8>()
-                  .toDartString(),
-        ],
+        filePaths: raw.data.dropped.file_paths.items == ffi.nullptr
+            ? <String>[]
+            : [
+                for (var i = 0; i < raw.data.dropped.file_paths.count; i++)
+                  raw.data.dropped.file_paths.items[i] == ffi.nullptr
+                      ? ''
+                      : raw.data.dropped.file_paths.items[i]
+                            .cast<pkg_ffi.Utf8>()
+                            .toDartString(),
+              ],
         text: raw.data.dropped.text == ffi.nullptr
             ? null
             : raw.data.dropped.text.cast<pkg_ffi.Utf8>().toDartString(),
@@ -254,19 +257,30 @@ final class DropTargetFailedEvent extends DropTargetEvent {
 class DropTarget implements ffi.Finalizable {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
-  DropTarget.fromHandle(this.nativeHandle) {
-    _finalizer.attach(
-      this,
-      ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
-      detach: this,
-    );
+  DropTarget.fromHandle(this.nativeHandle) : _owned = true {
+    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
+      _finalizer.attach(
+        this,
+        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
+        detach: this,
+      );
+    } else {
+      final box = c.native_handle_box(nativeHandle);
+      if (box != ffi.nullptr) {
+        _finalizerBox = box;
+        _boxedFinalizer.attach(this, box, detach: this);
+      }
+    }
   }
 
   /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
-  DropTarget.borrowed(this.nativeHandle);
+  DropTarget.borrowed(this.nativeHandle) : _owned = false;
 
   /// The underlying handle-table entry.
   final int nativeHandle;
+  final bool _owned;
+  bool _disposed = false;
+  ffi.Pointer<ffi.Void>? _finalizerBox;
 
   static final _finalizer = ffi.NativeFinalizer(
     ffi.Native.addressOf<
@@ -274,9 +288,26 @@ class DropTarget implements ffi.Finalizable {
     >(c.native_handle_finalize),
   );
 
+  static final _boxedFinalizer = ffi.NativeFinalizer(
+    ffi.Native.addressOf<
+      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
+    >(c.native_handle_finalize_box),
+  );
+
   /// Releases the handle now instead of at collection.
   void dispose() {
-    _finalizer.detach(this);
+    if (!_owned || _disposed) return;
+    _disposed = true;
+    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
+      _finalizer.detach(this);
+    } else {
+      _boxedFinalizer.detach(this);
+      final box = _finalizerBox;
+      _finalizerBox = null;
+      if (box != null && box != ffi.nullptr) {
+        c.native_handle_box_free(box);
+      }
+    }
     c.native_drop_target_free(nativeHandle);
   }
 

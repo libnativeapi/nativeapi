@@ -64,6 +64,7 @@ func newCallback(callback any) unsafe.Pointer {
 
 //export goReleaseCallback
 func goReleaseCallback(handle C.uintptr_t) {
+	defer func() { _ = recover() }()
 	cgo.Handle(handle).Delete()
 }
 
@@ -76,9 +77,14 @@ func optionalStringFromC(value *C.char) *string {
 }
 
 func stringsFromC(raw C.native_string_list_t) []string {
+	if raw.items == nil || raw.count <= 0 {
+		return make([]string, 0)
+	}
 	result := make([]string, int(raw.count))
 	for i, value := range unsafe.Slice(raw.items, int(raw.count)) {
-		result[i] = C.GoString(value)
+		if value != nil {
+			result[i] = C.GoString(value)
+		}
 	}
 	return result
 }
@@ -107,11 +113,21 @@ func stringsToC(values []string) (C.native_string_list_t, func()) {
 }
 
 func mapFromC(raw C.native_string_map_t) map[string]string {
+	if raw.keys == nil || raw.values == nil || raw.count <= 0 {
+		return make(map[string]string)
+	}
 	result := make(map[string]string, int(raw.count))
 	keys := unsafe.Slice(raw.keys, int(raw.count))
 	values := unsafe.Slice(raw.values, int(raw.count))
 	for i, key := range keys {
-		result[C.GoString(key)] = C.GoString(values[i])
+		if key == nil {
+			continue
+		}
+		if values[i] != nil {
+			result[C.GoString(key)] = C.GoString(values[i])
+		} else {
+			result[C.GoString(key)] = ""
+		}
 	}
 	return result
 }
@@ -160,5 +176,6 @@ func Dispatch(callback func()) error {
 
 //export goDispatchCallback
 func goDispatchCallback(handle C.uintptr_t) {
+	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func())()
 }

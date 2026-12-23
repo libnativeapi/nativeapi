@@ -3,17 +3,6 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import CNativeAPI
-#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-import Darwin
-#elseif canImport(ucrt)
-import ucrt
-#elseif canImport(Glibc)
-import Glibc
-#elseif canImport(Musl)
-import Musl
-#elseif canImport(WASILibc)
-import WASILibc
-#endif
 
 public enum FileDialogMode: CInt {
   case openFile = 0
@@ -76,22 +65,27 @@ public class FileDialog {
 
   deinit {
     guard ownsHandle, !disposed else { return }
+    disposed = true
     #if os(WASI)
-    releaseNativeHandle()
+    performReleaseNativeHandle()
     #else
-    native_handle_finalize(UnsafeMutableRawPointer(bitPattern: UInt(nativeHandle)))
+    native_handle_finalize_u64(nativeHandle)
     #endif
   }
 
   /// Releases this reference now; call on the UI thread.
   public func dispose() {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
     releaseNativeHandle()
   }
 
-  /// Releases this reference with its own C ABI function.
+  /// Releases this reference with its own C ABI function if owned and not yet disposed.
   public func releaseNativeHandle() {
+    guard ownsHandle, !disposed else { return }
+    disposed = true
+    performReleaseNativeHandle()
+  }
+
+  func performReleaseNativeHandle() {
     native_file_dialog_free(nativeHandle)
   }
 
@@ -115,8 +109,8 @@ public class FileDialog {
   }
 
   public func setFileTypes(_ extensions: [String]) -> Bool {
-    let extensionsPointers = extensions.map { strdup($0) }
-    defer { extensionsPointers.forEach { free($0) } }
+    let extensionsPointers = extensions.map { nativeapiStrdup($0) }
+    defer { extensionsPointers.forEach { nativeapiFree($0) } }
     var extensionsList = native_string_list_t()
     extensionsList.count = numericCast(extensionsPointers.count)
     if !extensionsPointers.isEmpty {
@@ -128,14 +122,14 @@ public class FileDialog {
   }
 
   public func setSuggestedFileName(_ name: String) -> Bool {
-    let nameCString = strdup(name)
-    defer { free(nameCString) }
+    let nameCString = nativeapiStrdup(name)
+    defer { nativeapiFree(nameCString) }
     return native_file_dialog_set_suggested_file_name(nativeHandle, nameCString)
   }
 
   public func setPrompt(_ prompt: String) -> Bool {
-    let promptCString = strdup(prompt)
-    defer { free(promptCString) }
+    let promptCString = nativeapiStrdup(prompt)
+    defer { nativeapiFree(promptCString) }
     return native_file_dialog_set_prompt(nativeHandle, promptCString)
   }
 
@@ -146,8 +140,8 @@ public class FileDialog {
   }
 
   public func setMessage(_ message: String) -> Bool {
-    let messageCString = strdup(message)
-    defer { free(messageCString) }
+    let messageCString = nativeapiStrdup(message)
+    defer { nativeapiFree(messageCString) }
     return native_file_dialog_set_message(nativeHandle, messageCString)
   }
 

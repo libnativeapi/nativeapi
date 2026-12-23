@@ -104,19 +104,30 @@ enum FileDialogResult {
 class FileDialog implements ffi.Finalizable {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
-  FileDialog.fromHandle(this.nativeHandle) {
-    _finalizer.attach(
-      this,
-      ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
-      detach: this,
-    );
+  FileDialog.fromHandle(this.nativeHandle) : _owned = true {
+    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
+      _finalizer.attach(
+        this,
+        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
+        detach: this,
+      );
+    } else {
+      final box = c.native_handle_box(nativeHandle);
+      if (box != ffi.nullptr) {
+        _finalizerBox = box;
+        _boxedFinalizer.attach(this, box, detach: this);
+      }
+    }
   }
 
   /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
-  FileDialog.borrowed(this.nativeHandle);
+  FileDialog.borrowed(this.nativeHandle) : _owned = false;
 
   /// The underlying handle-table entry.
   final int nativeHandle;
+  final bool _owned;
+  bool _disposed = false;
+  ffi.Pointer<ffi.Void>? _finalizerBox;
 
   static final _finalizer = ffi.NativeFinalizer(
     ffi.Native.addressOf<
@@ -124,9 +135,26 @@ class FileDialog implements ffi.Finalizable {
     >(c.native_handle_finalize),
   );
 
+  static final _boxedFinalizer = ffi.NativeFinalizer(
+    ffi.Native.addressOf<
+      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
+    >(c.native_handle_finalize_box),
+  );
+
   /// Releases the handle now instead of at collection.
   void dispose() {
-    _finalizer.detach(this);
+    if (!_owned || _disposed) return;
+    _disposed = true;
+    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
+      _finalizer.detach(this);
+    } else {
+      _boxedFinalizer.detach(this);
+      final box = _finalizerBox;
+      _finalizerBox = null;
+      if (box != null && box != ffi.nullptr) {
+        c.native_handle_box_free(box);
+      }
+    }
     c.native_file_dialog_free(nativeHandle);
   }
 
@@ -307,7 +335,7 @@ class FileDialog implements ffi.Finalizable {
     final callbackCallable =
         ffi.NativeCallable<
           ffi.Void Function(ffi.Bool, ffi.Pointer<ffi.Void>)
-        >.isolateLocal((bool arg0, ffi.Pointer<ffi.Void> _) {
+        >.listener((bool arg0, ffi.Pointer<ffi.Void> _) {
           callback(arg0);
         });
     c.native_file_dialog_open_async(
@@ -333,10 +361,13 @@ class FileDialog implements ffi.Finalizable {
   List<String> get paths {
     final list = c.native_file_dialog_get_paths(nativeHandle);
     final items = <String>[];
-    for (var i = 0; i < list.count; i++) {
-      final item = list.items[i];
-      if (item == ffi.nullptr) continue;
-      items.add(item.cast<pkg_ffi.Utf8>().toDartString());
+    if (list.items != ffi.nullptr) {
+      for (var i = 0; i < list.count; i++) {
+        final item = list.items[i];
+        items.add(
+          item == ffi.nullptr ? '' : item.cast<pkg_ffi.Utf8>().toDartString(),
+        );
+      }
     }
     final listPointer = pkg_ffi.calloc<c.native_string_list_t>();
     listPointer.ref = list;

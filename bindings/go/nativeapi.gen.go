@@ -9,6 +9,7 @@ package nativeapi
 */
 import "C"
 import (
+	"runtime"
 	"runtime/cgo"
 	"unsafe"
 )
@@ -86,6 +87,10 @@ func fromCClipboardEvent(raw *C.native_clipboard_event_t) ClipboardEvent {
 
 //export goEvent_native_clipboard_event_t
 func goEvent_native_clipboard_event_t(handle C.uintptr_t, event *C.native_clipboard_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
 	cgo.Handle(handle).Value().(func(ClipboardEvent))(fromCClipboardEvent(event))
 }
 
@@ -203,7 +208,7 @@ func (c clipboard) ReadFormatBase64(format string, callback func(bool, *string))
 // Write invokes the native Write operation.
 // Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (c clipboard) Write(data ClipboardData) error {
-	if !validClipboardOptionalText(data.Text) || !validClipboardOptionalText(data.HTML) || !validClipboardPaths(data.FilePaths) {
+	if !validClipboardOptionalText(data.Text) || !validClipboardOptionalText(data.HTML) || !validClipboardOptionalText(data.RTF) || !validClipboardPaths(data.FilePaths) {
 		return ErrOperationFailed
 	}
 	cArg0, cArg0Cleanup := toCClipboardData(data)
@@ -232,6 +237,12 @@ func (c clipboard) WriteText(text string) error {
 
 // WriteAsync invokes the native WriteAsync operation.
 func (c clipboard) WriteAsync(data ClipboardData, callback func(bool)) {
+	if !validClipboardOptionalText(data.Text) || !validClipboardOptionalText(data.HTML) || !validClipboardOptionalText(data.RTF) || !validClipboardPaths(data.FilePaths) {
+		if callback != nil {
+			callback(false)
+		}
+		return
+	}
 	cArg0, cArg0Cleanup := toCClipboardData(data)
 	defer cArg0Cleanup()
 	var cArg1Fn C.native_clipboard_write_async_callback_t
@@ -247,6 +258,12 @@ func (c clipboard) WriteAsync(data ClipboardData, callback func(bool)) {
 
 // WriteTextAsync invokes the native WriteTextAsync operation.
 func (c clipboard) WriteTextAsync(text string, callback func(bool)) {
+	if !validClipboardText(text) {
+		if callback != nil {
+			callback(false)
+		}
+		return
+	}
 	cArg0 := C.CString(text)
 	defer C.free(unsafe.Pointer(cArg0))
 	var cArg1Fn C.native_clipboard_write_text_async_callback_t
@@ -278,6 +295,9 @@ func (c clipboard) WriteHTML(html string) error {
 // WriteRtf invokes the native WriteRtf operation.
 // Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (c clipboard) WriteRtf(rtf string) error {
+	if !validClipboardText(rtf) {
+		return ErrOperationFailed
+	}
 	cArg0 := C.CString(rtf)
 	defer C.free(unsafe.Pointer(cArg0))
 	result := C.native_clipboard_write_rtf(cArg0)
@@ -315,6 +335,9 @@ func (c clipboard) WriteFilePaths(filePaths []string) error {
 // WriteFormatBase64 invokes the native WriteFormatBase64 operation.
 // Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (c clipboard) WriteFormatBase64(format, base64Data string) error {
+	if !validClipboardText(format) || !validClipboardText(base64Data) {
+		return ErrOperationFailed
+	}
 	cArg0 := C.CString(format)
 	defer C.free(unsafe.Pointer(cArg0))
 	cArg1 := C.CString(base64Data)
@@ -422,7 +445,16 @@ func wrapClipboardScope(value uint64, borrowed bool) *ClipboardScope {
 	if value == 0 {
 		return nil
 	}
-	return wrapClipboardScopeState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapClipboardScopeState(state)
 }
 func wrapClipboardScopeState(state *nativeHandle) *ClipboardScope {
 	return &ClipboardScope{state}
@@ -439,6 +471,7 @@ func (cs *ClipboardScope) Release() {
 	if cs.nativeHandleValue() == 0 || cs.borrowed {
 		return
 	}
+	runtime.SetFinalizer(cs.nativeHandle, nil)
 	C.native_clipboard_scope_free(C.native_clipboard_scope_t(cs.value))
 	cs.value = 0
 }
@@ -591,6 +624,9 @@ func (cs *ClipboardScope) ReadFormatBase64(format string, callback func(bool, *s
 // Write invokes the native Write operation.
 // Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (cs *ClipboardScope) Write(data ClipboardData) error {
+	if !validClipboardOptionalText(data.Text) || !validClipboardOptionalText(data.HTML) || !validClipboardOptionalText(data.RTF) || !validClipboardPaths(data.FilePaths) {
+		return ErrOperationFailed
+	}
 	cArg0, cArg0Cleanup := toCClipboardData(data)
 	defer cArg0Cleanup()
 	result := C.native_clipboard_scope_write(C.native_clipboard_scope_t(cs.nativeHandleValue()), cArg0)
@@ -603,6 +639,9 @@ func (cs *ClipboardScope) Write(data ClipboardData) error {
 // WriteText invokes the native WriteText operation.
 // Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (cs *ClipboardScope) WriteText(text string) error {
+	if !validClipboardText(text) {
+		return ErrOperationFailed
+	}
 	cArg0 := C.CString(text)
 	defer C.free(unsafe.Pointer(cArg0))
 	result := C.native_clipboard_scope_write_text(C.native_clipboard_scope_t(cs.nativeHandleValue()), cArg0)
@@ -615,6 +654,9 @@ func (cs *ClipboardScope) WriteText(text string) error {
 // WriteHTML invokes the native WriteHtml operation.
 // Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (cs *ClipboardScope) WriteHTML(html string) error {
+	if !validClipboardText(html) {
+		return ErrOperationFailed
+	}
 	cArg0 := C.CString(html)
 	defer C.free(unsafe.Pointer(cArg0))
 	result := C.native_clipboard_scope_write_html(C.native_clipboard_scope_t(cs.nativeHandleValue()), cArg0)
@@ -627,6 +669,9 @@ func (cs *ClipboardScope) WriteHTML(html string) error {
 // WriteRtf invokes the native WriteRtf operation.
 // Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (cs *ClipboardScope) WriteRtf(rtf string) error {
+	if !validClipboardText(rtf) {
+		return ErrOperationFailed
+	}
 	cArg0 := C.CString(rtf)
 	defer C.free(unsafe.Pointer(cArg0))
 	result := C.native_clipboard_scope_write_rtf(C.native_clipboard_scope_t(cs.nativeHandleValue()), cArg0)
@@ -649,6 +694,9 @@ func (cs *ClipboardScope) WriteImage(image *Image) error {
 // WriteFilePaths invokes the native WriteFilePaths operation.
 // Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (cs *ClipboardScope) WriteFilePaths(filePaths []string) error {
+	if !validClipboardPaths(filePaths) {
+		return ErrOperationFailed
+	}
 	cArg0, cArg0Cleanup := stringsToC(filePaths)
 	defer cArg0Cleanup()
 	result := C.native_clipboard_scope_write_file_paths(C.native_clipboard_scope_t(cs.nativeHandleValue()), cArg0)
@@ -661,6 +709,9 @@ func (cs *ClipboardScope) WriteFilePaths(filePaths []string) error {
 // WriteFormatBase64 invokes the native WriteFormatBase64 operation.
 // Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (cs *ClipboardScope) WriteFormatBase64(format, base64Data string) error {
+	if !validClipboardText(format) || !validClipboardText(base64Data) {
+		return ErrOperationFailed
+	}
 	cArg0 := C.CString(format)
 	defer C.free(unsafe.Pointer(cArg0))
 	cArg1 := C.CString(base64Data)
@@ -1056,6 +1107,10 @@ func fromCKeyboardEvent(raw *C.native_keyboard_event_t) KeyboardEvent {
 
 //export goEvent_native_keyboard_event_t
 func goEvent_native_keyboard_event_t(handle C.uintptr_t, event *C.native_keyboard_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
 	cgo.Handle(handle).Value().(func(KeyboardEvent))(fromCKeyboardEvent(event))
 }
 
@@ -1067,7 +1122,16 @@ func wrapEventDecision(value uint64, borrowed bool) *EventDecision {
 	if value == 0 {
 		return nil
 	}
-	return wrapEventDecisionState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapEventDecisionState(state)
 }
 func wrapEventDecisionState(state *nativeHandle) *EventDecision {
 	return &EventDecision{state}
@@ -1084,6 +1148,7 @@ func (ed *EventDecision) Release() {
 	if ed.nativeHandleValue() == 0 || ed.borrowed {
 		return
 	}
+	runtime.SetFinalizer(ed.nativeHandle, nil)
 	C.native_event_decision_free(C.native_event_decision_t(ed.value))
 	ed.value = 0
 }
@@ -1122,7 +1187,16 @@ func wrapEventRequest(value uint64, borrowed bool) *EventRequest {
 	if value == 0 {
 		return nil
 	}
-	return wrapEventRequestState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapEventRequestState(state)
 }
 func wrapEventRequestState(state *nativeHandle) *EventRequest {
 	return &EventRequest{state}
@@ -1139,6 +1213,7 @@ func (er *EventRequest) Release() {
 	if er.nativeHandleValue() == 0 || er.borrowed {
 		return
 	}
+	runtime.SetFinalizer(er.nativeHandle, nil)
 	C.native_event_request_free(C.native_event_request_t(er.value))
 	er.value = 0
 }
@@ -1280,6 +1355,10 @@ func fromCAccessibilityEvent(raw *C.native_accessibility_event_t) AccessibilityE
 
 //export goEvent_native_accessibility_event_t
 func goEvent_native_accessibility_event_t(handle C.uintptr_t, event *C.native_accessibility_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
 	cgo.Handle(handle).Value().(func(AccessibilityEvent))(fromCAccessibilityEvent(event))
 }
 
@@ -1394,6 +1473,10 @@ func fromCDisplayEvent(raw *C.native_display_event_t) DisplayEvent {
 
 //export goEvent_native_display_event_t
 func goEvent_native_display_event_t(handle C.uintptr_t, event *C.native_display_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
 	cgo.Handle(handle).Value().(func(DisplayEvent))(fromCDisplayEvent(event))
 }
 
@@ -1405,7 +1488,16 @@ func wrapDisplay(value uint64, borrowed bool) *Display {
 	if value == 0 {
 		return nil
 	}
-	return wrapDisplayState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapDisplayState(state)
 }
 func wrapDisplayState(state *nativeHandle) *Display {
 	return &Display{state}
@@ -1422,6 +1514,7 @@ func (d *Display) Release() {
 	if d.nativeHandleValue() == 0 || d.borrowed {
 		return
 	}
+	runtime.SetFinalizer(d.nativeHandle, nil)
 	C.native_display_free(C.native_display_t(d.value))
 	d.value = 0
 }
@@ -1691,6 +1784,10 @@ func fromCFileWatchEvent(raw *C.native_file_watch_event_t) FileWatchEvent {
 
 //export goEvent_native_file_watch_event_t
 func goEvent_native_file_watch_event_t(handle C.uintptr_t, event *C.native_file_watch_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
 	cgo.Handle(handle).Value().(func(FileWatchEvent))(fromCFileWatchEvent(event))
 }
 
@@ -1830,6 +1927,10 @@ func fromCProtocolHandlerEvent(raw *C.native_protocol_handler_event_t) ProtocolH
 
 //export goEvent_native_protocol_handler_event_t
 func goEvent_native_protocol_handler_event_t(handle C.uintptr_t, event *C.native_protocol_handler_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
 	cgo.Handle(handle).Value().(func(ProtocolHandlerEvent))(fromCProtocolHandlerEvent(event))
 }
 
@@ -2118,6 +2219,10 @@ func fromCSystemTypographyEvent(raw *C.native_system_typography_event_t) SystemT
 
 //export goEvent_native_system_typography_event_t
 func goEvent_native_system_typography_event_t(handle C.uintptr_t, event *C.native_system_typography_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
 	cgo.Handle(handle).Value().(func(SystemTypographyEvent))(fromCSystemTypographyEvent(event))
 }
 
@@ -2158,6 +2263,9 @@ func (st systemTypography) SupportedControlSizes() []ControlSize {
 	result := C.native_system_typography_get_supported_control_sizes()
 	defer C.native_control_size_list_free(&result)
 	return func() []ControlSize {
+		if (result).values == nil || (result).count <= 0 {
+			return make([]ControlSize, 0)
+		}
 		values := unsafe.Slice((result).values, int((result).count))
 		result := make([]ControlSize, len(values))
 		for i, v := range values {
@@ -2260,6 +2368,10 @@ func fromCFontManagerEvent(raw *C.native_font_manager_event_t) FontManagerEvent 
 
 //export goEvent_native_font_manager_event_t
 func goEvent_native_font_manager_event_t(handle C.uintptr_t, event *C.native_font_manager_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
 	cgo.Handle(handle).Value().(func(FontManagerEvent))(fromCFontManagerEvent(event))
 }
 
@@ -2346,7 +2458,16 @@ func wrapPreferences(value uint64, borrowed bool) *Preferences {
 	if value == 0 {
 		return nil
 	}
-	return wrapPreferencesState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapPreferencesState(state)
 }
 func wrapPreferencesState(state *nativeHandle) *Preferences {
 	return &Preferences{state}
@@ -2363,6 +2484,7 @@ func (p *Preferences) Release() {
 	if p.nativeHandleValue() == 0 || p.borrowed {
 		return
 	}
+	runtime.SetFinalizer(p.nativeHandle, nil)
 	C.native_preferences_free(C.native_preferences_t(p.value))
 	p.value = 0
 }
@@ -2479,7 +2601,16 @@ func wrapSecureStorage(value uint64, borrowed bool) *SecureStorage {
 	if value == 0 {
 		return nil
 	}
-	return wrapSecureStorageState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapSecureStorageState(state)
 }
 func wrapSecureStorageState(state *nativeHandle) *SecureStorage {
 	return &SecureStorage{state}
@@ -2496,6 +2627,7 @@ func (ss *SecureStorage) Release() {
 	if ss.nativeHandleValue() == 0 || ss.borrowed {
 		return
 	}
+	runtime.SetFinalizer(ss.nativeHandle, nil)
 	C.native_secure_storage_free(C.native_secure_storage_t(ss.value))
 	ss.value = 0
 }
@@ -2618,7 +2750,16 @@ func wrapLaunchAtLogin(value uint64, borrowed bool) *LaunchAtLogin {
 	if value == 0 {
 		return nil
 	}
-	return wrapLaunchAtLoginState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapLaunchAtLoginState(state)
 }
 func wrapLaunchAtLoginState(state *nativeHandle) *LaunchAtLogin {
 	return &LaunchAtLogin{state}
@@ -2635,6 +2776,7 @@ func (lal *LaunchAtLogin) Release() {
 	if lal.nativeHandleValue() == 0 || lal.borrowed {
 		return
 	}
+	runtime.SetFinalizer(lal.nativeHandle, nil)
 	C.native_launch_at_login_free(C.native_launch_at_login_t(lal.value))
 	lal.value = 0
 }
@@ -2779,7 +2921,16 @@ func wrapMessageDialog(value uint64, borrowed bool) *MessageDialog {
 	if value == 0 {
 		return nil
 	}
-	return wrapMessageDialogState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapMessageDialogState(state)
 }
 func wrapMessageDialogState(state *nativeHandle) *MessageDialog {
 	return &MessageDialog{state}
@@ -2796,6 +2947,7 @@ func (md *MessageDialog) Release() {
 	if md.nativeHandleValue() == 0 || md.borrowed {
 		return
 	}
+	runtime.SetFinalizer(md.nativeHandle, nil)
 	C.native_message_dialog_free(C.native_message_dialog_t(md.value))
 	md.value = 0
 }
@@ -3015,7 +3167,16 @@ func wrapFileDialog(value uint64, borrowed bool) *FileDialog {
 	if value == 0 {
 		return nil
 	}
-	return wrapFileDialogState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapFileDialogState(state)
 }
 func wrapFileDialogState(state *nativeHandle) *FileDialog {
 	return &FileDialog{state}
@@ -3032,6 +3193,7 @@ func (fd *FileDialog) Release() {
 	if fd.nativeHandleValue() == 0 || fd.borrowed {
 		return
 	}
+	runtime.SetFinalizer(fd.nativeHandle, nil)
 	C.native_file_dialog_free(C.native_file_dialog_t(fd.value))
 	fd.value = 0
 }
@@ -3303,6 +3465,10 @@ func fromCNotificationEvent(raw *C.native_notification_event_t) NotificationEven
 
 //export goEvent_native_notification_event_t
 func goEvent_native_notification_event_t(handle C.uintptr_t, event *C.native_notification_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
 	cgo.Handle(handle).Value().(func(NotificationEvent))(fromCNotificationEvent(event))
 }
 
@@ -3432,7 +3598,16 @@ func wrapImage(value uint64, borrowed bool) *Image {
 	if value == 0 {
 		return nil
 	}
-	return wrapImageState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapImageState(state)
 }
 func wrapImageState(state *nativeHandle) *Image {
 	return &Image{state}
@@ -3449,6 +3624,7 @@ func (i *Image) Release() {
 	if i.nativeHandleValue() == 0 || i.borrowed {
 		return
 	}
+	runtime.SetFinalizer(i.nativeHandle, nil)
 	C.native_image_free(C.native_image_t(i.value))
 	i.value = 0
 }
@@ -3532,7 +3708,16 @@ func wrapCaptureSource(value uint64, borrowed bool) *CaptureSource {
 	if value == 0 {
 		return nil
 	}
-	return wrapCaptureSourceState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapCaptureSourceState(state)
 }
 func wrapCaptureSourceState(state *nativeHandle) *CaptureSource {
 	return &CaptureSource{state}
@@ -3549,6 +3734,7 @@ func (cs *CaptureSource) Release() {
 	if cs.nativeHandleValue() == 0 || cs.borrowed {
 		return
 	}
+	runtime.SetFinalizer(cs.nativeHandle, nil)
 	C.native_capture_source_free(C.native_capture_source_t(cs.value))
 	cs.value = 0
 }
@@ -3796,6 +3982,10 @@ func fromCScreenRecordingEvent(raw *C.native_screen_recording_event_t) ScreenRec
 
 //export goEvent_native_screen_recording_event_t
 func goEvent_native_screen_recording_event_t(handle C.uintptr_t, event *C.native_screen_recording_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
 	cgo.Handle(handle).Value().(func(ScreenRecordingEvent))(fromCScreenRecordingEvent(event))
 }
 
@@ -3807,7 +3997,16 @@ func wrapScreenRecorder(value uint64, borrowed bool) *ScreenRecorder {
 	if value == 0 {
 		return nil
 	}
-	return wrapScreenRecorderState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapScreenRecorderState(state)
 }
 func wrapScreenRecorderState(state *nativeHandle) *ScreenRecorder {
 	return &ScreenRecorder{state}
@@ -3824,6 +4023,7 @@ func (sr *ScreenRecorder) Release() {
 	if sr.nativeHandleValue() == 0 || sr.borrowed {
 		return
 	}
+	runtime.SetFinalizer(sr.nativeHandle, nil)
 	C.native_screen_recorder_free(C.native_screen_recorder_t(sr.value))
 	sr.value = 0
 }
@@ -3954,6 +4154,10 @@ func fromCAudioCaptureEvent(raw *C.native_audio_capture_event_t) AudioCaptureEve
 
 //export goEvent_native_audio_capture_event_t
 func goEvent_native_audio_capture_event_t(handle C.uintptr_t, event *C.native_audio_capture_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
 	cgo.Handle(handle).Value().(func(AudioCaptureEvent))(fromCAudioCaptureEvent(event))
 }
 
@@ -3965,7 +4169,16 @@ func wrapRunningApplication(value uint64, borrowed bool) *RunningApplication {
 	if value == 0 {
 		return nil
 	}
-	return wrapRunningApplicationState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapRunningApplicationState(state)
 }
 func wrapRunningApplicationState(state *nativeHandle) *RunningApplication {
 	return &RunningApplication{state}
@@ -3982,6 +4195,7 @@ func (ra *RunningApplication) Release() {
 	if ra.nativeHandleValue() == 0 || ra.borrowed {
 		return
 	}
+	runtime.SetFinalizer(ra.nativeHandle, nil)
 	C.native_running_application_free(C.native_running_application_t(ra.value))
 	ra.value = 0
 }
@@ -4027,7 +4241,16 @@ func wrapAudioCapturer(value uint64, borrowed bool) *AudioCapturer {
 	if value == 0 {
 		return nil
 	}
-	return wrapAudioCapturerState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapAudioCapturerState(state)
 }
 func wrapAudioCapturerState(state *nativeHandle) *AudioCapturer {
 	return &AudioCapturer{state}
@@ -4044,6 +4267,7 @@ func (ac *AudioCapturer) Release() {
 	if ac.nativeHandleValue() == 0 || ac.borrowed {
 		return
 	}
+	runtime.SetFinalizer(ac.nativeHandle, nil)
 	C.native_audio_capturer_free(C.native_audio_capturer_t(ac.value))
 	ac.value = 0
 }
@@ -4165,7 +4389,16 @@ func wrapWindowShape(value uint64, borrowed bool) *WindowShape {
 	if value == 0 {
 		return nil
 	}
-	return wrapWindowShapeState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapWindowShapeState(state)
 }
 func wrapWindowShapeState(state *nativeHandle) *WindowShape {
 	return &WindowShape{state}
@@ -4182,6 +4415,7 @@ func (ws *WindowShape) Release() {
 	if ws.nativeHandleValue() == 0 || ws.borrowed {
 		return
 	}
+	runtime.SetFinalizer(ws.nativeHandle, nil)
 	C.native_window_shape_free(C.native_window_shape_t(ws.value))
 	ws.value = 0
 }
@@ -4233,7 +4467,16 @@ func wrapWindowShadow(value uint64, borrowed bool) *WindowShadow {
 	if value == 0 {
 		return nil
 	}
-	return wrapWindowShadowState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapWindowShadowState(state)
 }
 func wrapWindowShadowState(state *nativeHandle) *WindowShadow {
 	return &WindowShadow{state}
@@ -4250,6 +4493,7 @@ func (ws *WindowShadow) Release() {
 	if ws.nativeHandleValue() == 0 || ws.borrowed {
 		return
 	}
+	runtime.SetFinalizer(ws.nativeHandle, nil)
 	C.native_window_shadow_free(C.native_window_shadow_t(ws.value))
 	ws.value = 0
 }
@@ -4706,6 +4950,10 @@ func fromCViewEvent(raw *C.native_view_event_t) ViewEvent {
 
 //export goEvent_native_view_event_t
 func goEvent_native_view_event_t(handle C.uintptr_t, event *C.native_view_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
 	cgo.Handle(handle).Value().(func(ViewEvent))(fromCViewEvent(event))
 }
 
@@ -4717,7 +4965,16 @@ func wrapView(value uint64, borrowed bool) *View {
 	if value == 0 {
 		return nil
 	}
-	return wrapViewState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapViewState(state)
 }
 func wrapViewState(state *nativeHandle) *View {
 	return &View{state}
@@ -4734,6 +4991,7 @@ func (v *View) Release() {
 	if v.nativeHandleValue() == 0 || v.borrowed {
 		return
 	}
+	runtime.SetFinalizer(v.nativeHandle, nil)
 	C.native_view_free(C.native_view_t(v.value))
 	v.value = 0
 }
@@ -5267,7 +5525,16 @@ func wrapLabel(value uint64, borrowed bool) *Label {
 	if value == 0 {
 		return nil
 	}
-	return wrapLabelState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapLabelState(state)
 }
 func wrapLabelState(state *nativeHandle) *Label {
 	return &Label{wrapViewState(state)}
@@ -5284,6 +5551,7 @@ func (l *Label) Release() {
 	if l.nativeHandleValue() == 0 || l.borrowed {
 		return
 	}
+	runtime.SetFinalizer(l.nativeHandle, nil)
 	C.native_label_free(C.native_label_t(l.value))
 	l.value = 0
 }
@@ -5450,7 +5718,16 @@ func wrapButton(value uint64, borrowed bool) *Button {
 	if value == 0 {
 		return nil
 	}
-	return wrapButtonState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapButtonState(state)
 }
 func wrapButtonState(state *nativeHandle) *Button {
 	return &Button{wrapViewState(state)}
@@ -5467,6 +5744,7 @@ func (b *Button) Release() {
 	if b.nativeHandleValue() == 0 || b.borrowed {
 		return
 	}
+	runtime.SetFinalizer(b.nativeHandle, nil)
 	C.native_button_free(C.native_button_t(b.value))
 	b.value = 0
 }
@@ -5544,7 +5822,16 @@ func wrapTextField(value uint64, borrowed bool) *TextField {
 	if value == 0 {
 		return nil
 	}
-	return wrapTextFieldState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapTextFieldState(state)
 }
 func wrapTextFieldState(state *nativeHandle) *TextField {
 	return &TextField{wrapViewState(state)}
@@ -5561,6 +5848,7 @@ func (tf *TextField) Release() {
 	if tf.nativeHandleValue() == 0 || tf.borrowed {
 		return
 	}
+	runtime.SetFinalizer(tf.nativeHandle, nil)
 	C.native_text_field_free(C.native_text_field_t(tf.value))
 	tf.value = 0
 }
@@ -5742,7 +6030,16 @@ func wrapTextView(value uint64, borrowed bool) *TextView {
 	if value == 0 {
 		return nil
 	}
-	return wrapTextViewState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapTextViewState(state)
 }
 func wrapTextViewState(state *nativeHandle) *TextView {
 	return &TextView{wrapViewState(state)}
@@ -5759,6 +6056,7 @@ func (tv *TextView) Release() {
 	if tv.nativeHandleValue() == 0 || tv.borrowed {
 		return
 	}
+	runtime.SetFinalizer(tv.nativeHandle, nil)
 	C.native_text_view_free(C.native_text_view_t(tv.value))
 	tv.value = 0
 }
@@ -5940,7 +6238,16 @@ func wrapImageView(value uint64, borrowed bool) *ImageView {
 	if value == 0 {
 		return nil
 	}
-	return wrapImageViewState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapImageViewState(state)
 }
 func wrapImageViewState(state *nativeHandle) *ImageView {
 	return &ImageView{wrapViewState(state)}
@@ -5957,6 +6264,7 @@ func (iv *ImageView) Release() {
 	if iv.nativeHandleValue() == 0 || iv.borrowed {
 		return
 	}
+	runtime.SetFinalizer(iv.nativeHandle, nil)
 	C.native_image_view_free(C.native_image_view_t(iv.value))
 	iv.value = 0
 }
@@ -5999,7 +6307,16 @@ func wrapToggle(value uint64, borrowed bool) *Toggle {
 	if value == 0 {
 		return nil
 	}
-	return wrapToggleState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapToggleState(state)
 }
 func wrapToggleState(state *nativeHandle) *Toggle {
 	return &Toggle{wrapViewState(state)}
@@ -6016,6 +6333,7 @@ func (t *Toggle) Release() {
 	if t.nativeHandleValue() == 0 || t.borrowed {
 		return
 	}
+	runtime.SetFinalizer(t.nativeHandle, nil)
 	C.native_toggle_free(C.native_toggle_t(t.value))
 	t.value = 0
 }
@@ -6062,7 +6380,16 @@ func wrapCheckbox(value uint64, borrowed bool) *Checkbox {
 	if value == 0 {
 		return nil
 	}
-	return wrapCheckboxState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapCheckboxState(state)
 }
 func wrapCheckboxState(state *nativeHandle) *Checkbox {
 	return &Checkbox{wrapViewState(state)}
@@ -6079,6 +6406,7 @@ func (c *Checkbox) Release() {
 	if c.nativeHandleValue() == 0 || c.borrowed {
 		return
 	}
+	runtime.SetFinalizer(c.nativeHandle, nil)
 	C.native_checkbox_free(C.native_checkbox_t(c.value))
 	c.value = 0
 }
@@ -6141,7 +6469,16 @@ func wrapSlider(value uint64, borrowed bool) *Slider {
 	if value == 0 {
 		return nil
 	}
-	return wrapSliderState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapSliderState(state)
 }
 func wrapSliderState(state *nativeHandle) *Slider {
 	return &Slider{wrapViewState(state)}
@@ -6158,6 +6495,7 @@ func (s *Slider) Release() {
 	if s.nativeHandleValue() == 0 || s.borrowed {
 		return
 	}
+	runtime.SetFinalizer(s.nativeHandle, nil)
 	C.native_slider_free(C.native_slider_t(s.value))
 	s.value = 0
 }
@@ -6232,7 +6570,16 @@ func wrapPicker(value uint64, borrowed bool) *Picker {
 	if value == 0 {
 		return nil
 	}
-	return wrapPickerState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapPickerState(state)
 }
 func wrapPickerState(state *nativeHandle) *Picker {
 	return &Picker{wrapViewState(state)}
@@ -6249,6 +6596,7 @@ func (p *Picker) Release() {
 	if p.nativeHandleValue() == 0 || p.borrowed {
 		return
 	}
+	runtime.SetFinalizer(p.nativeHandle, nil)
 	C.native_picker_free(C.native_picker_t(p.value))
 	p.value = 0
 }
@@ -6309,7 +6657,16 @@ func wrapProgressBar(value uint64, borrowed bool) *ProgressBar {
 	if value == 0 {
 		return nil
 	}
-	return wrapProgressBarState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapProgressBarState(state)
 }
 func wrapProgressBarState(state *nativeHandle) *ProgressBar {
 	return &ProgressBar{wrapViewState(state)}
@@ -6326,6 +6683,7 @@ func (pb *ProgressBar) Release() {
 	if pb.nativeHandleValue() == 0 || pb.borrowed {
 		return
 	}
+	runtime.SetFinalizer(pb.nativeHandle, nil)
 	C.native_progress_bar_free(C.native_progress_bar_t(pb.value))
 	pb.value = 0
 }
@@ -6370,7 +6728,16 @@ func wrapSeparator(value uint64, borrowed bool) *Separator {
 	if value == 0 {
 		return nil
 	}
-	return wrapSeparatorState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapSeparatorState(state)
 }
 func wrapSeparatorState(state *nativeHandle) *Separator {
 	return &Separator{wrapViewState(state)}
@@ -6387,6 +6754,7 @@ func (s *Separator) Release() {
 	if s.nativeHandleValue() == 0 || s.borrowed {
 		return
 	}
+	runtime.SetFinalizer(s.nativeHandle, nil)
 	C.native_separator_free(C.native_separator_t(s.value))
 	s.value = 0
 }
@@ -6420,7 +6788,16 @@ func wrapScrollView(value uint64, borrowed bool) *ScrollView {
 	if value == 0 {
 		return nil
 	}
-	return wrapScrollViewState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapScrollViewState(state)
 }
 func wrapScrollViewState(state *nativeHandle) *ScrollView {
 	return &ScrollView{wrapViewState(state)}
@@ -6437,6 +6814,7 @@ func (sv *ScrollView) Release() {
 	if sv.nativeHandleValue() == 0 || sv.borrowed {
 		return
 	}
+	runtime.SetFinalizer(sv.nativeHandle, nil)
 	C.native_scroll_view_free(C.native_scroll_view_t(sv.value))
 	sv.value = 0
 }
@@ -6537,7 +6915,16 @@ func wrapVirtualList(value uint64, borrowed bool) *VirtualList {
 	if value == 0 {
 		return nil
 	}
-	return wrapVirtualListState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapVirtualListState(state)
 }
 func wrapVirtualListState(state *nativeHandle) *VirtualList {
 	return &VirtualList{wrapViewState(state)}
@@ -6554,6 +6941,7 @@ func (vl *VirtualList) Release() {
 	if vl.nativeHandleValue() == 0 || vl.borrowed {
 		return
 	}
+	runtime.SetFinalizer(vl.nativeHandle, nil)
 	C.native_virtual_list_free(C.native_virtual_list_t(vl.value))
 	vl.value = 0
 }
@@ -6769,7 +7157,16 @@ func wrapCanvasView(value uint64, borrowed bool) *CanvasView {
 	if value == 0 {
 		return nil
 	}
-	return wrapCanvasViewState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapCanvasViewState(state)
 }
 func wrapCanvasViewState(state *nativeHandle) *CanvasView {
 	return &CanvasView{wrapViewState(state)}
@@ -6786,6 +7183,7 @@ func (cv *CanvasView) Release() {
 	if cv.nativeHandleValue() == 0 || cv.borrowed {
 		return
 	}
+	runtime.SetFinalizer(cv.nativeHandle, nil)
 	C.native_canvas_view_free(C.native_canvas_view_t(cv.value))
 	cv.value = 0
 }
@@ -6979,6 +7377,10 @@ func fromCTaskbarEvent(raw *C.native_taskbar_event_t) TaskbarEvent {
 
 //export goEvent_native_taskbar_event_t
 func goEvent_native_taskbar_event_t(handle C.uintptr_t, event *C.native_taskbar_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
 	cgo.Handle(handle).Value().(func(TaskbarEvent))(fromCTaskbarEvent(event))
 }
 
@@ -6990,7 +7392,16 @@ func wrapTaskbarThumbnailButton(value uint64, borrowed bool) *TaskbarThumbnailBu
 	if value == 0 {
 		return nil
 	}
-	return wrapTaskbarThumbnailButtonState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapTaskbarThumbnailButtonState(state)
 }
 func wrapTaskbarThumbnailButtonState(state *nativeHandle) *TaskbarThumbnailButton {
 	return &TaskbarThumbnailButton{state}
@@ -7007,6 +7418,7 @@ func (ttb *TaskbarThumbnailButton) Release() {
 	if ttb.nativeHandleValue() == 0 || ttb.borrowed {
 		return
 	}
+	runtime.SetFinalizer(ttb.nativeHandle, nil)
 	C.native_taskbar_thumbnail_button_free(C.native_taskbar_thumbnail_button_t(ttb.value))
 	ttb.value = 0
 }
@@ -7140,7 +7552,16 @@ func wrapWindowTaskbar(value uint64, borrowed bool) *WindowTaskbar {
 	if value == 0 {
 		return nil
 	}
-	return wrapWindowTaskbarState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapWindowTaskbarState(state)
 }
 func wrapWindowTaskbarState(state *nativeHandle) *WindowTaskbar {
 	return &WindowTaskbar{state}
@@ -7157,6 +7578,7 @@ func (wt *WindowTaskbar) Release() {
 	if wt.nativeHandleValue() == 0 || wt.borrowed {
 		return
 	}
+	runtime.SetFinalizer(wt.nativeHandle, nil)
 	C.native_window_taskbar_free(C.native_window_taskbar_t(wt.value))
 	wt.value = 0
 }
@@ -7571,6 +7993,10 @@ func fromCWindowEvent(raw *C.native_window_event_t) WindowEvent {
 
 //export goEvent_native_window_event_t
 func goEvent_native_window_event_t(handle C.uintptr_t, event *C.native_window_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
 	cgo.Handle(handle).Value().(func(WindowEvent))(fromCWindowEvent(event))
 }
 
@@ -7582,7 +8008,16 @@ func wrapWindow(value uint64, borrowed bool) *Window {
 	if value == 0 {
 		return nil
 	}
-	return wrapWindowState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapWindowState(state)
 }
 func wrapWindowState(state *nativeHandle) *Window {
 	return &Window{state}
@@ -7599,6 +8034,7 @@ func (w *Window) Release() {
 	if w.nativeHandleValue() == 0 || w.borrowed {
 		return
 	}
+	runtime.SetFinalizer(w.nativeHandle, nil)
 	C.native_window_free(C.native_window_t(w.value))
 	w.value = 0
 }
@@ -8804,6 +9240,10 @@ func fromCWindowDragEvent(raw *C.native_window_drag_event_t) WindowDragEvent {
 
 //export goEvent_native_window_drag_event_t
 func goEvent_native_window_drag_event_t(handle C.uintptr_t, event *C.native_window_drag_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
 	cgo.Handle(handle).Value().(func(WindowDragEvent))(fromCWindowDragEvent(event))
 }
 
@@ -8815,7 +9255,16 @@ func wrapWindowDragSession(value uint64, borrowed bool) *WindowDragSession {
 	if value == 0 {
 		return nil
 	}
-	return wrapWindowDragSessionState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapWindowDragSessionState(state)
 }
 func wrapWindowDragSessionState(state *nativeHandle) *WindowDragSession {
 	return &WindowDragSession{state}
@@ -8832,6 +9281,7 @@ func (wds *WindowDragSession) Release() {
 	if wds.nativeHandleValue() == 0 || wds.borrowed {
 		return
 	}
+	runtime.SetFinalizer(wds.nativeHandle, nil)
 	C.native_window_drag_session_free(C.native_window_drag_session_t(wds.value))
 	wds.value = 0
 }
@@ -8942,6 +9392,10 @@ func fromCDragSourceEvent(raw *C.native_drag_source_event_t) DragSourceEvent {
 
 //export goEvent_native_drag_source_event_t
 func goEvent_native_drag_source_event_t(handle C.uintptr_t, event *C.native_drag_source_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
 	cgo.Handle(handle).Value().(func(DragSourceEvent))(fromCDragSourceEvent(event))
 }
 
@@ -8953,7 +9407,16 @@ func wrapDragSource(value uint64, borrowed bool) *DragSource {
 	if value == 0 {
 		return nil
 	}
-	return wrapDragSourceState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapDragSourceState(state)
 }
 func wrapDragSourceState(state *nativeHandle) *DragSource {
 	return &DragSource{state}
@@ -8970,6 +9433,7 @@ func (ds *DragSource) Release() {
 	if ds.nativeHandleValue() == 0 || ds.borrowed {
 		return
 	}
+	runtime.SetFinalizer(ds.nativeHandle, nil)
 	C.native_drag_source_free(C.native_drag_source_t(ds.value))
 	ds.value = 0
 }
@@ -9139,6 +9603,10 @@ func fromCDropTargetEvent(raw *C.native_drop_target_event_t) DropTargetEvent {
 
 //export goEvent_native_drop_target_event_t
 func goEvent_native_drop_target_event_t(handle C.uintptr_t, event *C.native_drop_target_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
 	cgo.Handle(handle).Value().(func(DropTargetEvent))(fromCDropTargetEvent(event))
 }
 
@@ -9150,7 +9618,16 @@ func wrapDropTarget(value uint64, borrowed bool) *DropTarget {
 	if value == 0 {
 		return nil
 	}
-	return wrapDropTargetState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapDropTargetState(state)
 }
 func wrapDropTargetState(state *nativeHandle) *DropTarget {
 	return &DropTarget{state}
@@ -9167,6 +9644,7 @@ func (dt *DropTarget) Release() {
 	if dt.nativeHandleValue() == 0 || dt.borrowed {
 		return
 	}
+	runtime.SetFinalizer(dt.nativeHandle, nil)
 	C.native_drop_target_free(C.native_drop_target_t(dt.value))
 	dt.value = 0
 }
@@ -9292,7 +9770,16 @@ func wrapPositioningStrategy(value uint64, borrowed bool) *PositioningStrategy {
 	if value == 0 {
 		return nil
 	}
-	return wrapPositioningStrategyState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapPositioningStrategyState(state)
 }
 func wrapPositioningStrategyState(state *nativeHandle) *PositioningStrategy {
 	return &PositioningStrategy{state}
@@ -9309,6 +9796,7 @@ func (ps *PositioningStrategy) Release() {
 	if ps.nativeHandleValue() == 0 || ps.borrowed {
 		return
 	}
+	runtime.SetFinalizer(ps.nativeHandle, nil)
 	C.native_positioning_strategy_free(C.native_positioning_strategy_t(ps.value))
 	ps.value = 0
 }
@@ -9515,6 +10003,10 @@ func fromCMenuEvent(raw *C.native_menu_event_t) MenuEvent {
 
 //export goEvent_native_menu_event_t
 func goEvent_native_menu_event_t(handle C.uintptr_t, event *C.native_menu_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
 	cgo.Handle(handle).Value().(func(MenuEvent))(fromCMenuEvent(event))
 }
 
@@ -9526,7 +10018,16 @@ func wrapMenuItem(value uint64, borrowed bool) *MenuItem {
 	if value == 0 {
 		return nil
 	}
-	return wrapMenuItemState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapMenuItemState(state)
 }
 func wrapMenuItemState(state *nativeHandle) *MenuItem {
 	return &MenuItem{state}
@@ -9543,6 +10044,7 @@ func (mi *MenuItem) Release() {
 	if mi.nativeHandleValue() == 0 || mi.borrowed {
 		return
 	}
+	runtime.SetFinalizer(mi.nativeHandle, nil)
 	C.native_menu_item_free(C.native_menu_item_t(mi.value))
 	mi.value = 0
 }
@@ -9741,7 +10243,16 @@ func wrapMenu(value uint64, borrowed bool) *Menu {
 	if value == 0 {
 		return nil
 	}
-	return wrapMenuState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapMenuState(state)
 }
 func wrapMenuState(state *nativeHandle) *Menu {
 	return &Menu{state}
@@ -9758,6 +10269,7 @@ func (m *Menu) Release() {
 	if m.nativeHandleValue() == 0 || m.borrowed {
 		return
 	}
+	runtime.SetFinalizer(m.nativeHandle, nil)
 	C.native_menu_free(C.native_menu_t(m.value))
 	m.value = 0
 }
@@ -9991,6 +10503,10 @@ func fromCTrayIconEvent(raw *C.native_tray_icon_event_t) TrayIconEvent {
 
 //export goEvent_native_tray_icon_event_t
 func goEvent_native_tray_icon_event_t(handle C.uintptr_t, event *C.native_tray_icon_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
 	cgo.Handle(handle).Value().(func(TrayIconEvent))(fromCTrayIconEvent(event))
 }
 
@@ -10002,7 +10518,16 @@ func wrapTrayIcon(value uint64, borrowed bool) *TrayIcon {
 	if value == 0 {
 		return nil
 	}
-	return wrapTrayIconState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapTrayIconState(state)
 }
 func wrapTrayIconState(state *nativeHandle) *TrayIcon {
 	return &TrayIcon{state}
@@ -10019,6 +10544,7 @@ func (ti *TrayIcon) Release() {
 	if ti.nativeHandleValue() == 0 || ti.borrowed {
 		return
 	}
+	runtime.SetFinalizer(ti.nativeHandle, nil)
 	C.native_tray_icon_free(C.native_tray_icon_t(ti.value))
 	ti.value = 0
 }
@@ -10373,6 +10899,10 @@ func fromCShortcutEvent(raw *C.native_shortcut_event_t) ShortcutEvent {
 
 //export goEvent_native_shortcut_event_t
 func goEvent_native_shortcut_event_t(handle C.uintptr_t, event *C.native_shortcut_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
 	cgo.Handle(handle).Value().(func(ShortcutEvent))(fromCShortcutEvent(event))
 }
 
@@ -10384,7 +10914,16 @@ func wrapShortcut(value uint64, borrowed bool) *Shortcut {
 	if value == 0 {
 		return nil
 	}
-	return wrapShortcutState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapShortcutState(state)
 }
 func wrapShortcutState(state *nativeHandle) *Shortcut {
 	return &Shortcut{state}
@@ -10401,6 +10940,7 @@ func (s *Shortcut) Release() {
 	if s.nativeHandleValue() == 0 || s.borrowed {
 		return
 	}
+	runtime.SetFinalizer(s.nativeHandle, nil)
 	C.native_shortcut_free(C.native_shortcut_t(s.value))
 	s.value = 0
 }
@@ -10713,7 +11253,16 @@ func wrapKeyboardMonitor(value uint64, borrowed bool) *KeyboardMonitor {
 	if value == 0 {
 		return nil
 	}
-	return wrapKeyboardMonitorState(&nativeHandle{value: value, borrowed: borrowed})
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return wrapKeyboardMonitorState(state)
 }
 func wrapKeyboardMonitorState(state *nativeHandle) *KeyboardMonitor {
 	return &KeyboardMonitor{state}
@@ -10730,6 +11279,7 @@ func (km *KeyboardMonitor) Release() {
 	if km.nativeHandleValue() == 0 || km.borrowed {
 		return
 	}
+	runtime.SetFinalizer(km.nativeHandle, nil)
 	C.native_keyboard_monitor_free(C.native_keyboard_monitor_t(km.value))
 	km.value = 0
 }
@@ -10878,6 +11428,10 @@ func fromCApplicationEvent(raw *C.native_application_event_t) ApplicationEvent {
 
 //export goEvent_native_application_event_t
 func goEvent_native_application_event_t(handle C.uintptr_t, event *C.native_application_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
 	cgo.Handle(handle).Value().(func(ApplicationEvent))(fromCApplicationEvent(event))
 }
 
@@ -11202,234 +11756,376 @@ func listWindowFromC(raw C.native_window_list_t, borrowed bool) []*Window {
 
 //export goCall_native_checkbox_set_changed_handler_callback_t
 func goCall_native_checkbox_set_changed_handler_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
 }
 
 //export goCall_native_clipboard_read_callback_t
 func goCall_native_clipboard_read_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 unsafe.Pointer, delivery C.native_event_delivery_t) {
-	defer C.native_event_delivery_complete(delivery, true)
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
 	if !bool(C.native_event_delivery_is_active(delivery)) {
 		return
 	}
+	if arg1 == nil {
+		return
+	}
 	cgo.Handle(handle).Value().(func(bool, ClipboardData))(bool(arg0), fromCClipboardData(*(*C.native_clipboard_data_t)(arg1)))
+	accept = true
 }
 
 //export goCall_native_clipboard_read_file_paths_callback_t
 func goCall_native_clipboard_read_file_paths_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 unsafe.Pointer, delivery C.native_event_delivery_t) {
-	defer C.native_event_delivery_complete(delivery, true)
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
 	if !bool(C.native_event_delivery_is_active(delivery)) {
 		return
 	}
+	if arg1 == nil {
+		return
+	}
 	cgo.Handle(handle).Value().(func(bool, []string))(bool(arg0), stringsFromC(*(*C.native_string_list_t)(arg1)))
+	accept = true
 }
 
 //export goCall_native_clipboard_read_format_base64_callback_t
 func goCall_native_clipboard_read_format_base64_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 unsafe.Pointer, delivery C.native_event_delivery_t) {
-	defer C.native_event_delivery_complete(delivery, true)
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
 	if !bool(C.native_event_delivery_is_active(delivery)) {
 		return
 	}
 	cgo.Handle(handle).Value().(func(bool, *string))(bool(arg0), optionalStringFromC((*C.char)(arg1)))
+	accept = true
 }
 
 //export goCall_native_clipboard_read_html_callback_t
 func goCall_native_clipboard_read_html_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 unsafe.Pointer, delivery C.native_event_delivery_t) {
-	defer C.native_event_delivery_complete(delivery, true)
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
 	if !bool(C.native_event_delivery_is_active(delivery)) {
 		return
 	}
 	cgo.Handle(handle).Value().(func(bool, *string))(bool(arg0), optionalStringFromC((*C.char)(arg1)))
+	accept = true
 }
 
 //export goCall_native_clipboard_read_image_callback_t
 func goCall_native_clipboard_read_image_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 C.native_image_t, delivery C.native_event_delivery_t) {
-	defer C.native_event_delivery_complete(delivery, true)
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
 	if !bool(C.native_event_delivery_is_active(delivery)) {
 		return
 	}
 	cgo.Handle(handle).Value().(func(bool, *Image))(bool(arg0), wrapImage(uint64(C.native_handle_retain(arg1)), false))
+	accept = true
 }
 
 //export goCall_native_clipboard_read_rtf_callback_t
 func goCall_native_clipboard_read_rtf_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 unsafe.Pointer, delivery C.native_event_delivery_t) {
-	defer C.native_event_delivery_complete(delivery, true)
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
 	if !bool(C.native_event_delivery_is_active(delivery)) {
 		return
 	}
 	cgo.Handle(handle).Value().(func(bool, *string))(bool(arg0), optionalStringFromC((*C.char)(arg1)))
+	accept = true
 }
 
 //export goCall_native_clipboard_read_text_callback_t
 func goCall_native_clipboard_read_text_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 unsafe.Pointer, delivery C.native_event_delivery_t) {
-	defer C.native_event_delivery_complete(delivery, true)
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
 	if !bool(C.native_event_delivery_is_active(delivery)) {
 		return
 	}
 	cgo.Handle(handle).Value().(func(bool, *string))(bool(arg0), optionalStringFromC((*C.char)(arg1)))
+	accept = true
 }
 
 //export goCall_native_clipboard_scope_read_callback_t
 func goCall_native_clipboard_scope_read_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 unsafe.Pointer, delivery C.native_event_delivery_t) {
-	defer C.native_event_delivery_complete(delivery, true)
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
 	if !bool(C.native_event_delivery_is_active(delivery)) {
 		return
 	}
+	if arg1 == nil {
+		return
+	}
 	cgo.Handle(handle).Value().(func(bool, ClipboardData))(bool(arg0), fromCClipboardData(*(*C.native_clipboard_data_t)(arg1)))
+	accept = true
 }
 
 //export goCall_native_clipboard_scope_read_file_paths_callback_t
 func goCall_native_clipboard_scope_read_file_paths_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 unsafe.Pointer, delivery C.native_event_delivery_t) {
-	defer C.native_event_delivery_complete(delivery, true)
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
 	if !bool(C.native_event_delivery_is_active(delivery)) {
 		return
 	}
+	if arg1 == nil {
+		return
+	}
 	cgo.Handle(handle).Value().(func(bool, []string))(bool(arg0), stringsFromC(*(*C.native_string_list_t)(arg1)))
+	accept = true
 }
 
 //export goCall_native_clipboard_scope_read_format_base64_callback_t
 func goCall_native_clipboard_scope_read_format_base64_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 unsafe.Pointer, delivery C.native_event_delivery_t) {
-	defer C.native_event_delivery_complete(delivery, true)
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
 	if !bool(C.native_event_delivery_is_active(delivery)) {
 		return
 	}
 	cgo.Handle(handle).Value().(func(bool, *string))(bool(arg0), optionalStringFromC((*C.char)(arg1)))
+	accept = true
 }
 
 //export goCall_native_clipboard_scope_read_html_callback_t
 func goCall_native_clipboard_scope_read_html_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 unsafe.Pointer, delivery C.native_event_delivery_t) {
-	defer C.native_event_delivery_complete(delivery, true)
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
 	if !bool(C.native_event_delivery_is_active(delivery)) {
 		return
 	}
 	cgo.Handle(handle).Value().(func(bool, *string))(bool(arg0), optionalStringFromC((*C.char)(arg1)))
+	accept = true
 }
 
 //export goCall_native_clipboard_scope_read_image_callback_t
 func goCall_native_clipboard_scope_read_image_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 C.native_image_t, delivery C.native_event_delivery_t) {
-	defer C.native_event_delivery_complete(delivery, true)
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
 	if !bool(C.native_event_delivery_is_active(delivery)) {
 		return
 	}
 	cgo.Handle(handle).Value().(func(bool, *Image))(bool(arg0), wrapImage(uint64(C.native_handle_retain(arg1)), false))
+	accept = true
 }
 
 //export goCall_native_clipboard_scope_read_rtf_callback_t
 func goCall_native_clipboard_scope_read_rtf_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 unsafe.Pointer, delivery C.native_event_delivery_t) {
-	defer C.native_event_delivery_complete(delivery, true)
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
 	if !bool(C.native_event_delivery_is_active(delivery)) {
 		return
 	}
 	cgo.Handle(handle).Value().(func(bool, *string))(bool(arg0), optionalStringFromC((*C.char)(arg1)))
+	accept = true
 }
 
 //export goCall_native_clipboard_scope_read_text_callback_t
 func goCall_native_clipboard_scope_read_text_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 unsafe.Pointer, delivery C.native_event_delivery_t) {
-	defer C.native_event_delivery_complete(delivery, true)
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
 	if !bool(C.native_event_delivery_is_active(delivery)) {
 		return
 	}
 	cgo.Handle(handle).Value().(func(bool, *string))(bool(arg0), optionalStringFromC((*C.char)(arg1)))
+	accept = true
 }
 
 //export goCall_native_clipboard_write_async_callback_t
 func goCall_native_clipboard_write_async_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
 }
 
 //export goCall_native_clipboard_write_text_async_callback_t
 func goCall_native_clipboard_write_text_async_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
 }
 
 //export goCall_native_file_dialog_open_async_callback_t
 func goCall_native_file_dialog_open_async_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
 }
 
 //export goCall_native_picker_set_selection_changed_handler_callback_t
 func goCall_native_picker_set_selection_changed_handler_callback_t(handle C.uintptr_t, arg0 C.int) {
+	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func(int32))(int32(arg0))
 }
 
 //export goCall_native_screen_capturer_capture_callback_t
 func goCall_native_screen_capturer_capture_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 C.native_image_t, delivery C.native_event_delivery_t) {
-	defer C.native_event_delivery_complete(delivery, true)
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
 	if !bool(C.native_event_delivery_is_active(delivery)) {
 		return
 	}
 	cgo.Handle(handle).Value().(func(bool, *Image))(bool(arg0), wrapImage(uint64(C.native_handle_retain(arg1)), false))
+	accept = true
 }
 
 //export goCall_native_screen_capturer_select_source_callback_t
 func goCall_native_screen_capturer_select_source_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 C.native_capture_source_t, delivery C.native_event_delivery_t) {
-	defer C.native_event_delivery_complete(delivery, true)
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
 	if !bool(C.native_event_delivery_is_active(delivery)) {
 		return
 	}
 	cgo.Handle(handle).Value().(func(bool, *CaptureSource))(bool(arg0), wrapCaptureSource(uint64(C.native_handle_retain(arg1)), false))
+	accept = true
 }
 
 //export goCall_native_scroll_view_set_scrolled_handler_callback_t
 func goCall_native_scroll_view_set_scrolled_handler_callback_t(handle C.uintptr_t, arg0 C.double, arg1 C.double) {
+	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func(float64, float64))(float64(arg0), float64(arg1))
 }
 
 //export goCall_native_shortcut_create_with_id_and_accelerator_and_callback_t
 func goCall_native_shortcut_create_with_id_and_accelerator_and_callback_t(handle C.uintptr_t) {
+	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func())()
 }
 
 //export goCall_native_shortcut_manager_register_callback_t
 func goCall_native_shortcut_manager_register_callback_t(handle C.uintptr_t) {
+	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func())()
 }
 
 //export goCall_native_shortcut_options_callback_t
 func goCall_native_shortcut_options_callback_t(handle C.uintptr_t) {
+	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func())()
 }
 
 //export goCall_native_shortcut_set_callback_t
 func goCall_native_shortcut_set_callback_t(handle C.uintptr_t) {
+	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func())()
 }
 
 //export goCall_native_slider_set_value_changed_handler_callback_t
 func goCall_native_slider_set_value_changed_handler_callback_t(handle C.uintptr_t, arg0 C.double) {
+	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func(float64))(float64(arg0))
 }
 
 //export goCall_native_toggle_set_changed_handler_callback_t
 func goCall_native_toggle_set_changed_handler_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
 }
 
 //export goCall_native_virtual_list_set_bind_slot_handler_callback_t
 func goCall_native_virtual_list_set_bind_slot_handler_callback_t(handle C.uintptr_t, arg0 C.longlong, arg1 C.int) {
+	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func(int64, int32))(int64(arg0), int32(arg1))
 }
 
 //export goCall_native_virtual_list_set_recycle_slot_handler_callback_t
 func goCall_native_virtual_list_set_recycle_slot_handler_callback_t(handle C.uintptr_t, arg0 C.longlong) {
+	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func(int64))(int64(arg0))
 }
 
 //export goCall_native_virtual_list_set_scrolled_handler_callback_t
 func goCall_native_virtual_list_set_scrolled_handler_callback_t(handle C.uintptr_t, arg0 C.double, arg1 C.double) {
+	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func(float64, float64))(float64(arg0), float64(arg1))
 }
 
 //export goCall_native_virtual_list_set_teardown_slot_handler_callback_t
 func goCall_native_virtual_list_set_teardown_slot_handler_callback_t(handle C.uintptr_t, arg0 C.longlong) {
+	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func(int64))(int64(arg0))
 }
 
 //export goCall_native_window_manager_set_will_hide_hook_callback_t
 func goCall_native_window_manager_set_will_hide_hook_callback_t(handle C.uintptr_t, arg0 C.uint) {
+	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func(uint32))(uint32(arg0))
 }
 
 //export goCall_native_window_manager_set_will_show_hook_callback_t
 func goCall_native_window_manager_set_will_show_hook_callback_t(handle C.uintptr_t, arg0 C.uint) {
+	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func(uint32))(uint32(arg0))
 }

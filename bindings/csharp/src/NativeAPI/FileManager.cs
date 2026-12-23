@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CNativeAPI;
 
 namespace NativeAPI;
@@ -148,14 +149,20 @@ public sealed partial class FileManager
     {
         FileWatchEventNativeCallback native = (evt, userData) =>
         {
-            if (evt == IntPtr.Zero)
+            try
             {
-                return;
+                if (evt == IntPtr.Zero)
+                {
+                    return;
+                }
+                var value = FileWatchEvent.FromRaw(Marshal.PtrToStructure<native_file_watch_event_t>(evt));
+                if (value is not null)
+                {
+                    callback(value);
+                }
             }
-            var value = FileWatchEvent.FromRaw(Marshal.PtrToStructure<native_file_watch_event_t>(evt));
-            if (value is not null)
+            catch (Exception)
             {
-                callback(value);
             }
         };
         return Interop.native_file_manager_add_listener(native, CallbackKeeper.Hold(native), CallbackKeeper.Release);

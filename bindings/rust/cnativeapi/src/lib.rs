@@ -24,18 +24,6 @@ pub fn to_cstring(s: &str) -> Result<CString, std::ffi::NulError> {
     CString::new(s)
 }
 
-/// Safe wrapper for converting a C string pointer to a Rust string
-///
-/// # Safety
-/// The caller must ensure that the pointer is valid and points to a null-terminated string.
-pub unsafe fn from_cstring(ptr: *const c_char) -> Option<&'static str> {
-    if ptr.is_null() {
-        None
-    } else {
-        CStr::from_ptr(ptr).to_str().ok()
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -46,7 +34,7 @@ mod tests {
         let c_string = to_cstring(rust_string).unwrap();
 
         unsafe {
-            let back_to_rust = from_cstring(c_string.as_ptr()).unwrap();
+            let back_to_rust = CStr::from_ptr(c_string.as_ptr()).to_str().unwrap();
             assert_eq!(rust_string, back_to_rust);
         }
     }

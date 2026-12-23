@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CNativeAPI;
 
 namespace NativeAPI;
@@ -29,26 +30,47 @@ public partial class Toggle : View
 
     public void SetChecked(bool isChecked)
     {
-        Interop.native_toggle_set_checked(NativeHandle, isChecked);
+        try
+        {
+            Interop.native_toggle_set_checked(NativeHandle, isChecked);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsChecked
     {
         get
         {
-            var rawResult = Interop.native_toggle_is_checked(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_toggle_is_checked(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetChangedHandler(Action<bool>? handler)
     {
-        ToggleSetChangedHandlerHandlerNativeCallback? nativeHandler = null;
-        if (handler is { } bodyHandler)
+        try
         {
-            nativeHandler = (arg0, userData) => bodyHandler(arg0);
+            ToggleSetChangedHandlerHandlerNativeCallback? nativeHandler = null;
+            if (handler is { } bodyHandler)
+            {
+                nativeHandler = (arg0, userData) => { try { bodyHandler(arg0); } catch (Exception) { } };
+            }
+            Interop.native_toggle_set_changed_handler(NativeHandle, nativeHandler, CallbackKeeper.Hold(nativeHandler), CallbackKeeper.Release);
         }
-        Interop.native_toggle_set_changed_handler(NativeHandle, nativeHandler, CallbackKeeper.Hold(nativeHandler), CallbackKeeper.Release);
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
 }
@@ -67,40 +89,75 @@ public partial class Checkbox : View
 
     public void SetText(string text)
     {
-        Interop.native_checkbox_set_text(NativeHandle, text);
+        try
+        {
+            Interop.native_checkbox_set_text(NativeHandle, text);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public string? Text
     {
         get
         {
-            var rawResult = Interop.native_checkbox_get_text(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_checkbox_get_text(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetChecked(bool isChecked)
     {
-        Interop.native_checkbox_set_checked(NativeHandle, isChecked);
+        try
+        {
+            Interop.native_checkbox_set_checked(NativeHandle, isChecked);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsChecked
     {
         get
         {
-            var rawResult = Interop.native_checkbox_is_checked(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_checkbox_is_checked(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetChangedHandler(Action<bool>? handler)
     {
-        CheckboxSetChangedHandlerHandlerNativeCallback? nativeHandler = null;
-        if (handler is { } bodyHandler)
+        try
         {
-            nativeHandler = (arg0, userData) => bodyHandler(arg0);
+            CheckboxSetChangedHandlerHandlerNativeCallback? nativeHandler = null;
+            if (handler is { } bodyHandler)
+            {
+                nativeHandler = (arg0, userData) => { try { bodyHandler(arg0); } catch (Exception) { } };
+            }
+            Interop.native_checkbox_set_changed_handler(NativeHandle, nativeHandler, CallbackKeeper.Hold(nativeHandler), CallbackKeeper.Release);
         }
-        Interop.native_checkbox_set_changed_handler(NativeHandle, nativeHandler, CallbackKeeper.Hold(nativeHandler), CallbackKeeper.Release);
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
 }
@@ -119,29 +176,57 @@ public partial class Slider : View
 
     public void SetValue(double value)
     {
-        Interop.native_slider_set_value(NativeHandle, value);
+        try
+        {
+            Interop.native_slider_set_value(NativeHandle, value);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public double Value
     {
         get
         {
-            var rawResult = Interop.native_slider_get_value(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_slider_get_value(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetRange(double minValue, double maxValue)
     {
-        Interop.native_slider_set_range(NativeHandle, minValue, maxValue);
+        try
+        {
+            Interop.native_slider_set_range(NativeHandle, minValue, maxValue);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public double MinimumValue
     {
         get
         {
-            var rawResult = Interop.native_slider_get_minimum_value(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_slider_get_minimum_value(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -149,33 +234,61 @@ public partial class Slider : View
     {
         get
         {
-            var rawResult = Interop.native_slider_get_maximum_value(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_slider_get_maximum_value(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetStep(double step)
     {
-        Interop.native_slider_set_step(NativeHandle, step);
+        try
+        {
+            Interop.native_slider_set_step(NativeHandle, step);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public double Step
     {
         get
         {
-            var rawResult = Interop.native_slider_get_step(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_slider_get_step(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetValueChangedHandler(Action<double>? handler)
     {
-        SliderSetValueChangedHandlerHandlerNativeCallback? nativeHandler = null;
-        if (handler is { } bodyHandler)
+        try
         {
-            nativeHandler = (arg0, userData) => bodyHandler(arg0);
+            SliderSetValueChangedHandlerHandlerNativeCallback? nativeHandler = null;
+            if (handler is { } bodyHandler)
+            {
+                nativeHandler = (arg0, userData) => { try { bodyHandler(arg0); } catch (Exception) { } };
+            }
+            Interop.native_slider_set_value_changed_handler(NativeHandle, nativeHandler, CallbackKeeper.Hold(nativeHandler), CallbackKeeper.Release);
         }
-        Interop.native_slider_set_value_changed_handler(NativeHandle, nativeHandler, CallbackKeeper.Hold(nativeHandler), CallbackKeeper.Release);
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
 }
@@ -194,45 +307,82 @@ public partial class Picker : View
 
     public void SetItems(IReadOnlyList<string> items)
     {
-        var itemsItems = Interop.AllocUtf8Array(items);
-        var blockItems = Interop.AllocPointerArray(itemsItems);
-        var listItems = new native_string_list_t { items = blockItems, count = new CLong(itemsItems.Length) };
-        Interop.native_picker_set_items(NativeHandle, listItems);
-        Interop.FreeUtf8Array(itemsItems);
-        Marshal.FreeHGlobal(blockItems);
+        IntPtr[]? itemsItems = null;
+        var blockItems = IntPtr.Zero;
+        try
+        {
+            itemsItems = Interop.AllocUtf8Array(items);
+            blockItems = Interop.AllocPointerArray(itemsItems);
+            var listItems = new native_string_list_t { items = blockItems, count = new CLong(itemsItems.Length) };
+            Interop.native_picker_set_items(NativeHandle, listItems);
+        }
+        finally
+        {
+            if (itemsItems is not null) Interop.FreeUtf8Array(itemsItems);
+            if (blockItems != IntPtr.Zero) Marshal.FreeHGlobal(blockItems);
+            GC.KeepAlive(this);
+        }
     }
 
     public string[] Items
     {
         get
         {
-            var rawResult = Interop.native_picker_get_items(NativeHandle);
-            return Interop.ConsumeStringList(ref rawResult);
+            try
+            {
+                var rawResult = Interop.native_picker_get_items(NativeHandle);
+                return Interop.ConsumeStringList(ref rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetSelectedIndex(int index)
     {
-        Interop.native_picker_set_selected_index(NativeHandle, index);
+        try
+        {
+            Interop.native_picker_set_selected_index(NativeHandle, index);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public int SelectedIndex
     {
         get
         {
-            var rawResult = Interop.native_picker_get_selected_index(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_picker_get_selected_index(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetSelectionChangedHandler(Action<int>? handler)
     {
-        PickerSetSelectionChangedHandlerHandlerNativeCallback? nativeHandler = null;
-        if (handler is { } bodyHandler)
+        try
         {
-            nativeHandler = (arg0, userData) => bodyHandler(arg0);
+            PickerSetSelectionChangedHandlerHandlerNativeCallback? nativeHandler = null;
+            if (handler is { } bodyHandler)
+            {
+                nativeHandler = (arg0, userData) => { try { bodyHandler(arg0); } catch (Exception) { } };
+            }
+            Interop.native_picker_set_selection_changed_handler(NativeHandle, nativeHandler, CallbackKeeper.Hold(nativeHandler), CallbackKeeper.Release);
         }
-        Interop.native_picker_set_selection_changed_handler(NativeHandle, nativeHandler, CallbackKeeper.Hold(nativeHandler), CallbackKeeper.Release);
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
 }
@@ -251,29 +401,57 @@ public partial class ProgressBar : View
 
     public void SetValue(double value)
     {
-        Interop.native_progress_bar_set_value(NativeHandle, value);
+        try
+        {
+            Interop.native_progress_bar_set_value(NativeHandle, value);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public double Value
     {
         get
         {
-            var rawResult = Interop.native_progress_bar_get_value(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_progress_bar_get_value(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetIndeterminate(bool isIndeterminate)
     {
-        Interop.native_progress_bar_set_indeterminate(NativeHandle, isIndeterminate);
+        try
+        {
+            Interop.native_progress_bar_set_indeterminate(NativeHandle, isIndeterminate);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsIndeterminate
     {
         get
         {
-            var rawResult = Interop.native_progress_bar_is_indeterminate(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_progress_bar_is_indeterminate(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -293,15 +471,29 @@ public partial class Separator : View
 
     public void SetOrientation(SeparatorOrientation orientation)
     {
-        Interop.native_separator_set_orientation(NativeHandle, (int)orientation);
+        try
+        {
+            Interop.native_separator_set_orientation(NativeHandle, (int)orientation);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public SeparatorOrientation Orientation
     {
         get
         {
-            var rawResult = Interop.native_separator_get_orientation(NativeHandle);
-            return (SeparatorOrientation)rawResult;
+            try
+            {
+                var rawResult = Interop.native_separator_get_orientation(NativeHandle);
+                return (SeparatorOrientation)rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 

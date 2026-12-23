@@ -3,17 +3,6 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import CNativeAPI
-#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-import Darwin
-#elseif canImport(ucrt)
-import ucrt
-#elseif canImport(Glibc)
-import Glibc
-#elseif canImport(Musl)
-import Musl
-#elseif canImport(WASILibc)
-import WASILibc
-#endif
 
 public struct Color {
   public var r: UInt8
@@ -50,8 +39,8 @@ extension Color {
   }
 
   public static func fromHex(_ hex: String) -> Color {
-    let hexCString = strdup(hex)
-    defer { free(hexCString) }
+    let hexCString = nativeapiStrdup(hex)
+    defer { nativeapiFree(hexCString) }
     return Color(raw: native_color_from_hex(hexCString))
   }
 

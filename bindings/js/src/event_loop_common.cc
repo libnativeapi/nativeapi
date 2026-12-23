@@ -1,23 +1,23 @@
 #include "event_loop.h"
 
-#include "capi/application_c.h"
-#include "capi/window_c.h"
-#include "foundation/dispatcher.h"
+#include "capi/event_loop_shim.h"
 
 namespace nativeapi_js {
 
-// Shared by every platform's StartEventLoop().
-void ShowPrimaryWindow(uint64_t window) {
-  if (window == 0) {
-    return;
-  }
-  native_application_set_primary_window(window);
-  native_window_show(window);
-  native_window_focus(window);
+bool IsPlatformMainThread() {
+  return nativeapi::capi::IsPlatformMainThread();
 }
 
-bool IsPlatformMainThread() {
-  return nativeapi::IsMainThread();
+#if !defined(__APPLE__)
+
+void StartEventLoop(uint64_t window) {
+  nativeapi::capi::StartPlatformEventLoop(window);
 }
+
+int PumpEventLoop() {
+  return nativeapi::capi::PumpPlatformEventLoop();
+}
+
+#endif
 
 }  // namespace nativeapi_js

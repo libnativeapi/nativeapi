@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CNativeAPI;
 
 namespace NativeAPI;
@@ -54,29 +55,45 @@ public struct PopupLayoutResult
 /// <summary>Owned handle to a native PositioningStrategy.</summary>
 public sealed partial class PositioningStrategy : IDisposable
 {
-    public ulong NativeHandle { get; private set; }
+    private ulong _nativeHandle;
+    public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
 
     public PositioningStrategy(ulong nativeHandle, bool ownsHandle = true)
     {
-        NativeHandle = nativeHandle;
+        _nativeHandle = nativeHandle;
         _ownsHandle = ownsHandle;
+        if (!ownsHandle)
+        {
+            GC.SuppressFinalize(this);
+        }
     }
 
-    ~PositioningStrategy() => ReleaseHandle();
+    ~PositioningStrategy() => ReleaseHandle(finalizing: true);
 
     public void Dispose()
     {
-        ReleaseHandle();
+        ReleaseHandle(finalizing: false);
         GC.SuppressFinalize(this);
     }
 
-    private void ReleaseHandle()
+    private void ReleaseHandle(bool finalizing)
     {
-        if (_ownsHandle && NativeHandle != 0)
+        if (!_ownsHandle)
         {
-            Interop.native_positioning_strategy_free(NativeHandle);
-            NativeHandle = 0;
+            return;
+        }
+        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
+        if (handle != 0)
+        {
+            if (finalizing)
+            {
+                Interop.native_handle_finalize_u64(handle);
+            }
+            else
+            {
+                Interop.native_positioning_strategy_free(handle);
+            }
         }
     }
 
@@ -123,8 +140,15 @@ public sealed partial class PositioningStrategy : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_positioning_strategy_get_type(NativeHandle);
-            return (PositioningStrategyType)rawResult;
+            try
+            {
+                var rawResult = Interop.native_positioning_strategy_get_type(NativeHandle);
+                return (PositioningStrategyType)rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -132,8 +156,15 @@ public sealed partial class PositioningStrategy : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_positioning_strategy_get_absolute_position(NativeHandle);
-            return Point.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_positioning_strategy_get_absolute_position(NativeHandle);
+                return Point.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -141,8 +172,15 @@ public sealed partial class PositioningStrategy : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_positioning_strategy_get_relative_rectangle(NativeHandle);
-            return Rectangle.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_positioning_strategy_get_relative_rectangle(NativeHandle);
+                return Rectangle.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -150,8 +188,15 @@ public sealed partial class PositioningStrategy : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_positioning_strategy_get_relative_offset(NativeHandle);
-            return Point.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_positioning_strategy_get_relative_offset(NativeHandle);
+                return Point.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -159,8 +204,15 @@ public sealed partial class PositioningStrategy : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_positioning_strategy_get_relative_window(NativeHandle);
-            return rawResult == 0 ? null : new Window(rawResult);
+            try
+            {
+                var rawResult = Interop.native_positioning_strategy_get_relative_window(NativeHandle);
+                return rawResult == 0 ? null : new Window(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 

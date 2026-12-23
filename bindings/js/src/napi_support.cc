@@ -224,6 +224,15 @@ bool GetField(napi_env env, napi_value object, const char* name, napi_value* out
   return true;
 }
 
+bool GetOptionalField(napi_env env, napi_value object, const char* name, napi_value* out) {
+  napi_value field = nullptr;
+  if (napi_get_named_property(env, object, name, &field) != napi_ok) {
+    return false;
+  }
+  *out = IsNullish(env, field) ? nullptr : field;
+  return true;
+}
+
 bool GetBool(napi_env env, napi_value value, bool* out) {
   if (napi_get_value_bool(env, value, out) != napi_ok) {
     return Throw(env, "expected a boolean");

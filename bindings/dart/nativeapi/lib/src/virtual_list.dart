@@ -190,7 +190,7 @@ class VirtualList extends View {
         ? null
         : ffi.NativeCallable<
             ffi.Void Function(ffi.LongLong, ffi.Int, ffi.Pointer<ffi.Void>)
-          >.isolateLocal((int arg0, int arg1, ffi.Pointer<ffi.Void> _) {
+          >.listener((int arg0, int arg1, ffi.Pointer<ffi.Void> _) {
             handler(arg0, arg1);
           });
     c.native_virtual_list_set_bind_slot_handler(
@@ -209,7 +209,7 @@ class VirtualList extends View {
         ? null
         : ffi.NativeCallable<
             ffi.Void Function(ffi.LongLong, ffi.Pointer<ffi.Void>)
-          >.isolateLocal((int arg0, ffi.Pointer<ffi.Void> _) {
+          >.listener((int arg0, ffi.Pointer<ffi.Void> _) {
             handler(arg0);
           });
     c.native_virtual_list_set_recycle_slot_handler(
@@ -228,7 +228,7 @@ class VirtualList extends View {
         ? null
         : ffi.NativeCallable<
             ffi.Void Function(ffi.LongLong, ffi.Pointer<ffi.Void>)
-          >.isolateLocal((int arg0, ffi.Pointer<ffi.Void> _) {
+          >.listener((int arg0, ffi.Pointer<ffi.Void> _) {
             handler(arg0);
           });
     c.native_virtual_list_set_teardown_slot_handler(
@@ -249,7 +249,7 @@ class VirtualList extends View {
         ? null
         : ffi.NativeCallable<
             ffi.Void Function(ffi.Double, ffi.Double, ffi.Pointer<ffi.Void>)
-          >.isolateLocal((double arg0, double arg1, ffi.Pointer<ffi.Void> _) {
+          >.listener((double arg0, double arg1, ffi.Pointer<ffi.Void> _) {
             handler(arg0, arg1);
           });
     c.native_virtual_list_set_scrolled_handler(

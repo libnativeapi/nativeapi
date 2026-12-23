@@ -150,7 +150,7 @@ inline bool FromJs(napi_env env, napi_value value, native_clipboard_data_t* out,
     return false;
   }
   napi_value field = nullptr;
-  if (!GetField(env, value, "text", &field)) {
+  if (!GetOptionalField(env, value, "text", &field)) {
     return false;
   }
   if (field != nullptr) {
@@ -158,7 +158,7 @@ inline bool FromJs(napi_env env, napi_value value, native_clipboard_data_t* out,
       return false;
     }
   }
-  if (!GetField(env, value, "html", &field)) {
+  if (!GetOptionalField(env, value, "html", &field)) {
     return false;
   }
   if (field != nullptr) {
@@ -166,7 +166,7 @@ inline bool FromJs(napi_env env, napi_value value, native_clipboard_data_t* out,
       return false;
     }
   }
-  if (!GetField(env, value, "rtf", &field)) {
+  if (!GetOptionalField(env, value, "rtf", &field)) {
     return false;
   }
   if (field != nullptr) {
@@ -174,7 +174,7 @@ inline bool FromJs(napi_env env, napi_value value, native_clipboard_data_t* out,
       return false;
     }
   }
-  if (!GetField(env, value, "image", &field)) {
+  if (!GetOptionalField(env, value, "image", &field)) {
     return false;
   }
   if (field != nullptr) {
@@ -182,7 +182,7 @@ inline bool FromJs(napi_env env, napi_value value, native_clipboard_data_t* out,
       return false;
     }
   }
-  if (!GetField(env, value, "filePaths", &field)) {
+  if (!GetOptionalField(env, value, "filePaths", &field)) {
     return false;
   }
   if (field != nullptr) {
@@ -959,7 +959,7 @@ inline bool FromJs(napi_env env, napi_value value, native_capture_source_selecti
       return false;
     }
   }
-  if (!GetField(env, value, "parentWindow", &field)) {
+  if (!GetOptionalField(env, value, "parentWindow", &field)) {
     return false;
   }
   if (field != nullptr) {
@@ -2013,49 +2013,58 @@ inline bool FromJs(napi_env env, napi_value value, native_shortcut_options_t* ou
   if (!ExpectObject(env, value, "ShortcutOptions")) {
     return false;
   }
+  std::vector<Callback*> allocated_callbacks;
+  auto fail = [&] {
+    for (Callback* cb : allocated_callbacks) {
+      Callback::ReleaseUserData(cb);
+    }
+    *out = {};
+    return false;
+  };
   napi_value field = nullptr;
   if (!GetField(env, value, "accelerator", &field)) {
-    return false;
+    return fail();
   }
   if (field != nullptr) {
     if (!GetString(env, field, arena, &out->accelerator)) {
-      return false;
+      return fail();
     }
   }
-  if (!GetField(env, value, "callback", &field)) {
-    return false;
+  if (!GetOptionalField(env, value, "callback", &field)) {
+    return fail();
   }
   if (field != nullptr) {
     Callback* callback = nullptr;
     if (!GetCallback(env, field, /*optional=*/true, &callback)) {
-      return false;
+      return fail();
     }
+    if (callback) allocated_callbacks.push_back(callback);
     out->callback = callback ? +[](void* user_data) { Callback::Dispatch(user_data, {}); } : nullptr;
     out->callback_user_data = callback;
     out->callback_release_user_data = &Callback::ReleaseUserData;
   }
   if (!GetField(env, value, "description", &field)) {
-    return false;
+    return fail();
   }
   if (field != nullptr) {
     if (!GetString(env, field, arena, &out->description)) {
-      return false;
+      return fail();
     }
   }
   if (!GetField(env, value, "scope", &field)) {
-    return false;
+    return fail();
   }
   if (field != nullptr) {
     if (!GetNumber(env, field, &out->scope)) {
-      return false;
+      return fail();
     }
   }
   if (!GetField(env, value, "enabled", &field)) {
-    return false;
+    return fail();
   }
   if (field != nullptr) {
     if (!GetBool(env, field, &out->enabled)) {
-      return false;
+      return fail();
     }
   }
   return true;

@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 
 namespace CNativeAPI;
 
@@ -32,7 +33,13 @@ public static class CallbackKeeper
     {
         if (userData != IntPtr.Zero)
         {
-            GCHandle.FromIntPtr(userData).Free();
+            try
+            {
+                GCHandle.FromIntPtr(userData).Free();
+            }
+            catch (Exception)
+            {
+            }
         }
     };
 
@@ -94,11 +101,24 @@ public static partial class Interop
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern ulong native_handle_retain(ulong handle);
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_handle_finalize_u64(ulong handle);
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
     public static extern bool native_event_delivery_is_active(ulong delivery);
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
     public static extern bool native_event_delivery_complete(ulong delivery, [MarshalAs(UnmanagedType.I1)] bool accept);
+
+    /// <summary>Retains a native handle and wraps it, or returns null when invalid.</summary>
+    public static T? RetainOwned<T>(ulong handle, Func<ulong, T> create) where T : class
+    {
+        if (handle == 0)
+        {
+            return null;
+        }
+        var retained = native_handle_retain(handle);
+        return retained == 0 ? null : create(retained);
+    }
 
     /// <summary>Copies a borrowed C string list, leaving it to its owner.</summary>
     public static string[] ReadStringList(in native_string_list_t list)

@@ -3,17 +3,6 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import CNativeAPI
-#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-import Darwin
-#elseif canImport(ucrt)
-import ucrt
-#elseif canImport(Glibc)
-import Glibc
-#elseif canImport(Musl)
-import Musl
-#elseif canImport(WASILibc)
-import WASILibc
-#endif
 
 public typealias ViewId = UInt32
 
@@ -224,7 +213,7 @@ extension TextMeasureOptions {
 
   func toRaw() -> native_text_measure_options_t {
     var raw = native_text_measure_options_t()
-    raw.font_family = self.fontFamily.map { strdup($0) }
+    raw.font_family = self.fontFamily.flatMap { nativeapiStrdup($0) }
     raw.font_size = self.fontSize
     raw.font_weight = self.fontWeight
     raw.italic = self.italic
@@ -236,7 +225,7 @@ extension TextMeasureOptions {
   }
 
   static func releaseRaw(_ raw: inout native_text_measure_options_t) {
-    free(raw.font_family)
+    nativeapiFree(raw.font_family)
     raw.font_family = nil
   }
 }
@@ -262,7 +251,7 @@ extension FontMetricsOptions {
 
   func toRaw() -> native_font_metrics_options_t {
     var raw = native_font_metrics_options_t()
-    raw.font_family = self.fontFamily.map { strdup($0) }
+    raw.font_family = self.fontFamily.flatMap { nativeapiStrdup($0) }
     raw.font_size = self.fontSize
     raw.font_weight = self.fontWeight
     raw.italic = self.italic
@@ -270,7 +259,7 @@ extension FontMetricsOptions {
   }
 
   static func releaseRaw(_ raw: inout native_font_metrics_options_t) {
-    free(raw.font_family)
+    nativeapiFree(raw.font_family)
     raw.font_family = nil
   }
 }
@@ -310,7 +299,7 @@ extension FontMetrics {
     var raw = native_font_metrics_t()
     raw.valid = self.valid
     raw.is_fallback = self.isFallback
-    raw.resolved_family = self.resolvedFamily.map { strdup($0) }
+    raw.resolved_family = self.resolvedFamily.flatMap { nativeapiStrdup($0) }
     raw.font_size = self.fontSize
     raw.ascent = self.ascent
     raw.descent = self.descent
@@ -322,7 +311,7 @@ extension FontMetrics {
   }
 
   static func releaseRaw(_ raw: inout native_font_metrics_t) {
-    free(raw.resolved_family)
+    nativeapiFree(raw.resolved_family)
     raw.resolved_family = nil
   }
 }
@@ -385,8 +374,8 @@ extension TextRun {
 
   func toRaw() -> native_text_run_t {
     var raw = native_text_run_t()
-    raw.text = self.text.map { strdup($0) }
-    raw.font_family = self.fontFamily.map { strdup($0) }
+    raw.text = self.text.flatMap { nativeapiStrdup($0) }
+    raw.font_family = self.fontFamily.flatMap { nativeapiStrdup($0) }
     raw.font_size = self.fontSize
     raw.font_weight = self.fontWeight
     raw.italic = self.italic
@@ -400,9 +389,9 @@ extension TextRun {
   }
 
   static func releaseRaw(_ raw: inout native_text_run_t) {
-    free(raw.text)
+    nativeapiFree(raw.text)
     raw.text = nil
-    free(raw.font_family)
+    nativeapiFree(raw.font_family)
     raw.font_family = nil
   }
 }
@@ -458,22 +447,27 @@ public class View {
 
   deinit {
     guard ownsHandle, !disposed else { return }
+    disposed = true
     #if os(WASI)
-    releaseNativeHandle()
+    performReleaseNativeHandle()
     #else
-    native_handle_finalize(UnsafeMutableRawPointer(bitPattern: UInt(nativeHandle)))
+    native_handle_finalize_u64(nativeHandle)
     #endif
   }
 
   /// Releases this reference now; call on the UI thread.
   public func dispose() {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
     releaseNativeHandle()
   }
 
-  /// Releases this reference with its own C ABI function.
+  /// Releases this reference with its own C ABI function if owned and not yet disposed.
   public func releaseNativeHandle() {
+    guard ownsHandle, !disposed else { return }
+    disposed = true
+    performReleaseNativeHandle()
+  }
+
+  func performReleaseNativeHandle() {
     native_view_free(nativeHandle)
   }
 
@@ -537,8 +531,8 @@ public class View {
   }
 
   public static func measureText(_ text: String, options: TextMeasureOptions) -> Size {
-    let textCString = strdup(text)
-    defer { free(textCString) }
+    let textCString = nativeapiStrdup(text)
+    defer { nativeapiFree(textCString) }
     var optionsRaw = options.toRaw()
     defer { TextMeasureOptions.releaseRaw(&optionsRaw) }
     return Size(raw: native_view_measure_text(textCString, optionsRaw))
@@ -798,8 +792,8 @@ public class View {
   }
 
   public func setTooltip(_ tooltip: String?) -> Void {
-    let tooltipCString = tooltip.map { strdup($0) } ?? nil
-    defer { free(tooltipCString) }
+    let tooltipCString = tooltip.flatMap { nativeapiStrdup($0) }
+    defer { nativeapiFree(tooltipCString) }
     native_view_set_tooltip(nativeHandle, tooltipCString)
   }
 
@@ -818,8 +812,8 @@ public class View {
   }
 
   public func setAccessibilityLabel(_ label: String?) -> Void {
-    let labelCString = label.map { strdup($0) } ?? nil
-    defer { free(labelCString) }
+    let labelCString = label.flatMap { nativeapiStrdup($0) }
+    defer { nativeapiFree(labelCString) }
     native_view_set_accessibility_label(nativeHandle, labelCString)
   }
 
@@ -868,22 +862,22 @@ public class View {
 
 /// Owned handle to a native `Label`.
 public class Label: View {
-  public override func releaseNativeHandle() {
+  override func performReleaseNativeHandle() {
     native_label_free(nativeHandle)
   }
 
   /// Creates a new `Label`; returns nil if the native side failed.
   public class func create(_ text: String) -> Label? {
-    let textCString = strdup(text)
-    defer { free(textCString) }
+    let textCString = nativeapiStrdup(text)
+    defer { nativeapiFree(textCString) }
     let handle = native_label_create(textCString)
     guard handle != NATIVE_INVALID_LABEL else { return nil }
     return Label(nativeHandle: handle)
   }
 
   public func setText(_ text: String) -> Void {
-    let textCString = strdup(text)
-    defer { free(textCString) }
+    let textCString = nativeapiStrdup(text)
+    defer { nativeapiFree(textCString) }
     native_label_set_text(nativeHandle, textCString)
   }
 
@@ -911,8 +905,8 @@ public class Label: View {
   }
 
   public func setFontFamily(_ family: String?) -> Void {
-    let familyCString = family.map { strdup($0) } ?? nil
-    defer { free(familyCString) }
+    let familyCString = family.flatMap { nativeapiStrdup($0) }
+    defer { nativeapiFree(familyCString) }
     native_label_set_font_family(nativeHandle, familyCString)
   }
 
@@ -998,22 +992,22 @@ public class Label: View {
 
 /// Owned handle to a native `Button`.
 public class Button: View {
-  public override func releaseNativeHandle() {
+  override func performReleaseNativeHandle() {
     native_button_free(nativeHandle)
   }
 
   /// Creates a new `Button`; returns nil if the native side failed.
   public class func create(_ text: String) -> Button? {
-    let textCString = strdup(text)
-    defer { free(textCString) }
+    let textCString = nativeapiStrdup(text)
+    defer { nativeapiFree(textCString) }
     let handle = native_button_create(textCString)
     guard handle != NATIVE_INVALID_BUTTON else { return nil }
     return Button(nativeHandle: handle)
   }
 
   public func setText(_ text: String) -> Void {
-    let textCString = strdup(text)
-    defer { free(textCString) }
+    let textCString = nativeapiStrdup(text)
+    defer { nativeapiFree(textCString) }
     native_button_set_text(nativeHandle, textCString)
   }
 
@@ -1032,8 +1026,8 @@ public class Button: View {
   }
 
   public func setFontFamily(_ family: String?) -> Void {
-    let familyCString = family.map { strdup($0) } ?? nil
-    defer { free(familyCString) }
+    let familyCString = family.flatMap { nativeapiStrdup($0) }
+    defer { nativeapiFree(familyCString) }
     native_button_set_font_family(nativeHandle, familyCString)
   }
 
@@ -1055,22 +1049,22 @@ public class Button: View {
 
 /// Owned handle to a native `TextField`.
 public class TextField: View {
-  public override func releaseNativeHandle() {
+  override func performReleaseNativeHandle() {
     native_text_field_free(nativeHandle)
   }
 
   /// Creates a new `TextField`; returns nil if the native side failed.
   public class func create(_ text: String) -> TextField? {
-    let textCString = strdup(text)
-    defer { free(textCString) }
+    let textCString = nativeapiStrdup(text)
+    defer { nativeapiFree(textCString) }
     let handle = native_text_field_create(textCString)
     guard handle != NATIVE_INVALID_TEXT_FIELD else { return nil }
     return TextField(nativeHandle: handle)
   }
 
   public func setText(_ text: String) -> Void {
-    let textCString = strdup(text)
-    defer { free(textCString) }
+    let textCString = nativeapiStrdup(text)
+    defer { nativeapiFree(textCString) }
     native_text_field_set_text(nativeHandle, textCString)
   }
 
@@ -1098,8 +1092,8 @@ public class TextField: View {
   }
 
   public func setFontFamily(_ family: String?) -> Void {
-    let familyCString = family.map { strdup($0) } ?? nil
-    defer { free(familyCString) }
+    let familyCString = family.flatMap { nativeapiStrdup($0) }
+    defer { nativeapiFree(familyCString) }
     native_text_field_set_font_family(nativeHandle, familyCString)
   }
 
@@ -1126,8 +1120,8 @@ public class TextField: View {
   }
 
   public func setPlaceholder(_ placeholder: String?) -> Void {
-    let placeholderCString = placeholder.map { strdup($0) } ?? nil
-    defer { free(placeholderCString) }
+    let placeholderCString = placeholder.flatMap { nativeapiStrdup($0) }
+    defer { nativeapiFree(placeholderCString) }
     native_text_field_set_placeholder(nativeHandle, placeholderCString)
   }
 
@@ -1186,22 +1180,22 @@ public class TextField: View {
 
 /// Owned handle to a native `TextView`.
 public class TextView: View {
-  public override func releaseNativeHandle() {
+  override func performReleaseNativeHandle() {
     native_text_view_free(nativeHandle)
   }
 
   /// Creates a new `TextView`; returns nil if the native side failed.
   public class func create(_ text: String) -> TextView? {
-    let textCString = strdup(text)
-    defer { free(textCString) }
+    let textCString = nativeapiStrdup(text)
+    defer { nativeapiFree(textCString) }
     let handle = native_text_view_create(textCString)
     guard handle != NATIVE_INVALID_TEXT_VIEW else { return nil }
     return TextView(nativeHandle: handle)
   }
 
   public func setText(_ text: String) -> Void {
-    let textCString = strdup(text)
-    defer { free(textCString) }
+    let textCString = nativeapiStrdup(text)
+    defer { nativeapiFree(textCString) }
     native_text_view_set_text(nativeHandle, textCString)
   }
 
@@ -1253,8 +1247,8 @@ public class TextView: View {
   }
 
   public func setPlaceholder(_ placeholder: String?) -> Void {
-    let placeholderCString = placeholder.map { strdup($0) } ?? nil
-    defer { free(placeholderCString) }
+    let placeholderCString = placeholder.flatMap { nativeapiStrdup($0) }
+    defer { nativeapiFree(placeholderCString) }
     native_text_view_set_placeholder(nativeHandle, placeholderCString)
   }
 
@@ -1290,8 +1284,8 @@ public class TextView: View {
   }
 
   public func setAccessibilityIdentifier(_ accessibilityIdentifier: String?) -> Void {
-    let accessibilityIdentifierCString = accessibilityIdentifier.map { strdup($0) } ?? nil
-    defer { free(accessibilityIdentifierCString) }
+    let accessibilityIdentifierCString = accessibilityIdentifier.flatMap { nativeapiStrdup($0) }
+    defer { nativeapiFree(accessibilityIdentifierCString) }
     native_text_view_set_accessibility_identifier(nativeHandle, accessibilityIdentifierCString)
   }
 
@@ -1317,7 +1311,7 @@ public class TextView: View {
 
 /// Owned handle to a native `ImageView`.
 public class ImageView: View {
-  public override func releaseNativeHandle() {
+  override func performReleaseNativeHandle() {
     native_image_view_free(nativeHandle)
   }
 

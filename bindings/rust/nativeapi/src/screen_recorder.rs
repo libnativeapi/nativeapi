@@ -188,20 +188,26 @@ impl ScreenRecorder {
     ///
     /// The closure is dropped on the main thread once the listener is removed
     /// or its emitter destroyed.
-    pub fn add_listener(&self, callback: impl Fn(&ScreenRecordingEvent) + 'static) -> ListenerId {
+    pub fn add_listener(&self, callback: impl Fn(&ScreenRecordingEvent) + Send + Sync + 'static) -> ListenerId {
         unsafe extern "C" fn trampoline(event: *const cnativeapi::native_screen_recording_event_t, user_data: *mut std::ffi::c_void) {
             if event.is_null() || user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const Box<dyn Fn(&ScreenRecordingEvent)>);
-            if let Some(event) = ScreenRecordingEvent::from_raw(&*event) {
-                callback(&event);
-            }
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let callback = &*(user_data as *const Box<dyn Fn(&ScreenRecordingEvent) + Send + Sync>);
+                if let Some(event) = ScreenRecordingEvent::from_raw(&*event) {
+                    callback(&event);
+                }
+            }));
         }
-        let boxed: Box<Box<dyn Fn(&ScreenRecordingEvent)>> = Box::new(Box::new(callback));
+        let boxed: Box<Box<dyn Fn(&ScreenRecordingEvent) + Send + Sync>> = Box::new(Box::new(callback));
         let user_data = Box::into_raw(boxed) as *mut std::ffi::c_void;
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-            drop(Box::from_raw(user_data as *mut Box<dyn Fn(&ScreenRecordingEvent)>));
+            if !user_data.is_null() {
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut Box<dyn Fn(&ScreenRecordingEvent) + Send + Sync>));
+                }));
+            }
         }
         unsafe { cnativeapi::native_screen_recorder_add_listener(self.handle, Some(trampoline), user_data, Some(release)) }
     }

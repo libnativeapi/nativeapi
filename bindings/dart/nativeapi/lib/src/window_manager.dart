@@ -72,8 +72,11 @@ class WindowManager {
   List<Window> getAll() {
     final list = c.native_window_manager_get_all();
     final items = <Window>[];
-    for (var i = 0; i < list.count; i++) {
-      items.add(Window.fromHandle(list.windows[i]));
+    if (list.windows != ffi.nullptr) {
+      for (var i = 0; i < list.count; i++) {
+        final handle = list.windows[i];
+        if (handle != 0) items.add(Window.fromHandle(handle));
+      }
     }
     final listPointer = pkg_ffi.calloc<c.native_window_list_t>();
     listPointer.ref = list;
@@ -148,7 +151,7 @@ class WindowManager {
         ? null
         : ffi.NativeCallable<
             ffi.Void Function(ffi.UnsignedInt, ffi.Pointer<ffi.Void>)
-          >.isolateLocal((int arg0, ffi.Pointer<ffi.Void> _) {
+          >.listener((int arg0, ffi.Pointer<ffi.Void> _) {
             hook(arg0);
           });
     c.native_window_manager_set_will_show_hook(
@@ -166,7 +169,7 @@ class WindowManager {
         ? null
         : ffi.NativeCallable<
             ffi.Void Function(ffi.UnsignedInt, ffi.Pointer<ffi.Void>)
-          >.isolateLocal((int arg0, ffi.Pointer<ffi.Void> _) {
+          >.listener((int arg0, ffi.Pointer<ffi.Void> _) {
             hook(arg0);
           });
     c.native_window_manager_set_will_hide_hook(

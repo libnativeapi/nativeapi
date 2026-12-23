@@ -55,6 +55,7 @@ native_string_map_free = function(
         POINTER(native_string_map_t),
     ],
 )
+native_handle_finalize_u64 = function("native_handle_finalize_u64", None, [c_uint64])
 
 # --- structures ---
 

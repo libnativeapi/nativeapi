@@ -51,10 +51,3 @@ NATIVEAPI_PY_EXPORT bool nativeapi_py_request_event_loop_quit(
 #ifdef __cplusplus
 }
 #endif
-
-namespace nativeapi_py {
-
-// Shared by every platform's nativeapi_py_start_event_loop().
-void ShowPrimaryWindow(uint64_t window);
-
-}  // namespace nativeapi_py

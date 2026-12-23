@@ -3,17 +3,6 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import CNativeAPI
-#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-import Darwin
-#elseif canImport(ucrt)
-import ucrt
-#elseif canImport(Glibc)
-import Glibc
-#elseif canImport(Musl)
-import Musl
-#elseif canImport(WASILibc)
-import WASILibc
-#endif
 
 public typealias ShortcutId = UInt32
 
@@ -57,7 +46,7 @@ extension ShortcutOptions {
 
   func toRaw() -> native_shortcut_options_t {
     var raw = native_shortcut_options_t()
-    raw.accelerator = self.accelerator.map { strdup($0) }
+    raw.accelerator = self.accelerator.flatMap { nativeapiStrdup($0) }
     if let callback = self.callback {
       let context = Unmanaged.passRetained(CallbackBox0(callback)).toOpaque()
       let trampoline: @convention(c) (UnsafeMutableRawPointer?) -> Void = { userData in
@@ -68,16 +57,16 @@ extension ShortcutOptions {
       raw.callback_user_data = context
       raw.callback_release_user_data = nativeapiReleaseUserData
     }
-    raw.description = self.description.map { strdup($0) }
+    raw.description = self.description.flatMap { nativeapiStrdup($0) }
     raw.scope = self.scope.raw
     raw.enabled = self.enabled
     return raw
   }
 
   static func releaseRaw(_ raw: inout native_shortcut_options_t) {
-    free(raw.accelerator)
+    nativeapiFree(raw.accelerator)
     raw.accelerator = nil
-    free(raw.description)
+    nativeapiFree(raw.description)
     raw.description = nil
   }
 }
@@ -115,22 +104,27 @@ public class Shortcut {
 
   deinit {
     guard ownsHandle, !disposed else { return }
+    disposed = true
     #if os(WASI)
-    releaseNativeHandle()
+    performReleaseNativeHandle()
     #else
-    native_handle_finalize(UnsafeMutableRawPointer(bitPattern: UInt(nativeHandle)))
+    native_handle_finalize_u64(nativeHandle)
     #endif
   }
 
   /// Releases this reference now; call on the UI thread.
   public func dispose() {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
     releaseNativeHandle()
   }
 
-  /// Releases this reference with its own C ABI function.
+  /// Releases this reference with its own C ABI function if owned and not yet disposed.
   public func releaseNativeHandle() {
+    guard ownsHandle, !disposed else { return }
+    disposed = true
+    performReleaseNativeHandle()
+  }
+
+  func performReleaseNativeHandle() {
     native_shortcut_free(nativeHandle)
   }
 
@@ -145,8 +139,8 @@ public class Shortcut {
 
   /// Creates a new `Shortcut`; returns nil if the native side failed.
   public class func createWithIdAndAcceleratorAndCallback(_ id: ShortcutId, accelerator: String, callback: @escaping () -> Void) -> Shortcut? {
-    let acceleratorCString = strdup(accelerator)
-    defer { free(acceleratorCString) }
+    let acceleratorCString = nativeapiStrdup(accelerator)
+    defer { nativeapiFree(acceleratorCString) }
     let callbackContext = Unmanaged.passRetained(CallbackBox0(callback)).toOpaque()
     let callbackTrampoline: @convention(c) (UnsafeMutableRawPointer?) -> Void = { userData in
       guard let userData else { return }
@@ -186,8 +180,8 @@ public class Shortcut {
   }
 
   public func setDescription(_ description: String) -> Void {
-    let descriptionCString = strdup(description)
-    defer { free(descriptionCString) }
+    let descriptionCString = nativeapiStrdup(description)
+    defer { nativeapiFree(descriptionCString) }
     native_shortcut_set_description(nativeHandle, descriptionCString)
   }
 

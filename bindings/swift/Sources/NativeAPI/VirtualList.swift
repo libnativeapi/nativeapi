@@ -3,21 +3,10 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import CNativeAPI
-#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-import Darwin
-#elseif canImport(ucrt)
-import ucrt
-#elseif canImport(Glibc)
-import Glibc
-#elseif canImport(Musl)
-import Musl
-#elseif canImport(WASILibc)
-import WASILibc
-#endif
 
 /// Owned handle to a native `VirtualList`.
 public class VirtualList: View {
-  public override func releaseNativeHandle() {
+  override func performReleaseNativeHandle() {
     native_virtual_list_free(nativeHandle)
   }
 

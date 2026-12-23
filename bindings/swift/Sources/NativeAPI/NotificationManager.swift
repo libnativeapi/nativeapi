@@ -3,17 +3,6 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import CNativeAPI
-#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-import Darwin
-#elseif canImport(ucrt)
-import ucrt
-#elseif canImport(Glibc)
-import Glibc
-#elseif canImport(Musl)
-import Musl
-#elseif canImport(WASILibc)
-import WASILibc
-#endif
 
 public enum NotificationShortcutPolicy: CInt {
   case requireCreate = 0
@@ -86,8 +75,8 @@ public final class NotificationManager: Sendable {
   }
 
   public func initializeForApp(_ appName: String, shortcutPolicy: NotificationShortcutPolicy) -> Bool {
-    let appNameCString = strdup(appName)
-    defer { free(appNameCString) }
+    let appNameCString = nativeapiStrdup(appName)
+    defer { nativeapiFree(appNameCString) }
     return native_notification_manager_initialize_for_app(appNameCString, shortcutPolicy.raw)
   }
 
@@ -96,28 +85,28 @@ public final class NotificationManager: Sendable {
   }
 
   public func show(_ title: String, message: String, tag: String, buttonLabel: String) -> Bool {
-    let titleCString = strdup(title)
-    defer { free(titleCString) }
-    let messageCString = strdup(message)
-    defer { free(messageCString) }
-    let tagCString = strdup(tag)
-    defer { free(tagCString) }
-    let buttonLabelCString = strdup(buttonLabel)
-    defer { free(buttonLabelCString) }
+    let titleCString = nativeapiStrdup(title)
+    defer { nativeapiFree(titleCString) }
+    let messageCString = nativeapiStrdup(message)
+    defer { nativeapiFree(messageCString) }
+    let tagCString = nativeapiStrdup(tag)
+    defer { nativeapiFree(tagCString) }
+    let buttonLabelCString = nativeapiStrdup(buttonLabel)
+    defer { nativeapiFree(buttonLabelCString) }
     return native_notification_manager_show(titleCString, messageCString, tagCString, buttonLabelCString)
   }
 
   public func showLocal(_ tag: String, title: String, subtitle: String, message: String, isSilent: Bool, actions: [String]) -> Bool {
-    let tagCString = strdup(tag)
-    defer { free(tagCString) }
-    let titleCString = strdup(title)
-    defer { free(titleCString) }
-    let subtitleCString = strdup(subtitle)
-    defer { free(subtitleCString) }
-    let messageCString = strdup(message)
-    defer { free(messageCString) }
-    let actionsPointers = actions.map { strdup($0) }
-    defer { actionsPointers.forEach { free($0) } }
+    let tagCString = nativeapiStrdup(tag)
+    defer { nativeapiFree(tagCString) }
+    let titleCString = nativeapiStrdup(title)
+    defer { nativeapiFree(titleCString) }
+    let subtitleCString = nativeapiStrdup(subtitle)
+    defer { nativeapiFree(subtitleCString) }
+    let messageCString = nativeapiStrdup(message)
+    defer { nativeapiFree(messageCString) }
+    let actionsPointers = actions.map { nativeapiStrdup($0) }
+    defer { actionsPointers.forEach { nativeapiFree($0) } }
     var actionsList = native_string_list_t()
     actionsList.count = numericCast(actionsPointers.count)
     if !actionsPointers.isEmpty {
@@ -129,8 +118,8 @@ public final class NotificationManager: Sendable {
   }
 
   public func remove(_ tag: String) -> Bool {
-    let tagCString = strdup(tag)
-    defer { free(tagCString) }
+    let tagCString = nativeapiStrdup(tag)
+    defer { nativeapiFree(tagCString) }
     return native_notification_manager_remove(tagCString)
   }
 

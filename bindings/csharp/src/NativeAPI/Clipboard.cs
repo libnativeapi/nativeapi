@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CNativeAPI;
 
 namespace NativeAPI;
@@ -28,7 +29,7 @@ public struct ClipboardData
 
     internal static ClipboardData FromRaw(in native_clipboard_data_t raw)
     {
-        return new ClipboardData(Marshal.PtrToStringUTF8(raw.text), Marshal.PtrToStringUTF8(raw.html), Marshal.PtrToStringUTF8(raw.rtf), raw.image == 0 ? null : new Image(Interop.native_handle_retain(raw.image)), Interop.ReadStringList(in raw.file_paths));
+        return new ClipboardData(Marshal.PtrToStringUTF8(raw.text), Marshal.PtrToStringUTF8(raw.html), Marshal.PtrToStringUTF8(raw.rtf), Interop.RetainOwned(raw.image, static h => new Image(h)), Interop.ReadStringList(in raw.file_paths));
     }
 
     internal native_clipboard_data_t ToRaw()
@@ -97,53 +98,62 @@ public sealed partial class Clipboard
 
     public void Read(Action<bool, ClipboardData> callback)
     {
-        ClipboardReadCallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { try { if (!Interop.native_event_delivery_is_active(delivery)) return; var raw1 = Marshal.PtrToStructure<native_clipboard_data_t>(arg1); callback(arg0, ClipboardData.FromRaw(in raw1)); } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, true); } };
+        ClipboardReadCallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { var accept = false; try { if (!Interop.native_event_delivery_is_active(delivery)) return; if (arg1 == IntPtr.Zero) return; var raw1 = Marshal.PtrToStructure<native_clipboard_data_t>(arg1); callback(arg0, ClipboardData.FromRaw(in raw1)); accept = true; } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, accept); } };
         Interop.native_clipboard_read(nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
     }
 
     public void ReadText(Action<bool, string?> callback)
     {
-        ClipboardReadTextCallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { try { if (!Interop.native_event_delivery_is_active(delivery)) return; callback(arg0, Marshal.PtrToStringUTF8(arg1)); } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, true); } };
+        ClipboardReadTextCallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { var accept = false; try { if (!Interop.native_event_delivery_is_active(delivery)) return; callback(arg0, Marshal.PtrToStringUTF8(arg1)); accept = true; } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, accept); } };
         Interop.native_clipboard_read_text(nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
     }
 
     public void ReadHtml(Action<bool, string?> callback)
     {
-        ClipboardReadHtmlCallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { try { if (!Interop.native_event_delivery_is_active(delivery)) return; callback(arg0, Marshal.PtrToStringUTF8(arg1)); } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, true); } };
+        ClipboardReadHtmlCallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { var accept = false; try { if (!Interop.native_event_delivery_is_active(delivery)) return; callback(arg0, Marshal.PtrToStringUTF8(arg1)); accept = true; } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, accept); } };
         Interop.native_clipboard_read_html(nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
     }
 
     public void ReadRtf(Action<bool, string?> callback)
     {
-        ClipboardReadRtfCallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { try { if (!Interop.native_event_delivery_is_active(delivery)) return; callback(arg0, Marshal.PtrToStringUTF8(arg1)); } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, true); } };
+        ClipboardReadRtfCallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { var accept = false; try { if (!Interop.native_event_delivery_is_active(delivery)) return; callback(arg0, Marshal.PtrToStringUTF8(arg1)); accept = true; } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, accept); } };
         Interop.native_clipboard_read_rtf(nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
     }
 
     public void ReadImage(Action<bool, Image?> callback)
     {
-        ClipboardReadImageCallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { try { if (!Interop.native_event_delivery_is_active(delivery)) return; callback(arg0, arg1 == 0 ? null : new Image(Interop.native_handle_retain(arg1))); } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, true); } };
+        ClipboardReadImageCallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { var accept = false; try { if (!Interop.native_event_delivery_is_active(delivery)) return; var retained1 = arg1 == 0 ? 0UL : Interop.native_handle_retain(arg1); callback(arg0, retained1 == 0 ? null : new Image(retained1)); accept = true; } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, accept); } };
         Interop.native_clipboard_read_image(nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
     }
 
     public void ReadFilePaths(Action<bool, string[]> callback)
     {
-        ClipboardReadFilePathsCallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { try { if (!Interop.native_event_delivery_is_active(delivery)) return; var raw1 = Marshal.PtrToStructure<native_string_list_t>(arg1); callback(arg0, Interop.ReadStringList(in raw1)); } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, true); } };
+        ClipboardReadFilePathsCallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { var accept = false; try { if (!Interop.native_event_delivery_is_active(delivery)) return; if (arg1 == IntPtr.Zero) return; var raw1 = Marshal.PtrToStructure<native_string_list_t>(arg1); callback(arg0, Interop.ReadStringList(in raw1)); accept = true; } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, accept); } };
         Interop.native_clipboard_read_file_paths(nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
     }
 
     public void ReadFormatBase64(string format, Action<bool, string?> callback)
     {
-        ClipboardReadFormatBase64CallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { try { if (!Interop.native_event_delivery_is_active(delivery)) return; callback(arg0, Marshal.PtrToStringUTF8(arg1)); } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, true); } };
+        ClipboardReadFormatBase64CallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { var accept = false; try { if (!Interop.native_event_delivery_is_active(delivery)) return; callback(arg0, Marshal.PtrToStringUTF8(arg1)); accept = true; } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, accept); } };
         Interop.native_clipboard_read_format_base64(format, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
     }
 
     public bool Write(ClipboardData data)
     {
-        if (!ValidText(data.Text) || !ValidText(data.Html) || Array.Exists(data.FilePaths ?? Array.Empty<string>(), path => !ValidText(path))) return false;
-        var rawData = data.ToRaw();
-        var rawResult = Interop.native_clipboard_write(rawData);
-        ClipboardData.ReleaseRaw(ref rawData);
-        return rawResult;
+        if (!ValidText(data.Text) || !ValidText(data.Html) || !ValidText(data.Rtf) || Array.Exists(data.FilePaths ?? Array.Empty<string>(), path => !ValidText(path))) return false;
+        native_clipboard_data_t rawData = default;
+        var hasRawData = false;
+        try
+        {
+            rawData = data.ToRaw();
+            hasRawData = true;
+            var rawResult = Interop.native_clipboard_write(rawData);
+            return rawResult;
+        }
+        finally
+        {
+            if (hasRawData) ClipboardData.ReleaseRaw(ref rawData);
+        }
     }
 
     public bool WriteText(string text)
@@ -155,15 +165,26 @@ public sealed partial class Clipboard
 
     public void WriteAsync(ClipboardData data, Action<bool> callback)
     {
-        var rawData = data.ToRaw();
-        ClipboardWriteAsyncCallbackNativeCallback nativeCallback = (arg0, userData) => callback(arg0);
-        Interop.native_clipboard_write_async(rawData, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
-        ClipboardData.ReleaseRaw(ref rawData);
+        if (!ValidText(data.Text) || !ValidText(data.Html) || !ValidText(data.Rtf) || Array.Exists(data.FilePaths ?? Array.Empty<string>(), path => !ValidText(path))) { callback(false); return; }
+        native_clipboard_data_t rawData = default;
+        var hasRawData = false;
+        try
+        {
+            rawData = data.ToRaw();
+            hasRawData = true;
+            ClipboardWriteAsyncCallbackNativeCallback nativeCallback = (arg0, userData) => { try { callback(arg0); } catch (Exception) { } };
+            Interop.native_clipboard_write_async(rawData, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
+        }
+        finally
+        {
+            if (hasRawData) ClipboardData.ReleaseRaw(ref rawData);
+        }
     }
 
     public void WriteTextAsync(string text, Action<bool> callback)
     {
-        ClipboardWriteTextAsyncCallbackNativeCallback nativeCallback = (arg0, userData) => callback(arg0);
+        if (!ValidText(text)) { callback(false); return; }
+        ClipboardWriteTextAsyncCallbackNativeCallback nativeCallback = (arg0, userData) => { try { callback(arg0); } catch (Exception) { } };
         Interop.native_clipboard_write_text_async(text, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
     }
 
@@ -176,6 +197,7 @@ public sealed partial class Clipboard
 
     public bool WriteRtf(string rtf)
     {
+        if (!ValidText(rtf)) return false;
         var rawResult = Interop.native_clipboard_write_rtf(rtf);
         return rawResult;
     }
@@ -189,17 +211,26 @@ public sealed partial class Clipboard
     public bool WriteFilePaths(IReadOnlyList<string> filePaths)
     {
         if (System.Linq.Enumerable.Any(filePaths, path => !ValidText(path))) return false;
-        var itemsFilePaths = Interop.AllocUtf8Array(filePaths);
-        var blockFilePaths = Interop.AllocPointerArray(itemsFilePaths);
-        var listFilePaths = new native_string_list_t { items = blockFilePaths, count = new CLong(itemsFilePaths.Length) };
-        var rawResult = Interop.native_clipboard_write_file_paths(listFilePaths);
-        Interop.FreeUtf8Array(itemsFilePaths);
-        Marshal.FreeHGlobal(blockFilePaths);
-        return rawResult;
+        IntPtr[]? itemsFilePaths = null;
+        var blockFilePaths = IntPtr.Zero;
+        try
+        {
+            itemsFilePaths = Interop.AllocUtf8Array(filePaths);
+            blockFilePaths = Interop.AllocPointerArray(itemsFilePaths);
+            var listFilePaths = new native_string_list_t { items = blockFilePaths, count = new CLong(itemsFilePaths.Length) };
+            var rawResult = Interop.native_clipboard_write_file_paths(listFilePaths);
+            return rawResult;
+        }
+        finally
+        {
+            if (itemsFilePaths is not null) Interop.FreeUtf8Array(itemsFilePaths);
+            if (blockFilePaths != IntPtr.Zero) Marshal.FreeHGlobal(blockFilePaths);
+        }
     }
 
     public bool WriteFormatBase64(string format, string base64Data)
     {
+        if (!ValidText(format) || !ValidText(base64Data)) return false;
         var rawResult = Interop.native_clipboard_write_format_base64(format, base64Data);
         return rawResult;
     }
@@ -316,14 +347,20 @@ public sealed partial class Clipboard
     {
         ClipboardEventNativeCallback native = (evt, userData) =>
         {
-            if (evt == IntPtr.Zero)
+            try
             {
-                return;
+                if (evt == IntPtr.Zero)
+                {
+                    return;
+                }
+                var value = ClipboardEvent.FromRaw(Marshal.PtrToStructure<native_clipboard_event_t>(evt));
+                if (value is not null)
+                {
+                    callback(value);
+                }
             }
-            var value = ClipboardEvent.FromRaw(Marshal.PtrToStructure<native_clipboard_event_t>(evt));
-            if (value is not null)
+            catch (Exception)
             {
-                callback(value);
             }
         };
         return Interop.native_clipboard_add_listener(native, CallbackKeeper.Hold(native), CallbackKeeper.Release);
@@ -340,29 +377,45 @@ public sealed partial class Clipboard
 /// <summary>Owned handle to a native ClipboardScope.</summary>
 public sealed partial class ClipboardScope : IDisposable
 {
-    public ulong NativeHandle { get; private set; }
+    private ulong _nativeHandle;
+    public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
 
     public ClipboardScope(ulong nativeHandle, bool ownsHandle = true)
     {
-        NativeHandle = nativeHandle;
+        _nativeHandle = nativeHandle;
         _ownsHandle = ownsHandle;
+        if (!ownsHandle)
+        {
+            GC.SuppressFinalize(this);
+        }
     }
 
-    ~ClipboardScope() => ReleaseHandle();
+    ~ClipboardScope() => ReleaseHandle(finalizing: true);
 
     public void Dispose()
     {
-        ReleaseHandle();
+        ReleaseHandle(finalizing: false);
         GC.SuppressFinalize(this);
     }
 
-    private void ReleaseHandle()
+    private void ReleaseHandle(bool finalizing)
     {
-        if (_ownsHandle && NativeHandle != 0)
+        if (!_ownsHandle)
         {
-            Interop.native_clipboard_scope_free(NativeHandle);
-            NativeHandle = 0;
+            return;
+        }
+        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
+        if (handle != 0)
+        {
+            if (finalizing)
+            {
+                Interop.native_handle_finalize_u64(handle);
+            }
+            else
+            {
+                Interop.native_clipboard_scope_free(handle);
+            }
         }
     }
 
@@ -388,8 +441,15 @@ public sealed partial class ClipboardScope : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_clipboard_scope_get_name(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_clipboard_scope_get_name(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -397,8 +457,15 @@ public sealed partial class ClipboardScope : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_clipboard_scope_is_unique(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_clipboard_scope_is_unique(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -406,119 +473,256 @@ public sealed partial class ClipboardScope : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_clipboard_scope_is_released(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_clipboard_scope_is_released(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void Release()
     {
-        Interop.native_clipboard_scope_release(NativeHandle);
+        try
+        {
+            Interop.native_clipboard_scope_release(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void Read(Action<bool, ClipboardData> callback)
     {
-        ClipboardScopeReadCallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { try { if (!Interop.native_event_delivery_is_active(delivery)) return; var raw1 = Marshal.PtrToStructure<native_clipboard_data_t>(arg1); callback(arg0, ClipboardData.FromRaw(in raw1)); } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, true); } };
-        Interop.native_clipboard_scope_read(NativeHandle, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
+        try
+        {
+            ClipboardScopeReadCallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { var accept = false; try { if (!Interop.native_event_delivery_is_active(delivery)) return; if (arg1 == IntPtr.Zero) return; var raw1 = Marshal.PtrToStructure<native_clipboard_data_t>(arg1); callback(arg0, ClipboardData.FromRaw(in raw1)); accept = true; } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, accept); } };
+            Interop.native_clipboard_scope_read(NativeHandle, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void ReadText(Action<bool, string?> callback)
     {
-        ClipboardScopeReadTextCallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { try { if (!Interop.native_event_delivery_is_active(delivery)) return; callback(arg0, Marshal.PtrToStringUTF8(arg1)); } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, true); } };
-        Interop.native_clipboard_scope_read_text(NativeHandle, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
+        try
+        {
+            ClipboardScopeReadTextCallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { var accept = false; try { if (!Interop.native_event_delivery_is_active(delivery)) return; callback(arg0, Marshal.PtrToStringUTF8(arg1)); accept = true; } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, accept); } };
+            Interop.native_clipboard_scope_read_text(NativeHandle, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void ReadHtml(Action<bool, string?> callback)
     {
-        ClipboardScopeReadHtmlCallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { try { if (!Interop.native_event_delivery_is_active(delivery)) return; callback(arg0, Marshal.PtrToStringUTF8(arg1)); } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, true); } };
-        Interop.native_clipboard_scope_read_html(NativeHandle, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
+        try
+        {
+            ClipboardScopeReadHtmlCallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { var accept = false; try { if (!Interop.native_event_delivery_is_active(delivery)) return; callback(arg0, Marshal.PtrToStringUTF8(arg1)); accept = true; } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, accept); } };
+            Interop.native_clipboard_scope_read_html(NativeHandle, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void ReadRtf(Action<bool, string?> callback)
     {
-        ClipboardScopeReadRtfCallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { try { if (!Interop.native_event_delivery_is_active(delivery)) return; callback(arg0, Marshal.PtrToStringUTF8(arg1)); } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, true); } };
-        Interop.native_clipboard_scope_read_rtf(NativeHandle, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
+        try
+        {
+            ClipboardScopeReadRtfCallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { var accept = false; try { if (!Interop.native_event_delivery_is_active(delivery)) return; callback(arg0, Marshal.PtrToStringUTF8(arg1)); accept = true; } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, accept); } };
+            Interop.native_clipboard_scope_read_rtf(NativeHandle, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void ReadImage(Action<bool, Image?> callback)
     {
-        ClipboardScopeReadImageCallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { try { if (!Interop.native_event_delivery_is_active(delivery)) return; callback(arg0, arg1 == 0 ? null : new Image(Interop.native_handle_retain(arg1))); } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, true); } };
-        Interop.native_clipboard_scope_read_image(NativeHandle, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
+        try
+        {
+            ClipboardScopeReadImageCallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { var accept = false; try { if (!Interop.native_event_delivery_is_active(delivery)) return; var retained1 = arg1 == 0 ? 0UL : Interop.native_handle_retain(arg1); callback(arg0, retained1 == 0 ? null : new Image(retained1)); accept = true; } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, accept); } };
+            Interop.native_clipboard_scope_read_image(NativeHandle, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void ReadFilePaths(Action<bool, string[]> callback)
     {
-        ClipboardScopeReadFilePathsCallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { try { if (!Interop.native_event_delivery_is_active(delivery)) return; var raw1 = Marshal.PtrToStructure<native_string_list_t>(arg1); callback(arg0, Interop.ReadStringList(in raw1)); } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, true); } };
-        Interop.native_clipboard_scope_read_file_paths(NativeHandle, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
+        try
+        {
+            ClipboardScopeReadFilePathsCallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { var accept = false; try { if (!Interop.native_event_delivery_is_active(delivery)) return; if (arg1 == IntPtr.Zero) return; var raw1 = Marshal.PtrToStructure<native_string_list_t>(arg1); callback(arg0, Interop.ReadStringList(in raw1)); accept = true; } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, accept); } };
+            Interop.native_clipboard_scope_read_file_paths(NativeHandle, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void ReadFormatBase64(string format, Action<bool, string?> callback)
     {
-        ClipboardScopeReadFormatBase64CallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { try { if (!Interop.native_event_delivery_is_active(delivery)) return; callback(arg0, Marshal.PtrToStringUTF8(arg1)); } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, true); } };
-        Interop.native_clipboard_scope_read_format_base64(NativeHandle, format, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
+        try
+        {
+            ClipboardScopeReadFormatBase64CallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { var accept = false; try { if (!Interop.native_event_delivery_is_active(delivery)) return; callback(arg0, Marshal.PtrToStringUTF8(arg1)); accept = true; } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, accept); } };
+            Interop.native_clipboard_scope_read_format_base64(NativeHandle, format, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool Write(ClipboardData data)
     {
-        var rawData = data.ToRaw();
-        var rawResult = Interop.native_clipboard_scope_write(NativeHandle, rawData);
-        ClipboardData.ReleaseRaw(ref rawData);
-        return rawResult;
+        if (!ValidText(data.Text) || !ValidText(data.Html) || !ValidText(data.Rtf) || Array.Exists(data.FilePaths ?? Array.Empty<string>(), path => !ValidText(path))) return false;
+        native_clipboard_data_t rawData = default;
+        var hasRawData = false;
+        try
+        {
+            rawData = data.ToRaw();
+            hasRawData = true;
+            var rawResult = Interop.native_clipboard_scope_write(NativeHandle, rawData);
+            return rawResult;
+        }
+        finally
+        {
+            if (hasRawData) ClipboardData.ReleaseRaw(ref rawData);
+            GC.KeepAlive(this);
+        }
     }
 
     public bool WriteText(string text)
     {
-        var rawResult = Interop.native_clipboard_scope_write_text(NativeHandle, text);
-        return rawResult;
+        if (!ValidText(text)) return false;
+        try
+        {
+            var rawResult = Interop.native_clipboard_scope_write_text(NativeHandle, text);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool WriteHtml(string html)
     {
-        var rawResult = Interop.native_clipboard_scope_write_html(NativeHandle, html);
-        return rawResult;
+        if (!ValidText(html)) return false;
+        try
+        {
+            var rawResult = Interop.native_clipboard_scope_write_html(NativeHandle, html);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool WriteRtf(string rtf)
     {
-        var rawResult = Interop.native_clipboard_scope_write_rtf(NativeHandle, rtf);
-        return rawResult;
+        if (!ValidText(rtf)) return false;
+        try
+        {
+            var rawResult = Interop.native_clipboard_scope_write_rtf(NativeHandle, rtf);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool WriteImage(Image? image)
     {
-        var rawResult = Interop.native_clipboard_scope_write_image(NativeHandle, image?.NativeHandle ?? 0);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_clipboard_scope_write_image(NativeHandle, image?.NativeHandle ?? 0);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool WriteFilePaths(IReadOnlyList<string> filePaths)
     {
-        var itemsFilePaths = Interop.AllocUtf8Array(filePaths);
-        var blockFilePaths = Interop.AllocPointerArray(itemsFilePaths);
-        var listFilePaths = new native_string_list_t { items = blockFilePaths, count = new CLong(itemsFilePaths.Length) };
-        var rawResult = Interop.native_clipboard_scope_write_file_paths(NativeHandle, listFilePaths);
-        Interop.FreeUtf8Array(itemsFilePaths);
-        Marshal.FreeHGlobal(blockFilePaths);
-        return rawResult;
+        if (System.Linq.Enumerable.Any(filePaths, path => !ValidText(path))) return false;
+        IntPtr[]? itemsFilePaths = null;
+        var blockFilePaths = IntPtr.Zero;
+        try
+        {
+            itemsFilePaths = Interop.AllocUtf8Array(filePaths);
+            blockFilePaths = Interop.AllocPointerArray(itemsFilePaths);
+            var listFilePaths = new native_string_list_t { items = blockFilePaths, count = new CLong(itemsFilePaths.Length) };
+            var rawResult = Interop.native_clipboard_scope_write_file_paths(NativeHandle, listFilePaths);
+            return rawResult;
+        }
+        finally
+        {
+            if (itemsFilePaths is not null) Interop.FreeUtf8Array(itemsFilePaths);
+            if (blockFilePaths != IntPtr.Zero) Marshal.FreeHGlobal(blockFilePaths);
+            GC.KeepAlive(this);
+        }
     }
 
     public bool WriteFormatBase64(string format, string base64Data)
     {
-        var rawResult = Interop.native_clipboard_scope_write_format_base64(NativeHandle, format, base64Data);
-        return rawResult;
+        if (!ValidText(format) || !ValidText(base64Data)) return false;
+        try
+        {
+            var rawResult = Interop.native_clipboard_scope_write_format_base64(NativeHandle, format, base64Data);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool Clear()
     {
-        var rawResult = Interop.native_clipboard_scope_clear(NativeHandle);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_clipboard_scope_clear(NativeHandle);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public long ChangeCount
     {
         get
         {
-            var rawResult = Interop.native_clipboard_scope_get_change_count(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_clipboard_scope_get_change_count(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -526,8 +730,15 @@ public sealed partial class ClipboardScope : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_clipboard_scope_is_concealed(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_clipboard_scope_is_concealed(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -535,8 +746,15 @@ public sealed partial class ClipboardScope : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_clipboard_scope_has_text(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_clipboard_scope_has_text(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -544,8 +762,15 @@ public sealed partial class ClipboardScope : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_clipboard_scope_has_html(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_clipboard_scope_has_html(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -553,8 +778,15 @@ public sealed partial class ClipboardScope : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_clipboard_scope_has_rtf(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_clipboard_scope_has_rtf(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -562,8 +794,15 @@ public sealed partial class ClipboardScope : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_clipboard_scope_has_image(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_clipboard_scope_has_image(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -571,26 +810,54 @@ public sealed partial class ClipboardScope : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_clipboard_scope_has_file_paths(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_clipboard_scope_has_file_paths(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public bool HasFormat(string format)
     {
-        var rawResult = Interop.native_clipboard_scope_has_format(NativeHandle, format);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_clipboard_scope_has_format(NativeHandle, format);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsMonitoring
     {
         get
         {
-            var rawResult = Interop.native_clipboard_scope_is_monitoring(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_clipboard_scope_is_monitoring(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
+    private static bool ValidText(string? value)
+    {
+        if (value is null) return true;
+        if (value.IndexOf((char)0) >= 0) return false;
+        try { new System.Text.UTF8Encoding(false, true).GetByteCount(value); return true; }
+        catch (System.Text.EncoderFallbackException) { return false; }
+    }
     public System.Threading.Tasks.Task<ClipboardData> ReadAsync()
     {
         var completion = new System.Threading.Tasks.TaskCompletionSource<ClipboardData>(System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
@@ -636,23 +903,43 @@ public sealed partial class ClipboardScope : IDisposable
     {
         ClipboardEventNativeCallback native = (evt, userData) =>
         {
-            if (evt == IntPtr.Zero)
+            try
             {
-                return;
+                if (evt == IntPtr.Zero)
+                {
+                    return;
+                }
+                var value = ClipboardEvent.FromRaw(Marshal.PtrToStructure<native_clipboard_event_t>(evt));
+                if (value is not null)
+                {
+                    callback(value);
+                }
             }
-            var value = ClipboardEvent.FromRaw(Marshal.PtrToStructure<native_clipboard_event_t>(evt));
-            if (value is not null)
+            catch (Exception)
             {
-                callback(value);
             }
         };
-        return Interop.native_clipboard_scope_add_listener(NativeHandle, native, CallbackKeeper.Hold(native), CallbackKeeper.Release);
+        try
+        {
+            return Interop.native_clipboard_scope_add_listener(NativeHandle, native, CallbackKeeper.Hold(native), CallbackKeeper.Release);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     /// <summary>Unregisters a listener. Returns false if unknown.</summary>
     public bool RemoveListener(ulong listenerId)
     {
-        return Interop.native_clipboard_scope_remove_listener(NativeHandle, listenerId);
+        try
+        {
+            return Interop.native_clipboard_scope_remove_listener(NativeHandle, listenerId);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
 }

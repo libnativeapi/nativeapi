@@ -17,4 +17,3 @@ gtk3 = ["cnativeapi/gtk3"]
 
 [dependencies]
 cnativeapi = { version = "0.6.3", path = "../cnativeapi" }
-thiserror = "2.0"

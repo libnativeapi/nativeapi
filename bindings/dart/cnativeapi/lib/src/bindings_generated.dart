@@ -1882,6 +1882,15 @@ external void native_gradient_stop_free(
   ffi.Pointer<native_gradient_stop_t> value,
 );
 
+/// Allocates a heap box holding a 64-bit handle for `void*`-only native
+/// finalizers on 32-bit targets. Release with `handle_box_free` when detached
+/// or let `handle_finalize_box` consume and finalize it.
+@ffi.Native<ffi.Pointer<ffi.Void> Function(ffi.Uint64)>()
+external ffi.Pointer<ffi.Void> native_handle_box(int handle);
+
+@ffi.Native<ffi.Void Function(ffi.Pointer<ffi.Void>)>()
+external void native_handle_box_free(ffi.Pointer<ffi.Void> boxed_handle);
+
 /// Releases a handle of any type for a garbage collector's native finalizer,
 /// such as Dart's NativeFinalizer, which runs it on an arbitrary thread and
 /// also when the runtime shuts down (a Flutter hot restart, for one). `handle`
@@ -1889,6 +1898,14 @@ external void native_gradient_stop_free(
 /// main thread. Stale or invalid handles are ignored.
 @ffi.Native<ffi.Void Function(ffi.Pointer<ffi.Void>)>()
 external void native_handle_finalize(ffi.Pointer<ffi.Void> handle);
+
+@ffi.Native<ffi.Void Function(ffi.Pointer<ffi.Void>)>()
+external void native_handle_finalize_box(ffi.Pointer<ffi.Void> boxed_handle);
+
+/// 64-bit-safe variant of `handle_finalize` taking the handle value directly,
+/// avoiding pointer truncation on 32-bit targets.
+@ffi.Native<ffi.Void Function(ffi.Uint64)>()
+external void native_handle_finalize_u64(int handle);
 
 /// Creates an independently owned reference; returns zero for invalid handles.
 @ffi.Native<ffi.Uint64 Function(ffi.Uint64)>()

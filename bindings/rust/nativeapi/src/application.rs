@@ -126,7 +126,7 @@ impl ApplicationEvent {
             cnativeapi::NATIVE_APPLICATION_EVENT_TYPE_DEACTIVATED => Self::Deactivated,
             cnativeapi::NATIVE_APPLICATION_EVENT_TYPE_QUIT_REQUESTED => Self::QuitRequested { request: EventRequestRef::from_raw(raw.data.quit_requested.request) },
             cnativeapi::NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_BRIGHTNESS_CHANGED => Self::SystemBrightnessChanged { brightness: Brightness::from_raw(raw.data.system_brightness_changed.brightness) },
-            cnativeapi::NATIVE_APPLICATION_EVENT_TYPE_SECOND_INSTANCE => Self::SecondInstance { arguments: if raw.data.second_instance.arguments.items.is_null() { Vec::new() } else { (0..raw.data.second_instance.arguments.count as usize).filter_map(|index| { let ptr = *raw.data.second_instance.arguments.items.add(index); if ptr.is_null() { None } else { Some(CStr::from_ptr(ptr).to_string_lossy().into_owned()) } }).collect() }, working_directory: if raw.data.second_instance.working_directory.is_null() { None } else { Some(CStr::from_ptr(raw.data.second_instance.working_directory).to_string_lossy().into_owned()) } },
+            cnativeapi::NATIVE_APPLICATION_EVENT_TYPE_SECOND_INSTANCE => Self::SecondInstance { arguments: if raw.data.second_instance.arguments.items.is_null() { Vec::new() } else { (0..raw.data.second_instance.arguments.count as usize).map(|index| { let ptr = *raw.data.second_instance.arguments.items.add(index); if ptr.is_null() { String::new() } else { CStr::from_ptr(ptr).to_string_lossy().into_owned() } }).collect() }, working_directory: if raw.data.second_instance.working_directory.is_null() { None } else { Some(CStr::from_ptr(raw.data.second_instance.working_directory).to_string_lossy().into_owned()) } },
             cnativeapi::NATIVE_APPLICATION_EVENT_TYPE_REOPENED => Self::Reopened { has_visible_windows: raw.data.reopened.has_visible_windows },
             cnativeapi::NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_SHUTDOWN => Self::SystemShutdown { shutdown_reason: SystemShutdownReason::from_raw(raw.data.system_shutdown.shutdown_reason) },
             cnativeapi::NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_SESSION_CHANGED => Self::SystemSessionChanged { session_change_reason: SystemSessionChangeReason::from_raw(raw.data.system_session_changed.session_change_reason), session_id: raw.data.system_session_changed.session_id },
@@ -347,20 +347,26 @@ impl Application {
     ///
     /// The closure is dropped on the main thread once the listener is removed
     /// or its emitter destroyed.
-    pub fn add_listener(callback: impl Fn(&ApplicationEvent) + 'static) -> ListenerId {
+    pub fn add_listener(callback: impl Fn(&ApplicationEvent) + Send + Sync + 'static) -> ListenerId {
         unsafe extern "C" fn trampoline(event: *const cnativeapi::native_application_event_t, user_data: *mut std::ffi::c_void) {
             if event.is_null() || user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const Box<dyn Fn(&ApplicationEvent)>);
-            if let Some(event) = ApplicationEvent::from_raw(&*event) {
-                callback(&event);
-            }
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let callback = &*(user_data as *const Box<dyn Fn(&ApplicationEvent) + Send + Sync>);
+                if let Some(event) = ApplicationEvent::from_raw(&*event) {
+                    callback(&event);
+                }
+            }));
         }
-        let boxed: Box<Box<dyn Fn(&ApplicationEvent)>> = Box::new(Box::new(callback));
+        let boxed: Box<Box<dyn Fn(&ApplicationEvent) + Send + Sync>> = Box::new(Box::new(callback));
         let user_data = Box::into_raw(boxed) as *mut std::ffi::c_void;
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-            drop(Box::from_raw(user_data as *mut Box<dyn Fn(&ApplicationEvent)>));
+            if !user_data.is_null() {
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut Box<dyn Fn(&ApplicationEvent) + Send + Sync>));
+                }));
+            }
         }
         unsafe { cnativeapi::native_application_add_listener(Some(trampoline), user_data, Some(release)) }
     }

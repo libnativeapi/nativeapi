@@ -3,17 +3,6 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import CNativeAPI
-#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-import Darwin
-#elseif canImport(ucrt)
-import ucrt
-#elseif canImport(Glibc)
-import Glibc
-#elseif canImport(Musl)
-import Musl
-#elseif canImport(WASILibc)
-import WASILibc
-#endif
 
 public final class ShortcutManager: Sendable {
   /// The shared instance backed by the native singleton.
@@ -26,8 +15,8 @@ public final class ShortcutManager: Sendable {
   }
 
   public func registerWithAcceleratorAndCallback(_ accelerator: String, callback: @escaping () -> Void) -> Shortcut? {
-    let acceleratorCString = strdup(accelerator)
-    defer { free(acceleratorCString) }
+    let acceleratorCString = nativeapiStrdup(accelerator)
+    defer { nativeapiFree(acceleratorCString) }
     let callbackContext = Unmanaged.passRetained(CallbackBox0(callback)).toOpaque()
     let callbackTrampoline: @convention(c) (UnsafeMutableRawPointer?) -> Void = { userData in
       guard let userData else { return }
@@ -49,8 +38,8 @@ public final class ShortcutManager: Sendable {
   public func requestRegistration(_ options: ShortcutOptions, registrationKey: String) -> ShortcutId {
     var optionsRaw = options.toRaw()
     defer { ShortcutOptions.releaseRaw(&optionsRaw) }
-    let registrationKeyCString = strdup(registrationKey)
-    defer { free(registrationKeyCString) }
+    let registrationKeyCString = nativeapiStrdup(registrationKey)
+    defer { nativeapiFree(registrationKeyCString) }
     return native_shortcut_manager_request_registration(optionsRaw, registrationKeyCString)
   }
 
@@ -59,8 +48,8 @@ public final class ShortcutManager: Sendable {
   }
 
   public func cancelPendingRegistrations(_ registrationKeyPrefix: String) -> CUnsignedLong {
-    let registrationKeyPrefixCString = strdup(registrationKeyPrefix)
-    defer { free(registrationKeyPrefixCString) }
+    let registrationKeyPrefixCString = nativeapiStrdup(registrationKeyPrefix)
+    defer { nativeapiFree(registrationKeyPrefixCString) }
     return native_shortcut_manager_cancel_pending_registrations(registrationKeyPrefixCString)
   }
 
@@ -73,8 +62,8 @@ public final class ShortcutManager: Sendable {
   }
 
   public func unregisterWithAccelerator(_ accelerator: String) -> Bool {
-    let acceleratorCString = strdup(accelerator)
-    defer { free(acceleratorCString) }
+    let acceleratorCString = nativeapiStrdup(accelerator)
+    defer { nativeapiFree(acceleratorCString) }
     return native_shortcut_manager_unregister_with_accelerator(acceleratorCString)
   }
 
@@ -89,8 +78,8 @@ public final class ShortcutManager: Sendable {
   }
 
   public func getWithAccelerator(_ accelerator: String) -> Shortcut? {
-    let acceleratorCString = strdup(accelerator)
-    defer { free(acceleratorCString) }
+    let acceleratorCString = nativeapiStrdup(accelerator)
+    defer { nativeapiFree(acceleratorCString) }
     let handle = native_shortcut_manager_get_with_accelerator(acceleratorCString)
     guard handle != NATIVE_INVALID_SHORTCUT else { return nil }
     return Shortcut(nativeHandle: handle)
@@ -129,14 +118,14 @@ public final class ShortcutManager: Sendable {
   }
 
   public func isAvailable(_ accelerator: String) -> Bool {
-    let acceleratorCString = strdup(accelerator)
-    defer { free(acceleratorCString) }
+    let acceleratorCString = nativeapiStrdup(accelerator)
+    defer { nativeapiFree(acceleratorCString) }
     return native_shortcut_manager_is_available(acceleratorCString)
   }
 
   public func isValidAccelerator(_ accelerator: String) -> Bool {
-    let acceleratorCString = strdup(accelerator)
-    defer { free(acceleratorCString) }
+    let acceleratorCString = nativeapiStrdup(accelerator)
+    defer { nativeapiFree(acceleratorCString) }
     return native_shortcut_manager_is_valid_accelerator(acceleratorCString)
   }
 
@@ -149,8 +138,8 @@ public final class ShortcutManager: Sendable {
   }
 
   public func emitShortcutActivated(_ id: ShortcutId, accelerator: String) -> Void {
-    let acceleratorCString = strdup(accelerator)
-    defer { free(acceleratorCString) }
+    let acceleratorCString = nativeapiStrdup(accelerator)
+    defer { nativeapiFree(acceleratorCString) }
     native_shortcut_manager_emit_shortcut_activated(id, acceleratorCString)
   }
 

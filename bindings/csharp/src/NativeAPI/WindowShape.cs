@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CNativeAPI;
 
 namespace NativeAPI;
@@ -12,29 +13,45 @@ namespace NativeAPI;
 /// <summary>Owned handle to a native WindowShape.</summary>
 public sealed partial class WindowShape : IDisposable
 {
-    public ulong NativeHandle { get; private set; }
+    private ulong _nativeHandle;
+    public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
 
     public WindowShape(ulong nativeHandle, bool ownsHandle = true)
     {
-        NativeHandle = nativeHandle;
+        _nativeHandle = nativeHandle;
         _ownsHandle = ownsHandle;
+        if (!ownsHandle)
+        {
+            GC.SuppressFinalize(this);
+        }
     }
 
-    ~WindowShape() => ReleaseHandle();
+    ~WindowShape() => ReleaseHandle(finalizing: true);
 
     public void Dispose()
     {
-        ReleaseHandle();
+        ReleaseHandle(finalizing: false);
         GC.SuppressFinalize(this);
     }
 
-    private void ReleaseHandle()
+    private void ReleaseHandle(bool finalizing)
     {
-        if (_ownsHandle && NativeHandle != 0)
+        if (!_ownsHandle)
         {
-            Interop.native_window_shape_free(NativeHandle);
-            NativeHandle = 0;
+            return;
+        }
+        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
+        if (handle != 0)
+        {
+            if (finalizing)
+            {
+                Interop.native_handle_finalize_u64(handle);
+            }
+            else
+            {
+                Interop.native_window_shape_free(handle);
+            }
         }
     }
 
@@ -47,29 +64,57 @@ public sealed partial class WindowShape : IDisposable
 
     public bool AddPoint(Point point)
     {
-        var rawPoint = point.ToRaw();
-        var rawResult = Interop.native_window_shape_add_point(NativeHandle, rawPoint);
-        return rawResult;
+        try
+        {
+            var rawPoint = point.ToRaw();
+            var rawResult = Interop.native_window_shape_add_point(NativeHandle, rawPoint);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void Clear()
     {
-        Interop.native_window_shape_clear(NativeHandle);
+        try
+        {
+            Interop.native_window_shape_clear(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public ulong PointCount
     {
         get
         {
-            var rawResult = Interop.native_window_shape_get_point_count(NativeHandle);
-            return (ulong)rawResult.Value;
+            try
+            {
+                var rawResult = Interop.native_window_shape_get_point_count(NativeHandle);
+                return (ulong)rawResult.Value;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public Point GetPointAt(ulong index)
     {
-        var rawResult = Interop.native_window_shape_get_point_at(NativeHandle, new CULong(checked((nuint)index)));
-        return Point.FromRaw(in rawResult);
+        try
+        {
+            var rawResult = Interop.native_window_shape_get_point_at(NativeHandle, new CULong(checked((nuint)index)));
+            return Point.FromRaw(in rawResult);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
 }

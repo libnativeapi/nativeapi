@@ -3,17 +3,6 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import CNativeAPI
-#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-import Darwin
-#elseif canImport(ucrt)
-import ucrt
-#elseif canImport(Glibc)
-import Glibc
-#elseif canImport(Musl)
-import Musl
-#elseif canImport(WASILibc)
-import WASILibc
-#endif
 
 public enum LogLevel: CInt {
   case off = 0
@@ -151,10 +140,10 @@ public final class Application: Sendable {
   }
 
   public func requestSingleInstanceLock(_ identifier: String, arguments: [String]) -> Bool {
-    let identifierCString = strdup(identifier)
-    defer { free(identifierCString) }
-    let argumentsPointers = arguments.map { strdup($0) }
-    defer { argumentsPointers.forEach { free($0) } }
+    let identifierCString = nativeapiStrdup(identifier)
+    defer { nativeapiFree(identifierCString) }
+    let argumentsPointers = arguments.map { nativeapiStrdup($0) }
+    defer { argumentsPointers.forEach { nativeapiFree($0) } }
     var argumentsList = native_string_list_t()
     argumentsList.count = numericCast(argumentsPointers.count)
     if !argumentsPointers.isEmpty {
@@ -186,8 +175,8 @@ public final class Application: Sendable {
   }
 
   public func setIcon(_ iconPath: String) -> Bool {
-    let iconPathCString = strdup(iconPath)
-    defer { free(iconPathCString) }
+    let iconPathCString = nativeapiStrdup(iconPath)
+    defer { nativeapiFree(iconPathCString) }
     return native_application_set_icon(iconPathCString)
   }
 
@@ -216,8 +205,8 @@ public final class Application: Sendable {
   }
 
   public func setBadgeLabel(_ label: String) -> Bool {
-    let labelCString = strdup(label)
-    defer { free(labelCString) }
+    let labelCString = nativeapiStrdup(label)
+    defer { nativeapiFree(labelCString) }
     return native_application_set_badge_label(labelCString)
   }
 
@@ -268,8 +257,8 @@ public final class Application: Sendable {
   }
 
   public func setLogFile(_ path: String) -> Bool {
-    let pathCString = strdup(path)
-    defer { free(pathCString) }
+    let pathCString = nativeapiStrdup(path)
+    defer { nativeapiFree(pathCString) }
     return native_application_set_log_file(pathCString)
   }
 

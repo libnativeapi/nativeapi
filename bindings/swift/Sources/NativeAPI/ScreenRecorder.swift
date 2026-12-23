@@ -3,17 +3,6 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import CNativeAPI
-#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-import Darwin
-#elseif canImport(ucrt)
-import ucrt
-#elseif canImport(Glibc)
-import Glibc
-#elseif canImport(Musl)
-import Musl
-#elseif canImport(WASILibc)
-import WASILibc
-#endif
 
 public enum ScreenRecordingState: CInt {
   case idle = 0
@@ -99,22 +88,27 @@ public class ScreenRecorder {
 
   deinit {
     guard ownsHandle, !disposed else { return }
+    disposed = true
     #if os(WASI)
-    releaseNativeHandle()
+    performReleaseNativeHandle()
     #else
-    native_handle_finalize(UnsafeMutableRawPointer(bitPattern: UInt(nativeHandle)))
+    native_handle_finalize_u64(nativeHandle)
     #endif
   }
 
   /// Releases this reference now; call on the UI thread.
   public func dispose() {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
     releaseNativeHandle()
   }
 
-  /// Releases this reference with its own C ABI function.
+  /// Releases this reference with its own C ABI function if owned and not yet disposed.
   public func releaseNativeHandle() {
+    guard ownsHandle, !disposed else { return }
+    disposed = true
+    performReleaseNativeHandle()
+  }
+
+  func performReleaseNativeHandle() {
     native_screen_recorder_free(nativeHandle)
   }
 
@@ -130,8 +124,8 @@ public class ScreenRecorder {
   }
 
   public func start(_ source: CaptureSource?, filePath: String, options: ScreenRecordingOptions) -> Bool {
-    let filePathCString = strdup(filePath)
-    defer { free(filePathCString) }
+    let filePathCString = nativeapiStrdup(filePath)
+    defer { nativeapiFree(filePathCString) }
     let optionsRaw = options.toRaw()
     return native_screen_recorder_start(nativeHandle, source?.nativeHandle ?? 0, filePathCString, optionsRaw)
   }

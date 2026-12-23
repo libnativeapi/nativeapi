@@ -59,8 +59,11 @@ class TrayManager {
   List<TrayIcon> getAll() {
     final list = c.native_tray_manager_get_all();
     final items = <TrayIcon>[];
-    for (var i = 0; i < list.count; i++) {
-      items.add(TrayIcon.fromHandle(list.tray_icons[i]));
+    if (list.tray_icons != ffi.nullptr) {
+      for (var i = 0; i < list.count; i++) {
+        final handle = list.tray_icons[i];
+        if (handle != 0) items.add(TrayIcon.fromHandle(handle));
+      }
     }
     final listPointer = pkg_ffi.calloc<c.native_tray_icon_list_t>();
     listPointer.ref = list;

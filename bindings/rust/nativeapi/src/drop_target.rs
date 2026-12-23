@@ -31,7 +31,7 @@ impl DropTargetEvent {
             cnativeapi::NATIVE_DROP_TARGET_EVENT_TYPE_ENTERED => Self::Entered { window_id: raw.window_id, position: Point::from_raw(&raw.position) },
             cnativeapi::NATIVE_DROP_TARGET_EVENT_TYPE_MOVED => Self::Moved { window_id: raw.window_id, position: Point::from_raw(&raw.position) },
             cnativeapi::NATIVE_DROP_TARGET_EVENT_TYPE_EXITED => Self::Exited { window_id: raw.window_id, position: Point::from_raw(&raw.position) },
-            cnativeapi::NATIVE_DROP_TARGET_EVENT_TYPE_DROPPED => Self::Dropped { window_id: raw.window_id, position: Point::from_raw(&raw.position), file_paths: if raw.data.dropped.file_paths.items.is_null() { Vec::new() } else { (0..raw.data.dropped.file_paths.count as usize).filter_map(|index| { let ptr = *raw.data.dropped.file_paths.items.add(index); if ptr.is_null() { None } else { Some(CStr::from_ptr(ptr).to_string_lossy().into_owned()) } }).collect() }, text: if raw.data.dropped.text.is_null() { None } else { Some(CStr::from_ptr(raw.data.dropped.text).to_string_lossy().into_owned()) } },
+            cnativeapi::NATIVE_DROP_TARGET_EVENT_TYPE_DROPPED => Self::Dropped { window_id: raw.window_id, position: Point::from_raw(&raw.position), file_paths: if raw.data.dropped.file_paths.items.is_null() { Vec::new() } else { (0..raw.data.dropped.file_paths.count as usize).map(|index| { let ptr = *raw.data.dropped.file_paths.items.add(index); if ptr.is_null() { String::new() } else { CStr::from_ptr(ptr).to_string_lossy().into_owned() } }).collect() }, text: if raw.data.dropped.text.is_null() { None } else { Some(CStr::from_ptr(raw.data.dropped.text).to_string_lossy().into_owned()) } },
             cnativeapi::NATIVE_DROP_TARGET_EVENT_TYPE_VALIDATING => Self::Validating { window_id: raw.window_id, position: Point::from_raw(&raw.position) },
             cnativeapi::NATIVE_DROP_TARGET_EVENT_TYPE_RECEIVING => Self::Receiving { window_id: raw.window_id, position: Point::from_raw(&raw.position) },
             cnativeapi::NATIVE_DROP_TARGET_EVENT_TYPE_FAILED => Self::Failed { window_id: raw.window_id, position: Point::from_raw(&raw.position), message: if raw.data.failed.message.is_null() { None } else { Some(CStr::from_ptr(raw.data.failed.message).to_string_lossy().into_owned()) } },
@@ -118,20 +118,26 @@ impl DropTarget {
     ///
     /// The closure is dropped on the main thread once the listener is removed
     /// or its emitter destroyed.
-    pub fn add_listener(&self, callback: impl Fn(&DropTargetEvent) + 'static) -> ListenerId {
+    pub fn add_listener(&self, callback: impl Fn(&DropTargetEvent) + Send + Sync + 'static) -> ListenerId {
         unsafe extern "C" fn trampoline(event: *const cnativeapi::native_drop_target_event_t, user_data: *mut std::ffi::c_void) {
             if event.is_null() || user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const Box<dyn Fn(&DropTargetEvent)>);
-            if let Some(event) = DropTargetEvent::from_raw(&*event) {
-                callback(&event);
-            }
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let callback = &*(user_data as *const Box<dyn Fn(&DropTargetEvent) + Send + Sync>);
+                if let Some(event) = DropTargetEvent::from_raw(&*event) {
+                    callback(&event);
+                }
+            }));
         }
-        let boxed: Box<Box<dyn Fn(&DropTargetEvent)>> = Box::new(Box::new(callback));
+        let boxed: Box<Box<dyn Fn(&DropTargetEvent) + Send + Sync>> = Box::new(Box::new(callback));
         let user_data = Box::into_raw(boxed) as *mut std::ffi::c_void;
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-            drop(Box::from_raw(user_data as *mut Box<dyn Fn(&DropTargetEvent)>));
+            if !user_data.is_null() {
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut Box<dyn Fn(&DropTargetEvent) + Send + Sync>));
+                }));
+            }
         }
         unsafe { cnativeapi::native_drop_target_add_listener(self.handle, Some(trampoline), user_data, Some(release)) }
     }

@@ -22,8 +22,12 @@ abstract final class NativeCallbacks {
 
   /// The core ignores a revoked token for good, so tokens are never reused,
   /// not even by the isolate that replaces this one: each starts from its own
-  /// random prefix.
-  static final int _tokenPrefix = math.Random.secure().nextInt(0x7fffffff) + 1;
+  /// random prefix. Tokens stay within pointer width on 32-bit targets so
+  /// `Pointer.fromAddress(token)` never truncates the prefix.
+  static final bool _is64Bit = ffi.sizeOf<ffi.IntPtr>() >= 8;
+  static final int _tokenPrefix = _is64Bit
+      ? math.Random.secure().nextInt(0x7fffffff) + 1
+      : math.Random.secure().nextInt(0x7fff) + 1;
   static var _nextToken = 0;
 
   static final _revoker = ffi.NativeFinalizer(
@@ -58,7 +62,10 @@ abstract final class NativeCallbacks {
     ffi.NativeCallable<Function>? callable,
   ) {
     if (callable == null) return ffi.nullptr;
-    final token = (_tokenPrefix << 32) | ++_nextToken;
+    final token = _is64Bit
+        ? ((_tokenPrefix << 32) | (++_nextToken & 0xffffffff))
+        : ((_tokenPrefix << 16) |
+              ((++_nextToken & 0xffff) == 0 ? 1 : (_nextToken & 0xffff)));
     final registration = _Registration(callable);
     _revoker.attach(
       registration,

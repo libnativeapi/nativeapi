@@ -81,7 +81,7 @@
             },
             "rust": {
               "name": "add_listener",
-              "signature": "pub fn add_listener(callback: impl Fn(&ClipboardEvent) + 'static) -> ListenerId\npub fn remove_listener(listener_id: ListenerId) -> bool"
+              "signature": "pub fn add_listener(callback: impl Fn(&ClipboardEvent) + Send + Sync + 'static) -> ListenerId\npub fn remove_listener(listener_id: ListenerId) -> bool"
             },
             "swift": {
               "name": "addListener",
@@ -204,7 +204,7 @@
             },
             "rust": {
               "name": "read",
-              "signature": "pub fn read(callback: impl Fn(bool, ClipboardData) + 'static)"
+              "signature": "pub fn read(callback: impl Fn(bool, ClipboardData) + Send + Sync + 'static)"
             },
             "swift": {
               "name": "read",
@@ -245,7 +245,7 @@
             },
             "rust": {
               "name": "read_text",
-              "signature": "pub fn read_text(callback: impl Fn(bool, Option<String>) + 'static)"
+              "signature": "pub fn read_text(callback: impl Fn(bool, Option<String>) + Send + Sync + 'static)"
             },
             "swift": {
               "name": "readText",
@@ -286,7 +286,7 @@
             },
             "rust": {
               "name": "read_html",
-              "signature": "pub fn read_html(callback: impl Fn(bool, Option<String>) + 'static)"
+              "signature": "pub fn read_html(callback: impl Fn(bool, Option<String>) + Send + Sync + 'static)"
             },
             "swift": {
               "name": "readHtml",
@@ -327,7 +327,7 @@
             },
             "rust": {
               "name": "read_rtf",
-              "signature": "pub fn read_rtf(callback: impl Fn(bool, Option<String>) + 'static)"
+              "signature": "pub fn read_rtf(callback: impl Fn(bool, Option<String>) + Send + Sync + 'static)"
             },
             "swift": {
               "name": "readRtf",
@@ -368,7 +368,7 @@
             },
             "rust": {
               "name": "read_image",
-              "signature": "pub fn read_image(callback: impl Fn(bool, Option<Image>) + 'static)"
+              "signature": "pub fn read_image(callback: impl Fn(bool, Option<Image>) + Send + Sync + 'static)"
             },
             "swift": {
               "name": "readImage",
@@ -409,7 +409,7 @@
             },
             "rust": {
               "name": "read_file_paths",
-              "signature": "pub fn read_file_paths(callback: impl Fn(bool, Vec<String>) + 'static)"
+              "signature": "pub fn read_file_paths(callback: impl Fn(bool, Vec<String>) + Send + Sync + 'static)"
             },
             "swift": {
               "name": "readFilePaths",
@@ -460,7 +460,7 @@
             },
             "rust": {
               "name": "read_format_base64",
-              "signature": "pub fn read_format_base64(format: &str, callback: impl Fn(bool, Option<String>) + 'static)"
+              "signature": "pub fn read_format_base64(format: &str, callback: impl Fn(bool, Option<String>) + Send + Sync + 'static)"
             },
             "swift": {
               "name": "readFormatBase64",
@@ -613,7 +613,7 @@
             },
             "rust": {
               "name": "write_async",
-              "signature": "pub fn write_async(data: &ClipboardData, callback: impl Fn(bool) + 'static)"
+              "signature": "pub fn write_async(data: &ClipboardData, callback: impl Fn(bool) + Send + Sync + 'static)"
             },
             "swift": {
               "name": "writeAsync",
@@ -670,7 +670,7 @@
             },
             "rust": {
               "name": "write_text_async",
-              "signature": "pub fn write_text_async(text: &str, callback: impl Fn(bool) + 'static)"
+              "signature": "pub fn write_text_async(text: &str, callback: impl Fn(bool) + Send + Sync + 'static)"
             },
             "swift": {
               "name": "writeTextAsync",
@@ -1392,7 +1392,7 @@
             },
             "rust": {
               "name": "add_listener",
-              "signature": "pub fn add_listener(&self, callback: impl Fn(&ClipboardEvent) + 'static) -> ListenerId\npub fn remove_listener(&self, listener_id: ListenerId) -> bool"
+              "signature": "pub fn add_listener(&self, callback: impl Fn(&ClipboardEvent) + Send + Sync + 'static) -> ListenerId\npub fn remove_listener(&self, listener_id: ListenerId) -> bool"
             },
             "swift": {
               "name": "addListener",
@@ -1729,7 +1729,7 @@
             },
             "rust": {
               "name": "read",
-              "signature": "pub fn read(&self, callback: impl Fn(bool, ClipboardData) + 'static)"
+              "signature": "pub fn read(&self, callback: impl Fn(bool, ClipboardData) + Send + Sync + 'static)"
             },
             "swift": {
               "name": "read",
@@ -1770,7 +1770,7 @@
             },
             "rust": {
               "name": "read_text",
-              "signature": "pub fn read_text(&self, callback: impl Fn(bool, Option<String>) + 'static)"
+              "signature": "pub fn read_text(&self, callback: impl Fn(bool, Option<String>) + Send + Sync + 'static)"
             },
             "swift": {
               "name": "readText",
@@ -1811,7 +1811,7 @@
             },
             "rust": {
               "name": "read_html",
-              "signature": "pub fn read_html(&self, callback: impl Fn(bool, Option<String>) + 'static)"
+              "signature": "pub fn read_html(&self, callback: impl Fn(bool, Option<String>) + Send + Sync + 'static)"
             },
             "swift": {
               "name": "readHtml",
@@ -1852,7 +1852,7 @@
             },
             "rust": {
               "name": "read_rtf",
-              "signature": "pub fn read_rtf(&self, callback: impl Fn(bool, Option<String>) + 'static)"
+              "signature": "pub fn read_rtf(&self, callback: impl Fn(bool, Option<String>) + Send + Sync + 'static)"
             },
             "swift": {
               "name": "readRtf",
@@ -1893,7 +1893,7 @@
             },
             "rust": {
               "name": "read_image",
-              "signature": "pub fn read_image(&self, callback: impl Fn(bool, Option<Image>) + 'static)"
+              "signature": "pub fn read_image(&self, callback: impl Fn(bool, Option<Image>) + Send + Sync + 'static)"
             },
             "swift": {
               "name": "readImage",
@@ -1934,7 +1934,7 @@
             },
             "rust": {
               "name": "read_file_paths",
-              "signature": "pub fn read_file_paths(&self, callback: impl Fn(bool, Vec<String>) + 'static)"
+              "signature": "pub fn read_file_paths(&self, callback: impl Fn(bool, Vec<String>) + Send + Sync + 'static)"
             },
             "swift": {
               "name": "readFilePaths",
@@ -1985,7 +1985,7 @@
             },
             "rust": {
               "name": "read_format_base64",
-              "signature": "pub fn read_format_base64(&self, format: &str, callback: impl Fn(bool, Option<String>) + 'static)"
+              "signature": "pub fn read_format_base64(&self, format: &str, callback: impl Fn(bool, Option<String>) + Send + Sync + 'static)"
             },
             "swift": {
               "name": "readFormatBase64",

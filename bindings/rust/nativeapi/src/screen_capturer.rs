@@ -116,25 +116,27 @@ impl ScreenCapturer {
         }
     }
 
-    pub fn select_source(options: &CaptureSourceSelectionOptions, callback: impl Fn(bool, Option<CaptureSource>) + 'static) {
+    pub fn select_source(options: &CaptureSourceSelectionOptions, callback: impl Fn(bool, Option<CaptureSource>) + Send + Sync + 'static) {
         let options_raw = options.to_raw();
         unsafe extern "C" fn trampoline(arg0: bool, arg1: u64, delivery: cnativeapi::native_event_delivery_t, user_data: *mut std::ffi::c_void) {
-            struct Delivery(cnativeapi::native_event_delivery_t);
-            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, true); } } }
-            let _delivery = Delivery(delivery);
+            struct Delivery(cnativeapi::native_event_delivery_t, bool);
+            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, self.1); } } }
+            let mut delivery_guard = Delivery(delivery, false);
             if !cnativeapi::native_event_delivery_is_active(delivery) { return; }
             if user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, Option<CaptureSource>)>);
-            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, CaptureSource::from_raw(cnativeapi::native_handle_retain(arg1)))));
+            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, Option<CaptureSource>) + Send + Sync>);
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, CaptureSource::from_raw(cnativeapi::native_handle_retain(arg1))))).is_ok() { delivery_guard.1 = true; }
         }
-        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, Option<CaptureSource>)>) -> *mut std::ffi::c_void {
+        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, Option<CaptureSource>) + Send + Sync>) -> *mut std::ffi::c_void {
             Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
         }
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
             if !user_data.is_null() {
-                drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, Option<CaptureSource>)>));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, Option<CaptureSource>) + Send + Sync>));
+                }));
             }
         }
         let callback_user_data = into_user_data(std::sync::Arc::new(callback));
@@ -143,25 +145,27 @@ impl ScreenCapturer {
         }
     }
 
-    pub fn capture(source: Option<&CaptureSource>, options: &ScreenCaptureOptions, callback: impl Fn(bool, Option<Image>) + 'static) {
+    pub fn capture(source: Option<&CaptureSource>, options: &ScreenCaptureOptions, callback: impl Fn(bool, Option<Image>) + Send + Sync + 'static) {
         let options_raw = options.to_raw();
         unsafe extern "C" fn trampoline(arg0: bool, arg1: u64, delivery: cnativeapi::native_event_delivery_t, user_data: *mut std::ffi::c_void) {
-            struct Delivery(cnativeapi::native_event_delivery_t);
-            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, true); } } }
-            let _delivery = Delivery(delivery);
+            struct Delivery(cnativeapi::native_event_delivery_t, bool);
+            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, self.1); } } }
+            let mut delivery_guard = Delivery(delivery, false);
             if !cnativeapi::native_event_delivery_is_active(delivery) { return; }
             if user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, Option<Image>)>);
-            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, Image::from_raw(cnativeapi::native_handle_retain(arg1)))));
+            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, Option<Image>) + Send + Sync>);
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, Image::from_raw(cnativeapi::native_handle_retain(arg1))))).is_ok() { delivery_guard.1 = true; }
         }
-        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, Option<Image>)>) -> *mut std::ffi::c_void {
+        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, Option<Image>) + Send + Sync>) -> *mut std::ffi::c_void {
             Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
         }
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
             if !user_data.is_null() {
-                drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, Option<Image>)>));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, Option<Image>) + Send + Sync>));
+                }));
             }
         }
         let callback_user_data = into_user_data(std::sync::Arc::new(callback));

@@ -95,9 +95,7 @@ impl SecureStorage {
             if !list.items.is_null() {
                 for index in 0..list.count as isize {
                     let ptr = *list.items.offset(index);
-                    if !ptr.is_null() {
-                        items.push(CStr::from_ptr(ptr).to_string_lossy().into_owned());
-                    }
+                    items.push(if ptr.is_null() { String::new() } else { CStr::from_ptr(ptr).to_string_lossy().into_owned() });
                 }
             }
             cnativeapi::native_string_list_free(&mut list);

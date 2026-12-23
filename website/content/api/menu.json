@@ -185,7 +185,7 @@
             },
             "rust": {
               "name": "add_listener",
-              "signature": "pub fn add_listener(&self, callback: impl Fn(&MenuEvent) + 'static) -> ListenerId\npub fn remove_listener(&self, listener_id: ListenerId) -> bool"
+              "signature": "pub fn add_listener(&self, callback: impl Fn(&MenuEvent) + Send + Sync + 'static) -> ListenerId\npub fn remove_listener(&self, listener_id: ListenerId) -> bool"
             },
             "swift": {
               "name": "addListener",
@@ -1273,7 +1273,7 @@
             },
             "rust": {
               "name": "add_listener",
-              "signature": "pub fn add_listener(&self, callback: impl Fn(&MenuEvent) + 'static) -> ListenerId\npub fn remove_listener(&self, listener_id: ListenerId) -> bool"
+              "signature": "pub fn add_listener(&self, callback: impl Fn(&MenuEvent) + Send + Sync + 'static) -> ListenerId\npub fn remove_listener(&self, listener_id: ListenerId) -> bool"
             },
             "swift": {
               "name": "addListener",

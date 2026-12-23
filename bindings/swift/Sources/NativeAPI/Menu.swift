@@ -3,17 +3,6 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import CNativeAPI
-#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-import Darwin
-#elseif canImport(ucrt)
-import ucrt
-#elseif canImport(Glibc)
-import Glibc
-#elseif canImport(Musl)
-import Musl
-#elseif canImport(WASILibc)
-import WASILibc
-#endif
 
 public typealias MenuId = UInt32
 
@@ -184,29 +173,34 @@ public class MenuItem {
 
   deinit {
     guard ownsHandle, !disposed else { return }
+    disposed = true
     #if os(WASI)
-    releaseNativeHandle()
+    performReleaseNativeHandle()
     #else
-    native_handle_finalize(UnsafeMutableRawPointer(bitPattern: UInt(nativeHandle)))
+    native_handle_finalize_u64(nativeHandle)
     #endif
   }
 
   /// Releases this reference now; call on the UI thread.
   public func dispose() {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
     releaseNativeHandle()
   }
 
-  /// Releases this reference with its own C ABI function.
+  /// Releases this reference with its own C ABI function if owned and not yet disposed.
   public func releaseNativeHandle() {
+    guard ownsHandle, !disposed else { return }
+    disposed = true
+    performReleaseNativeHandle()
+  }
+
+  func performReleaseNativeHandle() {
     native_menu_item_free(nativeHandle)
   }
 
   /// Creates a new `MenuItem`; returns nil if the native side failed.
   public class func createWithLabelAndType(_ label: String, type: MenuItemType) -> MenuItem? {
-    let labelCString = strdup(label)
-    defer { free(labelCString) }
+    let labelCString = nativeapiStrdup(label)
+    defer { nativeapiFree(labelCString) }
     let handle = native_menu_item_create_with_label_and_type(labelCString, type.raw)
     guard handle != NATIVE_INVALID_MENU_ITEM else { return nil }
     return MenuItem(nativeHandle: handle)
@@ -228,8 +222,8 @@ public class MenuItem {
   }
 
   public func setLabel(_ label: String?) -> Void {
-    let labelCString = label.map { strdup($0) } ?? nil
-    defer { free(labelCString) }
+    let labelCString = label.flatMap { nativeapiStrdup($0) }
+    defer { nativeapiFree(labelCString) }
     native_menu_item_set_label(nativeHandle, labelCString)
   }
 
@@ -250,8 +244,8 @@ public class MenuItem {
   }
 
   public func setTooltip(_ tooltip: String?) -> Void {
-    let tooltipCString = tooltip.map { strdup($0) } ?? nil
-    defer { free(tooltipCString) }
+    let tooltipCString = tooltip.flatMap { nativeapiStrdup($0) }
+    defer { nativeapiFree(tooltipCString) }
     native_menu_item_set_tooltip(nativeHandle, tooltipCString)
   }
 
@@ -364,22 +358,27 @@ public class Menu {
 
   deinit {
     guard ownsHandle, !disposed else { return }
+    disposed = true
     #if os(WASI)
-    releaseNativeHandle()
+    performReleaseNativeHandle()
     #else
-    native_handle_finalize(UnsafeMutableRawPointer(bitPattern: UInt(nativeHandle)))
+    native_handle_finalize_u64(nativeHandle)
     #endif
   }
 
   /// Releases this reference now; call on the UI thread.
   public func dispose() {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
     releaseNativeHandle()
   }
 
-  /// Releases this reference with its own C ABI function.
+  /// Releases this reference with its own C ABI function if owned and not yet disposed.
   public func releaseNativeHandle() {
+    guard ownsHandle, !disposed else { return }
+    disposed = true
+    performReleaseNativeHandle()
+  }
+
+  func performReleaseNativeHandle() {
     native_menu_free(nativeHandle)
   }
 

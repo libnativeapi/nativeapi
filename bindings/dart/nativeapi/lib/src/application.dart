@@ -210,13 +210,20 @@ sealed class ApplicationEvent {
             .NATIVE_APPLICATION_EVENT_TYPE_SECOND_INSTANCE
             .value) {
       return ApplicationSecondInstanceEvent(
-        arguments: [
-          for (var i = 0; i < raw.data.second_instance.arguments.count; i++)
-            if (raw.data.second_instance.arguments.items[i] != ffi.nullptr)
-              raw.data.second_instance.arguments.items[i]
-                  .cast<pkg_ffi.Utf8>()
-                  .toDartString(),
-        ],
+        arguments: raw.data.second_instance.arguments.items == ffi.nullptr
+            ? <String>[]
+            : [
+                for (
+                  var i = 0;
+                  i < raw.data.second_instance.arguments.count;
+                  i++
+                )
+                  raw.data.second_instance.arguments.items[i] == ffi.nullptr
+                      ? ''
+                      : raw.data.second_instance.arguments.items[i]
+                            .cast<pkg_ffi.Utf8>()
+                            .toDartString(),
+              ],
         workingDirectory:
             raw.data.second_instance.working_directory == ffi.nullptr
             ? null
@@ -804,8 +811,11 @@ class Application {
   List<Window> getAllWindows() {
     final list = c.native_application_get_all_windows();
     final items = <Window>[];
-    for (var i = 0; i < list.count; i++) {
-      items.add(Window.fromHandle(list.windows[i]));
+    if (list.windows != ffi.nullptr) {
+      for (var i = 0; i < list.count; i++) {
+        final handle = list.windows[i];
+        if (handle != 0) items.add(Window.fromHandle(handle));
+      }
     }
     final listPointer = pkg_ffi.calloc<c.native_window_list_t>();
     listPointer.ref = list;

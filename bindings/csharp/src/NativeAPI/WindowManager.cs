@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CNativeAPI;
 
 namespace NativeAPI;
@@ -54,7 +55,7 @@ public sealed partial class WindowManager
         WindowManagerSetWillShowHookHookNativeCallback? nativeHook = null;
         if (hook is { } bodyHook)
         {
-            nativeHook = (arg0, userData) => bodyHook(arg0);
+            nativeHook = (arg0, userData) => { try { bodyHook(arg0); } catch (Exception) { } };
         }
         Interop.native_window_manager_set_will_show_hook(nativeHook, CallbackKeeper.Hold(nativeHook), CallbackKeeper.Release);
     }
@@ -64,7 +65,7 @@ public sealed partial class WindowManager
         WindowManagerSetWillHideHookHookNativeCallback? nativeHook = null;
         if (hook is { } bodyHook)
         {
-            nativeHook = (arg0, userData) => bodyHook(arg0);
+            nativeHook = (arg0, userData) => { try { bodyHook(arg0); } catch (Exception) { } };
         }
         Interop.native_window_manager_set_will_hide_hook(nativeHook, CallbackKeeper.Hold(nativeHook), CallbackKeeper.Release);
     }
@@ -112,14 +113,20 @@ public sealed partial class WindowManager
     {
         WindowEventNativeCallback native = (evt, userData) =>
         {
-            if (evt == IntPtr.Zero)
+            try
             {
-                return;
+                if (evt == IntPtr.Zero)
+                {
+                    return;
+                }
+                var value = WindowEvent.FromRaw(Marshal.PtrToStructure<native_window_event_t>(evt));
+                if (value is not null)
+                {
+                    callback(value);
+                }
             }
-            var value = WindowEvent.FromRaw(Marshal.PtrToStructure<native_window_event_t>(evt));
-            if (value is not null)
+            catch (Exception)
             {
-                callback(value);
             }
         };
         return Interop.native_window_manager_add_listener(native, CallbackKeeper.Hold(native), CallbackKeeper.Release);

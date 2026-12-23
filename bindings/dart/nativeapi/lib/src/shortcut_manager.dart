@@ -87,9 +87,9 @@ class ShortcutManager {
   ) {
     final acceleratorNative = accelerator.toNativeUtf8().cast<ffi.Char>();
     final callbackCallable =
-        ffi.NativeCallable<
-          ffi.Void Function(ffi.Pointer<ffi.Void>)
-        >.isolateLocal((ffi.Pointer<ffi.Void> _) {
+        ffi.NativeCallable<ffi.Void Function(ffi.Pointer<ffi.Void>)>.listener((
+          ffi.Pointer<ffi.Void> _,
+        ) {
           callback();
         });
     final handle = c
@@ -339,8 +339,11 @@ class ShortcutManager {
   List<Shortcut> getAll() {
     final list = c.native_shortcut_manager_get_all();
     final items = <Shortcut>[];
-    for (var i = 0; i < list.count; i++) {
-      items.add(Shortcut.fromHandle(list.shortcuts[i]));
+    if (list.shortcuts != ffi.nullptr) {
+      for (var i = 0; i < list.count; i++) {
+        final handle = list.shortcuts[i];
+        if (handle != 0) items.add(Shortcut.fromHandle(handle));
+      }
     }
     final listPointer = pkg_ffi.calloc<c.native_shortcut_list_t>();
     listPointer.ref = list;
@@ -369,8 +372,11 @@ class ShortcutManager {
   List<Shortcut> getByScope(ShortcutScope scope) {
     final list = c.native_shortcut_manager_get_by_scope(scope.raw);
     final items = <Shortcut>[];
-    for (var i = 0; i < list.count; i++) {
-      items.add(Shortcut.fromHandle(list.shortcuts[i]));
+    if (list.shortcuts != ffi.nullptr) {
+      for (var i = 0; i < list.count; i++) {
+        final handle = list.shortcuts[i];
+        if (handle != 0) items.add(Shortcut.fromHandle(handle));
+      }
     }
     final listPointer = pkg_ffi.calloc<c.native_shortcut_list_t>();
     listPointer.ref = list;

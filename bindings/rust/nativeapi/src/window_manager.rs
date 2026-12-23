@@ -51,20 +51,22 @@ impl WindowManager {
         }
     }
 
-    pub fn set_will_show_hook(hook: Option<Box<dyn Fn(u32)>>) {
+    pub fn set_will_show_hook(hook: Option<Box<dyn Fn(u32) + Send + Sync>>) {
         unsafe extern "C" fn trampoline(arg0: u32, user_data: *mut std::ffi::c_void) {
             if user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(u32)>);
-            callback(arg0);
+            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(u32) + Send + Sync>);
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0)));
         }
-        fn into_user_data(callback: std::sync::Arc<dyn Fn(u32)>) -> *mut std::ffi::c_void {
+        fn into_user_data(callback: std::sync::Arc<dyn Fn(u32) + Send + Sync>) -> *mut std::ffi::c_void {
             Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
         }
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
             if !user_data.is_null() {
-                drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(u32)>));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(u32) + Send + Sync>));
+                }));
             }
         }
         let hook_user_data = hook
@@ -75,20 +77,22 @@ impl WindowManager {
         }
     }
 
-    pub fn set_will_hide_hook(hook: Option<Box<dyn Fn(u32)>>) {
+    pub fn set_will_hide_hook(hook: Option<Box<dyn Fn(u32) + Send + Sync>>) {
         unsafe extern "C" fn trampoline(arg0: u32, user_data: *mut std::ffi::c_void) {
             if user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(u32)>);
-            callback(arg0);
+            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(u32) + Send + Sync>);
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0)));
         }
-        fn into_user_data(callback: std::sync::Arc<dyn Fn(u32)>) -> *mut std::ffi::c_void {
+        fn into_user_data(callback: std::sync::Arc<dyn Fn(u32) + Send + Sync>) -> *mut std::ffi::c_void {
             Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
         }
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
             if !user_data.is_null() {
-                drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(u32)>));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(u32) + Send + Sync>));
+                }));
             }
         }
         let hook_user_data = hook
@@ -139,20 +143,26 @@ impl WindowManager {
     ///
     /// The closure is dropped on the main thread once the listener is removed
     /// or its emitter destroyed.
-    pub fn add_listener(callback: impl Fn(&WindowEvent) + 'static) -> ListenerId {
+    pub fn add_listener(callback: impl Fn(&WindowEvent) + Send + Sync + 'static) -> ListenerId {
         unsafe extern "C" fn trampoline(event: *const cnativeapi::native_window_event_t, user_data: *mut std::ffi::c_void) {
             if event.is_null() || user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const Box<dyn Fn(&WindowEvent)>);
-            if let Some(event) = WindowEvent::from_raw(&*event) {
-                callback(&event);
-            }
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let callback = &*(user_data as *const Box<dyn Fn(&WindowEvent) + Send + Sync>);
+                if let Some(event) = WindowEvent::from_raw(&*event) {
+                    callback(&event);
+                }
+            }));
         }
-        let boxed: Box<Box<dyn Fn(&WindowEvent)>> = Box::new(Box::new(callback));
+        let boxed: Box<Box<dyn Fn(&WindowEvent) + Send + Sync>> = Box::new(Box::new(callback));
         let user_data = Box::into_raw(boxed) as *mut std::ffi::c_void;
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-            drop(Box::from_raw(user_data as *mut Box<dyn Fn(&WindowEvent)>));
+            if !user_data.is_null() {
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut Box<dyn Fn(&WindowEvent) + Send + Sync>));
+                }));
+            }
         }
         unsafe { cnativeapi::native_window_manager_add_listener(Some(trampoline), user_data, Some(release)) }
     }

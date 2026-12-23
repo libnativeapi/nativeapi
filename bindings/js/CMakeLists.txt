@@ -29,10 +29,6 @@ set(SOURCES
 )
 if(APPLE)
   list(APPEND SOURCES src/event_loop_macos.mm)
-elseif(WIN32)
-  list(APPEND SOURCES src/event_loop_windows.cc)
-else()
-  list(APPEND SOURCES src/event_loop_linux.cc)
 endif()
 
 add_library(nativeapi_js SHARED ${SOURCES} ${CMAKE_JS_SRC})

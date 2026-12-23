@@ -3,17 +3,6 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import CNativeAPI
-#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-import Darwin
-#elseif canImport(ucrt)
-import ucrt
-#elseif canImport(Glibc)
-import Glibc
-#elseif canImport(Musl)
-import Musl
-#elseif canImport(WASILibc)
-import WASILibc
-#endif
 
 /// Owned handle to a native `Image`.
 public class Image {
@@ -28,36 +17,41 @@ public class Image {
 
   deinit {
     guard ownsHandle, !disposed else { return }
+    disposed = true
     #if os(WASI)
-    releaseNativeHandle()
+    performReleaseNativeHandle()
     #else
-    native_handle_finalize(UnsafeMutableRawPointer(bitPattern: UInt(nativeHandle)))
+    native_handle_finalize_u64(nativeHandle)
     #endif
   }
 
   /// Releases this reference now; call on the UI thread.
   public func dispose() {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
     releaseNativeHandle()
   }
 
-  /// Releases this reference with its own C ABI function.
+  /// Releases this reference with its own C ABI function if owned and not yet disposed.
   public func releaseNativeHandle() {
+    guard ownsHandle, !disposed else { return }
+    disposed = true
+    performReleaseNativeHandle()
+  }
+
+  func performReleaseNativeHandle() {
     native_image_free(nativeHandle)
   }
 
   public static func fromFile(_ filePath: String) -> Image? {
-    let filePathCString = strdup(filePath)
-    defer { free(filePathCString) }
+    let filePathCString = nativeapiStrdup(filePath)
+    defer { nativeapiFree(filePathCString) }
     let handle = native_image_from_file(filePathCString)
     guard handle != NATIVE_INVALID_IMAGE else { return nil }
     return Image(nativeHandle: handle)
   }
 
   public static func fromBase64(_ base64Data: String) -> Image? {
-    let base64DataCString = strdup(base64Data)
-    defer { free(base64DataCString) }
+    let base64DataCString = nativeapiStrdup(base64Data)
+    defer { nativeapiFree(base64DataCString) }
     let handle = native_image_from_base64(base64DataCString)
     guard handle != NATIVE_INVALID_IMAGE else { return nil }
     return Image(nativeHandle: handle)
@@ -80,8 +74,8 @@ public class Image {
   }
 
   public func saveToFile(_ filePath: String) -> Bool {
-    let filePathCString = strdup(filePath)
-    defer { free(filePathCString) }
+    let filePathCString = nativeapiStrdup(filePath)
+    defer { nativeapiFree(filePathCString) }
     return native_image_save_to_file(nativeHandle, filePathCString)
   }
 

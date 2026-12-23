@@ -3,17 +3,6 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import CNativeAPI
-#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-import Darwin
-#elseif canImport(ucrt)
-import ucrt
-#elseif canImport(Glibc)
-import Glibc
-#elseif canImport(Musl)
-import Musl
-#elseif canImport(WASILibc)
-import WASILibc
-#endif
 
 public typealias TrayIconId = UInt32
 
@@ -84,22 +73,27 @@ public class TrayIcon {
 
   deinit {
     guard ownsHandle, !disposed else { return }
+    disposed = true
     #if os(WASI)
-    releaseNativeHandle()
+    performReleaseNativeHandle()
     #else
-    native_handle_finalize(UnsafeMutableRawPointer(bitPattern: UInt(nativeHandle)))
+    native_handle_finalize_u64(nativeHandle)
     #endif
   }
 
   /// Releases this reference now; call on the UI thread.
   public func dispose() {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
     releaseNativeHandle()
   }
 
-  /// Releases this reference with its own C ABI function.
+  /// Releases this reference with its own C ABI function if owned and not yet disposed.
   public func releaseNativeHandle() {
+    guard ownsHandle, !disposed else { return }
+    disposed = true
+    performReleaseNativeHandle()
+  }
+
+  func performReleaseNativeHandle() {
     native_tray_icon_free(nativeHandle)
   }
 
@@ -112,8 +106,8 @@ public class TrayIcon {
 
   /// Creates a new `TrayIcon`; returns nil if the native side failed.
   public class func createWithIdentifier(_ identifier: String) -> TrayIcon? {
-    let identifierCString = strdup(identifier)
-    defer { free(identifierCString) }
+    let identifierCString = nativeapiStrdup(identifier)
+    defer { nativeapiFree(identifierCString) }
     let handle = native_tray_icon_create_with_identifier(identifierCString)
     guard handle != NATIVE_INVALID_TRAY_ICON else { return nil }
     return TrayIcon(nativeHandle: handle)
@@ -172,8 +166,8 @@ public class TrayIcon {
   }
 
   public func setTitle(_ title: String?) -> Void {
-    let titleCString = title.map { strdup($0) } ?? nil
-    defer { free(titleCString) }
+    let titleCString = title.flatMap { nativeapiStrdup($0) }
+    defer { nativeapiFree(titleCString) }
     native_tray_icon_set_title(nativeHandle, titleCString)
   }
 
@@ -184,8 +178,8 @@ public class TrayIcon {
   }
 
   public func setTooltip(_ tooltip: String?) -> Void {
-    let tooltipCString = tooltip.map { strdup($0) } ?? nil
-    defer { free(tooltipCString) }
+    let tooltipCString = tooltip.flatMap { nativeapiStrdup($0) }
+    defer { nativeapiFree(tooltipCString) }
     native_tray_icon_set_tooltip(nativeHandle, tooltipCString)
   }
 

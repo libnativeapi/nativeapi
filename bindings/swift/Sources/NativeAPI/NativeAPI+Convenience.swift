@@ -32,7 +32,7 @@ extension MessageDialog {
     _ = dialog.setButtons(confirmLabel, secondary: "", close: cancelLabel)
     _ = dialog.setDefaultButton(destructive ? .close : .primary)
     guard dialog.open() else { return false }
-    while dialog.result == .none {
+    while dialog.isOpen && dialog.result == .none {
       do {
         try await Task.sleep(nanoseconds: 50_000_000)
       } catch {
@@ -51,7 +51,7 @@ extension MessageDialog {
       defer { dialog.dispose() }
       _ = dialog.setParentWindow(Application.shared.getPrimaryWindow())
       guard dialog.open() else { return }
-      while dialog.result == .none {
+      while dialog.isOpen && dialog.result == .none {
         do {
           try await Task.sleep(nanoseconds: 50_000_000)
         } catch {
@@ -80,6 +80,23 @@ extension UrlOpener {
 
 #if !NATIVEAPI_EXCLUDE_FILE_DIALOG && !NATIVEAPI_EXCLUDE_APPLICATION
 extension FileDialog {
+  /// Awaits native picker completion using `openAsync`'s completion callback
+  /// instead of busy-polling.
+  @MainActor
+  private func awaitOpen() async -> Bool {
+    await withTaskCancellationHandler {
+      await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+        self.openAsync { accepted in
+          continuation.resume(returning: accepted)
+        }
+      }
+    } onCancel: {
+      Task { @MainActor [weak self] in
+        _ = self?.close()
+      }
+    }
+  }
+
   /// Presents a native single-file open dialog and returns the selected file URL,
   /// or `nil` if cancelled or unsupported.
   @MainActor
@@ -90,16 +107,9 @@ extension FileDialog {
     if !allowedTypes.isEmpty {
       _ = dialog.setFileTypes(allowedTypes)
     }
-    guard dialog.open() else { return nil }
-    while dialog.result == .none {
-      do {
-        try await Task.sleep(nanoseconds: 50_000_000)
-      } catch {
-        _ = dialog.close()
-        return nil
-      }
+    guard await dialog.awaitOpen(), dialog.result == .accepted, let path = dialog.paths.first else {
+      return nil
     }
-    guard dialog.result == .accepted, let path = dialog.paths.first else { return nil }
     return URL(fileURLWithPath: path)
   }
 
@@ -119,16 +129,9 @@ extension FileDialog {
     if !allowedTypes.isEmpty {
       _ = dialog.setFileTypes(allowedTypes)
     }
-    guard dialog.open() else { return nil }
-    while dialog.result == .none {
-      do {
-        try await Task.sleep(nanoseconds: 50_000_000)
-      } catch {
-        _ = dialog.close()
-        return nil
-      }
+    guard await dialog.awaitOpen(), dialog.result == .accepted, let path = dialog.paths.first else {
+      return nil
     }
-    guard dialog.result == .accepted, let path = dialog.paths.first else { return nil }
     return URL(fileURLWithPath: path)
   }
 }
@@ -174,14 +177,34 @@ extension AppInfo {
     let base: URL
     let directoryName: String
     #if os(macOS)
-      base =
-        fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-        ?? fileManager.temporaryDirectory
+      #if !NATIVEAPI_EXCLUDE_FILE_MANAGER
+        if let stateDir = NativeAPI.FileManager.shared.getUserStateDirectory(), !stateDir.isEmpty {
+          base = URL(fileURLWithPath: stateDir, isDirectory: true)
+        } else {
+          base =
+            fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? fileManager.temporaryDirectory
+        }
+      #else
+        base =
+          fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+          ?? fileManager.temporaryDirectory
+      #endif
       directoryName = macOSName + suffix
     #elseif os(Windows)
-      base =
-        ProcessInfo.processInfo.environment["LOCALAPPDATA"].map { URL(fileURLWithPath: $0) }
-        ?? fileManager.homeDirectoryForCurrentUser.appendingPathComponent("AppData/Local")
+      #if !NATIVEAPI_EXCLUDE_FILE_MANAGER
+        if let stateDir = NativeAPI.FileManager.shared.getUserStateDirectory(), !stateDir.isEmpty {
+          base = URL(fileURLWithPath: stateDir, isDirectory: true)
+        } else {
+          base =
+            ProcessInfo.processInfo.environment["LOCALAPPDATA"].map { URL(fileURLWithPath: $0) }
+            ?? fileManager.homeDirectoryForCurrentUser.appendingPathComponent("AppData/Local")
+        }
+      #else
+        base =
+          ProcessInfo.processInfo.environment["LOCALAPPDATA"].map { URL(fileURLWithPath: $0) }
+          ?? fileManager.homeDirectoryForCurrentUser.appendingPathComponent("AppData/Local")
+      #endif
       directoryName = windowsName + suffix
     #else
       let xdgData = ProcessInfo.processInfo.environment["XDG_DATA_HOME"].flatMap {

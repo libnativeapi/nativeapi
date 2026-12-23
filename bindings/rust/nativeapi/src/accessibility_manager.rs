@@ -150,20 +150,26 @@ impl AccessibilityManager {
     ///
     /// The closure is dropped on the main thread once the listener is removed
     /// or its emitter destroyed.
-    pub fn add_listener(callback: impl Fn(&AccessibilityEvent) + 'static) -> ListenerId {
+    pub fn add_listener(callback: impl Fn(&AccessibilityEvent) + Send + Sync + 'static) -> ListenerId {
         unsafe extern "C" fn trampoline(event: *const cnativeapi::native_accessibility_event_t, user_data: *mut std::ffi::c_void) {
             if event.is_null() || user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const Box<dyn Fn(&AccessibilityEvent)>);
-            if let Some(event) = AccessibilityEvent::from_raw(&*event) {
-                callback(&event);
-            }
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let callback = &*(user_data as *const Box<dyn Fn(&AccessibilityEvent) + Send + Sync>);
+                if let Some(event) = AccessibilityEvent::from_raw(&*event) {
+                    callback(&event);
+                }
+            }));
         }
-        let boxed: Box<Box<dyn Fn(&AccessibilityEvent)>> = Box::new(Box::new(callback));
+        let boxed: Box<Box<dyn Fn(&AccessibilityEvent) + Send + Sync>> = Box::new(Box::new(callback));
         let user_data = Box::into_raw(boxed) as *mut std::ffi::c_void;
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-            drop(Box::from_raw(user_data as *mut Box<dyn Fn(&AccessibilityEvent)>));
+            if !user_data.is_null() {
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut Box<dyn Fn(&AccessibilityEvent) + Send + Sync>));
+                }));
+            }
         }
         unsafe { cnativeapi::native_accessibility_manager_add_listener(Some(trampoline), user_data, Some(release)) }
     }

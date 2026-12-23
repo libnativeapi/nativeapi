@@ -226,7 +226,7 @@
             },
             "rust": {
               "name": "set_changed_handler",
-              "signature": "pub fn set_changed_handler(&self, handler: Option<Box<dyn Fn(bool)>>)"
+              "signature": "pub fn set_changed_handler(&self, handler: Option<Box<dyn Fn(bool) + Send + Sync>>)"
             },
             "swift": {
               "name": "setChangedHandler",
@@ -552,7 +552,7 @@
             },
             "rust": {
               "name": "set_changed_handler",
-              "signature": "pub fn set_changed_handler(&self, handler: Option<Box<dyn Fn(bool)>>)"
+              "signature": "pub fn set_changed_handler(&self, handler: Option<Box<dyn Fn(bool) + Send + Sync>>)"
             },
             "swift": {
               "name": "setChangedHandler",
@@ -1017,7 +1017,7 @@
             },
             "rust": {
               "name": "set_value_changed_handler",
-              "signature": "pub fn set_value_changed_handler(&self, handler: Option<Box<dyn Fn(f64)>>)"
+              "signature": "pub fn set_value_changed_handler(&self, handler: Option<Box<dyn Fn(f64) + Send + Sync>>)"
             },
             "swift": {
               "name": "setValueChangedHandler",
@@ -1333,7 +1333,7 @@
             },
             "rust": {
               "name": "set_selection_changed_handler",
-              "signature": "pub fn set_selection_changed_handler(&self, handler: Option<Box<dyn Fn(i32)>>)"
+              "signature": "pub fn set_selection_changed_handler(&self, handler: Option<Box<dyn Fn(i32) + Send + Sync>>)"
             },
             "swift": {
               "name": "setSelectionChangedHandler",

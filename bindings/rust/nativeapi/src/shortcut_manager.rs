@@ -20,21 +20,23 @@ impl ShortcutManager {
         }
     }
 
-    pub fn register_with_accelerator_and_callback(accelerator: &str, callback: impl Fn() + 'static) -> Option<Shortcut> {
+    pub fn register_with_accelerator_and_callback(accelerator: &str, callback: impl Fn() + Send + Sync + 'static) -> Option<Shortcut> {
         let accelerator_native = CString::new(accelerator).expect("string argument contains interior nul byte");
         unsafe extern "C" fn trampoline(user_data: *mut std::ffi::c_void) {
             if user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const std::sync::Arc<dyn Fn()>);
-            callback();
+            let callback = &*(user_data as *const std::sync::Arc<dyn Fn() + Send + Sync>);
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback()));
         }
-        fn into_user_data(callback: std::sync::Arc<dyn Fn()>) -> *mut std::ffi::c_void {
+        fn into_user_data(callback: std::sync::Arc<dyn Fn() + Send + Sync>) -> *mut std::ffi::c_void {
             Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
         }
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
             if !user_data.is_null() {
-                drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn()>));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn() + Send + Sync>));
+                }));
             }
         }
         let callback_user_data = into_user_data(std::sync::Arc::new(callback));
@@ -180,20 +182,26 @@ impl ShortcutManager {
     ///
     /// The closure is dropped on the main thread once the listener is removed
     /// or its emitter destroyed.
-    pub fn add_listener(callback: impl Fn(&ShortcutEvent) + 'static) -> ListenerId {
+    pub fn add_listener(callback: impl Fn(&ShortcutEvent) + Send + Sync + 'static) -> ListenerId {
         unsafe extern "C" fn trampoline(event: *const cnativeapi::native_shortcut_event_t, user_data: *mut std::ffi::c_void) {
             if event.is_null() || user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const Box<dyn Fn(&ShortcutEvent)>);
-            if let Some(event) = ShortcutEvent::from_raw(&*event) {
-                callback(&event);
-            }
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let callback = &*(user_data as *const Box<dyn Fn(&ShortcutEvent) + Send + Sync>);
+                if let Some(event) = ShortcutEvent::from_raw(&*event) {
+                    callback(&event);
+                }
+            }));
         }
-        let boxed: Box<Box<dyn Fn(&ShortcutEvent)>> = Box::new(Box::new(callback));
+        let boxed: Box<Box<dyn Fn(&ShortcutEvent) + Send + Sync>> = Box::new(Box::new(callback));
         let user_data = Box::into_raw(boxed) as *mut std::ffi::c_void;
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-            drop(Box::from_raw(user_data as *mut Box<dyn Fn(&ShortcutEvent)>));
+            if !user_data.is_null() {
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut Box<dyn Fn(&ShortcutEvent) + Send + Sync>));
+                }));
+            }
         }
         unsafe { cnativeapi::native_shortcut_manager_add_listener(Some(trampoline), user_data, Some(release)) }
     }

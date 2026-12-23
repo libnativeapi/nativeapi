@@ -90,20 +90,22 @@ impl Toggle {
         }
     }
 
-    pub fn set_changed_handler(&self, handler: Option<Box<dyn Fn(bool)>>) {
+    pub fn set_changed_handler(&self, handler: Option<Box<dyn Fn(bool) + Send + Sync>>) {
         unsafe extern "C" fn trampoline(arg0: bool, user_data: *mut std::ffi::c_void) {
             if user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool)>);
-            callback(arg0);
+            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool) + Send + Sync>);
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0)));
         }
-        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool)>) -> *mut std::ffi::c_void {
+        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool) + Send + Sync>) -> *mut std::ffi::c_void {
             Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
         }
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
             if !user_data.is_null() {
-                drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool)>));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool) + Send + Sync>));
+                }));
             }
         }
         let handler_user_data = handler
@@ -226,20 +228,22 @@ impl Checkbox {
         }
     }
 
-    pub fn set_changed_handler(&self, handler: Option<Box<dyn Fn(bool)>>) {
+    pub fn set_changed_handler(&self, handler: Option<Box<dyn Fn(bool) + Send + Sync>>) {
         unsafe extern "C" fn trampoline(arg0: bool, user_data: *mut std::ffi::c_void) {
             if user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool)>);
-            callback(arg0);
+            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool) + Send + Sync>);
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0)));
         }
-        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool)>) -> *mut std::ffi::c_void {
+        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool) + Send + Sync>) -> *mut std::ffi::c_void {
             Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
         }
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
             if !user_data.is_null() {
-                drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool)>));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool) + Send + Sync>));
+                }));
             }
         }
         let handler_user_data = handler
@@ -372,20 +376,22 @@ impl Slider {
         }
     }
 
-    pub fn set_value_changed_handler(&self, handler: Option<Box<dyn Fn(f64)>>) {
+    pub fn set_value_changed_handler(&self, handler: Option<Box<dyn Fn(f64) + Send + Sync>>) {
         unsafe extern "C" fn trampoline(arg0: f64, user_data: *mut std::ffi::c_void) {
             if user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(f64)>);
-            callback(arg0);
+            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(f64) + Send + Sync>);
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0)));
         }
-        fn into_user_data(callback: std::sync::Arc<dyn Fn(f64)>) -> *mut std::ffi::c_void {
+        fn into_user_data(callback: std::sync::Arc<dyn Fn(f64) + Send + Sync>) -> *mut std::ffi::c_void {
             Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
         }
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
             if !user_data.is_null() {
-                drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(f64)>));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(f64) + Send + Sync>));
+                }));
             }
         }
         let handler_user_data = handler
@@ -499,9 +505,7 @@ impl Picker {
             if !list.items.is_null() {
                 for index in 0..list.count as isize {
                     let ptr = *list.items.offset(index);
-                    if !ptr.is_null() {
-                        items.push(CStr::from_ptr(ptr).to_string_lossy().into_owned());
-                    }
+                    items.push(if ptr.is_null() { String::new() } else { CStr::from_ptr(ptr).to_string_lossy().into_owned() });
                 }
             }
             cnativeapi::native_string_list_free(&mut list);
@@ -521,20 +525,22 @@ impl Picker {
         }
     }
 
-    pub fn set_selection_changed_handler(&self, handler: Option<Box<dyn Fn(i32)>>) {
+    pub fn set_selection_changed_handler(&self, handler: Option<Box<dyn Fn(i32) + Send + Sync>>) {
         unsafe extern "C" fn trampoline(arg0: i32, user_data: *mut std::ffi::c_void) {
             if user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(i32)>);
-            callback(arg0);
+            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(i32) + Send + Sync>);
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0)));
         }
-        fn into_user_data(callback: std::sync::Arc<dyn Fn(i32)>) -> *mut std::ffi::c_void {
+        fn into_user_data(callback: std::sync::Arc<dyn Fn(i32) + Send + Sync>) -> *mut std::ffi::c_void {
             Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
         }
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
             if !user_data.is_null() {
-                drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(i32)>));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(i32) + Send + Sync>));
+                }));
             }
         }
         let handler_user_data = handler

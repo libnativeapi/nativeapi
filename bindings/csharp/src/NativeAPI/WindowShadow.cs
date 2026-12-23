@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CNativeAPI;
 
 namespace NativeAPI;
@@ -12,29 +13,45 @@ namespace NativeAPI;
 /// <summary>Owned handle to a native WindowShadow.</summary>
 public sealed partial class WindowShadow : IDisposable
 {
-    public ulong NativeHandle { get; private set; }
+    private ulong _nativeHandle;
+    public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
 
     public WindowShadow(ulong nativeHandle, bool ownsHandle = true)
     {
-        NativeHandle = nativeHandle;
+        _nativeHandle = nativeHandle;
         _ownsHandle = ownsHandle;
+        if (!ownsHandle)
+        {
+            GC.SuppressFinalize(this);
+        }
     }
 
-    ~WindowShadow() => ReleaseHandle();
+    ~WindowShadow() => ReleaseHandle(finalizing: true);
 
     public void Dispose()
     {
-        ReleaseHandle();
+        ReleaseHandle(finalizing: false);
         GC.SuppressFinalize(this);
     }
 
-    private void ReleaseHandle()
+    private void ReleaseHandle(bool finalizing)
     {
-        if (_ownsHandle && NativeHandle != 0)
+        if (!_ownsHandle)
         {
-            Interop.native_window_shadow_free(NativeHandle);
-            NativeHandle = 0;
+            return;
+        }
+        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
+        if (handle != 0)
+        {
+            if (finalizing)
+            {
+                Interop.native_handle_finalize_u64(handle);
+            }
+            else
+            {
+                Interop.native_window_shadow_free(handle);
+            }
         }
     }
 
@@ -47,47 +64,89 @@ public sealed partial class WindowShadow : IDisposable
 
     public void SetColor(Color color)
     {
-        var rawColor = color.ToRaw();
-        Interop.native_window_shadow_set_color(NativeHandle, rawColor);
+        try
+        {
+            var rawColor = color.ToRaw();
+            Interop.native_window_shadow_set_color(NativeHandle, rawColor);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public Color Color
     {
         get
         {
-            var rawResult = Interop.native_window_shadow_get_color(NativeHandle);
-            return Color.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_window_shadow_get_color(NativeHandle);
+                return Color.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public bool SetBlurRadius(double radius)
     {
-        var rawResult = Interop.native_window_shadow_set_blur_radius(NativeHandle, radius);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_shadow_set_blur_radius(NativeHandle, radius);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public double BlurRadius
     {
         get
         {
-            var rawResult = Interop.native_window_shadow_get_blur_radius(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_shadow_get_blur_radius(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public bool SetOffset(Point offset)
     {
-        var rawOffset = offset.ToRaw();
-        var rawResult = Interop.native_window_shadow_set_offset(NativeHandle, rawOffset);
-        return rawResult;
+        try
+        {
+            var rawOffset = offset.ToRaw();
+            var rawResult = Interop.native_window_shadow_set_offset(NativeHandle, rawOffset);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public Point Offset
     {
         get
         {
-            var rawResult = Interop.native_window_shadow_get_offset(NativeHandle);
-            return Point.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_window_shadow_get_offset(NativeHandle);
+                return Point.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 

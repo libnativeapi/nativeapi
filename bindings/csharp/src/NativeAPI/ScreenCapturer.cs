@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CNativeAPI;
 
 namespace NativeAPI;
@@ -24,7 +25,7 @@ public struct CaptureSourceSelectionOptions
 
     internal static CaptureSourceSelectionOptions FromRaw(in native_capture_source_selection_options_t raw)
     {
-        return new CaptureSourceSelectionOptions(raw.allow_displays != 0, raw.allow_windows != 0, raw.parent_window == 0 ? null : new Window(Interop.native_handle_retain(raw.parent_window)));
+        return new CaptureSourceSelectionOptions(raw.allow_displays != 0, raw.allow_windows != 0, Interop.RetainOwned(raw.parent_window, static h => new Window(h)));
     }
 
     internal native_capture_source_selection_options_t ToRaw()
@@ -116,18 +117,36 @@ public static partial class ScreenCapturer
 
     public static void SelectSource(CaptureSourceSelectionOptions options, Action<bool, CaptureSource?> callback)
     {
-        var rawOptions = options.ToRaw();
-        ScreenCapturerSelectSourceCallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { try { if (!Interop.native_event_delivery_is_active(delivery)) return; callback(arg0, arg1 == 0 ? null : new CaptureSource(Interop.native_handle_retain(arg1))); } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, true); } };
-        Interop.native_screen_capturer_select_source(rawOptions, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
-        CaptureSourceSelectionOptions.ReleaseRaw(ref rawOptions);
+        native_capture_source_selection_options_t rawOptions = default;
+        var hasRawOptions = false;
+        try
+        {
+            rawOptions = options.ToRaw();
+            hasRawOptions = true;
+            ScreenCapturerSelectSourceCallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { var accept = false; try { if (!Interop.native_event_delivery_is_active(delivery)) return; var retained1 = arg1 == 0 ? 0UL : Interop.native_handle_retain(arg1); callback(arg0, retained1 == 0 ? null : new CaptureSource(retained1)); accept = true; } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, accept); } };
+            Interop.native_screen_capturer_select_source(rawOptions, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
+        }
+        finally
+        {
+            if (hasRawOptions) CaptureSourceSelectionOptions.ReleaseRaw(ref rawOptions);
+        }
     }
 
     public static void Capture(CaptureSource? source, ScreenCaptureOptions options, Action<bool, Image?> callback)
     {
-        var rawOptions = options.ToRaw();
-        ScreenCapturerCaptureCallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { try { if (!Interop.native_event_delivery_is_active(delivery)) return; callback(arg0, arg1 == 0 ? null : new Image(Interop.native_handle_retain(arg1))); } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, true); } };
-        Interop.native_screen_capturer_capture(source?.NativeHandle ?? 0, rawOptions, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
-        ScreenCaptureOptions.ReleaseRaw(ref rawOptions);
+        native_screen_capture_options_t rawOptions = default;
+        var hasRawOptions = false;
+        try
+        {
+            rawOptions = options.ToRaw();
+            hasRawOptions = true;
+            ScreenCapturerCaptureCallbackNativeCallback nativeCallback = (arg0, arg1, delivery, userData) => { var accept = false; try { if (!Interop.native_event_delivery_is_active(delivery)) return; var retained1 = arg1 == 0 ? 0UL : Interop.native_handle_retain(arg1); callback(arg0, retained1 == 0 ? null : new Image(retained1)); accept = true; } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, accept); } };
+            Interop.native_screen_capturer_capture(source?.NativeHandle ?? 0, rawOptions, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
+        }
+        finally
+        {
+            if (hasRawOptions) ScreenCaptureOptions.ReleaseRaw(ref rawOptions);
+        }
     }
 
 }

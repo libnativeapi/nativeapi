@@ -327,8 +327,10 @@ napi_value Js_native_application_get_all_windows(napi_env env, napi_callback_inf
   (void)arena;
   auto result = OnMainThread([&] { return native_application_get_all_windows(); });
   Value value = Value::Array();
-  for (long i = 0; i < result.count; ++i) {
-    value.Push(Value::BigInt(result.windows[i]));
+  if (result.windows) {
+    for (long i = 0; i < result.count; ++i) {
+      value.Push(Value::BigInt(result.windows[i]));
+    }
   }
   // The handles now belong to JS; free just the array.
   native_window_list_release(&result);

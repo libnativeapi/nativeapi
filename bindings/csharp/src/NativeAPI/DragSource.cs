@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CNativeAPI;
 
 namespace NativeAPI;
@@ -37,29 +38,45 @@ public abstract record DragSourceEvent
 /// <summary>Owned handle to a native DragSource.</summary>
 public sealed partial class DragSource : IDisposable
 {
-    public ulong NativeHandle { get; private set; }
+    private ulong _nativeHandle;
+    public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
 
     public DragSource(ulong nativeHandle, bool ownsHandle = true)
     {
-        NativeHandle = nativeHandle;
+        _nativeHandle = nativeHandle;
         _ownsHandle = ownsHandle;
+        if (!ownsHandle)
+        {
+            GC.SuppressFinalize(this);
+        }
     }
 
-    ~DragSource() => ReleaseHandle();
+    ~DragSource() => ReleaseHandle(finalizing: true);
 
     public void Dispose()
     {
-        ReleaseHandle();
+        ReleaseHandle(finalizing: false);
         GC.SuppressFinalize(this);
     }
 
-    private void ReleaseHandle()
+    private void ReleaseHandle(bool finalizing)
     {
-        if (_ownsHandle && NativeHandle != 0)
+        if (!_ownsHandle)
         {
-            Interop.native_drag_source_free(NativeHandle);
-            NativeHandle = 0;
+            return;
+        }
+        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
+        if (handle != 0)
+        {
+            if (finalizing)
+            {
+                Interop.native_handle_finalize_u64(handle);
+            }
+            else
+            {
+                Interop.native_drag_source_free(handle);
+            }
         }
     }
 
@@ -90,77 +107,149 @@ public sealed partial class DragSource : IDisposable
 
     public void SetFilePaths(IReadOnlyList<string> filePaths)
     {
-        var itemsFilePaths = Interop.AllocUtf8Array(filePaths);
-        var blockFilePaths = Interop.AllocPointerArray(itemsFilePaths);
-        var listFilePaths = new native_string_list_t { items = blockFilePaths, count = new CLong(itemsFilePaths.Length) };
-        Interop.native_drag_source_set_file_paths(NativeHandle, listFilePaths);
-        Interop.FreeUtf8Array(itemsFilePaths);
-        Marshal.FreeHGlobal(blockFilePaths);
+        IntPtr[]? itemsFilePaths = null;
+        var blockFilePaths = IntPtr.Zero;
+        try
+        {
+            itemsFilePaths = Interop.AllocUtf8Array(filePaths);
+            blockFilePaths = Interop.AllocPointerArray(itemsFilePaths);
+            var listFilePaths = new native_string_list_t { items = blockFilePaths, count = new CLong(itemsFilePaths.Length) };
+            Interop.native_drag_source_set_file_paths(NativeHandle, listFilePaths);
+        }
+        finally
+        {
+            if (itemsFilePaths is not null) Interop.FreeUtf8Array(itemsFilePaths);
+            if (blockFilePaths != IntPtr.Zero) Marshal.FreeHGlobal(blockFilePaths);
+            GC.KeepAlive(this);
+        }
     }
 
     public string[] FilePaths
     {
         get
         {
-            var rawResult = Interop.native_drag_source_get_file_paths(NativeHandle);
-            return Interop.ConsumeStringList(ref rawResult);
+            try
+            {
+                var rawResult = Interop.native_drag_source_get_file_paths(NativeHandle);
+                return Interop.ConsumeStringList(ref rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetText(string? text)
     {
-        Interop.native_drag_source_set_text(NativeHandle, text);
+        try
+        {
+            Interop.native_drag_source_set_text(NativeHandle, text);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public string? Text
     {
         get
         {
-            var rawResult = Interop.native_drag_source_get_text(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_drag_source_get_text(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetImage(Image? image)
     {
-        Interop.native_drag_source_set_image(NativeHandle, image?.NativeHandle ?? 0);
+        try
+        {
+            Interop.native_drag_source_set_image(NativeHandle, image?.NativeHandle ?? 0);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public Image? Image
     {
         get
         {
-            var rawResult = Interop.native_drag_source_get_image(NativeHandle);
-            return rawResult == 0 ? null : new Image(rawResult);
+            try
+            {
+                var rawResult = Interop.native_drag_source_get_image(NativeHandle);
+                return rawResult == 0 ? null : new Image(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetDragOperation(DragOperation operation)
     {
-        Interop.native_drag_source_set_drag_operation(NativeHandle, (int)operation);
+        try
+        {
+            Interop.native_drag_source_set_drag_operation(NativeHandle, (int)operation);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public DragOperation DragOperation
     {
         get
         {
-            var rawResult = Interop.native_drag_source_get_drag_operation(NativeHandle);
-            return (DragOperation)rawResult;
+            try
+            {
+                var rawResult = Interop.native_drag_source_get_drag_operation(NativeHandle);
+                return (DragOperation)rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public bool StartDragging(Window? window)
     {
-        var rawResult = Interop.native_drag_source_start_dragging(NativeHandle, window?.NativeHandle ?? 0);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_drag_source_start_dragging(NativeHandle, window?.NativeHandle ?? 0);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsDragging
     {
         get
         {
-            var rawResult = Interop.native_drag_source_is_dragging(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_drag_source_is_dragging(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -173,23 +262,43 @@ public sealed partial class DragSource : IDisposable
     {
         DragSourceEventNativeCallback native = (evt, userData) =>
         {
-            if (evt == IntPtr.Zero)
+            try
             {
-                return;
+                if (evt == IntPtr.Zero)
+                {
+                    return;
+                }
+                var value = DragSourceEvent.FromRaw(Marshal.PtrToStructure<native_drag_source_event_t>(evt));
+                if (value is not null)
+                {
+                    callback(value);
+                }
             }
-            var value = DragSourceEvent.FromRaw(Marshal.PtrToStructure<native_drag_source_event_t>(evt));
-            if (value is not null)
+            catch (Exception)
             {
-                callback(value);
             }
         };
-        return Interop.native_drag_source_add_listener(NativeHandle, native, CallbackKeeper.Hold(native), CallbackKeeper.Release);
+        try
+        {
+            return Interop.native_drag_source_add_listener(NativeHandle, native, CallbackKeeper.Hold(native), CallbackKeeper.Release);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     /// <summary>Unregisters a listener. Returns false if unknown.</summary>
     public bool RemoveListener(ulong listenerId)
     {
-        return Interop.native_drag_source_remove_listener(NativeHandle, listenerId);
+        try
+        {
+            return Interop.native_drag_source_remove_listener(NativeHandle, listenerId);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
 }

@@ -790,7 +790,7 @@
             },
             "rust": {
               "name": "set_bind_slot_handler",
-              "signature": "pub fn set_bind_slot_handler(&self, handler: Option<Box<dyn Fn(i64, i32)>>)"
+              "signature": "pub fn set_bind_slot_handler(&self, handler: Option<Box<dyn Fn(i64, i32) + Send + Sync>>)"
             },
             "swift": {
               "name": "setBindSlotHandler",
@@ -837,7 +837,7 @@
             },
             "rust": {
               "name": "set_recycle_slot_handler",
-              "signature": "pub fn set_recycle_slot_handler(&self, handler: Option<Box<dyn Fn(i64)>>)"
+              "signature": "pub fn set_recycle_slot_handler(&self, handler: Option<Box<dyn Fn(i64) + Send + Sync>>)"
             },
             "swift": {
               "name": "setRecycleSlotHandler",
@@ -884,7 +884,7 @@
             },
             "rust": {
               "name": "set_teardown_slot_handler",
-              "signature": "pub fn set_teardown_slot_handler(&self, handler: Option<Box<dyn Fn(i64)>>)"
+              "signature": "pub fn set_teardown_slot_handler(&self, handler: Option<Box<dyn Fn(i64) + Send + Sync>>)"
             },
             "swift": {
               "name": "setTeardownSlotHandler",
@@ -937,7 +937,7 @@
             },
             "rust": {
               "name": "set_scrolled_handler",
-              "signature": "pub fn set_scrolled_handler(&self, handler: Option<Box<dyn Fn(f64, f64)>>)"
+              "signature": "pub fn set_scrolled_handler(&self, handler: Option<Box<dyn Fn(f64, f64) + Send + Sync>>)"
             },
             "swift": {
               "name": "setScrolledHandler",

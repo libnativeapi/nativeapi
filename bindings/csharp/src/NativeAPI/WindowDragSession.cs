@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CNativeAPI;
 
 namespace NativeAPI;
@@ -33,29 +34,45 @@ public abstract record WindowDragEvent
 /// <summary>Owned handle to a native WindowDragSession.</summary>
 public sealed partial class WindowDragSession : IDisposable
 {
-    public ulong NativeHandle { get; private set; }
+    private ulong _nativeHandle;
+    public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
 
     public WindowDragSession(ulong nativeHandle, bool ownsHandle = true)
     {
-        NativeHandle = nativeHandle;
+        _nativeHandle = nativeHandle;
         _ownsHandle = ownsHandle;
+        if (!ownsHandle)
+        {
+            GC.SuppressFinalize(this);
+        }
     }
 
-    ~WindowDragSession() => ReleaseHandle();
+    ~WindowDragSession() => ReleaseHandle(finalizing: true);
 
     public void Dispose()
     {
-        ReleaseHandle();
+        ReleaseHandle(finalizing: false);
         GC.SuppressFinalize(this);
     }
 
-    private void ReleaseHandle()
+    private void ReleaseHandle(bool finalizing)
     {
-        if (_ownsHandle && NativeHandle != 0)
+        if (!_ownsHandle)
         {
-            Interop.native_window_drag_session_free(NativeHandle);
-            NativeHandle = 0;
+            return;
+        }
+        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
+        if (handle != 0)
+        {
+            if (finalizing)
+            {
+                Interop.native_handle_finalize_u64(handle);
+            }
+            else
+            {
+                Interop.native_window_drag_session_free(handle);
+            }
         }
     }
 
@@ -68,22 +85,43 @@ public sealed partial class WindowDragSession : IDisposable
 
     public bool Start(Window? window, Point anchor)
     {
-        var rawAnchor = anchor.ToRaw();
-        var rawResult = Interop.native_window_drag_session_start(NativeHandle, window?.NativeHandle ?? 0, rawAnchor);
-        return rawResult;
+        try
+        {
+            var rawAnchor = anchor.ToRaw();
+            var rawResult = Interop.native_window_drag_session_start(NativeHandle, window?.NativeHandle ?? 0, rawAnchor);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void Cancel()
     {
-        Interop.native_window_drag_session_cancel(NativeHandle);
+        try
+        {
+            Interop.native_window_drag_session_cancel(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsActive
     {
         get
         {
-            var rawResult = Interop.native_window_drag_session_is_active(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_drag_session_is_active(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -91,8 +129,15 @@ public sealed partial class WindowDragSession : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_window_drag_session_get_window_id(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_drag_session_get_window_id(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -100,8 +145,15 @@ public sealed partial class WindowDragSession : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_window_drag_session_get_anchor(NativeHandle);
-            return Point.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_window_drag_session_get_anchor(NativeHandle);
+                return Point.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -114,23 +166,43 @@ public sealed partial class WindowDragSession : IDisposable
     {
         WindowDragEventNativeCallback native = (evt, userData) =>
         {
-            if (evt == IntPtr.Zero)
+            try
             {
-                return;
+                if (evt == IntPtr.Zero)
+                {
+                    return;
+                }
+                var value = WindowDragEvent.FromRaw(Marshal.PtrToStructure<native_window_drag_event_t>(evt));
+                if (value is not null)
+                {
+                    callback(value);
+                }
             }
-            var value = WindowDragEvent.FromRaw(Marshal.PtrToStructure<native_window_drag_event_t>(evt));
-            if (value is not null)
+            catch (Exception)
             {
-                callback(value);
             }
         };
-        return Interop.native_window_drag_session_add_listener(NativeHandle, native, CallbackKeeper.Hold(native), CallbackKeeper.Release);
+        try
+        {
+            return Interop.native_window_drag_session_add_listener(NativeHandle, native, CallbackKeeper.Hold(native), CallbackKeeper.Release);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     /// <summary>Unregisters a listener. Returns false if unknown.</summary>
     public bool RemoveListener(ulong listenerId)
     {
-        return Interop.native_window_drag_session_remove_listener(NativeHandle, listenerId);
+        try
+        {
+            return Interop.native_window_drag_session_remove_listener(NativeHandle, listenerId);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
 }

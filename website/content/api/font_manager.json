@@ -75,7 +75,7 @@
             },
             "rust": {
               "name": "add_listener",
-              "signature": "pub fn add_listener(callback: impl Fn(&FontManagerEvent) + 'static) -> ListenerId\npub fn remove_listener(listener_id: ListenerId) -> bool"
+              "signature": "pub fn add_listener(callback: impl Fn(&FontManagerEvent) + Send + Sync + 'static) -> ListenerId\npub fn remove_listener(listener_id: ListenerId) -> bool"
             },
             "swift": {
               "name": "addListener",

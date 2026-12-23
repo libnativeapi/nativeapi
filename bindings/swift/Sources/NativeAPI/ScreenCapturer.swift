@@ -3,17 +3,6 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import CNativeAPI
-#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-import Darwin
-#elseif canImport(ucrt)
-import ucrt
-#elseif canImport(Glibc)
-import Glibc
-#elseif canImport(Musl)
-import Musl
-#elseif canImport(WASILibc)
-import WASILibc
-#endif
 
 public struct CaptureSourceSelectionOptions {
   public var allowDisplays: Bool
@@ -99,9 +88,12 @@ public enum ScreenCapturer {
     let optionsRaw = options.toRaw()
     let callbackContext = Unmanaged.passRetained(CallbackBox2<Bool, CaptureSource?>(callback)).toOpaque()
     let callbackTrampoline: @convention(c) (Bool, native_capture_source_t, native_event_delivery_t, UnsafeMutableRawPointer?) -> Void = { arg0, arg1, delivery, userData in
-      defer { _ = native_event_delivery_complete(delivery, true) }
+      var accept = false
+      defer { _ = native_event_delivery_complete(delivery, accept) }
+      guard native_event_delivery_is_active(delivery) else { return }
       guard let userData else { return }
       Unmanaged<CallbackBox2<Bool, CaptureSource?>>.fromOpaque(userData).takeUnretainedValue().body(arg0, nativeapiOwned(arg1) { CaptureSource(nativeHandle: $0) })
+      accept = true
     }
     native_screen_capturer_select_source(optionsRaw, callbackTrampoline, callbackContext, nativeapiReleaseUserData)
   }
@@ -110,9 +102,12 @@ public enum ScreenCapturer {
     let optionsRaw = options.toRaw()
     let callbackContext = Unmanaged.passRetained(CallbackBox2<Bool, Image?>(callback)).toOpaque()
     let callbackTrampoline: @convention(c) (Bool, native_image_t, native_event_delivery_t, UnsafeMutableRawPointer?) -> Void = { arg0, arg1, delivery, userData in
-      defer { _ = native_event_delivery_complete(delivery, true) }
+      var accept = false
+      defer { _ = native_event_delivery_complete(delivery, accept) }
+      guard native_event_delivery_is_active(delivery) else { return }
       guard let userData else { return }
       Unmanaged<CallbackBox2<Bool, Image?>>.fromOpaque(userData).takeUnretainedValue().body(arg0, nativeapiOwned(arg1) { Image(nativeHandle: $0) })
+      accept = true
     }
     native_screen_capturer_capture(source?.nativeHandle ?? 0, optionsRaw, callbackTrampoline, callbackContext, nativeapiReleaseUserData)
   }

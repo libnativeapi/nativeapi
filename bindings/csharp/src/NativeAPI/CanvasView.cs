@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CNativeAPI;
 
 namespace NativeAPI;
@@ -92,123 +93,207 @@ public partial class CanvasView : View
 
     public void SetPath(IReadOnlyList<PathCommand> commands, bool evenOdd)
     {
-        var rawCommandsItems = new native_path_command_t[commands.Count];
+        native_path_command_t[]? rawCommandsItems = null;
+        var builtCommandsCount = 0;
         var ptrCommands = IntPtr.Zero;
-        if (commands.Count > 0)
+        try
         {
-            var itemSizeCommands = Marshal.SizeOf<native_path_command_t>();
-            ptrCommands = Marshal.AllocHGlobal(itemSizeCommands * commands.Count);
-            for (var i = 0; i < commands.Count; ++i)
+            rawCommandsItems = new native_path_command_t[commands.Count];
+            if (commands.Count > 0)
             {
-                rawCommandsItems[i] = commands[i].ToRaw();
-                Marshal.StructureToPtr(rawCommandsItems[i], IntPtr.Add(ptrCommands, i * itemSizeCommands), false);
+                var itemSizeCommands = Marshal.SizeOf<native_path_command_t>();
+                ptrCommands = Marshal.AllocHGlobal(itemSizeCommands * commands.Count);
+                for (var i = 0; i < commands.Count; ++i)
+                {
+                    rawCommandsItems[i] = commands[i].ToRaw();
+                    builtCommandsCount = i + 1;
+                    Marshal.StructureToPtr(rawCommandsItems[i], IntPtr.Add(ptrCommands, i * itemSizeCommands), false);
+                }
             }
+            Interop.native_canvas_view_set_path(NativeHandle, ptrCommands, (nuint)rawCommandsItems.Length, evenOdd);
         }
-        Interop.native_canvas_view_set_path(NativeHandle, ptrCommands, (nuint)rawCommandsItems.Length, evenOdd);
-        if (ptrCommands != IntPtr.Zero)
+        finally
         {
-            Marshal.FreeHGlobal(ptrCommands);
+            if (ptrCommands != IntPtr.Zero)
+            {
+                Marshal.FreeHGlobal(ptrCommands);
+            }
+            GC.KeepAlive(this);
         }
     }
 
     public void SetFillColor(Color color)
     {
-        var rawColor = color.ToRaw();
-        Interop.native_canvas_view_set_fill_color(NativeHandle, rawColor);
+        try
+        {
+            var rawColor = color.ToRaw();
+            Interop.native_canvas_view_set_fill_color(NativeHandle, rawColor);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void ClearFill()
     {
-        Interop.native_canvas_view_clear_fill(NativeHandle);
+        try
+        {
+            Interop.native_canvas_view_clear_fill(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void SetStroke(Color color, double width)
     {
-        var rawColor = color.ToRaw();
-        Interop.native_canvas_view_set_stroke(NativeHandle, rawColor, width);
+        try
+        {
+            var rawColor = color.ToRaw();
+            Interop.native_canvas_view_set_stroke(NativeHandle, rawColor, width);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void ClearStroke()
     {
-        Interop.native_canvas_view_clear_stroke(NativeHandle);
+        try
+        {
+            Interop.native_canvas_view_clear_stroke(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void SetLinearGradient(Point start, Point end, IReadOnlyList<GradientStop> stops)
     {
-        var rawStart = start.ToRaw();
-        var rawEnd = end.ToRaw();
-        var rawStopsItems = new native_gradient_stop_t[stops.Count];
+        native_gradient_stop_t[]? rawStopsItems = null;
+        var builtStopsCount = 0;
         var ptrStops = IntPtr.Zero;
-        if (stops.Count > 0)
+        try
         {
-            var itemSizeStops = Marshal.SizeOf<native_gradient_stop_t>();
-            ptrStops = Marshal.AllocHGlobal(itemSizeStops * stops.Count);
-            for (var i = 0; i < stops.Count; ++i)
+            var rawStart = start.ToRaw();
+            var rawEnd = end.ToRaw();
+            rawStopsItems = new native_gradient_stop_t[stops.Count];
+            if (stops.Count > 0)
             {
-                rawStopsItems[i] = stops[i].ToRaw();
-                Marshal.StructureToPtr(rawStopsItems[i], IntPtr.Add(ptrStops, i * itemSizeStops), false);
+                var itemSizeStops = Marshal.SizeOf<native_gradient_stop_t>();
+                ptrStops = Marshal.AllocHGlobal(itemSizeStops * stops.Count);
+                for (var i = 0; i < stops.Count; ++i)
+                {
+                    rawStopsItems[i] = stops[i].ToRaw();
+                    builtStopsCount = i + 1;
+                    Marshal.StructureToPtr(rawStopsItems[i], IntPtr.Add(ptrStops, i * itemSizeStops), false);
+                }
             }
+            Interop.native_canvas_view_set_linear_gradient(NativeHandle, rawStart, rawEnd, ptrStops, (nuint)rawStopsItems.Length);
         }
-        Interop.native_canvas_view_set_linear_gradient(NativeHandle, rawStart, rawEnd, ptrStops, (nuint)rawStopsItems.Length);
-        if (ptrStops != IntPtr.Zero)
+        finally
         {
-            for (var i = 0; i < rawStopsItems.Length; ++i)
-                GradientStop.ReleaseRaw(ref rawStopsItems[i]);
-            Marshal.FreeHGlobal(ptrStops);
+            if (rawStopsItems is not null)
+            {
+                for (var i = 0; i < builtStopsCount; ++i)
+                    GradientStop.ReleaseRaw(ref rawStopsItems[i]);
+            }
+            if (ptrStops != IntPtr.Zero)
+            {
+                Marshal.FreeHGlobal(ptrStops);
+            }
+            GC.KeepAlive(this);
         }
     }
 
     public void SetRadialGradient(Point center, double startRadius, double endRadius, IReadOnlyList<GradientStop> stops)
     {
-        var rawCenter = center.ToRaw();
-        var rawStopsItems = new native_gradient_stop_t[stops.Count];
+        native_gradient_stop_t[]? rawStopsItems = null;
+        var builtStopsCount = 0;
         var ptrStops = IntPtr.Zero;
-        if (stops.Count > 0)
+        try
         {
-            var itemSizeStops = Marshal.SizeOf<native_gradient_stop_t>();
-            ptrStops = Marshal.AllocHGlobal(itemSizeStops * stops.Count);
-            for (var i = 0; i < stops.Count; ++i)
+            var rawCenter = center.ToRaw();
+            rawStopsItems = new native_gradient_stop_t[stops.Count];
+            if (stops.Count > 0)
             {
-                rawStopsItems[i] = stops[i].ToRaw();
-                Marshal.StructureToPtr(rawStopsItems[i], IntPtr.Add(ptrStops, i * itemSizeStops), false);
+                var itemSizeStops = Marshal.SizeOf<native_gradient_stop_t>();
+                ptrStops = Marshal.AllocHGlobal(itemSizeStops * stops.Count);
+                for (var i = 0; i < stops.Count; ++i)
+                {
+                    rawStopsItems[i] = stops[i].ToRaw();
+                    builtStopsCount = i + 1;
+                    Marshal.StructureToPtr(rawStopsItems[i], IntPtr.Add(ptrStops, i * itemSizeStops), false);
+                }
             }
+            Interop.native_canvas_view_set_radial_gradient(NativeHandle, rawCenter, startRadius, endRadius, ptrStops, (nuint)rawStopsItems.Length);
         }
-        Interop.native_canvas_view_set_radial_gradient(NativeHandle, rawCenter, startRadius, endRadius, ptrStops, (nuint)rawStopsItems.Length);
-        if (ptrStops != IntPtr.Zero)
+        finally
         {
-            for (var i = 0; i < rawStopsItems.Length; ++i)
-                GradientStop.ReleaseRaw(ref rawStopsItems[i]);
-            Marshal.FreeHGlobal(ptrStops);
+            if (rawStopsItems is not null)
+            {
+                for (var i = 0; i < builtStopsCount; ++i)
+                    GradientStop.ReleaseRaw(ref rawStopsItems[i]);
+            }
+            if (ptrStops != IntPtr.Zero)
+            {
+                Marshal.FreeHGlobal(ptrStops);
+            }
+            GC.KeepAlive(this);
         }
     }
 
     public void SetAngularGradient(Point center, double startAngleDegrees, double endAngleDegrees, IReadOnlyList<GradientStop> stops)
     {
-        var rawCenter = center.ToRaw();
-        var rawStopsItems = new native_gradient_stop_t[stops.Count];
+        native_gradient_stop_t[]? rawStopsItems = null;
+        var builtStopsCount = 0;
         var ptrStops = IntPtr.Zero;
-        if (stops.Count > 0)
+        try
         {
-            var itemSizeStops = Marshal.SizeOf<native_gradient_stop_t>();
-            ptrStops = Marshal.AllocHGlobal(itemSizeStops * stops.Count);
-            for (var i = 0; i < stops.Count; ++i)
+            var rawCenter = center.ToRaw();
+            rawStopsItems = new native_gradient_stop_t[stops.Count];
+            if (stops.Count > 0)
             {
-                rawStopsItems[i] = stops[i].ToRaw();
-                Marshal.StructureToPtr(rawStopsItems[i], IntPtr.Add(ptrStops, i * itemSizeStops), false);
+                var itemSizeStops = Marshal.SizeOf<native_gradient_stop_t>();
+                ptrStops = Marshal.AllocHGlobal(itemSizeStops * stops.Count);
+                for (var i = 0; i < stops.Count; ++i)
+                {
+                    rawStopsItems[i] = stops[i].ToRaw();
+                    builtStopsCount = i + 1;
+                    Marshal.StructureToPtr(rawStopsItems[i], IntPtr.Add(ptrStops, i * itemSizeStops), false);
+                }
             }
+            Interop.native_canvas_view_set_angular_gradient(NativeHandle, rawCenter, startAngleDegrees, endAngleDegrees, ptrStops, (nuint)rawStopsItems.Length);
         }
-        Interop.native_canvas_view_set_angular_gradient(NativeHandle, rawCenter, startAngleDegrees, endAngleDegrees, ptrStops, (nuint)rawStopsItems.Length);
-        if (ptrStops != IntPtr.Zero)
+        finally
         {
-            for (var i = 0; i < rawStopsItems.Length; ++i)
-                GradientStop.ReleaseRaw(ref rawStopsItems[i]);
-            Marshal.FreeHGlobal(ptrStops);
+            if (rawStopsItems is not null)
+            {
+                for (var i = 0; i < builtStopsCount; ++i)
+                    GradientStop.ReleaseRaw(ref rawStopsItems[i]);
+            }
+            if (ptrStops != IntPtr.Zero)
+            {
+                Marshal.FreeHGlobal(ptrStops);
+            }
+            GC.KeepAlive(this);
         }
     }
 
     public void ClearDrawing()
     {
-        Interop.native_canvas_view_clear_drawing(NativeHandle);
+        try
+        {
+            Interop.native_canvas_view_clear_drawing(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
 }

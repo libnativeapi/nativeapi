@@ -367,7 +367,7 @@
             },
             "rust": {
               "name": "select_source",
-              "signature": "pub fn select_source(options: &CaptureSourceSelectionOptions, callback: impl Fn(bool, Option<CaptureSource>) + 'static)"
+              "signature": "pub fn select_source(options: &CaptureSourceSelectionOptions, callback: impl Fn(bool, Option<CaptureSource>) + Send + Sync + 'static)"
             },
             "swift": {
               "name": "selectSource",
@@ -422,7 +422,7 @@
             },
             "rust": {
               "name": "capture",
-              "signature": "pub fn capture(source: Option<&CaptureSource>, options: &ScreenCaptureOptions, callback: impl Fn(bool, Option<Image>) + 'static)"
+              "signature": "pub fn capture(source: Option<&CaptureSource>, options: &ScreenCaptureOptions, callback: impl Fn(bool, Option<Image>) + Send + Sync + 'static)"
             },
             "swift": {
               "name": "capture",

@@ -137,7 +137,7 @@ class ScrollView extends View {
         ? null
         : ffi.NativeCallable<
             ffi.Void Function(ffi.Double, ffi.Double, ffi.Pointer<ffi.Void>)
-          >.isolateLocal((double arg0, double arg1, ffi.Pointer<ffi.Void> _) {
+          >.listener((double arg0, double arg1, ffi.Pointer<ffi.Void> _) {
             handler(arg0, arg1);
           });
     c.native_scroll_view_set_scrolled_handler(

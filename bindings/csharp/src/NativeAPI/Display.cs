@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CNativeAPI;
 
 namespace NativeAPI;
@@ -41,29 +42,45 @@ public abstract record DisplayEvent
 /// <summary>Owned handle to a native Display.</summary>
 public sealed partial class Display : IDisposable
 {
-    public ulong NativeHandle { get; private set; }
+    private ulong _nativeHandle;
+    public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
 
     public Display(ulong nativeHandle, bool ownsHandle = true)
     {
-        NativeHandle = nativeHandle;
+        _nativeHandle = nativeHandle;
         _ownsHandle = ownsHandle;
+        if (!ownsHandle)
+        {
+            GC.SuppressFinalize(this);
+        }
     }
 
-    ~Display() => ReleaseHandle();
+    ~Display() => ReleaseHandle(finalizing: true);
 
     public void Dispose()
     {
-        ReleaseHandle();
+        ReleaseHandle(finalizing: false);
         GC.SuppressFinalize(this);
     }
 
-    private void ReleaseHandle()
+    private void ReleaseHandle(bool finalizing)
     {
-        if (_ownsHandle && NativeHandle != 0)
+        if (!_ownsHandle)
         {
-            Interop.native_display_free(NativeHandle);
-            NativeHandle = 0;
+            return;
+        }
+        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
+        if (handle != 0)
+        {
+            if (finalizing)
+            {
+                Interop.native_handle_finalize_u64(handle);
+            }
+            else
+            {
+                Interop.native_display_free(handle);
+            }
         }
     }
 
@@ -78,8 +95,15 @@ public sealed partial class Display : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_display_get_id(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_display_get_id(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -87,8 +111,15 @@ public sealed partial class Display : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_display_get_name(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_display_get_name(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -96,8 +127,15 @@ public sealed partial class Display : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_display_get_position(NativeHandle);
-            return Point.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_display_get_position(NativeHandle);
+                return Point.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -105,8 +143,15 @@ public sealed partial class Display : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_display_get_size(NativeHandle);
-            return Size.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_display_get_size(NativeHandle);
+                return Size.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -114,8 +159,15 @@ public sealed partial class Display : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_display_get_work_area(NativeHandle);
-            return Rectangle.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_display_get_work_area(NativeHandle);
+                return Rectangle.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -123,8 +175,15 @@ public sealed partial class Display : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_display_get_scale_factor(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_display_get_scale_factor(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -132,8 +191,15 @@ public sealed partial class Display : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_display_is_primary(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_display_is_primary(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -141,8 +207,15 @@ public sealed partial class Display : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_display_get_orientation(NativeHandle);
-            return (DisplayOrientation)rawResult;
+            try
+            {
+                var rawResult = Interop.native_display_get_orientation(NativeHandle);
+                return (DisplayOrientation)rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -150,8 +223,15 @@ public sealed partial class Display : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_display_get_refresh_rate(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_display_get_refresh_rate(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -159,13 +239,33 @@ public sealed partial class Display : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_display_get_bit_depth(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_display_get_bit_depth(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     /// <summary>Platform-specific native object behind this handle.</summary>
-    public IntPtr NativeObject => Interop.native_display_get_native_object(NativeHandle);
+    public IntPtr NativeObject
+    {
+        get
+        {
+            try
+            {
+                return Interop.native_display_get_native_object(NativeHandle);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
+        }
+    }
 
 }
 

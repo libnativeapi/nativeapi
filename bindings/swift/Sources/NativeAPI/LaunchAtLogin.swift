@@ -3,17 +3,6 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import CNativeAPI
-#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-import Darwin
-#elseif canImport(ucrt)
-import ucrt
-#elseif canImport(Glibc)
-import Glibc
-#elseif canImport(Musl)
-import Musl
-#elseif canImport(WASILibc)
-import WASILibc
-#endif
 
 /// Owned handle to a native `LaunchAtLogin`.
 public class LaunchAtLogin {
@@ -28,22 +17,27 @@ public class LaunchAtLogin {
 
   deinit {
     guard ownsHandle, !disposed else { return }
+    disposed = true
     #if os(WASI)
-    releaseNativeHandle()
+    performReleaseNativeHandle()
     #else
-    native_handle_finalize(UnsafeMutableRawPointer(bitPattern: UInt(nativeHandle)))
+    native_handle_finalize_u64(nativeHandle)
     #endif
   }
 
   /// Releases this reference now; call on the UI thread.
   public func dispose() {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
     releaseNativeHandle()
   }
 
-  /// Releases this reference with its own C ABI function.
+  /// Releases this reference with its own C ABI function if owned and not yet disposed.
   public func releaseNativeHandle() {
+    guard ownsHandle, !disposed else { return }
+    disposed = true
+    performReleaseNativeHandle()
+  }
+
+  func performReleaseNativeHandle() {
     native_launch_at_login_free(nativeHandle)
   }
 
@@ -56,8 +50,8 @@ public class LaunchAtLogin {
 
   /// Creates a new `LaunchAtLogin`; returns nil if the native side failed.
   public class func createWithId(_ id: String) -> LaunchAtLogin? {
-    let idCString = strdup(id)
-    defer { free(idCString) }
+    let idCString = nativeapiStrdup(id)
+    defer { nativeapiFree(idCString) }
     let handle = native_launch_at_login_create_with_id(idCString)
     guard handle != NATIVE_INVALID_LAUNCH_AT_LOGIN else { return nil }
     return LaunchAtLogin(nativeHandle: handle)
@@ -65,10 +59,10 @@ public class LaunchAtLogin {
 
   /// Creates a new `LaunchAtLogin`; returns nil if the native side failed.
   public class func createWithIdAndDisplayName(_ id: String, displayName: String) -> LaunchAtLogin? {
-    let idCString = strdup(id)
-    defer { free(idCString) }
-    let displayNameCString = strdup(displayName)
-    defer { free(displayNameCString) }
+    let idCString = nativeapiStrdup(id)
+    defer { nativeapiFree(idCString) }
+    let displayNameCString = nativeapiStrdup(displayName)
+    defer { nativeapiFree(displayNameCString) }
     let handle = native_launch_at_login_create_with_id_and_display_name(idCString, displayNameCString)
     guard handle != NATIVE_INVALID_LAUNCH_AT_LOGIN else { return nil }
     return LaunchAtLogin(nativeHandle: handle)
@@ -91,16 +85,16 @@ public class LaunchAtLogin {
   }
 
   public func setDisplayName(_ displayName: String) -> Bool {
-    let displayNameCString = strdup(displayName)
-    defer { free(displayNameCString) }
+    let displayNameCString = nativeapiStrdup(displayName)
+    defer { nativeapiFree(displayNameCString) }
     return native_launch_at_login_set_display_name(nativeHandle, displayNameCString)
   }
 
   public func setProgram(_ executablePath: String, arguments: [String]) -> Bool {
-    let executablePathCString = strdup(executablePath)
-    defer { free(executablePathCString) }
-    let argumentsPointers = arguments.map { strdup($0) }
-    defer { argumentsPointers.forEach { free($0) } }
+    let executablePathCString = nativeapiStrdup(executablePath)
+    defer { nativeapiFree(executablePathCString) }
+    let argumentsPointers = arguments.map { nativeapiStrdup($0) }
+    defer { argumentsPointers.forEach { nativeapiFree($0) } }
     var argumentsList = native_string_list_t()
     argumentsList.count = numericCast(argumentsPointers.count)
     if !argumentsPointers.isEmpty {

@@ -746,7 +746,7 @@
             },
             "rust": {
               "name": "open_async",
-              "signature": "pub fn open_async(&self, callback: impl Fn(bool) + 'static)"
+              "signature": "pub fn open_async(&self, callback: impl Fn(bool) + Send + Sync + 'static)"
             },
             "swift": {
               "name": "openAsync",

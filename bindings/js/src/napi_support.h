@@ -103,6 +103,8 @@ bool IsNullish(napi_env env, napi_value value);
 bool ExpectObject(napi_env env, napi_value value, const char* type_name);
 // Reads `object[name]`; `*out` is null when the property is undefined.
 bool GetField(napi_env env, napi_value object, const char* name, napi_value* out);
+// Reads `object[name]`; `*out` is null when the property is undefined or null.
+bool GetOptionalField(napi_env env, napi_value object, const char* name, napi_value* out);
 
 bool GetBool(napi_env env, napi_value value, bool* out);
 bool GetDouble(napi_env env, napi_value value, double* out);

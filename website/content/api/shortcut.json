@@ -155,7 +155,7 @@
             },
             "rust": {
               "name": "with_id_and_accelerator_and_callback",
-              "signature": "pub fn with_id_and_accelerator_and_callback(id: ShortcutId, accelerator: &str, callback: impl Fn() + 'static) -> Option<Self>"
+              "signature": "pub fn with_id_and_accelerator_and_callback(id: ShortcutId, accelerator: &str, callback: impl Fn() + Send + Sync + 'static) -> Option<Self>"
             },
             "swift": {
               "name": "createWithIdAndAcceleratorAndCallback",
@@ -648,7 +648,7 @@
             },
             "rust": {
               "name": "set_callback",
-              "signature": "pub fn set_callback(&self, callback: impl Fn() + 'static)"
+              "signature": "pub fn set_callback(&self, callback: impl Fn() + Send + Sync + 'static)"
             },
             "swift": {
               "name": "setCallback",
@@ -776,7 +776,7 @@
             },
             "rust": {
               "name": "callback",
-              "signature": "pub callback: Option<std::sync::Arc<dyn Fn()>>"
+              "signature": "pub callback: Option<std::sync::Arc<dyn Fn() + Send + Sync>>"
             },
             "swift": {
               "name": "callback",

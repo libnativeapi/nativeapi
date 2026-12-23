@@ -68,8 +68,10 @@ napi_value Js_native_system_typography_get_supported_control_sizes(napi_env env,
   (void)arena;
   auto result = OnMainThread([&] { return native_system_typography_get_supported_control_sizes(); });
   Value value = Value::Array();
-  for (long i = 0; i < result.count; ++i) {
-    value.Push(Value::Number(static_cast<double>(result.values[i])));
+  if (result.values) {
+    for (long i = 0; i < result.count; ++i) {
+      value.Push(Value::Number(static_cast<double>(result.values[i])));
+    }
   }
   native_control_size_list_free(&result);
   return value.ToJs(env);

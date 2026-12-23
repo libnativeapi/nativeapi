@@ -3,17 +3,6 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import CNativeAPI
-#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-import Darwin
-#elseif canImport(ucrt)
-import ucrt
-#elseif canImport(Glibc)
-import Glibc
-#elseif canImport(Musl)
-import Musl
-#elseif canImport(WASILibc)
-import WASILibc
-#endif
 
 /// Owned handle to a native `Preferences`.
 public class Preferences {
@@ -28,22 +17,27 @@ public class Preferences {
 
   deinit {
     guard ownsHandle, !disposed else { return }
+    disposed = true
     #if os(WASI)
-    releaseNativeHandle()
+    performReleaseNativeHandle()
     #else
-    native_handle_finalize(UnsafeMutableRawPointer(bitPattern: UInt(nativeHandle)))
+    native_handle_finalize_u64(nativeHandle)
     #endif
   }
 
   /// Releases this reference now; call on the UI thread.
   public func dispose() {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
     releaseNativeHandle()
   }
 
-  /// Releases this reference with its own C ABI function.
+  /// Releases this reference with its own C ABI function if owned and not yet disposed.
   public func releaseNativeHandle() {
+    guard ownsHandle, !disposed else { return }
+    disposed = true
+    performReleaseNativeHandle()
+  }
+
+  func performReleaseNativeHandle() {
     native_preferences_free(nativeHandle)
   }
 
@@ -56,34 +50,34 @@ public class Preferences {
 
   /// Creates a new `Preferences`; returns nil if the native side failed.
   public class func createWithScope(_ scope: String) -> Preferences? {
-    let scopeCString = strdup(scope)
-    defer { free(scopeCString) }
+    let scopeCString = nativeapiStrdup(scope)
+    defer { nativeapiFree(scopeCString) }
     let handle = native_preferences_create_with_scope(scopeCString)
     guard handle != NATIVE_INVALID_PREFERENCES else { return nil }
     return Preferences(nativeHandle: handle)
   }
 
   public func set(_ key: String, value: String) -> Bool {
-    let keyCString = strdup(key)
-    defer { free(keyCString) }
-    let valueCString = strdup(value)
-    defer { free(valueCString) }
+    let keyCString = nativeapiStrdup(key)
+    defer { nativeapiFree(keyCString) }
+    let valueCString = nativeapiStrdup(value)
+    defer { nativeapiFree(valueCString) }
     return native_preferences_set(nativeHandle, keyCString, valueCString)
   }
 
   public func get(_ key: String, defaultValue: String) -> String? {
-    let keyCString = strdup(key)
-    defer { free(keyCString) }
-    let defaultValueCString = strdup(defaultValue)
-    defer { free(defaultValueCString) }
+    let keyCString = nativeapiStrdup(key)
+    defer { nativeapiFree(keyCString) }
+    let defaultValueCString = nativeapiStrdup(defaultValue)
+    defer { nativeapiFree(defaultValueCString) }
     guard let value = native_preferences_get(nativeHandle, keyCString, defaultValueCString) else { return nil }
     defer { free_c_str(value) }
     return String(cString: value)
   }
 
   public func remove(_ key: String) -> Bool {
-    let keyCString = strdup(key)
-    defer { free(keyCString) }
+    let keyCString = nativeapiStrdup(key)
+    defer { nativeapiFree(keyCString) }
     return native_preferences_remove(nativeHandle, keyCString)
   }
 
@@ -92,8 +86,8 @@ public class Preferences {
   }
 
   public func contains(_ key: String) -> Bool {
-    let keyCString = strdup(key)
-    defer { free(keyCString) }
+    let keyCString = nativeapiStrdup(key)
+    defer { nativeapiFree(keyCString) }
     return native_preferences_contains(nativeHandle, keyCString)
   }
 

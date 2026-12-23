@@ -15,8 +15,10 @@ napi_value Js_native_display_manager_get_all(napi_env env, napi_callback_info in
   (void)arena;
   auto result = OnMainThread([&] { return native_display_manager_get_all(); });
   Value value = Value::Array();
-  for (long i = 0; i < result.count; ++i) {
-    value.Push(Value::BigInt(result.displays[i]));
+  if (result.displays) {
+    for (long i = 0; i < result.count; ++i) {
+      value.Push(Value::BigInt(result.displays[i]));
+    }
   }
   // The handles now belong to JS; free just the array.
   native_display_list_release(&result);

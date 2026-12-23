@@ -3,17 +3,6 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import CNativeAPI
-#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-import Darwin
-#elseif canImport(ucrt)
-import ucrt
-#elseif canImport(Glibc)
-import Glibc
-#elseif canImport(Musl)
-import Musl
-#elseif canImport(WASILibc)
-import WASILibc
-#endif
 
 public typealias TaskbarThumbnailButtonId = UInt32
 
@@ -113,29 +102,34 @@ public class TaskbarThumbnailButton {
 
   deinit {
     guard ownsHandle, !disposed else { return }
+    disposed = true
     #if os(WASI)
-    releaseNativeHandle()
+    performReleaseNativeHandle()
     #else
-    native_handle_finalize(UnsafeMutableRawPointer(bitPattern: UInt(nativeHandle)))
+    native_handle_finalize_u64(nativeHandle)
     #endif
   }
 
   /// Releases this reference now; call on the UI thread.
   public func dispose() {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
     releaseNativeHandle()
   }
 
-  /// Releases this reference with its own C ABI function.
+  /// Releases this reference with its own C ABI function if owned and not yet disposed.
   public func releaseNativeHandle() {
+    guard ownsHandle, !disposed else { return }
+    disposed = true
+    performReleaseNativeHandle()
+  }
+
+  func performReleaseNativeHandle() {
     native_taskbar_thumbnail_button_free(nativeHandle)
   }
 
   /// Creates a new `TaskbarThumbnailButton`; returns nil if the native side failed.
   public class func create(_ icon: Image?, tooltip: String) -> TaskbarThumbnailButton? {
-    let tooltipCString = strdup(tooltip)
-    defer { free(tooltipCString) }
+    let tooltipCString = nativeapiStrdup(tooltip)
+    defer { nativeapiFree(tooltipCString) }
     let handle = native_taskbar_thumbnail_button_create(icon?.nativeHandle ?? 0, tooltipCString)
     guard handle != NATIVE_INVALID_TASKBAR_THUMBNAIL_BUTTON else { return nil }
     return TaskbarThumbnailButton(nativeHandle: handle)
@@ -156,8 +150,8 @@ public class TaskbarThumbnailButton {
   }
 
   public func setTooltip(_ tooltip: String) -> Void {
-    let tooltipCString = strdup(tooltip)
-    defer { free(tooltipCString) }
+    let tooltipCString = nativeapiStrdup(tooltip)
+    defer { nativeapiFree(tooltipCString) }
     native_taskbar_thumbnail_button_set_tooltip(nativeHandle, tooltipCString)
   }
 
@@ -240,22 +234,27 @@ public class WindowTaskbar {
 
   deinit {
     guard ownsHandle, !disposed else { return }
+    disposed = true
     #if os(WASI)
-    releaseNativeHandle()
+    performReleaseNativeHandle()
     #else
-    native_handle_finalize(UnsafeMutableRawPointer(bitPattern: UInt(nativeHandle)))
+    native_handle_finalize_u64(nativeHandle)
     #endif
   }
 
   /// Releases this reference now; call on the UI thread.
   public func dispose() {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
     releaseNativeHandle()
   }
 
-  /// Releases this reference with its own C ABI function.
+  /// Releases this reference with its own C ABI function if owned and not yet disposed.
   public func releaseNativeHandle() {
+    guard ownsHandle, !disposed else { return }
+    disposed = true
+    performReleaseNativeHandle()
+  }
+
+  func performReleaseNativeHandle() {
     native_window_taskbar_free(nativeHandle)
   }
 
@@ -284,8 +283,8 @@ public class WindowTaskbar {
   }
 
   public func setOverlayIcon(_ icon: Image?, description: String) -> Bool {
-    let descriptionCString = strdup(description)
-    defer { free(descriptionCString) }
+    let descriptionCString = nativeapiStrdup(description)
+    defer { nativeapiFree(descriptionCString) }
     return native_window_taskbar_set_overlay_icon(nativeHandle, icon?.nativeHandle ?? 0, descriptionCString)
   }
 

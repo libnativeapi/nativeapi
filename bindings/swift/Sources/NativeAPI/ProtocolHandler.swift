@@ -3,17 +3,6 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import CNativeAPI
-#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-import Darwin
-#elseif canImport(ucrt)
-import ucrt
-#elseif canImport(Glibc)
-import Glibc
-#elseif canImport(Musl)
-import Musl
-#elseif canImport(WASILibc)
-import WASILibc
-#endif
 
 /// One `ProtocolHandlerEvent`, in its concrete form.
 public enum ProtocolHandlerEvent {
@@ -38,8 +27,8 @@ public final class ProtocolHandler: Sendable {
   }
 
   public func register(_ scheme: String) -> Bool {
-    let schemeCString = strdup(scheme)
-    defer { free(schemeCString) }
+    let schemeCString = nativeapiStrdup(scheme)
+    defer { nativeapiFree(schemeCString) }
     return native_protocol_handler_register(schemeCString)
   }
 

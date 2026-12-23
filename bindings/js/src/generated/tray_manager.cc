@@ -41,8 +41,10 @@ napi_value Js_native_tray_manager_get_all(napi_env env, napi_callback_info info)
   (void)arena;
   auto result = OnMainThread([&] { return native_tray_manager_get_all(); });
   Value value = Value::Array();
-  for (long i = 0; i < result.count; ++i) {
-    value.Push(Value::BigInt(result.tray_icons[i]));
+  if (result.tray_icons) {
+    for (long i = 0; i < result.count; ++i) {
+      value.Push(Value::BigInt(result.tray_icons[i]));
+    }
   }
   // The handles now belong to JS; free just the array.
   native_tray_icon_list_release(&result);

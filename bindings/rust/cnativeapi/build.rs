@@ -187,16 +187,4 @@ fn main() {
     if target_os == "linux" {
         println!("cargo:rustc-link-lib=stdc++");
     }
-
-    // Generate bindings (optional - we'll create them manually for better control)
-    let bindings_path = PathBuf::from(env::var("OUT_DIR").unwrap()).join("bindings.rs");
-
-    // For now, we'll create a simple binding file that includes the C API
-    std::fs::write(
-        bindings_path,
-        r#"// Auto-generated bindings placeholder
-// Include the C API headers and create Rust bindings manually in lib.rs
-"#,
-    )
-    .expect("Could not write bindings file");
 }

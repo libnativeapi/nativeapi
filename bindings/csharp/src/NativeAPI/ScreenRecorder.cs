@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CNativeAPI;
 
 namespace NativeAPI;
@@ -78,29 +79,45 @@ public abstract record ScreenRecordingEvent
 /// <summary>Owned handle to a native ScreenRecorder.</summary>
 public sealed partial class ScreenRecorder : IDisposable
 {
-    public ulong NativeHandle { get; private set; }
+    private ulong _nativeHandle;
+    public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
 
     public ScreenRecorder(ulong nativeHandle, bool ownsHandle = true)
     {
-        NativeHandle = nativeHandle;
+        _nativeHandle = nativeHandle;
         _ownsHandle = ownsHandle;
+        if (!ownsHandle)
+        {
+            GC.SuppressFinalize(this);
+        }
     }
 
-    ~ScreenRecorder() => ReleaseHandle();
+    ~ScreenRecorder() => ReleaseHandle(finalizing: true);
 
     public void Dispose()
     {
-        ReleaseHandle();
+        ReleaseHandle(finalizing: false);
         GC.SuppressFinalize(this);
     }
 
-    private void ReleaseHandle()
+    private void ReleaseHandle(bool finalizing)
     {
-        if (_ownsHandle && NativeHandle != 0)
+        if (!_ownsHandle)
         {
-            Interop.native_screen_recorder_free(NativeHandle);
-            NativeHandle = 0;
+            return;
+        }
+        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
+        if (handle != 0)
+        {
+            if (finalizing)
+            {
+                Interop.native_handle_finalize_u64(handle);
+            }
+            else
+            {
+                Interop.native_screen_recorder_free(handle);
+            }
         }
     }
 
@@ -119,30 +136,61 @@ public sealed partial class ScreenRecorder : IDisposable
 
     public bool Start(CaptureSource? source, string filePath, ScreenRecordingOptions options)
     {
-        var rawOptions = options.ToRaw();
-        var rawResult = Interop.native_screen_recorder_start(NativeHandle, source?.NativeHandle ?? 0, filePath, rawOptions);
-        ScreenRecordingOptions.ReleaseRaw(ref rawOptions);
-        return rawResult;
+        native_screen_recording_options_t rawOptions = default;
+        var hasRawOptions = false;
+        try
+        {
+            rawOptions = options.ToRaw();
+            hasRawOptions = true;
+            var rawResult = Interop.native_screen_recorder_start(NativeHandle, source?.NativeHandle ?? 0, filePath, rawOptions);
+            return rawResult;
+        }
+        finally
+        {
+            if (hasRawOptions) ScreenRecordingOptions.ReleaseRaw(ref rawOptions);
+            GC.KeepAlive(this);
+        }
     }
 
     public bool Stop()
     {
-        var rawResult = Interop.native_screen_recorder_stop(NativeHandle);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_screen_recorder_stop(NativeHandle);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool Cancel()
     {
-        var rawResult = Interop.native_screen_recorder_cancel(NativeHandle);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_screen_recorder_cancel(NativeHandle);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public ScreenRecordingState State
     {
         get
         {
-            var rawResult = Interop.native_screen_recorder_get_state(NativeHandle);
-            return (ScreenRecordingState)rawResult;
+            try
+            {
+                var rawResult = Interop.native_screen_recorder_get_state(NativeHandle);
+                return (ScreenRecordingState)rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -150,8 +198,15 @@ public sealed partial class ScreenRecorder : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_screen_recorder_is_active(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_screen_recorder_is_active(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -159,8 +214,15 @@ public sealed partial class ScreenRecorder : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_screen_recorder_get_duration(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_screen_recorder_get_duration(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -168,8 +230,15 @@ public sealed partial class ScreenRecorder : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_screen_recorder_get_file_path(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_screen_recorder_get_file_path(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -182,23 +251,43 @@ public sealed partial class ScreenRecorder : IDisposable
     {
         ScreenRecordingEventNativeCallback native = (evt, userData) =>
         {
-            if (evt == IntPtr.Zero)
+            try
             {
-                return;
+                if (evt == IntPtr.Zero)
+                {
+                    return;
+                }
+                var value = ScreenRecordingEvent.FromRaw(Marshal.PtrToStructure<native_screen_recording_event_t>(evt));
+                if (value is not null)
+                {
+                    callback(value);
+                }
             }
-            var value = ScreenRecordingEvent.FromRaw(Marshal.PtrToStructure<native_screen_recording_event_t>(evt));
-            if (value is not null)
+            catch (Exception)
             {
-                callback(value);
             }
         };
-        return Interop.native_screen_recorder_add_listener(NativeHandle, native, CallbackKeeper.Hold(native), CallbackKeeper.Release);
+        try
+        {
+            return Interop.native_screen_recorder_add_listener(NativeHandle, native, CallbackKeeper.Hold(native), CallbackKeeper.Release);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     /// <summary>Unregisters a listener. Returns false if unknown.</summary>
     public bool RemoveListener(ulong listenerId)
     {
-        return Interop.native_screen_recorder_remove_listener(NativeHandle, listenerId);
+        try
+        {
+            return Interop.native_screen_recorder_remove_listener(NativeHandle, listenerId);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
 }

@@ -3,17 +3,6 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import CNativeAPI
-#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-import Darwin
-#elseif canImport(ucrt)
-import ucrt
-#elseif canImport(Glibc)
-import Glibc
-#elseif canImport(Musl)
-import Musl
-#elseif canImport(WASILibc)
-import WASILibc
-#endif
 
 public typealias FileWatchId = UInt32
 
@@ -66,12 +55,12 @@ extension FileReadTextResult {
   func toRaw() -> native_file_read_text_result_t {
     var raw = native_file_read_text_result_t()
     raw.status = self.status.raw
-    raw.content = self.content.map { strdup($0) }
+    raw.content = self.content.flatMap { nativeapiStrdup($0) }
     return raw
   }
 
   static func releaseRaw(_ raw: inout native_file_read_text_result_t) {
-    free(raw.content)
+    nativeapiFree(raw.content)
     raw.content = nil
   }
 }
@@ -103,20 +92,20 @@ public final class FileManager: Sendable {
   }
 
   public func reveal(_ path: String) -> Bool {
-    let pathCString = strdup(path)
-    defer { free(pathCString) }
+    let pathCString = nativeapiStrdup(path)
+    defer { nativeapiFree(pathCString) }
     return native_file_manager_reveal(pathCString)
   }
 
   public func openPath(_ path: String) -> Bool {
-    let pathCString = strdup(path)
-    defer { free(pathCString) }
+    let pathCString = nativeapiStrdup(path)
+    defer { nativeapiFree(pathCString) }
     return native_file_manager_open_path(pathCString)
   }
 
   public func watchDirectory(_ path: String) -> FileWatchId {
-    let pathCString = strdup(path)
-    defer { free(pathCString) }
+    let pathCString = nativeapiStrdup(path)
+    defer { nativeapiFree(pathCString) }
     return native_file_manager_watch_directory(pathCString)
   }
 
@@ -129,8 +118,8 @@ public final class FileManager: Sendable {
   }
 
   public func readUtf8TextFile(_ path: String, maxBytes: CUnsignedLong) -> FileReadTextResult {
-    let pathCString = strdup(path)
-    defer { free(pathCString) }
+    let pathCString = nativeapiStrdup(path)
+    defer { nativeapiFree(pathCString) }
     var raw = native_file_manager_read_utf8_text_file(pathCString, maxBytes)
     let result = FileReadTextResult(raw: raw)
     native_file_read_text_result_free(&raw)

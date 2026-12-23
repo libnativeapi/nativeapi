@@ -71,19 +71,30 @@ final class AudioCaptureStoppedEvent extends AudioCaptureEvent {
 class RunningApplication implements ffi.Finalizable {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
-  RunningApplication.fromHandle(this.nativeHandle) {
-    _finalizer.attach(
-      this,
-      ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
-      detach: this,
-    );
+  RunningApplication.fromHandle(this.nativeHandle) : _owned = true {
+    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
+      _finalizer.attach(
+        this,
+        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
+        detach: this,
+      );
+    } else {
+      final box = c.native_handle_box(nativeHandle);
+      if (box != ffi.nullptr) {
+        _finalizerBox = box;
+        _boxedFinalizer.attach(this, box, detach: this);
+      }
+    }
   }
 
   /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
-  RunningApplication.borrowed(this.nativeHandle);
+  RunningApplication.borrowed(this.nativeHandle) : _owned = false;
 
   /// The underlying handle-table entry.
   final int nativeHandle;
+  final bool _owned;
+  bool _disposed = false;
+  ffi.Pointer<ffi.Void>? _finalizerBox;
 
   static final _finalizer = ffi.NativeFinalizer(
     ffi.Native.addressOf<
@@ -91,9 +102,26 @@ class RunningApplication implements ffi.Finalizable {
     >(c.native_handle_finalize),
   );
 
+  static final _boxedFinalizer = ffi.NativeFinalizer(
+    ffi.Native.addressOf<
+      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
+    >(c.native_handle_finalize_box),
+  );
+
   /// Releases the handle now instead of at collection.
   void dispose() {
-    _finalizer.detach(this);
+    if (!_owned || _disposed) return;
+    _disposed = true;
+    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
+      _finalizer.detach(this);
+    } else {
+      _boxedFinalizer.detach(this);
+      final box = _finalizerBox;
+      _finalizerBox = null;
+      if (box != null && box != ffi.nullptr) {
+        c.native_handle_box_free(box);
+      }
+    }
     c.native_running_application_free(nativeHandle);
   }
 
@@ -155,19 +183,30 @@ class RunningApplication implements ffi.Finalizable {
 class AudioCapturer implements ffi.Finalizable {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
-  AudioCapturer.fromHandle(this.nativeHandle) {
-    _finalizer.attach(
-      this,
-      ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
-      detach: this,
-    );
+  AudioCapturer.fromHandle(this.nativeHandle) : _owned = true {
+    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
+      _finalizer.attach(
+        this,
+        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
+        detach: this,
+      );
+    } else {
+      final box = c.native_handle_box(nativeHandle);
+      if (box != ffi.nullptr) {
+        _finalizerBox = box;
+        _boxedFinalizer.attach(this, box, detach: this);
+      }
+    }
   }
 
   /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
-  AudioCapturer.borrowed(this.nativeHandle);
+  AudioCapturer.borrowed(this.nativeHandle) : _owned = false;
 
   /// The underlying handle-table entry.
   final int nativeHandle;
+  final bool _owned;
+  bool _disposed = false;
+  ffi.Pointer<ffi.Void>? _finalizerBox;
 
   static final _finalizer = ffi.NativeFinalizer(
     ffi.Native.addressOf<
@@ -175,9 +214,26 @@ class AudioCapturer implements ffi.Finalizable {
     >(c.native_handle_finalize),
   );
 
+  static final _boxedFinalizer = ffi.NativeFinalizer(
+    ffi.Native.addressOf<
+      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
+    >(c.native_handle_finalize_box),
+  );
+
   /// Releases the handle now instead of at collection.
   void dispose() {
-    _finalizer.detach(this);
+    if (!_owned || _disposed) return;
+    _disposed = true;
+    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
+      _finalizer.detach(this);
+    } else {
+      _boxedFinalizer.detach(this);
+      final box = _finalizerBox;
+      _finalizerBox = null;
+      if (box != null && box != ffi.nullptr) {
+        c.native_handle_box_free(box);
+      }
+    }
     c.native_audio_capturer_free(nativeHandle);
   }
 
@@ -209,8 +265,11 @@ class AudioCapturer implements ffi.Finalizable {
   static List<RunningApplication> getRunningApplications() {
     final list = c.native_audio_capturer_get_running_applications();
     final items = <RunningApplication>[];
-    for (var i = 0; i < list.count; i++) {
-      items.add(RunningApplication.fromHandle(list.running_applications[i]));
+    if (list.running_applications != ffi.nullptr) {
+      for (var i = 0; i < list.count; i++) {
+        final handle = list.running_applications[i];
+        if (handle != 0) items.add(RunningApplication.fromHandle(handle));
+      }
     }
     final listPointer = pkg_ffi.calloc<c.native_running_application_list_t>();
     listPointer.ref = list;

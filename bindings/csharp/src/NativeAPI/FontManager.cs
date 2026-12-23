@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CNativeAPI;
 
 namespace NativeAPI;
@@ -119,14 +120,20 @@ public sealed partial class FontManager
     {
         FontManagerEventNativeCallback native = (evt, userData) =>
         {
-            if (evt == IntPtr.Zero)
+            try
             {
-                return;
+                if (evt == IntPtr.Zero)
+                {
+                    return;
+                }
+                var value = FontManagerEvent.FromRaw(Marshal.PtrToStructure<native_font_manager_event_t>(evt));
+                if (value is not null)
+                {
+                    callback(value);
+                }
             }
-            var value = FontManagerEvent.FromRaw(Marshal.PtrToStructure<native_font_manager_event_t>(evt));
-            if (value is not null)
+            catch (Exception)
             {
-                callback(value);
             }
         };
         return Interop.native_font_manager_add_listener(native, CallbackKeeper.Hold(native), CallbackKeeper.Release);

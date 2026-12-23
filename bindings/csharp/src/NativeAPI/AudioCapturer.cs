@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CNativeAPI;
 
 namespace NativeAPI;
@@ -31,29 +32,45 @@ public abstract record AudioCaptureEvent
 /// <summary>Owned handle to a native RunningApplication.</summary>
 public sealed partial class RunningApplication : IDisposable
 {
-    public ulong NativeHandle { get; private set; }
+    private ulong _nativeHandle;
+    public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
 
     public RunningApplication(ulong nativeHandle, bool ownsHandle = true)
     {
-        NativeHandle = nativeHandle;
+        _nativeHandle = nativeHandle;
         _ownsHandle = ownsHandle;
+        if (!ownsHandle)
+        {
+            GC.SuppressFinalize(this);
+        }
     }
 
-    ~RunningApplication() => ReleaseHandle();
+    ~RunningApplication() => ReleaseHandle(finalizing: true);
 
     public void Dispose()
     {
-        ReleaseHandle();
+        ReleaseHandle(finalizing: false);
         GC.SuppressFinalize(this);
     }
 
-    private void ReleaseHandle()
+    private void ReleaseHandle(bool finalizing)
     {
-        if (_ownsHandle && NativeHandle != 0)
+        if (!_ownsHandle)
         {
-            Interop.native_running_application_free(NativeHandle);
-            NativeHandle = 0;
+            return;
+        }
+        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
+        if (handle != 0)
+        {
+            if (finalizing)
+            {
+                Interop.native_handle_finalize_u64(handle);
+            }
+            else
+            {
+                Interop.native_running_application_free(handle);
+            }
         }
     }
 
@@ -61,8 +78,15 @@ public sealed partial class RunningApplication : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_running_application_get_process_id(NativeHandle);
-            return (ulong)rawResult.Value;
+            try
+            {
+                var rawResult = Interop.native_running_application_get_process_id(NativeHandle);
+                return (ulong)rawResult.Value;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -70,8 +94,15 @@ public sealed partial class RunningApplication : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_running_application_get_identifier(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_running_application_get_identifier(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -79,8 +110,15 @@ public sealed partial class RunningApplication : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_running_application_get_name(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_running_application_get_name(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -88,8 +126,15 @@ public sealed partial class RunningApplication : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_running_application_get_icon(NativeHandle);
-            return rawResult == 0 ? null : new Image(rawResult);
+            try
+            {
+                var rawResult = Interop.native_running_application_get_icon(NativeHandle);
+                return rawResult == 0 ? null : new Image(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -97,8 +142,15 @@ public sealed partial class RunningApplication : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_running_application_is_frontmost(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_running_application_is_frontmost(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -107,29 +159,45 @@ public sealed partial class RunningApplication : IDisposable
 /// <summary>Owned handle to a native AudioCapturer.</summary>
 public sealed partial class AudioCapturer : IDisposable
 {
-    public ulong NativeHandle { get; private set; }
+    private ulong _nativeHandle;
+    public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
 
     public AudioCapturer(ulong nativeHandle, bool ownsHandle = true)
     {
-        NativeHandle = nativeHandle;
+        _nativeHandle = nativeHandle;
         _ownsHandle = ownsHandle;
+        if (!ownsHandle)
+        {
+            GC.SuppressFinalize(this);
+        }
     }
 
-    ~AudioCapturer() => ReleaseHandle();
+    ~AudioCapturer() => ReleaseHandle(finalizing: true);
 
     public void Dispose()
     {
-        ReleaseHandle();
+        ReleaseHandle(finalizing: false);
         GC.SuppressFinalize(this);
     }
 
-    private void ReleaseHandle()
+    private void ReleaseHandle(bool finalizing)
     {
-        if (_ownsHandle && NativeHandle != 0)
+        if (!_ownsHandle)
         {
-            Interop.native_audio_capturer_free(NativeHandle);
-            NativeHandle = 0;
+            return;
+        }
+        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
+        if (handle != 0)
+        {
+            if (finalizing)
+            {
+                Interop.native_handle_finalize_u64(handle);
+            }
+            else
+            {
+                Interop.native_audio_capturer_free(handle);
+            }
         }
     }
 
@@ -174,34 +242,69 @@ public sealed partial class AudioCapturer : IDisposable
 
     public bool Start(ulong processId, bool excludeOwnAudio)
     {
-        var rawResult = Interop.native_audio_capturer_start(NativeHandle, new CULong(checked((nuint)processId)), excludeOwnAudio);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_audio_capturer_start(NativeHandle, new CULong(checked((nuint)processId)), excludeOwnAudio);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool Pause()
     {
-        var rawResult = Interop.native_audio_capturer_pause(NativeHandle);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_audio_capturer_pause(NativeHandle);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool Resume()
     {
-        var rawResult = Interop.native_audio_capturer_resume(NativeHandle);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_audio_capturer_resume(NativeHandle);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool Stop()
     {
-        var rawResult = Interop.native_audio_capturer_stop(NativeHandle);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_audio_capturer_stop(NativeHandle);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsActive
     {
         get
         {
-            var rawResult = Interop.native_audio_capturer_is_active(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_audio_capturer_is_active(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -209,8 +312,15 @@ public sealed partial class AudioCapturer : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_audio_capturer_is_paused(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_audio_capturer_is_paused(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -223,23 +333,43 @@ public sealed partial class AudioCapturer : IDisposable
     {
         AudioCaptureEventNativeCallback native = (evt, userData) =>
         {
-            if (evt == IntPtr.Zero)
+            try
             {
-                return;
+                if (evt == IntPtr.Zero)
+                {
+                    return;
+                }
+                var value = AudioCaptureEvent.FromRaw(Marshal.PtrToStructure<native_audio_capture_event_t>(evt));
+                if (value is not null)
+                {
+                    callback(value);
+                }
             }
-            var value = AudioCaptureEvent.FromRaw(Marshal.PtrToStructure<native_audio_capture_event_t>(evt));
-            if (value is not null)
+            catch (Exception)
             {
-                callback(value);
             }
         };
-        return Interop.native_audio_capturer_add_listener(NativeHandle, native, CallbackKeeper.Hold(native), CallbackKeeper.Release);
+        try
+        {
+            return Interop.native_audio_capturer_add_listener(NativeHandle, native, CallbackKeeper.Hold(native), CallbackKeeper.Release);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     /// <summary>Unregisters a listener. Returns false if unknown.</summary>
     public bool RemoveListener(ulong listenerId)
     {
-        return Interop.native_audio_capturer_remove_listener(NativeHandle, listenerId);
+        try
+        {
+            return Interop.native_audio_capturer_remove_listener(NativeHandle, listenerId);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
 }

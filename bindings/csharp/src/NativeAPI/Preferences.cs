@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CNativeAPI;
 
 namespace NativeAPI;
@@ -12,29 +13,45 @@ namespace NativeAPI;
 /// <summary>Owned handle to a native Preferences.</summary>
 public sealed partial class Preferences : IDisposable
 {
-    public ulong NativeHandle { get; private set; }
+    private ulong _nativeHandle;
+    public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
 
     public Preferences(ulong nativeHandle, bool ownsHandle = true)
     {
-        NativeHandle = nativeHandle;
+        _nativeHandle = nativeHandle;
         _ownsHandle = ownsHandle;
+        if (!ownsHandle)
+        {
+            GC.SuppressFinalize(this);
+        }
     }
 
-    ~Preferences() => ReleaseHandle();
+    ~Preferences() => ReleaseHandle(finalizing: true);
 
     public void Dispose()
     {
-        ReleaseHandle();
+        ReleaseHandle(finalizing: false);
         GC.SuppressFinalize(this);
     }
 
-    private void ReleaseHandle()
+    private void ReleaseHandle(bool finalizing)
     {
-        if (_ownsHandle && NativeHandle != 0)
+        if (!_ownsHandle)
         {
-            Interop.native_preferences_free(NativeHandle);
-            NativeHandle = 0;
+            return;
+        }
+        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
+        if (handle != 0)
+        {
+            if (finalizing)
+            {
+                Interop.native_handle_finalize_u64(handle);
+            }
+            else
+            {
+                Interop.native_preferences_free(handle);
+            }
         }
     }
 
@@ -54,40 +71,82 @@ public sealed partial class Preferences : IDisposable
 
     public bool Set(string key, string value)
     {
-        var rawResult = Interop.native_preferences_set(NativeHandle, key, value);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_preferences_set(NativeHandle, key, value);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public string? Get(string key, string defaultValue)
     {
-        var rawResult = Interop.native_preferences_get(NativeHandle, key, defaultValue);
-        return Interop.ConsumeString(rawResult);
+        try
+        {
+            var rawResult = Interop.native_preferences_get(NativeHandle, key, defaultValue);
+            return Interop.ConsumeString(rawResult);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool Remove(string key)
     {
-        var rawResult = Interop.native_preferences_remove(NativeHandle, key);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_preferences_remove(NativeHandle, key);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool Clear()
     {
-        var rawResult = Interop.native_preferences_clear(NativeHandle);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_preferences_clear(NativeHandle);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool Contains(string key)
     {
-        var rawResult = Interop.native_preferences_contains(NativeHandle, key);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_preferences_contains(NativeHandle, key);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public string[] Keys
     {
         get
         {
-            var rawResult = Interop.native_preferences_get_keys(NativeHandle);
-            return Interop.ConsumeStringList(ref rawResult);
+            try
+            {
+                var rawResult = Interop.native_preferences_get_keys(NativeHandle);
+                return Interop.ConsumeStringList(ref rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -95,8 +154,15 @@ public sealed partial class Preferences : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_preferences_get_size(NativeHandle);
-            return (ulong)rawResult.Value;
+            try
+            {
+                var rawResult = Interop.native_preferences_get_size(NativeHandle);
+                return (ulong)rawResult.Value;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -104,8 +170,15 @@ public sealed partial class Preferences : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_preferences_get_all(NativeHandle);
-            return Interop.ConsumeStringMap(ref rawResult);
+            try
+            {
+                var rawResult = Interop.native_preferences_get_all(NativeHandle);
+                return Interop.ConsumeStringMap(ref rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -113,8 +186,15 @@ public sealed partial class Preferences : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_preferences_get_scope(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_preferences_get_scope(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 

@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CNativeAPI;
 
 namespace NativeAPI;
@@ -113,13 +114,21 @@ public sealed partial class Application
 
     public bool RequestSingleInstanceLock(string identifier, IReadOnlyList<string> arguments)
     {
-        var itemsArguments = Interop.AllocUtf8Array(arguments);
-        var blockArguments = Interop.AllocPointerArray(itemsArguments);
-        var listArguments = new native_string_list_t { items = blockArguments, count = new CLong(itemsArguments.Length) };
-        var rawResult = Interop.native_application_request_single_instance_lock(identifier, listArguments);
-        Interop.FreeUtf8Array(itemsArguments);
-        Marshal.FreeHGlobal(blockArguments);
-        return rawResult;
+        IntPtr[]? itemsArguments = null;
+        var blockArguments = IntPtr.Zero;
+        try
+        {
+            itemsArguments = Interop.AllocUtf8Array(arguments);
+            blockArguments = Interop.AllocPointerArray(itemsArguments);
+            var listArguments = new native_string_list_t { items = blockArguments, count = new CLong(itemsArguments.Length) };
+            var rawResult = Interop.native_application_request_single_instance_lock(identifier, listArguments);
+            return rawResult;
+        }
+        finally
+        {
+            if (itemsArguments is not null) Interop.FreeUtf8Array(itemsArguments);
+            if (blockArguments != IntPtr.Zero) Marshal.FreeHGlobal(blockArguments);
+        }
     }
 
     public bool HasSingleInstanceLock()
@@ -274,14 +283,20 @@ public sealed partial class Application
     {
         ApplicationEventNativeCallback native = (evt, userData) =>
         {
-            if (evt == IntPtr.Zero)
+            try
             {
-                return;
+                if (evt == IntPtr.Zero)
+                {
+                    return;
+                }
+                var value = ApplicationEvent.FromRaw(Marshal.PtrToStructure<native_application_event_t>(evt));
+                if (value is not null)
+                {
+                    callback(value);
+                }
             }
-            var value = ApplicationEvent.FromRaw(Marshal.PtrToStructure<native_application_event_t>(evt));
-            if (value is not null)
+            catch (Exception)
             {
-                callback(value);
             }
         };
         return Interop.native_application_add_listener(native, CallbackKeeper.Hold(native), CallbackKeeper.Release);

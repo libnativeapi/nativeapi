@@ -32,7 +32,7 @@ impl ShortcutScope {
 #[derive(Clone)]
 pub struct ShortcutOptions {
     pub accelerator: Option<String>,
-    pub callback: Option<std::sync::Arc<dyn Fn()>>,
+    pub callback: Option<std::sync::Arc<dyn Fn() + Send + Sync>>,
     pub description: Option<String>,
     pub scope: ShortcutScope,
     pub enabled: bool,
@@ -58,15 +58,17 @@ impl ShortcutOptions {
                 if user_data.is_null() {
                     return;
                 }
-                let callback = &*(user_data as *const std::sync::Arc<dyn Fn()>);
-                callback();
+                let callback = &*(user_data as *const std::sync::Arc<dyn Fn() + Send + Sync>);
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback()));
             }
-            fn into_user_data(callback: std::sync::Arc<dyn Fn()>) -> *mut std::ffi::c_void {
+            fn into_user_data(callback: std::sync::Arc<dyn Fn() + Send + Sync>) -> *mut std::ffi::c_void {
                 Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
             }
             unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
                 if !user_data.is_null() {
-                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn()>));
+                    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn() + Send + Sync>));
+                    }));
                 }
             }
             raw.callback = Some(trampoline);
@@ -144,21 +146,23 @@ impl Shortcut {
     }
 
     /// Creates a new `Shortcut`; returns `None` if the native side failed.
-    pub fn with_id_and_accelerator_and_callback(id: ShortcutId, accelerator: &str, callback: impl Fn() + 'static) -> Option<Self> {
+    pub fn with_id_and_accelerator_and_callback(id: ShortcutId, accelerator: &str, callback: impl Fn() + Send + Sync + 'static) -> Option<Self> {
         let accelerator_native = CString::new(accelerator).expect("string argument contains interior nul byte");
         unsafe extern "C" fn trampoline(user_data: *mut std::ffi::c_void) {
             if user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const std::sync::Arc<dyn Fn()>);
-            callback();
+            let callback = &*(user_data as *const std::sync::Arc<dyn Fn() + Send + Sync>);
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback()));
         }
-        fn into_user_data(callback: std::sync::Arc<dyn Fn()>) -> *mut std::ffi::c_void {
+        fn into_user_data(callback: std::sync::Arc<dyn Fn() + Send + Sync>) -> *mut std::ffi::c_void {
             Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
         }
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
             if !user_data.is_null() {
-                drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn()>));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn() + Send + Sync>));
+                }));
             }
         }
         let callback_user_data = into_user_data(std::sync::Arc::new(callback));
@@ -252,20 +256,22 @@ impl Shortcut {
         }
     }
 
-    pub fn set_callback(&self, callback: impl Fn() + 'static) {
+    pub fn set_callback(&self, callback: impl Fn() + Send + Sync + 'static) {
         unsafe extern "C" fn trampoline(user_data: *mut std::ffi::c_void) {
             if user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const std::sync::Arc<dyn Fn()>);
-            callback();
+            let callback = &*(user_data as *const std::sync::Arc<dyn Fn() + Send + Sync>);
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback()));
         }
-        fn into_user_data(callback: std::sync::Arc<dyn Fn()>) -> *mut std::ffi::c_void {
+        fn into_user_data(callback: std::sync::Arc<dyn Fn() + Send + Sync>) -> *mut std::ffi::c_void {
             Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
         }
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
             if !user_data.is_null() {
-                drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn()>));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn() + Send + Sync>));
+                }));
             }
         }
         let callback_user_data = into_user_data(std::sync::Arc::new(callback));

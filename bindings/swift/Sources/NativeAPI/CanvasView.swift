@@ -3,17 +3,6 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import CNativeAPI
-#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-import Darwin
-#elseif canImport(ucrt)
-import ucrt
-#elseif canImport(Glibc)
-import Glibc
-#elseif canImport(Musl)
-import Musl
-#elseif canImport(WASILibc)
-import WASILibc
-#endif
 
 public struct PathCommand {
   public var op: CInt
@@ -78,7 +67,7 @@ extension GradientStop {
 
 /// Owned handle to a native `CanvasView`.
 public class CanvasView: View {
-  public override func releaseNativeHandle() {
+  override func performReleaseNativeHandle() {
     native_canvas_view_free(nativeHandle)
   }
 

@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CNativeAPI;
 
 namespace NativeAPI;
@@ -76,29 +77,45 @@ public abstract record TaskbarEvent
 /// <summary>Owned handle to a native TaskbarThumbnailButton.</summary>
 public sealed partial class TaskbarThumbnailButton : IDisposable
 {
-    public ulong NativeHandle { get; private set; }
+    private ulong _nativeHandle;
+    public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
 
     public TaskbarThumbnailButton(ulong nativeHandle, bool ownsHandle = true)
     {
-        NativeHandle = nativeHandle;
+        _nativeHandle = nativeHandle;
         _ownsHandle = ownsHandle;
+        if (!ownsHandle)
+        {
+            GC.SuppressFinalize(this);
+        }
     }
 
-    ~TaskbarThumbnailButton() => ReleaseHandle();
+    ~TaskbarThumbnailButton() => ReleaseHandle(finalizing: true);
 
     public void Dispose()
     {
-        ReleaseHandle();
+        ReleaseHandle(finalizing: false);
         GC.SuppressFinalize(this);
     }
 
-    private void ReleaseHandle()
+    private void ReleaseHandle(bool finalizing)
     {
-        if (_ownsHandle && NativeHandle != 0)
+        if (!_ownsHandle)
         {
-            Interop.native_taskbar_thumbnail_button_free(NativeHandle);
-            NativeHandle = 0;
+            return;
+        }
+        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
+        if (handle != 0)
+        {
+            if (finalizing)
+            {
+                Interop.native_handle_finalize_u64(handle);
+            }
+            else
+            {
+                Interop.native_taskbar_thumbnail_button_free(handle);
+            }
         }
     }
 
@@ -113,106 +130,211 @@ public sealed partial class TaskbarThumbnailButton : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_taskbar_thumbnail_button_get_id(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_taskbar_thumbnail_button_get_id(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetIcon(Image? icon)
     {
-        Interop.native_taskbar_thumbnail_button_set_icon(NativeHandle, icon?.NativeHandle ?? 0);
+        try
+        {
+            Interop.native_taskbar_thumbnail_button_set_icon(NativeHandle, icon?.NativeHandle ?? 0);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public Image? Icon
     {
         get
         {
-            var rawResult = Interop.native_taskbar_thumbnail_button_get_icon(NativeHandle);
-            return rawResult == 0 ? null : new Image(rawResult);
+            try
+            {
+                var rawResult = Interop.native_taskbar_thumbnail_button_get_icon(NativeHandle);
+                return rawResult == 0 ? null : new Image(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetTooltip(string tooltip)
     {
-        Interop.native_taskbar_thumbnail_button_set_tooltip(NativeHandle, tooltip);
+        try
+        {
+            Interop.native_taskbar_thumbnail_button_set_tooltip(NativeHandle, tooltip);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public string? Tooltip
     {
         get
         {
-            var rawResult = Interop.native_taskbar_thumbnail_button_get_tooltip(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_taskbar_thumbnail_button_get_tooltip(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetEnabled(bool isEnabled)
     {
-        Interop.native_taskbar_thumbnail_button_set_enabled(NativeHandle, isEnabled);
+        try
+        {
+            Interop.native_taskbar_thumbnail_button_set_enabled(NativeHandle, isEnabled);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsEnabled
     {
         get
         {
-            var rawResult = Interop.native_taskbar_thumbnail_button_is_enabled(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_taskbar_thumbnail_button_is_enabled(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetVisible(bool isVisible)
     {
-        Interop.native_taskbar_thumbnail_button_set_visible(NativeHandle, isVisible);
+        try
+        {
+            Interop.native_taskbar_thumbnail_button_set_visible(NativeHandle, isVisible);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsVisible
     {
         get
         {
-            var rawResult = Interop.native_taskbar_thumbnail_button_is_visible(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_taskbar_thumbnail_button_is_visible(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetInteractive(bool isInteractive)
     {
-        Interop.native_taskbar_thumbnail_button_set_interactive(NativeHandle, isInteractive);
+        try
+        {
+            Interop.native_taskbar_thumbnail_button_set_interactive(NativeHandle, isInteractive);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsInteractive
     {
         get
         {
-            var rawResult = Interop.native_taskbar_thumbnail_button_is_interactive(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_taskbar_thumbnail_button_is_interactive(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetHasBackground(bool hasBackground)
     {
-        Interop.native_taskbar_thumbnail_button_set_has_background(NativeHandle, hasBackground);
+        try
+        {
+            Interop.native_taskbar_thumbnail_button_set_has_background(NativeHandle, hasBackground);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool HasBackground
     {
         get
         {
-            var rawResult = Interop.native_taskbar_thumbnail_button_has_background(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_taskbar_thumbnail_button_has_background(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetDismissOnClick(bool isDismissOnClick)
     {
-        Interop.native_taskbar_thumbnail_button_set_dismiss_on_click(NativeHandle, isDismissOnClick);
+        try
+        {
+            Interop.native_taskbar_thumbnail_button_set_dismiss_on_click(NativeHandle, isDismissOnClick);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsDismissOnClick
     {
         get
         {
-            var rawResult = Interop.native_taskbar_thumbnail_button_is_dismiss_on_click(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_taskbar_thumbnail_button_is_dismiss_on_click(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -225,23 +347,43 @@ public sealed partial class TaskbarThumbnailButton : IDisposable
     {
         TaskbarEventNativeCallback native = (evt, userData) =>
         {
-            if (evt == IntPtr.Zero)
+            try
             {
-                return;
+                if (evt == IntPtr.Zero)
+                {
+                    return;
+                }
+                var value = TaskbarEvent.FromRaw(Marshal.PtrToStructure<native_taskbar_event_t>(evt));
+                if (value is not null)
+                {
+                    callback(value);
+                }
             }
-            var value = TaskbarEvent.FromRaw(Marshal.PtrToStructure<native_taskbar_event_t>(evt));
-            if (value is not null)
+            catch (Exception)
             {
-                callback(value);
             }
         };
-        return Interop.native_taskbar_thumbnail_button_add_listener(NativeHandle, native, CallbackKeeper.Hold(native), CallbackKeeper.Release);
+        try
+        {
+            return Interop.native_taskbar_thumbnail_button_add_listener(NativeHandle, native, CallbackKeeper.Hold(native), CallbackKeeper.Release);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     /// <summary>Unregisters a listener. Returns false if unknown.</summary>
     public bool RemoveListener(ulong listenerId)
     {
-        return Interop.native_taskbar_thumbnail_button_remove_listener(NativeHandle, listenerId);
+        try
+        {
+            return Interop.native_taskbar_thumbnail_button_remove_listener(NativeHandle, listenerId);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
 }
@@ -249,29 +391,45 @@ public sealed partial class TaskbarThumbnailButton : IDisposable
 /// <summary>Owned handle to a native WindowTaskbar.</summary>
 public sealed partial class WindowTaskbar : IDisposable
 {
-    public ulong NativeHandle { get; private set; }
+    private ulong _nativeHandle;
+    public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
 
     public WindowTaskbar(ulong nativeHandle, bool ownsHandle = true)
     {
-        NativeHandle = nativeHandle;
+        _nativeHandle = nativeHandle;
         _ownsHandle = ownsHandle;
+        if (!ownsHandle)
+        {
+            GC.SuppressFinalize(this);
+        }
     }
 
-    ~WindowTaskbar() => ReleaseHandle();
+    ~WindowTaskbar() => ReleaseHandle(finalizing: true);
 
     public void Dispose()
     {
-        ReleaseHandle();
+        ReleaseHandle(finalizing: false);
         GC.SuppressFinalize(this);
     }
 
-    private void ReleaseHandle()
+    private void ReleaseHandle(bool finalizing)
     {
-        if (_ownsHandle && NativeHandle != 0)
+        if (!_ownsHandle)
         {
-            Interop.native_window_taskbar_free(NativeHandle);
-            NativeHandle = 0;
+            return;
+        }
+        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
+        if (handle != 0)
+        {
+            if (finalizing)
+            {
+                Interop.native_handle_finalize_u64(handle);
+            }
+            else
+            {
+                Interop.native_window_taskbar_free(handle);
+            }
         }
     }
 
@@ -289,46 +447,88 @@ public sealed partial class WindowTaskbar : IDisposable
 
     public bool SetProgressState(TaskbarProgressState state)
     {
-        var rawResult = Interop.native_window_taskbar_set_progress_state(NativeHandle, (int)state);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_taskbar_set_progress_state(NativeHandle, (int)state);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public TaskbarProgressState ProgressState
     {
         get
         {
-            var rawResult = Interop.native_window_taskbar_get_progress_state(NativeHandle);
-            return (TaskbarProgressState)rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_taskbar_get_progress_state(NativeHandle);
+                return (TaskbarProgressState)rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public bool SetProgressValue(double progress)
     {
-        var rawResult = Interop.native_window_taskbar_set_progress_value(NativeHandle, progress);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_taskbar_set_progress_value(NativeHandle, progress);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public double ProgressValue
     {
         get
         {
-            var rawResult = Interop.native_window_taskbar_get_progress_value(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_taskbar_get_progress_value(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public bool SetOverlayIcon(Image? icon, string description)
     {
-        var rawResult = Interop.native_window_taskbar_set_overlay_icon(NativeHandle, icon?.NativeHandle ?? 0, description);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_taskbar_set_overlay_icon(NativeHandle, icon?.NativeHandle ?? 0, description);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public Image? OverlayIcon
     {
         get
         {
-            var rawResult = Interop.native_window_taskbar_get_overlay_icon(NativeHandle);
-            return rawResult == 0 ? null : new Image(rawResult);
+            try
+            {
+                var rawResult = Interop.native_window_taskbar_get_overlay_icon(NativeHandle);
+                return rawResult == 0 ? null : new Image(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -336,116 +536,228 @@ public sealed partial class WindowTaskbar : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_window_taskbar_get_overlay_icon_description(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_window_taskbar_get_overlay_icon_description(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public bool SetThumbnail(Image? thumbnail)
     {
-        var rawResult = Interop.native_window_taskbar_set_thumbnail(NativeHandle, thumbnail?.NativeHandle ?? 0);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_taskbar_set_thumbnail(NativeHandle, thumbnail?.NativeHandle ?? 0);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public Image? Thumbnail
     {
         get
         {
-            var rawResult = Interop.native_window_taskbar_get_thumbnail(NativeHandle);
-            return rawResult == 0 ? null : new Image(rawResult);
+            try
+            {
+                var rawResult = Interop.native_window_taskbar_get_thumbnail(NativeHandle);
+                return rawResult == 0 ? null : new Image(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public bool ResetThumbnail()
     {
-        var rawResult = Interop.native_window_taskbar_reset_thumbnail(NativeHandle);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_taskbar_reset_thumbnail(NativeHandle);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool AddThumbnailButton(TaskbarThumbnailButton? button)
     {
-        var rawResult = Interop.native_window_taskbar_add_thumbnail_button(NativeHandle, button?.NativeHandle ?? 0);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_taskbar_add_thumbnail_button(NativeHandle, button?.NativeHandle ?? 0);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool InsertThumbnailButton(ulong index, TaskbarThumbnailButton? button)
     {
-        var rawResult = Interop.native_window_taskbar_insert_thumbnail_button(NativeHandle, new CULong(checked((nuint)index)), button?.NativeHandle ?? 0);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_taskbar_insert_thumbnail_button(NativeHandle, new CULong(checked((nuint)index)), button?.NativeHandle ?? 0);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool RemoveThumbnailButton(TaskbarThumbnailButton? button)
     {
-        var rawResult = Interop.native_window_taskbar_remove_thumbnail_button(NativeHandle, button?.NativeHandle ?? 0);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_taskbar_remove_thumbnail_button(NativeHandle, button?.NativeHandle ?? 0);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool RemoveThumbnailButtonById(uint buttonId)
     {
-        var rawResult = Interop.native_window_taskbar_remove_thumbnail_button_by_id(NativeHandle, buttonId);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_taskbar_remove_thumbnail_button_by_id(NativeHandle, buttonId);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool RemoveThumbnailButtonAt(ulong index)
     {
-        var rawResult = Interop.native_window_taskbar_remove_thumbnail_button_at(NativeHandle, new CULong(checked((nuint)index)));
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_taskbar_remove_thumbnail_button_at(NativeHandle, new CULong(checked((nuint)index)));
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void ClearThumbnailButtons()
     {
-        Interop.native_window_taskbar_clear_thumbnail_buttons(NativeHandle);
+        try
+        {
+            Interop.native_window_taskbar_clear_thumbnail_buttons(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public ulong ThumbnailButtonCount
     {
         get
         {
-            var rawResult = Interop.native_window_taskbar_get_thumbnail_button_count(NativeHandle);
-            return (ulong)rawResult.Value;
+            try
+            {
+                var rawResult = Interop.native_window_taskbar_get_thumbnail_button_count(NativeHandle);
+                return (ulong)rawResult.Value;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public TaskbarThumbnailButton? GetThumbnailButtonAt(ulong index)
     {
-        var rawResult = Interop.native_window_taskbar_get_thumbnail_button_at(NativeHandle, new CULong(checked((nuint)index)));
-        return rawResult == 0 ? null : new TaskbarThumbnailButton(rawResult);
+        try
+        {
+            var rawResult = Interop.native_window_taskbar_get_thumbnail_button_at(NativeHandle, new CULong(checked((nuint)index)));
+            return rawResult == 0 ? null : new TaskbarThumbnailButton(rawResult);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public TaskbarThumbnailButton? GetThumbnailButtonById(uint buttonId)
     {
-        var rawResult = Interop.native_window_taskbar_get_thumbnail_button_by_id(NativeHandle, buttonId);
-        return rawResult == 0 ? null : new TaskbarThumbnailButton(rawResult);
+        try
+        {
+            var rawResult = Interop.native_window_taskbar_get_thumbnail_button_by_id(NativeHandle, buttonId);
+            return rawResult == 0 ? null : new TaskbarThumbnailButton(rawResult);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public TaskbarThumbnailButton[] AllThumbnailButtons
     {
         get
         {
-            var rawResult = Interop.native_window_taskbar_get_all_thumbnail_buttons(NativeHandle);
-            var count = rawResult.taskbar_thumbnail_buttons == IntPtr.Zero ? 0 : checked((int)rawResult.count.Value);
-            var items = new TaskbarThumbnailButton[count];
-            for (var i = 0; i < count; i++)
+            try
             {
-                items[i] = new TaskbarThumbnailButton((ulong)Marshal.ReadInt64(rawResult.taskbar_thumbnail_buttons, i * 8));
+                var rawResult = Interop.native_window_taskbar_get_all_thumbnail_buttons(NativeHandle);
+                var count = rawResult.taskbar_thumbnail_buttons == IntPtr.Zero ? 0 : checked((int)rawResult.count.Value);
+                var items = new TaskbarThumbnailButton[count];
+                for (var i = 0; i < count; i++)
+                {
+                    items[i] = new TaskbarThumbnailButton((ulong)Marshal.ReadInt64(rawResult.taskbar_thumbnail_buttons, i * 8));
+                }
+                // The handles now belong to `items`; free just the array.
+                Interop.native_taskbar_thumbnail_button_list_release(ref rawResult);
+                return items;
             }
-            // The handles now belong to `items`; free just the array.
-            Interop.native_taskbar_thumbnail_button_list_release(ref rawResult);
-            return items;
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public bool StartFlashing(TaskbarFlashOptions options)
     {
-        var rawOptions = options.ToRaw();
-        var rawResult = Interop.native_window_taskbar_start_flashing(NativeHandle, rawOptions);
-        return rawResult;
+        try
+        {
+            var rawOptions = options.ToRaw();
+            var rawResult = Interop.native_window_taskbar_start_flashing(NativeHandle, rawOptions);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool StopFlashing()
     {
-        var rawResult = Interop.native_window_taskbar_stop_flashing(NativeHandle);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_taskbar_stop_flashing(NativeHandle);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     /// <summary>Registers <paramref name="callback"/> for every TaskbarEvent this WindowTaskbar emits.</summary>
@@ -457,23 +769,43 @@ public sealed partial class WindowTaskbar : IDisposable
     {
         TaskbarEventNativeCallback native = (evt, userData) =>
         {
-            if (evt == IntPtr.Zero)
+            try
             {
-                return;
+                if (evt == IntPtr.Zero)
+                {
+                    return;
+                }
+                var value = TaskbarEvent.FromRaw(Marshal.PtrToStructure<native_taskbar_event_t>(evt));
+                if (value is not null)
+                {
+                    callback(value);
+                }
             }
-            var value = TaskbarEvent.FromRaw(Marshal.PtrToStructure<native_taskbar_event_t>(evt));
-            if (value is not null)
+            catch (Exception)
             {
-                callback(value);
             }
         };
-        return Interop.native_window_taskbar_add_listener(NativeHandle, native, CallbackKeeper.Hold(native), CallbackKeeper.Release);
+        try
+        {
+            return Interop.native_window_taskbar_add_listener(NativeHandle, native, CallbackKeeper.Hold(native), CallbackKeeper.Release);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     /// <summary>Unregisters a listener. Returns false if unknown.</summary>
     public bool RemoveListener(ulong listenerId)
     {
-        return Interop.native_window_taskbar_remove_listener(NativeHandle, listenerId);
+        try
+        {
+            return Interop.native_window_taskbar_remove_listener(NativeHandle, listenerId);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
 }

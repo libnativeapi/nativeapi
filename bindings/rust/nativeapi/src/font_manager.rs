@@ -54,7 +54,7 @@ pub enum FontManagerEvent {
 impl FontManagerEvent {
     pub(crate) unsafe fn from_raw(raw: &cnativeapi::native_font_manager_event_t) -> Option<Self> {
         Some(match raw.type_ {
-            cnativeapi::NATIVE_FONT_MANAGER_EVENT_TYPE_FONT_LIST_CHANGED => Self::FontListChanged { added_families: if raw.data.font_list_changed.added_families.items.is_null() { Vec::new() } else { (0..raw.data.font_list_changed.added_families.count as usize).filter_map(|index| { let ptr = *raw.data.font_list_changed.added_families.items.add(index); if ptr.is_null() { None } else { Some(CStr::from_ptr(ptr).to_string_lossy().into_owned()) } }).collect() }, removed_families: if raw.data.font_list_changed.removed_families.items.is_null() { Vec::new() } else { (0..raw.data.font_list_changed.removed_families.count as usize).filter_map(|index| { let ptr = *raw.data.font_list_changed.removed_families.items.add(index); if ptr.is_null() { None } else { Some(CStr::from_ptr(ptr).to_string_lossy().into_owned()) } }).collect() } },
+            cnativeapi::NATIVE_FONT_MANAGER_EVENT_TYPE_FONT_LIST_CHANGED => Self::FontListChanged { added_families: if raw.data.font_list_changed.added_families.items.is_null() { Vec::new() } else { (0..raw.data.font_list_changed.added_families.count as usize).map(|index| { let ptr = *raw.data.font_list_changed.added_families.items.add(index); if ptr.is_null() { String::new() } else { CStr::from_ptr(ptr).to_string_lossy().into_owned() } }).collect() }, removed_families: if raw.data.font_list_changed.removed_families.items.is_null() { Vec::new() } else { (0..raw.data.font_list_changed.removed_families.count as usize).map(|index| { let ptr = *raw.data.font_list_changed.removed_families.items.add(index); if ptr.is_null() { String::new() } else { CStr::from_ptr(ptr).to_string_lossy().into_owned() } }).collect() } },
             _ => return None,
         })
     }
@@ -76,9 +76,7 @@ impl FontManager {
             if !list.items.is_null() {
                 for index in 0..list.count as isize {
                     let ptr = *list.items.offset(index);
-                    if !ptr.is_null() {
-                        items.push(CStr::from_ptr(ptr).to_string_lossy().into_owned());
-                    }
+                    items.push(if ptr.is_null() { String::new() } else { CStr::from_ptr(ptr).to_string_lossy().into_owned() });
                 }
             }
             cnativeapi::native_string_list_free(&mut list);
@@ -135,20 +133,26 @@ impl FontManager {
     ///
     /// The closure is dropped on the main thread once the listener is removed
     /// or its emitter destroyed.
-    pub fn add_listener(callback: impl Fn(&FontManagerEvent) + 'static) -> ListenerId {
+    pub fn add_listener(callback: impl Fn(&FontManagerEvent) + Send + Sync + 'static) -> ListenerId {
         unsafe extern "C" fn trampoline(event: *const cnativeapi::native_font_manager_event_t, user_data: *mut std::ffi::c_void) {
             if event.is_null() || user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const Box<dyn Fn(&FontManagerEvent)>);
-            if let Some(event) = FontManagerEvent::from_raw(&*event) {
-                callback(&event);
-            }
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let callback = &*(user_data as *const Box<dyn Fn(&FontManagerEvent) + Send + Sync>);
+                if let Some(event) = FontManagerEvent::from_raw(&*event) {
+                    callback(&event);
+                }
+            }));
         }
-        let boxed: Box<Box<dyn Fn(&FontManagerEvent)>> = Box::new(Box::new(callback));
+        let boxed: Box<Box<dyn Fn(&FontManagerEvent) + Send + Sync>> = Box::new(Box::new(callback));
         let user_data = Box::into_raw(boxed) as *mut std::ffi::c_void;
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-            drop(Box::from_raw(user_data as *mut Box<dyn Fn(&FontManagerEvent)>));
+            if !user_data.is_null() {
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut Box<dyn Fn(&FontManagerEvent) + Send + Sync>));
+                }));
+            }
         }
         unsafe { cnativeapi::native_font_manager_add_listener(Some(trampoline), user_data, Some(release)) }
     }

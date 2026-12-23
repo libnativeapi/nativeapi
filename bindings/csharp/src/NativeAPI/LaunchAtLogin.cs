@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CNativeAPI;
 
 namespace NativeAPI;
@@ -12,29 +13,45 @@ namespace NativeAPI;
 /// <summary>Owned handle to a native LaunchAtLogin.</summary>
 public sealed partial class LaunchAtLogin : IDisposable
 {
-    public ulong NativeHandle { get; private set; }
+    private ulong _nativeHandle;
+    public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
 
     public LaunchAtLogin(ulong nativeHandle, bool ownsHandle = true)
     {
-        NativeHandle = nativeHandle;
+        _nativeHandle = nativeHandle;
         _ownsHandle = ownsHandle;
+        if (!ownsHandle)
+        {
+            GC.SuppressFinalize(this);
+        }
     }
 
-    ~LaunchAtLogin() => ReleaseHandle();
+    ~LaunchAtLogin() => ReleaseHandle(finalizing: true);
 
     public void Dispose()
     {
-        ReleaseHandle();
+        ReleaseHandle(finalizing: false);
         GC.SuppressFinalize(this);
     }
 
-    private void ReleaseHandle()
+    private void ReleaseHandle(bool finalizing)
     {
-        if (_ownsHandle && NativeHandle != 0)
+        if (!_ownsHandle)
         {
-            Interop.native_launch_at_login_free(NativeHandle);
-            NativeHandle = 0;
+            return;
+        }
+        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
+        if (handle != 0)
+        {
+            if (finalizing)
+            {
+                Interop.native_handle_finalize_u64(handle);
+            }
+            else
+            {
+                Interop.native_launch_at_login_free(handle);
+            }
         }
     }
 
@@ -69,8 +86,15 @@ public sealed partial class LaunchAtLogin : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_launch_at_login_get_id(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_launch_at_login_get_id(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -78,34 +102,64 @@ public sealed partial class LaunchAtLogin : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_launch_at_login_get_display_name(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_launch_at_login_get_display_name(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public bool SetDisplayName(string displayName)
     {
-        var rawResult = Interop.native_launch_at_login_set_display_name(NativeHandle, displayName);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_launch_at_login_set_display_name(NativeHandle, displayName);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool SetProgram(string executablePath, IReadOnlyList<string> arguments)
     {
-        var itemsArguments = Interop.AllocUtf8Array(arguments);
-        var blockArguments = Interop.AllocPointerArray(itemsArguments);
-        var listArguments = new native_string_list_t { items = blockArguments, count = new CLong(itemsArguments.Length) };
-        var rawResult = Interop.native_launch_at_login_set_program(NativeHandle, executablePath, listArguments);
-        Interop.FreeUtf8Array(itemsArguments);
-        Marshal.FreeHGlobal(blockArguments);
-        return rawResult;
+        IntPtr[]? itemsArguments = null;
+        var blockArguments = IntPtr.Zero;
+        try
+        {
+            itemsArguments = Interop.AllocUtf8Array(arguments);
+            blockArguments = Interop.AllocPointerArray(itemsArguments);
+            var listArguments = new native_string_list_t { items = blockArguments, count = new CLong(itemsArguments.Length) };
+            var rawResult = Interop.native_launch_at_login_set_program(NativeHandle, executablePath, listArguments);
+            return rawResult;
+        }
+        finally
+        {
+            if (itemsArguments is not null) Interop.FreeUtf8Array(itemsArguments);
+            if (blockArguments != IntPtr.Zero) Marshal.FreeHGlobal(blockArguments);
+            GC.KeepAlive(this);
+        }
     }
 
     public string? ExecutablePath
     {
         get
         {
-            var rawResult = Interop.native_launch_at_login_get_executable_path(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_launch_at_login_get_executable_path(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -113,29 +167,57 @@ public sealed partial class LaunchAtLogin : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_launch_at_login_get_arguments(NativeHandle);
-            return Interop.ConsumeStringList(ref rawResult);
+            try
+            {
+                var rawResult = Interop.native_launch_at_login_get_arguments(NativeHandle);
+                return Interop.ConsumeStringList(ref rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public bool Enable()
     {
-        var rawResult = Interop.native_launch_at_login_enable(NativeHandle);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_launch_at_login_enable(NativeHandle);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool Disable()
     {
-        var rawResult = Interop.native_launch_at_login_disable(NativeHandle);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_launch_at_login_disable(NativeHandle);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsEnabled
     {
         get
         {
-            var rawResult = Interop.native_launch_at_login_is_enabled(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_launch_at_login_is_enabled(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 

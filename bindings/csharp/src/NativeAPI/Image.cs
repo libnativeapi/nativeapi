@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CNativeAPI;
 
 namespace NativeAPI;
@@ -12,29 +13,45 @@ namespace NativeAPI;
 /// <summary>Owned handle to a native Image.</summary>
 public sealed partial class Image : IDisposable
 {
-    public ulong NativeHandle { get; private set; }
+    private ulong _nativeHandle;
+    public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
 
     public Image(ulong nativeHandle, bool ownsHandle = true)
     {
-        NativeHandle = nativeHandle;
+        _nativeHandle = nativeHandle;
         _ownsHandle = ownsHandle;
+        if (!ownsHandle)
+        {
+            GC.SuppressFinalize(this);
+        }
     }
 
-    ~Image() => ReleaseHandle();
+    ~Image() => ReleaseHandle(finalizing: true);
 
     public void Dispose()
     {
-        ReleaseHandle();
+        ReleaseHandle(finalizing: false);
         GC.SuppressFinalize(this);
     }
 
-    private void ReleaseHandle()
+    private void ReleaseHandle(bool finalizing)
     {
-        if (_ownsHandle && NativeHandle != 0)
+        if (!_ownsHandle)
         {
-            Interop.native_image_free(NativeHandle);
-            NativeHandle = 0;
+            return;
+        }
+        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
+        if (handle != 0)
+        {
+            if (finalizing)
+            {
+                Interop.native_handle_finalize_u64(handle);
+            }
+            else
+            {
+                Interop.native_image_free(handle);
+            }
         }
     }
 
@@ -54,8 +71,15 @@ public sealed partial class Image : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_image_get_size(NativeHandle);
-            return Size.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_image_get_size(NativeHandle);
+                return Size.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -63,25 +87,59 @@ public sealed partial class Image : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_image_get_format(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_image_get_format(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public string? ToBase64()
     {
-        var rawResult = Interop.native_image_to_base64(NativeHandle);
-        return Interop.ConsumeString(rawResult);
+        try
+        {
+            var rawResult = Interop.native_image_to_base64(NativeHandle);
+            return Interop.ConsumeString(rawResult);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool SaveToFile(string filePath)
     {
-        var rawResult = Interop.native_image_save_to_file(NativeHandle, filePath);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_image_save_to_file(NativeHandle, filePath);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     /// <summary>Platform-specific native object behind this handle.</summary>
-    public IntPtr NativeObject => Interop.native_image_get_native_object(NativeHandle);
+    public IntPtr NativeObject
+    {
+        get
+        {
+            try
+            {
+                return Interop.native_image_get_native_object(NativeHandle);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
+        }
+    }
 
 }
 

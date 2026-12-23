@@ -195,8 +195,10 @@ napi_value Js_native_shortcut_manager_get_all(napi_env env, napi_callback_info i
   (void)arena;
   auto result = OnMainThread([&] { return native_shortcut_manager_get_all(); });
   Value value = Value::Array();
-  for (long i = 0; i < result.count; ++i) {
-    value.Push(Value::BigInt(result.shortcuts[i]));
+  if (result.shortcuts) {
+    for (long i = 0; i < result.count; ++i) {
+      value.Push(Value::BigInt(result.shortcuts[i]));
+    }
   }
   // The handles now belong to JS; free just the array.
   native_shortcut_list_release(&result);
@@ -216,8 +218,10 @@ napi_value Js_native_shortcut_manager_get_by_scope(napi_env env, napi_callback_i
   }
   auto result = OnMainThread([&] { return native_shortcut_manager_get_by_scope(p0); });
   Value value = Value::Array();
-  for (long i = 0; i < result.count; ++i) {
-    value.Push(Value::BigInt(result.shortcuts[i]));
+  if (result.shortcuts) {
+    for (long i = 0; i < result.count; ++i) {
+      value.Push(Value::BigInt(result.shortcuts[i]));
+    }
   }
   // The handles now belong to JS; free just the array.
   native_shortcut_list_release(&result);

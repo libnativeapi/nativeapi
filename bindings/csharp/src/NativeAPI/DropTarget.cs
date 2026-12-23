@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CNativeAPI;
 
 namespace NativeAPI;
@@ -41,29 +42,45 @@ public abstract record DropTargetEvent
 /// <summary>Owned handle to a native DropTarget.</summary>
 public sealed partial class DropTarget : IDisposable
 {
-    public ulong NativeHandle { get; private set; }
+    private ulong _nativeHandle;
+    public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
 
     public DropTarget(ulong nativeHandle, bool ownsHandle = true)
     {
-        NativeHandle = nativeHandle;
+        _nativeHandle = nativeHandle;
         _ownsHandle = ownsHandle;
+        if (!ownsHandle)
+        {
+            GC.SuppressFinalize(this);
+        }
     }
 
-    ~DropTarget() => ReleaseHandle();
+    ~DropTarget() => ReleaseHandle(finalizing: true);
 
     public void Dispose()
     {
-        ReleaseHandle();
+        ReleaseHandle(finalizing: false);
         GC.SuppressFinalize(this);
     }
 
-    private void ReleaseHandle()
+    private void ReleaseHandle(bool finalizing)
     {
-        if (_ownsHandle && NativeHandle != 0)
+        if (!_ownsHandle)
         {
-            Interop.native_drop_target_free(NativeHandle);
-            NativeHandle = 0;
+            return;
+        }
+        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
+        if (handle != 0)
+        {
+            if (finalizing)
+            {
+                Interop.native_handle_finalize_u64(handle);
+            }
+            else
+            {
+                Interop.native_drop_target_free(handle);
+            }
         }
     }
 
@@ -84,36 +101,71 @@ public sealed partial class DropTarget : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_drop_target_get_window_id(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_drop_target_get_window_id(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetDropOperation(DragOperation operation)
     {
-        Interop.native_drop_target_set_drop_operation(NativeHandle, (int)operation);
+        try
+        {
+            Interop.native_drop_target_set_drop_operation(NativeHandle, (int)operation);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public DragOperation DropOperation
     {
         get
         {
-            var rawResult = Interop.native_drop_target_get_drop_operation(NativeHandle);
-            return (DragOperation)rawResult;
+            try
+            {
+                var rawResult = Interop.native_drop_target_get_drop_operation(NativeHandle);
+                return (DragOperation)rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetEnabled(bool isEnabled)
     {
-        Interop.native_drop_target_set_enabled(NativeHandle, isEnabled);
+        try
+        {
+            Interop.native_drop_target_set_enabled(NativeHandle, isEnabled);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsEnabled
     {
         get
         {
-            var rawResult = Interop.native_drop_target_is_enabled(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_drop_target_is_enabled(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -121,8 +173,15 @@ public sealed partial class DropTarget : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_drop_target_is_active(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_drop_target_is_active(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -135,23 +194,43 @@ public sealed partial class DropTarget : IDisposable
     {
         DropTargetEventNativeCallback native = (evt, userData) =>
         {
-            if (evt == IntPtr.Zero)
+            try
             {
-                return;
+                if (evt == IntPtr.Zero)
+                {
+                    return;
+                }
+                var value = DropTargetEvent.FromRaw(Marshal.PtrToStructure<native_drop_target_event_t>(evt));
+                if (value is not null)
+                {
+                    callback(value);
+                }
             }
-            var value = DropTargetEvent.FromRaw(Marshal.PtrToStructure<native_drop_target_event_t>(evt));
-            if (value is not null)
+            catch (Exception)
             {
-                callback(value);
             }
         };
-        return Interop.native_drop_target_add_listener(NativeHandle, native, CallbackKeeper.Hold(native), CallbackKeeper.Release);
+        try
+        {
+            return Interop.native_drop_target_add_listener(NativeHandle, native, CallbackKeeper.Hold(native), CallbackKeeper.Release);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     /// <summary>Unregisters a listener. Returns false if unknown.</summary>
     public bool RemoveListener(ulong listenerId)
     {
-        return Interop.native_drop_target_remove_listener(NativeHandle, listenerId);
+        try
+        {
+            return Interop.native_drop_target_remove_listener(NativeHandle, listenerId);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
 }

@@ -56,10 +56,12 @@ class NativeObject:
     def _adopt(self, handle: int, owned: bool = True) -> None:
         self._handle = handle
         # The finalizer holds the handle, not the wrapper, so it can run after
-        # the wrapper is gone.
+        # the wrapper is gone. Route GC finalization through
+        # native_handle_finalize_u64 so arbitrary GC threads post release to
+        # the platform UI thread (specs/handle-ownership.md §2.7).
         self._release = None
         if owned:
-            self._release = weakref.finalize(self, type(self)._free, handle)
+            self._release = weakref.finalize(self, _finalize_handle, handle)
             # Releasing at interpreter exit would race the library's own
             # teardown; the process is going away anyway.
             self._release.atexit = False
@@ -91,10 +93,11 @@ class NativeObject:
         """Releases this reference now. The object itself lives on while
         others hold it."""
         release = self._release
+        handle = self._handle
         self._release = None
         self._handle = 0
-        if release is not None:
-            release()
+        if release is not None and release.detach() is not None and handle:
+            type(self)._free(handle)
 
     def __enter__(self: _T) -> _T:
         return self
@@ -472,10 +475,16 @@ def quit_event_loop(exit_code: int = 0) -> None:
 
 
 _retain_handle = function("native_handle_retain", c_uint64, [c_uint64])
+_finalize_handle_u64 = function("native_handle_finalize_u64", None, [c_uint64])
 _delivery_active = function("native_event_delivery_is_active", c_bool, [c_uint64])
 _delivery_complete = function(
     "native_event_delivery_complete", c_bool, [c_uint64, c_bool]
 )
+
+
+def _finalize_handle(handle: int) -> None:
+    if handle:
+        _finalize_handle_u64(handle)
 
 
 def retain_handle(handle: int) -> int:
@@ -483,23 +492,36 @@ def retain_handle(handle: int) -> int:
 
 
 def deliver_callback(delivery: int, invoke: Callable[[], None]) -> None:
+    accepted = False
     try:
         if _delivery_active(delivery):
             invoke()
+            accepted = True
     finally:
-        _delivery_complete(delivery, True)
+        _delivery_complete(delivery, accepted)
 
 
 async def read_async(read: Callable) -> Any:
-    future = asyncio.get_running_loop().create_future()
+    loop = asyncio.get_running_loop()
+    loop_thread = threading.get_ident()
+    future = loop.create_future()
 
     def complete(success: bool, value: Any) -> None:
-        if future.done():
-            return
-        if success:
-            future.set_result(value)
+        def finish() -> None:
+            if future.done():
+                return
+            if success:
+                future.set_result(value)
+            else:
+                future.set_exception(NativeApiError("nativeapi: operation failed"))
+
+        if threading.get_ident() == loop_thread:
+            finish()
         else:
-            future.set_exception(NativeApiError("nativeapi: operation failed"))
+            try:
+                loop.call_soon_threadsafe(finish)
+            except RuntimeError:
+                pass
 
     read(complete)
     return await future

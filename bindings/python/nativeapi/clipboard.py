@@ -80,7 +80,7 @@ class Clipboard:
                 delivery,
                 lambda: callback(
                     bool(a0),
-                    ClipboardData._from_c(a1.contents)
+                    (ClipboardData._from_c(a1.contents) if a1 else ClipboardData())
                 ),
             ),
         )
@@ -190,7 +190,7 @@ class Clipboard:
                 delivery,
                 lambda: callback(
                     bool(a0),
-                    _rt.read_str_list(a1.contents)
+                    (_rt.read_str_list(a1.contents) if a1 else [])
                 ),
             ),
         )
@@ -231,6 +231,7 @@ class Clipboard:
         if (
             not _rt.valid_clipboard_text(data.text)
             or not _rt.valid_clipboard_text(data.html)
+            or not _rt.valid_clipboard_text(data.rtf)
             or any(not _rt.valid_clipboard_text(path) for path in data.file_paths)
         ):
             return False
@@ -246,6 +247,14 @@ class Clipboard:
 
     @staticmethod
     def write_async(data: ClipboardData, callback: Callable[[bool], None]) -> None:
+        if (
+            not _rt.valid_clipboard_text(data.text)
+            or not _rt.valid_clipboard_text(data.html)
+            or not _rt.valid_clipboard_text(data.rtf)
+            or any(not _rt.valid_clipboard_text(path) for path in data.file_paths)
+        ):
+            callback(False)
+            return
         native_callback = _rt.make_callback(
             _C.native_bool_callback_t,
             lambda a0, _user_data: callback(bool(a0)),
@@ -259,6 +268,9 @@ class Clipboard:
 
     @staticmethod
     def write_text_async(text: str, callback: Callable[[bool], None]) -> None:
+        if not _rt.valid_clipboard_text(text):
+            callback(False)
+            return
         native_callback = _rt.make_callback(
             _C.native_bool_callback_t,
             lambda a0, _user_data: callback(bool(a0)),
@@ -279,6 +291,8 @@ class Clipboard:
 
     @staticmethod
     def write_rtf(rtf: str) -> bool:
+        if not _rt.valid_clipboard_text(rtf):
+            return False
         raw = _C.native_clipboard_write_rtf(_rt.encode(rtf))
         return raw
 
@@ -296,6 +310,8 @@ class Clipboard:
 
     @staticmethod
     def write_format_base64(format: str, base64_data: str) -> bool:
+        if not _rt.valid_clipboard_text(format) or not _rt.valid_clipboard_text(base64_data):
+            return False
         raw = _C.native_clipboard_write_format_base64(
             _rt.encode(format),
             _rt.encode(base64_data),
@@ -362,6 +378,8 @@ class Clipboard:
         """
 
         def trampoline(raw, _user_data):
+            if not raw:
+                return
             event = ClipboardEvent._from_c(raw.contents)
             if event is not None:
                 _rt.deliver_event(callback, event)
@@ -428,7 +446,7 @@ class ClipboardScope(_rt.NativeObject):
                 delivery,
                 lambda: callback(
                     bool(a0),
-                    ClipboardData._from_c(a1.contents)
+                    (ClipboardData._from_c(a1.contents) if a1 else ClipboardData())
                 ),
             ),
         )
@@ -528,7 +546,7 @@ class ClipboardScope(_rt.NativeObject):
                 delivery,
                 lambda: callback(
                     bool(a0),
-                    _rt.read_str_list(a1.contents)
+                    (_rt.read_str_list(a1.contents) if a1 else [])
                 ),
             ),
         )
@@ -565,18 +583,31 @@ class ClipboardScope(_rt.NativeObject):
         )
 
     def write(self, data: ClipboardData) -> bool:
+        if (
+            not _rt.valid_clipboard_text(data.text)
+            or not _rt.valid_clipboard_text(data.html)
+            or not _rt.valid_clipboard_text(data.rtf)
+            or any(not _rt.valid_clipboard_text(path) for path in data.file_paths)
+        ):
+            return False
         raw = _C.native_clipboard_scope_write(self._handle, data._to_c())
         return raw
 
     def write_text(self, text: str) -> bool:
+        if not _rt.valid_clipboard_text(text):
+            return False
         raw = _C.native_clipboard_scope_write_text(self._handle, _rt.encode(text))
         return raw
 
     def write_html(self, html: str) -> bool:
+        if not _rt.valid_clipboard_text(html):
+            return False
         raw = _C.native_clipboard_scope_write_html(self._handle, _rt.encode(html))
         return raw
 
     def write_rtf(self, rtf: str) -> bool:
+        if not _rt.valid_clipboard_text(rtf):
+            return False
         raw = _C.native_clipboard_scope_write_rtf(self._handle, _rt.encode(rtf))
         return raw
 
@@ -585,6 +616,8 @@ class ClipboardScope(_rt.NativeObject):
         return raw
 
     def write_file_paths(self, file_paths: list[str]) -> bool:
+        if any(not _rt.valid_clipboard_text(path) for path in file_paths):
+            return False
         raw = _C.native_clipboard_scope_write_file_paths(
             self._handle,
             _rt.str_list(file_paths),
@@ -592,6 +625,8 @@ class ClipboardScope(_rt.NativeObject):
         return raw
 
     def write_format_base64(self, format: str, base64_data: str) -> bool:
+        if not _rt.valid_clipboard_text(format) or not _rt.valid_clipboard_text(base64_data):
+            return False
         raw = _C.native_clipboard_scope_write_format_base64(
             self._handle,
             _rt.encode(format),
@@ -656,6 +691,8 @@ class ClipboardScope(_rt.NativeObject):
         """
 
         def trampoline(raw, _user_data):
+            if not raw:
+                return
             event = ClipboardEvent._from_c(raw.contents)
             if event is not None:
                 _rt.deliver_event(callback, event)

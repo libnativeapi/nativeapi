@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CNativeAPI;
 
 namespace NativeAPI;
@@ -12,29 +13,45 @@ namespace NativeAPI;
 /// <summary>Owned handle to a native KeyboardMonitor.</summary>
 public sealed partial class KeyboardMonitor : IDisposable
 {
-    public ulong NativeHandle { get; private set; }
+    private ulong _nativeHandle;
+    public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
 
     public KeyboardMonitor(ulong nativeHandle, bool ownsHandle = true)
     {
-        NativeHandle = nativeHandle;
+        _nativeHandle = nativeHandle;
         _ownsHandle = ownsHandle;
+        if (!ownsHandle)
+        {
+            GC.SuppressFinalize(this);
+        }
     }
 
-    ~KeyboardMonitor() => ReleaseHandle();
+    ~KeyboardMonitor() => ReleaseHandle(finalizing: true);
 
     public void Dispose()
     {
-        ReleaseHandle();
+        ReleaseHandle(finalizing: false);
         GC.SuppressFinalize(this);
     }
 
-    private void ReleaseHandle()
+    private void ReleaseHandle(bool finalizing)
     {
-        if (_ownsHandle && NativeHandle != 0)
+        if (!_ownsHandle)
         {
-            Interop.native_keyboard_monitor_free(NativeHandle);
-            NativeHandle = 0;
+            return;
+        }
+        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
+        if (handle != 0)
+        {
+            if (finalizing)
+            {
+                Interop.native_handle_finalize_u64(handle);
+            }
+            else
+            {
+                Interop.native_keyboard_monitor_free(handle);
+            }
         }
     }
 
@@ -47,20 +64,41 @@ public sealed partial class KeyboardMonitor : IDisposable
 
     public void Start()
     {
-        Interop.native_keyboard_monitor_start(NativeHandle);
+        try
+        {
+            Interop.native_keyboard_monitor_start(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void Stop()
     {
-        Interop.native_keyboard_monitor_stop(NativeHandle);
+        try
+        {
+            Interop.native_keyboard_monitor_stop(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsMonitoring
     {
         get
         {
-            var rawResult = Interop.native_keyboard_monitor_is_monitoring(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_keyboard_monitor_is_monitoring(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -73,23 +111,43 @@ public sealed partial class KeyboardMonitor : IDisposable
     {
         KeyboardEventNativeCallback native = (evt, userData) =>
         {
-            if (evt == IntPtr.Zero)
+            try
             {
-                return;
+                if (evt == IntPtr.Zero)
+                {
+                    return;
+                }
+                var value = KeyboardEvent.FromRaw(Marshal.PtrToStructure<native_keyboard_event_t>(evt));
+                if (value is not null)
+                {
+                    callback(value);
+                }
             }
-            var value = KeyboardEvent.FromRaw(Marshal.PtrToStructure<native_keyboard_event_t>(evt));
-            if (value is not null)
+            catch (Exception)
             {
-                callback(value);
             }
         };
-        return Interop.native_keyboard_monitor_add_listener(NativeHandle, native, CallbackKeeper.Hold(native), CallbackKeeper.Release);
+        try
+        {
+            return Interop.native_keyboard_monitor_add_listener(NativeHandle, native, CallbackKeeper.Hold(native), CallbackKeeper.Release);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     /// <summary>Unregisters a listener. Returns false if unknown.</summary>
     public bool RemoveListener(ulong listenerId)
     {
-        return Interop.native_keyboard_monitor_remove_listener(NativeHandle, listenerId);
+        try
+        {
+            return Interop.native_keyboard_monitor_remove_listener(NativeHandle, listenerId);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
 }

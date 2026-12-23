@@ -3,17 +3,6 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import CNativeAPI
-#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-import Darwin
-#elseif canImport(ucrt)
-import ucrt
-#elseif canImport(Glibc)
-import Glibc
-#elseif canImport(Musl)
-import Musl
-#elseif canImport(WASILibc)
-import WASILibc
-#endif
 
 public enum ControlSize: CInt {
   case regular = 0
@@ -59,7 +48,7 @@ extension SystemFontInfo {
 
   func toRaw() -> native_system_font_info_t {
     var raw = native_system_font_info_t()
-    raw.family_name = self.familyName.map { strdup($0) }
+    raw.family_name = self.familyName.flatMap { nativeapiStrdup($0) }
     raw.size = self.size
     raw.weight = self.weight
     raw.italic = self.italic
@@ -67,7 +56,7 @@ extension SystemFontInfo {
   }
 
   static func releaseRaw(_ raw: inout native_system_font_info_t) {
-    free(raw.family_name)
+    nativeapiFree(raw.family_name)
     raw.family_name = nil
   }
 }

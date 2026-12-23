@@ -581,7 +581,7 @@
             },
             "rust": {
               "name": "set_scrolled_handler",
-              "signature": "pub fn set_scrolled_handler(&self, handler: Option<Box<dyn Fn(f64, f64)>>)"
+              "signature": "pub fn set_scrolled_handler(&self, handler: Option<Box<dyn Fn(f64, f64) + Send + Sync>>)"
             },
             "swift": {
               "name": "setScrolledHandler",

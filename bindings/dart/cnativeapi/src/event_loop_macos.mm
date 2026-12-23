@@ -1,5 +1,6 @@
 #include "event_loop.h"
 
+#include <atomic>
 #include <cstdio>
 #include <cstdlib>
 
@@ -21,7 +22,7 @@ namespace {
 // SIGUSR2 is borrowed for one delivery; the previous action is put back
 // before `entry` runs.
 constexpr int kTakeoverSignal = SIGUSR2;
-void (*g_entry)(void) = nullptr;
+std::atomic<void (*)(void)> g_entry{nullptr};
 struct sigaction g_previous_action;
 
 // Open between two pumps, around whatever Dart runs in between: objects the
@@ -29,6 +30,11 @@ struct sigaction g_previous_action;
 // iteration surrounds that code.
 void* g_dart_turn_pool = nullptr;
 
+// Standalone `dart` CLI keeps thread 0 parked inside Dart_RunLoop() (not
+// pumping CFRunLoop or dispatch_get_main_queue()), so returning from the
+// signal handler would re-park thread 0 forever. Take over thread 0 here
+// (see event_loop.h for the Dart_RunLoop quiescence invariant) and exit via
+// async-signal-safe _Exit(0) rather than calling fflush(nullptr).
 void OnTakeoverSignal(int signal_number) {
   sigaction(signal_number, &g_previous_action, nullptr);
   // The handler runs with the signal blocked, and it never returns.
@@ -37,9 +43,12 @@ void OnTakeoverSignal(int signal_number) {
   sigaddset(&mask, signal_number);
   pthread_sigmask(SIG_UNBLOCK, &mask, nullptr);
 
-  g_entry();
-  // There is no Dart_RunLoop() left to go back to.
-  cnativeapi_exit(0);
+  void (*target)(void) = g_entry.load(std::memory_order_acquire);
+  if (target != nullptr) {
+    target();
+  }
+  // There is no Dart_RunLoop() left to go back to; _Exit is async-signal-safe.
+  _Exit(0);
 }
 
 // The first thread of the task is the one dyld started main() on.
@@ -61,24 +70,28 @@ pthread_t FindMainThread() {
 }  // namespace
 
 bool cnativeapi_run_ui_thread(void (*entry)(void)) {
-  if (entry == nullptr || g_entry != nullptr || pthread_main_np() != 0) {
+  if (entry == nullptr || pthread_main_np() != 0) {
+    return false;
+  }
+  void (*expected)(void) = nullptr;
+  if (!g_entry.compare_exchange_strong(expected, entry, std::memory_order_acq_rel)) {
     return false;
   }
   pthread_t main_thread = FindMainThread();
   if (main_thread == nullptr) {
+    g_entry.store(nullptr, std::memory_order_release);
     return false;
   }
-  g_entry = entry;
   struct sigaction action = {};
   action.sa_handler = OnTakeoverSignal;
   sigemptyset(&action.sa_mask);
   if (sigaction(kTakeoverSignal, &action, &g_previous_action) != 0) {
-    g_entry = nullptr;
+    g_entry.store(nullptr, std::memory_order_release);
     return false;
   }
   if (pthread_kill(main_thread, kTakeoverSignal) != 0) {
     sigaction(kTakeoverSignal, &g_previous_action, nullptr);
-    g_entry = nullptr;
+    g_entry.store(nullptr, std::memory_order_release);
     return false;
   }
   return true;

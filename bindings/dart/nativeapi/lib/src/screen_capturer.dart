@@ -54,9 +54,12 @@ class CaptureSourceSelectionOptions {
   ) => CaptureSourceSelectionOptions(
     allowDisplays: raw.allow_displays,
     allowWindows: raw.allow_windows,
-    parentWindow: raw.parent_window == 0
-        ? null
-        : Window.fromHandle(c.native_handle_retain(raw.parent_window)),
+    parentWindow: (() {
+      final retained = raw.parent_window == 0
+          ? 0
+          : c.native_handle_retain(raw.parent_window);
+      return retained == 0 ? null : Window.fromHandle(retained);
+    })(),
   );
 
   /// Allocates the C form; free it with [freeNative].
@@ -240,17 +243,21 @@ class ScreenCapturer {
           int delivery,
           ffi.Pointer<ffi.Void> _,
         ) {
+          var accept = false;
           try {
-            if (c.native_event_delivery_is_active(delivery)) {
-              callback(
-                arg0,
-                arg1 == 0
+            if (!c.native_event_delivery_is_active(delivery)) return;
+            callback(
+              arg0,
+              (() {
+                final retained = arg1 == 0 ? 0 : c.native_handle_retain(arg1);
+                return retained == 0
                     ? null
-                    : CaptureSource.fromHandle(c.native_handle_retain(arg1)),
-              );
-            }
+                    : CaptureSource.fromHandle(retained);
+              })(),
+            );
+            accept = true;
           } finally {
-            c.native_event_delivery_complete(delivery, true);
+            c.native_event_delivery_complete(delivery, accept);
           }
         });
     c.native_screen_capturer_select_source(
@@ -287,17 +294,19 @@ class ScreenCapturer {
           int delivery,
           ffi.Pointer<ffi.Void> _,
         ) {
+          var accept = false;
           try {
-            if (c.native_event_delivery_is_active(delivery)) {
-              callback(
-                arg0,
-                arg1 == 0
-                    ? null
-                    : Image.fromHandle(c.native_handle_retain(arg1)),
-              );
-            }
+            if (!c.native_event_delivery_is_active(delivery)) return;
+            callback(
+              arg0,
+              (() {
+                final retained = arg1 == 0 ? 0 : c.native_handle_retain(arg1);
+                return retained == 0 ? null : Image.fromHandle(retained);
+              })(),
+            );
+            accept = true;
           } finally {
-            c.native_event_delivery_complete(delivery, true);
+            c.native_event_delivery_complete(delivery, accept);
           }
         });
     c.native_screen_capturer_capture(

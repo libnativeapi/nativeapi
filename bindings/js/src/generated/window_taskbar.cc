@@ -723,8 +723,10 @@ napi_value Js_native_window_taskbar_get_all_thumbnail_buttons(napi_env env, napi
   }
   auto result = OnMainThread([&] { return native_window_taskbar_get_all_thumbnail_buttons(self); });
   Value value = Value::Array();
-  for (long i = 0; i < result.count; ++i) {
-    value.Push(Value::BigInt(result.taskbar_thumbnail_buttons[i]));
+  if (result.taskbar_thumbnail_buttons) {
+    for (long i = 0; i < result.count; ++i) {
+      value.Push(Value::BigInt(result.taskbar_thumbnail_buttons[i]));
+    }
   }
   // The handles now belong to JS; free just the array.
   native_taskbar_thumbnail_button_list_release(&result);

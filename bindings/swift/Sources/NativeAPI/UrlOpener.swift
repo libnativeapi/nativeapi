@@ -3,17 +3,6 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import CNativeAPI
-#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-import Darwin
-#elseif canImport(ucrt)
-import ucrt
-#elseif canImport(Glibc)
-import Glibc
-#elseif canImport(Musl)
-import Musl
-#elseif canImport(WASILibc)
-import WASILibc
-#endif
 
 public enum UrlOpenErrorCode: CInt {
   case none = 0
@@ -61,12 +50,12 @@ extension UrlOpenResult {
     var raw = native_url_open_result_t()
     raw.success = self.success
     raw.error_code = self.errorCode.raw
-    raw.error_message = self.errorMessage.map { strdup($0) }
+    raw.error_message = self.errorMessage.flatMap { nativeapiStrdup($0) }
     return raw
   }
 
   static func releaseRaw(_ raw: inout native_url_open_result_t) {
-    free(raw.error_message)
+    nativeapiFree(raw.error_message)
     raw.error_message = nil
   }
 }
@@ -82,14 +71,14 @@ public final class UrlOpener: Sendable {
   }
 
   public func canOpen(_ url: String) -> Bool {
-    let urlCString = strdup(url)
-    defer { free(urlCString) }
+    let urlCString = nativeapiStrdup(url)
+    defer { nativeapiFree(urlCString) }
     return native_url_opener_can_open(urlCString)
   }
 
   public func `open`(_ url: String) -> UrlOpenResult {
-    let urlCString = strdup(url)
-    defer { free(urlCString) }
+    let urlCString = nativeapiStrdup(url)
+    defer { nativeapiFree(urlCString) }
     var raw = native_url_opener_open(urlCString)
     let result = UrlOpenResult(raw: raw)
     native_url_open_result_free(&raw)

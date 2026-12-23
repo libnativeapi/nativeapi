@@ -3,17 +3,6 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import CNativeAPI
-#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-import Darwin
-#elseif canImport(ucrt)
-import ucrt
-#elseif canImport(Glibc)
-import Glibc
-#elseif canImport(Musl)
-import Musl
-#elseif canImport(WASILibc)
-import WASILibc
-#endif
 
 public enum SeparatorOrientation: CInt {
   case horizontal = 0
@@ -34,7 +23,7 @@ public enum SeparatorOrientation: CInt {
 
 /// Owned handle to a native `Toggle`.
 public class Toggle: View {
-  public override func releaseNativeHandle() {
+  override func performReleaseNativeHandle() {
     native_toggle_free(nativeHandle)
   }
 
@@ -66,22 +55,22 @@ public class Toggle: View {
 
 /// Owned handle to a native `Checkbox`.
 public class Checkbox: View {
-  public override func releaseNativeHandle() {
+  override func performReleaseNativeHandle() {
     native_checkbox_free(nativeHandle)
   }
 
   /// Creates a new `Checkbox`; returns nil if the native side failed.
   public class func create(_ text: String, isChecked: Bool) -> Checkbox? {
-    let textCString = strdup(text)
-    defer { free(textCString) }
+    let textCString = nativeapiStrdup(text)
+    defer { nativeapiFree(textCString) }
     let handle = native_checkbox_create(textCString, isChecked)
     guard handle != NATIVE_INVALID_CHECKBOX else { return nil }
     return Checkbox(nativeHandle: handle)
   }
 
   public func setText(_ text: String) -> Void {
-    let textCString = strdup(text)
-    defer { free(textCString) }
+    let textCString = nativeapiStrdup(text)
+    defer { nativeapiFree(textCString) }
     native_checkbox_set_text(nativeHandle, textCString)
   }
 
@@ -112,7 +101,7 @@ public class Checkbox: View {
 
 /// Owned handle to a native `Slider`.
 public class Slider: View {
-  public override func releaseNativeHandle() {
+  override func performReleaseNativeHandle() {
     native_slider_free(nativeHandle)
   }
 
@@ -164,7 +153,7 @@ public class Slider: View {
 
 /// Owned handle to a native `Picker`.
 public class Picker: View {
-  public override func releaseNativeHandle() {
+  override func performReleaseNativeHandle() {
     native_picker_free(nativeHandle)
   }
 
@@ -176,8 +165,8 @@ public class Picker: View {
   }
 
   public func setItems(_ items: [String]) -> Void {
-    let itemsPointers = items.map { strdup($0) }
-    defer { itemsPointers.forEach { free($0) } }
+    let itemsPointers = items.map { nativeapiStrdup($0) }
+    defer { itemsPointers.forEach { nativeapiFree($0) } }
     var itemsList = native_string_list_t()
     itemsList.count = numericCast(itemsPointers.count)
     if !itemsPointers.isEmpty {
@@ -216,7 +205,7 @@ public class Picker: View {
 
 /// Owned handle to a native `ProgressBar`.
 public class ProgressBar: View {
-  public override func releaseNativeHandle() {
+  override func performReleaseNativeHandle() {
     native_progress_bar_free(nativeHandle)
   }
 
@@ -247,7 +236,7 @@ public class ProgressBar: View {
 
 /// Owned handle to a native `Separator`.
 public class Separator: View {
-  public override func releaseNativeHandle() {
+  override func performReleaseNativeHandle() {
     native_separator_free(nativeHandle)
   }
 

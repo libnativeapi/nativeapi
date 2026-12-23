@@ -789,8 +789,10 @@ napi_value Js_native_menu_get_all_items(napi_env env, napi_callback_info info) {
   }
   auto result = OnMainThread([&] { return native_menu_get_all_items(self); });
   Value value = Value::Array();
-  for (long i = 0; i < result.count; ++i) {
-    value.Push(Value::BigInt(result.menu_items[i]));
+  if (result.menu_items) {
+    for (long i = 0; i < result.count; ++i) {
+      value.Push(Value::BigInt(result.menu_items[i]));
+    }
   }
   // The handles now belong to JS; free just the array.
   native_menu_item_list_release(&result);

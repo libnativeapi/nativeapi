@@ -48,6 +48,8 @@ class DisplayManager:
         """
 
         def trampoline(raw, _user_data):
+            if not raw:
+                return
             event = _display.DisplayEvent._from_c(raw.contents)
             if event is not None:
                 _rt.deliver_event(callback, event)

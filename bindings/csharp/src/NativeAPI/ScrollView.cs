@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CNativeAPI;
 
 namespace NativeAPI;
@@ -25,37 +26,72 @@ public partial class ScrollView : View
     {
         get
         {
-            var rawResult = Interop.native_scroll_view_get_content_view(NativeHandle);
-            return rawResult == 0 ? null : new View(rawResult);
+            try
+            {
+                var rawResult = Interop.native_scroll_view_get_content_view(NativeHandle);
+                return rawResult == 0 ? null : new View(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetContentSize(Size size)
     {
-        var rawSize = size.ToRaw();
-        Interop.native_scroll_view_set_content_size(NativeHandle, rawSize);
+        try
+        {
+            var rawSize = size.ToRaw();
+            Interop.native_scroll_view_set_content_size(NativeHandle, rawSize);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public Size ContentSize
     {
         get
         {
-            var rawResult = Interop.native_scroll_view_get_content_size(NativeHandle);
-            return Size.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_scroll_view_get_content_size(NativeHandle);
+                return Size.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetScrollAxes(bool horizontal, bool vertical)
     {
-        Interop.native_scroll_view_set_scroll_axes(NativeHandle, horizontal, vertical);
+        try
+        {
+            Interop.native_scroll_view_set_scroll_axes(NativeHandle, horizontal, vertical);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsHorizontalScrollEnabled
     {
         get
         {
-            var rawResult = Interop.native_scroll_view_is_horizontal_scroll_enabled(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_scroll_view_is_horizontal_scroll_enabled(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -63,48 +99,90 @@ public partial class ScrollView : View
     {
         get
         {
-            var rawResult = Interop.native_scroll_view_is_vertical_scroll_enabled(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_scroll_view_is_vertical_scroll_enabled(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetShowsScrollIndicators(bool show)
     {
-        Interop.native_scroll_view_set_shows_scroll_indicators(NativeHandle, show);
+        try
+        {
+            Interop.native_scroll_view_set_shows_scroll_indicators(NativeHandle, show);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool ShowsScrollIndicators
     {
         get
         {
-            var rawResult = Interop.native_scroll_view_get_shows_scroll_indicators(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_scroll_view_get_shows_scroll_indicators(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetScrollOffset(Point offset, bool animated)
     {
-        var rawOffset = offset.ToRaw();
-        Interop.native_scroll_view_set_scroll_offset(NativeHandle, rawOffset, animated);
+        try
+        {
+            var rawOffset = offset.ToRaw();
+            Interop.native_scroll_view_set_scroll_offset(NativeHandle, rawOffset, animated);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public Point ScrollOffset
     {
         get
         {
-            var rawResult = Interop.native_scroll_view_get_scroll_offset(NativeHandle);
-            return Point.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_scroll_view_get_scroll_offset(NativeHandle);
+                return Point.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetScrolledHandler(Action<double, double>? handler)
     {
-        ScrollViewSetScrolledHandlerHandlerNativeCallback? nativeHandler = null;
-        if (handler is { } bodyHandler)
+        try
         {
-            nativeHandler = (arg0, arg1, userData) => bodyHandler(arg0, arg1);
+            ScrollViewSetScrolledHandlerHandlerNativeCallback? nativeHandler = null;
+            if (handler is { } bodyHandler)
+            {
+                nativeHandler = (arg0, arg1, userData) => { try { bodyHandler(arg0, arg1); } catch (Exception) { } };
+            }
+            Interop.native_scroll_view_set_scrolled_handler(NativeHandle, nativeHandler, CallbackKeeper.Hold(nativeHandler), CallbackKeeper.Release);
         }
-        Interop.native_scroll_view_set_scrolled_handler(NativeHandle, nativeHandler, CallbackKeeper.Hold(nativeHandler), CallbackKeeper.Release);
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
 }

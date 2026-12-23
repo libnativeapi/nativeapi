@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CNativeAPI;
 
 namespace NativeAPI;
@@ -84,13 +85,21 @@ public sealed partial class NotificationManager
 
     public bool ShowLocal(string tag, string title, string subtitle, string message, bool isSilent, IReadOnlyList<string> actions)
     {
-        var itemsActions = Interop.AllocUtf8Array(actions);
-        var blockActions = Interop.AllocPointerArray(itemsActions);
-        var listActions = new native_string_list_t { items = blockActions, count = new CLong(itemsActions.Length) };
-        var rawResult = Interop.native_notification_manager_show_local(tag, title, subtitle, message, isSilent, listActions);
-        Interop.FreeUtf8Array(itemsActions);
-        Marshal.FreeHGlobal(blockActions);
-        return rawResult;
+        IntPtr[]? itemsActions = null;
+        var blockActions = IntPtr.Zero;
+        try
+        {
+            itemsActions = Interop.AllocUtf8Array(actions);
+            blockActions = Interop.AllocPointerArray(itemsActions);
+            var listActions = new native_string_list_t { items = blockActions, count = new CLong(itemsActions.Length) };
+            var rawResult = Interop.native_notification_manager_show_local(tag, title, subtitle, message, isSilent, listActions);
+            return rawResult;
+        }
+        finally
+        {
+            if (itemsActions is not null) Interop.FreeUtf8Array(itemsActions);
+            if (blockActions != IntPtr.Zero) Marshal.FreeHGlobal(blockActions);
+        }
     }
 
     public bool Remove(string tag)
@@ -114,14 +123,20 @@ public sealed partial class NotificationManager
     {
         NotificationEventNativeCallback native = (evt, userData) =>
         {
-            if (evt == IntPtr.Zero)
+            try
             {
-                return;
+                if (evt == IntPtr.Zero)
+                {
+                    return;
+                }
+                var value = NotificationEvent.FromRaw(Marshal.PtrToStructure<native_notification_event_t>(evt));
+                if (value is not null)
+                {
+                    callback(value);
+                }
             }
-            var value = NotificationEvent.FromRaw(Marshal.PtrToStructure<native_notification_event_t>(evt));
-            if (value is not null)
+            catch (Exception)
             {
-                callback(value);
             }
         };
         return Interop.native_notification_manager_add_listener(native, CallbackKeeper.Hold(native), CallbackKeeper.Release);

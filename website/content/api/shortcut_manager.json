@@ -89,7 +89,7 @@
             },
             "rust": {
               "name": "add_listener",
-              "signature": "pub fn add_listener(callback: impl Fn(&ShortcutEvent) + 'static) -> ListenerId\npub fn remove_listener(listener_id: ListenerId) -> bool"
+              "signature": "pub fn add_listener(callback: impl Fn(&ShortcutEvent) + Send + Sync + 'static) -> ListenerId\npub fn remove_listener(listener_id: ListenerId) -> bool"
             },
             "swift": {
               "name": "addListener",
@@ -195,7 +195,7 @@
             },
             "rust": {
               "name": "register_with_accelerator_and_callback",
-              "signature": "pub fn register_with_accelerator_and_callback(accelerator: &str, callback: impl Fn() + 'static) -> Option<Shortcut>"
+              "signature": "pub fn register_with_accelerator_and_callback(accelerator: &str, callback: impl Fn() + Send + Sync + 'static) -> Option<Shortcut>"
             },
             "swift": {
               "name": "registerWithAcceleratorAndCallback",

@@ -39,7 +39,7 @@ napi_value Js_native_clipboard_read(napi_env env, napi_callback_info info) {
   if (!GetCallback(env, args[0], /*optional=*/false, &p0)) {
     return nullptr;
   }
-  OnMainThread([&] { return native_clipboard_read(+[](bool arg0, const native_clipboard_data_t* arg1, native_event_delivery_t delivery, void* user_data) { Callback::DispatchEvent(user_data, {Value::Bool(arg0), ToValue((*arg1))}, delivery); }, p0, &Callback::ReleaseUserData); });
+  OnMainThread([&] { return native_clipboard_read(+[](bool arg0, const native_clipboard_data_t* arg1, native_event_delivery_t delivery, void* user_data) { if (arg1 == nullptr) { native_event_delivery_complete(delivery, false); return; } Callback::DispatchEvent(user_data, {Value::Bool(arg0), ToValue((*arg1))}, delivery); }, p0, &Callback::ReleaseUserData); });
   return Undefined(env);
 }
 
@@ -114,7 +114,7 @@ napi_value Js_native_clipboard_read_file_paths(napi_env env, napi_callback_info 
   if (!GetCallback(env, args[0], /*optional=*/false, &p0)) {
     return nullptr;
   }
-  OnMainThread([&] { return native_clipboard_read_file_paths(+[](bool arg0, const native_string_list_t* arg1, native_event_delivery_t delivery, void* user_data) { Callback::DispatchEvent(user_data, {Value::Bool(arg0), CopyStringList((*arg1))}, delivery); }, p0, &Callback::ReleaseUserData); });
+  OnMainThread([&] { return native_clipboard_read_file_paths(+[](bool arg0, const native_string_list_t* arg1, native_event_delivery_t delivery, void* user_data) { if (arg1 == nullptr) { native_event_delivery_complete(delivery, false); return; } Callback::DispatchEvent(user_data, {Value::Bool(arg0), CopyStringList((*arg1))}, delivery); }, p0, &Callback::ReleaseUserData); });
   return Undefined(env);
 }
 
@@ -560,7 +560,7 @@ napi_value Js_native_clipboard_scope_read(napi_env env, napi_callback_info info)
   if (!GetCallback(env, args[1], /*optional=*/false, &p0)) {
     return nullptr;
   }
-  OnMainThread([&] { return native_clipboard_scope_read(self, +[](bool arg0, const native_clipboard_data_t* arg1, native_event_delivery_t delivery, void* user_data) { Callback::DispatchEvent(user_data, {Value::Bool(arg0), ToValue((*arg1))}, delivery); }, p0, &Callback::ReleaseUserData); });
+  OnMainThread([&] { return native_clipboard_scope_read(self, +[](bool arg0, const native_clipboard_data_t* arg1, native_event_delivery_t delivery, void* user_data) { if (arg1 == nullptr) { native_event_delivery_complete(delivery, false); return; } Callback::DispatchEvent(user_data, {Value::Bool(arg0), ToValue((*arg1))}, delivery); }, p0, &Callback::ReleaseUserData); });
   return Undefined(env);
 }
 
@@ -655,7 +655,7 @@ napi_value Js_native_clipboard_scope_read_file_paths(napi_env env, napi_callback
   if (!GetCallback(env, args[1], /*optional=*/false, &p0)) {
     return nullptr;
   }
-  OnMainThread([&] { return native_clipboard_scope_read_file_paths(self, +[](bool arg0, const native_string_list_t* arg1, native_event_delivery_t delivery, void* user_data) { Callback::DispatchEvent(user_data, {Value::Bool(arg0), CopyStringList((*arg1))}, delivery); }, p0, &Callback::ReleaseUserData); });
+  OnMainThread([&] { return native_clipboard_scope_read_file_paths(self, +[](bool arg0, const native_string_list_t* arg1, native_event_delivery_t delivery, void* user_data) { if (arg1 == nullptr) { native_event_delivery_complete(delivery, false); return; } Callback::DispatchEvent(user_data, {Value::Bool(arg0), CopyStringList((*arg1))}, delivery); }, p0, &Callback::ReleaseUserData); });
   return Undefined(env);
 }
 

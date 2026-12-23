@@ -85,7 +85,7 @@
             },
             "rust": {
               "name": "add_listener",
-              "signature": "pub fn add_listener(callback: impl Fn(&WindowEvent) + 'static) -> ListenerId\npub fn remove_listener(listener_id: ListenerId) -> bool"
+              "signature": "pub fn add_listener(callback: impl Fn(&WindowEvent) + Send + Sync + 'static) -> ListenerId\npub fn remove_listener(listener_id: ListenerId) -> bool"
             },
             "swift": {
               "name": "addListener",
@@ -326,7 +326,7 @@
             },
             "rust": {
               "name": "set_will_show_hook",
-              "signature": "pub fn set_will_show_hook(hook: Option<Box<dyn Fn(u32)>>)"
+              "signature": "pub fn set_will_show_hook(hook: Option<Box<dyn Fn(u32) + Send + Sync>>)"
             },
             "swift": {
               "name": "setWillShowHook",
@@ -373,7 +373,7 @@
             },
             "rust": {
               "name": "set_will_hide_hook",
-              "signature": "pub fn set_will_hide_hook(hook: Option<Box<dyn Fn(u32)>>)"
+              "signature": "pub fn set_will_hide_hook(hook: Option<Box<dyn Fn(u32) + Send + Sync>>)"
             },
             "swift": {
               "name": "setWillHideHook",

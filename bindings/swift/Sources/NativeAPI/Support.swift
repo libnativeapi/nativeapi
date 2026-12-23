@@ -18,6 +18,22 @@ import WASILibc
 /// Identifies one registered event listener.
 public typealias ListenerId = native_listener_id_t
 
+/// Duplicates a Swift string with libc `strdup` so other generated files need not import libc.
+func nativeapiStrdup(_ value: String) -> UnsafeMutablePointer<CChar>? {
+  strdup(value)
+}
+
+/// Frees a C allocation created by `nativeapiStrdup`.
+func nativeapiFree(_ pointer: UnsafeMutableRawPointer?) {
+  free(pointer)
+}
+
+/// Rejects strings containing interior NUL bytes before crossing C string APIs.
+func nativeapiValidClipboardText(_ value: String?) -> Bool {
+  guard let value else { return true }
+  return !value.utf8.contains(0)
+}
+
 /// Releases the callback context the bindings hand to C as `user_data`.
 let nativeapiReleaseUserData: native_release_user_data_t = { userData in
   guard let userData else { return }
@@ -33,8 +49,8 @@ func nativeapiOwned<T>(_ handle: UInt64, _ make: (UInt64) -> T) -> T? {
 /// Copies a native string list into Swift strings.
 func nativeapiStringList(_ raw: native_string_list_t) -> [String] {
   guard let items = raw.items else { return [] }
-  return (0..<Int(raw.count)).compactMap { index in
-    items[index].map { String(cString: $0) }
+  return (0..<Int(raw.count)).map { index in
+    items[index].map { String(cString: $0) } ?? ""
   }
 }
 

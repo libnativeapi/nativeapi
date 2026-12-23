@@ -65,20 +65,26 @@ impl KeyboardMonitor {
     ///
     /// The closure is dropped on the main thread once the listener is removed
     /// or its emitter destroyed.
-    pub fn add_listener(&self, callback: impl Fn(&KeyboardEvent) + 'static) -> ListenerId {
+    pub fn add_listener(&self, callback: impl Fn(&KeyboardEvent) + Send + Sync + 'static) -> ListenerId {
         unsafe extern "C" fn trampoline(event: *const cnativeapi::native_keyboard_event_t, user_data: *mut std::ffi::c_void) {
             if event.is_null() || user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const Box<dyn Fn(&KeyboardEvent)>);
-            if let Some(event) = KeyboardEvent::from_raw(&*event) {
-                callback(&event);
-            }
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let callback = &*(user_data as *const Box<dyn Fn(&KeyboardEvent) + Send + Sync>);
+                if let Some(event) = KeyboardEvent::from_raw(&*event) {
+                    callback(&event);
+                }
+            }));
         }
-        let boxed: Box<Box<dyn Fn(&KeyboardEvent)>> = Box::new(Box::new(callback));
+        let boxed: Box<Box<dyn Fn(&KeyboardEvent) + Send + Sync>> = Box::new(Box::new(callback));
         let user_data = Box::into_raw(boxed) as *mut std::ffi::c_void;
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-            drop(Box::from_raw(user_data as *mut Box<dyn Fn(&KeyboardEvent)>));
+            if !user_data.is_null() {
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut Box<dyn Fn(&KeyboardEvent) + Send + Sync>));
+                }));
+            }
         }
         unsafe { cnativeapi::native_keyboard_monitor_add_listener(self.handle, Some(trampoline), user_data, Some(release)) }
     }

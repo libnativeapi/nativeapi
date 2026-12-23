@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CNativeAPI;
 
 namespace NativeAPI;
@@ -370,29 +371,45 @@ public abstract record ViewEvent
 /// <summary>Owned handle to a native View.</summary>
 public partial class View : IDisposable
 {
-    public ulong NativeHandle { get; private set; }
+    private ulong _nativeHandle;
+    public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
 
     public View(ulong nativeHandle, bool ownsHandle = true)
     {
-        NativeHandle = nativeHandle;
+        _nativeHandle = nativeHandle;
         _ownsHandle = ownsHandle;
+        if (!ownsHandle)
+        {
+            GC.SuppressFinalize(this);
+        }
     }
 
-    ~View() => ReleaseHandle();
+    ~View() => ReleaseHandle(finalizing: true);
 
     public void Dispose()
     {
-        ReleaseHandle();
+        ReleaseHandle(finalizing: false);
         GC.SuppressFinalize(this);
     }
 
-    private void ReleaseHandle()
+    private void ReleaseHandle(bool finalizing)
     {
-        if (_ownsHandle && NativeHandle != 0)
+        if (!_ownsHandle)
         {
-            Interop.native_view_free(NativeHandle);
-            NativeHandle = 0;
+            return;
+        }
+        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
+        if (handle != 0)
+        {
+            if (finalizing)
+            {
+                Interop.native_handle_finalize_u64(handle);
+            }
+            else
+            {
+                Interop.native_view_free(handle);
+            }
         }
     }
 
@@ -452,62 +469,113 @@ public partial class View : IDisposable
 
     public static void SetFrames(IReadOnlyList<ViewFrameUpdate> updates)
     {
-        var rawUpdatesItems = new native_view_frame_update_t[updates.Count];
+        native_view_frame_update_t[]? rawUpdatesItems = null;
+        var builtUpdatesCount = 0;
         var ptrUpdates = IntPtr.Zero;
-        if (updates.Count > 0)
+        try
         {
-            var itemSizeUpdates = Marshal.SizeOf<native_view_frame_update_t>();
-            ptrUpdates = Marshal.AllocHGlobal(itemSizeUpdates * updates.Count);
-            for (var i = 0; i < updates.Count; ++i)
+            rawUpdatesItems = new native_view_frame_update_t[updates.Count];
+            if (updates.Count > 0)
             {
-                rawUpdatesItems[i] = updates[i].ToRaw();
-                Marshal.StructureToPtr(rawUpdatesItems[i], IntPtr.Add(ptrUpdates, i * itemSizeUpdates), false);
+                var itemSizeUpdates = Marshal.SizeOf<native_view_frame_update_t>();
+                ptrUpdates = Marshal.AllocHGlobal(itemSizeUpdates * updates.Count);
+                for (var i = 0; i < updates.Count; ++i)
+                {
+                    rawUpdatesItems[i] = updates[i].ToRaw();
+                    builtUpdatesCount = i + 1;
+                    Marshal.StructureToPtr(rawUpdatesItems[i], IntPtr.Add(ptrUpdates, i * itemSizeUpdates), false);
+                }
             }
+            Interop.native_view_set_frames(ptrUpdates, (nuint)rawUpdatesItems.Length);
         }
-        Interop.native_view_set_frames(ptrUpdates, (nuint)rawUpdatesItems.Length);
-        if (ptrUpdates != IntPtr.Zero)
+        finally
         {
-            for (var i = 0; i < rawUpdatesItems.Length; ++i)
-                ViewFrameUpdate.ReleaseRaw(ref rawUpdatesItems[i]);
-            Marshal.FreeHGlobal(ptrUpdates);
+            if (rawUpdatesItems is not null)
+            {
+                for (var i = 0; i < builtUpdatesCount; ++i)
+                    ViewFrameUpdate.ReleaseRaw(ref rawUpdatesItems[i]);
+            }
+            if (ptrUpdates != IntPtr.Zero)
+            {
+                Marshal.FreeHGlobal(ptrUpdates);
+            }
         }
     }
 
     public static Size MeasureText(string text, TextMeasureOptions options)
     {
-        var rawOptions = options.ToRaw();
-        var rawResult = Interop.native_view_measure_text(text, rawOptions);
-        TextMeasureOptions.ReleaseRaw(ref rawOptions);
-        return Size.FromRaw(in rawResult);
+        native_text_measure_options_t rawOptions = default;
+        var hasRawOptions = false;
+        try
+        {
+            rawOptions = options.ToRaw();
+            hasRawOptions = true;
+            var rawResult = Interop.native_view_measure_text(text, rawOptions);
+            return Size.FromRaw(in rawResult);
+        }
+        finally
+        {
+            if (hasRawOptions) TextMeasureOptions.ReleaseRaw(ref rawOptions);
+        }
     }
 
     public static FontMetrics MeasureFontMetrics(FontMetricsOptions options)
     {
-        var rawOptions = options.ToRaw();
-        var rawResult = Interop.native_view_measure_font_metrics(rawOptions);
-        FontMetricsOptions.ReleaseRaw(ref rawOptions);
-        var result = FontMetrics.FromRaw(in rawResult);
-        Interop.native_font_metrics_free(ref rawResult);
-        return result;
+        native_font_metrics_options_t rawOptions = default;
+        var hasRawOptions = false;
+        try
+        {
+            rawOptions = options.ToRaw();
+            hasRawOptions = true;
+            var rawResult = Interop.native_view_measure_font_metrics(rawOptions);
+            var result = FontMetrics.FromRaw(in rawResult);
+            Interop.native_font_metrics_free(ref rawResult);
+            return result;
+        }
+        finally
+        {
+            if (hasRawOptions) FontMetricsOptions.ReleaseRaw(ref rawOptions);
+        }
     }
 
     public bool RequestUpdate()
     {
-        var rawResult = Interop.native_view_request_update(NativeHandle);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_view_request_update(NativeHandle);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void CancelUpdate()
     {
-        Interop.native_view_cancel_update(NativeHandle);
+        try
+        {
+            Interop.native_view_cancel_update(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsUpdatePending
     {
         get
         {
-            var rawResult = Interop.native_view_is_update_pending(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_view_is_update_pending(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -515,8 +583,15 @@ public partial class View : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_view_get_id(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_view_get_id(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -524,67 +599,130 @@ public partial class View : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_view_get_backend(NativeHandle);
-            return (ViewBackend)rawResult;
+            try
+            {
+                var rawResult = Interop.native_view_get_backend(NativeHandle);
+                return (ViewBackend)rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void AddSubview(View? subview)
     {
-        Interop.native_view_add_subview(NativeHandle, subview?.NativeHandle ?? 0);
+        try
+        {
+            Interop.native_view_add_subview(NativeHandle, subview?.NativeHandle ?? 0);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void InsertSubview(ulong index, View? subview)
     {
-        Interop.native_view_insert_subview(NativeHandle, new CULong(checked((nuint)index)), subview?.NativeHandle ?? 0);
+        try
+        {
+            Interop.native_view_insert_subview(NativeHandle, new CULong(checked((nuint)index)), subview?.NativeHandle ?? 0);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool RemoveSubview(View? subview)
     {
-        var rawResult = Interop.native_view_remove_subview(NativeHandle, subview?.NativeHandle ?? 0);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_view_remove_subview(NativeHandle, subview?.NativeHandle ?? 0);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool RemoveSubviewAt(ulong index)
     {
-        var rawResult = Interop.native_view_remove_subview_at(NativeHandle, new CULong(checked((nuint)index)));
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_view_remove_subview_at(NativeHandle, new CULong(checked((nuint)index)));
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void ClearSubviews()
     {
-        Interop.native_view_clear_subviews(NativeHandle);
+        try
+        {
+            Interop.native_view_clear_subviews(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public ulong SubviewCount
     {
         get
         {
-            var rawResult = Interop.native_view_get_subview_count(NativeHandle);
-            return (ulong)rawResult.Value;
+            try
+            {
+                var rawResult = Interop.native_view_get_subview_count(NativeHandle);
+                return (ulong)rawResult.Value;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public View? GetSubviewAt(ulong index)
     {
-        var rawResult = Interop.native_view_get_subview_at(NativeHandle, new CULong(checked((nuint)index)));
-        return rawResult == 0 ? null : new View(rawResult);
+        try
+        {
+            var rawResult = Interop.native_view_get_subview_at(NativeHandle, new CULong(checked((nuint)index)));
+            return rawResult == 0 ? null : new View(rawResult);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public View[] Subviews
     {
         get
         {
-            var rawResult = Interop.native_view_get_subviews(NativeHandle);
-            var count = rawResult.views == IntPtr.Zero ? 0 : checked((int)rawResult.count.Value);
-            var items = new View[count];
-            for (var i = 0; i < count; i++)
+            try
             {
-                items[i] = new View((ulong)Marshal.ReadInt64(rawResult.views, i * 8));
+                var rawResult = Interop.native_view_get_subviews(NativeHandle);
+                var count = rawResult.views == IntPtr.Zero ? 0 : checked((int)rawResult.count.Value);
+                var items = new View[count];
+                for (var i = 0; i < count; i++)
+                {
+                    items[i] = new View((ulong)Marshal.ReadInt64(rawResult.views, i * 8));
+                }
+                // The handles now belong to `items`; free just the array.
+                Interop.native_view_list_release(ref rawResult);
+                return items;
             }
-            // The handles now belong to `items`; free just the array.
-            Interop.native_view_list_release(ref rawResult);
-            return items;
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -592,8 +730,15 @@ public partial class View : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_view_get_parent(NativeHandle);
-            return rawResult == 0 ? null : new View(rawResult);
+            try
+            {
+                var rawResult = Interop.native_view_get_parent(NativeHandle);
+                return rawResult == 0 ? null : new View(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -601,23 +746,44 @@ public partial class View : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_view_get_window(NativeHandle);
-            return rawResult == 0 ? null : new Window(rawResult);
+            try
+            {
+                var rawResult = Interop.native_view_get_window(NativeHandle);
+                return rawResult == 0 ? null : new Window(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetFrame(Rectangle frame)
     {
-        var rawFrame = frame.ToRaw();
-        Interop.native_view_set_frame(NativeHandle, rawFrame);
+        try
+        {
+            var rawFrame = frame.ToRaw();
+            Interop.native_view_set_frame(NativeHandle, rawFrame);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public Rectangle Frame
     {
         get
         {
-            var rawResult = Interop.native_view_get_frame(NativeHandle);
-            return Rectangle.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_view_get_frame(NativeHandle);
+                return Rectangle.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -625,23 +791,44 @@ public partial class View : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_view_get_bounds_in_root(NativeHandle);
-            return Rectangle.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_view_get_bounds_in_root(NativeHandle);
+                return Rectangle.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetPreferredSize(Size size)
     {
-        var rawSize = size.ToRaw();
-        Interop.native_view_set_preferred_size(NativeHandle, rawSize);
+        try
+        {
+            var rawSize = size.ToRaw();
+            Interop.native_view_set_preferred_size(NativeHandle, rawSize);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public Size PreferredSize
     {
         get
         {
-            var rawResult = Interop.native_view_get_preferred_size(NativeHandle);
-            return Size.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_view_get_preferred_size(NativeHandle);
+                return Size.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -649,137 +836,270 @@ public partial class View : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_view_get_intrinsic_size(NativeHandle);
-            return Size.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_view_get_intrinsic_size(NativeHandle);
+                return Size.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetFlex(double flex)
     {
-        Interop.native_view_set_flex(NativeHandle, flex);
+        try
+        {
+            Interop.native_view_set_flex(NativeHandle, flex);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public double Flex
     {
         get
         {
-            var rawResult = Interop.native_view_get_flex(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_view_get_flex(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetAlignment(ViewAlignment alignment)
     {
-        Interop.native_view_set_alignment(NativeHandle, (int)alignment);
+        try
+        {
+            Interop.native_view_set_alignment(NativeHandle, (int)alignment);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public ViewAlignment Alignment
     {
         get
         {
-            var rawResult = Interop.native_view_get_alignment(NativeHandle);
-            return (ViewAlignment)rawResult;
+            try
+            {
+                var rawResult = Interop.native_view_get_alignment(NativeHandle);
+                return (ViewAlignment)rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetLayout(ViewLayout layout)
     {
-        Interop.native_view_set_layout(NativeHandle, (int)layout);
+        try
+        {
+            Interop.native_view_set_layout(NativeHandle, (int)layout);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public ViewLayout Layout
     {
         get
         {
-            var rawResult = Interop.native_view_get_layout(NativeHandle);
-            return (ViewLayout)rawResult;
+            try
+            {
+                var rawResult = Interop.native_view_get_layout(NativeHandle);
+                return (ViewLayout)rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetSpacing(double spacing)
     {
-        Interop.native_view_set_spacing(NativeHandle, spacing);
+        try
+        {
+            Interop.native_view_set_spacing(NativeHandle, spacing);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public double Spacing
     {
         get
         {
-            var rawResult = Interop.native_view_get_spacing(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_view_get_spacing(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetPadding(EdgeInsets padding)
     {
-        var rawPadding = padding.ToRaw();
-        Interop.native_view_set_padding(NativeHandle, rawPadding);
+        try
+        {
+            var rawPadding = padding.ToRaw();
+            Interop.native_view_set_padding(NativeHandle, rawPadding);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public EdgeInsets Padding
     {
         get
         {
-            var rawResult = Interop.native_view_get_padding(NativeHandle);
-            return EdgeInsets.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_view_get_padding(NativeHandle);
+                return EdgeInsets.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetVisible(bool isVisible)
     {
-        Interop.native_view_set_visible(NativeHandle, isVisible);
+        try
+        {
+            Interop.native_view_set_visible(NativeHandle, isVisible);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsVisible
     {
         get
         {
-            var rawResult = Interop.native_view_is_visible(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_view_is_visible(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetEnabled(bool isEnabled)
     {
-        Interop.native_view_set_enabled(NativeHandle, isEnabled);
+        try
+        {
+            Interop.native_view_set_enabled(NativeHandle, isEnabled);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsEnabled
     {
         get
         {
-            var rawResult = Interop.native_view_is_enabled(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_view_is_enabled(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetBackgroundColor(Color color)
     {
-        var rawColor = color.ToRaw();
-        Interop.native_view_set_background_color(NativeHandle, rawColor);
+        try
+        {
+            var rawColor = color.ToRaw();
+            Interop.native_view_set_background_color(NativeHandle, rawColor);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public Color BackgroundColor
     {
         get
         {
-            var rawResult = Interop.native_view_get_background_color(NativeHandle);
-            return Color.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_view_get_background_color(NativeHandle);
+                return Color.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetBorder(Color color, double width)
     {
-        var rawColor = color.ToRaw();
-        Interop.native_view_set_border(NativeHandle, rawColor, width);
+        try
+        {
+            var rawColor = color.ToRaw();
+            Interop.native_view_set_border(NativeHandle, rawColor, width);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public Color BorderColor
     {
         get
         {
-            var rawResult = Interop.native_view_get_border_color(NativeHandle);
-            return Color.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_view_get_border_color(NativeHandle);
+                return Color.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -787,174 +1107,362 @@ public partial class View : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_view_get_border_width(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_view_get_border_width(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetCornerRadius(double radius)
     {
-        Interop.native_view_set_corner_radius(NativeHandle, radius);
+        try
+        {
+            Interop.native_view_set_corner_radius(NativeHandle, radius);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public double CornerRadius
     {
         get
         {
-            var rawResult = Interop.native_view_get_corner_radius(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_view_get_corner_radius(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetOpacity(double opacity)
     {
-        Interop.native_view_set_opacity(NativeHandle, opacity);
+        try
+        {
+            Interop.native_view_set_opacity(NativeHandle, opacity);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public double Opacity
     {
         get
         {
-            var rawResult = Interop.native_view_get_opacity(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_view_get_opacity(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetClipToBounds(bool isClipToBounds)
     {
-        Interop.native_view_set_clip_to_bounds(NativeHandle, isClipToBounds);
+        try
+        {
+            Interop.native_view_set_clip_to_bounds(NativeHandle, isClipToBounds);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsClipToBounds
     {
         get
         {
-            var rawResult = Interop.native_view_is_clip_to_bounds(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_view_is_clip_to_bounds(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetHitTestVisible(bool isHitTestVisible)
     {
-        Interop.native_view_set_hit_test_visible(NativeHandle, isHitTestVisible);
+        try
+        {
+            Interop.native_view_set_hit_test_visible(NativeHandle, isHitTestVisible);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsHitTestVisible
     {
         get
         {
-            var rawResult = Interop.native_view_is_hit_test_visible(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_view_is_hit_test_visible(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetInactiveHoverEnabled(bool isInactiveHoverEnabled)
     {
-        Interop.native_view_set_inactive_hover_enabled(NativeHandle, isInactiveHoverEnabled);
+        try
+        {
+            Interop.native_view_set_inactive_hover_enabled(NativeHandle, isInactiveHoverEnabled);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsInactiveHoverEnabled
     {
         get
         {
-            var rawResult = Interop.native_view_is_inactive_hover_enabled(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_view_is_inactive_hover_enabled(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetShadow(Color color, double radius, double offsetX, double offsetY)
     {
-        var rawColor = color.ToRaw();
-        Interop.native_view_set_shadow(NativeHandle, rawColor, radius, offsetX, offsetY);
+        try
+        {
+            var rawColor = color.ToRaw();
+            Interop.native_view_set_shadow(NativeHandle, rawColor, radius, offsetX, offsetY);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void ClearShadow()
     {
-        Interop.native_view_clear_shadow(NativeHandle);
+        try
+        {
+            Interop.native_view_clear_shadow(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool HasShadow
     {
         get
         {
-            var rawResult = Interop.native_view_has_shadow(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_view_has_shadow(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetTransform(double scaleX, double scaleY, double rotationDegrees)
     {
-        Interop.native_view_set_transform(NativeHandle, scaleX, scaleY, rotationDegrees);
+        try
+        {
+            Interop.native_view_set_transform(NativeHandle, scaleX, scaleY, rotationDegrees);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void ResetTransform()
     {
-        Interop.native_view_reset_transform(NativeHandle);
+        try
+        {
+            Interop.native_view_reset_transform(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void SetTooltip(string? tooltip)
     {
-        Interop.native_view_set_tooltip(NativeHandle, tooltip);
+        try
+        {
+            Interop.native_view_set_tooltip(NativeHandle, tooltip);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public string? Tooltip
     {
         get
         {
-            var rawResult = Interop.native_view_get_tooltip(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_view_get_tooltip(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetCursor(ViewCursor cursor)
     {
-        Interop.native_view_set_cursor(NativeHandle, (int)cursor);
+        try
+        {
+            Interop.native_view_set_cursor(NativeHandle, (int)cursor);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public ViewCursor Cursor
     {
         get
         {
-            var rawResult = Interop.native_view_get_cursor(NativeHandle);
-            return (ViewCursor)rawResult;
+            try
+            {
+                var rawResult = Interop.native_view_get_cursor(NativeHandle);
+                return (ViewCursor)rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetAccessibilityLabel(string? label)
     {
-        Interop.native_view_set_accessibility_label(NativeHandle, label);
+        try
+        {
+            Interop.native_view_set_accessibility_label(NativeHandle, label);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public string? AccessibilityLabel
     {
         get
         {
-            var rawResult = Interop.native_view_get_accessibility_label(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_view_get_accessibility_label(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void Focus()
     {
-        Interop.native_view_focus(NativeHandle);
+        try
+        {
+            Interop.native_view_focus(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void Blur()
     {
-        Interop.native_view_blur(NativeHandle);
+        try
+        {
+            Interop.native_view_blur(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsFocused
     {
         get
         {
-            var rawResult = Interop.native_view_is_focused(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_view_is_focused(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     /// <summary>Platform-specific native object behind this handle.</summary>
-    public IntPtr NativeObject => Interop.native_view_get_native_object(NativeHandle);
+    public IntPtr NativeObject
+    {
+        get
+        {
+            try
+            {
+                return Interop.native_view_get_native_object(NativeHandle);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
+        }
+    }
 
     /// <summary>Registers <paramref name="callback"/> for every ViewEvent this View emits.</summary>
     /// <remarks>
@@ -965,23 +1473,43 @@ public partial class View : IDisposable
     {
         ViewEventNativeCallback native = (evt, userData) =>
         {
-            if (evt == IntPtr.Zero)
+            try
             {
-                return;
+                if (evt == IntPtr.Zero)
+                {
+                    return;
+                }
+                var value = ViewEvent.FromRaw(Marshal.PtrToStructure<native_view_event_t>(evt));
+                if (value is not null)
+                {
+                    callback(value);
+                }
             }
-            var value = ViewEvent.FromRaw(Marshal.PtrToStructure<native_view_event_t>(evt));
-            if (value is not null)
+            catch (Exception)
             {
-                callback(value);
             }
         };
-        return Interop.native_view_add_listener(NativeHandle, native, CallbackKeeper.Hold(native), CallbackKeeper.Release);
+        try
+        {
+            return Interop.native_view_add_listener(NativeHandle, native, CallbackKeeper.Hold(native), CallbackKeeper.Release);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     /// <summary>Unregisters a listener. Returns false if unknown.</summary>
     public bool RemoveListener(ulong listenerId)
     {
-        return Interop.native_view_remove_listener(NativeHandle, listenerId);
+        try
+        {
+            return Interop.native_view_remove_listener(NativeHandle, listenerId);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
 }
@@ -1000,171 +1528,331 @@ public partial class Label : View
 
     public void SetText(string text)
     {
-        Interop.native_label_set_text(NativeHandle, text);
+        try
+        {
+            Interop.native_label_set_text(NativeHandle, text);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public string? Text
     {
         get
         {
-            var rawResult = Interop.native_label_get_text(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_label_get_text(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetTextColor(Color color)
     {
-        var rawColor = color.ToRaw();
-        Interop.native_label_set_text_color(NativeHandle, rawColor);
+        try
+        {
+            var rawColor = color.ToRaw();
+            Interop.native_label_set_text_color(NativeHandle, rawColor);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public Color TextColor
     {
         get
         {
-            var rawResult = Interop.native_label_get_text_color(NativeHandle);
-            return Color.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_label_get_text_color(NativeHandle);
+                return Color.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetFontSize(double size)
     {
-        Interop.native_label_set_font_size(NativeHandle, size);
+        try
+        {
+            Interop.native_label_set_font_size(NativeHandle, size);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public double FontSize
     {
         get
         {
-            var rawResult = Interop.native_label_get_font_size(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_label_get_font_size(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetFontFamily(string? family)
     {
-        Interop.native_label_set_font_family(NativeHandle, family);
+        try
+        {
+            Interop.native_label_set_font_family(NativeHandle, family);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public string? FontFamily
     {
         get
         {
-            var rawResult = Interop.native_label_get_font_family(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_label_get_font_family(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetFontWeight(int weight)
     {
-        Interop.native_label_set_font_weight(NativeHandle, weight);
+        try
+        {
+            Interop.native_label_set_font_weight(NativeHandle, weight);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public int FontWeight
     {
         get
         {
-            var rawResult = Interop.native_label_get_font_weight(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_label_get_font_weight(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetTextAlignment(TextAlignment alignment)
     {
-        Interop.native_label_set_text_alignment(NativeHandle, (int)alignment);
+        try
+        {
+            Interop.native_label_set_text_alignment(NativeHandle, (int)alignment);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public TextAlignment TextAlignment
     {
         get
         {
-            var rawResult = Interop.native_label_get_text_alignment(NativeHandle);
-            return (TextAlignment)rawResult;
+            try
+            {
+                var rawResult = Interop.native_label_get_text_alignment(NativeHandle);
+                return (TextAlignment)rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetLineLimit(int limit)
     {
-        Interop.native_label_set_line_limit(NativeHandle, limit);
+        try
+        {
+            Interop.native_label_set_line_limit(NativeHandle, limit);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public int LineLimit
     {
         get
         {
-            var rawResult = Interop.native_label_get_line_limit(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_label_get_line_limit(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetLineHeight(double height)
     {
-        Interop.native_label_set_line_height(NativeHandle, height);
+        try
+        {
+            Interop.native_label_set_line_height(NativeHandle, height);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public double LineHeight
     {
         get
         {
-            var rawResult = Interop.native_label_get_line_height(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_label_get_line_height(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetLineSpacing(double spacing)
     {
-        Interop.native_label_set_line_spacing(NativeHandle, spacing);
+        try
+        {
+            Interop.native_label_set_line_spacing(NativeHandle, spacing);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public double LineSpacing
     {
         get
         {
-            var rawResult = Interop.native_label_get_line_spacing(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_label_get_line_spacing(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetTracking(double tracking)
     {
-        Interop.native_label_set_tracking(NativeHandle, tracking);
+        try
+        {
+            Interop.native_label_set_tracking(NativeHandle, tracking);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public double Tracking
     {
         get
         {
-            var rawResult = Interop.native_label_get_tracking(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_label_get_tracking(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetTextRuns(IReadOnlyList<TextRun> runs)
     {
-        var rawRunsItems = new native_text_run_t[runs.Count];
+        native_text_run_t[]? rawRunsItems = null;
+        var builtRunsCount = 0;
         var ptrRuns = IntPtr.Zero;
-        if (runs.Count > 0)
+        try
         {
-            var itemSizeRuns = Marshal.SizeOf<native_text_run_t>();
-            ptrRuns = Marshal.AllocHGlobal(itemSizeRuns * runs.Count);
-            for (var i = 0; i < runs.Count; ++i)
+            rawRunsItems = new native_text_run_t[runs.Count];
+            if (runs.Count > 0)
             {
-                rawRunsItems[i] = runs[i].ToRaw();
-                Marshal.StructureToPtr(rawRunsItems[i], IntPtr.Add(ptrRuns, i * itemSizeRuns), false);
+                var itemSizeRuns = Marshal.SizeOf<native_text_run_t>();
+                ptrRuns = Marshal.AllocHGlobal(itemSizeRuns * runs.Count);
+                for (var i = 0; i < runs.Count; ++i)
+                {
+                    rawRunsItems[i] = runs[i].ToRaw();
+                    builtRunsCount = i + 1;
+                    Marshal.StructureToPtr(rawRunsItems[i], IntPtr.Add(ptrRuns, i * itemSizeRuns), false);
+                }
             }
+            Interop.native_label_set_text_runs(NativeHandle, ptrRuns, (nuint)rawRunsItems.Length);
         }
-        Interop.native_label_set_text_runs(NativeHandle, ptrRuns, (nuint)rawRunsItems.Length);
-        if (ptrRuns != IntPtr.Zero)
+        finally
         {
-            for (var i = 0; i < rawRunsItems.Length; ++i)
-                TextRun.ReleaseRaw(ref rawRunsItems[i]);
-            Marshal.FreeHGlobal(ptrRuns);
+            if (rawRunsItems is not null)
+            {
+                for (var i = 0; i < builtRunsCount; ++i)
+                    TextRun.ReleaseRaw(ref rawRunsItems[i]);
+            }
+            if (ptrRuns != IntPtr.Zero)
+            {
+                Marshal.FreeHGlobal(ptrRuns);
+            }
+            GC.KeepAlive(this);
         }
     }
 
     public void ClearTextRuns()
     {
-        Interop.native_label_clear_text_runs(NativeHandle);
+        try
+        {
+            Interop.native_label_clear_text_runs(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
 }
@@ -1183,57 +1871,113 @@ public partial class Button : View
 
     public void SetText(string text)
     {
-        Interop.native_button_set_text(NativeHandle, text);
+        try
+        {
+            Interop.native_button_set_text(NativeHandle, text);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public string? Text
     {
         get
         {
-            var rawResult = Interop.native_button_get_text(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_button_get_text(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetFontSize(double size)
     {
-        Interop.native_button_set_font_size(NativeHandle, size);
+        try
+        {
+            Interop.native_button_set_font_size(NativeHandle, size);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public double FontSize
     {
         get
         {
-            var rawResult = Interop.native_button_get_font_size(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_button_get_font_size(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetFontFamily(string? family)
     {
-        Interop.native_button_set_font_family(NativeHandle, family);
+        try
+        {
+            Interop.native_button_set_font_family(NativeHandle, family);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public string? FontFamily
     {
         get
         {
-            var rawResult = Interop.native_button_get_font_family(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_button_get_font_family(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetFontWeight(int weight)
     {
-        Interop.native_button_set_font_weight(NativeHandle, weight);
+        try
+        {
+            Interop.native_button_set_font_weight(NativeHandle, weight);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public int FontWeight
     {
         get
         {
-            var rawResult = Interop.native_button_get_font_weight(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_button_get_font_weight(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -1253,171 +1997,339 @@ public partial class TextField : View
 
     public void SetText(string text)
     {
-        Interop.native_text_field_set_text(NativeHandle, text);
+        try
+        {
+            Interop.native_text_field_set_text(NativeHandle, text);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public string? Text
     {
         get
         {
-            var rawResult = Interop.native_text_field_get_text(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_text_field_get_text(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetTextColor(Color color)
     {
-        var rawColor = color.ToRaw();
-        Interop.native_text_field_set_text_color(NativeHandle, rawColor);
+        try
+        {
+            var rawColor = color.ToRaw();
+            Interop.native_text_field_set_text_color(NativeHandle, rawColor);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public Color TextColor
     {
         get
         {
-            var rawResult = Interop.native_text_field_get_text_color(NativeHandle);
-            return Color.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_text_field_get_text_color(NativeHandle);
+                return Color.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetFontSize(double size)
     {
-        Interop.native_text_field_set_font_size(NativeHandle, size);
+        try
+        {
+            Interop.native_text_field_set_font_size(NativeHandle, size);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public double FontSize
     {
         get
         {
-            var rawResult = Interop.native_text_field_get_font_size(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_text_field_get_font_size(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetFontFamily(string? family)
     {
-        Interop.native_text_field_set_font_family(NativeHandle, family);
+        try
+        {
+            Interop.native_text_field_set_font_family(NativeHandle, family);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public string? FontFamily
     {
         get
         {
-            var rawResult = Interop.native_text_field_get_font_family(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_text_field_get_font_family(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetFontWeight(int weight)
     {
-        Interop.native_text_field_set_font_weight(NativeHandle, weight);
+        try
+        {
+            Interop.native_text_field_set_font_weight(NativeHandle, weight);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public int FontWeight
     {
         get
         {
-            var rawResult = Interop.native_text_field_get_font_weight(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_text_field_get_font_weight(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetTextAlignment(TextAlignment alignment)
     {
-        Interop.native_text_field_set_text_alignment(NativeHandle, (int)alignment);
+        try
+        {
+            Interop.native_text_field_set_text_alignment(NativeHandle, (int)alignment);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public TextAlignment TextAlignment
     {
         get
         {
-            var rawResult = Interop.native_text_field_get_text_alignment(NativeHandle);
-            return (TextAlignment)rawResult;
+            try
+            {
+                var rawResult = Interop.native_text_field_get_text_alignment(NativeHandle);
+                return (TextAlignment)rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetPlaceholder(string? placeholder)
     {
-        Interop.native_text_field_set_placeholder(NativeHandle, placeholder);
+        try
+        {
+            Interop.native_text_field_set_placeholder(NativeHandle, placeholder);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public string? Placeholder
     {
         get
         {
-            var rawResult = Interop.native_text_field_get_placeholder(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_text_field_get_placeholder(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetEditable(bool isEditable)
     {
-        Interop.native_text_field_set_editable(NativeHandle, isEditable);
+        try
+        {
+            Interop.native_text_field_set_editable(NativeHandle, isEditable);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsEditable
     {
         get
         {
-            var rawResult = Interop.native_text_field_is_editable(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_text_field_is_editable(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetSecure(bool isSecure)
     {
-        Interop.native_text_field_set_secure(NativeHandle, isSecure);
+        try
+        {
+            Interop.native_text_field_set_secure(NativeHandle, isSecure);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsSecure
     {
         get
         {
-            var rawResult = Interop.native_text_field_is_secure(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_text_field_is_secure(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetMultiline(bool isMultiline)
     {
-        Interop.native_text_field_set_multiline(NativeHandle, isMultiline);
+        try
+        {
+            Interop.native_text_field_set_multiline(NativeHandle, isMultiline);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsMultiline
     {
         get
         {
-            var rawResult = Interop.native_text_field_is_multiline(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_text_field_is_multiline(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetBordered(bool isBordered)
     {
-        Interop.native_text_field_set_bordered(NativeHandle, isBordered);
+        try
+        {
+            Interop.native_text_field_set_bordered(NativeHandle, isBordered);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsBordered
     {
         get
         {
-            var rawResult = Interop.native_text_field_is_bordered(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_text_field_is_bordered(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetSelection(TextRange range)
     {
-        var rawRange = range.ToRaw();
-        Interop.native_text_field_set_selection(NativeHandle, rawRange);
+        try
+        {
+            var rawRange = range.ToRaw();
+            Interop.native_text_field_set_selection(NativeHandle, rawRange);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public TextRange Selection
     {
         get
         {
-            var rawResult = Interop.native_text_field_get_selection(NativeHandle);
-            return TextRange.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_text_field_get_selection(NativeHandle);
+                return TextRange.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -1425,8 +2337,15 @@ public partial class TextField : View
     {
         get
         {
-            var rawResult = Interop.native_text_field_is_composing(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_text_field_is_composing(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -1446,157 +2365,311 @@ public partial class TextView : View
 
     public void SetText(string text)
     {
-        Interop.native_text_view_set_text(NativeHandle, text);
+        try
+        {
+            Interop.native_text_view_set_text(NativeHandle, text);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public string? Text
     {
         get
         {
-            var rawResult = Interop.native_text_view_get_text(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_text_view_get_text(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetEditable(bool isEditable)
     {
-        Interop.native_text_view_set_editable(NativeHandle, isEditable);
+        try
+        {
+            Interop.native_text_view_set_editable(NativeHandle, isEditable);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsEditable
     {
         get
         {
-            var rawResult = Interop.native_text_view_is_editable(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_text_view_is_editable(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetSelectable(bool isSelectable)
     {
-        Interop.native_text_view_set_selectable(NativeHandle, isSelectable);
+        try
+        {
+            Interop.native_text_view_set_selectable(NativeHandle, isSelectable);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsSelectable
     {
         get
         {
-            var rawResult = Interop.native_text_view_is_selectable(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_text_view_is_selectable(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetFontSize(double fontSize)
     {
-        Interop.native_text_view_set_font_size(NativeHandle, fontSize);
+        try
+        {
+            Interop.native_text_view_set_font_size(NativeHandle, fontSize);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public double FontSize
     {
         get
         {
-            var rawResult = Interop.native_text_view_get_font_size(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_text_view_get_font_size(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetLineHeight(double lineHeight)
     {
-        Interop.native_text_view_set_line_height(NativeHandle, lineHeight);
+        try
+        {
+            Interop.native_text_view_set_line_height(NativeHandle, lineHeight);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public double LineHeight
     {
         get
         {
-            var rawResult = Interop.native_text_view_get_line_height(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_text_view_get_line_height(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetSelectionColor(Color selectionColor)
     {
-        var rawSelectionColor = selectionColor.ToRaw();
-        Interop.native_text_view_set_selection_color(NativeHandle, rawSelectionColor);
+        try
+        {
+            var rawSelectionColor = selectionColor.ToRaw();
+            Interop.native_text_view_set_selection_color(NativeHandle, rawSelectionColor);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public Color SelectionColor
     {
         get
         {
-            var rawResult = Interop.native_text_view_get_selection_color(NativeHandle);
-            return Color.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_text_view_get_selection_color(NativeHandle);
+                return Color.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetPlaceholder(string? placeholder)
     {
-        Interop.native_text_view_set_placeholder(NativeHandle, placeholder);
+        try
+        {
+            Interop.native_text_view_set_placeholder(NativeHandle, placeholder);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public string? Placeholder
     {
         get
         {
-            var rawResult = Interop.native_text_view_get_placeholder(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_text_view_get_placeholder(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetPlaceholderColor(Color placeholderColor)
     {
-        var rawPlaceholderColor = placeholderColor.ToRaw();
-        Interop.native_text_view_set_placeholder_color(NativeHandle, rawPlaceholderColor);
+        try
+        {
+            var rawPlaceholderColor = placeholderColor.ToRaw();
+            Interop.native_text_view_set_placeholder_color(NativeHandle, rawPlaceholderColor);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public Color PlaceholderColor
     {
         get
         {
-            var rawResult = Interop.native_text_view_get_placeholder_color(NativeHandle);
-            return Color.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_text_view_get_placeholder_color(NativeHandle);
+                return Color.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetPlaceholderWrapped(bool isPlaceholderWrapped)
     {
-        Interop.native_text_view_set_placeholder_wrapped(NativeHandle, isPlaceholderWrapped);
+        try
+        {
+            Interop.native_text_view_set_placeholder_wrapped(NativeHandle, isPlaceholderWrapped);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsPlaceholderWrapped
     {
         get
         {
-            var rawResult = Interop.native_text_view_is_placeholder_wrapped(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_text_view_is_placeholder_wrapped(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetSubmitMode(TextViewSubmitMode submitMode)
     {
-        Interop.native_text_view_set_submit_mode(NativeHandle, (int)submitMode);
+        try
+        {
+            Interop.native_text_view_set_submit_mode(NativeHandle, (int)submitMode);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public TextViewSubmitMode SubmitMode
     {
         get
         {
-            var rawResult = Interop.native_text_view_get_submit_mode(NativeHandle);
-            return (TextViewSubmitMode)rawResult;
+            try
+            {
+                var rawResult = Interop.native_text_view_get_submit_mode(NativeHandle);
+                return (TextViewSubmitMode)rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetAccessibilityIdentifier(string? accessibilityIdentifier)
     {
-        Interop.native_text_view_set_accessibility_identifier(NativeHandle, accessibilityIdentifier);
+        try
+        {
+            Interop.native_text_view_set_accessibility_identifier(NativeHandle, accessibilityIdentifier);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public string? AccessibilityIdentifier
     {
         get
         {
-            var rawResult = Interop.native_text_view_get_accessibility_identifier(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_text_view_get_accessibility_identifier(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -1604,22 +2677,43 @@ public partial class TextView : View
     {
         get
         {
-            var rawResult = Interop.native_text_view_is_composing(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_text_view_is_composing(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SelectAll()
     {
-        Interop.native_text_view_select_all(NativeHandle);
+        try
+        {
+            Interop.native_text_view_select_all(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public double ContentHeight
     {
         get
         {
-            var rawResult = Interop.native_text_view_get_content_height(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_text_view_get_content_height(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -1639,15 +2733,29 @@ public partial class ImageView : View
 
     public void SetImage(Image? image)
     {
-        Interop.native_image_view_set_image(NativeHandle, image?.NativeHandle ?? 0);
+        try
+        {
+            Interop.native_image_view_set_image(NativeHandle, image?.NativeHandle ?? 0);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public Image? Image
     {
         get
         {
-            var rawResult = Interop.native_image_view_get_image(NativeHandle);
-            return rawResult == 0 ? null : new Image(rawResult);
+            try
+            {
+                var rawResult = Interop.native_image_view_get_image(NativeHandle);
+                return rawResult == 0 ? null : new Image(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 

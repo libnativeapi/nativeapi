@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CNativeAPI;
 
 namespace NativeAPI;
@@ -24,25 +25,43 @@ public sealed partial class ShortcutManager
 
     public Shortcut? RegisterWithAcceleratorAndCallback(string accelerator, Action callback)
     {
-        ShortcutManagerRegisterWithAcceleratorAndCallbackCallbackNativeCallback nativeCallback = (userData) => callback();
+        ShortcutManagerRegisterWithAcceleratorAndCallbackCallbackNativeCallback nativeCallback = (userData) => { try { callback(); } catch (Exception) { } };
         var rawResult = Interop.native_shortcut_manager_register_with_accelerator_and_callback(accelerator, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
         return rawResult == 0 ? null : new Shortcut(rawResult);
     }
 
     public Shortcut? RegisterWithOptions(ShortcutOptions options)
     {
-        var rawOptions = options.ToRaw();
-        var rawResult = Interop.native_shortcut_manager_register_with_options(rawOptions);
-        ShortcutOptions.ReleaseRaw(ref rawOptions);
-        return rawResult == 0 ? null : new Shortcut(rawResult);
+        native_shortcut_options_t rawOptions = default;
+        var hasRawOptions = false;
+        try
+        {
+            rawOptions = options.ToRaw();
+            hasRawOptions = true;
+            var rawResult = Interop.native_shortcut_manager_register_with_options(rawOptions);
+            return rawResult == 0 ? null : new Shortcut(rawResult);
+        }
+        finally
+        {
+            if (hasRawOptions) ShortcutOptions.ReleaseRaw(ref rawOptions);
+        }
     }
 
     public uint RequestRegistration(ShortcutOptions options, string registrationKey)
     {
-        var rawOptions = options.ToRaw();
-        var rawResult = Interop.native_shortcut_manager_request_registration(rawOptions, registrationKey);
-        ShortcutOptions.ReleaseRaw(ref rawOptions);
-        return rawResult;
+        native_shortcut_options_t rawOptions = default;
+        var hasRawOptions = false;
+        try
+        {
+            rawOptions = options.ToRaw();
+            hasRawOptions = true;
+            var rawResult = Interop.native_shortcut_manager_request_registration(rawOptions, registrationKey);
+            return rawResult;
+        }
+        finally
+        {
+            if (hasRawOptions) ShortcutOptions.ReleaseRaw(ref rawOptions);
+        }
     }
 
     public bool CancelRegistration(uint requestId)
@@ -158,14 +177,20 @@ public sealed partial class ShortcutManager
     {
         ShortcutEventNativeCallback native = (evt, userData) =>
         {
-            if (evt == IntPtr.Zero)
+            try
             {
-                return;
+                if (evt == IntPtr.Zero)
+                {
+                    return;
+                }
+                var value = ShortcutEvent.FromRaw(Marshal.PtrToStructure<native_shortcut_event_t>(evt));
+                if (value is not null)
+                {
+                    callback(value);
+                }
             }
-            var value = ShortcutEvent.FromRaw(Marshal.PtrToStructure<native_shortcut_event_t>(evt));
-            if (value is not null)
+            catch (Exception)
             {
-                callback(value);
             }
         };
         return Interop.native_shortcut_manager_add_listener(native, CallbackKeeper.Hold(native), CallbackKeeper.Release);

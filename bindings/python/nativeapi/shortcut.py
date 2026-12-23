@@ -39,18 +39,28 @@ class ShortcutOptions:
 
     def _to_c(self) -> _C.native_shortcut_options_t:
         raw = _C.native_shortcut_options_t()
-        raw.accelerator = _rt.encode(self.accelerator)
-        if self.callback is not None:
-            fn = self.callback
-            raw.callback = _rt.make_callback(
-                _C.native_void_callback_t,
-                lambda _user_data: fn(),
-            )
-            raw.callback_user_data = _rt.user_data(raw.callback)
-            raw.callback_release_user_data = _rt.release_user_data
-        raw.description = _rt.encode(self.description)
-        raw.scope = int(self.scope)
-        raw.enabled = self.enabled
+        registered: list[int] = []
+        try:
+            raw.accelerator = _rt.encode(self.accelerator)
+            if self.callback is not None:
+                fn = self.callback
+                cb = _rt.make_callback(
+                    _C.native_void_callback_t,
+                    lambda _user_data: fn(),
+                )
+                raw.callback = cb
+                ud = _rt.user_data(cb)
+                if ud is not None:
+                    registered.append(ud)
+                raw.callback_user_data = ud
+                raw.callback_release_user_data = _rt.release_user_data
+            raw.description = _rt.encode(self.description)
+            raw.scope = int(self.scope)
+            raw.enabled = self.enabled
+        except BaseException:
+            for ud in registered:
+                _rt.release_user_data(ud)
+            raise
         return raw
 
 

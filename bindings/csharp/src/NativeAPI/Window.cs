@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CNativeAPI;
 
 namespace NativeAPI;
@@ -148,29 +149,45 @@ public abstract record WindowEvent
 /// <summary>Owned handle to a native Window.</summary>
 public sealed partial class Window : IDisposable
 {
-    public ulong NativeHandle { get; private set; }
+    private ulong _nativeHandle;
+    public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
 
     public Window(ulong nativeHandle, bool ownsHandle = true)
     {
-        NativeHandle = nativeHandle;
+        _nativeHandle = nativeHandle;
         _ownsHandle = ownsHandle;
+        if (!ownsHandle)
+        {
+            GC.SuppressFinalize(this);
+        }
     }
 
-    ~Window() => ReleaseHandle();
+    ~Window() => ReleaseHandle(finalizing: true);
 
     public void Dispose()
     {
-        ReleaseHandle();
+        ReleaseHandle(finalizing: false);
         GC.SuppressFinalize(this);
     }
 
-    private void ReleaseHandle()
+    private void ReleaseHandle(bool finalizing)
     {
-        if (_ownsHandle && NativeHandle != 0)
+        if (!_ownsHandle)
         {
-            Interop.native_window_free(NativeHandle);
-            NativeHandle = 0;
+            return;
+        }
+        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
+        if (handle != 0)
+        {
+            if (finalizing)
+            {
+                Interop.native_handle_finalize_u64(handle);
+            }
+            else
+            {
+                Interop.native_window_free(handle);
+            }
         }
     }
 
@@ -196,16 +213,30 @@ public sealed partial class Window : IDisposable
 
     public bool Close()
     {
-        var rawResult = Interop.native_window_close(NativeHandle);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_close(NativeHandle);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public uint Id
     {
         get
         {
-            var rawResult = Interop.native_window_get_id(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_get_id(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -213,8 +244,15 @@ public sealed partial class Window : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_window_get_native_number(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_get_native_number(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -222,27 +260,55 @@ public sealed partial class Window : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_window_get_content_view(NativeHandle);
-            return rawResult == 0 ? null : new View(rawResult);
+            try
+            {
+                var rawResult = Interop.native_window_get_content_view(NativeHandle);
+                return rawResult == 0 ? null : new View(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void Focus()
     {
-        Interop.native_window_focus(NativeHandle);
+        try
+        {
+            Interop.native_window_focus(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void Blur()
     {
-        Interop.native_window_blur(NativeHandle);
+        try
+        {
+            Interop.native_window_blur(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsFocused
     {
         get
         {
-            var rawResult = Interop.native_window_is_focused(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_focused(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -250,8 +316,15 @@ public sealed partial class Window : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_window_get_current_modifiers(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_get_current_modifiers(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -259,64 +332,134 @@ public sealed partial class Window : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_window_is_caps_lock_on(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_caps_lock_on(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public uint SaveFocus()
     {
-        var rawResult = Interop.native_window_save_focus(NativeHandle);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_save_focus(NativeHandle);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void ClearFocus()
     {
-        Interop.native_window_clear_focus(NativeHandle);
+        try
+        {
+            Interop.native_window_clear_focus(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool RestoreFocus(uint focusId)
     {
-        var rawResult = Interop.native_window_restore_focus(NativeHandle, focusId);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_restore_focus(NativeHandle, focusId);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool DiscardSavedFocus(uint focusId)
     {
-        var rawResult = Interop.native_window_discard_saved_focus(NativeHandle, focusId);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_discard_saved_focus(NativeHandle, focusId);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsTextComposing
     {
         get
         {
-            var rawResult = Interop.native_window_is_text_composing(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_text_composing(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void Show()
     {
-        Interop.native_window_show(NativeHandle);
+        try
+        {
+            Interop.native_window_show(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void ShowInactive()
     {
-        Interop.native_window_show_inactive(NativeHandle);
+        try
+        {
+            Interop.native_window_show_inactive(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void Hide()
     {
-        Interop.native_window_hide(NativeHandle);
+        try
+        {
+            Interop.native_window_hide(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsVisible
     {
         get
         {
-            var rawResult = Interop.native_window_is_visible(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_visible(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -324,8 +467,15 @@ public sealed partial class Window : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_window_get_occlusion_state(NativeHandle);
-            return (WindowOcclusionState)rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_get_occlusion_state(NativeHandle);
+                return (WindowOcclusionState)rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -337,21 +487,42 @@ public sealed partial class Window : IDisposable
 
     public void Maximize()
     {
-        Interop.native_window_maximize(NativeHandle);
+        try
+        {
+            Interop.native_window_maximize(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool SetMaximizedVertically(bool isMaximizedVertically)
     {
-        var rawResult = Interop.native_window_set_maximized_vertically(NativeHandle, isMaximizedVertically);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_set_maximized_vertically(NativeHandle, isMaximizedVertically);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsMaximizedVertically
     {
         get
         {
-            var rawResult = Interop.native_window_is_maximized_vertically(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_maximized_vertically(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -363,22 +534,43 @@ public sealed partial class Window : IDisposable
 
     public bool Dock(WindowDockSide side, double width)
     {
-        var rawResult = Interop.native_window_dock(NativeHandle, (int)side, width);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_dock(NativeHandle, (int)side, width);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool Undock()
     {
-        var rawResult = Interop.native_window_undock(NativeHandle);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_undock(NativeHandle);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public WindowDockSide DockSide
     {
         get
         {
-            var rawResult = Interop.native_window_get_dock_side(NativeHandle);
-            return (WindowDockSide)rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_get_dock_side(NativeHandle);
+                return (WindowDockSide)rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -390,62 +582,125 @@ public sealed partial class Window : IDisposable
 
     public void Unmaximize()
     {
-        Interop.native_window_unmaximize(NativeHandle);
+        try
+        {
+            Interop.native_window_unmaximize(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsMaximized
     {
         get
         {
-            var rawResult = Interop.native_window_is_maximized(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_maximized(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void Minimize()
     {
-        Interop.native_window_minimize(NativeHandle);
+        try
+        {
+            Interop.native_window_minimize(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void Restore()
     {
-        Interop.native_window_restore(NativeHandle);
+        try
+        {
+            Interop.native_window_restore(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsMinimized
     {
         get
         {
-            var rawResult = Interop.native_window_is_minimized(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_minimized(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetFullScreen(bool isFullScreen)
     {
-        Interop.native_window_set_full_screen(NativeHandle, isFullScreen);
+        try
+        {
+            Interop.native_window_set_full_screen(NativeHandle, isFullScreen);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsFullScreen
     {
         get
         {
-            var rawResult = Interop.native_window_is_full_screen(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_full_screen(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetBounds(Rectangle bounds)
     {
-        var rawBounds = bounds.ToRaw();
-        Interop.native_window_set_bounds(NativeHandle, rawBounds);
+        try
+        {
+            var rawBounds = bounds.ToRaw();
+            Interop.native_window_set_bounds(NativeHandle, rawBounds);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool AnimateBounds(Rectangle bounds)
     {
-        var rawBounds = bounds.ToRaw();
-        var rawResult = Interop.native_window_animate_bounds(NativeHandle, rawBounds);
-        return rawResult;
+        try
+        {
+            var rawBounds = bounds.ToRaw();
+            var rawResult = Interop.native_window_animate_bounds(NativeHandle, rawBounds);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public static bool IsBoundsAnimationSupported()
@@ -458,397 +713,782 @@ public sealed partial class Window : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_window_get_bounds(NativeHandle);
-            return Rectangle.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_window_get_bounds(NativeHandle);
+                return Rectangle.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetContentBounds(Rectangle bounds)
     {
-        var rawBounds = bounds.ToRaw();
-        Interop.native_window_set_content_bounds(NativeHandle, rawBounds);
+        try
+        {
+            var rawBounds = bounds.ToRaw();
+            Interop.native_window_set_content_bounds(NativeHandle, rawBounds);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public Rectangle ContentBounds
     {
         get
         {
-            var rawResult = Interop.native_window_get_content_bounds(NativeHandle);
-            return Rectangle.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_window_get_content_bounds(NativeHandle);
+                return Rectangle.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public Point ClientToScreen(Point clientPoint)
     {
-        var rawClientPoint = clientPoint.ToRaw();
-        var rawResult = Interop.native_window_client_to_screen(NativeHandle, rawClientPoint);
-        return Point.FromRaw(in rawResult);
+        try
+        {
+            var rawClientPoint = clientPoint.ToRaw();
+            var rawResult = Interop.native_window_client_to_screen(NativeHandle, rawClientPoint);
+            return Point.FromRaw(in rawResult);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public Point ScreenToClient(Point screenPoint)
     {
-        var rawScreenPoint = screenPoint.ToRaw();
-        var rawResult = Interop.native_window_screen_to_client(NativeHandle, rawScreenPoint);
-        return Point.FromRaw(in rawResult);
+        try
+        {
+            var rawScreenPoint = screenPoint.ToRaw();
+            var rawResult = Interop.native_window_screen_to_client(NativeHandle, rawScreenPoint);
+            return Point.FromRaw(in rawResult);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public EdgeInsets FrameInsets
     {
         get
         {
-            var rawResult = Interop.native_window_get_frame_insets(NativeHandle);
-            return EdgeInsets.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_window_get_frame_insets(NativeHandle);
+                return EdgeInsets.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetSize(Size size, bool animate)
     {
-        var rawSize = size.ToRaw();
-        Interop.native_window_set_size(NativeHandle, rawSize, animate);
+        try
+        {
+            var rawSize = size.ToRaw();
+            Interop.native_window_set_size(NativeHandle, rawSize, animate);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public Size Size
     {
         get
         {
-            var rawResult = Interop.native_window_get_size(NativeHandle);
-            return Size.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_window_get_size(NativeHandle);
+                return Size.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetContentSize(Size size)
     {
-        var rawSize = size.ToRaw();
-        Interop.native_window_set_content_size(NativeHandle, rawSize);
+        try
+        {
+            var rawSize = size.ToRaw();
+            Interop.native_window_set_content_size(NativeHandle, rawSize);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public Size ContentSize
     {
         get
         {
-            var rawResult = Interop.native_window_get_content_size(NativeHandle);
-            return Size.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_window_get_content_size(NativeHandle);
+                return Size.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetMinimumSize(Size size)
     {
-        var rawSize = size.ToRaw();
-        Interop.native_window_set_minimum_size(NativeHandle, rawSize);
+        try
+        {
+            var rawSize = size.ToRaw();
+            Interop.native_window_set_minimum_size(NativeHandle, rawSize);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public Size MinimumSize
     {
         get
         {
-            var rawResult = Interop.native_window_get_minimum_size(NativeHandle);
-            return Size.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_window_get_minimum_size(NativeHandle);
+                return Size.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetMaximumSize(Size size)
     {
-        var rawSize = size.ToRaw();
-        Interop.native_window_set_maximum_size(NativeHandle, rawSize);
+        try
+        {
+            var rawSize = size.ToRaw();
+            Interop.native_window_set_maximum_size(NativeHandle, rawSize);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public Size MaximumSize
     {
         get
         {
-            var rawResult = Interop.native_window_get_maximum_size(NativeHandle);
-            return Size.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_window_get_maximum_size(NativeHandle);
+                return Size.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetAspectRatio(double aspectRatio)
     {
-        Interop.native_window_set_aspect_ratio(NativeHandle, aspectRatio);
+        try
+        {
+            Interop.native_window_set_aspect_ratio(NativeHandle, aspectRatio);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public double AspectRatio
     {
         get
         {
-            var rawResult = Interop.native_window_get_aspect_ratio(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_get_aspect_ratio(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetResizable(bool isResizable)
     {
-        Interop.native_window_set_resizable(NativeHandle, isResizable);
+        try
+        {
+            Interop.native_window_set_resizable(NativeHandle, isResizable);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsResizable
     {
         get
         {
-            var rawResult = Interop.native_window_is_resizable(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_resizable(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetMovable(bool isMovable)
     {
-        Interop.native_window_set_movable(NativeHandle, isMovable);
+        try
+        {
+            Interop.native_window_set_movable(NativeHandle, isMovable);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsMovable
     {
         get
         {
-            var rawResult = Interop.native_window_is_movable(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_movable(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetMinimizable(bool isMinimizable)
     {
-        Interop.native_window_set_minimizable(NativeHandle, isMinimizable);
+        try
+        {
+            Interop.native_window_set_minimizable(NativeHandle, isMinimizable);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsMinimizable
     {
         get
         {
-            var rawResult = Interop.native_window_is_minimizable(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_minimizable(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetMaximizable(bool isMaximizable)
     {
-        Interop.native_window_set_maximizable(NativeHandle, isMaximizable);
+        try
+        {
+            Interop.native_window_set_maximizable(NativeHandle, isMaximizable);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsMaximizable
     {
         get
         {
-            var rawResult = Interop.native_window_is_maximizable(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_maximizable(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetFullScreenable(bool isFullScreenable)
     {
-        Interop.native_window_set_full_screenable(NativeHandle, isFullScreenable);
+        try
+        {
+            Interop.native_window_set_full_screenable(NativeHandle, isFullScreenable);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsFullScreenable
     {
         get
         {
-            var rawResult = Interop.native_window_is_full_screenable(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_full_screenable(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetClosable(bool isClosable)
     {
-        Interop.native_window_set_closable(NativeHandle, isClosable);
+        try
+        {
+            Interop.native_window_set_closable(NativeHandle, isClosable);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsClosable
     {
         get
         {
-            var rawResult = Interop.native_window_is_closable(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_closable(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetWindowControlButtonsVisible(bool isVisible)
     {
-        Interop.native_window_set_window_control_buttons_visible(NativeHandle, isVisible);
+        try
+        {
+            Interop.native_window_set_window_control_buttons_visible(NativeHandle, isVisible);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsWindowControlButtonsVisible
     {
         get
         {
-            var rawResult = Interop.native_window_is_window_control_buttons_visible(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_window_control_buttons_visible(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetAlwaysOnTop(bool isAlwaysOnTop)
     {
-        Interop.native_window_set_always_on_top(NativeHandle, isAlwaysOnTop);
+        try
+        {
+            Interop.native_window_set_always_on_top(NativeHandle, isAlwaysOnTop);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsAlwaysOnTop
     {
         get
         {
-            var rawResult = Interop.native_window_is_always_on_top(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_always_on_top(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public bool SetLevel(WindowLevel level)
     {
-        var rawResult = Interop.native_window_set_level(NativeHandle, (int)level);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_set_level(NativeHandle, (int)level);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public WindowLevel Level
     {
         get
         {
-            var rawResult = Interop.native_window_get_level(NativeHandle);
-            return (WindowLevel)rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_get_level(NativeHandle);
+                return (WindowLevel)rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetAlwaysOnBottom(bool isAlwaysOnBottom)
     {
-        Interop.native_window_set_always_on_bottom(NativeHandle, isAlwaysOnBottom);
+        try
+        {
+            Interop.native_window_set_always_on_bottom(NativeHandle, isAlwaysOnBottom);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsAlwaysOnBottom
     {
         get
         {
-            var rawResult = Interop.native_window_is_always_on_bottom(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_always_on_bottom(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public bool SetParentWindow(Window? parent)
     {
-        var rawResult = Interop.native_window_set_parent_window(NativeHandle, parent?.NativeHandle ?? 0);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_set_parent_window(NativeHandle, parent?.NativeHandle ?? 0);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public Window? ParentWindow
     {
         get
         {
-            var rawResult = Interop.native_window_get_parent_window(NativeHandle);
-            return rawResult == 0 ? null : new Window(rawResult);
+            try
+            {
+                var rawResult = Interop.native_window_get_parent_window(NativeHandle);
+                return rawResult == 0 ? null : new Window(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetNonActivating(bool isNonActivating)
     {
-        Interop.native_window_set_non_activating(NativeHandle, isNonActivating);
+        try
+        {
+            Interop.native_window_set_non_activating(NativeHandle, isNonActivating);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsNonActivating
     {
         get
         {
-            var rawResult = Interop.native_window_is_non_activating(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_non_activating(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public bool SetLightDismiss(bool isLightDismiss)
     {
-        var rawResult = Interop.native_window_set_light_dismiss(NativeHandle, isLightDismiss);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_set_light_dismiss(NativeHandle, isLightDismiss);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsLightDismiss
     {
         get
         {
-            var rawResult = Interop.native_window_is_light_dismiss(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_light_dismiss(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetPosition(Point point)
     {
-        var rawPoint = point.ToRaw();
-        Interop.native_window_set_position(NativeHandle, rawPoint);
+        try
+        {
+            var rawPoint = point.ToRaw();
+            Interop.native_window_set_position(NativeHandle, rawPoint);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public Point Position
     {
         get
         {
-            var rawResult = Interop.native_window_get_position(NativeHandle);
-            return Point.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_window_get_position(NativeHandle);
+                return Point.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void Center()
     {
-        Interop.native_window_center(NativeHandle);
+        try
+        {
+            Interop.native_window_center(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void SetTitle(string title)
     {
-        Interop.native_window_set_title(NativeHandle, title);
+        try
+        {
+            Interop.native_window_set_title(NativeHandle, title);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public string? Title
     {
         get
         {
-            var rawResult = Interop.native_window_get_title(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_window_get_title(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public bool SetTitleBarColors(Color background, Color foreground)
     {
-        var rawBackground = background.ToRaw();
-        var rawForeground = foreground.ToRaw();
-        var rawResult = Interop.native_window_set_title_bar_colors(NativeHandle, rawBackground, rawForeground);
-        return rawResult;
+        try
+        {
+            var rawBackground = background.ToRaw();
+            var rawForeground = foreground.ToRaw();
+            var rawResult = Interop.native_window_set_title_bar_colors(NativeHandle, rawBackground, rawForeground);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool ResetTitleBarColors()
     {
-        var rawResult = Interop.native_window_reset_title_bar_colors(NativeHandle);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_reset_title_bar_colors(NativeHandle);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool SetFrameless(bool isFrameless)
     {
-        var rawResult = Interop.native_window_set_frameless(NativeHandle, isFrameless);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_set_frameless(NativeHandle, isFrameless);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsFrameless
     {
         get
         {
-            var rawResult = Interop.native_window_is_frameless(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_frameless(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetTitleBarStyle(TitleBarStyle style)
     {
-        Interop.native_window_set_title_bar_style(NativeHandle, (int)style);
+        try
+        {
+            Interop.native_window_set_title_bar_style(NativeHandle, (int)style);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public TitleBarStyle TitleBarStyle
     {
         get
         {
-            var rawResult = Interop.native_window_get_title_bar_style(NativeHandle);
-            return (TitleBarStyle)rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_get_title_bar_style(NativeHandle);
+                return (TitleBarStyle)rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public bool SetCornerPreference(WindowCornerPreference preference)
     {
-        var rawResult = Interop.native_window_set_corner_preference(NativeHandle, (int)preference);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_set_corner_preference(NativeHandle, (int)preference);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public WindowCornerPreference CornerPreference
     {
         get
         {
-            var rawResult = Interop.native_window_get_corner_preference(NativeHandle);
-            return (WindowCornerPreference)rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_get_corner_preference(NativeHandle);
+                return (WindowCornerPreference)rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -860,16 +1500,30 @@ public sealed partial class Window : IDisposable
 
     public bool SetContentUnderTitleBar(bool isContentUnderTitleBar)
     {
-        var rawResult = Interop.native_window_set_content_under_title_bar(NativeHandle, isContentUnderTitleBar);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_set_content_under_title_bar(NativeHandle, isContentUnderTitleBar);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsContentUnderTitleBar
     {
         get
         {
-            var rawResult = Interop.native_window_is_content_under_title_bar(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_content_under_title_bar(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -881,16 +1535,30 @@ public sealed partial class Window : IDisposable
 
     public bool SetContentProtection(bool isContentProtected)
     {
-        var rawResult = Interop.native_window_set_content_protection(NativeHandle, isContentProtected);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_set_content_protection(NativeHandle, isContentProtected);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsContentProtected
     {
         get
         {
-            var rawResult = Interop.native_window_is_content_protected(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_content_protected(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -902,59 +1570,115 @@ public sealed partial class Window : IDisposable
 
     public void SetHasShadow(bool hasShadow)
     {
-        Interop.native_window_set_has_shadow(NativeHandle, hasShadow);
+        try
+        {
+            Interop.native_window_set_has_shadow(NativeHandle, hasShadow);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool HasShadow
     {
         get
         {
-            var rawResult = Interop.native_window_has_shadow(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_has_shadow(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public bool SetCustomShadow(WindowShadow? shadow)
     {
-        var rawResult = Interop.native_window_set_custom_shadow(NativeHandle, shadow?.NativeHandle ?? 0);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_set_custom_shadow(NativeHandle, shadow?.NativeHandle ?? 0);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public WindowShadow? CustomShadow
     {
         get
         {
-            var rawResult = Interop.native_window_get_custom_shadow(NativeHandle);
-            return rawResult == 0 ? null : new WindowShadow(rawResult);
+            try
+            {
+                var rawResult = Interop.native_window_get_custom_shadow(NativeHandle);
+                return rawResult == 0 ? null : new WindowShadow(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetOpacity(float opacity)
     {
-        Interop.native_window_set_opacity(NativeHandle, opacity);
+        try
+        {
+            Interop.native_window_set_opacity(NativeHandle, opacity);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public float Opacity
     {
         get
         {
-            var rawResult = Interop.native_window_get_opacity(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_get_opacity(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public bool SetVisualEffect(VisualEffect effect)
     {
-        var rawResult = Interop.native_window_set_visual_effect(NativeHandle, (int)effect);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_set_visual_effect(NativeHandle, (int)effect);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public VisualEffect VisualEffect
     {
         get
         {
-            var rawResult = Interop.native_window_get_visual_effect(NativeHandle);
-            return (VisualEffect)rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_get_visual_effect(NativeHandle);
+                return (VisualEffect)rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -966,16 +1690,30 @@ public sealed partial class Window : IDisposable
 
     public bool SetBrightness(Brightness brightness)
     {
-        var rawResult = Interop.native_window_set_brightness(NativeHandle, (int)brightness);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_set_brightness(NativeHandle, (int)brightness);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public Brightness Brightness
     {
         get
         {
-            var rawResult = Interop.native_window_get_brightness(NativeHandle);
-            return (Brightness)rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_get_brightness(NativeHandle);
+                return (Brightness)rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -989,23 +1727,44 @@ public sealed partial class Window : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_window_is_status_bar_window(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_status_bar_window(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public bool SetShape(WindowShape? shape)
     {
-        var rawResult = Interop.native_window_set_shape(NativeHandle, shape?.NativeHandle ?? 0);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_set_shape(NativeHandle, shape?.NativeHandle ?? 0);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsShaped
     {
         get
         {
-            var rawResult = Interop.native_window_is_shaped(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_shaped(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -1017,16 +1776,30 @@ public sealed partial class Window : IDisposable
 
     public bool SetInputShape(WindowShape? shape)
     {
-        var rawResult = Interop.native_window_set_input_shape(NativeHandle, shape?.NativeHandle ?? 0);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_set_input_shape(NativeHandle, shape?.NativeHandle ?? 0);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsInputShaped
     {
         get
         {
-            var rawResult = Interop.native_window_is_input_shaped(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_input_shaped(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -1038,45 +1811,87 @@ public sealed partial class Window : IDisposable
 
     public void SetBackgroundColor(Color color)
     {
-        var rawColor = color.ToRaw();
-        Interop.native_window_set_background_color(NativeHandle, rawColor);
+        try
+        {
+            var rawColor = color.ToRaw();
+            Interop.native_window_set_background_color(NativeHandle, rawColor);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public Color BackgroundColor
     {
         get
         {
-            var rawResult = Interop.native_window_get_background_color(NativeHandle);
-            return Color.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_window_get_background_color(NativeHandle);
+                return Color.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetVisibleOnAllWorkspaces(bool isVisibleOnAllWorkspaces)
     {
-        Interop.native_window_set_visible_on_all_workspaces(NativeHandle, isVisibleOnAllWorkspaces);
+        try
+        {
+            Interop.native_window_set_visible_on_all_workspaces(NativeHandle, isVisibleOnAllWorkspaces);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsVisibleOnAllWorkspaces
     {
         get
         {
-            var rawResult = Interop.native_window_is_visible_on_all_workspaces(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_visible_on_all_workspaces(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public bool SetVisibleOnFullScreen(bool isVisibleOnFullScreen)
     {
-        var rawResult = Interop.native_window_set_visible_on_full_screen(NativeHandle, isVisibleOnFullScreen);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_set_visible_on_full_screen(NativeHandle, isVisibleOnFullScreen);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsVisibleOnFullScreen
     {
         get
         {
-            var rawResult = Interop.native_window_is_visible_on_full_screen(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_visible_on_full_screen(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -1088,22 +1903,43 @@ public sealed partial class Window : IDisposable
 
     public bool GrabKeyboard()
     {
-        var rawResult = Interop.native_window_grab_keyboard(NativeHandle);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_grab_keyboard(NativeHandle);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool UngrabKeyboard()
     {
-        var rawResult = Interop.native_window_ungrab_keyboard(NativeHandle);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_ungrab_keyboard(NativeHandle);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsKeyboardGrabbed
     {
         get
         {
-            var rawResult = Interop.native_window_is_keyboard_grabbed(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_keyboard_grabbed(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -1115,15 +1951,29 @@ public sealed partial class Window : IDisposable
 
     public void SetVisibleInTaskbar(bool isVisibleInTaskbar)
     {
-        Interop.native_window_set_visible_in_taskbar(NativeHandle, isVisibleInTaskbar);
+        try
+        {
+            Interop.native_window_set_visible_in_taskbar(NativeHandle, isVisibleInTaskbar);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsVisibleInTaskbar
     {
         get
         {
-            var rawResult = Interop.native_window_is_visible_in_taskbar(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_visible_in_taskbar(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -1131,23 +1981,44 @@ public sealed partial class Window : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_window_get_taskbar(NativeHandle);
-            return rawResult == 0 ? null : new WindowTaskbar(rawResult);
+            try
+            {
+                var rawResult = Interop.native_window_get_taskbar(NativeHandle);
+                return rawResult == 0 ? null : new WindowTaskbar(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public bool SetIgnoreMouseEvents(bool isIgnoreMouseEvents, bool forward)
     {
-        var rawResult = Interop.native_window_set_ignore_mouse_events(NativeHandle, isIgnoreMouseEvents, forward);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_set_ignore_mouse_events(NativeHandle, isIgnoreMouseEvents, forward);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsIgnoreMouseEvents
     {
         get
         {
-            var rawResult = Interop.native_window_is_ignore_mouse_events(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_ignore_mouse_events(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -1155,8 +2026,15 @@ public sealed partial class Window : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_window_is_mouse_move_forwarding_enabled(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_mouse_move_forwarding_enabled(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -1168,23 +2046,44 @@ public sealed partial class Window : IDisposable
 
     public void SetFocusable(bool isFocusable)
     {
-        Interop.native_window_set_focusable(NativeHandle, isFocusable);
+        try
+        {
+            Interop.native_window_set_focusable(NativeHandle, isFocusable);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsFocusable
     {
         get
         {
-            var rawResult = Interop.native_window_is_focusable(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_window_is_focusable(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public bool ShowSystemMenu(Point position)
     {
-        var rawPosition = position.ToRaw();
-        var rawResult = Interop.native_window_show_system_menu(NativeHandle, rawPosition);
-        return rawResult;
+        try
+        {
+            var rawPosition = position.ToRaw();
+            var rawResult = Interop.native_window_show_system_menu(NativeHandle, rawPosition);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public static bool IsSystemMenuSupported()
@@ -1195,17 +2094,31 @@ public sealed partial class Window : IDisposable
 
     public bool SetMaximizeButtonBounds(Rectangle bounds)
     {
-        var rawBounds = bounds.ToRaw();
-        var rawResult = Interop.native_window_set_maximize_button_bounds(NativeHandle, rawBounds);
-        return rawResult;
+        try
+        {
+            var rawBounds = bounds.ToRaw();
+            var rawResult = Interop.native_window_set_maximize_button_bounds(NativeHandle, rawBounds);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public Rectangle MaximizeButtonBounds
     {
         get
         {
-            var rawResult = Interop.native_window_get_maximize_button_bounds(NativeHandle);
-            return Rectangle.FromRaw(in rawResult);
+            try
+            {
+                var rawResult = Interop.native_window_get_maximize_button_bounds(NativeHandle);
+                return Rectangle.FromRaw(in rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -1217,22 +2130,56 @@ public sealed partial class Window : IDisposable
 
     public bool PerformTitleBarDoubleClick()
     {
-        var rawResult = Interop.native_window_perform_title_bar_double_click(NativeHandle);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_window_perform_title_bar_double_click(NativeHandle);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void StartDragging()
     {
-        Interop.native_window_start_dragging(NativeHandle);
+        try
+        {
+            Interop.native_window_start_dragging(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void StartResizing(ResizeEdge edge)
     {
-        Interop.native_window_start_resizing(NativeHandle, (int)edge);
+        try
+        {
+            Interop.native_window_start_resizing(NativeHandle, (int)edge);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     /// <summary>Platform-specific native object behind this handle.</summary>
-    public IntPtr NativeObject => Interop.native_window_get_native_object(NativeHandle);
+    public IntPtr NativeObject
+    {
+        get
+        {
+            try
+            {
+                return Interop.native_window_get_native_object(NativeHandle);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
+        }
+    }
 
     /// <summary>Registers <paramref name="callback"/> for every WindowEvent this Window emits.</summary>
     /// <remarks>
@@ -1243,23 +2190,43 @@ public sealed partial class Window : IDisposable
     {
         WindowEventNativeCallback native = (evt, userData) =>
         {
-            if (evt == IntPtr.Zero)
+            try
             {
-                return;
+                if (evt == IntPtr.Zero)
+                {
+                    return;
+                }
+                var value = WindowEvent.FromRaw(Marshal.PtrToStructure<native_window_event_t>(evt));
+                if (value is not null)
+                {
+                    callback(value);
+                }
             }
-            var value = WindowEvent.FromRaw(Marshal.PtrToStructure<native_window_event_t>(evt));
-            if (value is not null)
+            catch (Exception)
             {
-                callback(value);
             }
         };
-        return Interop.native_window_add_listener(NativeHandle, native, CallbackKeeper.Hold(native), CallbackKeeper.Release);
+        try
+        {
+            return Interop.native_window_add_listener(NativeHandle, native, CallbackKeeper.Hold(native), CallbackKeeper.Release);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     /// <summary>Unregisters a listener. Returns false if unknown.</summary>
     public bool RemoveListener(ulong listenerId)
     {
-        return Interop.native_window_remove_listener(NativeHandle, listenerId);
+        try
+        {
+            return Interop.native_window_remove_listener(NativeHandle, listenerId);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
 }

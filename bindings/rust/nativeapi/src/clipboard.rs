@@ -27,7 +27,7 @@ impl ClipboardData {
             html: if raw.html.is_null() { None } else { Some(CStr::from_ptr(raw.html).to_string_lossy().into_owned()) },
             rtf: if raw.rtf.is_null() { None } else { Some(CStr::from_ptr(raw.rtf).to_string_lossy().into_owned()) },
             image: Image::from_raw(cnativeapi::native_handle_retain(raw.image)),
-            file_paths: if raw.file_paths.items.is_null() { Vec::new() } else { (0..raw.file_paths.count as usize).filter_map(|index| { let ptr = *raw.file_paths.items.add(index); if ptr.is_null() { None } else { Some(CStr::from_ptr(ptr).to_string_lossy().into_owned()) } }).collect() },
+            file_paths: if raw.file_paths.items.is_null() { Vec::new() } else { (0..raw.file_paths.count as usize).map(|index| { let ptr = *raw.file_paths.items.add(index); if ptr.is_null() { String::new() } else { CStr::from_ptr(ptr).to_string_lossy().into_owned() } }).collect() },
         }
     }
 
@@ -83,24 +83,27 @@ impl Clipboard {
         }
     }
 
-    pub fn read(callback: impl Fn(bool, ClipboardData) + 'static) {
+    pub fn read(callback: impl Fn(bool, ClipboardData) + Send + Sync + 'static) {
         unsafe extern "C" fn trampoline(arg0: bool, arg1: *const cnativeapi::native_clipboard_data_t, delivery: cnativeapi::native_event_delivery_t, user_data: *mut std::ffi::c_void) {
-            struct Delivery(cnativeapi::native_event_delivery_t);
-            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, true); } } }
-            let _delivery = Delivery(delivery);
+            struct Delivery(cnativeapi::native_event_delivery_t, bool);
+            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, self.1); } } }
+            let mut delivery_guard = Delivery(delivery, false);
             if !cnativeapi::native_event_delivery_is_active(delivery) { return; }
             if user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, ClipboardData)>);
-            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, ClipboardData::from_raw(&(*arg1)))));
+            if arg1.is_null() { return; }
+            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, ClipboardData) + Send + Sync>);
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, ClipboardData::from_raw(&(*arg1))))).is_ok() { delivery_guard.1 = true; }
         }
-        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, ClipboardData)>) -> *mut std::ffi::c_void {
+        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, ClipboardData) + Send + Sync>) -> *mut std::ffi::c_void {
             Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
         }
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
             if !user_data.is_null() {
-                drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, ClipboardData)>));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, ClipboardData) + Send + Sync>));
+                }));
             }
         }
         let callback_user_data = into_user_data(std::sync::Arc::new(callback));
@@ -109,24 +112,26 @@ impl Clipboard {
         }
     }
 
-    pub fn read_text(callback: impl Fn(bool, Option<String>) + 'static) {
+    pub fn read_text(callback: impl Fn(bool, Option<String>) + Send + Sync + 'static) {
         unsafe extern "C" fn trampoline(arg0: bool, arg1: *const std::os::raw::c_char, delivery: cnativeapi::native_event_delivery_t, user_data: *mut std::ffi::c_void) {
-            struct Delivery(cnativeapi::native_event_delivery_t);
-            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, true); } } }
-            let _delivery = Delivery(delivery);
+            struct Delivery(cnativeapi::native_event_delivery_t, bool);
+            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, self.1); } } }
+            let mut delivery_guard = Delivery(delivery, false);
             if !cnativeapi::native_event_delivery_is_active(delivery) { return; }
             if user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, Option<String>)>);
-            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, if arg1.is_null() { None } else { Some(CStr::from_ptr(arg1).to_string_lossy().into_owned()) })));
+            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, Option<String>) + Send + Sync>);
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, if arg1.is_null() { None } else { Some(CStr::from_ptr(arg1).to_string_lossy().into_owned()) }))).is_ok() { delivery_guard.1 = true; }
         }
-        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, Option<String>)>) -> *mut std::ffi::c_void {
+        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, Option<String>) + Send + Sync>) -> *mut std::ffi::c_void {
             Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
         }
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
             if !user_data.is_null() {
-                drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, Option<String>)>));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, Option<String>) + Send + Sync>));
+                }));
             }
         }
         let callback_user_data = into_user_data(std::sync::Arc::new(callback));
@@ -135,24 +140,26 @@ impl Clipboard {
         }
     }
 
-    pub fn read_html(callback: impl Fn(bool, Option<String>) + 'static) {
+    pub fn read_html(callback: impl Fn(bool, Option<String>) + Send + Sync + 'static) {
         unsafe extern "C" fn trampoline(arg0: bool, arg1: *const std::os::raw::c_char, delivery: cnativeapi::native_event_delivery_t, user_data: *mut std::ffi::c_void) {
-            struct Delivery(cnativeapi::native_event_delivery_t);
-            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, true); } } }
-            let _delivery = Delivery(delivery);
+            struct Delivery(cnativeapi::native_event_delivery_t, bool);
+            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, self.1); } } }
+            let mut delivery_guard = Delivery(delivery, false);
             if !cnativeapi::native_event_delivery_is_active(delivery) { return; }
             if user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, Option<String>)>);
-            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, if arg1.is_null() { None } else { Some(CStr::from_ptr(arg1).to_string_lossy().into_owned()) })));
+            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, Option<String>) + Send + Sync>);
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, if arg1.is_null() { None } else { Some(CStr::from_ptr(arg1).to_string_lossy().into_owned()) }))).is_ok() { delivery_guard.1 = true; }
         }
-        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, Option<String>)>) -> *mut std::ffi::c_void {
+        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, Option<String>) + Send + Sync>) -> *mut std::ffi::c_void {
             Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
         }
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
             if !user_data.is_null() {
-                drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, Option<String>)>));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, Option<String>) + Send + Sync>));
+                }));
             }
         }
         let callback_user_data = into_user_data(std::sync::Arc::new(callback));
@@ -161,24 +168,26 @@ impl Clipboard {
         }
     }
 
-    pub fn read_rtf(callback: impl Fn(bool, Option<String>) + 'static) {
+    pub fn read_rtf(callback: impl Fn(bool, Option<String>) + Send + Sync + 'static) {
         unsafe extern "C" fn trampoline(arg0: bool, arg1: *const std::os::raw::c_char, delivery: cnativeapi::native_event_delivery_t, user_data: *mut std::ffi::c_void) {
-            struct Delivery(cnativeapi::native_event_delivery_t);
-            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, true); } } }
-            let _delivery = Delivery(delivery);
+            struct Delivery(cnativeapi::native_event_delivery_t, bool);
+            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, self.1); } } }
+            let mut delivery_guard = Delivery(delivery, false);
             if !cnativeapi::native_event_delivery_is_active(delivery) { return; }
             if user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, Option<String>)>);
-            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, if arg1.is_null() { None } else { Some(CStr::from_ptr(arg1).to_string_lossy().into_owned()) })));
+            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, Option<String>) + Send + Sync>);
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, if arg1.is_null() { None } else { Some(CStr::from_ptr(arg1).to_string_lossy().into_owned()) }))).is_ok() { delivery_guard.1 = true; }
         }
-        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, Option<String>)>) -> *mut std::ffi::c_void {
+        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, Option<String>) + Send + Sync>) -> *mut std::ffi::c_void {
             Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
         }
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
             if !user_data.is_null() {
-                drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, Option<String>)>));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, Option<String>) + Send + Sync>));
+                }));
             }
         }
         let callback_user_data = into_user_data(std::sync::Arc::new(callback));
@@ -187,24 +196,26 @@ impl Clipboard {
         }
     }
 
-    pub fn read_image(callback: impl Fn(bool, Option<Image>) + 'static) {
+    pub fn read_image(callback: impl Fn(bool, Option<Image>) + Send + Sync + 'static) {
         unsafe extern "C" fn trampoline(arg0: bool, arg1: u64, delivery: cnativeapi::native_event_delivery_t, user_data: *mut std::ffi::c_void) {
-            struct Delivery(cnativeapi::native_event_delivery_t);
-            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, true); } } }
-            let _delivery = Delivery(delivery);
+            struct Delivery(cnativeapi::native_event_delivery_t, bool);
+            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, self.1); } } }
+            let mut delivery_guard = Delivery(delivery, false);
             if !cnativeapi::native_event_delivery_is_active(delivery) { return; }
             if user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, Option<Image>)>);
-            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, Image::from_raw(cnativeapi::native_handle_retain(arg1)))));
+            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, Option<Image>) + Send + Sync>);
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, Image::from_raw(cnativeapi::native_handle_retain(arg1))))).is_ok() { delivery_guard.1 = true; }
         }
-        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, Option<Image>)>) -> *mut std::ffi::c_void {
+        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, Option<Image>) + Send + Sync>) -> *mut std::ffi::c_void {
             Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
         }
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
             if !user_data.is_null() {
-                drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, Option<Image>)>));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, Option<Image>) + Send + Sync>));
+                }));
             }
         }
         let callback_user_data = into_user_data(std::sync::Arc::new(callback));
@@ -213,24 +224,27 @@ impl Clipboard {
         }
     }
 
-    pub fn read_file_paths(callback: impl Fn(bool, Vec<String>) + 'static) {
+    pub fn read_file_paths(callback: impl Fn(bool, Vec<String>) + Send + Sync + 'static) {
         unsafe extern "C" fn trampoline(arg0: bool, arg1: *const cnativeapi::native_string_list_t, delivery: cnativeapi::native_event_delivery_t, user_data: *mut std::ffi::c_void) {
-            struct Delivery(cnativeapi::native_event_delivery_t);
-            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, true); } } }
-            let _delivery = Delivery(delivery);
+            struct Delivery(cnativeapi::native_event_delivery_t, bool);
+            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, self.1); } } }
+            let mut delivery_guard = Delivery(delivery, false);
             if !cnativeapi::native_event_delivery_is_active(delivery) { return; }
             if user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, Vec<String>)>);
-            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, if (*arg1).items.is_null() { Vec::new() } else { (0..(*arg1).count as usize).filter_map(|index| { let ptr = *(*arg1).items.add(index); if ptr.is_null() { None } else { Some(CStr::from_ptr(ptr).to_string_lossy().into_owned()) } }).collect() })));
+            if arg1.is_null() { return; }
+            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, Vec<String>) + Send + Sync>);
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, if (*arg1).items.is_null() { Vec::new() } else { (0..(*arg1).count as usize).map(|index| { let ptr = *(*arg1).items.add(index); if ptr.is_null() { String::new() } else { CStr::from_ptr(ptr).to_string_lossy().into_owned() } }).collect() }))).is_ok() { delivery_guard.1 = true; }
         }
-        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, Vec<String>)>) -> *mut std::ffi::c_void {
+        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, Vec<String>) + Send + Sync>) -> *mut std::ffi::c_void {
             Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
         }
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
             if !user_data.is_null() {
-                drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, Vec<String>)>));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, Vec<String>) + Send + Sync>));
+                }));
             }
         }
         let callback_user_data = into_user_data(std::sync::Arc::new(callback));
@@ -239,25 +253,27 @@ impl Clipboard {
         }
     }
 
-    pub fn read_format_base64(format: &str, callback: impl Fn(bool, Option<String>) + 'static) {
+    pub fn read_format_base64(format: &str, callback: impl Fn(bool, Option<String>) + Send + Sync + 'static) {
         let format_native = CString::new(format).expect("string argument contains interior nul byte");
         unsafe extern "C" fn trampoline(arg0: bool, arg1: *const std::os::raw::c_char, delivery: cnativeapi::native_event_delivery_t, user_data: *mut std::ffi::c_void) {
-            struct Delivery(cnativeapi::native_event_delivery_t);
-            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, true); } } }
-            let _delivery = Delivery(delivery);
+            struct Delivery(cnativeapi::native_event_delivery_t, bool);
+            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, self.1); } } }
+            let mut delivery_guard = Delivery(delivery, false);
             if !cnativeapi::native_event_delivery_is_active(delivery) { return; }
             if user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, Option<String>)>);
-            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, if arg1.is_null() { None } else { Some(CStr::from_ptr(arg1).to_string_lossy().into_owned()) })));
+            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, Option<String>) + Send + Sync>);
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, if arg1.is_null() { None } else { Some(CStr::from_ptr(arg1).to_string_lossy().into_owned()) }))).is_ok() { delivery_guard.1 = true; }
         }
-        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, Option<String>)>) -> *mut std::ffi::c_void {
+        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, Option<String>) + Send + Sync>) -> *mut std::ffi::c_void {
             Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
         }
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
             if !user_data.is_null() {
-                drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, Option<String>)>));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, Option<String>) + Send + Sync>));
+                }));
             }
         }
         let callback_user_data = into_user_data(std::sync::Arc::new(callback));
@@ -267,7 +283,7 @@ impl Clipboard {
     }
 
     pub fn write(data: &ClipboardData) -> bool {
-        if data.text.as_ref().is_some_and(|s| s.contains('\0')) || data.html.as_ref().is_some_and(|s| s.contains('\0')) || data.file_paths.iter().any(|s| s.contains('\0')) { return false; }
+        if data.text.as_ref().is_some_and(|s| s.contains('\0')) || data.html.as_ref().is_some_and(|s| s.contains('\0')) || data.rtf.as_ref().is_some_and(|s| s.contains('\0')) || data.file_paths.iter().any(|s| s.contains('\0')) { return false; }
         let data_raw = data.to_raw();
         unsafe {
             cnativeapi::native_clipboard_write(data_raw.raw)
@@ -282,21 +298,24 @@ impl Clipboard {
         }
     }
 
-    pub fn write_async(data: &ClipboardData, callback: impl Fn(bool) + 'static) {
+    pub fn write_async(data: &ClipboardData, callback: impl Fn(bool) + Send + Sync + 'static) {
+        if data.text.as_ref().is_some_and(|s| s.contains('\0')) || data.html.as_ref().is_some_and(|s| s.contains('\0')) || data.rtf.as_ref().is_some_and(|s| s.contains('\0')) || data.file_paths.iter().any(|s| s.contains('\0')) { callback(false); return; }
         let data_raw = data.to_raw();
         unsafe extern "C" fn trampoline(arg0: bool, user_data: *mut std::ffi::c_void) {
             if user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool)>);
-            callback(arg0);
+            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool) + Send + Sync>);
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0)));
         }
-        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool)>) -> *mut std::ffi::c_void {
+        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool) + Send + Sync>) -> *mut std::ffi::c_void {
             Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
         }
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
             if !user_data.is_null() {
-                drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool)>));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool) + Send + Sync>));
+                }));
             }
         }
         let callback_user_data = into_user_data(std::sync::Arc::new(callback));
@@ -305,21 +324,24 @@ impl Clipboard {
         }
     }
 
-    pub fn write_text_async(text: &str, callback: impl Fn(bool) + 'static) {
+    pub fn write_text_async(text: &str, callback: impl Fn(bool) + Send + Sync + 'static) {
+        if text.contains('\0') { callback(false); return; }
         let text_native = CString::new(text).expect("string argument contains interior nul byte");
         unsafe extern "C" fn trampoline(arg0: bool, user_data: *mut std::ffi::c_void) {
             if user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool)>);
-            callback(arg0);
+            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool) + Send + Sync>);
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0)));
         }
-        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool)>) -> *mut std::ffi::c_void {
+        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool) + Send + Sync>) -> *mut std::ffi::c_void {
             Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
         }
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
             if !user_data.is_null() {
-                drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool)>));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool) + Send + Sync>));
+                }));
             }
         }
         let callback_user_data = into_user_data(std::sync::Arc::new(callback));
@@ -337,6 +359,7 @@ impl Clipboard {
     }
 
     pub fn write_rtf(rtf: &str) -> bool {
+        if rtf.contains('\0') { return false; }
         let rtf_native = CString::new(rtf).expect("string argument contains interior nul byte");
         unsafe {
             cnativeapi::native_clipboard_write_rtf(rtf_native.as_ptr())
@@ -367,6 +390,7 @@ impl Clipboard {
     }
 
     pub fn write_format_base64(format: &str, base64_data: &str) -> bool {
+        if format.contains('\0') || base64_data.contains('\0') { return false; }
         let format_native = CString::new(format).expect("string argument contains interior nul byte");
         let base64_data_native = CString::new(base64_data).expect("string argument contains interior nul byte");
         unsafe {
@@ -439,20 +463,26 @@ impl Clipboard {
     ///
     /// The closure is dropped on the main thread once the listener is removed
     /// or its emitter destroyed.
-    pub fn add_listener(callback: impl Fn(&ClipboardEvent) + 'static) -> ListenerId {
+    pub fn add_listener(callback: impl Fn(&ClipboardEvent) + Send + Sync + 'static) -> ListenerId {
         unsafe extern "C" fn trampoline(event: *const cnativeapi::native_clipboard_event_t, user_data: *mut std::ffi::c_void) {
             if event.is_null() || user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const Box<dyn Fn(&ClipboardEvent)>);
-            if let Some(event) = ClipboardEvent::from_raw(&*event) {
-                callback(&event);
-            }
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let callback = &*(user_data as *const Box<dyn Fn(&ClipboardEvent) + Send + Sync>);
+                if let Some(event) = ClipboardEvent::from_raw(&*event) {
+                    callback(&event);
+                }
+            }));
         }
-        let boxed: Box<Box<dyn Fn(&ClipboardEvent)>> = Box::new(Box::new(callback));
+        let boxed: Box<Box<dyn Fn(&ClipboardEvent) + Send + Sync>> = Box::new(Box::new(callback));
         let user_data = Box::into_raw(boxed) as *mut std::ffi::c_void;
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-            drop(Box::from_raw(user_data as *mut Box<dyn Fn(&ClipboardEvent)>));
+            if !user_data.is_null() {
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut Box<dyn Fn(&ClipboardEvent) + Send + Sync>));
+                }));
+            }
         }
         unsafe { cnativeapi::native_clipboard_add_listener(Some(trampoline), user_data, Some(release)) }
     }
@@ -538,24 +568,27 @@ impl ClipboardScope {
         }
     }
 
-    pub fn read(&self, callback: impl Fn(bool, ClipboardData) + 'static) {
+    pub fn read(&self, callback: impl Fn(bool, ClipboardData) + Send + Sync + 'static) {
         unsafe extern "C" fn trampoline(arg0: bool, arg1: *const cnativeapi::native_clipboard_data_t, delivery: cnativeapi::native_event_delivery_t, user_data: *mut std::ffi::c_void) {
-            struct Delivery(cnativeapi::native_event_delivery_t);
-            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, true); } } }
-            let _delivery = Delivery(delivery);
+            struct Delivery(cnativeapi::native_event_delivery_t, bool);
+            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, self.1); } } }
+            let mut delivery_guard = Delivery(delivery, false);
             if !cnativeapi::native_event_delivery_is_active(delivery) { return; }
             if user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, ClipboardData)>);
-            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, ClipboardData::from_raw(&(*arg1)))));
+            if arg1.is_null() { return; }
+            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, ClipboardData) + Send + Sync>);
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, ClipboardData::from_raw(&(*arg1))))).is_ok() { delivery_guard.1 = true; }
         }
-        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, ClipboardData)>) -> *mut std::ffi::c_void {
+        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, ClipboardData) + Send + Sync>) -> *mut std::ffi::c_void {
             Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
         }
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
             if !user_data.is_null() {
-                drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, ClipboardData)>));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, ClipboardData) + Send + Sync>));
+                }));
             }
         }
         let callback_user_data = into_user_data(std::sync::Arc::new(callback));
@@ -564,24 +597,26 @@ impl ClipboardScope {
         }
     }
 
-    pub fn read_text(&self, callback: impl Fn(bool, Option<String>) + 'static) {
+    pub fn read_text(&self, callback: impl Fn(bool, Option<String>) + Send + Sync + 'static) {
         unsafe extern "C" fn trampoline(arg0: bool, arg1: *const std::os::raw::c_char, delivery: cnativeapi::native_event_delivery_t, user_data: *mut std::ffi::c_void) {
-            struct Delivery(cnativeapi::native_event_delivery_t);
-            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, true); } } }
-            let _delivery = Delivery(delivery);
+            struct Delivery(cnativeapi::native_event_delivery_t, bool);
+            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, self.1); } } }
+            let mut delivery_guard = Delivery(delivery, false);
             if !cnativeapi::native_event_delivery_is_active(delivery) { return; }
             if user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, Option<String>)>);
-            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, if arg1.is_null() { None } else { Some(CStr::from_ptr(arg1).to_string_lossy().into_owned()) })));
+            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, Option<String>) + Send + Sync>);
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, if arg1.is_null() { None } else { Some(CStr::from_ptr(arg1).to_string_lossy().into_owned()) }))).is_ok() { delivery_guard.1 = true; }
         }
-        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, Option<String>)>) -> *mut std::ffi::c_void {
+        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, Option<String>) + Send + Sync>) -> *mut std::ffi::c_void {
             Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
         }
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
             if !user_data.is_null() {
-                drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, Option<String>)>));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, Option<String>) + Send + Sync>));
+                }));
             }
         }
         let callback_user_data = into_user_data(std::sync::Arc::new(callback));
@@ -590,24 +625,26 @@ impl ClipboardScope {
         }
     }
 
-    pub fn read_html(&self, callback: impl Fn(bool, Option<String>) + 'static) {
+    pub fn read_html(&self, callback: impl Fn(bool, Option<String>) + Send + Sync + 'static) {
         unsafe extern "C" fn trampoline(arg0: bool, arg1: *const std::os::raw::c_char, delivery: cnativeapi::native_event_delivery_t, user_data: *mut std::ffi::c_void) {
-            struct Delivery(cnativeapi::native_event_delivery_t);
-            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, true); } } }
-            let _delivery = Delivery(delivery);
+            struct Delivery(cnativeapi::native_event_delivery_t, bool);
+            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, self.1); } } }
+            let mut delivery_guard = Delivery(delivery, false);
             if !cnativeapi::native_event_delivery_is_active(delivery) { return; }
             if user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, Option<String>)>);
-            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, if arg1.is_null() { None } else { Some(CStr::from_ptr(arg1).to_string_lossy().into_owned()) })));
+            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, Option<String>) + Send + Sync>);
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, if arg1.is_null() { None } else { Some(CStr::from_ptr(arg1).to_string_lossy().into_owned()) }))).is_ok() { delivery_guard.1 = true; }
         }
-        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, Option<String>)>) -> *mut std::ffi::c_void {
+        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, Option<String>) + Send + Sync>) -> *mut std::ffi::c_void {
             Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
         }
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
             if !user_data.is_null() {
-                drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, Option<String>)>));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, Option<String>) + Send + Sync>));
+                }));
             }
         }
         let callback_user_data = into_user_data(std::sync::Arc::new(callback));
@@ -616,24 +653,26 @@ impl ClipboardScope {
         }
     }
 
-    pub fn read_rtf(&self, callback: impl Fn(bool, Option<String>) + 'static) {
+    pub fn read_rtf(&self, callback: impl Fn(bool, Option<String>) + Send + Sync + 'static) {
         unsafe extern "C" fn trampoline(arg0: bool, arg1: *const std::os::raw::c_char, delivery: cnativeapi::native_event_delivery_t, user_data: *mut std::ffi::c_void) {
-            struct Delivery(cnativeapi::native_event_delivery_t);
-            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, true); } } }
-            let _delivery = Delivery(delivery);
+            struct Delivery(cnativeapi::native_event_delivery_t, bool);
+            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, self.1); } } }
+            let mut delivery_guard = Delivery(delivery, false);
             if !cnativeapi::native_event_delivery_is_active(delivery) { return; }
             if user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, Option<String>)>);
-            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, if arg1.is_null() { None } else { Some(CStr::from_ptr(arg1).to_string_lossy().into_owned()) })));
+            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, Option<String>) + Send + Sync>);
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, if arg1.is_null() { None } else { Some(CStr::from_ptr(arg1).to_string_lossy().into_owned()) }))).is_ok() { delivery_guard.1 = true; }
         }
-        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, Option<String>)>) -> *mut std::ffi::c_void {
+        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, Option<String>) + Send + Sync>) -> *mut std::ffi::c_void {
             Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
         }
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
             if !user_data.is_null() {
-                drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, Option<String>)>));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, Option<String>) + Send + Sync>));
+                }));
             }
         }
         let callback_user_data = into_user_data(std::sync::Arc::new(callback));
@@ -642,24 +681,26 @@ impl ClipboardScope {
         }
     }
 
-    pub fn read_image(&self, callback: impl Fn(bool, Option<Image>) + 'static) {
+    pub fn read_image(&self, callback: impl Fn(bool, Option<Image>) + Send + Sync + 'static) {
         unsafe extern "C" fn trampoline(arg0: bool, arg1: u64, delivery: cnativeapi::native_event_delivery_t, user_data: *mut std::ffi::c_void) {
-            struct Delivery(cnativeapi::native_event_delivery_t);
-            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, true); } } }
-            let _delivery = Delivery(delivery);
+            struct Delivery(cnativeapi::native_event_delivery_t, bool);
+            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, self.1); } } }
+            let mut delivery_guard = Delivery(delivery, false);
             if !cnativeapi::native_event_delivery_is_active(delivery) { return; }
             if user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, Option<Image>)>);
-            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, Image::from_raw(cnativeapi::native_handle_retain(arg1)))));
+            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, Option<Image>) + Send + Sync>);
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, Image::from_raw(cnativeapi::native_handle_retain(arg1))))).is_ok() { delivery_guard.1 = true; }
         }
-        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, Option<Image>)>) -> *mut std::ffi::c_void {
+        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, Option<Image>) + Send + Sync>) -> *mut std::ffi::c_void {
             Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
         }
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
             if !user_data.is_null() {
-                drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, Option<Image>)>));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, Option<Image>) + Send + Sync>));
+                }));
             }
         }
         let callback_user_data = into_user_data(std::sync::Arc::new(callback));
@@ -668,24 +709,27 @@ impl ClipboardScope {
         }
     }
 
-    pub fn read_file_paths(&self, callback: impl Fn(bool, Vec<String>) + 'static) {
+    pub fn read_file_paths(&self, callback: impl Fn(bool, Vec<String>) + Send + Sync + 'static) {
         unsafe extern "C" fn trampoline(arg0: bool, arg1: *const cnativeapi::native_string_list_t, delivery: cnativeapi::native_event_delivery_t, user_data: *mut std::ffi::c_void) {
-            struct Delivery(cnativeapi::native_event_delivery_t);
-            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, true); } } }
-            let _delivery = Delivery(delivery);
+            struct Delivery(cnativeapi::native_event_delivery_t, bool);
+            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, self.1); } } }
+            let mut delivery_guard = Delivery(delivery, false);
             if !cnativeapi::native_event_delivery_is_active(delivery) { return; }
             if user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, Vec<String>)>);
-            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, if (*arg1).items.is_null() { Vec::new() } else { (0..(*arg1).count as usize).filter_map(|index| { let ptr = *(*arg1).items.add(index); if ptr.is_null() { None } else { Some(CStr::from_ptr(ptr).to_string_lossy().into_owned()) } }).collect() })));
+            if arg1.is_null() { return; }
+            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, Vec<String>) + Send + Sync>);
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, if (*arg1).items.is_null() { Vec::new() } else { (0..(*arg1).count as usize).map(|index| { let ptr = *(*arg1).items.add(index); if ptr.is_null() { String::new() } else { CStr::from_ptr(ptr).to_string_lossy().into_owned() } }).collect() }))).is_ok() { delivery_guard.1 = true; }
         }
-        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, Vec<String>)>) -> *mut std::ffi::c_void {
+        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, Vec<String>) + Send + Sync>) -> *mut std::ffi::c_void {
             Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
         }
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
             if !user_data.is_null() {
-                drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, Vec<String>)>));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, Vec<String>) + Send + Sync>));
+                }));
             }
         }
         let callback_user_data = into_user_data(std::sync::Arc::new(callback));
@@ -694,25 +738,27 @@ impl ClipboardScope {
         }
     }
 
-    pub fn read_format_base64(&self, format: &str, callback: impl Fn(bool, Option<String>) + 'static) {
+    pub fn read_format_base64(&self, format: &str, callback: impl Fn(bool, Option<String>) + Send + Sync + 'static) {
         let format_native = CString::new(format).expect("string argument contains interior nul byte");
         unsafe extern "C" fn trampoline(arg0: bool, arg1: *const std::os::raw::c_char, delivery: cnativeapi::native_event_delivery_t, user_data: *mut std::ffi::c_void) {
-            struct Delivery(cnativeapi::native_event_delivery_t);
-            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, true); } } }
-            let _delivery = Delivery(delivery);
+            struct Delivery(cnativeapi::native_event_delivery_t, bool);
+            impl Drop for Delivery { fn drop(&mut self) { unsafe { cnativeapi::native_event_delivery_complete(self.0, self.1); } } }
+            let mut delivery_guard = Delivery(delivery, false);
             if !cnativeapi::native_event_delivery_is_active(delivery) { return; }
             if user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, Option<String>)>);
-            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, if arg1.is_null() { None } else { Some(CStr::from_ptr(arg1).to_string_lossy().into_owned()) })));
+            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool, Option<String>) + Send + Sync>);
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0, if arg1.is_null() { None } else { Some(CStr::from_ptr(arg1).to_string_lossy().into_owned()) }))).is_ok() { delivery_guard.1 = true; }
         }
-        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, Option<String>)>) -> *mut std::ffi::c_void {
+        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool, Option<String>) + Send + Sync>) -> *mut std::ffi::c_void {
             Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
         }
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
             if !user_data.is_null() {
-                drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, Option<String>)>));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool, Option<String>) + Send + Sync>));
+                }));
             }
         }
         let callback_user_data = into_user_data(std::sync::Arc::new(callback));
@@ -722,6 +768,7 @@ impl ClipboardScope {
     }
 
     pub fn write(&self, data: &ClipboardData) -> bool {
+        if data.text.as_ref().is_some_and(|s| s.contains('\0')) || data.html.as_ref().is_some_and(|s| s.contains('\0')) || data.rtf.as_ref().is_some_and(|s| s.contains('\0')) || data.file_paths.iter().any(|s| s.contains('\0')) { return false; }
         let data_raw = data.to_raw();
         unsafe {
             cnativeapi::native_clipboard_scope_write(self.handle, data_raw.raw)
@@ -729,6 +776,7 @@ impl ClipboardScope {
     }
 
     pub fn write_text(&self, text: &str) -> bool {
+        if text.contains('\0') { return false; }
         let text_native = CString::new(text).expect("string argument contains interior nul byte");
         unsafe {
             cnativeapi::native_clipboard_scope_write_text(self.handle, text_native.as_ptr())
@@ -736,6 +784,7 @@ impl ClipboardScope {
     }
 
     pub fn write_html(&self, html: &str) -> bool {
+        if html.contains('\0') { return false; }
         let html_native = CString::new(html).expect("string argument contains interior nul byte");
         unsafe {
             cnativeapi::native_clipboard_scope_write_html(self.handle, html_native.as_ptr())
@@ -743,6 +792,7 @@ impl ClipboardScope {
     }
 
     pub fn write_rtf(&self, rtf: &str) -> bool {
+        if rtf.contains('\0') { return false; }
         let rtf_native = CString::new(rtf).expect("string argument contains interior nul byte");
         unsafe {
             cnativeapi::native_clipboard_scope_write_rtf(self.handle, rtf_native.as_ptr())
@@ -756,6 +806,7 @@ impl ClipboardScope {
     }
 
     pub fn write_file_paths(&self, file_paths: &[String]) -> bool {
+        if file_paths.iter().any(|s| s.contains('\0')) { return false; }
         let file_paths_owned: Vec<CString> = file_paths
             .iter()
             .map(|value| CString::new(value.as_str()).unwrap_or_default())
@@ -772,6 +823,7 @@ impl ClipboardScope {
     }
 
     pub fn write_format_base64(&self, format: &str, base64_data: &str) -> bool {
+        if format.contains('\0') || base64_data.contains('\0') { return false; }
         let format_native = CString::new(format).expect("string argument contains interior nul byte");
         let base64_data_native = CString::new(base64_data).expect("string argument contains interior nul byte");
         unsafe {
@@ -844,20 +896,26 @@ impl ClipboardScope {
     ///
     /// The closure is dropped on the main thread once the listener is removed
     /// or its emitter destroyed.
-    pub fn add_listener(&self, callback: impl Fn(&ClipboardEvent) + 'static) -> ListenerId {
+    pub fn add_listener(&self, callback: impl Fn(&ClipboardEvent) + Send + Sync + 'static) -> ListenerId {
         unsafe extern "C" fn trampoline(event: *const cnativeapi::native_clipboard_event_t, user_data: *mut std::ffi::c_void) {
             if event.is_null() || user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const Box<dyn Fn(&ClipboardEvent)>);
-            if let Some(event) = ClipboardEvent::from_raw(&*event) {
-                callback(&event);
-            }
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let callback = &*(user_data as *const Box<dyn Fn(&ClipboardEvent) + Send + Sync>);
+                if let Some(event) = ClipboardEvent::from_raw(&*event) {
+                    callback(&event);
+                }
+            }));
         }
-        let boxed: Box<Box<dyn Fn(&ClipboardEvent)>> = Box::new(Box::new(callback));
+        let boxed: Box<Box<dyn Fn(&ClipboardEvent) + Send + Sync>> = Box::new(Box::new(callback));
         let user_data = Box::into_raw(boxed) as *mut std::ffi::c_void;
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-            drop(Box::from_raw(user_data as *mut Box<dyn Fn(&ClipboardEvent)>));
+            if !user_data.is_null() {
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut Box<dyn Fn(&ClipboardEvent) + Send + Sync>));
+                }));
+            }
         }
         unsafe { cnativeapi::native_clipboard_scope_add_listener(self.handle, Some(trampoline), user_data, Some(release)) }
     }

@@ -400,24 +400,41 @@ final class MenuItemValidatingEvent extends MenuEvent {
 class MenuItem implements ffi.Finalizable {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
-  MenuItem.fromHandle(this.nativeHandle) {
-    _finalizer.attach(
-      this,
-      ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
-      detach: this,
-    );
+  MenuItem.fromHandle(this.nativeHandle) : _owned = true {
+    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
+      _finalizer.attach(
+        this,
+        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
+        detach: this,
+      );
+    } else {
+      final box = c.native_handle_box(nativeHandle);
+      if (box != ffi.nullptr) {
+        _finalizerBox = box;
+        _boxedFinalizer.attach(this, box, detach: this);
+      }
+    }
   }
 
   /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
-  MenuItem.borrowed(this.nativeHandle);
+  MenuItem.borrowed(this.nativeHandle) : _owned = false;
 
   /// The underlying handle-table entry.
   final int nativeHandle;
+  final bool _owned;
+  bool _disposed = false;
+  ffi.Pointer<ffi.Void>? _finalizerBox;
 
   static final _finalizer = ffi.NativeFinalizer(
     ffi.Native.addressOf<
       ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
     >(c.native_handle_finalize),
+  );
+
+  static final _boxedFinalizer = ffi.NativeFinalizer(
+    ffi.Native.addressOf<
+      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
+    >(c.native_handle_finalize_box),
   );
 
   /// Releases the Dart wrapper handle now instead of waiting for garbage
@@ -427,7 +444,18 @@ class MenuItem implements ffi.Finalizable {
   /// Flutter window), this releases only the wrapper and its listeners and
   /// does not close or destroy the underlying native object.
   void dispose() {
-    _finalizer.detach(this);
+    if (!_owned || _disposed) return;
+    _disposed = true;
+    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
+      _finalizer.detach(this);
+    } else {
+      _boxedFinalizer.detach(this);
+      final box = _finalizerBox;
+      _finalizerBox = null;
+      if (box != null && box != ffi.nullptr) {
+        c.native_handle_box_free(box);
+      }
+    }
     c.native_menu_item_free(nativeHandle);
   }
 
@@ -805,24 +833,41 @@ class MenuItem implements ffi.Finalizable {
 class Menu implements ffi.Finalizable {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
-  Menu.fromHandle(this.nativeHandle) {
-    _finalizer.attach(
-      this,
-      ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
-      detach: this,
-    );
+  Menu.fromHandle(this.nativeHandle) : _owned = true {
+    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
+      _finalizer.attach(
+        this,
+        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
+        detach: this,
+      );
+    } else {
+      final box = c.native_handle_box(nativeHandle);
+      if (box != ffi.nullptr) {
+        _finalizerBox = box;
+        _boxedFinalizer.attach(this, box, detach: this);
+      }
+    }
   }
 
   /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
-  Menu.borrowed(this.nativeHandle);
+  Menu.borrowed(this.nativeHandle) : _owned = false;
 
   /// The underlying handle-table entry.
   final int nativeHandle;
+  final bool _owned;
+  bool _disposed = false;
+  ffi.Pointer<ffi.Void>? _finalizerBox;
 
   static final _finalizer = ffi.NativeFinalizer(
     ffi.Native.addressOf<
       ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
     >(c.native_handle_finalize),
+  );
+
+  static final _boxedFinalizer = ffi.NativeFinalizer(
+    ffi.Native.addressOf<
+      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
+    >(c.native_handle_finalize_box),
   );
 
   /// Releases the Dart wrapper handle now instead of waiting for garbage
@@ -832,7 +877,18 @@ class Menu implements ffi.Finalizable {
   /// Flutter window), this releases only the wrapper and its listeners and
   /// does not close or destroy the underlying native object.
   void dispose() {
-    _finalizer.detach(this);
+    if (!_owned || _disposed) return;
+    _disposed = true;
+    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
+      _finalizer.detach(this);
+    } else {
+      _boxedFinalizer.detach(this);
+      final box = _finalizerBox;
+      _finalizerBox = null;
+      if (box != null && box != ffi.nullptr) {
+        c.native_handle_box_free(box);
+      }
+    }
     c.native_menu_free(nativeHandle);
   }
 
@@ -1005,8 +1061,11 @@ class Menu implements ffi.Finalizable {
   List<MenuItem> get allItems {
     final list = c.native_menu_get_all_items(nativeHandle);
     final items = <MenuItem>[];
-    for (var i = 0; i < list.count; i++) {
-      items.add(MenuItem.fromHandle(list.menu_items[i]));
+    if (list.menu_items != ffi.nullptr) {
+      for (var i = 0; i < list.count; i++) {
+        final handle = list.menu_items[i];
+        if (handle != 0) items.add(MenuItem.fromHandle(handle));
+      }
     }
     final listPointer = pkg_ffi.calloc<c.native_menu_item_list_t>();
     listPointer.ref = list;

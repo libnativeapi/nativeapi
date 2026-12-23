@@ -109,30 +109,38 @@ sealed class FontManagerEvent {
             .NATIVE_FONT_MANAGER_EVENT_TYPE_FONT_LIST_CHANGED
             .value) {
       return FontListChangedEvent(
-        addedFamilies: [
-          for (
-            var i = 0;
-            i < raw.data.font_list_changed.added_families.count;
-            i++
-          )
-            if (raw.data.font_list_changed.added_families.items[i] !=
-                ffi.nullptr)
-              raw.data.font_list_changed.added_families.items[i]
-                  .cast<pkg_ffi.Utf8>()
-                  .toDartString(),
-        ],
-        removedFamilies: [
-          for (
-            var i = 0;
-            i < raw.data.font_list_changed.removed_families.count;
-            i++
-          )
-            if (raw.data.font_list_changed.removed_families.items[i] !=
-                ffi.nullptr)
-              raw.data.font_list_changed.removed_families.items[i]
-                  .cast<pkg_ffi.Utf8>()
-                  .toDartString(),
-        ],
+        addedFamilies:
+            raw.data.font_list_changed.added_families.items == ffi.nullptr
+            ? <String>[]
+            : [
+                for (
+                  var i = 0;
+                  i < raw.data.font_list_changed.added_families.count;
+                  i++
+                )
+                  raw.data.font_list_changed.added_families.items[i] ==
+                          ffi.nullptr
+                      ? ''
+                      : raw.data.font_list_changed.added_families.items[i]
+                            .cast<pkg_ffi.Utf8>()
+                            .toDartString(),
+              ],
+        removedFamilies:
+            raw.data.font_list_changed.removed_families.items == ffi.nullptr
+            ? <String>[]
+            : [
+                for (
+                  var i = 0;
+                  i < raw.data.font_list_changed.removed_families.count;
+                  i++
+                )
+                  raw.data.font_list_changed.removed_families.items[i] ==
+                          ffi.nullptr
+                      ? ''
+                      : raw.data.font_list_changed.removed_families.items[i]
+                            .cast<pkg_ffi.Utf8>()
+                            .toDartString(),
+              ],
       );
     }
     return null;
@@ -211,10 +219,13 @@ class FontManager {
   List<String> getFamilies() {
     final list = c.native_font_manager_get_families();
     final items = <String>[];
-    for (var i = 0; i < list.count; i++) {
-      final item = list.items[i];
-      if (item == ffi.nullptr) continue;
-      items.add(item.cast<pkg_ffi.Utf8>().toDartString());
+    if (list.items != ffi.nullptr) {
+      for (var i = 0; i < list.count; i++) {
+        final item = list.items[i];
+        items.add(
+          item == ffi.nullptr ? '' : item.cast<pkg_ffi.Utf8>().toDartString(),
+        );
+      }
     }
     final listPointer = pkg_ffi.calloc<c.native_string_list_t>();
     listPointer.ref = list;

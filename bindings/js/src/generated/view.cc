@@ -432,8 +432,10 @@ napi_value Js_native_view_get_subviews(napi_env env, napi_callback_info info) {
   }
   auto result = OnMainThread([&] { return native_view_get_subviews(self); });
   Value value = Value::Array();
-  for (long i = 0; i < result.count; ++i) {
-    value.Push(Value::BigInt(result.views[i]));
+  if (result.views) {
+    for (long i = 0; i < result.count; ++i) {
+      value.Push(Value::BigInt(result.views[i]));
+    }
   }
   // The handles now belong to JS; free just the array.
   native_view_list_release(&result);

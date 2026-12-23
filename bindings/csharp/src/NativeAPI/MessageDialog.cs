@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CNativeAPI;
 
 namespace NativeAPI;
@@ -20,29 +21,45 @@ public enum MessageDialogResult
 /// <summary>Owned handle to a native MessageDialog.</summary>
 public sealed partial class MessageDialog : IDisposable
 {
-    public ulong NativeHandle { get; private set; }
+    private ulong _nativeHandle;
+    public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
 
     public MessageDialog(ulong nativeHandle, bool ownsHandle = true)
     {
-        NativeHandle = nativeHandle;
+        _nativeHandle = nativeHandle;
         _ownsHandle = ownsHandle;
+        if (!ownsHandle)
+        {
+            GC.SuppressFinalize(this);
+        }
     }
 
-    ~MessageDialog() => ReleaseHandle();
+    ~MessageDialog() => ReleaseHandle(finalizing: true);
 
     public void Dispose()
     {
-        ReleaseHandle();
+        ReleaseHandle(finalizing: false);
         GC.SuppressFinalize(this);
     }
 
-    private void ReleaseHandle()
+    private void ReleaseHandle(bool finalizing)
     {
-        if (_ownsHandle && NativeHandle != 0)
+        if (!_ownsHandle)
         {
-            Interop.native_message_dialog_free(NativeHandle);
-            NativeHandle = 0;
+            return;
+        }
+        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
+        if (handle != 0)
+        {
+            if (finalizing)
+            {
+                Interop.native_handle_finalize_u64(handle);
+            }
+            else
+            {
+                Interop.native_message_dialog_free(handle);
+            }
         }
     }
 
@@ -61,28 +78,56 @@ public sealed partial class MessageDialog : IDisposable
 
     public bool SetButtons(string primary, string secondary, string close)
     {
-        var rawResult = Interop.native_message_dialog_set_buttons(NativeHandle, primary, secondary, close);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_message_dialog_set_buttons(NativeHandle, primary, secondary, close);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool SetDefaultButton(MessageDialogResult button)
     {
-        var rawResult = Interop.native_message_dialog_set_default_button(NativeHandle, (int)button);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_message_dialog_set_default_button(NativeHandle, (int)button);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool SetParentWindow(Window? window)
     {
-        var rawResult = Interop.native_message_dialog_set_parent_window(NativeHandle, window?.NativeHandle ?? 0);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_message_dialog_set_parent_window(NativeHandle, window?.NativeHandle ?? 0);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public MessageDialogResult Result
     {
         get
         {
-            var rawResult = Interop.native_message_dialog_get_result(NativeHandle);
-            return (MessageDialogResult)rawResult;
+            try
+            {
+                var rawResult = Interop.native_message_dialog_get_result(NativeHandle);
+                return (MessageDialogResult)rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -90,78 +135,155 @@ public sealed partial class MessageDialog : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_message_dialog_is_open(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_message_dialog_is_open(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public bool SetInputEnabled(bool enabled)
     {
-        var rawResult = Interop.native_message_dialog_set_input_enabled(NativeHandle, enabled);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_message_dialog_set_input_enabled(NativeHandle, enabled);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool SetInputText(string text)
     {
-        var rawResult = Interop.native_message_dialog_set_input_text(NativeHandle, text);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_message_dialog_set_input_text(NativeHandle, text);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public string? InputText
     {
         get
         {
-            var rawResult = Interop.native_message_dialog_get_input_text(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_message_dialog_get_input_text(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public bool SetCheckbox(string label, bool @checked)
     {
-        var rawResult = Interop.native_message_dialog_set_checkbox(NativeHandle, label, @checked);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_message_dialog_set_checkbox(NativeHandle, label, @checked);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsCheckboxChecked
     {
         get
         {
-            var rawResult = Interop.native_message_dialog_is_checkbox_checked(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_message_dialog_is_checkbox_checked(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public bool SetProgress(double value)
     {
-        var rawResult = Interop.native_message_dialog_set_progress(NativeHandle, value);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_message_dialog_set_progress(NativeHandle, value);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void SetTitle(string title)
     {
-        Interop.native_message_dialog_set_title(NativeHandle, title);
+        try
+        {
+            Interop.native_message_dialog_set_title(NativeHandle, title);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public string? Title
     {
         get
         {
-            var rawResult = Interop.native_message_dialog_get_title(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_message_dialog_get_title(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetMessage(string message)
     {
-        Interop.native_message_dialog_set_message(NativeHandle, message);
+        try
+        {
+            Interop.native_message_dialog_set_message(NativeHandle, message);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public string? Message
     {
         get
         {
-            var rawResult = Interop.native_message_dialog_get_message(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_message_dialog_get_message(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -169,26 +291,54 @@ public sealed partial class MessageDialog : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_message_dialog_get_modality(NativeHandle);
-            return (DialogModality)rawResult;
+            try
+            {
+                var rawResult = Interop.native_message_dialog_get_modality(NativeHandle);
+                return (DialogModality)rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetModality(DialogModality modality)
     {
-        Interop.native_message_dialog_set_modality(NativeHandle, (int)modality);
+        try
+        {
+            Interop.native_message_dialog_set_modality(NativeHandle, (int)modality);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool Open()
     {
-        var rawResult = Interop.native_message_dialog_open(NativeHandle);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_message_dialog_open(NativeHandle);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool Close()
     {
-        var rawResult = Interop.native_message_dialog_close(NativeHandle);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_message_dialog_close(NativeHandle);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
 }

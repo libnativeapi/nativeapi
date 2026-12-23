@@ -157,20 +157,26 @@ impl NotificationManager {
     ///
     /// The closure is dropped on the main thread once the listener is removed
     /// or its emitter destroyed.
-    pub fn add_listener(callback: impl Fn(&NotificationEvent) + 'static) -> ListenerId {
+    pub fn add_listener(callback: impl Fn(&NotificationEvent) + Send + Sync + 'static) -> ListenerId {
         unsafe extern "C" fn trampoline(event: *const cnativeapi::native_notification_event_t, user_data: *mut std::ffi::c_void) {
             if event.is_null() || user_data.is_null() {
                 return;
             }
-            let callback = &*(user_data as *const Box<dyn Fn(&NotificationEvent)>);
-            if let Some(event) = NotificationEvent::from_raw(&*event) {
-                callback(&event);
-            }
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let callback = &*(user_data as *const Box<dyn Fn(&NotificationEvent) + Send + Sync>);
+                if let Some(event) = NotificationEvent::from_raw(&*event) {
+                    callback(&event);
+                }
+            }));
         }
-        let boxed: Box<Box<dyn Fn(&NotificationEvent)>> = Box::new(Box::new(callback));
+        let boxed: Box<Box<dyn Fn(&NotificationEvent) + Send + Sync>> = Box::new(Box::new(callback));
         let user_data = Box::into_raw(boxed) as *mut std::ffi::c_void;
         unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-            drop(Box::from_raw(user_data as *mut Box<dyn Fn(&NotificationEvent)>));
+            if !user_data.is_null() {
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(Box::from_raw(user_data as *mut Box<dyn Fn(&NotificationEvent) + Send + Sync>));
+                }));
+            }
         }
         unsafe { cnativeapi::native_notification_manager_add_listener(Some(trampoline), user_data, Some(release)) }
     }

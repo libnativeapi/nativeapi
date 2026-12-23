@@ -3,17 +3,6 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import CNativeAPI
-#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
-import Darwin
-#elseif canImport(ucrt)
-import ucrt
-#elseif canImport(Glibc)
-import Glibc
-#elseif canImport(Musl)
-import Musl
-#elseif canImport(WASILibc)
-import WASILibc
-#endif
 
 public enum MessageDialogResult: CInt {
   case none = 0
@@ -49,31 +38,36 @@ public class MessageDialog {
 
   deinit {
     guard ownsHandle, !disposed else { return }
+    disposed = true
     #if os(WASI)
-    releaseNativeHandle()
+    performReleaseNativeHandle()
     #else
-    native_handle_finalize(UnsafeMutableRawPointer(bitPattern: UInt(nativeHandle)))
+    native_handle_finalize_u64(nativeHandle)
     #endif
   }
 
   /// Releases this reference now; call on the UI thread.
   public func dispose() {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
     releaseNativeHandle()
   }
 
-  /// Releases this reference with its own C ABI function.
+  /// Releases this reference with its own C ABI function if owned and not yet disposed.
   public func releaseNativeHandle() {
+    guard ownsHandle, !disposed else { return }
+    disposed = true
+    performReleaseNativeHandle()
+  }
+
+  func performReleaseNativeHandle() {
     native_message_dialog_free(nativeHandle)
   }
 
   /// Creates a new `MessageDialog`; returns nil if the native side failed.
   public class func create(_ title: String, message: String) -> MessageDialog? {
-    let titleCString = strdup(title)
-    defer { free(titleCString) }
-    let messageCString = strdup(message)
-    defer { free(messageCString) }
+    let titleCString = nativeapiStrdup(title)
+    defer { nativeapiFree(titleCString) }
+    let messageCString = nativeapiStrdup(message)
+    defer { nativeapiFree(messageCString) }
     let handle = native_message_dialog_create(titleCString, messageCString)
     guard handle != NATIVE_INVALID_MESSAGE_DIALOG else { return nil }
     return MessageDialog(nativeHandle: handle)
@@ -84,12 +78,12 @@ public class MessageDialog {
   }
 
   public func setButtons(_ primary: String, secondary: String, close: String) -> Bool {
-    let primaryCString = strdup(primary)
-    defer { free(primaryCString) }
-    let secondaryCString = strdup(secondary)
-    defer { free(secondaryCString) }
-    let closeCString = strdup(close)
-    defer { free(closeCString) }
+    let primaryCString = nativeapiStrdup(primary)
+    defer { nativeapiFree(primaryCString) }
+    let secondaryCString = nativeapiStrdup(secondary)
+    defer { nativeapiFree(secondaryCString) }
+    let closeCString = nativeapiStrdup(close)
+    defer { nativeapiFree(closeCString) }
     return native_message_dialog_set_buttons(nativeHandle, primaryCString, secondaryCString, closeCString)
   }
 
@@ -114,8 +108,8 @@ public class MessageDialog {
   }
 
   public func setInputText(_ text: String) -> Bool {
-    let textCString = strdup(text)
-    defer { free(textCString) }
+    let textCString = nativeapiStrdup(text)
+    defer { nativeapiFree(textCString) }
     return native_message_dialog_set_input_text(nativeHandle, textCString)
   }
 
@@ -126,8 +120,8 @@ public class MessageDialog {
   }
 
   public func setCheckbox(_ label: String, checked: Bool) -> Bool {
-    let labelCString = strdup(label)
-    defer { free(labelCString) }
+    let labelCString = nativeapiStrdup(label)
+    defer { nativeapiFree(labelCString) }
     return native_message_dialog_set_checkbox(nativeHandle, labelCString, checked)
   }
 
@@ -140,8 +134,8 @@ public class MessageDialog {
   }
 
   public func setTitle(_ title: String) -> Void {
-    let titleCString = strdup(title)
-    defer { free(titleCString) }
+    let titleCString = nativeapiStrdup(title)
+    defer { nativeapiFree(titleCString) }
     native_message_dialog_set_title(nativeHandle, titleCString)
   }
 
@@ -152,8 +146,8 @@ public class MessageDialog {
   }
 
   public func setMessage(_ message: String) -> Void {
-    let messageCString = strdup(message)
-    defer { free(messageCString) }
+    let messageCString = nativeapiStrdup(message)
+    defer { nativeapiFree(messageCString) }
     native_message_dialog_set_message(nativeHandle, messageCString)
   }
 

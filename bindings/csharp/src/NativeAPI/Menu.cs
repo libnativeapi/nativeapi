@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using CNativeAPI;
 
 namespace NativeAPI;
@@ -94,29 +95,45 @@ public abstract record MenuEvent
 /// <summary>Owned handle to a native MenuItem.</summary>
 public sealed partial class MenuItem : IDisposable
 {
-    public ulong NativeHandle { get; private set; }
+    private ulong _nativeHandle;
+    public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
 
     public MenuItem(ulong nativeHandle, bool ownsHandle = true)
     {
-        NativeHandle = nativeHandle;
+        _nativeHandle = nativeHandle;
         _ownsHandle = ownsHandle;
+        if (!ownsHandle)
+        {
+            GC.SuppressFinalize(this);
+        }
     }
 
-    ~MenuItem() => ReleaseHandle();
+    ~MenuItem() => ReleaseHandle(finalizing: true);
 
     public void Dispose()
     {
-        ReleaseHandle();
+        ReleaseHandle(finalizing: false);
         GC.SuppressFinalize(this);
     }
 
-    private void ReleaseHandle()
+    private void ReleaseHandle(bool finalizing)
     {
-        if (_ownsHandle && NativeHandle != 0)
+        if (!_ownsHandle)
         {
-            Interop.native_menu_item_free(NativeHandle);
-            NativeHandle = 0;
+            return;
+        }
+        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
+        if (handle != 0)
+        {
+            if (finalizing)
+            {
+                Interop.native_handle_finalize_u64(handle);
+            }
+            else
+            {
+                Interop.native_menu_item_free(handle);
+            }
         }
     }
 
@@ -138,8 +155,15 @@ public sealed partial class MenuItem : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_menu_item_get_id(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_menu_item_get_id(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -147,68 +171,124 @@ public sealed partial class MenuItem : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_menu_item_get_type(NativeHandle);
-            return (MenuItemType)rawResult;
+            try
+            {
+                var rawResult = Interop.native_menu_item_get_type(NativeHandle);
+                return (MenuItemType)rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetLabel(string? label)
     {
-        Interop.native_menu_item_set_label(NativeHandle, label);
+        try
+        {
+            Interop.native_menu_item_set_label(NativeHandle, label);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public string? Label
     {
         get
         {
-            var rawResult = Interop.native_menu_item_get_label(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_menu_item_get_label(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetIcon(Image? image)
     {
-        Interop.native_menu_item_set_icon(NativeHandle, image?.NativeHandle ?? 0);
+        try
+        {
+            Interop.native_menu_item_set_icon(NativeHandle, image?.NativeHandle ?? 0);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public Image? Icon
     {
         get
         {
-            var rawResult = Interop.native_menu_item_get_icon(NativeHandle);
-            return rawResult == 0 ? null : new Image(rawResult);
+            try
+            {
+                var rawResult = Interop.native_menu_item_get_icon(NativeHandle);
+                return rawResult == 0 ? null : new Image(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetTooltip(string? tooltip)
     {
-        Interop.native_menu_item_set_tooltip(NativeHandle, tooltip);
+        try
+        {
+            Interop.native_menu_item_set_tooltip(NativeHandle, tooltip);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public string? Tooltip
     {
         get
         {
-            var rawResult = Interop.native_menu_item_get_tooltip(NativeHandle);
-            return Interop.ConsumeString(rawResult);
+            try
+            {
+                var rawResult = Interop.native_menu_item_get_tooltip(NativeHandle);
+                return Interop.ConsumeString(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetAccelerator(KeyboardAccelerator? accelerator)
     {
         var ptrAccelerator = IntPtr.Zero;
-        if (accelerator is { } valueAccelerator)
+        try
         {
-            var rawAccelerator = valueAccelerator.ToRaw();
-            ptrAccelerator = Marshal.AllocHGlobal(Marshal.SizeOf<native_keyboard_accelerator_t>());
-            Marshal.StructureToPtr(rawAccelerator, ptrAccelerator, false);
+            if (accelerator is { } valueAccelerator)
+            {
+                var rawAccelerator = valueAccelerator.ToRaw();
+                ptrAccelerator = Marshal.AllocHGlobal(Marshal.SizeOf<native_keyboard_accelerator_t>());
+                Marshal.StructureToPtr(rawAccelerator, ptrAccelerator, false);
+            }
+            Interop.native_menu_item_set_accelerator(NativeHandle, ptrAccelerator);
         }
-        Interop.native_menu_item_set_accelerator(NativeHandle, ptrAccelerator);
-        if (ptrAccelerator != IntPtr.Zero)
+        finally
         {
-            var ownedAccelerator = Marshal.PtrToStructure<native_keyboard_accelerator_t>(ptrAccelerator);
-            KeyboardAccelerator.ReleaseRaw(ref ownedAccelerator);
-            Marshal.FreeHGlobal(ptrAccelerator);
+            if (ptrAccelerator != IntPtr.Zero)
+            {
+                var ownedAccelerator = Marshal.PtrToStructure<native_keyboard_accelerator_t>(ptrAccelerator);
+                KeyboardAccelerator.ReleaseRaw(ref ownedAccelerator);
+                Marshal.FreeHGlobal(ptrAccelerator);
+            }
+            GC.KeepAlive(this);
         }
     }
 
@@ -216,86 +296,176 @@ public sealed partial class MenuItem : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_menu_item_get_accelerator(NativeHandle);
-            var result = KeyboardAccelerator.FromRaw(in rawResult);
-            Interop.native_keyboard_accelerator_free(ref rawResult);
-            return result;
+            try
+            {
+                var rawResult = Interop.native_menu_item_get_accelerator(NativeHandle);
+                var result = KeyboardAccelerator.FromRaw(in rawResult);
+                Interop.native_keyboard_accelerator_free(ref rawResult);
+                return result;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetEnabled(bool enabled)
     {
-        Interop.native_menu_item_set_enabled(NativeHandle, enabled);
+        try
+        {
+            Interop.native_menu_item_set_enabled(NativeHandle, enabled);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool IsEnabled
     {
         get
         {
-            var rawResult = Interop.native_menu_item_is_enabled(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_menu_item_is_enabled(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public bool SetRole(MenuItemRole role)
     {
-        var rawResult = Interop.native_menu_item_set_role(NativeHandle, (int)role);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_menu_item_set_role(NativeHandle, (int)role);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public MenuItemRole Role
     {
         get
         {
-            var rawResult = Interop.native_menu_item_get_role(NativeHandle);
-            return (MenuItemRole)rawResult;
+            try
+            {
+                var rawResult = Interop.native_menu_item_get_role(NativeHandle);
+                return (MenuItemRole)rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetState(MenuItemState state)
     {
-        Interop.native_menu_item_set_state(NativeHandle, (int)state);
+        try
+        {
+            Interop.native_menu_item_set_state(NativeHandle, (int)state);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public MenuItemState State
     {
         get
         {
-            var rawResult = Interop.native_menu_item_get_state(NativeHandle);
-            return (MenuItemState)rawResult;
+            try
+            {
+                var rawResult = Interop.native_menu_item_get_state(NativeHandle);
+                return (MenuItemState)rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetRadioGroup(int groupId)
     {
-        Interop.native_menu_item_set_radio_group(NativeHandle, groupId);
+        try
+        {
+            Interop.native_menu_item_set_radio_group(NativeHandle, groupId);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public int RadioGroup
     {
         get
         {
-            var rawResult = Interop.native_menu_item_get_radio_group(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_menu_item_get_radio_group(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public void SetSubmenu(Menu? submenu)
     {
-        Interop.native_menu_item_set_submenu(NativeHandle, submenu?.NativeHandle ?? 0);
+        try
+        {
+            Interop.native_menu_item_set_submenu(NativeHandle, submenu?.NativeHandle ?? 0);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public Menu? Submenu
     {
         get
         {
-            var rawResult = Interop.native_menu_item_get_submenu(NativeHandle);
-            return rawResult == 0 ? null : new Menu(rawResult);
+            try
+            {
+                var rawResult = Interop.native_menu_item_get_submenu(NativeHandle);
+                return rawResult == 0 ? null : new Menu(rawResult);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     /// <summary>Platform-specific native object behind this handle.</summary>
-    public IntPtr NativeObject => Interop.native_menu_item_get_native_object(NativeHandle);
+    public IntPtr NativeObject
+    {
+        get
+        {
+            try
+            {
+                return Interop.native_menu_item_get_native_object(NativeHandle);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
+        }
+    }
 
     /// <summary>Registers <paramref name="callback"/> for every MenuEvent this MenuItem emits.</summary>
     /// <remarks>
@@ -306,23 +476,43 @@ public sealed partial class MenuItem : IDisposable
     {
         MenuEventNativeCallback native = (evt, userData) =>
         {
-            if (evt == IntPtr.Zero)
+            try
             {
-                return;
+                if (evt == IntPtr.Zero)
+                {
+                    return;
+                }
+                var value = MenuEvent.FromRaw(Marshal.PtrToStructure<native_menu_event_t>(evt));
+                if (value is not null)
+                {
+                    callback(value);
+                }
             }
-            var value = MenuEvent.FromRaw(Marshal.PtrToStructure<native_menu_event_t>(evt));
-            if (value is not null)
+            catch (Exception)
             {
-                callback(value);
             }
         };
-        return Interop.native_menu_item_add_listener(NativeHandle, native, CallbackKeeper.Hold(native), CallbackKeeper.Release);
+        try
+        {
+            return Interop.native_menu_item_add_listener(NativeHandle, native, CallbackKeeper.Hold(native), CallbackKeeper.Release);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     /// <summary>Unregisters a listener. Returns false if unknown.</summary>
     public bool RemoveListener(ulong listenerId)
     {
-        return Interop.native_menu_item_remove_listener(NativeHandle, listenerId);
+        try
+        {
+            return Interop.native_menu_item_remove_listener(NativeHandle, listenerId);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
 }
@@ -330,29 +520,45 @@ public sealed partial class MenuItem : IDisposable
 /// <summary>Owned handle to a native Menu.</summary>
 public sealed partial class Menu : IDisposable
 {
-    public ulong NativeHandle { get; private set; }
+    private ulong _nativeHandle;
+    public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
 
     public Menu(ulong nativeHandle, bool ownsHandle = true)
     {
-        NativeHandle = nativeHandle;
+        _nativeHandle = nativeHandle;
         _ownsHandle = ownsHandle;
+        if (!ownsHandle)
+        {
+            GC.SuppressFinalize(this);
+        }
     }
 
-    ~Menu() => ReleaseHandle();
+    ~Menu() => ReleaseHandle(finalizing: true);
 
     public void Dispose()
     {
-        ReleaseHandle();
+        ReleaseHandle(finalizing: false);
         GC.SuppressFinalize(this);
     }
 
-    private void ReleaseHandle()
+    private void ReleaseHandle(bool finalizing)
     {
-        if (_ownsHandle && NativeHandle != 0)
+        if (!_ownsHandle)
         {
-            Interop.native_menu_free(NativeHandle);
-            NativeHandle = 0;
+            return;
+        }
+        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
+        if (handle != 0)
+        {
+            if (finalizing)
+            {
+                Interop.native_handle_finalize_u64(handle);
+            }
+            else
+            {
+                Interop.native_menu_free(handle);
+            }
         }
     }
 
@@ -374,23 +580,44 @@ public sealed partial class Menu : IDisposable
     {
         get
         {
-            var rawResult = Interop.native_menu_get_id(NativeHandle);
-            return rawResult;
+            try
+            {
+                var rawResult = Interop.native_menu_get_id(NativeHandle);
+                return rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public bool SetBackend(MenuBackend backend)
     {
-        var rawResult = Interop.native_menu_set_backend(NativeHandle, (int)backend);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_menu_set_backend(NativeHandle, (int)backend);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public MenuBackend Backend
     {
         get
         {
-            var rawResult = Interop.native_menu_get_backend(NativeHandle);
-            return (MenuBackend)rawResult;
+            try
+            {
+                var rawResult = Interop.native_menu_get_backend(NativeHandle);
+                return (MenuBackend)rawResult;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
@@ -402,99 +629,210 @@ public sealed partial class Menu : IDisposable
 
     public void AddItem(MenuItem? item)
     {
-        Interop.native_menu_add_item(NativeHandle, item?.NativeHandle ?? 0);
+        try
+        {
+            Interop.native_menu_add_item(NativeHandle, item?.NativeHandle ?? 0);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void InsertItem(ulong index, MenuItem? item)
     {
-        Interop.native_menu_insert_item(NativeHandle, new CULong(checked((nuint)index)), item?.NativeHandle ?? 0);
+        try
+        {
+            Interop.native_menu_insert_item(NativeHandle, new CULong(checked((nuint)index)), item?.NativeHandle ?? 0);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool RemoveItem(MenuItem? item)
     {
-        var rawResult = Interop.native_menu_remove_item(NativeHandle, item?.NativeHandle ?? 0);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_menu_remove_item(NativeHandle, item?.NativeHandle ?? 0);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool RemoveItemById(uint itemId)
     {
-        var rawResult = Interop.native_menu_remove_item_by_id(NativeHandle, itemId);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_menu_remove_item_by_id(NativeHandle, itemId);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool RemoveItemAt(ulong index)
     {
-        var rawResult = Interop.native_menu_remove_item_at(NativeHandle, new CULong(checked((nuint)index)));
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_menu_remove_item_at(NativeHandle, new CULong(checked((nuint)index)));
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void Clear()
     {
-        Interop.native_menu_clear(NativeHandle);
+        try
+        {
+            Interop.native_menu_clear(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void AddSeparator()
     {
-        Interop.native_menu_add_separator(NativeHandle);
+        try
+        {
+            Interop.native_menu_add_separator(NativeHandle);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public void InsertSeparator(ulong index)
     {
-        Interop.native_menu_insert_separator(NativeHandle, new CULong(checked((nuint)index)));
+        try
+        {
+            Interop.native_menu_insert_separator(NativeHandle, new CULong(checked((nuint)index)));
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public ulong ItemCount
     {
         get
         {
-            var rawResult = Interop.native_menu_get_item_count(NativeHandle);
-            return (ulong)rawResult.Value;
+            try
+            {
+                var rawResult = Interop.native_menu_get_item_count(NativeHandle);
+                return (ulong)rawResult.Value;
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public MenuItem? GetItemAt(ulong index)
     {
-        var rawResult = Interop.native_menu_get_item_at(NativeHandle, new CULong(checked((nuint)index)));
-        return rawResult == 0 ? null : new MenuItem(rawResult);
+        try
+        {
+            var rawResult = Interop.native_menu_get_item_at(NativeHandle, new CULong(checked((nuint)index)));
+            return rawResult == 0 ? null : new MenuItem(rawResult);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public MenuItem? GetItemById(uint itemId)
     {
-        var rawResult = Interop.native_menu_get_item_by_id(NativeHandle, itemId);
-        return rawResult == 0 ? null : new MenuItem(rawResult);
+        try
+        {
+            var rawResult = Interop.native_menu_get_item_by_id(NativeHandle, itemId);
+            return rawResult == 0 ? null : new MenuItem(rawResult);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public MenuItem[] AllItems
     {
         get
         {
-            var rawResult = Interop.native_menu_get_all_items(NativeHandle);
-            var count = rawResult.menu_items == IntPtr.Zero ? 0 : checked((int)rawResult.count.Value);
-            var items = new MenuItem[count];
-            for (var i = 0; i < count; i++)
+            try
             {
-                items[i] = new MenuItem((ulong)Marshal.ReadInt64(rawResult.menu_items, i * 8));
+                var rawResult = Interop.native_menu_get_all_items(NativeHandle);
+                var count = rawResult.menu_items == IntPtr.Zero ? 0 : checked((int)rawResult.count.Value);
+                var items = new MenuItem[count];
+                for (var i = 0; i < count; i++)
+                {
+                    items[i] = new MenuItem((ulong)Marshal.ReadInt64(rawResult.menu_items, i * 8));
+                }
+                // The handles now belong to `items`; free just the array.
+                Interop.native_menu_item_list_release(ref rawResult);
+                return items;
             }
-            // The handles now belong to `items`; free just the array.
-            Interop.native_menu_item_list_release(ref rawResult);
-            return items;
+            finally
+            {
+                GC.KeepAlive(this);
+            }
         }
     }
 
     public bool Open(PositioningStrategy strategy, Placement placement)
     {
-        var rawResult = Interop.native_menu_open(NativeHandle, strategy.NativeHandle, (int)placement);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_menu_open(NativeHandle, strategy.NativeHandle, (int)placement);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     public bool Close()
     {
-        var rawResult = Interop.native_menu_close(NativeHandle);
-        return rawResult;
+        try
+        {
+            var rawResult = Interop.native_menu_close(NativeHandle);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     /// <summary>Platform-specific native object behind this handle.</summary>
-    public IntPtr NativeObject => Interop.native_menu_get_native_object(NativeHandle);
+    public IntPtr NativeObject
+    {
+        get
+        {
+            try
+            {
+                return Interop.native_menu_get_native_object(NativeHandle);
+            }
+            finally
+            {
+                GC.KeepAlive(this);
+            }
+        }
+    }
 
     /// <summary>Registers <paramref name="callback"/> for every MenuEvent this Menu emits.</summary>
     /// <remarks>
@@ -505,23 +843,43 @@ public sealed partial class Menu : IDisposable
     {
         MenuEventNativeCallback native = (evt, userData) =>
         {
-            if (evt == IntPtr.Zero)
+            try
             {
-                return;
+                if (evt == IntPtr.Zero)
+                {
+                    return;
+                }
+                var value = MenuEvent.FromRaw(Marshal.PtrToStructure<native_menu_event_t>(evt));
+                if (value is not null)
+                {
+                    callback(value);
+                }
             }
-            var value = MenuEvent.FromRaw(Marshal.PtrToStructure<native_menu_event_t>(evt));
-            if (value is not null)
+            catch (Exception)
             {
-                callback(value);
             }
         };
-        return Interop.native_menu_add_listener(NativeHandle, native, CallbackKeeper.Hold(native), CallbackKeeper.Release);
+        try
+        {
+            return Interop.native_menu_add_listener(NativeHandle, native, CallbackKeeper.Hold(native), CallbackKeeper.Release);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
     /// <summary>Unregisters a listener. Returns false if unknown.</summary>
     public bool RemoveListener(ulong listenerId)
     {
-        return Interop.native_menu_remove_listener(NativeHandle, listenerId);
+        try
+        {
+            return Interop.native_menu_remove_listener(NativeHandle, listenerId);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
     }
 
 }

@@ -168,8 +168,10 @@ napi_value Js_native_audio_capturer_get_running_applications(napi_env env, napi_
   (void)arena;
   auto result = OnMainThread([&] { return native_audio_capturer_get_running_applications(); });
   Value value = Value::Array();
-  for (long i = 0; i < result.count; ++i) {
-    value.Push(Value::BigInt(result.running_applications[i]));
+  if (result.running_applications) {
+    for (long i = 0; i < result.count; ++i) {
+      value.Push(Value::BigInt(result.running_applications[i]));
+    }
   }
   // The handles now belong to JS; free just the array.
   native_running_application_list_release(&result);

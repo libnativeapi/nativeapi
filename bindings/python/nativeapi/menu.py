@@ -282,6 +282,8 @@ class MenuItem(_rt.NativeObject):
         """
 
         def trampoline(raw, _user_data):
+            if not raw:
+                return
             event = MenuEvent._from_c(raw.contents)
             if event is not None:
                 _rt.deliver_event(callback, event)
@@ -420,6 +422,8 @@ class Menu(_rt.NativeObject):
         """
 
         def trampoline(raw, _user_data):
+            if not raw:
+                return
             event = MenuEvent._from_c(raw.contents)
             if event is not None:
                 _rt.deliver_event(callback, event)

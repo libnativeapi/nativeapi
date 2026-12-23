@@ -55,8 +55,11 @@ class DisplayManager {
   List<Display> getAll() {
     final list = c.native_display_manager_get_all();
     final items = <Display>[];
-    for (var i = 0; i < list.count; i++) {
-      items.add(Display.fromHandle(list.displays[i]));
+    if (list.displays != ffi.nullptr) {
+      for (var i = 0; i < list.count; i++) {
+        final handle = list.displays[i];
+        if (handle != 0) items.add(Display.fromHandle(handle));
+      }
     }
     final listPointer = pkg_ffi.calloc<c.native_display_list_t>();
     listPointer.ref = list;
