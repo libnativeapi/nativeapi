@@ -31,31 +31,9 @@ impl WindowDragEvent {
     }
 }
 
-/// Owned handle to a native `WindowDragSession`.
-#[derive(Debug)]
-#[repr(transparent)]
-pub struct WindowDragSession {
-    handle: cnativeapi::native_window_drag_session_t,
-}
+define_handle!(WindowDragSession, WindowDragSessionRef, cnativeapi::native_window_drag_session_t, native_window_drag_session_free);
 
 impl WindowDragSession {
-    /// Adopts a handle returned by the C API.
-    ///
-    /// # Safety
-    /// `handle` must be a live handle that is not owned elsewhere.
-    pub unsafe fn from_raw(handle: cnativeapi::native_window_drag_session_t) -> Option<Self> {
-        if handle == 0 {
-            None
-        } else {
-            Some(Self { handle })
-        }
-    }
-
-    /// Borrows the underlying C handle.
-    pub fn as_raw(&self) -> cnativeapi::native_window_drag_session_t {
-        self.handle
-    }
-
     /// Creates a new `WindowDragSession`; returns `None` if the native side failed.
     pub fn new() -> Option<Self> {
         unsafe {
@@ -96,66 +74,19 @@ impl WindowDragSession {
     }
 
     /// Registers `callback` for every `WindowDragEvent` this `WindowDragSession` emits.
-    ///
-    /// The closure is dropped on the main thread once the listener is removed
-    /// or its emitter destroyed.
     pub fn add_listener(&self, callback: impl Fn(&WindowDragEvent) + Send + Sync + 'static) -> ListenerId {
         unsafe extern "C" fn trampoline(event: *const cnativeapi::native_window_drag_event_t, user_data: *mut std::ffi::c_void) {
-            if event.is_null() || user_data.is_null() {
-                return;
-            }
+            if event.is_null() || user_data.is_null() { return; }
             let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let callback = &*(user_data as *const Box<dyn Fn(&WindowDragEvent) + Send + Sync>);
-                if let Some(event) = WindowDragEvent::from_raw(&*event) {
-                    callback(&event);
-                }
+                let cb = &*(user_data as *const Box<dyn Fn(&WindowDragEvent) + Send + Sync>); if let Some(ev) = WindowDragEvent::from_raw(&*event) { cb(&ev); }
             }));
         }
-        let boxed: Box<Box<dyn Fn(&WindowDragEvent) + Send + Sync>> = Box::new(Box::new(callback));
-        let user_data = Box::into_raw(boxed) as *mut std::ffi::c_void;
-        unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-            if !user_data.is_null() {
-                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    drop(Box::from_raw(user_data as *mut Box<dyn Fn(&WindowDragEvent) + Send + Sync>));
-                }));
-            }
-        }
-        unsafe { cnativeapi::native_window_drag_session_add_listener(self.handle, Some(trampoline), user_data, Some(release)) }
+        let user_data = crate::support::box_user_data::<Box<dyn Fn(&WindowDragEvent) + Send + Sync>>(Box::new(callback));
+        unsafe { cnativeapi::native_window_drag_session_add_listener(self.handle, Some(trampoline), user_data, Some(crate::support::release_user_data::<Box<dyn Fn(&WindowDragEvent) + Send + Sync>>)) }
     }
 
     /// Unregisters a listener. Returns false if unknown.
-    pub fn remove_listener(&self, listener_id: ListenerId) -> bool {
-        unsafe { cnativeapi::native_window_drag_session_remove_listener(self.handle, listener_id) }
-    }
+    pub fn remove_listener(&self, listener_id: ListenerId) -> bool { unsafe { cnativeapi::native_window_drag_session_remove_listener(self.handle, listener_id) } }
 
-}
-
-impl Drop for WindowDragSession {
-    fn drop(&mut self) {
-        if self.handle != 0 {
-            unsafe { cnativeapi::native_window_drag_session_free(self.handle) };
-        }
-    }
-}
-
-/// A `WindowDragSession` owned elsewhere; using it does not release it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct WindowDragSessionRef(cnativeapi::native_window_drag_session_t);
-
-impl WindowDragSessionRef {
-    pub(crate) fn from_raw(handle: cnativeapi::native_window_drag_session_t) -> Self {
-        Self(handle)
-    }
-
-    pub fn as_raw(&self) -> cnativeapi::native_window_drag_session_t {
-        self.0
-    }
-
-    /// Runs `f` against the borrowed handle. The `WindowDragSession` it receives
-    /// must not outlive the call.
-    pub fn with<R>(&self, f: impl FnOnce(&WindowDragSession) -> R) -> R {
-        let borrowed = std::mem::ManuallyDrop::new(WindowDragSession { handle: self.0 });
-        f(&borrowed)
-    }
 }
 

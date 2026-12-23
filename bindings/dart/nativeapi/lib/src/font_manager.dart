@@ -9,9 +9,9 @@ import 'dart:ffi' as ffi;
 import 'package:cnativeapi/cnativeapi.dart' as c;
 import 'package:ffi/ffi.dart' as pkg_ffi;
 
-import 'support.dart';
-
+import 'shared_types.dart';
 import 'callbacks.dart';
+import 'support.dart';
 
 /// Metadata for a single available font family.
 ///
@@ -59,12 +59,8 @@ class FontFamilyInfo {
   /// Reads a [FontFamilyInfo] from its native C form.
   factory FontFamilyInfo.fromNative(c.native_font_family_info_t raw) =>
       FontFamilyInfo(
-        name: raw.name == ffi.nullptr
-            ? null
-            : raw.name.cast<pkg_ffi.Utf8>().toDartString(),
-        displayName: raw.display_name == ffi.nullptr
-            ? null
-            : raw.display_name.cast<pkg_ffi.Utf8>().toDartString(),
+        name: NativeFfi.fromCString(raw.name),
+        displayName: NativeFfi.fromCString(raw.display_name),
         isMonospace: raw.is_monospace,
         isAvailable: raw.is_available,
       );
@@ -109,38 +105,12 @@ sealed class FontManagerEvent {
             .NATIVE_FONT_MANAGER_EVENT_TYPE_FONT_LIST_CHANGED
             .value) {
       return FontListChangedEvent(
-        addedFamilies:
-            raw.data.font_list_changed.added_families.items == ffi.nullptr
-            ? <String>[]
-            : [
-                for (
-                  var i = 0;
-                  i < raw.data.font_list_changed.added_families.count;
-                  i++
-                )
-                  raw.data.font_list_changed.added_families.items[i] ==
-                          ffi.nullptr
-                      ? ''
-                      : raw.data.font_list_changed.added_families.items[i]
-                            .cast<pkg_ffi.Utf8>()
-                            .toDartString(),
-              ],
-        removedFamilies:
-            raw.data.font_list_changed.removed_families.items == ffi.nullptr
-            ? <String>[]
-            : [
-                for (
-                  var i = 0;
-                  i < raw.data.font_list_changed.removed_families.count;
-                  i++
-                )
-                  raw.data.font_list_changed.removed_families.items[i] ==
-                          ffi.nullptr
-                      ? ''
-                      : raw.data.font_list_changed.removed_families.items[i]
-                            .cast<pkg_ffi.Utf8>()
-                            .toDartString(),
-              ],
+        addedFamilies: NativeFfi.readStringList(
+          raw.data.font_list_changed.added_families,
+        ),
+        removedFamilies: NativeFfi.readStringList(
+          raw.data.font_list_changed.removed_families,
+        ),
       );
     }
     return null;
@@ -218,20 +188,7 @@ class FontManager {
   /// Multiple weights, widths, or italic faces of the same family are collapsed to a single entry. Returns an empty vector if no fonts are enumerable or the backend is unsupported.
   List<String> getFamilies() {
     final list = c.native_font_manager_get_families();
-    final items = <String>[];
-    if (list.items != ffi.nullptr) {
-      for (var i = 0; i < list.count; i++) {
-        final item = list.items[i];
-        items.add(
-          item == ffi.nullptr ? '' : item.cast<pkg_ffi.Utf8>().toDartString(),
-        );
-      }
-    }
-    final listPointer = pkg_ffi.calloc<c.native_string_list_t>();
-    listPointer.ref = list;
-    c.native_string_list_free(listPointer);
-    pkg_ffi.calloc.free(listPointer);
-    return items;
+    return NativeFfi.consumeStringList(list);
   }
 
   /// Returns a map from canonical renderable family name to localized display name.
@@ -239,20 +196,7 @@ class FontManager {
   /// Returns an empty map if no fonts are enumerable or the backend is unsupported.
   Map<String, String> getFamilyDisplayNames() {
     final raw = c.native_font_manager_get_family_display_names();
-    final entries = <String, String>{};
-    for (var i = 0; i < raw.count; i++) {
-      final key = raw.keys[i];
-      if (key == ffi.nullptr) continue;
-      final value = raw.values[i];
-      entries[key.cast<pkg_ffi.Utf8>().toDartString()] = value == ffi.nullptr
-          ? ''
-          : value.cast<pkg_ffi.Utf8>().toDartString();
-    }
-    final rawPointer = pkg_ffi.calloc<c.native_string_map_t>();
-    rawPointer.ref = raw;
-    c.native_string_map_free(rawPointer);
-    pkg_ffi.calloc.free(rawPointer);
-    return entries;
+    return NativeFfi.consumeStringMap(raw);
   }
 
   /// Returns metadata for a specific font family.

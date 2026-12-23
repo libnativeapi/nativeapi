@@ -435,41 +435,8 @@ public enum ViewEvent {
 }
 
 /// Owned handle to a native `View`.
-public class View {
-  public let nativeHandle: native_view_t
-  private let ownsHandle: Bool
-  private var disposed = false
-
-  public init(nativeHandle: native_view_t, ownsHandle: Bool = true) {
-    self.nativeHandle = nativeHandle
-    self.ownsHandle = ownsHandle
-  }
-
-  deinit {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
-    #if os(WASI)
-    performReleaseNativeHandle()
-    #else
-    native_handle_finalize_u64(nativeHandle)
-    #endif
-  }
-
-  /// Releases this reference now; call on the UI thread.
-  public func dispose() {
-    releaseNativeHandle()
-  }
-
-  /// Releases this reference with its own C ABI function if owned and not yet disposed.
-  public func releaseNativeHandle() {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
-    performReleaseNativeHandle()
-  }
-
-  func performReleaseNativeHandle() {
-    native_view_free(nativeHandle)
-  }
+public class View: NativeHandleObject {
+  override func performReleaseNativeHandle() { native_view_free(nativeHandle) }
 
   /// Creates a new `View`; returns nil if the native side failed.
   public class func create() -> View? {
@@ -862,9 +829,7 @@ public class View {
 
 /// Owned handle to a native `Label`.
 public class Label: View {
-  override func performReleaseNativeHandle() {
-    native_label_free(nativeHandle)
-  }
+  override func performReleaseNativeHandle() { native_label_free(nativeHandle) }
 
   /// Creates a new `Label`; returns nil if the native side failed.
   public class func create(_ text: String) -> Label? {
@@ -992,9 +957,7 @@ public class Label: View {
 
 /// Owned handle to a native `Button`.
 public class Button: View {
-  override func performReleaseNativeHandle() {
-    native_button_free(nativeHandle)
-  }
+  override func performReleaseNativeHandle() { native_button_free(nativeHandle) }
 
   /// Creates a new `Button`; returns nil if the native side failed.
   public class func create(_ text: String) -> Button? {
@@ -1049,9 +1012,7 @@ public class Button: View {
 
 /// Owned handle to a native `TextField`.
 public class TextField: View {
-  override func performReleaseNativeHandle() {
-    native_text_field_free(nativeHandle)
-  }
+  override func performReleaseNativeHandle() { native_text_field_free(nativeHandle) }
 
   /// Creates a new `TextField`; returns nil if the native side failed.
   public class func create(_ text: String) -> TextField? {
@@ -1180,9 +1141,7 @@ public class TextField: View {
 
 /// Owned handle to a native `TextView`.
 public class TextView: View {
-  override func performReleaseNativeHandle() {
-    native_text_view_free(nativeHandle)
-  }
+  override func performReleaseNativeHandle() { native_text_view_free(nativeHandle) }
 
   /// Creates a new `TextView`; returns nil if the native side failed.
   public class func create(_ text: String) -> TextView? {
@@ -1311,9 +1270,7 @@ public class TextView: View {
 
 /// Owned handle to a native `ImageView`.
 public class ImageView: View {
-  override func performReleaseNativeHandle() {
-    native_image_view_free(nativeHandle)
-  }
+  override func performReleaseNativeHandle() { native_image_view_free(nativeHandle) }
 
   /// Creates a new `ImageView`; returns nil if the native side failed.
   public override class func create() -> ImageView? {

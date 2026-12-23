@@ -8,6 +8,9 @@ import 'dart:ffi' as ffi;
 import 'package:cnativeapi/cnativeapi.dart' as c;
 import 'package:ffi/ffi.dart' as pkg_ffi;
 
+import '../shared_types.dart';
+import '../callbacks.dart';
+
 /// Point is a 2D point in the coordinate system.
 class Point {
   /// Creates a [Point] value.

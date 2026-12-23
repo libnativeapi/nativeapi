@@ -16,116 +16,26 @@ public sealed partial class LaunchAtLogin : IDisposable
     private ulong _nativeHandle;
     public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
-
-    public LaunchAtLogin(ulong nativeHandle, bool ownsHandle = true)
-    {
-        _nativeHandle = nativeHandle;
-        _ownsHandle = ownsHandle;
-        if (!ownsHandle)
-        {
-            GC.SuppressFinalize(this);
-        }
-    }
-
-    ~LaunchAtLogin() => ReleaseHandle(finalizing: true);
-
-    public void Dispose()
-    {
-        ReleaseHandle(finalizing: false);
-        GC.SuppressFinalize(this);
-    }
-
-    private void ReleaseHandle(bool finalizing)
-    {
-        if (!_ownsHandle)
-        {
-            return;
-        }
-        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
-        if (handle != 0)
-        {
-            if (finalizing)
-            {
-                Interop.native_handle_finalize_u64(handle);
-            }
-            else
-            {
-                Interop.native_launch_at_login_free(handle);
-            }
-        }
-    }
+    public LaunchAtLogin(ulong nativeHandle, bool ownsHandle = true) { _nativeHandle = nativeHandle; _ownsHandle = ownsHandle; if (!ownsHandle) GC.SuppressFinalize(this); }
+    ~LaunchAtLogin() => Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, true, Interop.native_launch_at_login_free);
+    public void Dispose() { Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, false, Interop.native_launch_at_login_free); GC.SuppressFinalize(this); }
 
     /// <summary>Creates a new LaunchAtLogin; returns null if the native side failed.</summary>
-    public static LaunchAtLogin? Create()
-    {
-        var handle = Interop.native_launch_at_login_create();
-        return handle == 0 ? null : new LaunchAtLogin(handle);
-    }
+    public static LaunchAtLogin? Create() => Interop.WrapOwned(Interop.native_launch_at_login_create(), static __h => new LaunchAtLogin(__h));
 
     /// <summary>Creates a new LaunchAtLogin; returns null if the native side failed.</summary>
-    public static LaunchAtLogin? CreateWithId(string id)
-    {
-        var handle = Interop.native_launch_at_login_create_with_id(id);
-        return handle == 0 ? null : new LaunchAtLogin(handle);
-    }
+    public static LaunchAtLogin? CreateWithId(string id) => Interop.WrapOwned(Interop.native_launch_at_login_create_with_id(id), static __h => new LaunchAtLogin(__h));
 
     /// <summary>Creates a new LaunchAtLogin; returns null if the native side failed.</summary>
-    public static LaunchAtLogin? CreateWithIdAndDisplayName(string id, string displayName)
-    {
-        var handle = Interop.native_launch_at_login_create_with_id_and_display_name(id, displayName);
-        return handle == 0 ? null : new LaunchAtLogin(handle);
-    }
+    public static LaunchAtLogin? CreateWithIdAndDisplayName(string id, string displayName) => Interop.WrapOwned(Interop.native_launch_at_login_create_with_id_and_display_name(id, displayName), static __h => new LaunchAtLogin(__h));
 
-    public static bool IsSupported()
-    {
-        var rawResult = Interop.native_launch_at_login_is_supported();
-        return rawResult;
-    }
+    public static bool IsSupported() => Interop.native_launch_at_login_is_supported();
 
-    public string? Id
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_launch_at_login_get_id(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? Id => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_launch_at_login_get_id(__h)));
 
-    public string? DisplayName
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_launch_at_login_get_display_name(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? DisplayName => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_launch_at_login_get_display_name(__h)));
 
-    public bool SetDisplayName(string displayName)
-    {
-        try
-        {
-            var rawResult = Interop.native_launch_at_login_set_display_name(NativeHandle, displayName);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool SetDisplayName(string displayName) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_launch_at_login_set_display_name(__h, displayName));
 
     public bool SetProgram(string executablePath, IReadOnlyList<string> arguments)
     {
@@ -147,21 +57,7 @@ public sealed partial class LaunchAtLogin : IDisposable
         }
     }
 
-    public string? ExecutablePath
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_launch_at_login_get_executable_path(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? ExecutablePath => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_launch_at_login_get_executable_path(__h)));
 
     public string[] Arguments
     {
@@ -179,47 +75,11 @@ public sealed partial class LaunchAtLogin : IDisposable
         }
     }
 
-    public bool Enable()
-    {
-        try
-        {
-            var rawResult = Interop.native_launch_at_login_enable(NativeHandle);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool Enable() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_launch_at_login_enable(__h));
 
-    public bool Disable()
-    {
-        try
-        {
-            var rawResult = Interop.native_launch_at_login_disable(NativeHandle);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool Disable() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_launch_at_login_disable(__h));
 
-    public bool IsEnabled
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_launch_at_login_is_enabled(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsEnabled => Interop.WithHandle(this, NativeHandle, __h => Interop.native_launch_at_login_is_enabled(__h));
 
 }
 

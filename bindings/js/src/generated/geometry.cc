@@ -7,36 +7,17 @@ namespace nativeapi_js {
 namespace {
 
 napi_value Js_native_edge_insets_all(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  double p0 = {};
-  if (!GetNumber(env, args[0], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  double p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[0], &p0));
   auto result = native_edge_insets_all(p0);
   Value value = ToValue(result);
   return value.ToJs(env);
 }
 
 napi_value Js_native_edge_insets_symmetric(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  double p0 = {};
-  if (!GetNumber(env, args[0], &p0)) {
-    return nullptr;
-  }
-  double p1 = {};
-  if (!GetNumber(env, args[1], &p1)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  double p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[0], &p0));
+  double p1 = {}; NATIVEAPI_CHECK(GetNumber(env, args[1], &p1));
   auto result = native_edge_insets_symmetric(p0, p1);
   Value value = ToValue(result);
   return value.ToJs(env);

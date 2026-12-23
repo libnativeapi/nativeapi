@@ -57,24 +57,15 @@ class FileDialog(_rt.NativeObject):
         return raw
 
     def set_parent_window(self, window: _window.Window | None) -> bool:
-        raw = _C.native_file_dialog_set_parent_window(
-            self._handle,
-            _rt.handle_of(window),
-        )
+        raw = _C.native_file_dialog_set_parent_window(self._handle, _rt.handle_of(window))
         return raw
 
     def set_file_types(self, extensions: list[str]) -> bool:
-        raw = _C.native_file_dialog_set_file_types(
-            self._handle,
-            _rt.str_list(extensions),
-        )
+        raw = _C.native_file_dialog_set_file_types(self._handle, _rt.str_list(extensions))
         return raw
 
     def set_suggested_file_name(self, name: str) -> bool:
-        raw = _C.native_file_dialog_set_suggested_file_name(
-            self._handle,
-            _rt.encode(name),
-        )
+        raw = _C.native_file_dialog_set_suggested_file_name(self._handle, _rt.encode(name))
         return raw
 
     def set_prompt(self, prompt: str) -> bool:
@@ -96,10 +87,7 @@ class FileDialog(_rt.NativeObject):
         return _rt.take_str(raw)
 
     def set_can_create_directories(self, can_create_directories: bool) -> bool:
-        raw = _C.native_file_dialog_set_can_create_directories(
-            self._handle,
-            can_create_directories,
-        )
+        raw = _C.native_file_dialog_set_can_create_directories(self._handle, can_create_directories)
         return raw
 
     @property
@@ -120,10 +108,7 @@ class FileDialog(_rt.NativeObject):
         return raw
 
     def open_async(self, callback: Callable[[bool], None]) -> None:
-        native_callback = _rt.make_callback(
-            _C.native_bool_callback_t,
-            lambda a0, _user_data: callback(bool(a0)),
-        )
+        native_callback = _rt.make_callback(_C.native_bool_callback_t, lambda a0, _user_data: callback(bool(a0)))
         _C.native_file_dialog_open_async(
             self._handle,
             native_callback,

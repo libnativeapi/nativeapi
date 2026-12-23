@@ -7,76 +7,36 @@ namespace nativeapi_js {
 namespace {
 
 napi_value Js_native_capture_source_free(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   OnMainThread([&] { return native_capture_source_free(self); });
   return Undefined(env);
 }
 
 napi_value Js_native_capture_source_from_display(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  native_display_t p0 = {};
-  if (!GetHandle(env, args[0], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  native_display_t p0 = {}; NATIVEAPI_CHECK(GetHandle(env, args[0], &p0));
   auto result = OnMainThread([&] { return native_capture_source_from_display(p0); });
   return Value::BigInt(result).ToJs(env);
 }
 
 napi_value Js_native_capture_source_from_window(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  native_window_t p0 = {};
-  if (!GetHandle(env, args[0], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  native_window_t p0 = {}; NATIVEAPI_CHECK(GetHandle(env, args[0], &p0));
   auto result = OnMainThread([&] { return native_capture_source_from_window(p0); });
   return Value::BigInt(result).ToJs(env);
 }
 
 napi_value Js_native_capture_source_get_type(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_capture_source_get_type(self); });
   return Value::Number(static_cast<double>(result)).ToJs(env);
 }
 
 napi_value Js_native_capture_source_get_name(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_capture_source_get_name(self); });
   Value value = Value::String(result ? result : "");
   free_c_str(result);

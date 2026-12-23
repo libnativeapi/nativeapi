@@ -5,41 +5,8 @@
 import CNativeAPI
 
 /// Owned handle to a native `Image`.
-public class Image {
-  public let nativeHandle: native_image_t
-  private let ownsHandle: Bool
-  private var disposed = false
-
-  public init(nativeHandle: native_image_t, ownsHandle: Bool = true) {
-    self.nativeHandle = nativeHandle
-    self.ownsHandle = ownsHandle
-  }
-
-  deinit {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
-    #if os(WASI)
-    performReleaseNativeHandle()
-    #else
-    native_handle_finalize_u64(nativeHandle)
-    #endif
-  }
-
-  /// Releases this reference now; call on the UI thread.
-  public func dispose() {
-    releaseNativeHandle()
-  }
-
-  /// Releases this reference with its own C ABI function if owned and not yet disposed.
-  public func releaseNativeHandle() {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
-    performReleaseNativeHandle()
-  }
-
-  func performReleaseNativeHandle() {
-    native_image_free(nativeHandle)
-  }
+public class Image: NativeHandleObject {
+  override func performReleaseNativeHandle() { native_image_free(nativeHandle) }
 
   public static func fromFile(_ filePath: String) -> Image? {
     let filePathCString = nativeapiStrdup(filePath)

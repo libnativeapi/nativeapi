@@ -7,152 +7,72 @@ namespace nativeapi_js {
 namespace {
 
 napi_value Js_native_event_decision_free(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   ForgetEventDecision(self);
   native_event_decision_free(self);
   return Undefined(env);
 }
 
 napi_value Js_native_event_decision_accept(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = native_event_decision_accept(self);
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_event_decision_cancel(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = native_event_decision_cancel(self);
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_event_decision_is_pending(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = native_event_decision_is_pending(self);
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_event_request_free(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   native_event_request_free(self);
   return Undefined(env);
 }
 
 napi_value Js_native_event_request_is_cancelable(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = native_event_request_is_cancelable(self);
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_event_request_is_cancelled(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = native_event_request_is_cancelled(self);
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_event_request_is_pending(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = native_event_request_is_pending(self);
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_event_request_cancel(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = native_event_request_cancel(self);
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_event_request_defer(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = native_event_request_defer(self);
   result = TrackEventDecision(env, result);
   return Value::BigInt(result).ToJs(env);

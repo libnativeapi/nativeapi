@@ -6,31 +6,9 @@
 use cnativeapi;
 use std::ffi::{CStr, CString};
 
-/// Owned handle to a native `LaunchAtLogin`.
-#[derive(Debug)]
-#[repr(transparent)]
-pub struct LaunchAtLogin {
-    handle: cnativeapi::native_launch_at_login_t,
-}
+define_handle!(LaunchAtLogin, LaunchAtLoginRef, cnativeapi::native_launch_at_login_t, native_launch_at_login_free);
 
 impl LaunchAtLogin {
-    /// Adopts a handle returned by the C API.
-    ///
-    /// # Safety
-    /// `handle` must be a live handle that is not owned elsewhere.
-    pub unsafe fn from_raw(handle: cnativeapi::native_launch_at_login_t) -> Option<Self> {
-        if handle == 0 {
-            None
-        } else {
-            Some(Self { handle })
-        }
-    }
-
-    /// Borrows the underlying C handle.
-    pub fn as_raw(&self) -> cnativeapi::native_launch_at_login_t {
-        self.handle
-    }
-
     /// Creates a new `LaunchAtLogin`; returns `None` if the native side failed.
     pub fn new() -> Option<Self> {
         unsafe {
@@ -154,34 +132,5 @@ impl LaunchAtLogin {
         }
     }
 
-}
-
-impl Drop for LaunchAtLogin {
-    fn drop(&mut self) {
-        if self.handle != 0 {
-            unsafe { cnativeapi::native_launch_at_login_free(self.handle) };
-        }
-    }
-}
-
-/// A `LaunchAtLogin` owned elsewhere; using it does not release it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct LaunchAtLoginRef(cnativeapi::native_launch_at_login_t);
-
-impl LaunchAtLoginRef {
-    pub(crate) fn from_raw(handle: cnativeapi::native_launch_at_login_t) -> Self {
-        Self(handle)
-    }
-
-    pub fn as_raw(&self) -> cnativeapi::native_launch_at_login_t {
-        self.0
-    }
-
-    /// Runs `f` against the borrowed handle. The `LaunchAtLogin` it receives
-    /// must not outlive the call.
-    pub fn with<R>(&self, f: impl FnOnce(&LaunchAtLogin) -> R) -> R {
-        let borrowed = std::mem::ManuallyDrop::new(LaunchAtLogin { handle: self.0 });
-        f(&borrowed)
-    }
 }
 

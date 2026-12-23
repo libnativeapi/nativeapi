@@ -16,51 +16,9 @@ pub type ListenerId = cnativeapi::native_listener_id_t;
 
 pub type TrayIconId = u32;
 
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum ContextMenuTrigger {
-    None = 0,
-    Clicked = 1,
-    RightClicked = 2,
-    DoubleClicked = 3,
-}
+define_enum!(ContextMenuTrigger, cnativeapi::native_context_menu_trigger_t, None, None => NATIVE_CONTEXT_MENU_TRIGGER_NONE = 0, Clicked => NATIVE_CONTEXT_MENU_TRIGGER_CLICKED = 1, RightClicked => NATIVE_CONTEXT_MENU_TRIGGER_RIGHT_CLICKED = 2, DoubleClicked => NATIVE_CONTEXT_MENU_TRIGGER_DOUBLE_CLICKED = 3);
 
-impl ContextMenuTrigger {
-    pub(crate) fn from_raw(raw: cnativeapi::native_context_menu_trigger_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_CONTEXT_MENU_TRIGGER_NONE => Self::None,
-            cnativeapi::NATIVE_CONTEXT_MENU_TRIGGER_CLICKED => Self::Clicked,
-            cnativeapi::NATIVE_CONTEXT_MENU_TRIGGER_RIGHT_CLICKED => Self::RightClicked,
-            cnativeapi::NATIVE_CONTEXT_MENU_TRIGGER_DOUBLE_CLICKED => Self::DoubleClicked,
-            _ => Self::None,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_context_menu_trigger_t {
-        self as cnativeapi::native_context_menu_trigger_t
-    }
-}
-
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum TrayIconPosition {
-    Left = 0,
-    Right = 1,
-}
-
-impl TrayIconPosition {
-    pub(crate) fn from_raw(raw: cnativeapi::native_tray_icon_position_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_TRAY_ICON_POSITION_LEFT => Self::Left,
-            cnativeapi::NATIVE_TRAY_ICON_POSITION_RIGHT => Self::Right,
-            _ => Self::Left,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_tray_icon_position_t {
-        self as cnativeapi::native_tray_icon_position_t
-    }
-}
+define_enum!(TrayIconPosition, cnativeapi::native_tray_icon_position_t, Left, Left => NATIVE_TRAY_ICON_POSITION_LEFT = 0, Right => NATIVE_TRAY_ICON_POSITION_RIGHT = 1);
 
 /// One `TrayIconEvent`, in its concrete form.
 #[derive(Debug, Clone, PartialEq)]
@@ -81,31 +39,9 @@ impl TrayIconEvent {
     }
 }
 
-/// Owned handle to a native `TrayIcon`.
-#[derive(Debug)]
-#[repr(transparent)]
-pub struct TrayIcon {
-    handle: cnativeapi::native_tray_icon_t,
-}
+define_handle!(TrayIcon, TrayIconRef, cnativeapi::native_tray_icon_t, native_tray_icon_free, native_object = native_tray_icon_get_native_object);
 
 impl TrayIcon {
-    /// Adopts a handle returned by the C API.
-    ///
-    /// # Safety
-    /// `handle` must be a live handle that is not owned elsewhere.
-    pub unsafe fn from_raw(handle: cnativeapi::native_tray_icon_t) -> Option<Self> {
-        if handle == 0 {
-            None
-        } else {
-            Some(Self { handle })
-        }
-    }
-
-    /// Borrows the underlying C handle.
-    pub fn as_raw(&self) -> cnativeapi::native_tray_icon_t {
-        self.handle
-    }
-
     /// Creates a new `TrayIcon`; returns `None` if the native side failed.
     pub fn new() -> Option<Self> {
         unsafe {
@@ -306,72 +242,20 @@ impl TrayIcon {
         }
     }
 
-    /// Platform-specific native object behind this handle.
-    pub fn native_object(&self) -> *mut std::ffi::c_void {
-        unsafe { cnativeapi::native_tray_icon_get_native_object(self.handle) }
-    }
-
     /// Registers `callback` for every `TrayIconEvent` this `TrayIcon` emits.
-    ///
-    /// The closure is dropped on the main thread once the listener is removed
-    /// or its emitter destroyed.
     pub fn add_listener(&self, callback: impl Fn(&TrayIconEvent) + Send + Sync + 'static) -> ListenerId {
         unsafe extern "C" fn trampoline(event: *const cnativeapi::native_tray_icon_event_t, user_data: *mut std::ffi::c_void) {
-            if event.is_null() || user_data.is_null() {
-                return;
-            }
+            if event.is_null() || user_data.is_null() { return; }
             let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let callback = &*(user_data as *const Box<dyn Fn(&TrayIconEvent) + Send + Sync>);
-                if let Some(event) = TrayIconEvent::from_raw(&*event) {
-                    callback(&event);
-                }
+                let cb = &*(user_data as *const Box<dyn Fn(&TrayIconEvent) + Send + Sync>); if let Some(ev) = TrayIconEvent::from_raw(&*event) { cb(&ev); }
             }));
         }
-        let boxed: Box<Box<dyn Fn(&TrayIconEvent) + Send + Sync>> = Box::new(Box::new(callback));
-        let user_data = Box::into_raw(boxed) as *mut std::ffi::c_void;
-        unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-            if !user_data.is_null() {
-                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    drop(Box::from_raw(user_data as *mut Box<dyn Fn(&TrayIconEvent) + Send + Sync>));
-                }));
-            }
-        }
-        unsafe { cnativeapi::native_tray_icon_add_listener(self.handle, Some(trampoline), user_data, Some(release)) }
+        let user_data = crate::support::box_user_data::<Box<dyn Fn(&TrayIconEvent) + Send + Sync>>(Box::new(callback));
+        unsafe { cnativeapi::native_tray_icon_add_listener(self.handle, Some(trampoline), user_data, Some(crate::support::release_user_data::<Box<dyn Fn(&TrayIconEvent) + Send + Sync>>)) }
     }
 
     /// Unregisters a listener. Returns false if unknown.
-    pub fn remove_listener(&self, listener_id: ListenerId) -> bool {
-        unsafe { cnativeapi::native_tray_icon_remove_listener(self.handle, listener_id) }
-    }
+    pub fn remove_listener(&self, listener_id: ListenerId) -> bool { unsafe { cnativeapi::native_tray_icon_remove_listener(self.handle, listener_id) } }
 
-}
-
-impl Drop for TrayIcon {
-    fn drop(&mut self) {
-        if self.handle != 0 {
-            unsafe { cnativeapi::native_tray_icon_free(self.handle) };
-        }
-    }
-}
-
-/// A `TrayIcon` owned elsewhere; using it does not release it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct TrayIconRef(cnativeapi::native_tray_icon_t);
-
-impl TrayIconRef {
-    pub(crate) fn from_raw(handle: cnativeapi::native_tray_icon_t) -> Self {
-        Self(handle)
-    }
-
-    pub fn as_raw(&self) -> cnativeapi::native_tray_icon_t {
-        self.0
-    }
-
-    /// Runs `f` against the borrowed handle. The `TrayIcon` it receives
-    /// must not outlive the call.
-    pub fn with<R>(&self, f: impl FnOnce(&TrayIcon) -> R) -> R {
-        let borrowed = std::mem::ManuallyDrop::new(TrayIcon { handle: self.0 });
-        f(&borrowed)
-    }
 }
 

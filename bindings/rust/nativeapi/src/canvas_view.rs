@@ -82,48 +82,9 @@ pub(crate) struct RawOfGradientStop {
     _owned: (RawOfColor, ()),
 }
 
-/// Owned handle to a native `CanvasView`.
-///
-/// Derefs to [`View`]: the C ABI resolves this handle as a `View` too, so
-/// every `View` method is available and a `&CanvasView` coerces to `&View`.
-#[derive(Debug)]
-#[repr(transparent)]
-pub struct CanvasView {
-    handle: cnativeapi::native_canvas_view_t,
-}
-
-impl std::ops::Deref for CanvasView {
-    type Target = View;
-    fn deref(&self) -> &View {
-        // Both are #[repr(transparent)] over the same handle type.
-        unsafe { &*(self as *const CanvasView as *const View) }
-    }
-}
-
-impl AsRef<View> for CanvasView {
-    fn as_ref(&self) -> &View {
-        self
-    }
-}
+define_handle!(CanvasView, CanvasViewRef, cnativeapi::native_canvas_view_t, native_canvas_view_free, base = View);
 
 impl CanvasView {
-    /// Adopts a handle returned by the C API.
-    ///
-    /// # Safety
-    /// `handle` must be a live handle that is not owned elsewhere.
-    pub unsafe fn from_raw(handle: cnativeapi::native_canvas_view_t) -> Option<Self> {
-        if handle == 0 {
-            None
-        } else {
-            Some(Self { handle })
-        }
-    }
-
-    /// Borrows the underlying C handle.
-    pub fn as_raw(&self) -> cnativeapi::native_canvas_view_t {
-        self.handle
-    }
-
     /// Creates a new `CanvasView`; returns `None` if the native side failed.
     pub fn new() -> Option<Self> {
         unsafe {
@@ -199,34 +160,5 @@ impl CanvasView {
         }
     }
 
-}
-
-impl Drop for CanvasView {
-    fn drop(&mut self) {
-        if self.handle != 0 {
-            unsafe { cnativeapi::native_canvas_view_free(self.handle) };
-        }
-    }
-}
-
-/// A `CanvasView` owned elsewhere; using it does not release it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct CanvasViewRef(cnativeapi::native_canvas_view_t);
-
-impl CanvasViewRef {
-    pub(crate) fn from_raw(handle: cnativeapi::native_canvas_view_t) -> Self {
-        Self(handle)
-    }
-
-    pub fn as_raw(&self) -> cnativeapi::native_canvas_view_t {
-        self.0
-    }
-
-    /// Runs `f` against the borrowed handle. The `CanvasView` it receives
-    /// must not outlive the call.
-    pub fn with<R>(&self, f: impl FnOnce(&CanvasView) -> R) -> R {
-        let borrowed = std::mem::ManuallyDrop::new(CanvasView { handle: self.0 });
-        f(&borrowed)
-    }
 }
 

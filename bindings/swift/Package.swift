@@ -25,17 +25,57 @@ var commonExcludes = [
   "core/examples",
   "core/docs",
   "core/cmake",
+  "core/src/modules.json",
+  "core/src/platform/shared",
 ] + allPlatforms.map { "core/src/platform/\($0)" }
 
-let windowsWinUI3Excludes = [
-  // WinUI 3 is opt-in unless Windows App SDK + C++/WinRT projection headers
-  // are available; without them the Swift package ships the plain Win32 backend.
-  "core/src/platform/windows/menu_winui3_windows.cpp",
-  "core/src/platform/windows/message_dialog_winui3_windows.cpp",
-  "core/src/platform/windows/view_winui3_windows.cpp",
-  "core/src/platform/windows/window_winui3_windows.cpp",
-  "core/src/platform/windows/winui3_runtime_windows.cpp",
-]
+struct PlatformLinks: Decodable {
+  let libs: [String]?
+  let frameworks: [String]?
+  let weak_frameworks: [String]?
+}
+
+struct ModuleManifest: Decodable {
+  let base_sources: [String]
+  let winui3_sources: [String]
+  let winui3_replaced_sources: [String]
+  let platform_links: [String: PlatformLinks]
+  let base_modules: [String: [String]]
+  let module_closures: [String: [String: [String]]]
+
+  static let empty = ModuleManifest(
+    base_sources: [],
+    winui3_sources: [],
+    winui3_replaced_sources: [],
+    platform_links: [:],
+    base_modules: [:],
+    module_closures: [:]
+  )
+}
+
+let packageDirectory = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+let coreDirectory = packageDirectory.appendingPathComponent("Sources/CNativeAPI/core")
+
+func loadModuleManifest() -> ModuleManifest {
+  let candidates = [
+    coreDirectory.appendingPathComponent("src/modules.json"),
+    packageDirectory.appendingPathComponent("../../core/src/modules.json"),
+  ]
+  for url in candidates {
+    if let data = try? Data(contentsOf: url),
+       let decoded = try? JSONDecoder().decode(ModuleManifest.self, from: data)
+    {
+      return decoded
+    }
+  }
+  return .empty
+}
+
+let manifest = loadModuleManifest()
+
+// WinUI 3 is opt-in unless Windows App SDK + C++/WinRT projection headers
+// are available; without them the Swift package ships the plain Win32 backend.
+let windowsWinUI3Excludes = manifest.winui3_sources.map { "core/src/" + $0 }
 
 struct WindowsWinUI3Config {
   let sdkIncludePath: String
@@ -89,7 +129,7 @@ func resolveWindowsWinUI3Config() -> WindowsWinUI3Config? {
 let windowsWinUI3Config = resolveWindowsWinUI3Config()
 let windowsActiveExcludes =
   windowsWinUI3Config != nil
-  ? ["core/src/platform/windows/message_dialog_windows.cpp"]
+  ? manifest.winui3_replaced_sources.map { "core/src/" + $0 }
   : windowsWinUI3Excludes
 
 let linuxUseGtk3 =
@@ -99,10 +139,8 @@ let gtkPkgConfig = linuxUseGtk3 ? "gtk+-3.0" : "gtk4"
 let gtkAptPkg = linuxUseGtk3 ? "libgtk-3-dev" : "libgtk-4-dev"
 let gtkYumPkg = linuxUseGtk3 ? "gtk3-devel" : "gtk4-devel"
 
-let packageDirectory = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
 // Core may have several independent CMake builds (build-wm, build-issue29,
 // etc.). Never compile their compiler-id probes into the Swift library.
-let coreDirectory = packageDirectory.appendingPathComponent("Sources/CNativeAPI/core")
 for entry in (try? FileManager.default.contentsOfDirectory(atPath: coreDirectory.path)) ?? [] {
   if entry.hasPrefix("build") || entry == ".build" {
     commonExcludes.append("core/" + entry)
@@ -193,45 +231,9 @@ var platformExcludesByName: [String: [String]] = [
 if !includeModules.isEmpty || !excludeModules.isEmpty {
   let fm = FileManager.default
   let coreSrcDir = coreDirectory.appendingPathComponent("src").resolvingSymlinksInPath()
-  let coreSrcPath = coreSrcDir.path
   let existingCommonExcludes = Set(commonExcludes)
   let existingWindowsExcludes = Set(windowsActiveExcludes)
-
-  func relPath(for url: URL) -> String? {
-    let p = url.resolvingSymlinksInPath().path
-    guard p.hasPrefix(coreSrcPath + "/") else { return nil }
-    return String(p.dropFirst(coreSrcPath.count + 1))
-  }
-
-  func fileExists(_ rel: String) -> Bool {
-    fm.fileExists(atPath: coreSrcDir.appendingPathComponent(rel).path)
-  }
-
-  let includeRegex = try! NSRegularExpression(pattern: #"#\s*include\s*"([^"]+)""#)
-  var includeCache: [String: [String]] = [:]
-
-  func scanLocalIncludes(_ rel: String) -> [String] {
-    if let cached = includeCache[rel] { return cached }
-    let fileURL = coreSrcDir.appendingPathComponent(rel)
-    guard let content = try? String(contentsOf: fileURL, encoding: .utf8) else {
-      includeCache[rel] = []
-      return []
-    }
-    let dirURL = fileURL.deletingLastPathComponent()
-    let ns = content as NSString
-    let matches = includeRegex.matches(in: content, range: NSRange(location: 0, length: ns.length))
-    var seen = Set<String>()
-    var out: [String] = []
-    for m in matches {
-      let inc = ns.substring(with: m.range(at: 1))
-      let resolved = dirURL.appendingPathComponent(inc).standardizedFileURL
-      if fm.fileExists(atPath: resolved.path), let r = relPath(for: resolved), seen.insert(r).inserted {
-        out.append(r)
-      }
-    }
-    includeCache[rel] = out
-    return out
-  }
+  let baseSources = Set(manifest.base_sources)
 
   func collectSources(in subdirs: [String], skipping: Set<String>) -> [String] {
     var out: [String] = []
@@ -248,91 +250,32 @@ if !includeModules.isEmpty || !excludeModules.isEmpty {
     return out
   }
 
-  func computeKeptSources(allRelSources: [String]) -> Set<String> {
-    var keptSources = Set(allRelSources)
+  func computeKeptSources(platform: String, allRelSources: [String]) -> Set<String> {
+    var allowedStems = Set<String>()
     if !includeModules.isEmpty {
-      var implsForHeader: [String: [String]] = [:]
-      for rel in allRelSources {
-        let (stem, kind) = sourceStem(rel)
-        var headers: [String] = []
-        if fileExists("\(stem).h") { headers.append("\(stem).h") }
-        if fileExists("foundation/\(stem).h") { headers.append("foundation/\(stem).h") }
-        if kind == "capi" && fileExists("capi/\(stem)_c.h") { headers.append("capi/\(stem)_c.h") }
-        if kind == "platform" {
-          let hRel = URL(fileURLWithPath: rel).deletingPathExtension().path + ".h"
-          if fileExists(hRel) { headers.append(hRel) }
-        }
-        if headers.isEmpty {
-          let direct = scanLocalIncludes(rel)
-          var seamHeaders: [String] = []
-          var fallback: String?
-          for inc in direct {
-            if inc.hasPrefix("foundation/") || inc.hasPrefix("capi/") { continue }
-            if fallback == nil { fallback = inc }
-            if inc.hasSuffix("_backend.h") || inc.hasSuffix("_dispatch.h") ||
-               inc.hasSuffix("_impl.h") || inc.hasPrefix("platform/") {
-              seamHeaders.append(inc)
-            }
-          }
-          if !seamHeaders.isEmpty {
-            headers = seamHeaders
-          } else if let fb = fallback {
-            headers = [fb]
-          }
-        }
-        for h in headers {
-          implsForHeader[h, default: []].append(rel)
-        }
-      }
-
-      var visited = Set<String>()
-      var queue: [String] = []
-      func enqueue(_ rel: String) {
-        if visited.insert(rel).inserted {
-          queue.append(rel)
-        }
-      }
-
-      for rel in allRelSources {
-        if rel.hasPrefix("foundation/") || rel == "capi/common_c.cpp" ||
-           rel == "capi/string_utils_c.cpp" || rel == "platform/wasi/wasi_runtime.cpp" {
-          enqueue(rel)
-        }
-      }
-
+      allowedStems.formUnion(manifest.base_modules[platform] ?? [])
+      let closures = manifest.module_closures[platform] ?? [:]
       for mod in includeModules {
-        for cand in ["\(mod).h", "foundation/\(mod).h", "capi/\(mod)_c.h"] where fileExists(cand) {
-          enqueue(cand)
-          for impl in implsForHeader[cand] ?? [] {
-            enqueue(impl)
-          }
-        }
-        for rel in allRelSources where sourceStem(rel).stem == mod {
-          enqueue(rel)
+        allowedStems.insert(mod)
+        if let deps = closures[mod] {
+          allowedStems.formUnion(deps)
         }
       }
-
-      var head = 0
-      while head < queue.count {
-        let curr = queue[head]
-        head += 1
-        for inc in scanLocalIncludes(curr) {
-          enqueue(inc)
-          for impl in implsForHeader[inc] ?? [] {
-            enqueue(impl)
-          }
-        }
-      }
-
-      keptSources = keptSources.intersection(visited)
     }
 
+    var kept = Set<String>()
     for rel in allRelSources {
-      if excludeSet.contains(sourceStem(rel).stem) {
-        keptSources.remove(rel)
+      let stem = sourceStem(rel).stem
+      if excludeSet.contains(stem) { continue }
+      if includeModules.isEmpty ||
+         rel.hasPrefix("foundation/") ||
+         baseSources.contains(rel) ||
+         allowedStems.contains(stem)
+      {
+        kept.insert(rel)
       }
     }
-    return keptSources
+    return kept
   }
 
   for mod in excludeModules {
@@ -344,7 +287,7 @@ if !includeModules.isEmpty || !excludeModules.isEmpty {
   for plat in ["macos", "linux", "windows", "wasi"] {
     let platSkip = plat == "windows" ? existingWindowsExcludes : Set<String>()
     let platSources = collectSources(in: ["platform/\(plat)"], skipping: platSkip)
-    let kept = computeKeptSources(allRelSources: sharedSources + platSources)
+    let kept = computeKeptSources(platform: plat, allRelSources: sharedSources + platSources)
     unionKeptCommon.formUnion(kept.intersection(sharedSources))
     for rel in platSources where !kept.contains(rel) {
       platformExcludesByName[plat, default: []].append("core/src/" + rel)
@@ -395,6 +338,16 @@ if let winui3 = windowsWinUI3Config {
   ]
 }
 
+let macOSLinkerSettings: [LinkerSetting] = {
+  let links = manifest.platform_links["macos"]
+  let frameworks = (links?.frameworks ?? []) + (links?.weak_frameworks ?? []).filter { $0 != "ScreenCaptureKit" }
+  return frameworks.map { .linkedFramework($0, .when(platforms: [.macOS])) }
+}()
+let linuxLinkerSettings: [LinkerSetting] =
+  (manifest.platform_links["linux"]?.libs ?? []).map { .linkedLibrary($0, .when(platforms: [.linux])) }
+let windowsLinkerSettings: [LinkerSetting] =
+  (manifest.platform_links["windows"]?.libs ?? []).map { .linkedLibrary($0, .when(platforms: [.windows])) }
+
 let package = Package(
   name: "NativeAPI",
   platforms: [.macOS(.v11)],
@@ -428,19 +381,7 @@ let package = Package(
       sources: ["core/src/platform/macos"],
       publicHeadersPath: "include",
       cxxSettings: sharedCxxSettings,
-      linkerSettings: [
-        .linkedFramework("Cocoa", .when(platforms: [.macOS])),
-        .linkedFramework("CoreServices", .when(platforms: [.macOS])),
-        .linkedFramework("QuartzCore", .when(platforms: [.macOS])),
-        .linkedFramework("Carbon", .when(platforms: [.macOS])),
-        .linkedFramework("IOKit", .when(platforms: [.macOS])),
-        .linkedFramework("ServiceManagement", .when(platforms: [.macOS])),
-        .linkedFramework("UniformTypeIdentifiers", .when(platforms: [.macOS])),
-        .linkedFramework("AVFoundation", .when(platforms: [.macOS])),
-        .linkedFramework("CoreMedia", .when(platforms: [.macOS])),
-        .linkedFramework("CoreVideo", .when(platforms: [.macOS])),
-        .linkedFramework("VideoToolbox", .when(platforms: [.macOS])),
-      ]
+      linkerSettings: macOSLinkerSettings
     ),
     .target(
       name: "CNativeAPIPlatformLinux",
@@ -454,11 +395,7 @@ let package = Package(
       sources: ["core/src/platform/linux"],
       publicHeadersPath: "include",
       cxxSettings: sharedCxxSettings,
-      linkerSettings: [
-        .linkedLibrary("pthread", .when(platforms: [.linux])),
-        .linkedLibrary("dl", .when(platforms: [.linux])),
-        .linkedLibrary("m", .when(platforms: [.linux])),
-      ]
+      linkerSettings: linuxLinkerSettings
     ),
     .target(
       name: "CNativeAPIPlatformWindows",
@@ -467,30 +404,7 @@ let package = Package(
       sources: ["core/src/platform/windows"],
       publicHeadersPath: "include",
       cxxSettings: windowsPlatformCxxSettings,
-      linkerSettings: [
-        .linkedLibrary("user32", .when(platforms: [.windows])),
-        .linkedLibrary("shell32", .when(platforms: [.windows])),
-        .linkedLibrary("ole32", .when(platforms: [.windows])),
-        .linkedLibrary("oleaut32", .when(platforms: [.windows])),
-        .linkedLibrary("uuid", .when(platforms: [.windows])),
-        .linkedLibrary("comctl32", .when(platforms: [.windows])),
-        .linkedLibrary("dwmapi", .when(platforms: [.windows])),
-        .linkedLibrary("gdi32", .when(platforms: [.windows])),
-        .linkedLibrary("gdiplus", .when(platforms: [.windows])),
-        .linkedLibrary("crypt32", .when(platforms: [.windows])),
-        .linkedLibrary("advapi32", .when(platforms: [.windows])),
-        .linkedLibrary("version", .when(platforms: [.windows])),
-        .linkedLibrary("psapi", .when(platforms: [.windows])),
-        .linkedLibrary("shlwapi", .when(platforms: [.windows])),
-        .linkedLibrary("d3d11", .when(platforms: [.windows])),
-        .linkedLibrary("dxgi", .when(platforms: [.windows])),
-        .linkedLibrary("windowsapp", .when(platforms: [.windows])),
-        .linkedLibrary("runtimeobject", .when(platforms: [.windows])),
-        .linkedLibrary("mfplat", .when(platforms: [.windows])),
-        .linkedLibrary("mfreadwrite", .when(platforms: [.windows])),
-        .linkedLibrary("mfuuid", .when(platforms: [.windows])),
-        .linkedLibrary("windowscodecs", .when(platforms: [.windows])),
-      ]
+      linkerSettings: windowsLinkerSettings
     ),
     .target(
       name: "CNativeAPIPlatformWASI",

@@ -58,14 +58,10 @@ class ApplicationEvent:
         if raw.type == 3:
             return ApplicationDeactivatedEvent()
         if raw.type == 4:
-            return ApplicationQuitRequestedEvent(
-                _event_request.EventRequest._borrowed(raw.data.quit_requested.request),
-            )
+            return ApplicationQuitRequestedEvent(_event_request.EventRequest._borrowed(raw.data.quit_requested.request))
         if raw.type == 5:
             data = raw.data.system_brightness_changed
-            return ApplicationSystemBrightnessChangedEvent(
-                _rt.to_enum(_window.Brightness, data.brightness),
-            )
+            return ApplicationSystemBrightnessChangedEvent(_rt.to_enum(_window.Brightness, data.brightness))
         if raw.type == 6:
             return ApplicationSecondInstanceEvent(
                 _rt.read_str_list(raw.data.second_instance.arguments),
@@ -75,9 +71,7 @@ class ApplicationEvent:
             return ApplicationReopenedEvent(bool(raw.data.reopened.has_visible_windows))
         if raw.type == 8:
             data = raw.data.system_shutdown
-            return ApplicationSystemShutdownEvent(
-                _rt.to_enum(SystemShutdownReason, data.shutdown_reason),
-            )
+            return ApplicationSystemShutdownEvent(_rt.to_enum(SystemShutdownReason, data.shutdown_reason))
         if raw.type == 9:
             data = raw.data.system_session_changed
             return ApplicationSystemSessionChangedEvent(
@@ -187,10 +181,7 @@ class Application:
 
     @staticmethod
     def request_single_instance_lock(identifier: str, arguments: list[str]) -> bool:
-        raw = _C.native_application_request_single_instance_lock(
-            _rt.encode(identifier),
-            _rt.str_list(arguments),
-        )
+        raw = _C.native_application_request_single_instance_lock(_rt.encode(identifier), _rt.str_list(arguments))
         return raw
 
     @staticmethod
@@ -284,12 +275,7 @@ class Application:
     @staticmethod
     def get_all_windows() -> list[_window.Window]:
         raw = _C.native_application_get_all_windows()
-        return _rt.take_handles(
-            raw,
-            raw.windows,
-            _window.Window,
-            _C.native_window_list_release,
-        )
+        return _rt.take_handles(raw, raw.windows, _window.Window, _C.native_window_list_release)
 
     @staticmethod
     def set_log_level(level: LogLevel) -> None:
@@ -326,11 +312,7 @@ class Application:
             if event is not None:
                 _rt.deliver_event(callback, event)
 
-        return _rt.add_listener(
-            _C.native_application_add_listener,
-            _C.native_application_event_callback_t,
-            trampoline,
-        )
+        return _rt.add_listener(_C.native_application_add_listener, _C.native_application_event_callback_t, trampoline)
 
     @staticmethod
     def remove_listener(listener_id: int) -> bool:

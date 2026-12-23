@@ -7,12 +7,7 @@ namespace nativeapi_js {
 namespace {
 
 napi_value Js_native_device_info_get_name(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_device_info_get_name(); });
   Value value = Value::String(result ? result : "");
   free_c_str(result);
@@ -20,12 +15,7 @@ napi_value Js_native_device_info_get_name(napi_env env, napi_callback_info info)
 }
 
 napi_value Js_native_device_info_get_model(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_device_info_get_model(); });
   Value value = Value::String(result ? result : "");
   free_c_str(result);
@@ -33,12 +23,7 @@ napi_value Js_native_device_info_get_model(napi_env env, napi_callback_info info
 }
 
 napi_value Js_native_device_info_get_manufacturer(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_device_info_get_manufacturer(); });
   Value value = Value::String(result ? result : "");
   free_c_str(result);
@@ -46,12 +31,7 @@ napi_value Js_native_device_info_get_manufacturer(napi_env env, napi_callback_in
 }
 
 napi_value Js_native_device_info_get_os_name(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_device_info_get_os_name(); });
   Value value = Value::String(result ? result : "");
   free_c_str(result);
@@ -59,12 +39,7 @@ napi_value Js_native_device_info_get_os_name(napi_env env, napi_callback_info in
 }
 
 napi_value Js_native_device_info_get_os_version(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_device_info_get_os_version(); });
   Value value = Value::String(result ? result : "");
   free_c_str(result);
@@ -72,12 +47,7 @@ napi_value Js_native_device_info_get_os_version(napi_env env, napi_callback_info
 }
 
 napi_value Js_native_device_info_get_kernel_version(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_device_info_get_kernel_version(); });
   Value value = Value::String(result ? result : "");
   free_c_str(result);
@@ -85,12 +55,7 @@ napi_value Js_native_device_info_get_kernel_version(napi_env env, napi_callback_
 }
 
 napi_value Js_native_device_info_get_architecture(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_device_info_get_architecture(); });
   Value value = Value::String(result ? result : "");
   free_c_str(result);

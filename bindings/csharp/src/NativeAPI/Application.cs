@@ -80,37 +80,17 @@ public sealed partial class Application
 {
     /// <summary>The shared instance backed by the native singleton.</summary>
     public static Application Shared { get; } = new Application();
-
     private Application() { }
 
-    public int Run()
-    {
-        var rawResult = Interop.native_application_run();
-        return rawResult;
-    }
+    public int Run() => Interop.native_application_run();
 
-    public int RunWithWindow(Window? window)
-    {
-        var rawResult = Interop.native_application_run_with_window(window?.NativeHandle ?? 0);
-        return rawResult;
-    }
+    public int RunWithWindow(Window? window) => Interop.native_application_run_with_window(window?.NativeHandle ?? 0);
 
-    public void Quit(int exitCode)
-    {
-        Interop.native_application_quit(exitCode);
-    }
+    public void Quit(int exitCode) => Interop.native_application_quit(exitCode);
 
-    public bool IsRunning()
-    {
-        var rawResult = Interop.native_application_is_running();
-        return rawResult;
-    }
+    public bool IsRunning() => Interop.native_application_is_running();
 
-    public bool IsSingleInstance()
-    {
-        var rawResult = Interop.native_application_is_single_instance();
-        return rawResult;
-    }
+    public bool IsSingleInstance() => Interop.native_application_is_single_instance();
 
     public bool RequestSingleInstanceLock(string identifier, IReadOnlyList<string> arguments)
     {
@@ -131,111 +111,41 @@ public sealed partial class Application
         }
     }
 
-    public bool HasSingleInstanceLock()
-    {
-        var rawResult = Interop.native_application_has_single_instance_lock();
-        return rawResult;
-    }
+    public bool HasSingleInstanceLock() => Interop.native_application_has_single_instance_lock();
 
-    public void ReleaseSingleInstanceLock()
-    {
-        Interop.native_application_release_single_instance_lock();
-    }
+    public void ReleaseSingleInstanceLock() => Interop.native_application_release_single_instance_lock();
 
-    public bool Show()
-    {
-        var rawResult = Interop.native_application_show();
-        return rawResult;
-    }
+    public bool Show() => Interop.native_application_show();
 
-    public bool Hide()
-    {
-        var rawResult = Interop.native_application_hide();
-        return rawResult;
-    }
+    public bool Hide() => Interop.native_application_hide();
 
-    public bool IsVisible()
-    {
-        var rawResult = Interop.native_application_is_visible();
-        return rawResult;
-    }
+    public bool IsVisible() => Interop.native_application_is_visible();
 
-    public bool SetIcon(string iconPath)
-    {
-        var rawResult = Interop.native_application_set_icon(iconPath);
-        return rawResult;
-    }
+    public bool SetIcon(string iconPath) => Interop.native_application_set_icon(iconPath);
 
-    public bool SetTerminateAfterLastWindowClosed(bool isEnabled)
-    {
-        var rawResult = Interop.native_application_set_terminate_after_last_window_closed(isEnabled);
-        return rawResult;
-    }
+    public bool SetTerminateAfterLastWindowClosed(bool isEnabled) => Interop.native_application_set_terminate_after_last_window_closed(isEnabled);
 
-    public bool ShouldTerminateAfterLastWindowClosed()
-    {
-        var rawResult = Interop.native_application_should_terminate_after_last_window_closed();
-        return rawResult;
-    }
+    public bool ShouldTerminateAfterLastWindowClosed() => Interop.native_application_should_terminate_after_last_window_closed();
 
-    public bool IsActive()
-    {
-        var rawResult = Interop.native_application_is_active();
-        return rawResult;
-    }
+    public bool IsActive() => Interop.native_application_is_active();
 
-    public bool Deactivate()
-    {
-        var rawResult = Interop.native_application_deactivate();
-        return rawResult;
-    }
+    public bool Deactivate() => Interop.native_application_deactivate();
 
-    public bool SetDockIconVisible(bool visible)
-    {
-        var rawResult = Interop.native_application_set_dock_icon_visible(visible);
-        return rawResult;
-    }
+    public bool SetDockIconVisible(bool visible) => Interop.native_application_set_dock_icon_visible(visible);
 
-    public bool SetProgressBar(double progress)
-    {
-        var rawResult = Interop.native_application_set_progress_bar(progress);
-        return rawResult;
-    }
+    public bool SetProgressBar(double progress) => Interop.native_application_set_progress_bar(progress);
 
-    public bool SetBadgeLabel(string label)
-    {
-        var rawResult = Interop.native_application_set_badge_label(label);
-        return rawResult;
-    }
+    public bool SetBadgeLabel(string label) => Interop.native_application_set_badge_label(label);
 
-    public bool SetBrightness(Brightness brightness)
-    {
-        var rawResult = Interop.native_application_set_brightness((int)brightness);
-        return rawResult;
-    }
+    public bool SetBrightness(Brightness brightness) => Interop.native_application_set_brightness((int)brightness);
 
-    public Brightness GetSystemBrightness()
-    {
-        var rawResult = Interop.native_application_get_system_brightness();
-        return (Brightness)rawResult;
-    }
+    public Brightness GetSystemBrightness() => (Brightness)Interop.native_application_get_system_brightness();
 
-    public bool SetMenuBar(Menu? menu)
-    {
-        var rawResult = Interop.native_application_set_menu_bar(menu?.NativeHandle ?? 0);
-        return rawResult;
-    }
+    public bool SetMenuBar(Menu? menu) => Interop.native_application_set_menu_bar(menu?.NativeHandle ?? 0);
 
-    public Window? GetPrimaryWindow()
-    {
-        var rawResult = Interop.native_application_get_primary_window();
-        return rawResult == 0 ? null : new Window(rawResult);
-    }
+    public Window? GetPrimaryWindow() => Interop.WrapOwned(Interop.native_application_get_primary_window(), static __h => new Window(__h));
 
-    public void SetPrimaryWindow(Window? window)
-    {
-        Interop.native_application_set_primary_window(window?.NativeHandle ?? 0);
-    }
+    public void SetPrimaryWindow(Window? window) => Interop.native_application_set_primary_window(window?.NativeHandle ?? 0);
 
     public Window[] GetAllWindows()
     {
@@ -251,28 +161,13 @@ public sealed partial class Application
         return items;
     }
 
-    public void SetLogLevel(LogLevel level)
-    {
-        Interop.native_application_set_log_level((int)level);
-    }
+    public void SetLogLevel(LogLevel level) => Interop.native_application_set_log_level((int)level);
 
-    public LogLevel GetLogLevel()
-    {
-        var rawResult = Interop.native_application_get_log_level();
-        return (LogLevel)rawResult;
-    }
+    public LogLevel GetLogLevel() => (LogLevel)Interop.native_application_get_log_level();
 
-    public bool SetLogFile(string path)
-    {
-        var rawResult = Interop.native_application_set_log_file(path);
-        return rawResult;
-    }
+    public bool SetLogFile(string path) => Interop.native_application_set_log_file(path);
 
-    public string? GetLogFile()
-    {
-        var rawResult = Interop.native_application_get_log_file();
-        return Interop.ConsumeString(rawResult);
-    }
+    public string? GetLogFile() => Interop.ConsumeString(Interop.native_application_get_log_file());
 
     /// <summary>Registers <paramref name="callback"/> for every ApplicationEvent this Application emits.</summary>
     /// <remarks>

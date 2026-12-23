@@ -13,94 +13,11 @@ use crate::window::{Brightness, Window};
 /// Identifies one registered event listener.
 pub type ListenerId = cnativeapi::native_listener_id_t;
 
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum LogLevel {
-    Off = 0,
-    Error = 1,
-    Warning = 2,
-    Info = 3,
-    Debug = 4,
-    Trace = 5,
-}
+define_enum!(LogLevel, cnativeapi::native_log_level_t, Off, Off => NATIVE_LOG_LEVEL_OFF = 0, Error => NATIVE_LOG_LEVEL_ERROR = 1, Warning => NATIVE_LOG_LEVEL_WARNING = 2, Info => NATIVE_LOG_LEVEL_INFO = 3, Debug => NATIVE_LOG_LEVEL_DEBUG = 4, Trace => NATIVE_LOG_LEVEL_TRACE = 5);
 
-impl LogLevel {
-    pub(crate) fn from_raw(raw: cnativeapi::native_log_level_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_LOG_LEVEL_OFF => Self::Off,
-            cnativeapi::NATIVE_LOG_LEVEL_ERROR => Self::Error,
-            cnativeapi::NATIVE_LOG_LEVEL_WARNING => Self::Warning,
-            cnativeapi::NATIVE_LOG_LEVEL_INFO => Self::Info,
-            cnativeapi::NATIVE_LOG_LEVEL_DEBUG => Self::Debug,
-            cnativeapi::NATIVE_LOG_LEVEL_TRACE => Self::Trace,
-            _ => Self::Off,
-        }
-    }
+define_enum!(SystemShutdownReason, cnativeapi::native_system_shutdown_reason_t, Unknown, Unknown => NATIVE_SYSTEM_SHUTDOWN_REASON_UNKNOWN = 0, Shutdown => NATIVE_SYSTEM_SHUTDOWN_REASON_SHUTDOWN = 1, Logoff => NATIVE_SYSTEM_SHUTDOWN_REASON_LOGOFF = 2);
 
-    pub(crate) fn to_raw(self) -> cnativeapi::native_log_level_t {
-        self as cnativeapi::native_log_level_t
-    }
-}
-
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum SystemShutdownReason {
-    Unknown = 0,
-    Shutdown = 1,
-    Logoff = 2,
-}
-
-impl SystemShutdownReason {
-    pub(crate) fn from_raw(raw: cnativeapi::native_system_shutdown_reason_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_SYSTEM_SHUTDOWN_REASON_UNKNOWN => Self::Unknown,
-            cnativeapi::NATIVE_SYSTEM_SHUTDOWN_REASON_SHUTDOWN => Self::Shutdown,
-            cnativeapi::NATIVE_SYSTEM_SHUTDOWN_REASON_LOGOFF => Self::Logoff,
-            _ => Self::Unknown,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_system_shutdown_reason_t {
-        self as cnativeapi::native_system_shutdown_reason_t
-    }
-}
-
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum SystemSessionChangeReason {
-    Unknown = 0,
-    ConsoleConnect = 1,
-    ConsoleDisconnect = 2,
-    RemoteConnect = 3,
-    RemoteDisconnect = 4,
-    SessionLogon = 5,
-    SessionLogoff = 6,
-    SessionLock = 7,
-    SessionUnlock = 8,
-    RemoteControl = 9,
-}
-
-impl SystemSessionChangeReason {
-    pub(crate) fn from_raw(raw: cnativeapi::native_system_session_change_reason_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_SYSTEM_SESSION_CHANGE_REASON_UNKNOWN => Self::Unknown,
-            cnativeapi::NATIVE_SYSTEM_SESSION_CHANGE_REASON_CONSOLE_CONNECT => Self::ConsoleConnect,
-            cnativeapi::NATIVE_SYSTEM_SESSION_CHANGE_REASON_CONSOLE_DISCONNECT => Self::ConsoleDisconnect,
-            cnativeapi::NATIVE_SYSTEM_SESSION_CHANGE_REASON_REMOTE_CONNECT => Self::RemoteConnect,
-            cnativeapi::NATIVE_SYSTEM_SESSION_CHANGE_REASON_REMOTE_DISCONNECT => Self::RemoteDisconnect,
-            cnativeapi::NATIVE_SYSTEM_SESSION_CHANGE_REASON_SESSION_LOGON => Self::SessionLogon,
-            cnativeapi::NATIVE_SYSTEM_SESSION_CHANGE_REASON_SESSION_LOGOFF => Self::SessionLogoff,
-            cnativeapi::NATIVE_SYSTEM_SESSION_CHANGE_REASON_SESSION_LOCK => Self::SessionLock,
-            cnativeapi::NATIVE_SYSTEM_SESSION_CHANGE_REASON_SESSION_UNLOCK => Self::SessionUnlock,
-            cnativeapi::NATIVE_SYSTEM_SESSION_CHANGE_REASON_REMOTE_CONTROL => Self::RemoteControl,
-            _ => Self::Unknown,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_system_session_change_reason_t {
-        self as cnativeapi::native_system_session_change_reason_t
-    }
-}
+define_enum!(SystemSessionChangeReason, cnativeapi::native_system_session_change_reason_t, Unknown, Unknown => NATIVE_SYSTEM_SESSION_CHANGE_REASON_UNKNOWN = 0, ConsoleConnect => NATIVE_SYSTEM_SESSION_CHANGE_REASON_CONSOLE_CONNECT = 1, ConsoleDisconnect => NATIVE_SYSTEM_SESSION_CHANGE_REASON_CONSOLE_DISCONNECT = 2, RemoteConnect => NATIVE_SYSTEM_SESSION_CHANGE_REASON_REMOTE_CONNECT = 3, RemoteDisconnect => NATIVE_SYSTEM_SESSION_CHANGE_REASON_REMOTE_DISCONNECT = 4, SessionLogon => NATIVE_SYSTEM_SESSION_CHANGE_REASON_SESSION_LOGON = 5, SessionLogoff => NATIVE_SYSTEM_SESSION_CHANGE_REASON_SESSION_LOGOFF = 6, SessionLock => NATIVE_SYSTEM_SESSION_CHANGE_REASON_SESSION_LOCK = 7, SessionUnlock => NATIVE_SYSTEM_SESSION_CHANGE_REASON_SESSION_UNLOCK = 8, RemoteControl => NATIVE_SYSTEM_SESSION_CHANGE_REASON_REMOTE_CONTROL = 9);
 
 /// One `ApplicationEvent`, in its concrete form.
 #[derive(Debug, Clone, PartialEq)]
@@ -344,37 +261,19 @@ impl Application {
     }
 
     /// Registers `callback` for every `ApplicationEvent` this `Application` emits.
-    ///
-    /// The closure is dropped on the main thread once the listener is removed
-    /// or its emitter destroyed.
     pub fn add_listener(callback: impl Fn(&ApplicationEvent) + Send + Sync + 'static) -> ListenerId {
         unsafe extern "C" fn trampoline(event: *const cnativeapi::native_application_event_t, user_data: *mut std::ffi::c_void) {
-            if event.is_null() || user_data.is_null() {
-                return;
-            }
+            if event.is_null() || user_data.is_null() { return; }
             let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let callback = &*(user_data as *const Box<dyn Fn(&ApplicationEvent) + Send + Sync>);
-                if let Some(event) = ApplicationEvent::from_raw(&*event) {
-                    callback(&event);
-                }
+                let cb = &*(user_data as *const Box<dyn Fn(&ApplicationEvent) + Send + Sync>); if let Some(ev) = ApplicationEvent::from_raw(&*event) { cb(&ev); }
             }));
         }
-        let boxed: Box<Box<dyn Fn(&ApplicationEvent) + Send + Sync>> = Box::new(Box::new(callback));
-        let user_data = Box::into_raw(boxed) as *mut std::ffi::c_void;
-        unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-            if !user_data.is_null() {
-                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    drop(Box::from_raw(user_data as *mut Box<dyn Fn(&ApplicationEvent) + Send + Sync>));
-                }));
-            }
-        }
-        unsafe { cnativeapi::native_application_add_listener(Some(trampoline), user_data, Some(release)) }
+        let user_data = crate::support::box_user_data::<Box<dyn Fn(&ApplicationEvent) + Send + Sync>>(Box::new(callback));
+        unsafe { cnativeapi::native_application_add_listener(Some(trampoline), user_data, Some(crate::support::release_user_data::<Box<dyn Fn(&ApplicationEvent) + Send + Sync>>)) }
     }
 
     /// Unregisters a listener. Returns false if unknown.
-    pub fn remove_listener(listener_id: ListenerId) -> bool {
-        unsafe { cnativeapi::native_application_remove_listener(listener_id) }
-    }
+    pub fn remove_listener(listener_id: ListenerId) -> bool { unsafe { cnativeapi::native_application_remove_listener(listener_id) } }
 
 }
 

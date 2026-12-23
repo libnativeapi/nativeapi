@@ -53,41 +53,8 @@ public enum FileDialogResult: CInt {
 }
 
 /// Owned handle to a native `FileDialog`.
-public class FileDialog {
-  public let nativeHandle: native_file_dialog_t
-  private let ownsHandle: Bool
-  private var disposed = false
-
-  public init(nativeHandle: native_file_dialog_t, ownsHandle: Bool = true) {
-    self.nativeHandle = nativeHandle
-    self.ownsHandle = ownsHandle
-  }
-
-  deinit {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
-    #if os(WASI)
-    performReleaseNativeHandle()
-    #else
-    native_handle_finalize_u64(nativeHandle)
-    #endif
-  }
-
-  /// Releases this reference now; call on the UI thread.
-  public func dispose() {
-    releaseNativeHandle()
-  }
-
-  /// Releases this reference with its own C ABI function if owned and not yet disposed.
-  public func releaseNativeHandle() {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
-    performReleaseNativeHandle()
-  }
-
-  func performReleaseNativeHandle() {
-    native_file_dialog_free(nativeHandle)
-  }
+public class FileDialog: NativeHandleObject {
+  override func performReleaseNativeHandle() { native_file_dialog_free(nativeHandle) }
 
   /// Creates a new `FileDialog`; returns nil if the native side failed.
   public class func create(_ mode: FileDialogMode) -> FileDialog? {

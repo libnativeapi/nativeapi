@@ -67,9 +67,7 @@ extension GradientStop {
 
 /// Owned handle to a native `CanvasView`.
 public class CanvasView: View {
-  override func performReleaseNativeHandle() {
-    native_canvas_view_free(nativeHandle)
-  }
+  override func performReleaseNativeHandle() { native_canvas_view_free(nativeHandle) }
 
   /// Creates a new `CanvasView`; returns nil if the native side failed.
   public override class func create() -> CanvasView? {

@@ -24,322 +24,52 @@ public sealed partial class MessageDialog : IDisposable
     private ulong _nativeHandle;
     public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
-
-    public MessageDialog(ulong nativeHandle, bool ownsHandle = true)
-    {
-        _nativeHandle = nativeHandle;
-        _ownsHandle = ownsHandle;
-        if (!ownsHandle)
-        {
-            GC.SuppressFinalize(this);
-        }
-    }
-
-    ~MessageDialog() => ReleaseHandle(finalizing: true);
-
-    public void Dispose()
-    {
-        ReleaseHandle(finalizing: false);
-        GC.SuppressFinalize(this);
-    }
-
-    private void ReleaseHandle(bool finalizing)
-    {
-        if (!_ownsHandle)
-        {
-            return;
-        }
-        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
-        if (handle != 0)
-        {
-            if (finalizing)
-            {
-                Interop.native_handle_finalize_u64(handle);
-            }
-            else
-            {
-                Interop.native_message_dialog_free(handle);
-            }
-        }
-    }
+    public MessageDialog(ulong nativeHandle, bool ownsHandle = true) { _nativeHandle = nativeHandle; _ownsHandle = ownsHandle; if (!ownsHandle) GC.SuppressFinalize(this); }
+    ~MessageDialog() => Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, true, Interop.native_message_dialog_free);
+    public void Dispose() { Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, false, Interop.native_message_dialog_free); GC.SuppressFinalize(this); }
 
     /// <summary>Creates a new MessageDialog; returns null if the native side failed.</summary>
-    public static MessageDialog? Create(string title, string message)
-    {
-        var handle = Interop.native_message_dialog_create(title, message);
-        return handle == 0 ? null : new MessageDialog(handle);
-    }
+    public static MessageDialog? Create(string title, string message) => Interop.WrapOwned(Interop.native_message_dialog_create(title, message), static __h => new MessageDialog(__h));
 
-    public static bool IsExtendedSupported()
-    {
-        var rawResult = Interop.native_message_dialog_is_extended_supported();
-        return rawResult;
-    }
+    public static bool IsExtendedSupported() => Interop.native_message_dialog_is_extended_supported();
 
-    public bool SetButtons(string primary, string secondary, string close)
-    {
-        try
-        {
-            var rawResult = Interop.native_message_dialog_set_buttons(NativeHandle, primary, secondary, close);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool SetButtons(string primary, string secondary, string close) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_message_dialog_set_buttons(__h, primary, secondary, close));
 
-    public bool SetDefaultButton(MessageDialogResult button)
-    {
-        try
-        {
-            var rawResult = Interop.native_message_dialog_set_default_button(NativeHandle, (int)button);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool SetDefaultButton(MessageDialogResult button) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_message_dialog_set_default_button(__h, (int)button));
 
-    public bool SetParentWindow(Window? window)
-    {
-        try
-        {
-            var rawResult = Interop.native_message_dialog_set_parent_window(NativeHandle, window?.NativeHandle ?? 0);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool SetParentWindow(Window? window) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_message_dialog_set_parent_window(__h, window?.NativeHandle ?? 0));
 
-    public MessageDialogResult Result
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_message_dialog_get_result(NativeHandle);
-                return (MessageDialogResult)rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public MessageDialogResult Result => Interop.WithHandle(this, NativeHandle, __h => (MessageDialogResult)Interop.native_message_dialog_get_result(__h));
 
-    public bool IsOpen
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_message_dialog_is_open(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsOpen => Interop.WithHandle(this, NativeHandle, __h => Interop.native_message_dialog_is_open(__h));
 
-    public bool SetInputEnabled(bool enabled)
-    {
-        try
-        {
-            var rawResult = Interop.native_message_dialog_set_input_enabled(NativeHandle, enabled);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool SetInputEnabled(bool enabled) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_message_dialog_set_input_enabled(__h, enabled));
 
-    public bool SetInputText(string text)
-    {
-        try
-        {
-            var rawResult = Interop.native_message_dialog_set_input_text(NativeHandle, text);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool SetInputText(string text) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_message_dialog_set_input_text(__h, text));
 
-    public string? InputText
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_message_dialog_get_input_text(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? InputText => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_message_dialog_get_input_text(__h)));
 
-    public bool SetCheckbox(string label, bool @checked)
-    {
-        try
-        {
-            var rawResult = Interop.native_message_dialog_set_checkbox(NativeHandle, label, @checked);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool SetCheckbox(string label, bool @checked) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_message_dialog_set_checkbox(__h, label, @checked));
 
-    public bool IsCheckboxChecked
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_message_dialog_is_checkbox_checked(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsCheckboxChecked => Interop.WithHandle(this, NativeHandle, __h => Interop.native_message_dialog_is_checkbox_checked(__h));
 
-    public bool SetProgress(double value)
-    {
-        try
-        {
-            var rawResult = Interop.native_message_dialog_set_progress(NativeHandle, value);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool SetProgress(double value) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_message_dialog_set_progress(__h, value));
 
-    public void SetTitle(string title)
-    {
-        try
-        {
-            Interop.native_message_dialog_set_title(NativeHandle, title);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetTitle(string title) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_message_dialog_set_title(__h, title));
 
-    public string? Title
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_message_dialog_get_title(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? Title => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_message_dialog_get_title(__h)));
 
-    public void SetMessage(string message)
-    {
-        try
-        {
-            Interop.native_message_dialog_set_message(NativeHandle, message);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetMessage(string message) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_message_dialog_set_message(__h, message));
 
-    public string? Message
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_message_dialog_get_message(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? Message => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_message_dialog_get_message(__h)));
 
-    public DialogModality Modality
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_message_dialog_get_modality(NativeHandle);
-                return (DialogModality)rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public DialogModality Modality => Interop.WithHandle(this, NativeHandle, __h => (DialogModality)Interop.native_message_dialog_get_modality(__h));
 
-    public void SetModality(DialogModality modality)
-    {
-        try
-        {
-            Interop.native_message_dialog_set_modality(NativeHandle, (int)modality);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetModality(DialogModality modality) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_message_dialog_set_modality(__h, (int)modality));
 
-    public bool Open()
-    {
-        try
-        {
-            var rawResult = Interop.native_message_dialog_open(NativeHandle);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool Open() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_message_dialog_open(__h));
 
-    public bool Close()
-    {
-        try
-        {
-            var rawResult = Interop.native_message_dialog_close(NativeHandle);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool Close() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_message_dialog_close(__h));
 
 }
 

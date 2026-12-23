@@ -7,115 +7,53 @@ namespace nativeapi_js {
 namespace {
 
 napi_value Js_native_positioning_strategy_free(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   OnMainThread([&] { return native_positioning_strategy_free(self); });
   return Undefined(env);
 }
 
 napi_value Js_native_positioning_strategy_absolute(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  native_point_t p0 = {};
-  if (!FromJs(env, args[0], &p0, arena)) {
-    return nullptr;
-  }
+  native_point_t p0 = {}; NATIVEAPI_CHECK(FromJs(env, args[0], &p0, arena));
   auto result = OnMainThread([&] { return native_positioning_strategy_absolute(p0); });
   return Value::BigInt(result).ToJs(env);
 }
 
 napi_value Js_native_positioning_strategy_cursor_position(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_positioning_strategy_cursor_position(); });
   return Value::BigInt(result).ToJs(env);
 }
 
 napi_value Js_native_positioning_strategy_relative_with_rect_and_offset(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  native_rectangle_t p0 = {};
-  if (!FromJs(env, args[0], &p0, arena)) {
-    return nullptr;
-  }
-  native_point_t p1 = {};
-  if (!FromJs(env, args[1], &p1, arena)) {
-    return nullptr;
-  }
+  native_rectangle_t p0 = {}; NATIVEAPI_CHECK(FromJs(env, args[0], &p0, arena));
+  native_point_t p1 = {}; NATIVEAPI_CHECK(FromJs(env, args[1], &p1, arena));
   auto result = OnMainThread([&] { return native_positioning_strategy_relative_with_rect_and_offset(p0, p1); });
   return Value::BigInt(result).ToJs(env);
 }
 
 napi_value Js_native_positioning_strategy_relative_with_window_and_offset(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  native_window_t p0 = {};
-  if (!GetHandle(env, args[0], &p0)) {
-    return nullptr;
-  }
-  native_point_t p1 = {};
-  if (!FromJs(env, args[1], &p1, arena)) {
-    return nullptr;
-  }
+  native_window_t p0 = {}; NATIVEAPI_CHECK(GetHandle(env, args[0], &p0));
+  native_point_t p1 = {}; NATIVEAPI_CHECK(FromJs(env, args[1], &p1, arena));
   auto result = OnMainThread([&] { return native_positioning_strategy_relative_with_window_and_offset(p0, p1); });
   return Value::BigInt(result).ToJs(env);
 }
 
 napi_value Js_native_positioning_strategy_compute_anchored_popup_layout(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  native_rectangle_t p0 = {};
-  if (!FromJs(env, args[0], &p0, arena)) {
-    return nullptr;
-  }
-  native_size_t p1 = {};
-  if (!FromJs(env, args[1], &p1, arena)) {
-    return nullptr;
-  }
-  native_placement_t p2 = {};
-  if (!GetNumber(env, args[2], &p2)) {
-    return nullptr;
-  }
-  native_rectangle_t p3 = {};
-  if (!FromJs(env, args[3], &p3, arena)) {
-    return nullptr;
-  }
-  double p4 = {};
-  if (!GetNumber(env, args[4], &p4)) {
-    return nullptr;
-  }
-  double p5 = {};
-  if (!GetNumber(env, args[5], &p5)) {
-    return nullptr;
-  }
+  native_rectangle_t p0 = {}; NATIVEAPI_CHECK(FromJs(env, args[0], &p0, arena));
+  native_size_t p1 = {}; NATIVEAPI_CHECK(FromJs(env, args[1], &p1, arena));
+  native_placement_t p2 = {}; NATIVEAPI_CHECK(GetNumber(env, args[2], &p2));
+  native_rectangle_t p3 = {}; NATIVEAPI_CHECK(FromJs(env, args[3], &p3, arena));
+  double p4 = {}; NATIVEAPI_CHECK(GetNumber(env, args[4], &p4));
+  double p5 = {}; NATIVEAPI_CHECK(GetNumber(env, args[5], &p5));
   auto result = OnMainThread([&] { return native_positioning_strategy_compute_anchored_popup_layout(p0, p1, p2, p3, p4, p5); });
   Value value = ToValue(result);
   native_popup_layout_result_free(&result);
@@ -123,79 +61,39 @@ napi_value Js_native_positioning_strategy_compute_anchored_popup_layout(napi_env
 }
 
 napi_value Js_native_positioning_strategy_get_type(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_positioning_strategy_get_type(self); });
   return Value::Number(static_cast<double>(result)).ToJs(env);
 }
 
 napi_value Js_native_positioning_strategy_get_absolute_position(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_positioning_strategy_get_absolute_position(self); });
   Value value = ToValue(result);
   return value.ToJs(env);
 }
 
 napi_value Js_native_positioning_strategy_get_relative_rectangle(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_positioning_strategy_get_relative_rectangle(self); });
   Value value = ToValue(result);
   return value.ToJs(env);
 }
 
 napi_value Js_native_positioning_strategy_get_relative_offset(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_positioning_strategy_get_relative_offset(self); });
   Value value = ToValue(result);
   return value.ToJs(env);
 }
 
 napi_value Js_native_positioning_strategy_get_relative_window(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_positioning_strategy_get_relative_window(self); });
   return Value::BigInt(result).ToJs(env);
 }

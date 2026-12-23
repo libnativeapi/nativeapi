@@ -19,41 +19,8 @@ public enum AudioCaptureEvent {
 }
 
 /// Owned handle to a native `RunningApplication`.
-public class RunningApplication {
-  public let nativeHandle: native_running_application_t
-  private let ownsHandle: Bool
-  private var disposed = false
-
-  public init(nativeHandle: native_running_application_t, ownsHandle: Bool = true) {
-    self.nativeHandle = nativeHandle
-    self.ownsHandle = ownsHandle
-  }
-
-  deinit {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
-    #if os(WASI)
-    performReleaseNativeHandle()
-    #else
-    native_handle_finalize_u64(nativeHandle)
-    #endif
-  }
-
-  /// Releases this reference now; call on the UI thread.
-  public func dispose() {
-    releaseNativeHandle()
-  }
-
-  /// Releases this reference with its own C ABI function if owned and not yet disposed.
-  public func releaseNativeHandle() {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
-    performReleaseNativeHandle()
-  }
-
-  func performReleaseNativeHandle() {
-    native_running_application_free(nativeHandle)
-  }
+public class RunningApplication: NativeHandleObject {
+  override func performReleaseNativeHandle() { native_running_application_free(nativeHandle) }
 
   public var processId: CUnsignedLong {
     return native_running_application_get_process_id(nativeHandle)
@@ -84,41 +51,8 @@ public class RunningApplication {
 }
 
 /// Owned handle to a native `AudioCapturer`.
-public class AudioCapturer {
-  public let nativeHandle: native_audio_capturer_t
-  private let ownsHandle: Bool
-  private var disposed = false
-
-  public init(nativeHandle: native_audio_capturer_t, ownsHandle: Bool = true) {
-    self.nativeHandle = nativeHandle
-    self.ownsHandle = ownsHandle
-  }
-
-  deinit {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
-    #if os(WASI)
-    performReleaseNativeHandle()
-    #else
-    native_handle_finalize_u64(nativeHandle)
-    #endif
-  }
-
-  /// Releases this reference now; call on the UI thread.
-  public func dispose() {
-    releaseNativeHandle()
-  }
-
-  /// Releases this reference with its own C ABI function if owned and not yet disposed.
-  public func releaseNativeHandle() {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
-    performReleaseNativeHandle()
-  }
-
-  func performReleaseNativeHandle() {
-    native_audio_capturer_free(nativeHandle)
-  }
+public class AudioCapturer: NativeHandleObject {
+  override func performReleaseNativeHandle() { native_audio_capturer_free(nativeHandle) }
 
   /// Creates a new `AudioCapturer`; returns nil if the native side failed.
   public class func create() -> AudioCapturer? {

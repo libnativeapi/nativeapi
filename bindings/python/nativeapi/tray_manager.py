@@ -28,9 +28,4 @@ class TrayManager:
     @staticmethod
     def get_all() -> list[_tray_icon.TrayIcon]:
         raw = _C.native_tray_manager_get_all()
-        return _rt.take_handles(
-            raw,
-            raw.tray_icons,
-            _tray_icon.TrayIcon,
-            _C.native_tray_icon_list_release,
-        )
+        return _rt.take_handles(raw, raw.tray_icons, _tray_icon.TrayIcon, _C.native_tray_icon_list_release)

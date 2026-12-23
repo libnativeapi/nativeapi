@@ -8,31 +8,9 @@ use std::ffi::{CStr, CString};
 
 use crate::geometry::Size;
 
-/// Owned handle to a native `Image`.
-#[derive(Debug)]
-#[repr(transparent)]
-pub struct Image {
-    handle: cnativeapi::native_image_t,
-}
+define_handle!(Image, ImageRef, cnativeapi::native_image_t, native_image_free, native_object = native_image_get_native_object);
 
 impl Image {
-    /// Adopts a handle returned by the C API.
-    ///
-    /// # Safety
-    /// `handle` must be a live handle that is not owned elsewhere.
-    pub unsafe fn from_raw(handle: cnativeapi::native_image_t) -> Option<Self> {
-        if handle == 0 {
-            None
-        } else {
-            Some(Self { handle })
-        }
-    }
-
-    /// Borrows the underlying C handle.
-    pub fn as_raw(&self) -> cnativeapi::native_image_t {
-        self.handle
-    }
-
     pub fn from_file(file_path: &str) -> Option<Image> {
         let file_path_native = CString::new(file_path).expect("string argument contains interior nul byte");
         unsafe {
@@ -85,39 +63,5 @@ impl Image {
         }
     }
 
-    /// Platform-specific native object behind this handle.
-    pub fn native_object(&self) -> *mut std::ffi::c_void {
-        unsafe { cnativeapi::native_image_get_native_object(self.handle) }
-    }
-
-}
-
-impl Drop for Image {
-    fn drop(&mut self) {
-        if self.handle != 0 {
-            unsafe { cnativeapi::native_image_free(self.handle) };
-        }
-    }
-}
-
-/// A `Image` owned elsewhere; using it does not release it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ImageRef(cnativeapi::native_image_t);
-
-impl ImageRef {
-    pub(crate) fn from_raw(handle: cnativeapi::native_image_t) -> Self {
-        Self(handle)
-    }
-
-    pub fn as_raw(&self) -> cnativeapi::native_image_t {
-        self.0
-    }
-
-    /// Runs `f` against the borrowed handle. The `Image` it receives
-    /// must not outlive the call.
-    pub fn with<R>(&self, f: impl FnOnce(&Image) -> R) -> R {
-        let borrowed = std::mem::ManuallyDrop::new(Image { handle: self.0 });
-        f(&borrowed)
-    }
 }
 

@@ -111,10 +111,7 @@ class AccessibilityManager:
 
     @staticmethod
     def announce(message: str, priority: AccessibilityAnnouncementPriority) -> bool:
-        raw = _C.native_accessibility_manager_announce(
-            _rt.encode(message),
-            int(priority),
-        )
+        raw = _C.native_accessibility_manager_announce(_rt.encode(message), int(priority))
         return raw
 
     @staticmethod
@@ -143,7 +140,4 @@ class AccessibilityManager:
     @staticmethod
     def remove_listener(listener_id: int) -> bool:
         """Unregisters a listener. Returns False if unknown."""
-        return _rt.remove_listener(
-            _C.native_accessibility_manager_remove_listener,
-            listener_id,
-        )
+        return _rt.remove_listener(_C.native_accessibility_manager_remove_listener, listener_id)

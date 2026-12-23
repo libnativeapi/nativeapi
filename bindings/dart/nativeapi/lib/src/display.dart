@@ -10,33 +10,11 @@ import 'package:ffi/ffi.dart' as pkg_ffi;
 
 import 'foundation/geometry.dart';
 
-/// Unique identifier for a display instance.
-///
-/// Allocated from IdAllocator when the Display object is created. Stable for as long as the display stays connected: DisplayManager hands out the same Display instance (and therefore the same id) on every enumeration. A display that is disconnected and reconnected gets a fresh instance with a fresh id.
-typedef DisplayId = int;
+import 'shared_types.dart';
+import 'callbacks.dart';
 
-/// Display orientation enumeration
-enum DisplayOrientation {
-  portrait(0),
-  landscape(90),
-  portraitFlipped(180),
-  landscapeFlipped(270);
-
-  /// Creates a [DisplayOrientation] with its native integer [value].
-  const DisplayOrientation(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [DisplayOrientation] matching [value], falling back to [DisplayOrientation.portrait].
-  static DisplayOrientation fromValue(int value) => switch (value) {
-    0 => DisplayOrientation.portrait,
-    90 => DisplayOrientation.landscape,
-    180 => DisplayOrientation.portraitFlipped,
-    270 => DisplayOrientation.landscapeFlipped,
-    _ => DisplayOrientation.portrait,
-  };
-
+/// Raw C enum conversion for [DisplayOrientation].
+extension DisplayOrientationNativeRaw on DisplayOrientation {
   /// The corresponding raw C enum value.
   c.native_display_orientation_t get raw =>
       c.native_display_orientation_t.fromValue(value);
@@ -111,67 +89,14 @@ final class DisplayChangedEvent extends DisplayEvent {
 /// Display is an identity object: it stands for one physical display, is managed through std::shared_ptr, and is identified by an integer DisplayId. Instances are created and cached by DisplayManager — asking the manager twice for the same physical display returns the same Display object. Properties are read live from the underlying platform display, so a held instance always reflects the current configuration.
 ///
 /// Display is not copyable. Share the std::shared_ptr instead.
-class Display implements ffi.Finalizable {
+class Display extends NativeHandle {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
-  Display.fromHandle(this.nativeHandle) : _owned = true {
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.attach(
-        this,
-        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
-        detach: this,
-      );
-    } else {
-      final box = c.native_handle_box(nativeHandle);
-      if (box != ffi.nullptr) {
-        _finalizerBox = box;
-        _boxedFinalizer.attach(this, box, detach: this);
-      }
-    }
-  }
+  Display.fromHandle(int nativeHandle)
+    : super.fromHandle(nativeHandle, c.native_display_free);
 
   /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
-  Display.borrowed(this.nativeHandle) : _owned = false;
-
-  /// The underlying handle-table entry.
-  final int nativeHandle;
-  final bool _owned;
-  bool _disposed = false;
-  ffi.Pointer<ffi.Void>? _finalizerBox;
-
-  static final _finalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize),
-  );
-
-  static final _boxedFinalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize_box),
-  );
-
-  /// Releases the Dart wrapper handle now instead of waiting for garbage
-  /// collection.
-  ///
-  /// When wrapping an existing native object owned by the host (such as a
-  /// Flutter window), this releases only the wrapper and its listeners and
-  /// does not close or destroy the underlying native object.
-  void dispose() {
-    if (!_owned || _disposed) return;
-    _disposed = true;
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.detach(this);
-    } else {
-      _boxedFinalizer.detach(this);
-      final box = _finalizerBox;
-      _finalizerBox = null;
-      if (box != null && box != ffi.nullptr) {
-        c.native_handle_box_free(box);
-      }
-    }
-    c.native_display_free(nativeHandle);
-  }
+  Display.borrowed(super.nativeHandle) : super.borrowed();
 
   /// Constructor that wraps an existing native display object.
   ///
@@ -192,10 +117,7 @@ class Display implements ffi.Finalizable {
 
   String? get name {
     final resultPointer = c.native_display_get_name(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   Point get position {

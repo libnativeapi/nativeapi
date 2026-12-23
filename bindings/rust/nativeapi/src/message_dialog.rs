@@ -9,56 +9,11 @@ use std::ffi::{CStr, CString};
 use crate::dialog::DialogModality;
 use crate::window::Window;
 
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum MessageDialogResult {
-    None = 0,
-    Primary = 1,
-    Secondary = 2,
-    Close = 3,
-}
+define_enum!(MessageDialogResult, cnativeapi::native_message_dialog_result_t, None, None => NATIVE_MESSAGE_DIALOG_RESULT_NONE = 0, Primary => NATIVE_MESSAGE_DIALOG_RESULT_PRIMARY = 1, Secondary => NATIVE_MESSAGE_DIALOG_RESULT_SECONDARY = 2, Close => NATIVE_MESSAGE_DIALOG_RESULT_CLOSE = 3);
 
-impl MessageDialogResult {
-    pub(crate) fn from_raw(raw: cnativeapi::native_message_dialog_result_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_MESSAGE_DIALOG_RESULT_NONE => Self::None,
-            cnativeapi::NATIVE_MESSAGE_DIALOG_RESULT_PRIMARY => Self::Primary,
-            cnativeapi::NATIVE_MESSAGE_DIALOG_RESULT_SECONDARY => Self::Secondary,
-            cnativeapi::NATIVE_MESSAGE_DIALOG_RESULT_CLOSE => Self::Close,
-            _ => Self::None,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_message_dialog_result_t {
-        self as cnativeapi::native_message_dialog_result_t
-    }
-}
-
-/// Owned handle to a native `MessageDialog`.
-#[derive(Debug)]
-#[repr(transparent)]
-pub struct MessageDialog {
-    handle: cnativeapi::native_message_dialog_t,
-}
+define_handle!(MessageDialog, MessageDialogRef, cnativeapi::native_message_dialog_t, native_message_dialog_free);
 
 impl MessageDialog {
-    /// Adopts a handle returned by the C API.
-    ///
-    /// # Safety
-    /// `handle` must be a live handle that is not owned elsewhere.
-    pub unsafe fn from_raw(handle: cnativeapi::native_message_dialog_t) -> Option<Self> {
-        if handle == 0 {
-            None
-        } else {
-            Some(Self { handle })
-        }
-    }
-
-    /// Borrows the underlying C handle.
-    pub fn as_raw(&self) -> cnativeapi::native_message_dialog_t {
-        self.handle
-    }
-
     /// Creates a new `MessageDialog`; returns `None` if the native side failed.
     pub fn new(title: &str, message: &str) -> Option<Self> {
         let title_native = CString::new(title).expect("string argument contains interior nul byte");
@@ -213,34 +168,5 @@ impl MessageDialog {
         }
     }
 
-}
-
-impl Drop for MessageDialog {
-    fn drop(&mut self) {
-        if self.handle != 0 {
-            unsafe { cnativeapi::native_message_dialog_free(self.handle) };
-        }
-    }
-}
-
-/// A `MessageDialog` owned elsewhere; using it does not release it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct MessageDialogRef(cnativeapi::native_message_dialog_t);
-
-impl MessageDialogRef {
-    pub(crate) fn from_raw(handle: cnativeapi::native_message_dialog_t) -> Self {
-        Self(handle)
-    }
-
-    pub fn as_raw(&self) -> cnativeapi::native_message_dialog_t {
-        self.0
-    }
-
-    /// Runs `f` against the borrowed handle. The `MessageDialog` it receives
-    /// must not outlive the call.
-    pub fn with<R>(&self, f: impl FnOnce(&MessageDialog) -> R) -> R {
-        let borrowed = std::mem::ManuallyDrop::new(MessageDialog { handle: self.0 });
-        f(&borrowed)
-    }
 }
 

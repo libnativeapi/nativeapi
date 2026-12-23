@@ -8,6 +8,9 @@ import 'dart:ffi' as ffi;
 import 'package:cnativeapi/cnativeapi.dart' as c;
 import 'package:ffi/ffi.dart' as pkg_ffi;
 
+import 'shared_types.dart';
+import 'callbacks.dart';
+
 /// General-purpose key-value storage for application preferences.
 ///
 /// Similar to Web Storage's localStorage, this provides persistent storage for non-sensitive application data. Data is stored in plain text.
@@ -21,62 +24,14 @@ import 'package:ffi/ffi.dart' as pkg_ffi;
 /// - OHOS: NDK Preferences in the application sandbox (API 23+); writes, removals and clearing flush before returning. Instances with the same exact scope share a synchronized SDK store until the final nativeapi owner closes. SDK key/value/filename limits apply; embedded NUL keys/values are rejected.
 ///
 /// **Warning:** Do not store sensitive data (passwords, tokens) here. Use SecureStorage for sensitive data.
-class Preferences implements ffi.Finalizable {
+class Preferences extends NativeHandle {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
-  Preferences.fromHandle(this.nativeHandle) : _owned = true {
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.attach(
-        this,
-        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
-        detach: this,
-      );
-    } else {
-      final box = c.native_handle_box(nativeHandle);
-      if (box != ffi.nullptr) {
-        _finalizerBox = box;
-        _boxedFinalizer.attach(this, box, detach: this);
-      }
-    }
-  }
+  Preferences.fromHandle(int nativeHandle)
+    : super.fromHandle(nativeHandle, c.native_preferences_free);
 
   /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
-  Preferences.borrowed(this.nativeHandle) : _owned = false;
-
-  /// The underlying handle-table entry.
-  final int nativeHandle;
-  final bool _owned;
-  bool _disposed = false;
-  ffi.Pointer<ffi.Void>? _finalizerBox;
-
-  static final _finalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize),
-  );
-
-  static final _boxedFinalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize_box),
-  );
-
-  /// Releases the handle now instead of at collection.
-  void dispose() {
-    if (!_owned || _disposed) return;
-    _disposed = true;
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.detach(this);
-    } else {
-      _boxedFinalizer.detach(this);
-      final box = _finalizerBox;
-      _finalizerBox = null;
-      if (box != null && box != ffi.nullptr) {
-        c.native_handle_box_free(box);
-      }
-    }
-    c.native_preferences_free(nativeHandle);
-  }
+  Preferences.borrowed(super.nativeHandle) : super.borrowed();
 
   /// Create preferences storage with default scope.
   ///
@@ -137,10 +92,7 @@ class Preferences implements ffi.Finalizable {
     );
     pkg_ffi.calloc.free(keyNative);
     pkg_ffi.calloc.free(defaultValueNative);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Remove a key-value pair.
@@ -179,20 +131,7 @@ class Preferences implements ffi.Finalizable {
   /// Returns: Vector of all keys in storage
   List<String> get keys {
     final list = c.native_preferences_get_keys(nativeHandle);
-    final items = <String>[];
-    if (list.items != ffi.nullptr) {
-      for (var i = 0; i < list.count; i++) {
-        final item = list.items[i];
-        items.add(
-          item == ffi.nullptr ? '' : item.cast<pkg_ffi.Utf8>().toDartString(),
-        );
-      }
-    }
-    final listPointer = pkg_ffi.calloc<c.native_string_list_t>();
-    listPointer.ref = list;
-    c.native_string_list_free(listPointer);
-    pkg_ffi.calloc.free(listPointer);
-    return items;
+    return NativeFfi.consumeStringList(list);
   }
 
   /// Get the number of stored items.
@@ -207,20 +146,7 @@ class Preferences implements ffi.Finalizable {
   /// Returns: Map of all key-value pairs
   Map<String, String> get all {
     final raw = c.native_preferences_get_all(nativeHandle);
-    final entries = <String, String>{};
-    for (var i = 0; i < raw.count; i++) {
-      final key = raw.keys[i];
-      if (key == ffi.nullptr) continue;
-      final value = raw.values[i];
-      entries[key.cast<pkg_ffi.Utf8>().toDartString()] = value == ffi.nullptr
-          ? ''
-          : value.cast<pkg_ffi.Utf8>().toDartString();
-    }
-    final rawPointer = pkg_ffi.calloc<c.native_string_map_t>();
-    rawPointer.ref = raw;
-    c.native_string_map_free(rawPointer);
-    pkg_ffi.calloc.free(rawPointer);
-    return entries;
+    return NativeFfi.consumeStringMap(raw);
   }
 
   /// Get the scope.
@@ -228,9 +154,6 @@ class Preferences implements ffi.Finalizable {
   /// Returns: The scope used for this preferences instance
   String? get scope {
     final resultPointer = c.native_preferences_get_scope(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 }

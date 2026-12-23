@@ -6,9 +6,7 @@ import CNativeAPI
 
 /// Owned handle to a native `VirtualList`.
 public class VirtualList: View {
-  override func performReleaseNativeHandle() {
-    native_virtual_list_free(nativeHandle)
-  }
+  override func performReleaseNativeHandle() { native_virtual_list_free(nativeHandle) }
 
   /// Creates a new `VirtualList`; returns nil if the native side failed.
   public override class func create() -> VirtualList? {

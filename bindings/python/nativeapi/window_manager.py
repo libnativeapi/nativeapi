@@ -26,12 +26,7 @@ class WindowManager:
     @staticmethod
     def get_all() -> list[_window.Window]:
         raw = _C.native_window_manager_get_all()
-        return _rt.take_handles(
-            raw,
-            raw.windows,
-            _window.Window,
-            _C.native_window_list_release,
-        )
+        return _rt.take_handles(raw, raw.windows, _window.Window, _C.native_window_list_release)
 
     @staticmethod
     def get_current() -> _window.Window | None:
@@ -43,39 +38,22 @@ class WindowManager:
         point: _geometry.Point,
         excluded_window_id: _window.WindowId,
     ) -> _window.Window | None:
-        raw = _C.native_window_manager_get_window_at_point(
-            point._to_c(),
-            excluded_window_id,
-        )
+        raw = _C.native_window_manager_get_window_at_point(point._to_c(), excluded_window_id)
         return _window.Window._owned(raw)
 
     @staticmethod
     def set_will_show_hook(hook: Callable[[int], None] | None) -> None:
         native_hook = _C.native_uint_callback_t()
         if hook is not None:
-            native_hook = _rt.make_callback(
-                _C.native_uint_callback_t,
-                lambda a0, _user_data: hook(a0),
-            )
-        _C.native_window_manager_set_will_show_hook(
-            native_hook,
-            _rt.user_data(native_hook),
-            _rt.release_user_data,
-        )
+            native_hook = _rt.make_callback(_C.native_uint_callback_t, lambda a0, _user_data: hook(a0))
+        _C.native_window_manager_set_will_show_hook(native_hook, _rt.user_data(native_hook), _rt.release_user_data)
 
     @staticmethod
     def set_will_hide_hook(hook: Callable[[int], None] | None) -> None:
         native_hook = _C.native_uint_callback_t()
         if hook is not None:
-            native_hook = _rt.make_callback(
-                _C.native_uint_callback_t,
-                lambda a0, _user_data: hook(a0),
-            )
-        _C.native_window_manager_set_will_hide_hook(
-            native_hook,
-            _rt.user_data(native_hook),
-            _rt.release_user_data,
-        )
+            native_hook = _rt.make_callback(_C.native_uint_callback_t, lambda a0, _user_data: hook(a0))
+        _C.native_window_manager_set_will_hide_hook(native_hook, _rt.user_data(native_hook), _rt.release_user_data)
 
     @staticmethod
     def has_will_show_hook() -> bool:
@@ -121,16 +99,9 @@ class WindowManager:
             if event is not None:
                 _rt.deliver_event(callback, event)
 
-        return _rt.add_listener(
-            _C.native_window_manager_add_listener,
-            _C.native_window_event_callback_t,
-            trampoline,
-        )
+        return _rt.add_listener(_C.native_window_manager_add_listener, _C.native_window_event_callback_t, trampoline)
 
     @staticmethod
     def remove_listener(listener_id: int) -> bool:
         """Unregisters a listener. Returns False if unknown."""
-        return _rt.remove_listener(
-            _C.native_window_manager_remove_listener,
-            listener_id,
-        )
+        return _rt.remove_listener(_C.native_window_manager_remove_listener, listener_id)

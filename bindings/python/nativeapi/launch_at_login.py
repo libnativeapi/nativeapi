@@ -33,10 +33,7 @@ class LaunchAtLogin(_rt.NativeObject):
 
     @classmethod
     def with_id_and_display_name(cls, id: str, display_name: str) -> LaunchAtLogin:
-        handle = _C.native_launch_at_login_create_with_id_and_display_name(
-            _rt.encode(id),
-            _rt.encode(display_name),
-        )
+        handle = _C.native_launch_at_login_create_with_id_and_display_name(_rt.encode(id), _rt.encode(display_name))
         if not handle:
             raise _rt.NativeApiError("failed to create a LaunchAtLogin")
         return cls._owned(handle)
@@ -57,18 +54,11 @@ class LaunchAtLogin(_rt.NativeObject):
         return _rt.take_str(raw)
 
     def set_display_name(self, display_name: str) -> bool:
-        raw = _C.native_launch_at_login_set_display_name(
-            self._handle,
-            _rt.encode(display_name),
-        )
+        raw = _C.native_launch_at_login_set_display_name(self._handle, _rt.encode(display_name))
         return raw
 
     def set_program(self, executable_path: str, arguments: list[str]) -> bool:
-        raw = _C.native_launch_at_login_set_program(
-            self._handle,
-            _rt.encode(executable_path),
-            _rt.str_list(arguments),
-        )
+        raw = _C.native_launch_at_login_set_program(self._handle, _rt.encode(executable_path), _rt.str_list(arguments))
         return raw
 
     @property

@@ -45,227 +45,35 @@ public sealed partial class Display : IDisposable
     private ulong _nativeHandle;
     public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
-
-    public Display(ulong nativeHandle, bool ownsHandle = true)
-    {
-        _nativeHandle = nativeHandle;
-        _ownsHandle = ownsHandle;
-        if (!ownsHandle)
-        {
-            GC.SuppressFinalize(this);
-        }
-    }
-
-    ~Display() => ReleaseHandle(finalizing: true);
-
-    public void Dispose()
-    {
-        ReleaseHandle(finalizing: false);
-        GC.SuppressFinalize(this);
-    }
-
-    private void ReleaseHandle(bool finalizing)
-    {
-        if (!_ownsHandle)
-        {
-            return;
-        }
-        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
-        if (handle != 0)
-        {
-            if (finalizing)
-            {
-                Interop.native_handle_finalize_u64(handle);
-            }
-            else
-            {
-                Interop.native_display_free(handle);
-            }
-        }
-    }
+    public Display(ulong nativeHandle, bool ownsHandle = true) { _nativeHandle = nativeHandle; _ownsHandle = ownsHandle; if (!ownsHandle) GC.SuppressFinalize(this); }
+    ~Display() => Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, true, Interop.native_display_free);
+    public void Dispose() { Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, false, Interop.native_display_free); GC.SuppressFinalize(this); }
 
     /// <summary>Creates a new Display; returns null if the native side failed.</summary>
-    public static Display? Create(IntPtr display)
-    {
-        var handle = Interop.native_display_create(display);
-        return handle == 0 ? null : new Display(handle);
-    }
+    public static Display? Create(IntPtr display) => Interop.WrapOwned(Interop.native_display_create(display), static __h => new Display(__h));
 
-    public uint Id
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_display_get_id(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public uint Id => Interop.WithHandle(this, NativeHandle, __h => Interop.native_display_get_id(__h));
 
-    public string? Name
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_display_get_name(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? Name => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_display_get_name(__h)));
 
-    public Point Position
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_display_get_position(NativeHandle);
-                return Point.FromRaw(in rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public Point Position => Interop.WithHandle(this, NativeHandle, __h => Point.FromRaw(Interop.native_display_get_position(__h)));
 
-    public Size Size
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_display_get_size(NativeHandle);
-                return Size.FromRaw(in rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public Size Size => Interop.WithHandle(this, NativeHandle, __h => Size.FromRaw(Interop.native_display_get_size(__h)));
 
-    public Rectangle WorkArea
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_display_get_work_area(NativeHandle);
-                return Rectangle.FromRaw(in rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public Rectangle WorkArea => Interop.WithHandle(this, NativeHandle, __h => Rectangle.FromRaw(Interop.native_display_get_work_area(__h)));
 
-    public double ScaleFactor
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_display_get_scale_factor(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public double ScaleFactor => Interop.WithHandle(this, NativeHandle, __h => Interop.native_display_get_scale_factor(__h));
 
-    public bool IsPrimary
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_display_is_primary(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsPrimary => Interop.WithHandle(this, NativeHandle, __h => Interop.native_display_is_primary(__h));
 
-    public DisplayOrientation Orientation
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_display_get_orientation(NativeHandle);
-                return (DisplayOrientation)rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public DisplayOrientation Orientation => Interop.WithHandle(this, NativeHandle, __h => (DisplayOrientation)Interop.native_display_get_orientation(__h));
 
-    public int RefreshRate
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_display_get_refresh_rate(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public int RefreshRate => Interop.WithHandle(this, NativeHandle, __h => Interop.native_display_get_refresh_rate(__h));
 
-    public int BitDepth
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_display_get_bit_depth(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public int BitDepth => Interop.WithHandle(this, NativeHandle, __h => Interop.native_display_get_bit_depth(__h));
 
     /// <summary>Platform-specific native object behind this handle.</summary>
-    public IntPtr NativeObject
-    {
-        get
-        {
-            try
-            {
-                return Interop.native_display_get_native_object(NativeHandle);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public IntPtr NativeObject => Interop.WithHandle(this, NativeHandle, Interop.native_display_get_native_object);
 
 }
 

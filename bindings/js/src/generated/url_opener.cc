@@ -7,42 +7,23 @@ namespace nativeapi_js {
 namespace {
 
 napi_value Js_native_url_opener_is_supported(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_url_opener_is_supported(); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_url_opener_can_open(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  const char* p0 = {};
-  if (!GetString(env, args[0], arena, &p0)) {
-    return nullptr;
-  }
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[0], arena, &p0));
   auto result = OnMainThread([&] { return native_url_opener_can_open(p0); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_url_opener_open(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  const char* p0 = {};
-  if (!GetString(env, args[0], arena, &p0)) {
-    return nullptr;
-  }
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[0], arena, &p0));
   auto result = OnMainThread([&] { return native_url_opener_open(p0); });
   Value value = ToValue(result);
   native_url_open_result_free(&result);

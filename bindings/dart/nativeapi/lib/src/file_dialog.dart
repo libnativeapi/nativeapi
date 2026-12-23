@@ -11,81 +11,18 @@ import 'package:ffi/ffi.dart' as pkg_ffi;
 import 'dialog.dart';
 import 'window.dart';
 
+import 'shared_types.dart';
 import 'callbacks.dart';
 
-enum FileDialogMode {
-  /// Select a single existing file.
-  openFile(0),
-
-  /// Select one or more existing files.
-  openFiles(1),
-
-  /// Choose a destination path to save a file.
-  saveFile(2),
-
-  /// Select a single directory.
-  selectFolder(3),
-
-  /// Select one or more directories.
-  selectFolders(4);
-
-  /// Creates a [FileDialogMode] with its native integer [value].
-  const FileDialogMode(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [FileDialogMode] matching [value], falling back to [FileDialogMode.openFile].
-  static FileDialogMode fromValue(int value) => switch (value) {
-    0 => FileDialogMode.openFile,
-    1 => FileDialogMode.openFiles,
-    2 => FileDialogMode.saveFile,
-    3 => FileDialogMode.selectFolder,
-    4 => FileDialogMode.selectFolders,
-    _ => FileDialogMode.openFile,
-  };
-
+/// Raw C enum conversion for [FileDialogMode].
+extension FileDialogModeNativeRaw on FileDialogMode {
   /// The corresponding raw C enum value.
   c.native_file_dialog_mode_t get raw =>
       c.native_file_dialog_mode_t.fromValue(value);
 }
 
-enum FileDialogResult {
-  /// No final outcome yet (initial state or picker in progress).
-  none(0),
-
-  /// User accepted the picker and selected one or more items.
-  accepted(1),
-
-  /// User cancelled or dismissed the picker without selecting.
-  cancelled(2),
-
-  /// Picker failed due to an invalid request, I/O error, or interruption.
-  failed(3),
-
-  /// Picker was rejected because permission or user activation was denied.
-  permissionDenied(4),
-
-  /// Picker or requested mode is unsupported on the current host.
-  unsupported(5);
-
-  /// Creates a [FileDialogResult] with its native integer [value].
-  const FileDialogResult(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [FileDialogResult] matching [value], falling back to [FileDialogResult.none].
-  static FileDialogResult fromValue(int value) => switch (value) {
-    0 => FileDialogResult.none,
-    1 => FileDialogResult.accepted,
-    2 => FileDialogResult.cancelled,
-    3 => FileDialogResult.failed,
-    4 => FileDialogResult.permissionDenied,
-    5 => FileDialogResult.unsupported,
-    _ => FileDialogResult.none,
-  };
-
+/// Raw C enum conversion for [FileDialogResult].
+extension FileDialogResultNativeRaw on FileDialogResult {
   /// The corresponding raw C enum value.
   c.native_file_dialog_result_t get raw =>
       c.native_file_dialog_result_t.fromValue(value);
@@ -101,62 +38,14 @@ enum FileDialogResult {
 /// - iOS: ❌ Not implemented.
 /// - OpenHarmony: ✅ Public DocumentViewPicker after host/context initialization; attached visible parent required, current window used when unset. Results are authorized document URIs; programmatic Close is unavailable in the public SDK.
 /// - WASI: ⚠️ Browser host attachment required - Plain WASI reports IsSupported() == false. When a browser file-picker host is attached via the opt-in WASI web adapter, IsSupported() returns true and OpenAsync() supports OpenFile and OpenFiles with extension filters via SetFileTypes(). Selected files are exposed by name, MIME type, and Base64 data (GetSelectedFileCount()/Name/MimeType/DataBase64) without fabricating local paths; GetPaths() stays empty. SaveFile and SelectFolder report Unsupported.
-class FileDialog implements ffi.Finalizable {
+class FileDialog extends NativeHandle {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
-  FileDialog.fromHandle(this.nativeHandle) : _owned = true {
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.attach(
-        this,
-        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
-        detach: this,
-      );
-    } else {
-      final box = c.native_handle_box(nativeHandle);
-      if (box != ffi.nullptr) {
-        _finalizerBox = box;
-        _boxedFinalizer.attach(this, box, detach: this);
-      }
-    }
-  }
+  FileDialog.fromHandle(int nativeHandle)
+    : super.fromHandle(nativeHandle, c.native_file_dialog_free);
 
   /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
-  FileDialog.borrowed(this.nativeHandle) : _owned = false;
-
-  /// The underlying handle-table entry.
-  final int nativeHandle;
-  final bool _owned;
-  bool _disposed = false;
-  ffi.Pointer<ffi.Void>? _finalizerBox;
-
-  static final _finalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize),
-  );
-
-  static final _boxedFinalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize_box),
-  );
-
-  /// Releases the handle now instead of at collection.
-  void dispose() {
-    if (!_owned || _disposed) return;
-    _disposed = true;
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.detach(this);
-    } else {
-      _boxedFinalizer.detach(this);
-      final box = _finalizerBox;
-      _finalizerBox = null;
-      if (box != null && box != ffi.nullptr) {
-        c.native_handle_box_free(box);
-      }
-    }
-    c.native_file_dialog_free(nativeHandle);
-  }
+  FileDialog.borrowed(super.nativeHandle) : super.borrowed();
 
   /// Creates a new `FileDialog`; returns null if the native side failed.
   static FileDialog? create(FileDialogMode mode) {
@@ -253,10 +142,7 @@ class FileDialog implements ffi.Finalizable {
   /// **See also:** SetPrompt
   String? get prompt {
     final resultPointer = c.native_file_dialog_get_prompt(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Informative message shown inside the picker panel; empty omits it. Rejects changes while open or strings containing NUL.
@@ -281,10 +167,7 @@ class FileDialog implements ffi.Finalizable {
   /// **See also:** SetMessage
   String? get message {
     final resultPointer = c.native_file_dialog_get_message(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Whether the picker allows creating new directories. Defaults to true for SaveFile, SelectFolder, and SelectFolders; false for OpenFile and OpenFiles. Rejects changes while open.
@@ -360,20 +243,7 @@ class FileDialog implements ffi.Finalizable {
   /// Empty while pending or after cancellation/failure. OpenHarmony returns the exact authorized document URIs from the system, for use with @ohos.file.fs; do not strip their scheme or treat them as accessible POSIX paths. Browser WASI hosts never fabricate local paths and leave GetPaths() empty; use GetSelectedFileCount(), GetSelectedFileName(), GetSelectedFileMimeType(), and GetSelectedFileDataBase64() instead.
   List<String> get paths {
     final list = c.native_file_dialog_get_paths(nativeHandle);
-    final items = <String>[];
-    if (list.items != ffi.nullptr) {
-      for (var i = 0; i < list.count; i++) {
-        final item = list.items[i];
-        items.add(
-          item == ffi.nullptr ? '' : item.cast<pkg_ffi.Utf8>().toDartString(),
-        );
-      }
-    }
-    final listPointer = pkg_ffi.calloc<c.native_string_list_t>();
-    listPointer.ref = list;
-    c.native_string_list_free(listPointer);
-    pkg_ffi.calloc.free(listPointer);
-    return items;
+    return NativeFfi.consumeStringList(list);
   }
 
   /// Returns the number of selected files available after acceptance.
@@ -393,10 +263,7 @@ class FileDialog implements ffi.Finalizable {
       nativeHandle,
       index,
     );
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Returns the MIME type reported by the host for a selected file.
@@ -409,10 +276,7 @@ class FileDialog implements ffi.Finalizable {
       nativeHandle,
       index,
     );
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Returns the Base64-encoded contents of a selected file when buffered by the host.
@@ -427,10 +291,7 @@ class FileDialog implements ffi.Finalizable {
       nativeHandle,
       index,
     );
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Releases any host-buffered selected file entries and resets selected file count to 0.
@@ -440,9 +301,6 @@ class FileDialog implements ffi.Finalizable {
 
   String? get lastError {
     final resultPointer = c.native_file_dialog_get_last_error(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 }

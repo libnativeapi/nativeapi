@@ -7,27 +7,14 @@ namespace nativeapi_js {
 namespace {
 
 napi_value Js_native_window_manager_get(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  native_window_id_t p0 = {};
-  if (!GetNumber(env, args[0], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  native_window_id_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[0], &p0));
   auto result = OnMainThread([&] { return native_window_manager_get(p0); });
   return Value::BigInt(result).ToJs(env);
 }
 
 napi_value Js_native_window_manager_get_all(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_window_manager_get_all(); });
   Value value = Value::Array();
   if (result.windows) {
@@ -41,178 +28,87 @@ napi_value Js_native_window_manager_get_all(napi_env env, napi_callback_info inf
 }
 
 napi_value Js_native_window_manager_get_current(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_window_manager_get_current(); });
   return Value::BigInt(result).ToJs(env);
 }
 
 napi_value Js_native_window_manager_get_window_at_point(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  native_point_t p0 = {};
-  if (!FromJs(env, args[0], &p0, arena)) {
-    return nullptr;
-  }
-  native_window_id_t p1 = {};
-  if (!GetNumber(env, args[1], &p1)) {
-    return nullptr;
-  }
+  native_point_t p0 = {}; NATIVEAPI_CHECK(FromJs(env, args[0], &p0, arena));
+  native_window_id_t p1 = {}; NATIVEAPI_CHECK(GetNumber(env, args[1], &p1));
   auto result = OnMainThread([&] { return native_window_manager_get_window_at_point(p0, p1); });
   return Value::BigInt(result).ToJs(env);
 }
 
 napi_value Js_native_window_manager_set_will_show_hook(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  Callback* p0 = nullptr;
-  if (!GetCallback(env, args[0], /*optional=*/true, &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  Callback* p0 = nullptr; NATIVEAPI_CHECK(GetCallback(env, args[0], true, &p0));
   OnMainThread([&] { return native_window_manager_set_will_show_hook(p0 ? +[](unsigned int arg0, void* user_data) { Callback::Dispatch(user_data, {Value::Number(static_cast<double>(arg0))}); } : nullptr, p0, &Callback::ReleaseUserData); });
   return Undefined(env);
 }
 
 napi_value Js_native_window_manager_set_will_hide_hook(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  Callback* p0 = nullptr;
-  if (!GetCallback(env, args[0], /*optional=*/true, &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  Callback* p0 = nullptr; NATIVEAPI_CHECK(GetCallback(env, args[0], true, &p0));
   OnMainThread([&] { return native_window_manager_set_will_hide_hook(p0 ? +[](unsigned int arg0, void* user_data) { Callback::Dispatch(user_data, {Value::Number(static_cast<double>(arg0))}); } : nullptr, p0, &Callback::ReleaseUserData); });
   return Undefined(env);
 }
 
 napi_value Js_native_window_manager_has_will_show_hook(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_window_manager_has_will_show_hook(); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_window_manager_has_will_hide_hook(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_window_manager_has_will_hide_hook(); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_window_manager_handle_will_show(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  native_window_id_t p0 = {};
-  if (!GetNumber(env, args[0], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  native_window_id_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[0], &p0));
   OnMainThread([&] { return native_window_manager_handle_will_show(p0); });
   return Undefined(env);
 }
 
 napi_value Js_native_window_manager_handle_will_hide(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  native_window_id_t p0 = {};
-  if (!GetNumber(env, args[0], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  native_window_id_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[0], &p0));
   OnMainThread([&] { return native_window_manager_handle_will_hide(p0); });
   return Undefined(env);
 }
 
 napi_value Js_native_window_manager_call_original_show(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  native_window_id_t p0 = {};
-  if (!GetNumber(env, args[0], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  native_window_id_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[0], &p0));
   auto result = OnMainThread([&] { return native_window_manager_call_original_show(p0); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_window_manager_call_original_hide(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  native_window_id_t p0 = {};
-  if (!GetNumber(env, args[0], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  native_window_id_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[0], &p0));
   auto result = OnMainThread([&] { return native_window_manager_call_original_hide(p0); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_window_manager_add_listener(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  uint64_t self = 0;
-  Callback* callback = nullptr;
-  if (!GetCallback(env, args[0], /*optional=*/false, &callback)) {
-    return nullptr;
-  }
-  native_listener_id_t id = OnMainThread([&] { return native_window_manager_add_listener_async(+[](const native_window_event_t* event, native_event_delivery_t delivery, void* user_data) {
-    if (event != nullptr) {
-      Callback::DispatchEvent(user_data, {ToValue(*event)}, delivery);
-    } else { native_event_delivery_complete(delivery, false); }
-  }, callback, &Callback::ReleaseUserData); });
+  NATIVEAPI_ARGS;
+  uint64_t self = 0; (void)self;
+  Callback* callback = nullptr; NATIVEAPI_CHECK(GetCallback(env, args[0], false, &callback));
+  native_listener_id_t id = OnMainThread([&] { return native_window_manager_add_listener_async(+[](const native_window_event_t* event, native_event_delivery_t delivery, void* user_data) { if (event) Callback::DispatchEvent(user_data, {ToValue(*event)}, delivery); else native_event_delivery_complete(delivery, false); }, callback, &Callback::ReleaseUserData); });
   if (id) Callback::AttachRegistration(callback, [self, id] { (void)native_window_manager_remove_listener(id); });
   return Value::Number(static_cast<double>(id)).ToJs(env);
 }
 
 napi_value Js_native_window_manager_remove_listener(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  uint64_t self = 0;
-  native_listener_id_t id = 0;
-  if (!GetNumber(env, args[0], &id)) {
-    return nullptr;
-  }
-  bool removed = OnMainThread([&] { return native_window_manager_remove_listener(id); });
-  return Value::Bool(removed).ToJs(env);
+  NATIVEAPI_ARGS;
+  native_listener_id_t id = 0; NATIVEAPI_CHECK(GetNumber(env, args[0], &id));
+  return Value::Bool(OnMainThread([&] { return native_window_manager_remove_listener(id); })).ToJs(env);
 }
 
 }  // namespace

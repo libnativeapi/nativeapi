@@ -37,51 +37,12 @@ public sealed partial class WindowDragSession : IDisposable
     private ulong _nativeHandle;
     public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
-
-    public WindowDragSession(ulong nativeHandle, bool ownsHandle = true)
-    {
-        _nativeHandle = nativeHandle;
-        _ownsHandle = ownsHandle;
-        if (!ownsHandle)
-        {
-            GC.SuppressFinalize(this);
-        }
-    }
-
-    ~WindowDragSession() => ReleaseHandle(finalizing: true);
-
-    public void Dispose()
-    {
-        ReleaseHandle(finalizing: false);
-        GC.SuppressFinalize(this);
-    }
-
-    private void ReleaseHandle(bool finalizing)
-    {
-        if (!_ownsHandle)
-        {
-            return;
-        }
-        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
-        if (handle != 0)
-        {
-            if (finalizing)
-            {
-                Interop.native_handle_finalize_u64(handle);
-            }
-            else
-            {
-                Interop.native_window_drag_session_free(handle);
-            }
-        }
-    }
+    public WindowDragSession(ulong nativeHandle, bool ownsHandle = true) { _nativeHandle = nativeHandle; _ownsHandle = ownsHandle; if (!ownsHandle) GC.SuppressFinalize(this); }
+    ~WindowDragSession() => Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, true, Interop.native_window_drag_session_free);
+    public void Dispose() { Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, false, Interop.native_window_drag_session_free); GC.SuppressFinalize(this); }
 
     /// <summary>Creates a new WindowDragSession; returns null if the native side failed.</summary>
-    public static WindowDragSession? Create()
-    {
-        var handle = Interop.native_window_drag_session_create();
-        return handle == 0 ? null : new WindowDragSession(handle);
-    }
+    public static WindowDragSession? Create() => Interop.WrapOwned(Interop.native_window_drag_session_create(), static __h => new WindowDragSession(__h));
 
     public bool Start(Window? window, Point anchor)
     {
@@ -97,65 +58,13 @@ public sealed partial class WindowDragSession : IDisposable
         }
     }
 
-    public void Cancel()
-    {
-        try
-        {
-            Interop.native_window_drag_session_cancel(NativeHandle);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void Cancel() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_drag_session_cancel(__h));
 
-    public bool IsActive
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_window_drag_session_is_active(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsActive => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_drag_session_is_active(__h));
 
-    public uint WindowId
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_window_drag_session_get_window_id(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public uint WindowId => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_drag_session_get_window_id(__h));
 
-    public Point Anchor
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_window_drag_session_get_anchor(NativeHandle);
-                return Point.FromRaw(in rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public Point Anchor => Interop.WithHandle(this, NativeHandle, __h => Point.FromRaw(Interop.native_window_drag_session_get_anchor(__h)));
 
     /// <summary>Registers <paramref name="callback"/> for every WindowDragEvent this WindowDragSession emits.</summary>
     /// <remarks>

@@ -9,32 +9,7 @@ use std::ffi::{CStr, CString};
 /// Identifies one registered event listener.
 pub type ListenerId = cnativeapi::native_listener_id_t;
 
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum ControlSize {
-    Regular = 0,
-    Mini = 1,
-    Small = 2,
-    Large = 3,
-    ExtraLarge = 4,
-}
-
-impl ControlSize {
-    pub(crate) fn from_raw(raw: cnativeapi::native_control_size_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_CONTROL_SIZE_REGULAR => Self::Regular,
-            cnativeapi::NATIVE_CONTROL_SIZE_MINI => Self::Mini,
-            cnativeapi::NATIVE_CONTROL_SIZE_SMALL => Self::Small,
-            cnativeapi::NATIVE_CONTROL_SIZE_LARGE => Self::Large,
-            cnativeapi::NATIVE_CONTROL_SIZE_EXTRA_LARGE => Self::ExtraLarge,
-            _ => Self::Regular,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_control_size_t {
-        self as cnativeapi::native_control_size_t
-    }
-}
+define_enum!(ControlSize, cnativeapi::native_control_size_t, Regular, Regular => NATIVE_CONTROL_SIZE_REGULAR = 0, Mini => NATIVE_CONTROL_SIZE_MINI = 1, Small => NATIVE_CONTROL_SIZE_SMALL = 2, Large => NATIVE_CONTROL_SIZE_LARGE = 3, ExtraLarge => NATIVE_CONTROL_SIZE_EXTRA_LARGE = 4);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct SystemFontInfo {
@@ -221,37 +196,19 @@ impl SystemTypography {
     }
 
     /// Registers `callback` for every `SystemTypographyEvent` this `SystemTypography` emits.
-    ///
-    /// The closure is dropped on the main thread once the listener is removed
-    /// or its emitter destroyed.
     pub fn add_listener(callback: impl Fn(&SystemTypographyEvent) + Send + Sync + 'static) -> ListenerId {
         unsafe extern "C" fn trampoline(event: *const cnativeapi::native_system_typography_event_t, user_data: *mut std::ffi::c_void) {
-            if event.is_null() || user_data.is_null() {
-                return;
-            }
+            if event.is_null() || user_data.is_null() { return; }
             let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let callback = &*(user_data as *const Box<dyn Fn(&SystemTypographyEvent) + Send + Sync>);
-                if let Some(event) = SystemTypographyEvent::from_raw(&*event) {
-                    callback(&event);
-                }
+                let cb = &*(user_data as *const Box<dyn Fn(&SystemTypographyEvent) + Send + Sync>); if let Some(ev) = SystemTypographyEvent::from_raw(&*event) { cb(&ev); }
             }));
         }
-        let boxed: Box<Box<dyn Fn(&SystemTypographyEvent) + Send + Sync>> = Box::new(Box::new(callback));
-        let user_data = Box::into_raw(boxed) as *mut std::ffi::c_void;
-        unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-            if !user_data.is_null() {
-                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    drop(Box::from_raw(user_data as *mut Box<dyn Fn(&SystemTypographyEvent) + Send + Sync>));
-                }));
-            }
-        }
-        unsafe { cnativeapi::native_system_typography_add_listener(Some(trampoline), user_data, Some(release)) }
+        let user_data = crate::support::box_user_data::<Box<dyn Fn(&SystemTypographyEvent) + Send + Sync>>(Box::new(callback));
+        unsafe { cnativeapi::native_system_typography_add_listener(Some(trampoline), user_data, Some(crate::support::release_user_data::<Box<dyn Fn(&SystemTypographyEvent) + Send + Sync>>)) }
     }
 
     /// Unregisters a listener. Returns false if unknown.
-    pub fn remove_listener(listener_id: ListenerId) -> bool {
-        unsafe { cnativeapi::native_system_typography_remove_listener(listener_id) }
-    }
+    pub fn remove_listener(listener_id: ListenerId) -> bool { unsafe { cnativeapi::native_system_typography_remove_listener(listener_id) } }
 
 }
 

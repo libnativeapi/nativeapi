@@ -24,88 +24,17 @@ public sealed partial class CaptureSource : IDisposable
     private ulong _nativeHandle;
     public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
+    public CaptureSource(ulong nativeHandle, bool ownsHandle = true) { _nativeHandle = nativeHandle; _ownsHandle = ownsHandle; if (!ownsHandle) GC.SuppressFinalize(this); }
+    ~CaptureSource() => Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, true, Interop.native_capture_source_free);
+    public void Dispose() { Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, false, Interop.native_capture_source_free); GC.SuppressFinalize(this); }
 
-    public CaptureSource(ulong nativeHandle, bool ownsHandle = true)
-    {
-        _nativeHandle = nativeHandle;
-        _ownsHandle = ownsHandle;
-        if (!ownsHandle)
-        {
-            GC.SuppressFinalize(this);
-        }
-    }
+    public static CaptureSource? FromDisplay(Display? display) => Interop.WrapOwned(Interop.native_capture_source_from_display(display?.NativeHandle ?? 0), static __h => new CaptureSource(__h));
 
-    ~CaptureSource() => ReleaseHandle(finalizing: true);
+    public static CaptureSource? FromWindow(Window? window) => Interop.WrapOwned(Interop.native_capture_source_from_window(window?.NativeHandle ?? 0), static __h => new CaptureSource(__h));
 
-    public void Dispose()
-    {
-        ReleaseHandle(finalizing: false);
-        GC.SuppressFinalize(this);
-    }
+    public CaptureSourceType Type => Interop.WithHandle(this, NativeHandle, __h => (CaptureSourceType)Interop.native_capture_source_get_type(__h));
 
-    private void ReleaseHandle(bool finalizing)
-    {
-        if (!_ownsHandle)
-        {
-            return;
-        }
-        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
-        if (handle != 0)
-        {
-            if (finalizing)
-            {
-                Interop.native_handle_finalize_u64(handle);
-            }
-            else
-            {
-                Interop.native_capture_source_free(handle);
-            }
-        }
-    }
-
-    public static CaptureSource? FromDisplay(Display? display)
-    {
-        var rawResult = Interop.native_capture_source_from_display(display?.NativeHandle ?? 0);
-        return rawResult == 0 ? null : new CaptureSource(rawResult);
-    }
-
-    public static CaptureSource? FromWindow(Window? window)
-    {
-        var rawResult = Interop.native_capture_source_from_window(window?.NativeHandle ?? 0);
-        return rawResult == 0 ? null : new CaptureSource(rawResult);
-    }
-
-    public CaptureSourceType Type
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_capture_source_get_type(NativeHandle);
-                return (CaptureSourceType)rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
-
-    public string? Name
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_capture_source_get_name(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? Name => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_capture_source_get_name(__h)));
 
 }
 

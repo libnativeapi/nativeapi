@@ -10,30 +10,7 @@ use crate::geometry::{Point, Rectangle, Size};
 
 pub type DisplayId = u32;
 
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum DisplayOrientation {
-    Portrait = 0,
-    Landscape = 90,
-    PortraitFlipped = 180,
-    LandscapeFlipped = 270,
-}
-
-impl DisplayOrientation {
-    pub(crate) fn from_raw(raw: cnativeapi::native_display_orientation_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_DISPLAY_ORIENTATION_PORTRAIT => Self::Portrait,
-            cnativeapi::NATIVE_DISPLAY_ORIENTATION_LANDSCAPE => Self::Landscape,
-            cnativeapi::NATIVE_DISPLAY_ORIENTATION_PORTRAIT_FLIPPED => Self::PortraitFlipped,
-            cnativeapi::NATIVE_DISPLAY_ORIENTATION_LANDSCAPE_FLIPPED => Self::LandscapeFlipped,
-            _ => Self::Portrait,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_display_orientation_t {
-        self as cnativeapi::native_display_orientation_t
-    }
-}
+define_enum!(DisplayOrientation, cnativeapi::native_display_orientation_t, Portrait, Portrait => NATIVE_DISPLAY_ORIENTATION_PORTRAIT = 0, Landscape => NATIVE_DISPLAY_ORIENTATION_LANDSCAPE = 90, PortraitFlipped => NATIVE_DISPLAY_ORIENTATION_PORTRAIT_FLIPPED = 180, LandscapeFlipped => NATIVE_DISPLAY_ORIENTATION_LANDSCAPE_FLIPPED = 270);
 
 /// One `DisplayEvent`, in its concrete form.
 #[derive(Debug, Clone, PartialEq)]
@@ -54,31 +31,9 @@ impl DisplayEvent {
     }
 }
 
-/// Owned handle to a native `Display`.
-#[derive(Debug)]
-#[repr(transparent)]
-pub struct Display {
-    handle: cnativeapi::native_display_t,
-}
+define_handle!(Display, DisplayRef, cnativeapi::native_display_t, native_display_free, native_object = native_display_get_native_object);
 
 impl Display {
-    /// Adopts a handle returned by the C API.
-    ///
-    /// # Safety
-    /// `handle` must be a live handle that is not owned elsewhere.
-    pub unsafe fn from_raw(handle: cnativeapi::native_display_t) -> Option<Self> {
-        if handle == 0 {
-            None
-        } else {
-            Some(Self { handle })
-        }
-    }
-
-    /// Borrows the underlying C handle.
-    pub fn as_raw(&self) -> cnativeapi::native_display_t {
-        self.handle
-    }
-
     /// Creates a new `Display`; returns `None` if the native side failed.
     ///
     /// # Safety
@@ -160,39 +115,5 @@ impl Display {
         }
     }
 
-    /// Platform-specific native object behind this handle.
-    pub fn native_object(&self) -> *mut std::ffi::c_void {
-        unsafe { cnativeapi::native_display_get_native_object(self.handle) }
-    }
-
-}
-
-impl Drop for Display {
-    fn drop(&mut self) {
-        if self.handle != 0 {
-            unsafe { cnativeapi::native_display_free(self.handle) };
-        }
-    }
-}
-
-/// A `Display` owned elsewhere; using it does not release it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct DisplayRef(cnativeapi::native_display_t);
-
-impl DisplayRef {
-    pub(crate) fn from_raw(handle: cnativeapi::native_display_t) -> Self {
-        Self(handle)
-    }
-
-    pub fn as_raw(&self) -> cnativeapi::native_display_t {
-        self.0
-    }
-
-    /// Runs `f` against the borrowed handle. The `Display` it receives
-    /// must not outlive the call.
-    pub fn with<R>(&self, f: impl FnOnce(&Display) -> R) -> R {
-        let borrowed = std::mem::ManuallyDrop::new(Display { handle: self.0 });
-        f(&borrowed)
-    }
 }
 

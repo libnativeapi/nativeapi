@@ -7,192 +7,97 @@ namespace nativeapi_js {
 namespace {
 
 napi_value Js_native_shortcut_manager_is_supported(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_shortcut_manager_is_supported(); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_shortcut_manager_register_with_accelerator_and_callback(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  const char* p0 = {};
-  if (!GetString(env, args[0], arena, &p0)) {
-    return nullptr;
-  }
-  Callback* p1 = nullptr;
-  if (!GetCallback(env, args[1], /*optional=*/false, &p1)) {
-    return nullptr;
-  }
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[0], arena, &p0));
+  Callback* p1 = nullptr; NATIVEAPI_CHECK(GetCallback(env, args[1], false, &p1));
   auto result = OnMainThread([&] { return native_shortcut_manager_register_with_accelerator_and_callback(p0, +[](void* user_data) { Callback::Dispatch(user_data, {}); }, p1, &Callback::ReleaseUserData); });
   return Value::BigInt(result).ToJs(env);
 }
 
 napi_value Js_native_shortcut_manager_register_with_options(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  native_shortcut_options_t p0 = {};
-  if (!FromJs(env, args[0], &p0, arena)) {
-    return nullptr;
-  }
+  native_shortcut_options_t p0 = {}; NATIVEAPI_CHECK(FromJs(env, args[0], &p0, arena));
   auto result = OnMainThread([&] { return native_shortcut_manager_register_with_options(p0); });
   return Value::BigInt(result).ToJs(env);
 }
 
 napi_value Js_native_shortcut_manager_request_registration(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  native_shortcut_options_t p0 = {};
-  if (!FromJs(env, args[0], &p0, arena)) {
-    return nullptr;
-  }
-  const char* p1 = {};
-  if (!GetString(env, args[1], arena, &p1)) {
-    return nullptr;
-  }
+  native_shortcut_options_t p0 = {}; NATIVEAPI_CHECK(FromJs(env, args[0], &p0, arena));
+  const char* p1 = {}; NATIVEAPI_CHECK(GetString(env, args[1], arena, &p1));
   auto result = OnMainThread([&] { return native_shortcut_manager_request_registration(p0, p1); });
   return Value::Number(static_cast<double>(result)).ToJs(env);
 }
 
 napi_value Js_native_shortcut_manager_cancel_registration(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  native_shortcut_id_t p0 = {};
-  if (!GetNumber(env, args[0], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  native_shortcut_id_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[0], &p0));
   auto result = OnMainThread([&] { return native_shortcut_manager_cancel_registration(p0); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_shortcut_manager_cancel_pending_registrations(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  const char* p0 = {};
-  if (!GetString(env, args[0], arena, &p0)) {
-    return nullptr;
-  }
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[0], arena, &p0));
   auto result = OnMainThread([&] { return native_shortcut_manager_cancel_pending_registrations(p0); });
   return Value::Number(static_cast<double>(result)).ToJs(env);
 }
 
 napi_value Js_native_shortcut_manager_is_registration_pending(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  native_shortcut_id_t p0 = {};
-  if (!GetNumber(env, args[0], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  native_shortcut_id_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[0], &p0));
   auto result = OnMainThread([&] { return native_shortcut_manager_is_registration_pending(p0); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_shortcut_manager_unregister_with_id(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  native_shortcut_id_t p0 = {};
-  if (!GetNumber(env, args[0], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  native_shortcut_id_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[0], &p0));
   auto result = OnMainThread([&] { return native_shortcut_manager_unregister_with_id(p0); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_shortcut_manager_unregister_with_accelerator(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  const char* p0 = {};
-  if (!GetString(env, args[0], arena, &p0)) {
-    return nullptr;
-  }
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[0], arena, &p0));
   auto result = OnMainThread([&] { return native_shortcut_manager_unregister_with_accelerator(p0); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_shortcut_manager_unregister_all(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_shortcut_manager_unregister_all(); });
   return Value::Number(static_cast<double>(result)).ToJs(env);
 }
 
 napi_value Js_native_shortcut_manager_get_with_id(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  native_shortcut_id_t p0 = {};
-  if (!GetNumber(env, args[0], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  native_shortcut_id_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[0], &p0));
   auto result = OnMainThread([&] { return native_shortcut_manager_get_with_id(p0); });
   return Value::BigInt(result).ToJs(env);
 }
 
 napi_value Js_native_shortcut_manager_get_with_accelerator(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  const char* p0 = {};
-  if (!GetString(env, args[0], arena, &p0)) {
-    return nullptr;
-  }
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[0], arena, &p0));
   auto result = OnMainThread([&] { return native_shortcut_manager_get_with_accelerator(p0); });
   return Value::BigInt(result).ToJs(env);
 }
 
 napi_value Js_native_shortcut_manager_get_all(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_shortcut_manager_get_all(); });
   Value value = Value::Array();
   if (result.shortcuts) {
@@ -206,16 +111,8 @@ napi_value Js_native_shortcut_manager_get_all(napi_env env, napi_callback_info i
 }
 
 napi_value Js_native_shortcut_manager_get_by_scope(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  native_shortcut_scope_t p0 = {};
-  if (!GetNumber(env, args[0], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  native_shortcut_scope_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[0], &p0));
   auto result = OnMainThread([&] { return native_shortcut_manager_get_by_scope(p0); });
   Value value = Value::Array();
   if (result.shortcuts) {
@@ -229,111 +126,56 @@ napi_value Js_native_shortcut_manager_get_by_scope(napi_env env, napi_callback_i
 }
 
 napi_value Js_native_shortcut_manager_is_available(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  const char* p0 = {};
-  if (!GetString(env, args[0], arena, &p0)) {
-    return nullptr;
-  }
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[0], arena, &p0));
   auto result = OnMainThread([&] { return native_shortcut_manager_is_available(p0); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_shortcut_manager_is_valid_accelerator(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  const char* p0 = {};
-  if (!GetString(env, args[0], arena, &p0)) {
-    return nullptr;
-  }
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[0], arena, &p0));
   auto result = OnMainThread([&] { return native_shortcut_manager_is_valid_accelerator(p0); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_shortcut_manager_set_enabled(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  bool p0 = {};
-  if (!GetBool(env, args[0], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  bool p0 = {}; NATIVEAPI_CHECK(GetBool(env, args[0], &p0));
   OnMainThread([&] { return native_shortcut_manager_set_enabled(p0); });
   return Undefined(env);
 }
 
 napi_value Js_native_shortcut_manager_is_enabled(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_shortcut_manager_is_enabled(); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_shortcut_manager_emit_shortcut_activated(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  native_shortcut_id_t p0 = {};
-  if (!GetNumber(env, args[0], &p0)) {
-    return nullptr;
-  }
-  const char* p1 = {};
-  if (!GetString(env, args[1], arena, &p1)) {
-    return nullptr;
-  }
+  native_shortcut_id_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[0], &p0));
+  const char* p1 = {}; NATIVEAPI_CHECK(GetString(env, args[1], arena, &p1));
   OnMainThread([&] { return native_shortcut_manager_emit_shortcut_activated(p0, p1); });
   return Undefined(env);
 }
 
 napi_value Js_native_shortcut_manager_add_listener(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  uint64_t self = 0;
-  Callback* callback = nullptr;
-  if (!GetCallback(env, args[0], /*optional=*/false, &callback)) {
-    return nullptr;
-  }
-  native_listener_id_t id = OnMainThread([&] { return native_shortcut_manager_add_listener_async(+[](const native_shortcut_event_t* event, native_event_delivery_t delivery, void* user_data) {
-    if (event != nullptr) {
-      Callback::DispatchEvent(user_data, {ToValue(*event)}, delivery);
-    } else { native_event_delivery_complete(delivery, false); }
-  }, callback, &Callback::ReleaseUserData); });
+  NATIVEAPI_ARGS;
+  uint64_t self = 0; (void)self;
+  Callback* callback = nullptr; NATIVEAPI_CHECK(GetCallback(env, args[0], false, &callback));
+  native_listener_id_t id = OnMainThread([&] { return native_shortcut_manager_add_listener_async(+[](const native_shortcut_event_t* event, native_event_delivery_t delivery, void* user_data) { if (event) Callback::DispatchEvent(user_data, {ToValue(*event)}, delivery); else native_event_delivery_complete(delivery, false); }, callback, &Callback::ReleaseUserData); });
   if (id) Callback::AttachRegistration(callback, [self, id] { (void)native_shortcut_manager_remove_listener(id); });
   return Value::Number(static_cast<double>(id)).ToJs(env);
 }
 
 napi_value Js_native_shortcut_manager_remove_listener(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  uint64_t self = 0;
-  native_listener_id_t id = 0;
-  if (!GetNumber(env, args[0], &id)) {
-    return nullptr;
-  }
-  bool removed = OnMainThread([&] { return native_shortcut_manager_remove_listener(id); });
-  return Value::Bool(removed).ToJs(env);
+  NATIVEAPI_ARGS;
+  native_listener_id_t id = 0; NATIVEAPI_CHECK(GetNumber(env, args[0], &id));
+  return Value::Bool(OnMainThread([&] { return native_shortcut_manager_remove_listener(id); })).ToJs(env);
 }
 
 }  // namespace

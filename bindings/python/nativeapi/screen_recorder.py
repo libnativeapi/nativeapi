@@ -37,11 +37,7 @@ class ScreenRecordingOptions:
         cls,
         raw: _C.native_screen_recording_options_t,
     ) -> ScreenRecordingOptions:
-        return cls(
-            _screen_capturer.ScreenCaptureOptions._from_c(raw.capture),
-            raw.frame_rate,
-            raw.video_bitrate,
-        )
+        return cls(_screen_capturer.ScreenCaptureOptions._from_c(raw.capture), raw.frame_rate, raw.video_bitrate)
 
     def _to_c(self) -> _C.native_screen_recording_options_t:
         raw = _C.native_screen_recording_options_t()
@@ -60,10 +56,7 @@ class ScreenRecordingEvent:
         if raw.type == 0:
             return ScreenRecordingStartedEvent()
         if raw.type == 1:
-            return ScreenRecordingCompletedEvent(
-                _rt.decode(raw.data.completed.file_path),
-                raw.data.completed.duration,
-            )
+            return ScreenRecordingCompletedEvent(_rt.decode(raw.data.completed.file_path), raw.data.completed.duration)
         if raw.type == 2:
             return ScreenRecordingCancelledEvent()
         if raw.type == 3:
@@ -179,8 +172,4 @@ class ScreenRecorder(_rt.NativeObject):
 
     def remove_listener(self, listener_id: int) -> bool:
         """Unregisters a listener. Returns False if unknown."""
-        return _rt.remove_listener(
-            _C.native_screen_recorder_remove_listener,
-            listener_id,
-            self._handle,
-        )
+        return _rt.remove_listener(_C.native_screen_recorder_remove_listener, listener_id, self._handle)

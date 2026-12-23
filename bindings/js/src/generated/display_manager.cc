@@ -7,12 +7,7 @@ namespace nativeapi_js {
 namespace {
 
 napi_value Js_native_display_manager_get_all(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_display_manager_get_all(); });
   Value value = Value::Array();
   if (result.displays) {
@@ -26,59 +21,31 @@ napi_value Js_native_display_manager_get_all(napi_env env, napi_callback_info in
 }
 
 napi_value Js_native_display_manager_get_primary(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_display_manager_get_primary(); });
   return Value::BigInt(result).ToJs(env);
 }
 
 napi_value Js_native_display_manager_get_cursor_position(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_display_manager_get_cursor_position(); });
   Value value = ToValue(result);
   return value.ToJs(env);
 }
 
 napi_value Js_native_display_manager_add_listener(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  uint64_t self = 0;
-  Callback* callback = nullptr;
-  if (!GetCallback(env, args[0], /*optional=*/false, &callback)) {
-    return nullptr;
-  }
-  native_listener_id_t id = OnMainThread([&] { return native_display_manager_add_listener_async(+[](const native_display_event_t* event, native_event_delivery_t delivery, void* user_data) {
-    if (event != nullptr) {
-      Callback::DispatchEvent(user_data, {ToValue(*event)}, delivery);
-    } else { native_event_delivery_complete(delivery, false); }
-  }, callback, &Callback::ReleaseUserData); });
+  NATIVEAPI_ARGS;
+  uint64_t self = 0; (void)self;
+  Callback* callback = nullptr; NATIVEAPI_CHECK(GetCallback(env, args[0], false, &callback));
+  native_listener_id_t id = OnMainThread([&] { return native_display_manager_add_listener_async(+[](const native_display_event_t* event, native_event_delivery_t delivery, void* user_data) { if (event) Callback::DispatchEvent(user_data, {ToValue(*event)}, delivery); else native_event_delivery_complete(delivery, false); }, callback, &Callback::ReleaseUserData); });
   if (id) Callback::AttachRegistration(callback, [self, id] { (void)native_display_manager_remove_listener(id); });
   return Value::Number(static_cast<double>(id)).ToJs(env);
 }
 
 napi_value Js_native_display_manager_remove_listener(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  uint64_t self = 0;
-  native_listener_id_t id = 0;
-  if (!GetNumber(env, args[0], &id)) {
-    return nullptr;
-  }
-  bool removed = OnMainThread([&] { return native_display_manager_remove_listener(id); });
-  return Value::Bool(removed).ToJs(env);
+  NATIVEAPI_ARGS;
+  native_listener_id_t id = 0; NATIVEAPI_CHECK(GetNumber(env, args[0], &id));
+  return Value::Bool(OnMainThread([&] { return native_display_manager_remove_listener(id); })).ToJs(env);
 }
 
 }  // namespace

@@ -85,11 +85,7 @@ public partial class CanvasView : View
     public CanvasView(ulong nativeHandle, bool ownsHandle = true) : base(nativeHandle, ownsHandle) { }
 
     /// <summary>Creates a new CanvasView; returns null if the native side failed.</summary>
-    public new static CanvasView? Create()
-    {
-        var handle = Interop.native_canvas_view_create();
-        return handle == 0 ? null : new CanvasView(handle);
-    }
+    public new static CanvasView? Create() => Interop.WrapOwned(Interop.native_canvas_view_create(), static __h => new CanvasView(__h));
 
     public void SetPath(IReadOnlyList<PathCommand> commands, bool evenOdd)
     {
@@ -135,17 +131,7 @@ public partial class CanvasView : View
         }
     }
 
-    public void ClearFill()
-    {
-        try
-        {
-            Interop.native_canvas_view_clear_fill(NativeHandle);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void ClearFill() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_canvas_view_clear_fill(__h));
 
     public void SetStroke(Color color, double width)
     {
@@ -160,17 +146,7 @@ public partial class CanvasView : View
         }
     }
 
-    public void ClearStroke()
-    {
-        try
-        {
-            Interop.native_canvas_view_clear_stroke(NativeHandle);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void ClearStroke() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_canvas_view_clear_stroke(__h));
 
     public void SetLinearGradient(Point start, Point end, IReadOnlyList<GradientStop> stops)
     {
@@ -284,17 +260,7 @@ public partial class CanvasView : View
         }
     }
 
-    public void ClearDrawing()
-    {
-        try
-        {
-            Interop.native_canvas_view_clear_drawing(NativeHandle);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void ClearDrawing() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_canvas_view_clear_drawing(__h));
 
 }
 

@@ -11,9 +11,9 @@ import 'package:ffi/ffi.dart' as pkg_ffi;
 
 import 'shortcut.dart';
 
-import 'support.dart';
-
+import 'shared_types.dart';
 import 'callbacks.dart';
+import 'support.dart';
 
 /// ShortcutManager is a singleton class that manages global keyboard shortcuts.
 ///

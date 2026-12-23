@@ -152,14 +152,9 @@ public sealed partial class SystemTypography
 {
     /// <summary>The shared instance backed by the native singleton.</summary>
     public static SystemTypography Shared { get; } = new SystemTypography();
-
     private SystemTypography() { }
 
-    public bool IsSupported()
-    {
-        var rawResult = Interop.native_system_typography_is_supported();
-        return rawResult;
-    }
+    public bool IsSupported() => Interop.native_system_typography_is_supported();
 
     public SystemTypographySnapshot GetSnapshot()
     {
@@ -177,11 +172,7 @@ public sealed partial class SystemTypography
         return result;
     }
 
-    public ControlSizingMetrics GetControlSizing(ControlSize size)
-    {
-        var rawResult = Interop.native_system_typography_get_control_sizing((int)size);
-        return ControlSizingMetrics.FromRaw(in rawResult);
-    }
+    public ControlSizingMetrics GetControlSizing(ControlSize size) => ControlSizingMetrics.FromRaw(Interop.native_system_typography_get_control_sizing((int)size));
 
     public ControlSize[] GetSupportedControlSizes()
     {
@@ -196,11 +187,7 @@ public sealed partial class SystemTypography
         return items;
     }
 
-    public bool Refresh()
-    {
-        var rawResult = Interop.native_system_typography_refresh();
-        return rawResult;
-    }
+    public bool Refresh() => Interop.native_system_typography_refresh();
 
     /// <summary>Registers <paramref name="callback"/> for every SystemTypographyEvent this SystemTypography emits.</summary>
     /// <remarks>

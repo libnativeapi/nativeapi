@@ -13,41 +13,12 @@ import 'foundation/geometry.dart';
 import 'image.dart';
 import 'window.dart';
 
+import 'shared_types.dart';
+import 'callbacks.dart';
 import 'support.dart';
 
-import 'callbacks.dart';
-
-/// What happens to dragged data when it is dropped.
-///
-/// A DragSource offers one operation and a DropTarget accepts one; a drop only happens when the two agree. Some SDKs cannot constrain the source offer; check DragSource::IsOperationSelectionSupported() for that capability.
-enum DragOperation {
-  /// Nothing: the drag was cancelled, or the target refused it.
-  none(0),
-
-  /// The target copies the data; the source keeps it.
-  copy(1),
-
-  /// The target takes the data; the source is expected to delete its copy.
-  move(2),
-
-  /// The target creates a link (alias, shortcut) to the data.
-  link(3);
-
-  /// Creates a [DragOperation] with its native integer [value].
-  const DragOperation(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [DragOperation] matching [value], falling back to [DragOperation.none].
-  static DragOperation fromValue(int value) => switch (value) {
-    0 => DragOperation.none,
-    1 => DragOperation.copy,
-    2 => DragOperation.move,
-    3 => DragOperation.link,
-    _ => DragOperation.none,
-  };
-
+/// Raw C enum conversion for [DragOperation].
+extension DragOperationNativeRaw on DragOperation {
   /// The corresponding raw C enum value.
   c.native_drag_operation_t get raw =>
       c.native_drag_operation_t.fromValue(value);
@@ -135,62 +106,14 @@ final class DragSourceEndedEvent extends DragSourceEvent {
 /// - OpenHarmony supports SDK-default public native ArkUI drag actions through an initialized ArkTS UI host, including ArkTS-only content. Start from an active primary pointer event. Explicit Move/Link preferences are refused; the SDK can still select Move at the receiver because a source-offer mask is unavailable. Ended events report the actual Copy/Move/None outcome. End notifications carry result/operation but no coordinates: IsPositionSupported() is false and event positions use the origin as an unavailable-value fallback.
 /// - Android and iOS return false from IsSupported() and StartDragging().
 /// - The platform drag loop consumes the mouse-up that ends the drag. So that the window's content does not keep treating the button as held, the window the drag started from receives a synthesized mouse-up when the drag ends (macOS, Windows).
-class DragSource implements ffi.Finalizable {
+class DragSource extends NativeHandle {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
-  DragSource.fromHandle(this.nativeHandle) : _owned = true {
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.attach(
-        this,
-        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
-        detach: this,
-      );
-    } else {
-      final box = c.native_handle_box(nativeHandle);
-      if (box != ffi.nullptr) {
-        _finalizerBox = box;
-        _boxedFinalizer.attach(this, box, detach: this);
-      }
-    }
-  }
+  DragSource.fromHandle(int nativeHandle)
+    : super.fromHandle(nativeHandle, c.native_drag_source_free);
 
   /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
-  DragSource.borrowed(this.nativeHandle) : _owned = false;
-
-  /// The underlying handle-table entry.
-  final int nativeHandle;
-  final bool _owned;
-  bool _disposed = false;
-  ffi.Pointer<ffi.Void>? _finalizerBox;
-
-  static final _finalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize),
-  );
-
-  static final _boxedFinalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize_box),
-  );
-
-  /// Releases the handle now instead of at collection.
-  void dispose() {
-    if (!_owned || _disposed) return;
-    _disposed = true;
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.detach(this);
-    } else {
-      _boxedFinalizer.detach(this);
-      final box = _finalizerBox;
-      _finalizerBox = null;
-      if (box != null && box != ffi.nullptr) {
-        c.native_handle_box_free(box);
-      }
-    }
-    c.native_drag_source_free(nativeHandle);
-  }
+  DragSource.borrowed(super.nativeHandle) : super.borrowed();
 
   /// Creates a new `DragSource`; returns null if the native side failed.
   static DragSource? create() {
@@ -264,20 +187,7 @@ class DragSource implements ffi.Finalizable {
   /// The files the next drag carries.
   List<String> get filePaths {
     final list = c.native_drag_source_get_file_paths(nativeHandle);
-    final items = <String>[];
-    if (list.items != ffi.nullptr) {
-      for (var i = 0; i < list.count; i++) {
-        final item = list.items[i];
-        items.add(
-          item == ffi.nullptr ? '' : item.cast<pkg_ffi.Utf8>().toDartString(),
-        );
-      }
-    }
-    final listPointer = pkg_ffi.calloc<c.native_string_list_t>();
-    listPointer.ref = list;
-    c.native_string_list_free(listPointer);
-    pkg_ffi.calloc.free(listPointer);
-    return items;
+    return NativeFfi.consumeStringList(list);
   }
 
   /// Sets plain text to drag, alongside or instead of files.
@@ -294,10 +204,7 @@ class DragSource implements ffi.Finalizable {
   /// The text the next drag carries, if any.
   String? get text {
     final resultPointer = c.native_drag_source_get_text(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Sets the image shown under the cursor while dragging.

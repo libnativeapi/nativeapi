@@ -11,9 +11,9 @@ import 'package:ffi/ffi.dart' as pkg_ffi;
 
 import 'foundation/keyboard.dart';
 
-import 'support.dart';
-
+import 'shared_types.dart';
 import 'callbacks.dart';
+import 'support.dart';
 
 /// Observes native keyboard press and release events.
 ///
@@ -27,62 +27,14 @@ import 'callbacks.dart';
 /// });
 /// monitor.Start();
 /// ```
-class KeyboardMonitor implements ffi.Finalizable {
+class KeyboardMonitor extends NativeHandle {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
-  KeyboardMonitor.fromHandle(this.nativeHandle) : _owned = true {
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.attach(
-        this,
-        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
-        detach: this,
-      );
-    } else {
-      final box = c.native_handle_box(nativeHandle);
-      if (box != ffi.nullptr) {
-        _finalizerBox = box;
-        _boxedFinalizer.attach(this, box, detach: this);
-      }
-    }
-  }
+  KeyboardMonitor.fromHandle(int nativeHandle)
+    : super.fromHandle(nativeHandle, c.native_keyboard_monitor_free);
 
   /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
-  KeyboardMonitor.borrowed(this.nativeHandle) : _owned = false;
-
-  /// The underlying handle-table entry.
-  final int nativeHandle;
-  final bool _owned;
-  bool _disposed = false;
-  ffi.Pointer<ffi.Void>? _finalizerBox;
-
-  static final _finalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize),
-  );
-
-  static final _boxedFinalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize_box),
-  );
-
-  /// Releases the handle now instead of at collection.
-  void dispose() {
-    if (!_owned || _disposed) return;
-    _disposed = true;
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.detach(this);
-    } else {
-      _boxedFinalizer.detach(this);
-      final box = _finalizerBox;
-      _finalizerBox = null;
-      if (box != null && box != ffi.nullptr) {
-        c.native_handle_box_free(box);
-      }
-    }
-    c.native_keyboard_monitor_free(nativeHandle);
-  }
+  KeyboardMonitor.borrowed(super.nativeHandle) : super.borrowed();
 
   /// Creates a new `KeyboardMonitor`; returns null if the native side failed.
   static KeyboardMonitor? create() {

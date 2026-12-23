@@ -118,15 +118,9 @@ class WindowEvent:
         if raw.type == 4:
             return WindowRestoredEvent(raw.window_id)
         if raw.type == 5:
-            return WindowMovedEvent(
-                raw.window_id,
-                _geometry.Point._from_c(raw.data.moved.new_position),
-            )
+            return WindowMovedEvent(raw.window_id, _geometry.Point._from_c(raw.data.moved.new_position))
         if raw.type == 6:
-            return WindowResizedEvent(
-                raw.window_id,
-                _geometry.Size._from_c(raw.data.resized.new_size),
-            )
+            return WindowResizedEvent(raw.window_id, _geometry.Size._from_c(raw.data.resized.new_size))
         if raw.type == 7:
             return WindowCreatedEvent(raw.window_id)
         if raw.type == 8:
@@ -147,29 +141,17 @@ class WindowEvent:
             )
         if raw.type == 13:
             data = raw.data.occlusion_changed
-            return WindowOcclusionChangedEvent(
-                raw.window_id,
-                _rt.to_enum(WindowOcclusionState, data.occlusion_state),
-            )
+            return WindowOcclusionChangedEvent(raw.window_id, _rt.to_enum(WindowOcclusionState, data.occlusion_state))
         if raw.type == 14:
-            return WindowDockedEvent(
-                raw.window_id,
-                _rt.to_enum(WindowDockSide, raw.data.docked.side),
-            )
+            return WindowDockedEvent(raw.window_id, _rt.to_enum(WindowDockSide, raw.data.docked.side))
         if raw.type == 15:
             return WindowUndockedEvent(raw.window_id)
         if raw.type == 16:
-            return WindowScaleFactorChangedEvent(
-                raw.window_id,
-                raw.data.scale_factor_changed.scale_factor,
-            )
+            return WindowScaleFactorChangedEvent(raw.window_id, raw.data.scale_factor_changed.scale_factor)
         if raw.type == 17:
             return WindowDismissRequestedEvent(raw.window_id)
         if raw.type == 18:
-            return WindowModifiersChangedEvent(
-                raw.window_id,
-                raw.data.modifiers_changed.modifiers,
-            )
+            return WindowModifiersChangedEvent(raw.window_id, raw.data.modifiers_changed.modifiers)
         return None
 
 
@@ -384,10 +366,7 @@ class Window(_rt.NativeObject):
         _C.native_window_maximize(self._handle)
 
     def set_maximized_vertically(self, is_maximized_vertically: bool) -> bool:
-        raw = _C.native_window_set_maximized_vertically(
-            self._handle,
-            is_maximized_vertically,
-        )
+        raw = _C.native_window_set_maximized_vertically(self._handle, is_maximized_vertically)
         return raw
 
     @property
@@ -654,11 +633,7 @@ class Window(_rt.NativeObject):
         background: _color.Color,
         foreground: _color.Color,
     ) -> bool:
-        raw = _C.native_window_set_title_bar_colors(
-            self._handle,
-            background._to_c(),
-            foreground._to_c(),
-        )
+        raw = _C.native_window_set_title_bar_colors(self._handle, background._to_c(), foreground._to_c())
         return raw
 
     def reset_title_bar_colors(self) -> bool:
@@ -697,10 +672,7 @@ class Window(_rt.NativeObject):
         return raw
 
     def set_content_under_title_bar(self, is_content_under_title_bar: bool) -> bool:
-        raw = _C.native_window_set_content_under_title_bar(
-            self._handle,
-            is_content_under_title_bar,
-        )
+        raw = _C.native_window_set_content_under_title_bar(self._handle, is_content_under_title_bar)
         return raw
 
     @property
@@ -714,10 +686,7 @@ class Window(_rt.NativeObject):
         return raw
 
     def set_content_protection(self, is_content_protected: bool) -> bool:
-        raw = _C.native_window_set_content_protection(
-            self._handle,
-            is_content_protected,
-        )
+        raw = _C.native_window_set_content_protection(self._handle, is_content_protected)
         return raw
 
     @property
@@ -825,10 +794,7 @@ class Window(_rt.NativeObject):
         return _color.Color._from_c(raw)
 
     def set_visible_on_all_workspaces(self, is_visible_on_all_workspaces: bool) -> None:
-        _C.native_window_set_visible_on_all_workspaces(
-            self._handle,
-            is_visible_on_all_workspaces,
-        )
+        _C.native_window_set_visible_on_all_workspaces(self._handle, is_visible_on_all_workspaces)
 
     @property
     def is_visible_on_all_workspaces(self) -> bool:
@@ -836,10 +802,7 @@ class Window(_rt.NativeObject):
         return raw
 
     def set_visible_on_full_screen(self, is_visible_on_full_screen: bool) -> bool:
-        raw = _C.native_window_set_visible_on_full_screen(
-            self._handle,
-            is_visible_on_full_screen,
-        )
+        raw = _C.native_window_set_visible_on_full_screen(self._handle, is_visible_on_full_screen)
         return raw
 
     @property
@@ -888,11 +851,7 @@ class Window(_rt.NativeObject):
         is_ignore_mouse_events: bool,
         forward: bool,
     ) -> bool:
-        raw = _C.native_window_set_ignore_mouse_events(
-            self._handle,
-            is_ignore_mouse_events,
-            forward,
-        )
+        raw = _C.native_window_set_ignore_mouse_events(self._handle, is_ignore_mouse_events, forward)
         return raw
 
     @property
@@ -1024,8 +983,4 @@ class Window(_rt.NativeObject):
 
     def remove_listener(self, listener_id: int) -> bool:
         """Unregisters a listener. Returns False if unknown."""
-        return _rt.remove_listener(
-            _C.native_window_remove_listener,
-            listener_id,
-            self._handle,
-        )
+        return _rt.remove_listener(_C.native_window_remove_listener, listener_id, self._handle)

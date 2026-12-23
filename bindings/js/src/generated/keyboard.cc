@@ -7,16 +7,9 @@ namespace nativeapi_js {
 namespace {
 
 napi_value Js_native_keyboard_accelerator_to_string(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  native_keyboard_accelerator_t self = {};
-  if (!FromJs(env, args[0], &self, arena)) {
-    return nullptr;
-  }
+  native_keyboard_accelerator_t self = {}; NATIVEAPI_CHECK(FromJs(env, args[0], &self, arena));
   auto result = native_keyboard_accelerator_to_string(self);
   Value value = Value::String(result ? result : "");
   free_c_str(result);
@@ -24,16 +17,9 @@ napi_value Js_native_keyboard_accelerator_to_string(napi_env env, napi_callback_
 }
 
 napi_value Js_native_keyboard_accelerator_is_empty(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  native_keyboard_accelerator_t self = {};
-  if (!FromJs(env, args[0], &self, arena)) {
-    return nullptr;
-  }
+  native_keyboard_accelerator_t self = {}; NATIVEAPI_CHECK(FromJs(env, args[0], &self, arena));
   auto result = native_keyboard_accelerator_is_empty(self);
   return Value::Bool(result).ToJs(env);
 }

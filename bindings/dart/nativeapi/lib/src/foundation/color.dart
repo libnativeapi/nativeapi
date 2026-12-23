@@ -8,6 +8,9 @@ import 'dart:ffi' as ffi;
 import 'package:cnativeapi/cnativeapi.dart' as c;
 import 'package:ffi/ffi.dart' as pkg_ffi;
 
+import '../shared_types.dart';
+import '../callbacks.dart';
+
 /// Represents an RGBA color.
 ///
 /// This structure defines a color using red, green, blue, and alpha (transparency) components. Each component is represented as an unsigned byte (0-255).

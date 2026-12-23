@@ -75,50 +75,21 @@ public sealed partial class FileManager
 {
     /// <summary>The shared instance backed by the native singleton.</summary>
     public static FileManager Shared { get; } = new FileManager();
-
     private FileManager() { }
 
-    public bool IsSupported()
-    {
-        var rawResult = Interop.native_file_manager_is_supported();
-        return rawResult;
-    }
+    public bool IsSupported() => Interop.native_file_manager_is_supported();
 
-    public bool IsDirectoryWatchingSupported()
-    {
-        var rawResult = Interop.native_file_manager_is_directory_watching_supported();
-        return rawResult;
-    }
+    public bool IsDirectoryWatchingSupported() => Interop.native_file_manager_is_directory_watching_supported();
 
-    public bool Reveal(string path)
-    {
-        var rawResult = Interop.native_file_manager_reveal(path);
-        return rawResult;
-    }
+    public bool Reveal(string path) => Interop.native_file_manager_reveal(path);
 
-    public bool OpenPath(string path)
-    {
-        var rawResult = Interop.native_file_manager_open_path(path);
-        return rawResult;
-    }
+    public bool OpenPath(string path) => Interop.native_file_manager_open_path(path);
 
-    public uint WatchDirectory(string path)
-    {
-        var rawResult = Interop.native_file_manager_watch_directory(path);
-        return rawResult;
-    }
+    public uint WatchDirectory(string path) => Interop.native_file_manager_watch_directory(path);
 
-    public bool UnwatchDirectory(uint watchId)
-    {
-        var rawResult = Interop.native_file_manager_unwatch_directory(watchId);
-        return rawResult;
-    }
+    public bool UnwatchDirectory(uint watchId) => Interop.native_file_manager_unwatch_directory(watchId);
 
-    public bool IsWatchingDirectory(uint watchId)
-    {
-        var rawResult = Interop.native_file_manager_is_watching_directory(watchId);
-        return rawResult;
-    }
+    public bool IsWatchingDirectory(uint watchId) => Interop.native_file_manager_is_watching_directory(watchId);
 
     public FileReadTextResult ReadUtf8TextFile(string path, ulong maxBytes)
     {
@@ -128,17 +99,9 @@ public sealed partial class FileManager
         return result;
     }
 
-    public string? GetUserConfigDirectory()
-    {
-        var rawResult = Interop.native_file_manager_get_user_config_directory();
-        return Interop.ConsumeString(rawResult);
-    }
+    public string? GetUserConfigDirectory() => Interop.ConsumeString(Interop.native_file_manager_get_user_config_directory());
 
-    public string? GetUserStateDirectory()
-    {
-        var rawResult = Interop.native_file_manager_get_user_state_directory();
-        return Interop.ConsumeString(rawResult);
-    }
+    public string? GetUserStateDirectory() => Interop.ConsumeString(Interop.native_file_manager_get_user_state_directory());
 
     /// <summary>Registers <paramref name="callback"/> for every FileWatchEvent this FileManager emits.</summary>
     /// <remarks>

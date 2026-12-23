@@ -70,14 +70,9 @@ public sealed partial class FontManager
 {
     /// <summary>The shared instance backed by the native singleton.</summary>
     public static FontManager Shared { get; } = new FontManager();
-
     private FontManager() { }
 
-    public bool IsSupported()
-    {
-        var rawResult = Interop.native_font_manager_is_supported();
-        return rawResult;
-    }
+    public bool IsSupported() => Interop.native_font_manager_is_supported();
 
     public string[] GetFamilies()
     {
@@ -99,17 +94,9 @@ public sealed partial class FontManager
         return result;
     }
 
-    public bool HasFamily(string familyName)
-    {
-        var rawResult = Interop.native_font_manager_has_family(familyName);
-        return rawResult;
-    }
+    public bool HasFamily(string familyName) => Interop.native_font_manager_has_family(familyName);
 
-    public bool Refresh()
-    {
-        var rawResult = Interop.native_font_manager_refresh();
-        return rawResult;
-    }
+    public bool Refresh() => Interop.native_font_manager_refresh();
 
     /// <summary>Registers <paramref name="callback"/> for every FontManagerEvent this FontManager emits.</summary>
     /// <remarks>

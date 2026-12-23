@@ -28,11 +28,7 @@ class UrlOpenResult:
 
     @classmethod
     def _from_c(cls, raw: _C.native_url_open_result_t) -> UrlOpenResult:
-        return cls(
-            bool(raw.success),
-            _rt.to_enum(UrlOpenErrorCode, raw.error_code),
-            _rt.decode(raw.error_message),
-        )
+        return cls(bool(raw.success), _rt.to_enum(UrlOpenErrorCode, raw.error_code), _rt.decode(raw.error_message))
 
     def _to_c(self) -> _C.native_url_open_result_t:
         raw = _C.native_url_open_result_t()

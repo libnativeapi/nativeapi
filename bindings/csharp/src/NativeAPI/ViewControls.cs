@@ -22,39 +22,11 @@ public partial class Toggle : View
     public Toggle(ulong nativeHandle, bool ownsHandle = true) : base(nativeHandle, ownsHandle) { }
 
     /// <summary>Creates a new Toggle; returns null if the native side failed.</summary>
-    public static Toggle? Create(bool isChecked)
-    {
-        var handle = Interop.native_toggle_create(isChecked);
-        return handle == 0 ? null : new Toggle(handle);
-    }
+    public static Toggle? Create(bool isChecked) => Interop.WrapOwned(Interop.native_toggle_create(isChecked), static __h => new Toggle(__h));
 
-    public void SetChecked(bool isChecked)
-    {
-        try
-        {
-            Interop.native_toggle_set_checked(NativeHandle, isChecked);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetChecked(bool isChecked) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_toggle_set_checked(__h, isChecked));
 
-    public bool IsChecked
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_toggle_is_checked(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsChecked => Interop.WithHandle(this, NativeHandle, __h => Interop.native_toggle_is_checked(__h));
 
     public void SetChangedHandler(Action<bool>? handler)
     {
@@ -81,67 +53,15 @@ public partial class Checkbox : View
     public Checkbox(ulong nativeHandle, bool ownsHandle = true) : base(nativeHandle, ownsHandle) { }
 
     /// <summary>Creates a new Checkbox; returns null if the native side failed.</summary>
-    public static Checkbox? Create(string text, bool isChecked)
-    {
-        var handle = Interop.native_checkbox_create(text, isChecked);
-        return handle == 0 ? null : new Checkbox(handle);
-    }
+    public static Checkbox? Create(string text, bool isChecked) => Interop.WrapOwned(Interop.native_checkbox_create(text, isChecked), static __h => new Checkbox(__h));
 
-    public void SetText(string text)
-    {
-        try
-        {
-            Interop.native_checkbox_set_text(NativeHandle, text);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetText(string text) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_checkbox_set_text(__h, text));
 
-    public string? Text
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_checkbox_get_text(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? Text => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_checkbox_get_text(__h)));
 
-    public void SetChecked(bool isChecked)
-    {
-        try
-        {
-            Interop.native_checkbox_set_checked(NativeHandle, isChecked);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetChecked(bool isChecked) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_checkbox_set_checked(__h, isChecked));
 
-    public bool IsChecked
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_checkbox_is_checked(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsChecked => Interop.WithHandle(this, NativeHandle, __h => Interop.native_checkbox_is_checked(__h));
 
     public void SetChangedHandler(Action<bool>? handler)
     {
@@ -168,111 +88,21 @@ public partial class Slider : View
     public Slider(ulong nativeHandle, bool ownsHandle = true) : base(nativeHandle, ownsHandle) { }
 
     /// <summary>Creates a new Slider; returns null if the native side failed.</summary>
-    public static Slider? Create(double minValue, double maxValue, double value)
-    {
-        var handle = Interop.native_slider_create(minValue, maxValue, value);
-        return handle == 0 ? null : new Slider(handle);
-    }
+    public static Slider? Create(double minValue, double maxValue, double value) => Interop.WrapOwned(Interop.native_slider_create(minValue, maxValue, value), static __h => new Slider(__h));
 
-    public void SetValue(double value)
-    {
-        try
-        {
-            Interop.native_slider_set_value(NativeHandle, value);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetValue(double value) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_slider_set_value(__h, value));
 
-    public double Value
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_slider_get_value(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public double Value => Interop.WithHandle(this, NativeHandle, __h => Interop.native_slider_get_value(__h));
 
-    public void SetRange(double minValue, double maxValue)
-    {
-        try
-        {
-            Interop.native_slider_set_range(NativeHandle, minValue, maxValue);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetRange(double minValue, double maxValue) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_slider_set_range(__h, minValue, maxValue));
 
-    public double MinimumValue
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_slider_get_minimum_value(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public double MinimumValue => Interop.WithHandle(this, NativeHandle, __h => Interop.native_slider_get_minimum_value(__h));
 
-    public double MaximumValue
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_slider_get_maximum_value(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public double MaximumValue => Interop.WithHandle(this, NativeHandle, __h => Interop.native_slider_get_maximum_value(__h));
 
-    public void SetStep(double step)
-    {
-        try
-        {
-            Interop.native_slider_set_step(NativeHandle, step);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetStep(double step) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_slider_set_step(__h, step));
 
-    public double Step
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_slider_get_step(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public double Step => Interop.WithHandle(this, NativeHandle, __h => Interop.native_slider_get_step(__h));
 
     public void SetValueChangedHandler(Action<double>? handler)
     {
@@ -299,11 +129,7 @@ public partial class Picker : View
     public Picker(ulong nativeHandle, bool ownsHandle = true) : base(nativeHandle, ownsHandle) { }
 
     /// <summary>Creates a new Picker; returns null if the native side failed.</summary>
-    public new static Picker? Create()
-    {
-        var handle = Interop.native_picker_create();
-        return handle == 0 ? null : new Picker(handle);
-    }
+    public new static Picker? Create() => Interop.WrapOwned(Interop.native_picker_create(), static __h => new Picker(__h));
 
     public void SetItems(IReadOnlyList<string> items)
     {
@@ -340,33 +166,9 @@ public partial class Picker : View
         }
     }
 
-    public void SetSelectedIndex(int index)
-    {
-        try
-        {
-            Interop.native_picker_set_selected_index(NativeHandle, index);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetSelectedIndex(int index) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_picker_set_selected_index(__h, index));
 
-    public int SelectedIndex
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_picker_get_selected_index(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public int SelectedIndex => Interop.WithHandle(this, NativeHandle, __h => Interop.native_picker_get_selected_index(__h));
 
     public void SetSelectionChangedHandler(Action<int>? handler)
     {
@@ -393,67 +195,15 @@ public partial class ProgressBar : View
     public ProgressBar(ulong nativeHandle, bool ownsHandle = true) : base(nativeHandle, ownsHandle) { }
 
     /// <summary>Creates a new ProgressBar; returns null if the native side failed.</summary>
-    public static ProgressBar? Create(double value)
-    {
-        var handle = Interop.native_progress_bar_create(value);
-        return handle == 0 ? null : new ProgressBar(handle);
-    }
+    public static ProgressBar? Create(double value) => Interop.WrapOwned(Interop.native_progress_bar_create(value), static __h => new ProgressBar(__h));
 
-    public void SetValue(double value)
-    {
-        try
-        {
-            Interop.native_progress_bar_set_value(NativeHandle, value);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetValue(double value) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_progress_bar_set_value(__h, value));
 
-    public double Value
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_progress_bar_get_value(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public double Value => Interop.WithHandle(this, NativeHandle, __h => Interop.native_progress_bar_get_value(__h));
 
-    public void SetIndeterminate(bool isIndeterminate)
-    {
-        try
-        {
-            Interop.native_progress_bar_set_indeterminate(NativeHandle, isIndeterminate);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetIndeterminate(bool isIndeterminate) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_progress_bar_set_indeterminate(__h, isIndeterminate));
 
-    public bool IsIndeterminate
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_progress_bar_is_indeterminate(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsIndeterminate => Interop.WithHandle(this, NativeHandle, __h => Interop.native_progress_bar_is_indeterminate(__h));
 
 }
 
@@ -463,39 +213,11 @@ public partial class Separator : View
     public Separator(ulong nativeHandle, bool ownsHandle = true) : base(nativeHandle, ownsHandle) { }
 
     /// <summary>Creates a new Separator; returns null if the native side failed.</summary>
-    public static Separator? Create(SeparatorOrientation orientation)
-    {
-        var handle = Interop.native_separator_create((int)orientation);
-        return handle == 0 ? null : new Separator(handle);
-    }
+    public static Separator? Create(SeparatorOrientation orientation) => Interop.WrapOwned(Interop.native_separator_create((int)orientation), static __h => new Separator(__h));
 
-    public void SetOrientation(SeparatorOrientation orientation)
-    {
-        try
-        {
-            Interop.native_separator_set_orientation(NativeHandle, (int)orientation);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetOrientation(SeparatorOrientation orientation) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_separator_set_orientation(__h, (int)orientation));
 
-    public SeparatorOrientation Orientation
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_separator_get_orientation(NativeHandle);
-                return (SeparatorOrientation)rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public SeparatorOrientation Orientation => Interop.WithHandle(this, NativeHandle, __h => (SeparatorOrientation)Interop.native_separator_get_orientation(__h));
 
 }
 

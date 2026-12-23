@@ -9,65 +9,19 @@ import 'dart:ffi' as ffi;
 import 'package:cnativeapi/cnativeapi.dart' as c;
 import 'package:ffi/ffi.dart' as pkg_ffi;
 
+import 'shared_types.dart';
+import 'callbacks.dart';
 import 'support.dart';
 
-import 'callbacks.dart';
-
-/// Start menu shortcut handling for unpackaged Windows apps.
-enum NotificationShortcutPolicy {
-  /// Create a missing shortcut or update its application ID.
-  requireCreate(0),
-
-  /// Require a matching shortcut without modifying it.
-  requireNoCreate(1),
-
-  /// Use the supplied application ID without checking the shortcut.
-  ignore(2);
-
-  /// Creates a [NotificationShortcutPolicy] with its native integer [value].
-  const NotificationShortcutPolicy(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [NotificationShortcutPolicy] matching [value], falling back to [NotificationShortcutPolicy.requireCreate].
-  static NotificationShortcutPolicy fromValue(int value) => switch (value) {
-    0 => NotificationShortcutPolicy.requireCreate,
-    1 => NotificationShortcutPolicy.requireNoCreate,
-    2 => NotificationShortcutPolicy.ignore,
-    _ => NotificationShortcutPolicy.requireCreate,
-  };
-
+/// Raw C enum conversion for [NotificationShortcutPolicy].
+extension NotificationShortcutPolicyNativeRaw on NotificationShortcutPolicy {
   /// The corresponding raw C enum value.
   c.native_notification_shortcut_policy_t get raw =>
       c.native_notification_shortcut_policy_t.fromValue(value);
 }
 
-/// Reason reported by the desktop notification service.
-enum NotificationCloseReason {
-  /// Programmatic removal or no specific reason supplied.
-  unknown(0),
-
-  /// The user dismissed the notification.
-  userCanceled(1),
-
-  /// The notification expired.
-  timedOut(2);
-
-  /// Creates a [NotificationCloseReason] with its native integer [value].
-  const NotificationCloseReason(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [NotificationCloseReason] matching [value], falling back to [NotificationCloseReason.unknown].
-  static NotificationCloseReason fromValue(int value) => switch (value) {
-    0 => NotificationCloseReason.unknown,
-    1 => NotificationCloseReason.userCanceled,
-    2 => NotificationCloseReason.timedOut,
-    _ => NotificationCloseReason.unknown,
-  };
-
+/// Raw C enum conversion for [NotificationCloseReason].
+extension NotificationCloseReasonNativeRaw on NotificationCloseReason {
   /// The corresponding raw C enum value.
   c.native_notification_close_reason_t get raw =>
       c.native_notification_close_reason_t.fromValue(value);
@@ -87,9 +41,7 @@ sealed class NotificationEvent {
             .NATIVE_NOTIFICATION_EVENT_TYPE_ACTIVATED
             .value) {
       return NotificationActivatedEvent(
-        argument: raw.data.activated.argument == ffi.nullptr
-            ? null
-            : raw.data.activated.argument.cast<pkg_ffi.Utf8>().toDartString(),
+        argument: NativeFfi.fromCString(raw.data.activated.argument),
       );
     }
     if (raw.typeAsInt ==
@@ -98,9 +50,7 @@ sealed class NotificationEvent {
             .NATIVE_NOTIFICATION_EVENT_TYPE_SHOWN
             .value) {
       return NotificationShownEvent(
-        tag: raw.data.shown.tag == ffi.nullptr
-            ? null
-            : raw.data.shown.tag.cast<pkg_ffi.Utf8>().toDartString(),
+        tag: NativeFfi.fromCString(raw.data.shown.tag),
       );
     }
     if (raw.typeAsInt ==
@@ -109,9 +59,7 @@ sealed class NotificationEvent {
             .NATIVE_NOTIFICATION_EVENT_TYPE_CLOSED
             .value) {
       return NotificationClosedEvent(
-        tag: raw.data.closed.tag == ffi.nullptr
-            ? null
-            : raw.data.closed.tag.cast<pkg_ffi.Utf8>().toDartString(),
+        tag: NativeFfi.fromCString(raw.data.closed.tag),
         reason: NotificationCloseReason.fromValue(raw.data.closed.reasonAsInt),
       );
     }
@@ -121,12 +69,8 @@ sealed class NotificationEvent {
             .NATIVE_NOTIFICATION_EVENT_TYPE_FAILED
             .value) {
       return NotificationFailedEvent(
-        tag: raw.data.failed.tag == ffi.nullptr
-            ? null
-            : raw.data.failed.tag.cast<pkg_ffi.Utf8>().toDartString(),
-        message: raw.data.failed.message == ffi.nullptr
-            ? null
-            : raw.data.failed.message.cast<pkg_ffi.Utf8>().toDartString(),
+        tag: NativeFfi.fromCString(raw.data.failed.tag),
+        message: NativeFfi.fromCString(raw.data.failed.message),
       );
     }
     return null;
@@ -323,10 +267,7 @@ class NotificationManager {
   /// Returns the most recent synchronous failure message. C callers release the returned string with free_c_str().
   String? getLastError() {
     final resultPointer = c.native_notification_manager_get_last_error();
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Registers [callback] for every `NotificationEvent` this `NotificationManager` emits.

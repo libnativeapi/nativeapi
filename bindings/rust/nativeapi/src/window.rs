@@ -23,252 +23,23 @@ pub type WindowFocusId = u32;
 
 pub type WindowNumber = i64;
 
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum Brightness {
-    System = 0,
-    Light = 1,
-    Dark = 2,
-}
+define_enum!(Brightness, cnativeapi::native_brightness_t, System, System => NATIVE_BRIGHTNESS_SYSTEM = 0, Light => NATIVE_BRIGHTNESS_LIGHT = 1, Dark => NATIVE_BRIGHTNESS_DARK = 2);
 
-impl Brightness {
-    pub(crate) fn from_raw(raw: cnativeapi::native_brightness_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_BRIGHTNESS_SYSTEM => Self::System,
-            cnativeapi::NATIVE_BRIGHTNESS_LIGHT => Self::Light,
-            cnativeapi::NATIVE_BRIGHTNESS_DARK => Self::Dark,
-            _ => Self::System,
-        }
-    }
+define_enum!(TitleBarStyle, cnativeapi::native_title_bar_style_t, Normal, Normal => NATIVE_TITLE_BAR_STYLE_NORMAL = 0, Hidden => NATIVE_TITLE_BAR_STYLE_HIDDEN = 1);
 
-    pub(crate) fn to_raw(self) -> cnativeapi::native_brightness_t {
-        self as cnativeapi::native_brightness_t
-    }
-}
+define_enum!(WindowDockSide, cnativeapi::native_window_dock_side_t, None, None => NATIVE_WINDOW_DOCK_SIDE_NONE = 0, Left => NATIVE_WINDOW_DOCK_SIDE_LEFT = 1, Right => NATIVE_WINDOW_DOCK_SIDE_RIGHT = 2);
 
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum TitleBarStyle {
-    Normal = 0,
-    Hidden = 1,
-}
+define_enum!(WindowCornerPreference, cnativeapi::native_window_corner_preference_t, Default, Default => NATIVE_WINDOW_CORNER_PREFERENCE_DEFAULT = 0, DoNotRound => NATIVE_WINDOW_CORNER_PREFERENCE_DO_NOT_ROUND = 1, Round => NATIVE_WINDOW_CORNER_PREFERENCE_ROUND = 2, RoundSmall => NATIVE_WINDOW_CORNER_PREFERENCE_ROUND_SMALL = 3);
 
-impl TitleBarStyle {
-    pub(crate) fn from_raw(raw: cnativeapi::native_title_bar_style_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_TITLE_BAR_STYLE_NORMAL => Self::Normal,
-            cnativeapi::NATIVE_TITLE_BAR_STYLE_HIDDEN => Self::Hidden,
-            _ => Self::Normal,
-        }
-    }
+define_enum!(WindowLevel, cnativeapi::native_window_level_t, Normal, Normal => NATIVE_WINDOW_LEVEL_NORMAL = 0, Floating => NATIVE_WINDOW_LEVEL_FLOATING = 1, Status => NATIVE_WINDOW_LEVEL_STATUS = 2, ScreenSaver => NATIVE_WINDOW_LEVEL_SCREEN_SAVER = 3);
 
-    pub(crate) fn to_raw(self) -> cnativeapi::native_title_bar_style_t {
-        self as cnativeapi::native_title_bar_style_t
-    }
-}
+define_enum!(WindowProperty, cnativeapi::native_window_property_t, Title, Title => NATIVE_WINDOW_PROPERTY_TITLE = 0, Resizable => NATIVE_WINDOW_PROPERTY_RESIZABLE = 1, Movable => NATIVE_WINDOW_PROPERTY_MOVABLE = 2, Minimizable => NATIVE_WINDOW_PROPERTY_MINIMIZABLE = 3, Maximizable => NATIVE_WINDOW_PROPERTY_MAXIMIZABLE = 4, FullScreenable => NATIVE_WINDOW_PROPERTY_FULL_SCREENABLE = 5, Closable => NATIVE_WINDOW_PROPERTY_CLOSABLE = 6, WindowControlButtonsVisible => NATIVE_WINDOW_PROPERTY_WINDOW_CONTROL_BUTTONS_VISIBLE = 7, AlwaysOnTop => NATIVE_WINDOW_PROPERTY_ALWAYS_ON_TOP = 8, AlwaysOnBottom => NATIVE_WINDOW_PROPERTY_ALWAYS_ON_BOTTOM = 9, TitleBarStyle => NATIVE_WINDOW_PROPERTY_TITLE_BAR_STYLE = 10, Frameless => NATIVE_WINDOW_PROPERTY_FRAMELESS = 11);
 
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum WindowDockSide {
-    None = 0,
-    Left = 1,
-    Right = 2,
-}
+define_enum!(WindowOcclusionState, cnativeapi::native_window_occlusion_state_t, Unknown, Unknown => NATIVE_WINDOW_OCCLUSION_STATE_UNKNOWN = 0, Visible => NATIVE_WINDOW_OCCLUSION_STATE_VISIBLE = 1, Occluded => NATIVE_WINDOW_OCCLUSION_STATE_OCCLUDED = 2);
 
-impl WindowDockSide {
-    pub(crate) fn from_raw(raw: cnativeapi::native_window_dock_side_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_WINDOW_DOCK_SIDE_NONE => Self::None,
-            cnativeapi::NATIVE_WINDOW_DOCK_SIDE_LEFT => Self::Left,
-            cnativeapi::NATIVE_WINDOW_DOCK_SIDE_RIGHT => Self::Right,
-            _ => Self::None,
-        }
-    }
+define_enum!(VisualEffect, cnativeapi::native_visual_effect_t, None, None => NATIVE_VISUAL_EFFECT_NONE = 0, Blur => NATIVE_VISUAL_EFFECT_BLUR = 1, Acrylic => NATIVE_VISUAL_EFFECT_ACRYLIC = 2, Mica => NATIVE_VISUAL_EFFECT_MICA = 3, MicaAlt => NATIVE_VISUAL_EFFECT_MICA_ALT = 4, Hud => NATIVE_VISUAL_EFFECT_HUD = 5, Popover => NATIVE_VISUAL_EFFECT_POPOVER = 6, Menu => NATIVE_VISUAL_EFFECT_MENU = 7);
 
-    pub(crate) fn to_raw(self) -> cnativeapi::native_window_dock_side_t {
-        self as cnativeapi::native_window_dock_side_t
-    }
-}
-
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum WindowCornerPreference {
-    Default = 0,
-    DoNotRound = 1,
-    Round = 2,
-    RoundSmall = 3,
-}
-
-impl WindowCornerPreference {
-    pub(crate) fn from_raw(raw: cnativeapi::native_window_corner_preference_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_WINDOW_CORNER_PREFERENCE_DEFAULT => Self::Default,
-            cnativeapi::NATIVE_WINDOW_CORNER_PREFERENCE_DO_NOT_ROUND => Self::DoNotRound,
-            cnativeapi::NATIVE_WINDOW_CORNER_PREFERENCE_ROUND => Self::Round,
-            cnativeapi::NATIVE_WINDOW_CORNER_PREFERENCE_ROUND_SMALL => Self::RoundSmall,
-            _ => Self::Default,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_window_corner_preference_t {
-        self as cnativeapi::native_window_corner_preference_t
-    }
-}
-
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum WindowLevel {
-    Normal = 0,
-    Floating = 1,
-    Status = 2,
-    ScreenSaver = 3,
-}
-
-impl WindowLevel {
-    pub(crate) fn from_raw(raw: cnativeapi::native_window_level_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_WINDOW_LEVEL_NORMAL => Self::Normal,
-            cnativeapi::NATIVE_WINDOW_LEVEL_FLOATING => Self::Floating,
-            cnativeapi::NATIVE_WINDOW_LEVEL_STATUS => Self::Status,
-            cnativeapi::NATIVE_WINDOW_LEVEL_SCREEN_SAVER => Self::ScreenSaver,
-            _ => Self::Normal,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_window_level_t {
-        self as cnativeapi::native_window_level_t
-    }
-}
-
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum WindowProperty {
-    Title = 0,
-    Resizable = 1,
-    Movable = 2,
-    Minimizable = 3,
-    Maximizable = 4,
-    FullScreenable = 5,
-    Closable = 6,
-    WindowControlButtonsVisible = 7,
-    AlwaysOnTop = 8,
-    AlwaysOnBottom = 9,
-    TitleBarStyle = 10,
-    Frameless = 11,
-}
-
-impl WindowProperty {
-    pub(crate) fn from_raw(raw: cnativeapi::native_window_property_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_WINDOW_PROPERTY_TITLE => Self::Title,
-            cnativeapi::NATIVE_WINDOW_PROPERTY_RESIZABLE => Self::Resizable,
-            cnativeapi::NATIVE_WINDOW_PROPERTY_MOVABLE => Self::Movable,
-            cnativeapi::NATIVE_WINDOW_PROPERTY_MINIMIZABLE => Self::Minimizable,
-            cnativeapi::NATIVE_WINDOW_PROPERTY_MAXIMIZABLE => Self::Maximizable,
-            cnativeapi::NATIVE_WINDOW_PROPERTY_FULL_SCREENABLE => Self::FullScreenable,
-            cnativeapi::NATIVE_WINDOW_PROPERTY_CLOSABLE => Self::Closable,
-            cnativeapi::NATIVE_WINDOW_PROPERTY_WINDOW_CONTROL_BUTTONS_VISIBLE => Self::WindowControlButtonsVisible,
-            cnativeapi::NATIVE_WINDOW_PROPERTY_ALWAYS_ON_TOP => Self::AlwaysOnTop,
-            cnativeapi::NATIVE_WINDOW_PROPERTY_ALWAYS_ON_BOTTOM => Self::AlwaysOnBottom,
-            cnativeapi::NATIVE_WINDOW_PROPERTY_TITLE_BAR_STYLE => Self::TitleBarStyle,
-            cnativeapi::NATIVE_WINDOW_PROPERTY_FRAMELESS => Self::Frameless,
-            _ => Self::Title,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_window_property_t {
-        self as cnativeapi::native_window_property_t
-    }
-}
-
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum WindowOcclusionState {
-    Unknown = 0,
-    Visible = 1,
-    Occluded = 2,
-}
-
-impl WindowOcclusionState {
-    pub(crate) fn from_raw(raw: cnativeapi::native_window_occlusion_state_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_WINDOW_OCCLUSION_STATE_UNKNOWN => Self::Unknown,
-            cnativeapi::NATIVE_WINDOW_OCCLUSION_STATE_VISIBLE => Self::Visible,
-            cnativeapi::NATIVE_WINDOW_OCCLUSION_STATE_OCCLUDED => Self::Occluded,
-            _ => Self::Unknown,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_window_occlusion_state_t {
-        self as cnativeapi::native_window_occlusion_state_t
-    }
-}
-
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum VisualEffect {
-    None = 0,
-    Blur = 1,
-    Acrylic = 2,
-    Mica = 3,
-    MicaAlt = 4,
-    Hud = 5,
-    Popover = 6,
-    Menu = 7,
-}
-
-impl VisualEffect {
-    pub(crate) fn from_raw(raw: cnativeapi::native_visual_effect_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_VISUAL_EFFECT_NONE => Self::None,
-            cnativeapi::NATIVE_VISUAL_EFFECT_BLUR => Self::Blur,
-            cnativeapi::NATIVE_VISUAL_EFFECT_ACRYLIC => Self::Acrylic,
-            cnativeapi::NATIVE_VISUAL_EFFECT_MICA => Self::Mica,
-            cnativeapi::NATIVE_VISUAL_EFFECT_MICA_ALT => Self::MicaAlt,
-            cnativeapi::NATIVE_VISUAL_EFFECT_HUD => Self::Hud,
-            cnativeapi::NATIVE_VISUAL_EFFECT_POPOVER => Self::Popover,
-            cnativeapi::NATIVE_VISUAL_EFFECT_MENU => Self::Menu,
-            _ => Self::None,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_visual_effect_t {
-        self as cnativeapi::native_visual_effect_t
-    }
-}
-
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum ResizeEdge {
-    Top = 0,
-    Left = 1,
-    Right = 2,
-    Bottom = 3,
-    TopLeft = 4,
-    TopRight = 5,
-    BottomLeft = 6,
-    BottomRight = 7,
-}
-
-impl ResizeEdge {
-    pub(crate) fn from_raw(raw: cnativeapi::native_resize_edge_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_RESIZE_EDGE_TOP => Self::Top,
-            cnativeapi::NATIVE_RESIZE_EDGE_LEFT => Self::Left,
-            cnativeapi::NATIVE_RESIZE_EDGE_RIGHT => Self::Right,
-            cnativeapi::NATIVE_RESIZE_EDGE_BOTTOM => Self::Bottom,
-            cnativeapi::NATIVE_RESIZE_EDGE_TOP_LEFT => Self::TopLeft,
-            cnativeapi::NATIVE_RESIZE_EDGE_TOP_RIGHT => Self::TopRight,
-            cnativeapi::NATIVE_RESIZE_EDGE_BOTTOM_LEFT => Self::BottomLeft,
-            cnativeapi::NATIVE_RESIZE_EDGE_BOTTOM_RIGHT => Self::BottomRight,
-            _ => Self::Top,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_resize_edge_t {
-        self as cnativeapi::native_resize_edge_t
-    }
-}
+define_enum!(ResizeEdge, cnativeapi::native_resize_edge_t, Top, Top => NATIVE_RESIZE_EDGE_TOP = 0, Left => NATIVE_RESIZE_EDGE_LEFT = 1, Right => NATIVE_RESIZE_EDGE_RIGHT = 2, Bottom => NATIVE_RESIZE_EDGE_BOTTOM = 3, TopLeft => NATIVE_RESIZE_EDGE_TOP_LEFT = 4, TopRight => NATIVE_RESIZE_EDGE_TOP_RIGHT = 5, BottomLeft => NATIVE_RESIZE_EDGE_BOTTOM_LEFT = 6, BottomRight => NATIVE_RESIZE_EDGE_BOTTOM_RIGHT = 7);
 
 /// One `WindowEvent`, in its concrete form.
 #[derive(Debug, Clone, PartialEq)]
@@ -321,31 +92,9 @@ impl WindowEvent {
     }
 }
 
-/// Owned handle to a native `Window`.
-#[derive(Debug)]
-#[repr(transparent)]
-pub struct Window {
-    handle: cnativeapi::native_window_t,
-}
+define_handle!(Window, WindowRef, cnativeapi::native_window_t, native_window_free, native_object = native_window_get_native_object);
 
 impl Window {
-    /// Adopts a handle returned by the C API.
-    ///
-    /// # Safety
-    /// `handle` must be a live handle that is not owned elsewhere.
-    pub unsafe fn from_raw(handle: cnativeapi::native_window_t) -> Option<Self> {
-        if handle == 0 {
-            None
-        } else {
-            Some(Self { handle })
-        }
-    }
-
-    /// Borrows the underlying C handle.
-    pub fn as_raw(&self) -> cnativeapi::native_window_t {
-        self.handle
-    }
-
     /// Creates a new `Window`; returns `None` if the native side failed.
     pub fn new() -> Option<Self> {
         unsafe {
@@ -1287,72 +1036,20 @@ impl Window {
         }
     }
 
-    /// Platform-specific native object behind this handle.
-    pub fn native_object(&self) -> *mut std::ffi::c_void {
-        unsafe { cnativeapi::native_window_get_native_object(self.handle) }
-    }
-
     /// Registers `callback` for every `WindowEvent` this `Window` emits.
-    ///
-    /// The closure is dropped on the main thread once the listener is removed
-    /// or its emitter destroyed.
     pub fn add_listener(&self, callback: impl Fn(&WindowEvent) + Send + Sync + 'static) -> ListenerId {
         unsafe extern "C" fn trampoline(event: *const cnativeapi::native_window_event_t, user_data: *mut std::ffi::c_void) {
-            if event.is_null() || user_data.is_null() {
-                return;
-            }
+            if event.is_null() || user_data.is_null() { return; }
             let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let callback = &*(user_data as *const Box<dyn Fn(&WindowEvent) + Send + Sync>);
-                if let Some(event) = WindowEvent::from_raw(&*event) {
-                    callback(&event);
-                }
+                let cb = &*(user_data as *const Box<dyn Fn(&WindowEvent) + Send + Sync>); if let Some(ev) = WindowEvent::from_raw(&*event) { cb(&ev); }
             }));
         }
-        let boxed: Box<Box<dyn Fn(&WindowEvent) + Send + Sync>> = Box::new(Box::new(callback));
-        let user_data = Box::into_raw(boxed) as *mut std::ffi::c_void;
-        unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-            if !user_data.is_null() {
-                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    drop(Box::from_raw(user_data as *mut Box<dyn Fn(&WindowEvent) + Send + Sync>));
-                }));
-            }
-        }
-        unsafe { cnativeapi::native_window_add_listener(self.handle, Some(trampoline), user_data, Some(release)) }
+        let user_data = crate::support::box_user_data::<Box<dyn Fn(&WindowEvent) + Send + Sync>>(Box::new(callback));
+        unsafe { cnativeapi::native_window_add_listener(self.handle, Some(trampoline), user_data, Some(crate::support::release_user_data::<Box<dyn Fn(&WindowEvent) + Send + Sync>>)) }
     }
 
     /// Unregisters a listener. Returns false if unknown.
-    pub fn remove_listener(&self, listener_id: ListenerId) -> bool {
-        unsafe { cnativeapi::native_window_remove_listener(self.handle, listener_id) }
-    }
+    pub fn remove_listener(&self, listener_id: ListenerId) -> bool { unsafe { cnativeapi::native_window_remove_listener(self.handle, listener_id) } }
 
-}
-
-impl Drop for Window {
-    fn drop(&mut self) {
-        if self.handle != 0 {
-            unsafe { cnativeapi::native_window_free(self.handle) };
-        }
-    }
-}
-
-/// A `Window` owned elsewhere; using it does not release it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct WindowRef(cnativeapi::native_window_t);
-
-impl WindowRef {
-    pub(crate) fn from_raw(handle: cnativeapi::native_window_t) -> Self {
-        Self(handle)
-    }
-
-    pub fn as_raw(&self) -> cnativeapi::native_window_t {
-        self.0
-    }
-
-    /// Runs `f` against the borrowed handle. The `Window` it receives
-    /// must not outlive the call.
-    pub fn with<R>(&self, f: impl FnOnce(&Window) -> R) -> R {
-        let borrowed = std::mem::ManuallyDrop::new(Window { handle: self.0 });
-        f(&borrowed)
-    }
 }
 

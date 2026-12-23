@@ -8,37 +8,11 @@ import 'dart:ffi' as ffi;
 import 'package:cnativeapi/cnativeapi.dart' as c;
 import 'package:ffi/ffi.dart' as pkg_ffi;
 
+import 'shared_types.dart';
 import 'callbacks.dart';
 
-typedef ShortcutId = int;
-
-/// Defines the scope of a keyboard shortcut.
-///
-/// This enum specifies whether a shortcut is active globally (system-wide) or only when the application has focus (application-local).
-enum ShortcutScope {
-  /// Global shortcut that works system-wide.
-  ///
-  /// The shortcut will be triggered regardless of which application has focus. This requires appropriate system permissions on some platforms.
-  global(0),
-
-  /// Application-local shortcut.
-  ///
-  /// The shortcut will only be triggered when the application has focus. This is less intrusive and doesn't require special permissions.
-  application(1);
-
-  /// Creates a [ShortcutScope] with its native integer [value].
-  const ShortcutScope(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [ShortcutScope] matching [value], falling back to [ShortcutScope.global].
-  static ShortcutScope fromValue(int value) => switch (value) {
-    0 => ShortcutScope.global,
-    1 => ShortcutScope.application,
-    _ => ShortcutScope.global,
-  };
-
+/// Raw C enum conversion for [ShortcutScope].
+extension ShortcutScopeNativeRaw on ShortcutScope {
   /// The corresponding raw C enum value.
   c.native_shortcut_scope_t get raw =>
       c.native_shortcut_scope_t.fromValue(value);
@@ -106,12 +80,8 @@ class ShortcutOptions {
   /// Reads a [ShortcutOptions] from its native C form.
   factory ShortcutOptions.fromNative(c.native_shortcut_options_t raw) =>
       ShortcutOptions(
-        accelerator: raw.accelerator == ffi.nullptr
-            ? null
-            : raw.accelerator.cast<pkg_ffi.Utf8>().toDartString(),
-        description: raw.description == ffi.nullptr
-            ? null
-            : raw.description.cast<pkg_ffi.Utf8>().toDartString(),
+        accelerator: NativeFfi.fromCString(raw.accelerator),
+        description: NativeFfi.fromCString(raw.description),
         scope: ShortcutScope.fromValue(raw.scopeAsInt),
         enabled: raw.enabled,
       );
@@ -182,9 +152,7 @@ sealed class ShortcutEvent {
             .value) {
       return ShortcutActivatedEvent(
         shortcutId: raw.shortcut_id,
-        accelerator: raw.accelerator == ffi.nullptr
-            ? null
-            : raw.accelerator.cast<pkg_ffi.Utf8>().toDartString(),
+        accelerator: NativeFfi.fromCString(raw.accelerator),
       );
     }
     if (raw.typeAsInt ==
@@ -194,9 +162,7 @@ sealed class ShortcutEvent {
             .value) {
       return ShortcutRegisteredEvent(
         shortcutId: raw.shortcut_id,
-        accelerator: raw.accelerator == ffi.nullptr
-            ? null
-            : raw.accelerator.cast<pkg_ffi.Utf8>().toDartString(),
+        accelerator: NativeFfi.fromCString(raw.accelerator),
       );
     }
     if (raw.typeAsInt ==
@@ -206,9 +172,7 @@ sealed class ShortcutEvent {
             .value) {
       return ShortcutUnregisteredEvent(
         shortcutId: raw.shortcut_id,
-        accelerator: raw.accelerator == ffi.nullptr
-            ? null
-            : raw.accelerator.cast<pkg_ffi.Utf8>().toDartString(),
+        accelerator: NativeFfi.fromCString(raw.accelerator),
       );
     }
     if (raw.typeAsInt ==
@@ -218,14 +182,10 @@ sealed class ShortcutEvent {
             .value) {
       return ShortcutRegistrationFailedEvent(
         shortcutId: raw.shortcut_id,
-        accelerator: raw.accelerator == ffi.nullptr
-            ? null
-            : raw.accelerator.cast<pkg_ffi.Utf8>().toDartString(),
-        errorMessage: raw.data.registration_failed.error_message == ffi.nullptr
-            ? null
-            : raw.data.registration_failed.error_message
-                  .cast<pkg_ffi.Utf8>()
-                  .toDartString(),
+        accelerator: NativeFfi.fromCString(raw.accelerator),
+        errorMessage: NativeFfi.fromCString(
+          raw.data.registration_failed.error_message,
+        ),
       );
     }
     if (raw.typeAsInt ==
@@ -235,9 +195,7 @@ sealed class ShortcutEvent {
             .value) {
       return ShortcutReleasedEvent(
         shortcutId: raw.shortcut_id,
-        accelerator: raw.accelerator == ffi.nullptr
-            ? null
-            : raw.accelerator.cast<pkg_ffi.Utf8>().toDartString(),
+        accelerator: NativeFfi.fromCString(raw.accelerator),
       );
     }
     return null;
@@ -424,62 +382,14 @@ final class ShortcutReleasedEvent extends ShortcutEvent {
 /// **Note:** Shortcut instances should be created through ShortcutManager::Register() rather than directly constructed.
 ///
 /// **Note:** This class is not thread-safe. All operations should be performed on the main thread or properly synchronized.
-class Shortcut implements ffi.Finalizable {
+class Shortcut extends NativeHandle {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
-  Shortcut.fromHandle(this.nativeHandle) : _owned = true {
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.attach(
-        this,
-        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
-        detach: this,
-      );
-    } else {
-      final box = c.native_handle_box(nativeHandle);
-      if (box != ffi.nullptr) {
-        _finalizerBox = box;
-        _boxedFinalizer.attach(this, box, detach: this);
-      }
-    }
-  }
+  Shortcut.fromHandle(int nativeHandle)
+    : super.fromHandle(nativeHandle, c.native_shortcut_free);
 
   /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
-  Shortcut.borrowed(this.nativeHandle) : _owned = false;
-
-  /// The underlying handle-table entry.
-  final int nativeHandle;
-  final bool _owned;
-  bool _disposed = false;
-  ffi.Pointer<ffi.Void>? _finalizerBox;
-
-  static final _finalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize),
-  );
-
-  static final _boxedFinalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize_box),
-  );
-
-  /// Releases the handle now instead of at collection.
-  void dispose() {
-    if (!_owned || _disposed) return;
-    _disposed = true;
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.detach(this);
-    } else {
-      _boxedFinalizer.detach(this);
-      final box = _finalizerBox;
-      _finalizerBox = null;
-      if (box != null && box != ffi.nullptr) {
-        c.native_handle_box_free(box);
-      }
-    }
-    c.native_shortcut_free(nativeHandle);
-  }
+  Shortcut.borrowed(super.nativeHandle) : super.borrowed();
 
   /// Constructor for creating a shortcut with detailed options.
   ///
@@ -551,10 +461,7 @@ class Shortcut implements ffi.Finalizable {
   /// Returns: The accelerator string
   String? get accelerator {
     final resultPointer = c.native_shortcut_get_accelerator(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Gets the stable application-defined registration key.
@@ -562,10 +469,7 @@ class Shortcut implements ffi.Finalizable {
   /// Returns: The key passed to RequestRegistration, or an empty string for a synchronously registered shortcut. This is separate from the runtime ID.
   String? get registrationKey {
     final resultPointer = c.native_shortcut_get_registration_key(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Gets the desktop's current human-readable shortcut binding.
@@ -575,10 +479,7 @@ class Shortcut implements ffi.Finalizable {
     final resultPointer = c.native_shortcut_get_trigger_description(
       nativeHandle,
     );
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Get the human-readable description of this shortcut.
@@ -588,10 +489,7 @@ class Shortcut implements ffi.Finalizable {
   /// Returns: The shortcut description
   String? get description {
     final resultPointer = c.native_shortcut_get_description(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Set a new description for this shortcut.

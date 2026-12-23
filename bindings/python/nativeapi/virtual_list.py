@@ -64,11 +64,7 @@ class VirtualList(_view.View):
         slot_id: int,
         content_view: _view.View | None,
     ) -> None:
-        _C.native_virtual_list_set_slot_content_view(
-            self._handle,
-            slot_id,
-            _rt.handle_of(content_view),
-        )
+        _C.native_virtual_list_set_slot_content_view(self._handle, slot_id, _rt.handle_of(content_view))
 
     def set_slot_extent(self, slot_id: int, extent: float) -> None:
         _C.native_virtual_list_set_slot_extent(self._handle, slot_id, extent)
@@ -105,10 +101,7 @@ class VirtualList(_view.View):
     def set_recycle_slot_handler(self, handler: Callable[[int], None] | None) -> None:
         native_handler = _C.native_longlong_callback_t()
         if handler is not None:
-            native_handler = _rt.make_callback(
-                _C.native_longlong_callback_t,
-                lambda a0, _user_data: handler(a0),
-            )
+            native_handler = _rt.make_callback(_C.native_longlong_callback_t, lambda a0, _user_data: handler(a0))
         _C.native_virtual_list_set_recycle_slot_handler(
             self._handle,
             native_handler,
@@ -119,10 +112,7 @@ class VirtualList(_view.View):
     def set_teardown_slot_handler(self, handler: Callable[[int], None] | None) -> None:
         native_handler = _C.native_longlong_callback_t()
         if handler is not None:
-            native_handler = _rt.make_callback(
-                _C.native_longlong_callback_t,
-                lambda a0, _user_data: handler(a0),
-            )
+            native_handler = _rt.make_callback(_C.native_longlong_callback_t, lambda a0, _user_data: handler(a0))
         _C.native_virtual_list_set_teardown_slot_handler(
             self._handle,
             native_handler,

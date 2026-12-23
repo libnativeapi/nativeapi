@@ -92,41 +92,8 @@ public enum ShortcutEvent {
 }
 
 /// Owned handle to a native `Shortcut`.
-public class Shortcut {
-  public let nativeHandle: native_shortcut_t
-  private let ownsHandle: Bool
-  private var disposed = false
-
-  public init(nativeHandle: native_shortcut_t, ownsHandle: Bool = true) {
-    self.nativeHandle = nativeHandle
-    self.ownsHandle = ownsHandle
-  }
-
-  deinit {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
-    #if os(WASI)
-    performReleaseNativeHandle()
-    #else
-    native_handle_finalize_u64(nativeHandle)
-    #endif
-  }
-
-  /// Releases this reference now; call on the UI thread.
-  public func dispose() {
-    releaseNativeHandle()
-  }
-
-  /// Releases this reference with its own C ABI function if owned and not yet disposed.
-  public func releaseNativeHandle() {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
-    performReleaseNativeHandle()
-  }
-
-  func performReleaseNativeHandle() {
-    native_shortcut_free(nativeHandle)
-  }
+public class Shortcut: NativeHandleObject {
+  override func performReleaseNativeHandle() { native_shortcut_free(nativeHandle) }
 
   /// Creates a new `Shortcut`; returns nil if the native side failed.
   public class func createWithIdAndOptions(_ id: ShortcutId, options: ShortcutOptions) -> Shortcut? {

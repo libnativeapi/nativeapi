@@ -78,12 +78,7 @@ class CanvasView(_view.View):
             if commands
             else None
         )
-        _C.native_canvas_view_set_path(
-            self._handle,
-            native_commands,
-            len(commands),
-            even_odd,
-        )
+        _C.native_canvas_view_set_path(self._handle, native_commands, len(commands), even_odd)
 
     def set_fill_color(self, color: _color.Color) -> None:
         _C.native_canvas_view_set_fill_color(self._handle, color._to_c())
@@ -110,13 +105,7 @@ class CanvasView(_view.View):
             if stops
             else None
         )
-        _C.native_canvas_view_set_linear_gradient(
-            self._handle,
-            start._to_c(),
-            end._to_c(),
-            native_stops,
-            len(stops),
-        )
+        _C.native_canvas_view_set_linear_gradient(self._handle, start._to_c(), end._to_c(), native_stops, len(stops))
 
     def set_radial_gradient(
         self,

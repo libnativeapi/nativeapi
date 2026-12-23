@@ -18,9 +18,7 @@ class ProtocolHandlerEvent:
     @staticmethod
     def _from_c(raw: _C.native_protocol_handler_event_t) -> ProtocolHandlerEvent | None:
         if raw.type == 0:
-            return ProtocolUrlReceivedEvent(
-                _rt.decode(raw.data.protocol_url_received.url),
-            )
+            return ProtocolUrlReceivedEvent(_rt.decode(raw.data.protocol_url_received.url))
         return None
 
 
@@ -75,7 +73,4 @@ class ProtocolHandler:
     @staticmethod
     def remove_listener(listener_id: int) -> bool:
         """Unregisters a listener. Returns False if unknown."""
-        return _rt.remove_listener(
-            _C.native_protocol_handler_remove_listener,
-            listener_id,
-        )
+        return _rt.remove_listener(_C.native_protocol_handler_remove_listener, listener_id)

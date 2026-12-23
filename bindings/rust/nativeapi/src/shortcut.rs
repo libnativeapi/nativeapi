@@ -8,26 +8,7 @@ use std::ffi::{CStr, CString};
 
 pub type ShortcutId = u32;
 
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum ShortcutScope {
-    Global = 0,
-    Application = 1,
-}
-
-impl ShortcutScope {
-    pub(crate) fn from_raw(raw: cnativeapi::native_shortcut_scope_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_SHORTCUT_SCOPE_GLOBAL => Self::Global,
-            cnativeapi::NATIVE_SHORTCUT_SCOPE_APPLICATION => Self::Application,
-            _ => Self::Global,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_shortcut_scope_t {
-        self as cnativeapi::native_shortcut_scope_t
-    }
-}
+define_enum!(ShortcutScope, cnativeapi::native_shortcut_scope_t, Global, Global => NATIVE_SHORTCUT_SCOPE_GLOBAL = 0, Application => NATIVE_SHORTCUT_SCOPE_APPLICATION = 1);
 
 #[derive(Clone)]
 pub struct ShortcutOptions {
@@ -55,25 +36,13 @@ impl ShortcutOptions {
         raw.accelerator = accelerator_owned.as_ref().map_or(std::ptr::null_mut(), |value| value.as_ptr() as *mut _);
         if let Some(callback) = &self.callback {
             unsafe extern "C" fn trampoline(user_data: *mut std::ffi::c_void) {
-                if user_data.is_null() {
-                    return;
-                }
-                let callback = &*(user_data as *const std::sync::Arc<dyn Fn() + Send + Sync>);
-                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback()));
-            }
-            fn into_user_data(callback: std::sync::Arc<dyn Fn() + Send + Sync>) -> *mut std::ffi::c_void {
-                Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
-            }
-            unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-                if !user_data.is_null() {
-                    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                        drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn() + Send + Sync>));
-                    }));
-                }
+                if user_data.is_null() { return; }
+                let cb = &*(user_data as *const std::sync::Arc<dyn Fn() + Send + Sync>);
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| cb()));
             }
             raw.callback = Some(trampoline);
-            raw.callback_user_data = into_user_data(callback.clone());
-            raw.callback_release_user_data = Some(release);
+            raw.callback_user_data = crate::support::box_user_data(callback.clone());
+            raw.callback_release_user_data = Some(crate::support::release_user_data::<std::sync::Arc<dyn Fn() + Send + Sync>>);
         }
         let description_owned = self.description.as_deref().map(|value| CString::new(value).unwrap_or_default());
         raw.description = description_owned.as_ref().map_or(std::ptr::null_mut(), |value| value.as_ptr() as *mut _);
@@ -112,31 +81,9 @@ impl ShortcutEvent {
     }
 }
 
-/// Owned handle to a native `Shortcut`.
-#[derive(Debug)]
-#[repr(transparent)]
-pub struct Shortcut {
-    handle: cnativeapi::native_shortcut_t,
-}
+define_handle!(Shortcut, ShortcutRef, cnativeapi::native_shortcut_t, native_shortcut_free);
 
 impl Shortcut {
-    /// Adopts a handle returned by the C API.
-    ///
-    /// # Safety
-    /// `handle` must be a live handle that is not owned elsewhere.
-    pub unsafe fn from_raw(handle: cnativeapi::native_shortcut_t) -> Option<Self> {
-        if handle == 0 {
-            None
-        } else {
-            Some(Self { handle })
-        }
-    }
-
-    /// Borrows the underlying C handle.
-    pub fn as_raw(&self) -> cnativeapi::native_shortcut_t {
-        self.handle
-    }
-
     /// Creates a new `Shortcut`; returns `None` if the native side failed.
     pub fn with_id_and_options(id: ShortcutId, options: &ShortcutOptions) -> Option<Self> {
         let options_raw = options.to_raw();
@@ -149,25 +96,13 @@ impl Shortcut {
     pub fn with_id_and_accelerator_and_callback(id: ShortcutId, accelerator: &str, callback: impl Fn() + Send + Sync + 'static) -> Option<Self> {
         let accelerator_native = CString::new(accelerator).expect("string argument contains interior nul byte");
         unsafe extern "C" fn trampoline(user_data: *mut std::ffi::c_void) {
-            if user_data.is_null() {
-                return;
-            }
-            let callback = &*(user_data as *const std::sync::Arc<dyn Fn() + Send + Sync>);
-            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback()));
+            if user_data.is_null() { return; }
+            let cb = &*(user_data as *const std::sync::Arc<dyn Fn() + Send + Sync>);
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| cb()));
         }
-        fn into_user_data(callback: std::sync::Arc<dyn Fn() + Send + Sync>) -> *mut std::ffi::c_void {
-            Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
-        }
-        unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-            if !user_data.is_null() {
-                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn() + Send + Sync>));
-                }));
-            }
-        }
-        let callback_user_data = into_user_data(std::sync::Arc::new(callback));
+        let callback_user_data = crate::support::box_user_data::<std::sync::Arc<dyn Fn() + Send + Sync>>(std::sync::Arc::new(callback));
         unsafe {
-            Self::from_raw(cnativeapi::native_shortcut_create_with_id_and_accelerator_and_callback(id, accelerator_native.as_ptr(), Some(trampoline), callback_user_data, Some(release)))
+            Self::from_raw(cnativeapi::native_shortcut_create_with_id_and_accelerator_and_callback(id, accelerator_native.as_ptr(), Some(trampoline), callback_user_data, Some(crate::support::release_user_data::<std::sync::Arc<dyn Fn() + Send + Sync>>)))
         }
     }
 
@@ -258,56 +193,15 @@ impl Shortcut {
 
     pub fn set_callback(&self, callback: impl Fn() + Send + Sync + 'static) {
         unsafe extern "C" fn trampoline(user_data: *mut std::ffi::c_void) {
-            if user_data.is_null() {
-                return;
-            }
-            let callback = &*(user_data as *const std::sync::Arc<dyn Fn() + Send + Sync>);
-            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback()));
+            if user_data.is_null() { return; }
+            let cb = &*(user_data as *const std::sync::Arc<dyn Fn() + Send + Sync>);
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| cb()));
         }
-        fn into_user_data(callback: std::sync::Arc<dyn Fn() + Send + Sync>) -> *mut std::ffi::c_void {
-            Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
-        }
-        unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-            if !user_data.is_null() {
-                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn() + Send + Sync>));
-                }));
-            }
-        }
-        let callback_user_data = into_user_data(std::sync::Arc::new(callback));
+        let callback_user_data = crate::support::box_user_data::<std::sync::Arc<dyn Fn() + Send + Sync>>(std::sync::Arc::new(callback));
         unsafe {
-            cnativeapi::native_shortcut_set_callback(self.handle, Some(trampoline), callback_user_data, Some(release));
+            cnativeapi::native_shortcut_set_callback(self.handle, Some(trampoline), callback_user_data, Some(crate::support::release_user_data::<std::sync::Arc<dyn Fn() + Send + Sync>>));
         }
     }
 
-}
-
-impl Drop for Shortcut {
-    fn drop(&mut self) {
-        if self.handle != 0 {
-            unsafe { cnativeapi::native_shortcut_free(self.handle) };
-        }
-    }
-}
-
-/// A `Shortcut` owned elsewhere; using it does not release it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ShortcutRef(cnativeapi::native_shortcut_t);
-
-impl ShortcutRef {
-    pub(crate) fn from_raw(handle: cnativeapi::native_shortcut_t) -> Self {
-        Self(handle)
-    }
-
-    pub fn as_raw(&self) -> cnativeapi::native_shortcut_t {
-        self.0
-    }
-
-    /// Runs `f` against the borrowed handle. The `Shortcut` it receives
-    /// must not outlive the call.
-    pub fn with<R>(&self, f: impl FnOnce(&Shortcut) -> R) -> R {
-        let borrowed = std::mem::ManuallyDrop::new(Shortcut { handle: self.0 });
-        f(&borrowed)
-    }
 }
 

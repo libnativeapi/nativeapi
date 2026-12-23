@@ -7,148 +7,70 @@ namespace nativeapi_js {
 namespace {
 
 napi_value Js_native_file_dialog_create(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  native_file_dialog_mode_t p0 = {};
-  if (!GetNumber(env, args[0], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  native_file_dialog_mode_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[0], &p0));
   auto result = OnMainThread([&] { return native_file_dialog_create(p0); });
   return Value::BigInt(result).ToJs(env);
 }
 
 napi_value Js_native_file_dialog_free(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   OnMainThread([&] { return native_file_dialog_free(self); });
   return Undefined(env);
 }
 
 napi_value Js_native_file_dialog_is_supported(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_file_dialog_is_supported(); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_file_dialog_is_mode_supported(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  native_file_dialog_mode_t p0 = {};
-  if (!GetNumber(env, args[0], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  native_file_dialog_mode_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[0], &p0));
   auto result = OnMainThread([&] { return native_file_dialog_is_mode_supported(p0); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_file_dialog_set_parent_window(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  native_window_t p0 = {};
-  if (!GetHandle(env, args[1], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  native_window_t p0 = {}; NATIVEAPI_CHECK(GetHandle(env, args[1], &p0));
   auto result = OnMainThread([&] { return native_file_dialog_set_parent_window(self, p0); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_file_dialog_set_file_types(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  native_string_list_t p0 = {};
-  if (!GetStringList(env, args[1], arena, &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_SELF;
+  native_string_list_t p0 = {}; NATIVEAPI_CHECK(GetStringList(env, args[1], arena, &p0));
   auto result = OnMainThread([&] { return native_file_dialog_set_file_types(self, p0); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_file_dialog_set_suggested_file_name(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  const char* p0 = {};
-  if (!GetString(env, args[1], arena, &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_SELF;
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[1], arena, &p0));
   auto result = OnMainThread([&] { return native_file_dialog_set_suggested_file_name(self, p0); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_file_dialog_set_prompt(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  const char* p0 = {};
-  if (!GetString(env, args[1], arena, &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_SELF;
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[1], arena, &p0));
   auto result = OnMainThread([&] { return native_file_dialog_set_prompt(self, p0); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_file_dialog_get_prompt(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_file_dialog_get_prompt(self); });
   Value value = Value::String(result ? result : "");
   free_c_str(result);
@@ -156,35 +78,17 @@ napi_value Js_native_file_dialog_get_prompt(napi_env env, napi_callback_info inf
 }
 
 napi_value Js_native_file_dialog_set_message(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  const char* p0 = {};
-  if (!GetString(env, args[1], arena, &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_SELF;
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[1], arena, &p0));
   auto result = OnMainThread([&] { return native_file_dialog_set_message(self, p0); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_file_dialog_get_message(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_file_dialog_get_message(self); });
   Value value = Value::String(result ? result : "");
   free_c_str(result);
@@ -192,148 +96,67 @@ napi_value Js_native_file_dialog_get_message(napi_env env, napi_callback_info in
 }
 
 napi_value Js_native_file_dialog_set_can_create_directories(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  bool p0 = {};
-  if (!GetBool(env, args[1], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  bool p0 = {}; NATIVEAPI_CHECK(GetBool(env, args[1], &p0));
   auto result = OnMainThread([&] { return native_file_dialog_set_can_create_directories(self, p0); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_file_dialog_get_can_create_directories(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_file_dialog_get_can_create_directories(self); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_file_dialog_get_modality(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_file_dialog_get_modality(self); });
   return Value::Number(static_cast<double>(result)).ToJs(env);
 }
 
 napi_value Js_native_file_dialog_set_modality(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  native_dialog_modality_t p0 = {};
-  if (!GetNumber(env, args[1], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  native_dialog_modality_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[1], &p0));
   OnMainThread([&] { return native_file_dialog_set_modality(self, p0); });
   return Undefined(env);
 }
 
 napi_value Js_native_file_dialog_open(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_file_dialog_open(self); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_file_dialog_open_async(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  Callback* p0 = nullptr;
-  if (!GetCallback(env, args[1], /*optional=*/false, &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  Callback* p0 = nullptr; NATIVEAPI_CHECK(GetCallback(env, args[1], false, &p0));
   OnMainThread([&] { return native_file_dialog_open_async(self, +[](bool arg0, void* user_data) { Callback::Dispatch(user_data, {Value::Bool(arg0)}); }, p0, &Callback::ReleaseUserData); });
   return Undefined(env);
 }
 
 napi_value Js_native_file_dialog_close(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_file_dialog_close(self); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_file_dialog_get_result(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_file_dialog_get_result(self); });
   return Value::Number(static_cast<double>(result)).ToJs(env);
 }
 
 napi_value Js_native_file_dialog_get_paths(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_file_dialog_get_paths(self); });
   Value value = CopyStringList(result);
   native_string_list_free(&result);
@@ -341,35 +164,16 @@ napi_value Js_native_file_dialog_get_paths(napi_env env, napi_callback_info info
 }
 
 napi_value Js_native_file_dialog_get_selected_file_count(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_file_dialog_get_selected_file_count(self); });
   return Value::Number(static_cast<double>(result)).ToJs(env);
 }
 
 napi_value Js_native_file_dialog_get_selected_file_name(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  unsigned long p0 = {};
-  if (!GetNumber(env, args[1], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  unsigned long p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[1], &p0));
   auto result = OnMainThread([&] { return native_file_dialog_get_selected_file_name(self, p0); });
   Value value = Value::String(result ? result : "");
   free_c_str(result);
@@ -377,20 +181,9 @@ napi_value Js_native_file_dialog_get_selected_file_name(napi_env env, napi_callb
 }
 
 napi_value Js_native_file_dialog_get_selected_file_mime_type(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  unsigned long p0 = {};
-  if (!GetNumber(env, args[1], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  unsigned long p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[1], &p0));
   auto result = OnMainThread([&] { return native_file_dialog_get_selected_file_mime_type(self, p0); });
   Value value = Value::String(result ? result : "");
   free_c_str(result);
@@ -398,20 +191,9 @@ napi_value Js_native_file_dialog_get_selected_file_mime_type(napi_env env, napi_
 }
 
 napi_value Js_native_file_dialog_get_selected_file_data_base64(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  unsigned long p0 = {};
-  if (!GetNumber(env, args[1], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  unsigned long p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[1], &p0));
   auto result = OnMainThread([&] { return native_file_dialog_get_selected_file_data_base64(self, p0); });
   Value value = Value::String(result ? result : "");
   free_c_str(result);
@@ -419,31 +201,15 @@ napi_value Js_native_file_dialog_get_selected_file_data_base64(napi_env env, nap
 }
 
 napi_value Js_native_file_dialog_clear_selected_files(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   OnMainThread([&] { return native_file_dialog_clear_selected_files(self); });
   return Undefined(env);
 }
 
 napi_value Js_native_file_dialog_get_last_error(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_file_dialog_get_last_error(self); });
   Value value = Value::String(result ? result : "");
   free_c_str(result);

@@ -6,34 +6,7 @@
 use cnativeapi;
 use std::ffi::{CStr, CString};
 
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum UrlOpenErrorCode {
-    None = 0,
-    InvalidUrlEmpty = 1,
-    InvalidUrlMissingScheme = 2,
-    InvalidUrlUnsupportedScheme = 3,
-    UnsupportedPlatform = 4,
-    InvocationFailed = 5,
-}
-
-impl UrlOpenErrorCode {
-    pub(crate) fn from_raw(raw: cnativeapi::native_url_open_error_code_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_URL_OPEN_ERROR_CODE_NONE => Self::None,
-            cnativeapi::NATIVE_URL_OPEN_ERROR_CODE_INVALID_URL_EMPTY => Self::InvalidUrlEmpty,
-            cnativeapi::NATIVE_URL_OPEN_ERROR_CODE_INVALID_URL_MISSING_SCHEME => Self::InvalidUrlMissingScheme,
-            cnativeapi::NATIVE_URL_OPEN_ERROR_CODE_INVALID_URL_UNSUPPORTED_SCHEME => Self::InvalidUrlUnsupportedScheme,
-            cnativeapi::NATIVE_URL_OPEN_ERROR_CODE_UNSUPPORTED_PLATFORM => Self::UnsupportedPlatform,
-            cnativeapi::NATIVE_URL_OPEN_ERROR_CODE_INVOCATION_FAILED => Self::InvocationFailed,
-            _ => Self::None,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_url_open_error_code_t {
-        self as cnativeapi::native_url_open_error_code_t
-    }
-}
+define_enum!(UrlOpenErrorCode, cnativeapi::native_url_open_error_code_t, None, None => NATIVE_URL_OPEN_ERROR_CODE_NONE = 0, InvalidUrlEmpty => NATIVE_URL_OPEN_ERROR_CODE_INVALID_URL_EMPTY = 1, InvalidUrlMissingScheme => NATIVE_URL_OPEN_ERROR_CODE_INVALID_URL_MISSING_SCHEME = 2, InvalidUrlUnsupportedScheme => NATIVE_URL_OPEN_ERROR_CODE_INVALID_URL_UNSUPPORTED_SCHEME = 3, UnsupportedPlatform => NATIVE_URL_OPEN_ERROR_CODE_UNSUPPORTED_PLATFORM = 4, InvocationFailed => NATIVE_URL_OPEN_ERROR_CODE_INVOCATION_FAILED = 5);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UrlOpenResult {

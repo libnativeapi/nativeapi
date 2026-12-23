@@ -45,145 +45,26 @@ public sealed partial class DropTarget : IDisposable
     private ulong _nativeHandle;
     public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
-
-    public DropTarget(ulong nativeHandle, bool ownsHandle = true)
-    {
-        _nativeHandle = nativeHandle;
-        _ownsHandle = ownsHandle;
-        if (!ownsHandle)
-        {
-            GC.SuppressFinalize(this);
-        }
-    }
-
-    ~DropTarget() => ReleaseHandle(finalizing: true);
-
-    public void Dispose()
-    {
-        ReleaseHandle(finalizing: false);
-        GC.SuppressFinalize(this);
-    }
-
-    private void ReleaseHandle(bool finalizing)
-    {
-        if (!_ownsHandle)
-        {
-            return;
-        }
-        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
-        if (handle != 0)
-        {
-            if (finalizing)
-            {
-                Interop.native_handle_finalize_u64(handle);
-            }
-            else
-            {
-                Interop.native_drop_target_free(handle);
-            }
-        }
-    }
+    public DropTarget(ulong nativeHandle, bool ownsHandle = true) { _nativeHandle = nativeHandle; _ownsHandle = ownsHandle; if (!ownsHandle) GC.SuppressFinalize(this); }
+    ~DropTarget() => Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, true, Interop.native_drop_target_free);
+    public void Dispose() { Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, false, Interop.native_drop_target_free); GC.SuppressFinalize(this); }
 
     /// <summary>Creates a new DropTarget; returns null if the native side failed.</summary>
-    public static DropTarget? Create(Window? window)
-    {
-        var handle = Interop.native_drop_target_create(window?.NativeHandle ?? 0);
-        return handle == 0 ? null : new DropTarget(handle);
-    }
+    public static DropTarget? Create(Window? window) => Interop.WrapOwned(Interop.native_drop_target_create(window?.NativeHandle ?? 0), static __h => new DropTarget(__h));
 
-    public static bool IsSupported()
-    {
-        var rawResult = Interop.native_drop_target_is_supported();
-        return rawResult;
-    }
+    public static bool IsSupported() => Interop.native_drop_target_is_supported();
 
-    public uint WindowId
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_drop_target_get_window_id(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public uint WindowId => Interop.WithHandle(this, NativeHandle, __h => Interop.native_drop_target_get_window_id(__h));
 
-    public void SetDropOperation(DragOperation operation)
-    {
-        try
-        {
-            Interop.native_drop_target_set_drop_operation(NativeHandle, (int)operation);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetDropOperation(DragOperation operation) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_drop_target_set_drop_operation(__h, (int)operation));
 
-    public DragOperation DropOperation
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_drop_target_get_drop_operation(NativeHandle);
-                return (DragOperation)rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public DragOperation DropOperation => Interop.WithHandle(this, NativeHandle, __h => (DragOperation)Interop.native_drop_target_get_drop_operation(__h));
 
-    public void SetEnabled(bool isEnabled)
-    {
-        try
-        {
-            Interop.native_drop_target_set_enabled(NativeHandle, isEnabled);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetEnabled(bool isEnabled) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_drop_target_set_enabled(__h, isEnabled));
 
-    public bool IsEnabled
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_drop_target_is_enabled(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsEnabled => Interop.WithHandle(this, NativeHandle, __h => Interop.native_drop_target_is_enabled(__h));
 
-    public bool IsActive
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_drop_target_is_active(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsActive => Interop.WithHandle(this, NativeHandle, __h => Interop.native_drop_target_is_active(__h));
 
     /// <summary>Registers <paramref name="callback"/> for every DropTargetEvent this DropTarget emits.</summary>
     /// <remarks>

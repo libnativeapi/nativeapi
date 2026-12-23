@@ -34,6 +34,50 @@ func nativeapiValidClipboardText(_ value: String?) -> Bool {
   return !value.utf8.contains(0)
 }
 
+/// Shared lifecycle base for every native handle-backed class.
+open class NativeHandleObject {
+  public let nativeHandle: UInt64
+  private let ownsHandle: Bool
+  private var disposed = false
+
+  public init(nativeHandle: UInt64, ownsHandle: Bool = true) {
+    self.nativeHandle = nativeHandle
+    self.ownsHandle = ownsHandle
+  }
+
+  deinit {
+    guard ownsHandle, !disposed else { return }
+    disposed = true
+    #if os(WASI)
+    performReleaseNativeHandle()
+    #else
+    native_handle_finalize_u64(nativeHandle)
+    #endif
+  }
+
+  /// Releases this reference now; call on the UI thread.
+  public func dispose() {
+    releaseNativeHandle()
+  }
+
+  /// Releases this reference with its own C ABI function if owned and not yet disposed.
+  public func releaseNativeHandle() {
+    guard ownsHandle, !disposed else { return }
+    disposed = true
+    performReleaseNativeHandle()
+  }
+
+  func performReleaseNativeHandle() {}
+}
+
+/// Runs a delivery callback if active and completes the delivery handle.
+func nativeapiDeliver(_ delivery: native_event_delivery_t, _ body: () -> Bool) {
+  var accept = false
+  defer { _ = native_event_delivery_complete(delivery, accept) }
+  guard native_event_delivery_is_active(delivery) else { return }
+  accept = body()
+}
+
 /// Releases the callback context the bindings hand to C as `user_data`.
 let nativeapiReleaseUserData: native_release_user_data_t = { userData in
   guard let userData else { return }

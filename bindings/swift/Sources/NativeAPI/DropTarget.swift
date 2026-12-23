@@ -29,41 +29,8 @@ public enum DropTargetEvent {
 }
 
 /// Owned handle to a native `DropTarget`.
-public class DropTarget {
-  public let nativeHandle: native_drop_target_t
-  private let ownsHandle: Bool
-  private var disposed = false
-
-  public init(nativeHandle: native_drop_target_t, ownsHandle: Bool = true) {
-    self.nativeHandle = nativeHandle
-    self.ownsHandle = ownsHandle
-  }
-
-  deinit {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
-    #if os(WASI)
-    performReleaseNativeHandle()
-    #else
-    native_handle_finalize_u64(nativeHandle)
-    #endif
-  }
-
-  /// Releases this reference now; call on the UI thread.
-  public func dispose() {
-    releaseNativeHandle()
-  }
-
-  /// Releases this reference with its own C ABI function if owned and not yet disposed.
-  public func releaseNativeHandle() {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
-    performReleaseNativeHandle()
-  }
-
-  func performReleaseNativeHandle() {
-    native_drop_target_free(nativeHandle)
-  }
+public class DropTarget: NativeHandleObject {
+  override func performReleaseNativeHandle() { native_drop_target_free(nativeHandle) }
 
   /// Creates a new `DropTarget`; returns nil if the native side failed.
   public class func create(_ window: Window?) -> DropTarget? {

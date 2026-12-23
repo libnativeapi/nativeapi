@@ -1,6 +1,48 @@
 use cmake::Config;
 use std::env;
+use std::fs;
 use std::path::PathBuf;
+
+/// Extracts a flat string array under `platform_links.<platform>.<key>` from
+/// `core/src/modules.json` without pulling a JSON parser into build-deps.
+fn manifest_platform_links(manifest: &str, platform: &str, key: &str) -> Vec<String> {
+    let Some((_, after_links)) = manifest.split_once("\"platform_links\"") else {
+        return Vec::new();
+    };
+    let links_section = after_links
+        .split_once("\"base_modules\"")
+        .map_or(after_links, |(section, _)| section);
+    let plat_needle = format!("\"{platform}\"");
+    let Some((_, after_plat)) = links_section.split_once(&plat_needle) else {
+        return Vec::new();
+    };
+    let Some((_, after_open)) = after_plat.split_once('{') else {
+        return Vec::new();
+    };
+    let Some((plat_block, _)) = after_open.split_once('}') else {
+        return Vec::new();
+    };
+    let key_needle = format!("\"{key}\"");
+    let Some((_, after_key)) = plat_block.split_once(&key_needle) else {
+        return Vec::new();
+    };
+    let Some((_, after_bracket)) = after_key.split_once('[') else {
+        return Vec::new();
+    };
+    let Some((array_body, _)) = after_bracket.split_once(']') else {
+        return Vec::new();
+    };
+    array_body
+        .split(',')
+        .filter_map(|item| {
+            let trimmed = item.trim();
+            trimmed
+                .strip_prefix('"')
+                .and_then(|s| s.strip_suffix('"'))
+                .map(str::to_owned)
+        })
+        .collect()
+}
 
 fn main() {
     let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap();
@@ -24,6 +66,10 @@ fn main() {
     for path in ["src", "include", "CMakeLists.txt"] {
         println!("cargo:rerun-if-changed={}", core.join(path).display());
     }
+    let manifest_path = core.join("src/modules.json");
+    println!("cargo:rerun-if-changed={}", manifest_path.display());
+    let manifest = fs::read_to_string(&manifest_path)
+        .unwrap_or_else(|e| panic!("failed to read {}: {e}", manifest_path.display()));
 
     // Configure CMake build
     let mut cmake_config = Config::new(&core);
@@ -70,26 +116,22 @@ fn main() {
             // The Objective-C++ implementations rely on ARC to retain native
             // objects across the host's autorelease pools (notably tray items).
             cmake_config.define("CMAKE_OBJCXX_FLAGS", "-fobjc-arc");
-            // Mirrors src/CMakeLists.txt. Cocoa alone leaves the global
-            // shortcut and launch-at-login implementations unresolved: hotkeys
-            // go through Carbon's RegisterEventHotKey, and login items through
-            // SMAppService.
-            println!("cargo:rustc-link-lib=framework=Cocoa");
-            println!("cargo:rustc-link-lib=framework=QuartzCore");
-            println!("cargo:rustc-link-lib=framework=Carbon");
-            println!("cargo:rustc-link-lib=framework=IOKit");
-            println!("cargo:rustc-link-lib=framework=ServiceManagement");
+            for framework in manifest_platform_links(&manifest, "macos", "frameworks") {
+                println!("cargo:rustc-link-lib=framework={framework}");
+            }
             // ScreenCaptureKit is autolinked by the capture object so apps not
             // using capture do not acquire an unconditional SCK dependency.
-            for framework in ["AVFoundation", "CoreMedia", "CoreVideo", "VideoToolbox"] {
-                println!("cargo:rustc-link-lib=framework={framework}");
+            for framework in manifest_platform_links(&manifest, "macos", "weak_frameworks") {
+                if framework != "ScreenCaptureKit" {
+                    println!("cargo:rustc-link-lib=framework={framework}");
+                }
             }
         }
         "ios" => {
             cmake_config.define("CMAKE_SYSTEM_NAME", "iOS");
-            println!("cargo:rustc-link-lib=framework=UIKit");
-            println!("cargo:rustc-link-lib=framework=Foundation");
-            println!("cargo:rustc-link-lib=framework=CoreGraphics");
+            for framework in manifest_platform_links(&manifest, "ios", "frameworks") {
+                println!("cargo:rustc-link-lib=framework={framework}");
+            }
         }
         "linux" => {
             cmake_config.define("CMAKE_SYSTEM_NAME", "Linux");
@@ -111,34 +153,15 @@ fn main() {
             println!("cargo:rustc-link-lib=pthread");
         }
         "windows" => {
-            println!("cargo:rustc-link-lib=user32");
-            println!("cargo:rustc-link-lib=shell32");
-            println!("cargo:rustc-link-lib=dwmapi");
-            println!("cargo:rustc-link-lib=gdiplus");
-            println!("cargo:rustc-link-lib=crypt32");
-            for library in [
-                "comctl32",
-                "advapi32",
-                "version",
-                "ole32",
-                "uuid",
-                "gdi32",
-                "d3d11",
-                "dxgi",
-                "windowsapp",
-                "runtimeobject",
-                "mfplat",
-                "mfreadwrite",
-                "mfuuid",
-                "windowscodecs",
-            ] {
+            for library in manifest_platform_links(&manifest, "windows", "libs") {
                 println!("cargo:rustc-link-lib={library}");
             }
         }
         "android" => {
             cmake_config.define("ANDROID", "ON");
-            println!("cargo:rustc-link-lib=log");
-            println!("cargo:rustc-link-lib=android");
+            for library in manifest_platform_links(&manifest, "android", "libs") {
+                println!("cargo:rustc-link-lib={library}");
+            }
         }
         _ => {
             println!("cargo:warning=Unsupported target OS: {}", target_os);

@@ -11,9 +11,9 @@ import 'package:ffi/ffi.dart' as pkg_ffi;
 
 import 'image.dart';
 
-import 'support.dart';
-
+import 'shared_types.dart';
 import 'callbacks.dart';
+import 'support.dart';
 
 /// Copyable clipboard content. Missing fields advertise no corresponding format.
 class ClipboardData {
@@ -68,31 +68,14 @@ class ClipboardData {
   }
 
   /// Reads a [ClipboardData] from its native C form.
-  factory ClipboardData.fromNative(
-    c.native_clipboard_data_t raw,
-  ) => ClipboardData(
-    text: raw.text == ffi.nullptr
-        ? null
-        : raw.text.cast<pkg_ffi.Utf8>().toDartString(),
-    html: raw.html == ffi.nullptr
-        ? null
-        : raw.html.cast<pkg_ffi.Utf8>().toDartString(),
-    rtf: raw.rtf == ffi.nullptr
-        ? null
-        : raw.rtf.cast<pkg_ffi.Utf8>().toDartString(),
-    image: (() {
-      final retained = raw.image == 0 ? 0 : c.native_handle_retain(raw.image);
-      return retained == 0 ? null : Image.fromHandle(retained);
-    })(),
-    filePaths: raw.file_paths.items == ffi.nullptr
-        ? <String>[]
-        : [
-            for (var i = 0; i < raw.file_paths.count; i++)
-              raw.file_paths.items[i] == ffi.nullptr
-                  ? ''
-                  : raw.file_paths.items[i].cast<pkg_ffi.Utf8>().toDartString(),
-          ],
-  );
+  factory ClipboardData.fromNative(c.native_clipboard_data_t raw) =>
+      ClipboardData(
+        text: NativeFfi.fromCString(raw.text),
+        html: NativeFfi.fromCString(raw.html),
+        rtf: NativeFfi.fromCString(raw.rtf),
+        image: NativeFfi.retainOwned(raw.image, Image.fromHandle),
+        filePaths: NativeFfi.readStringList(raw.file_paths),
+      );
 
   /// Allocates the C form; free it with [freeNative].
   ffi.Pointer<c.native_clipboard_data_t> allocNative() {
@@ -252,12 +235,7 @@ class Clipboard {
           var accept = false;
           try {
             if (!c.native_event_delivery_is_active(delivery)) return;
-            callback(
-              arg0,
-              arg1 == ffi.nullptr
-                  ? null
-                  : arg1.cast<pkg_ffi.Utf8>().toDartString(),
-            );
+            callback(arg0, NativeFfi.fromCString(arg1));
             accept = true;
           } finally {
             c.native_event_delivery_complete(delivery, accept);
@@ -289,12 +267,7 @@ class Clipboard {
           var accept = false;
           try {
             if (!c.native_event_delivery_is_active(delivery)) return;
-            callback(
-              arg0,
-              arg1 == ffi.nullptr
-                  ? null
-                  : arg1.cast<pkg_ffi.Utf8>().toDartString(),
-            );
+            callback(arg0, NativeFfi.fromCString(arg1));
             accept = true;
           } finally {
             c.native_event_delivery_complete(delivery, accept);
@@ -326,12 +299,7 @@ class Clipboard {
           var accept = false;
           try {
             if (!c.native_event_delivery_is_active(delivery)) return;
-            callback(
-              arg0,
-              arg1 == ffi.nullptr
-                  ? null
-                  : arg1.cast<pkg_ffi.Utf8>().toDartString(),
-            );
+            callback(arg0, NativeFfi.fromCString(arg1));
             accept = true;
           } finally {
             c.native_event_delivery_complete(delivery, accept);
@@ -363,13 +331,7 @@ class Clipboard {
           var accept = false;
           try {
             if (!c.native_event_delivery_is_active(delivery)) return;
-            callback(
-              arg0,
-              (() {
-                final retained = arg1 == 0 ? 0 : c.native_handle_retain(arg1);
-                return retained == 0 ? null : Image.fromHandle(retained);
-              })(),
-            );
+            callback(arg0, NativeFfi.retainOwned(arg1, Image.fromHandle));
             accept = true;
           } finally {
             c.native_event_delivery_complete(delivery, accept);
@@ -404,24 +366,7 @@ class Clipboard {
             if (arg1 == ffi.nullptr) return;
             callback(
               arg0,
-              arg1.cast<c.native_string_list_t>().ref.items == ffi.nullptr
-                  ? <String>[]
-                  : [
-                      for (
-                        var i = 0;
-                        i < arg1.cast<c.native_string_list_t>().ref.count;
-                        i++
-                      )
-                        arg1.cast<c.native_string_list_t>().ref.items[i] ==
-                                ffi.nullptr
-                            ? ''
-                            : arg1
-                                  .cast<c.native_string_list_t>()
-                                  .ref
-                                  .items[i]
-                                  .cast<pkg_ffi.Utf8>()
-                                  .toDartString(),
-                    ],
+              NativeFfi.readStringList(arg1.cast<c.native_string_list_t>().ref),
             );
             accept = true;
           } finally {
@@ -458,12 +403,7 @@ class Clipboard {
           var accept = false;
           try {
             if (!c.native_event_delivery_is_active(delivery)) return;
-            callback(
-              arg0,
-              arg1 == ffi.nullptr
-                  ? null
-                  : arg1.cast<pkg_ffi.Utf8>().toDartString(),
-            );
+            callback(arg0, NativeFfi.fromCString(arg1));
             accept = true;
           } finally {
             c.native_event_delivery_complete(delivery, accept);
@@ -486,10 +426,10 @@ class Clipboard {
   ///
   /// **See also:** Clipboard for platform availability.
   bool write(ClipboardData data) {
-    if (!_validText(data.text) ||
-        !_validText(data.html) ||
-        !_validText(data.rtf) ||
-        data.filePaths.any((path) => !_validText(path))) {
+    if (!NativeFfi.validClipboardText(data.text) ||
+        !NativeFfi.validClipboardText(data.html) ||
+        !NativeFfi.validClipboardText(data.rtf) ||
+        data.filePaths.any((path) => !NativeFfi.validClipboardText(path))) {
       return false;
     }
     final dataPointer = data.allocNative();
@@ -500,7 +440,7 @@ class Clipboard {
 
   /// Writes only plain text. @param text UTF-8 text. @return false on failure.
   bool writeText(String text) {
-    if (!_validText(text)) {
+    if (!NativeFfi.validClipboardText(text)) {
       return false;
     }
     final textNative = text.toNativeUtf8().cast<ffi.Char>();
@@ -518,10 +458,10 @@ class Clipboard {
   ///
   /// **See also:** Clipboard for platform availability.
   void writeAsync(ClipboardData data, void Function(bool) callback) {
-    if (!_validText(data.text) ||
-        !_validText(data.html) ||
-        !_validText(data.rtf) ||
-        data.filePaths.any((path) => !_validText(path))) {
+    if (!NativeFfi.validClipboardText(data.text) ||
+        !NativeFfi.validClipboardText(data.html) ||
+        !NativeFfi.validClipboardText(data.rtf) ||
+        data.filePaths.any((path) => !NativeFfi.validClipboardText(path))) {
       callback(false);
       return;
     }
@@ -548,7 +488,7 @@ class Clipboard {
   ///
   /// **See also:** WriteAsync() for user-activation and failure semantics.
   void writeTextAsync(String text, void Function(bool) callback) {
-    if (!_validText(text)) {
+    if (!NativeFfi.validClipboardText(text)) {
       callback(false);
       return;
     }
@@ -572,7 +512,7 @@ class Clipboard {
   ///
   /// - `html`: UTF-8 fragment. @return false on failure or unsupported HTML-only writes.
   bool writeHtml(String html) {
-    if (!_validText(html)) {
+    if (!NativeFfi.validClipboardText(html)) {
       return false;
     }
     final htmlNative = html.toNativeUtf8().cast<ffi.Char>();
@@ -583,7 +523,7 @@ class Clipboard {
 
   /// Writes only RTF. @param rtf UTF-8 RTF payload. @return false on failure.
   bool writeRtf(String rtf) {
-    if (!_validText(rtf)) {
+    if (!NativeFfi.validClipboardText(rtf)) {
       return false;
     }
     final rtfNative = rtf.toNativeUtf8().cast<ffi.Char>();
@@ -599,7 +539,7 @@ class Clipboard {
 
   /// Writes only paths. @param file_paths Absolute paths; empty clears. @return false on failure.
   bool writeFilePaths(List<String> filePaths) {
-    if (filePaths.any((path) => !_validText(path))) {
+    if (filePaths.any((path) => !NativeFfi.validClipboardText(path))) {
       return false;
     }
     final filePathsItems = pkg_ffi.calloc<ffi.Pointer<ffi.Char>>(
@@ -627,7 +567,8 @@ class Clipboard {
   ///
   /// Returns: false on failure or unsupported platform.
   bool writeFormatBase64(String format, String base64Data) {
-    if (!_validText(format) || !_validText(base64Data)) {
+    if (!NativeFfi.validClipboardText(format) ||
+        !NativeFfi.validClipboardText(base64Data)) {
       return false;
     }
     final formatNative = format.toNativeUtf8().cast<ffi.Char>();
@@ -696,23 +637,6 @@ class Clipboard {
   /// Checks if native change monitoring is currently active.
   bool isMonitoring() {
     return c.native_clipboard_is_monitoring();
-  }
-
-  static bool _validText(String? value) {
-    if (value == null) return true;
-    final units = value.codeUnits;
-    for (var i = 0; i < units.length; ++i) {
-      final unit = units[i];
-      if (unit == 0) return false;
-      if (unit >= 0xd800 && unit <= 0xdbff) {
-        if (++i == units.length || units[i] < 0xdc00 || units[i] > 0xdfff) {
-          return false;
-        }
-      } else if (unit >= 0xdc00 && unit <= 0xdfff) {
-        return false;
-      }
-    }
-    return true;
   }
 
   /// Asynchronous [Future]-based version of [read].
@@ -877,62 +801,14 @@ class Clipboard {
 /// - Android: ❌ Not applicable - IsSupported() returns false; factory methods return nullptr
 /// - iOS: ❌ Not applicable - IsSupported() returns false; factory methods return nullptr
 /// - OpenHarmony: ❌ Not applicable - IsSupported() returns false; factory methods return nullptr
-class ClipboardScope implements ffi.Finalizable {
+class ClipboardScope extends NativeHandle {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
-  ClipboardScope.fromHandle(this.nativeHandle) : _owned = true {
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.attach(
-        this,
-        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
-        detach: this,
-      );
-    } else {
-      final box = c.native_handle_box(nativeHandle);
-      if (box != ffi.nullptr) {
-        _finalizerBox = box;
-        _boxedFinalizer.attach(this, box, detach: this);
-      }
-    }
-  }
+  ClipboardScope.fromHandle(int nativeHandle)
+    : super.fromHandle(nativeHandle, c.native_clipboard_scope_free);
 
   /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
-  ClipboardScope.borrowed(this.nativeHandle) : _owned = false;
-
-  /// The underlying handle-table entry.
-  final int nativeHandle;
-  final bool _owned;
-  bool _disposed = false;
-  ffi.Pointer<ffi.Void>? _finalizerBox;
-
-  static final _finalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize),
-  );
-
-  static final _boxedFinalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize_box),
-  );
-
-  /// Releases the handle now instead of at collection.
-  void dispose() {
-    if (!_owned || _disposed) return;
-    _disposed = true;
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.detach(this);
-    } else {
-      _boxedFinalizer.detach(this);
-      final box = _finalizerBox;
-      _finalizerBox = null;
-      if (box != null && box != ffi.nullptr) {
-        c.native_handle_box_free(box);
-      }
-    }
-    c.native_clipboard_scope_free(nativeHandle);
-  }
+  ClipboardScope.borrowed(super.nativeHandle) : super.borrowed();
 
   /// Checks if isolated/named clipboard scopes are supported on this platform.
   static bool isSupported() {
@@ -964,10 +840,7 @@ class ClipboardScope implements ffi.Finalizable {
   /// Gets the scope's name, or an empty string after Release().
   String? get name {
     final resultPointer = c.native_clipboard_scope_get_name(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Checks if this scope was created via CreateUnique().
@@ -1045,12 +918,7 @@ class ClipboardScope implements ffi.Finalizable {
           var accept = false;
           try {
             if (!c.native_event_delivery_is_active(delivery)) return;
-            callback(
-              arg0,
-              arg1 == ffi.nullptr
-                  ? null
-                  : arg1.cast<pkg_ffi.Utf8>().toDartString(),
-            );
+            callback(arg0, NativeFfi.fromCString(arg1));
             accept = true;
           } finally {
             c.native_event_delivery_complete(delivery, accept);
@@ -1083,12 +951,7 @@ class ClipboardScope implements ffi.Finalizable {
           var accept = false;
           try {
             if (!c.native_event_delivery_is_active(delivery)) return;
-            callback(
-              arg0,
-              arg1 == ffi.nullptr
-                  ? null
-                  : arg1.cast<pkg_ffi.Utf8>().toDartString(),
-            );
+            callback(arg0, NativeFfi.fromCString(arg1));
             accept = true;
           } finally {
             c.native_event_delivery_complete(delivery, accept);
@@ -1121,12 +984,7 @@ class ClipboardScope implements ffi.Finalizable {
           var accept = false;
           try {
             if (!c.native_event_delivery_is_active(delivery)) return;
-            callback(
-              arg0,
-              arg1 == ffi.nullptr
-                  ? null
-                  : arg1.cast<pkg_ffi.Utf8>().toDartString(),
-            );
+            callback(arg0, NativeFfi.fromCString(arg1));
             accept = true;
           } finally {
             c.native_event_delivery_complete(delivery, accept);
@@ -1159,13 +1017,7 @@ class ClipboardScope implements ffi.Finalizable {
           var accept = false;
           try {
             if (!c.native_event_delivery_is_active(delivery)) return;
-            callback(
-              arg0,
-              (() {
-                final retained = arg1 == 0 ? 0 : c.native_handle_retain(arg1);
-                return retained == 0 ? null : Image.fromHandle(retained);
-              })(),
-            );
+            callback(arg0, NativeFfi.retainOwned(arg1, Image.fromHandle));
             accept = true;
           } finally {
             c.native_event_delivery_complete(delivery, accept);
@@ -1201,24 +1053,7 @@ class ClipboardScope implements ffi.Finalizable {
             if (arg1 == ffi.nullptr) return;
             callback(
               arg0,
-              arg1.cast<c.native_string_list_t>().ref.items == ffi.nullptr
-                  ? <String>[]
-                  : [
-                      for (
-                        var i = 0;
-                        i < arg1.cast<c.native_string_list_t>().ref.count;
-                        i++
-                      )
-                        arg1.cast<c.native_string_list_t>().ref.items[i] ==
-                                ffi.nullptr
-                            ? ''
-                            : arg1
-                                  .cast<c.native_string_list_t>()
-                                  .ref
-                                  .items[i]
-                                  .cast<pkg_ffi.Utf8>()
-                                  .toDartString(),
-                    ],
+              NativeFfi.readStringList(arg1.cast<c.native_string_list_t>().ref),
             );
             accept = true;
           } finally {
@@ -1256,12 +1091,7 @@ class ClipboardScope implements ffi.Finalizable {
           var accept = false;
           try {
             if (!c.native_event_delivery_is_active(delivery)) return;
-            callback(
-              arg0,
-              arg1 == ffi.nullptr
-                  ? null
-                  : arg1.cast<pkg_ffi.Utf8>().toDartString(),
-            );
+            callback(arg0, NativeFfi.fromCString(arg1));
             accept = true;
           } finally {
             c.native_event_delivery_complete(delivery, accept);
@@ -1283,10 +1113,10 @@ class ClipboardScope implements ffi.Finalizable {
   ///
   /// Returns: false if released, unsupported, invalid, or publication fails.
   bool write(ClipboardData data) {
-    if (!_validText(data.text) ||
-        !_validText(data.html) ||
-        !_validText(data.rtf) ||
-        data.filePaths.any((path) => !_validText(path))) {
+    if (!NativeFfi.validClipboardText(data.text) ||
+        !NativeFfi.validClipboardText(data.html) ||
+        !NativeFfi.validClipboardText(data.rtf) ||
+        data.filePaths.any((path) => !NativeFfi.validClipboardText(path))) {
       return false;
     }
     final dataPointer = data.allocNative();
@@ -1300,7 +1130,7 @@ class ClipboardScope implements ffi.Finalizable {
 
   /// Writes only plain text to this scope. @param text UTF-8 text. @return false on failure.
   bool writeText(String text) {
-    if (!_validText(text)) {
+    if (!NativeFfi.validClipboardText(text)) {
       return false;
     }
     final textNative = text.toNativeUtf8().cast<ffi.Char>();
@@ -1314,7 +1144,7 @@ class ClipboardScope implements ffi.Finalizable {
 
   /// Writes only HTML to this scope. @param html UTF-8 fragment. @return false on failure.
   bool writeHtml(String html) {
-    if (!_validText(html)) {
+    if (!NativeFfi.validClipboardText(html)) {
       return false;
     }
     final htmlNative = html.toNativeUtf8().cast<ffi.Char>();
@@ -1328,7 +1158,7 @@ class ClipboardScope implements ffi.Finalizable {
 
   /// Writes only RTF to this scope. @param rtf UTF-8 RTF payload. @return false on failure.
   bool writeRtf(String rtf) {
-    if (!_validText(rtf)) {
+    if (!NativeFfi.validClipboardText(rtf)) {
       return false;
     }
     final rtfNative = rtf.toNativeUtf8().cast<ffi.Char>();
@@ -1347,7 +1177,7 @@ class ClipboardScope implements ffi.Finalizable {
 
   /// Writes only file paths to this scope. @param file_paths Absolute paths; empty clears. @return false on failure.
   bool writeFilePaths(List<String> filePaths) {
-    if (filePaths.any((path) => !_validText(path))) {
+    if (filePaths.any((path) => !NativeFfi.validClipboardText(path))) {
       return false;
     }
     final filePathsItems = pkg_ffi.calloc<ffi.Pointer<ffi.Char>>(
@@ -1378,7 +1208,8 @@ class ClipboardScope implements ffi.Finalizable {
   ///
   /// Returns: false on failure.
   bool writeFormatBase64(String format, String base64Data) {
-    if (!_validText(format) || !_validText(base64Data)) {
+    if (!NativeFfi.validClipboardText(format) ||
+        !NativeFfi.validClipboardText(base64Data)) {
       return false;
     }
     final formatNative = format.toNativeUtf8().cast<ffi.Char>();
@@ -1447,23 +1278,6 @@ class ClipboardScope implements ffi.Finalizable {
   /// Checks if change monitoring is currently active on this scope.
   bool get isMonitoring {
     return c.native_clipboard_scope_is_monitoring(nativeHandle);
-  }
-
-  static bool _validText(String? value) {
-    if (value == null) return true;
-    final units = value.codeUnits;
-    for (var i = 0; i < units.length; ++i) {
-      final unit = units[i];
-      if (unit == 0) return false;
-      if (unit >= 0xd800 && unit <= 0xdbff) {
-        if (++i == units.length || units[i] < 0xdc00 || units[i] > 0xdfff) {
-          return false;
-        }
-      } else if (unit >= 0xdc00 && unit <= 0xdfff) {
-        return false;
-      }
-    }
-    return true;
   }
 
   /// Asynchronous [Future]-based version of [read].

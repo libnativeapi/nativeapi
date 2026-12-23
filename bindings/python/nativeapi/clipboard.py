@@ -84,11 +84,7 @@ class Clipboard:
                 ),
             ),
         )
-        _C.native_clipboard_read(
-            native_callback,
-            _rt.user_data(native_callback),
-            _rt.release_user_data,
-        )
+        _C.native_clipboard_read(native_callback, _rt.user_data(native_callback), _rt.release_user_data)
 
     @staticmethod
     async def read_async() -> ClipboardData:
@@ -106,11 +102,7 @@ class Clipboard:
                 ),
             ),
         )
-        _C.native_clipboard_read_text(
-            native_callback,
-            _rt.user_data(native_callback),
-            _rt.release_user_data,
-        )
+        _C.native_clipboard_read_text(native_callback, _rt.user_data(native_callback), _rt.release_user_data)
 
     @staticmethod
     async def read_text_async() -> str | None:
@@ -128,11 +120,7 @@ class Clipboard:
                 ),
             ),
         )
-        _C.native_clipboard_read_html(
-            native_callback,
-            _rt.user_data(native_callback),
-            _rt.release_user_data,
-        )
+        _C.native_clipboard_read_html(native_callback, _rt.user_data(native_callback), _rt.release_user_data)
 
     @staticmethod
     async def read_html_async() -> str | None:
@@ -150,11 +138,7 @@ class Clipboard:
                 ),
             ),
         )
-        _C.native_clipboard_read_rtf(
-            native_callback,
-            _rt.user_data(native_callback),
-            _rt.release_user_data,
-        )
+        _C.native_clipboard_read_rtf(native_callback, _rt.user_data(native_callback), _rt.release_user_data)
 
     @staticmethod
     async def read_rtf_async() -> str | None:
@@ -172,11 +156,7 @@ class Clipboard:
                 ),
             ),
         )
-        _C.native_clipboard_read_image(
-            native_callback,
-            _rt.user_data(native_callback),
-            _rt.release_user_data,
-        )
+        _C.native_clipboard_read_image(native_callback, _rt.user_data(native_callback), _rt.release_user_data)
 
     @staticmethod
     async def read_image_async() -> _image.Image | None:
@@ -194,11 +174,7 @@ class Clipboard:
                 ),
             ),
         )
-        _C.native_clipboard_read_file_paths(
-            native_callback,
-            _rt.user_data(native_callback),
-            _rt.release_user_data,
-        )
+        _C.native_clipboard_read_file_paths(native_callback, _rt.user_data(native_callback), _rt.release_user_data)
 
     @staticmethod
     async def read_file_paths_async() -> list[str]:
@@ -255,10 +231,7 @@ class Clipboard:
         ):
             callback(False)
             return
-        native_callback = _rt.make_callback(
-            _C.native_bool_callback_t,
-            lambda a0, _user_data: callback(bool(a0)),
-        )
+        native_callback = _rt.make_callback(_C.native_bool_callback_t, lambda a0, _user_data: callback(bool(a0)))
         _C.native_clipboard_write_async(
             data._to_c(),
             native_callback,
@@ -271,10 +244,7 @@ class Clipboard:
         if not _rt.valid_clipboard_text(text):
             callback(False)
             return
-        native_callback = _rt.make_callback(
-            _C.native_bool_callback_t,
-            lambda a0, _user_data: callback(bool(a0)),
-        )
+        native_callback = _rt.make_callback(_C.native_bool_callback_t, lambda a0, _user_data: callback(bool(a0)))
         _C.native_clipboard_write_text_async(
             _rt.encode(text),
             native_callback,
@@ -312,10 +282,7 @@ class Clipboard:
     def write_format_base64(format: str, base64_data: str) -> bool:
         if not _rt.valid_clipboard_text(format) or not _rt.valid_clipboard_text(base64_data):
             return False
-        raw = _C.native_clipboard_write_format_base64(
-            _rt.encode(format),
-            _rt.encode(base64_data),
-        )
+        raw = _C.native_clipboard_write_format_base64(_rt.encode(format), _rt.encode(base64_data))
         return raw
 
     @staticmethod
@@ -384,11 +351,7 @@ class Clipboard:
             if event is not None:
                 _rt.deliver_event(callback, event)
 
-        return _rt.add_listener(
-            _C.native_clipboard_add_listener,
-            _C.native_clipboard_event_callback_t,
-            trampoline,
-        )
+        return _rt.add_listener(_C.native_clipboard_add_listener, _C.native_clipboard_event_callback_t, trampoline)
 
     @staticmethod
     def remove_listener(listener_id: int) -> bool:
@@ -618,20 +581,13 @@ class ClipboardScope(_rt.NativeObject):
     def write_file_paths(self, file_paths: list[str]) -> bool:
         if any(not _rt.valid_clipboard_text(path) for path in file_paths):
             return False
-        raw = _C.native_clipboard_scope_write_file_paths(
-            self._handle,
-            _rt.str_list(file_paths),
-        )
+        raw = _C.native_clipboard_scope_write_file_paths(self._handle, _rt.str_list(file_paths))
         return raw
 
     def write_format_base64(self, format: str, base64_data: str) -> bool:
         if not _rt.valid_clipboard_text(format) or not _rt.valid_clipboard_text(base64_data):
             return False
-        raw = _C.native_clipboard_scope_write_format_base64(
-            self._handle,
-            _rt.encode(format),
-            _rt.encode(base64_data),
-        )
+        raw = _C.native_clipboard_scope_write_format_base64(self._handle, _rt.encode(format), _rt.encode(base64_data))
         return raw
 
     def clear(self) -> bool:
@@ -706,8 +662,4 @@ class ClipboardScope(_rt.NativeObject):
 
     def remove_listener(self, listener_id: int) -> bool:
         """Unregisters a listener. Returns False if unknown."""
-        return _rt.remove_listener(
-            _C.native_clipboard_scope_remove_listener,
-            listener_id,
-            self._handle,
-        )
+        return _rt.remove_listener(_C.native_clipboard_scope_remove_listener, listener_id, self._handle)

@@ -5,6 +5,7 @@
 //
 // The source lists mirror core/src/CMakeLists.txt; keep the two in step.
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:code_assets/code_assets.dart';
@@ -42,27 +43,33 @@ void main(List<String> args) async {
       _ => 'event_loop_other.cpp',
     };
 
+    final manifestUri = src.resolve('modules.json');
+    output.dependencies.add(manifestUri);
+    final manifest =
+        jsonDecode(File.fromUri(manifestUri).readAsStringSync())
+            as Map<String, dynamic>;
+    final winui3Excluded = Set<String>.from(
+      (manifest[winui3 ? 'winui3_replaced_sources' : 'winui3_sources'] as List)
+          .cast<String>(),
+    );
+
     final coreSources = [
       ..._list(src, '', '.cpp'),
       ..._list(src, 'foundation/', '.cpp'),
       ..._list(src, 'capi/', '.cpp'),
       ..._list(src, 'platform/$platformDir/', apple ? '.mm' : '.cpp').where(
-        winui3
-            ? (path) =>
-                  !RegExp(r'(^|[\\/])message_dialog_windows\.cpp$')
-                      .hasMatch(path)
-            :
-              // The WinUI 3 backend is opt-in in core's CMake build and needs
-              // the Windows App SDK; the Win32 implementations stand in for it.
-              (path) => !RegExp(
-                r'(menu_winui3|message_dialog_winui3|window_winui3|winui3_runtime|view_winui3)_windows\.cpp$',
-              ).hasMatch(path),
+        (path) {
+          final fileName = path.replaceAll('\\', '/').split('/').last;
+          return !winui3Excluded.contains('platform/$platformDir/$fileName');
+        },
       ),
     ];
 
     final moduleFilter = _filterCoreModules(
       src,
       coreSources,
+      manifest: manifest,
+      platform: platformDir,
       includeModules: _moduleList(
         input,
         userDefineKey: 'include_modules',
@@ -85,35 +92,29 @@ void main(List<String> args) async {
     final libraries = <String>[];
     final libraryDirectories = <String>[];
     var frameworks = <String>[];
+    final platformLinks =
+        ((manifest['platform_links'] as Map<String, dynamic>)[platformDir]
+            as Map<String, dynamic>?) ??
+        const <String, dynamic>{};
+    List<String> linkList(String key) =>
+        ((platformLinks[key] as List?)?.cast<String>() ?? const <String>[])
+            .toList();
+
     _WinUI3Paths? winui3Paths;
     switch (targetOS) {
       case OS.macOS:
         flags.addAll(_objectiveCpp);
         flags.addAll(_sizeAndVisibilityFlags);
         flags.addAll(_appleLinkerStripFlags);
-        // SMAppService is macOS 13+, so link ServiceManagement weakly. With a
-        // normal link dyld refuses to load the whole library on macOS 12,
-        // even when the app never calls launch-at-login.
-        flags.addAll(['-weak_framework', 'ServiceManagement']);
-        flags.addAll(['-weak_framework', 'ScreenCaptureKit']);
-        flags.addAll(['-weak_framework', 'UniformTypeIdentifiers']);
-        frameworks = [
-          'Cocoa',
-          'QuartzCore',
-          'Carbon',
-          'IOKit',
-          'CoreGraphics',
-          'ApplicationServices',
-          'AVFoundation',
-          'CoreMedia',
-          'CoreVideo',
-          'VideoToolbox',
-        ];
+        for (final weak in linkList('weak_frameworks')) {
+          flags.addAll(['-weak_framework', weak]);
+        }
+        frameworks = linkList('frameworks');
       case OS.iOS:
         flags.addAll(_objectiveCpp);
         flags.addAll(_sizeAndVisibilityFlags);
         flags.addAll(_appleLinkerStripFlags);
-        frameworks = ['UIKit', 'Foundation', 'CoreGraphics'];
+        frameworks = linkList('frameworks');
       case OS.linux:
         final backend = _linuxBackend(input);
         final linuxPackages = [
@@ -143,30 +144,10 @@ void main(List<String> args) async {
       case OS.android:
         flags.addAll(_sizeAndVisibilityFlags);
         flags.addAll(_elfLinkerStripFlags);
-        libraries.addAll(['log', 'android']);
+        libraries.addAll(linkList('libs'));
       case OS.windows:
         flags.addAll(['/EHsc', '/utf-8']);
-        libraries.addAll([
-          'user32',
-          'shell32',
-          'ole32',
-          'uuid',
-          'comctl32',
-          'dwmapi',
-          'gdiplus',
-          'crypt32',
-          'advapi32',
-          'version',
-          'gdi32',
-          'd3d11',
-          'dxgi',
-          'windowsapp',
-          'runtimeobject',
-          'mfplat',
-          'mfreadwrite',
-          'mfuuid',
-          'windowscodecs',
-        ]);
+        libraries.addAll(linkList('libs'));
         if (winui3) {
           winui3Paths = await _prepareWinUI3(input, output, core);
           // Pass generated C++/WinRT and Windows App SDK include directories
@@ -180,7 +161,6 @@ void main(List<String> args) async {
             '/I${winui3Paths.includeDir}',
           ]);
           defines.addAll({'NATIVEAPI_ENABLE_WINUI3': null, 'NOMINMAX': null});
-          libraries.add('windowsapp');
         }
     }
 
@@ -302,30 +282,26 @@ List<String> _moduleList(
   return result;
 }
 
-({String stem, String kind}) _sourceStem(String rel) {
+String _sourceStem(String rel) {
   final fileName = rel.split('/').last;
   final dot = fileName.lastIndexOf('.');
   final base = dot >= 0 ? fileName.substring(0, dot) : fileName;
   if (rel.startsWith('capi/') && base.endsWith('_c')) {
-    return (stem: base.substring(0, base.length - 2), kind: 'capi');
+    return base.substring(0, base.length - 2);
   }
   if (rel.startsWith('platform/')) {
     final parts = rel.split('/');
     if (parts.length >= 3) {
       final suffix = '_${parts[1]}';
       if (base.endsWith(suffix)) {
-        return (
-          stem: base.substring(0, base.length - suffix.length),
-          kind: 'platform',
-        );
+        final stem = base.substring(0, base.length - suffix.length);
+        return stem.endsWith('_winui3')
+            ? stem.substring(0, stem.length - '_winui3'.length)
+            : stem;
       }
     }
-    return (stem: base, kind: 'platform');
   }
-  if (rel.startsWith('foundation/')) {
-    return (stem: base, kind: 'foundation');
-  }
-  return (stem: base, kind: 'common');
+  return base;
 }
 
 String _upperMacroToken(String name) =>
@@ -334,6 +310,8 @@ String _upperMacroToken(String name) =>
 ({List<String> sources, Map<String, String?> defines}) _filterCoreModules(
   Uri srcRootUri,
   List<String> coreSources, {
+  required Map<String, dynamic> manifest,
+  required String platform,
   required List<String> includeModules,
   required List<String> excludeModules,
 }) {
@@ -353,133 +331,25 @@ String _upperMacroToken(String name) =>
     return norm.substring(srcRootPrefix.length);
   }
 
-  bool fileExists(String rel) => File('$srcRootPrefix$rel').existsSync();
-
-  final includeRegex = RegExp(r'#\s*include\s*"([^"]+)"');
-  final includeCache = <String, List<String>>{};
-
-  List<String> scanLocalIncludes(String rel) {
-    final cached = includeCache[rel];
-    if (cached != null) return cached;
-    final file = File('$srcRootPrefix$rel');
-    if (!file.existsSync()) {
-      includeCache[rel] = const [];
-      return const [];
-    }
-    final dirUri = file.parent.uri;
-    final content = file.readAsStringSync();
-    final seen = <String>{};
-    final out = <String>[];
-    for (final match in includeRegex.allMatches(content)) {
-      final inc = match.group(1)!;
-      final resolved = File.fromUri(dirUri.resolve(inc));
-      if (resolved.existsSync()) {
-        final r = toRel(resolved.path);
-        if (r != null && seen.add(r)) {
-          out.add(r);
-        }
-      }
-    }
-    includeCache[rel] = out;
-    return out;
-  }
-
-  final absByRel = <String, String>{};
-  final allRelSources = <String>[];
-  for (final abs in coreSources) {
-    final rel = toRel(abs);
-    if (rel != null) {
-      absByRel[rel] = abs;
-      allRelSources.add(rel);
-    }
-  }
-
-  var kept = Set<String>.from(allRelSources);
-
+  final baseSources = Set<String>.from(
+    (manifest['base_sources'] as List).cast<String>(),
+  );
+  final allowedStems = <String>{};
   if (includeModules.isNotEmpty) {
-    final implsForHeader = <String, List<String>>{};
-    for (final rel in allRelSources) {
-      final info = _sourceStem(rel);
-      var headers = <String>[];
-      if (fileExists('${info.stem}.h')) headers.add('${info.stem}.h');
-      if (fileExists('foundation/${info.stem}.h')) {
-        headers.add('foundation/${info.stem}.h');
-      }
-      if (info.kind == 'capi' && fileExists('capi/${info.stem}_c.h')) {
-        headers.add('capi/${info.stem}_c.h');
-      }
-      if (info.kind == 'platform') {
-        final dot = rel.lastIndexOf('.');
-        final hRel = '${dot >= 0 ? rel.substring(0, dot) : rel}.h';
-        if (fileExists(hRel)) headers.add(hRel);
-      }
-      if (headers.isEmpty) {
-        final direct = scanLocalIncludes(rel);
-        final seamHeaders = <String>[];
-        String? fallback;
-        for (final inc in direct) {
-          if (inc.startsWith('foundation/') || inc.startsWith('capi/')) {
-            continue;
-          }
-          fallback ??= inc;
-          if (inc.endsWith('_backend.h') ||
-              inc.endsWith('_dispatch.h') ||
-              inc.endsWith('_impl.h') ||
-              inc.startsWith('platform/')) {
-            seamHeaders.add(inc);
-          }
-        }
-        if (seamHeaders.isNotEmpty) {
-          headers = seamHeaders;
-        } else if (fallback != null) {
-          headers = [fallback];
-        }
-      }
-      for (final h in headers) {
-        (implsForHeader[h] ??= []).add(rel);
-      }
+    final baseModules =
+        (manifest['base_modules'] as Map<String, dynamic>)[platform] as List?;
+    if (baseModules != null) {
+      allowedStems.addAll(baseModules.cast<String>());
     }
-
-    final visited = <String>{};
-    final queue = <String>[];
-    void enqueue(String rel) {
-      if (visited.add(rel)) queue.add(rel);
-    }
-
-    for (final rel in allRelSources) {
-      if (rel.startsWith('foundation/') ||
-          rel == 'capi/common_c.cpp' ||
-          rel == 'capi/string_utils_c.cpp') {
-        enqueue(rel);
-      }
-    }
-
+    final closures =
+        ((manifest['module_closures'] as Map<String, dynamic>)[platform]
+            as Map<String, dynamic>?) ??
+        const <String, dynamic>{};
     for (final mod in includeModules) {
-      for (final cand in ['$mod.h', 'foundation/$mod.h', 'capi/${mod}_c.h']) {
-        if (fileExists(cand)) {
-          enqueue(cand);
-          for (final impl in implsForHeader[cand] ?? const <String>[]) {
-            enqueue(impl);
-          }
-        }
-      }
-      for (final rel in allRelSources) {
-        if (_sourceStem(rel).stem == mod) enqueue(rel);
-      }
+      allowedStems.add(mod);
+      final deps = closures[mod] as List?;
+      if (deps != null) allowedStems.addAll(deps.cast<String>());
     }
-
-    var head = 0;
-    while (head < queue.length) {
-      final curr = queue[head++];
-      for (final inc in scanLocalIncludes(curr)) {
-        enqueue(inc);
-        for (final impl in implsForHeader[inc] ?? const <String>[]) {
-          enqueue(impl);
-        }
-      }
-    }
-
-    kept = kept.intersection(visited);
   }
 
   final defines = <String, String?>{};
@@ -489,9 +359,16 @@ String _upperMacroToken(String name) =>
   }
 
   final filteredSources = <String>[];
-  for (final rel in allRelSources) {
-    if (kept.contains(rel) && !excludeSet.contains(_sourceStem(rel).stem)) {
-      filteredSources.add(absByRel[rel]!);
+  for (final abs in coreSources) {
+    final rel = toRel(abs);
+    if (rel == null) continue;
+    final stem = _sourceStem(rel);
+    if (excludeSet.contains(stem)) continue;
+    if (includeModules.isEmpty ||
+        rel.startsWith('foundation/') ||
+        baseSources.contains(rel) ||
+        allowedStems.contains(stem)) {
+      filteredSources.add(abs);
     }
   }
   return (sources: filteredSources, defines: defines);

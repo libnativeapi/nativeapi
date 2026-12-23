@@ -95,44 +95,9 @@ public sealed partial class Shortcut : IDisposable
     private ulong _nativeHandle;
     public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
-
-    public Shortcut(ulong nativeHandle, bool ownsHandle = true)
-    {
-        _nativeHandle = nativeHandle;
-        _ownsHandle = ownsHandle;
-        if (!ownsHandle)
-        {
-            GC.SuppressFinalize(this);
-        }
-    }
-
-    ~Shortcut() => ReleaseHandle(finalizing: true);
-
-    public void Dispose()
-    {
-        ReleaseHandle(finalizing: false);
-        GC.SuppressFinalize(this);
-    }
-
-    private void ReleaseHandle(bool finalizing)
-    {
-        if (!_ownsHandle)
-        {
-            return;
-        }
-        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
-        if (handle != 0)
-        {
-            if (finalizing)
-            {
-                Interop.native_handle_finalize_u64(handle);
-            }
-            else
-            {
-                Interop.native_shortcut_free(handle);
-            }
-        }
-    }
+    public Shortcut(ulong nativeHandle, bool ownsHandle = true) { _nativeHandle = nativeHandle; _ownsHandle = ownsHandle; if (!ownsHandle) GC.SuppressFinalize(this); }
+    ~Shortcut() => Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, true, Interop.native_shortcut_free);
+    public void Dispose() { Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, false, Interop.native_shortcut_free); GC.SuppressFinalize(this); }
 
     /// <summary>Creates a new Shortcut; returns null if the native side failed.</summary>
     public static Shortcut? CreateWithIdAndOptions(uint id, ShortcutOptions options)
@@ -143,8 +108,7 @@ public sealed partial class Shortcut : IDisposable
         {
             rawOptions = options.ToRaw();
             hasRawOptions = true;
-            var handle = Interop.native_shortcut_create_with_id_and_options(id, rawOptions);
-            return handle == 0 ? null : new Shortcut(handle);
+            return Interop.WrapOwned(Interop.native_shortcut_create_with_id_and_options(id, rawOptions), static __h => new Shortcut(__h));
         }
         finally
         {
@@ -156,157 +120,28 @@ public sealed partial class Shortcut : IDisposable
     public static Shortcut? CreateWithIdAndAcceleratorAndCallback(uint id, string accelerator, Action callback)
     {
         ShortcutCreateWithIdAndAcceleratorAndCallbackCallbackNativeCallback nativeCallback = (userData) => { try { callback(); } catch (Exception) { } };
-        var handle = Interop.native_shortcut_create_with_id_and_accelerator_and_callback(id, accelerator, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
-        return handle == 0 ? null : new Shortcut(handle);
+        return Interop.WrapOwned(Interop.native_shortcut_create_with_id_and_accelerator_and_callback(id, accelerator, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release), static __h => new Shortcut(__h));
     }
 
-    public uint Id
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_shortcut_get_id(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public uint Id => Interop.WithHandle(this, NativeHandle, __h => Interop.native_shortcut_get_id(__h));
 
-    public string? Accelerator
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_shortcut_get_accelerator(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? Accelerator => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_shortcut_get_accelerator(__h)));
 
-    public string? RegistrationKey
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_shortcut_get_registration_key(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? RegistrationKey => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_shortcut_get_registration_key(__h)));
 
-    public string? TriggerDescription
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_shortcut_get_trigger_description(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? TriggerDescription => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_shortcut_get_trigger_description(__h)));
 
-    public string? Description
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_shortcut_get_description(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? Description => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_shortcut_get_description(__h)));
 
-    public void SetDescription(string description)
-    {
-        try
-        {
-            Interop.native_shortcut_set_description(NativeHandle, description);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetDescription(string description) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_shortcut_set_description(__h, description));
 
-    public ShortcutScope Scope
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_shortcut_get_scope(NativeHandle);
-                return (ShortcutScope)rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public ShortcutScope Scope => Interop.WithHandle(this, NativeHandle, __h => (ShortcutScope)Interop.native_shortcut_get_scope(__h));
 
-    public void SetEnabled(bool enabled)
-    {
-        try
-        {
-            Interop.native_shortcut_set_enabled(NativeHandle, enabled);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetEnabled(bool enabled) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_shortcut_set_enabled(__h, enabled));
 
-    public bool IsEnabled
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_shortcut_is_enabled(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsEnabled => Interop.WithHandle(this, NativeHandle, __h => Interop.native_shortcut_is_enabled(__h));
 
-    public void Invoke()
-    {
-        try
-        {
-            Interop.native_shortcut_invoke(NativeHandle);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void Invoke() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_shortcut_invoke(__h));
 
     public void SetCallback(Action callback)
     {

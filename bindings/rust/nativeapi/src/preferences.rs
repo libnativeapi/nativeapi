@@ -6,31 +6,9 @@
 use cnativeapi;
 use std::ffi::{CStr, CString};
 
-/// Owned handle to a native `Preferences`.
-#[derive(Debug)]
-#[repr(transparent)]
-pub struct Preferences {
-    handle: cnativeapi::native_preferences_t,
-}
+define_handle!(Preferences, PreferencesRef, cnativeapi::native_preferences_t, native_preferences_free);
 
 impl Preferences {
-    /// Adopts a handle returned by the C API.
-    ///
-    /// # Safety
-    /// `handle` must be a live handle that is not owned elsewhere.
-    pub unsafe fn from_raw(handle: cnativeapi::native_preferences_t) -> Option<Self> {
-        if handle == 0 {
-            None
-        } else {
-            Some(Self { handle })
-        }
-    }
-
-    /// Borrows the underlying C handle.
-    pub fn as_raw(&self) -> cnativeapi::native_preferences_t {
-        self.handle
-    }
-
     /// Creates a new `Preferences`; returns `None` if the native side failed.
     pub fn new() -> Option<Self> {
         unsafe {
@@ -143,34 +121,5 @@ impl Preferences {
         }
     }
 
-}
-
-impl Drop for Preferences {
-    fn drop(&mut self) {
-        if self.handle != 0 {
-            unsafe { cnativeapi::native_preferences_free(self.handle) };
-        }
-    }
-}
-
-/// A `Preferences` owned elsewhere; using it does not release it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct PreferencesRef(cnativeapi::native_preferences_t);
-
-impl PreferencesRef {
-    pub(crate) fn from_raw(handle: cnativeapi::native_preferences_t) -> Self {
-        Self(handle)
-    }
-
-    pub fn as_raw(&self) -> cnativeapi::native_preferences_t {
-        self.0
-    }
-
-    /// Runs `f` against the borrowed handle. The `Preferences` it receives
-    /// must not outlive the call.
-    pub fn with<R>(&self, f: impl FnOnce(&Preferences) -> R) -> R {
-        let borrowed = std::mem::ManuallyDrop::new(Preferences { handle: self.0 });
-        f(&borrowed)
-    }
 }
 

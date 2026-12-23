@@ -14,79 +14,19 @@ import 'image.dart';
 import 'menu.dart';
 import 'view.dart';
 
+import 'shared_types.dart';
+import 'callbacks.dart';
 import 'support.dart';
 
-import 'callbacks.dart';
-
-typedef TrayIconId = int;
-
-/// Defines how the context menu is triggered for a tray icon.
-///
-/// This enum specifies which mouse interactions should display the tray icon's context menu. The values align with tray icon event types for consistency.
-enum ContextMenuTrigger {
-  /// Context menu is not automatically triggered by mouse events.
-  ///
-  /// The application must call OpenContextMenu() explicitly to display the menu. Use this when you want full control over when the menu appears. On Linux this requires X11 and a host that reports right clicks (KDE); GNOME's AppIndicator extension never does. Native Wayland apps, and any app that wants its menu on GNOME, must use Clicked or RightClicked.
-  none(0),
-
-  /// Context menu is triggered on TrayIconClickedEvent.
-  ///
-  /// Automatically opens the context menu when the tray icon is left-clicked. This is common on some Linux desktop environments.
-  clicked(1),
-
-  /// Context menu is triggered on TrayIconRightClickedEvent.
-  ///
-  /// Automatically opens the context menu when the tray icon is right-clicked. This follows the convention on Windows and most desktop environments.
-  rightClicked(2),
-
-  /// Context menu is triggered on TrayIconDoubleClickedEvent.
-  ///
-  /// Automatically opens the context menu when the tray icon is double-clicked. Less common but useful for applications that use single-click for another action. On Linux this requires X11 and a host that delivers activation events.
-  doubleClicked(3);
-
-  /// Creates a [ContextMenuTrigger] with its native integer [value].
-  const ContextMenuTrigger(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [ContextMenuTrigger] matching [value], falling back to [ContextMenuTrigger.none].
-  static ContextMenuTrigger fromValue(int value) => switch (value) {
-    0 => ContextMenuTrigger.none,
-    1 => ContextMenuTrigger.clicked,
-    2 => ContextMenuTrigger.rightClicked,
-    3 => ContextMenuTrigger.doubleClicked,
-    _ => ContextMenuTrigger.none,
-  };
-
+/// Raw C enum conversion for [ContextMenuTrigger].
+extension ContextMenuTriggerNativeRaw on ContextMenuTrigger {
   /// The corresponding raw C enum value.
   c.native_context_menu_trigger_t get raw =>
       c.native_context_menu_trigger_t.fromValue(value);
 }
 
-/// Where a tray icon's image sits relative to its title.
-///
-/// Only meaningful where a tray icon can show an image and a title side by side, which today is the macOS menu bar.
-enum TrayIconPosition {
-  /// The image is drawn before (to the left of) the title. The default.
-  left(0),
-
-  /// The image is drawn after (to the right of) the title.
-  right(1);
-
-  /// Creates a [TrayIconPosition] with its native integer [value].
-  const TrayIconPosition(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [TrayIconPosition] matching [value], falling back to [TrayIconPosition.left].
-  static TrayIconPosition fromValue(int value) => switch (value) {
-    0 => TrayIconPosition.left,
-    1 => TrayIconPosition.right,
-    _ => TrayIconPosition.left,
-  };
-
+/// Raw C enum conversion for [TrayIconPosition].
+extension TrayIconPositionNativeRaw on TrayIconPosition {
   /// The corresponding raw C enum value.
   c.native_tray_icon_position_t get raw =>
       c.native_tray_icon_position_t.fromValue(value);
@@ -211,67 +151,14 @@ final class TrayIconDoubleClickedEvent extends TrayIconEvent {
 /// **Note:** This class uses the PIMPL idiom to hide platform-specific implementation details and ensure binary compatibility across different platforms.
 ///
 /// **Note:** Do not attach the menu in a TrayIconRightClickedEvent listener and open it with OpenContextMenu(): on Linux the tray host renders the menu itself. GNOME's AppIndicator extension never reports a right click, and Wayland has no local popup, so such an icon does nothing when clicked.
-class TrayIcon implements ffi.Finalizable {
+class TrayIcon extends NativeHandle {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
-  TrayIcon.fromHandle(this.nativeHandle) : _owned = true {
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.attach(
-        this,
-        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
-        detach: this,
-      );
-    } else {
-      final box = c.native_handle_box(nativeHandle);
-      if (box != ffi.nullptr) {
-        _finalizerBox = box;
-        _boxedFinalizer.attach(this, box, detach: this);
-      }
-    }
-  }
+  TrayIcon.fromHandle(int nativeHandle)
+    : super.fromHandle(nativeHandle, c.native_tray_icon_free);
 
   /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
-  TrayIcon.borrowed(this.nativeHandle) : _owned = false;
-
-  /// The underlying handle-table entry.
-  final int nativeHandle;
-  final bool _owned;
-  bool _disposed = false;
-  ffi.Pointer<ffi.Void>? _finalizerBox;
-
-  static final _finalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize),
-  );
-
-  static final _boxedFinalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize_box),
-  );
-
-  /// Releases the Dart wrapper handle now instead of waiting for garbage
-  /// collection.
-  ///
-  /// When wrapping an existing native object owned by the host (such as a
-  /// Flutter window), this releases only the wrapper and its listeners and
-  /// does not close or destroy the underlying native object.
-  void dispose() {
-    if (!_owned || _disposed) return;
-    _disposed = true;
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.detach(this);
-    } else {
-      _boxedFinalizer.detach(this);
-      final box = _finalizerBox;
-      _finalizerBox = null;
-      if (box != null && box != ffi.nullptr) {
-        c.native_handle_box_free(box);
-      }
-    }
-    c.native_tray_icon_free(nativeHandle);
-  }
+  TrayIcon.borrowed(super.nativeHandle) : super.borrowed();
 
   /// Default constructor for TrayIcon.
   ///
@@ -336,10 +223,7 @@ class TrayIcon implements ffi.Finalizable {
   /// **See also:** TrayIcon(const std::string&) for platform availability.
   String? get identifier {
     final resultPointer = c.native_tray_icon_get_identifier(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Set the icon image for the tray icon using an Image object.
@@ -484,10 +368,7 @@ class TrayIcon implements ffi.Finalizable {
   /// Returns: The current title text as an optional string, or std::nullopt if no title is set
   String? getTitle() {
     final resultPointer = c.native_tray_icon_get_title(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Set the tooltip text for the tray icon.
@@ -515,10 +396,7 @@ class TrayIcon implements ffi.Finalizable {
   /// Returns: The current tooltip text as an optional string, or std::nullopt if no tooltip is set
   String? getTooltip() {
     final resultPointer = c.native_tray_icon_get_tooltip(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Sets a view that replaces the icon and title with custom content.

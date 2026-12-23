@@ -7,102 +7,50 @@ namespace nativeapi_js {
 namespace {
 
 napi_value Js_native_tray_icon_create(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_tray_icon_create(); });
   return Value::BigInt(result).ToJs(env);
 }
 
 napi_value Js_native_tray_icon_create_with_identifier(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  const char* p0 = {};
-  if (!GetString(env, args[0], arena, &p0)) {
-    return nullptr;
-  }
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[0], arena, &p0));
   auto result = OnMainThread([&] { return native_tray_icon_create_with_identifier(p0); });
   return Value::BigInt(result).ToJs(env);
 }
 
 napi_value Js_native_tray_icon_create_with_tray(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  void* p0 = {};
-  if (!GetPointer(env, args[0], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  void* p0 = {}; NATIVEAPI_CHECK(GetPointer(env, args[0], &p0));
   auto result = OnMainThread([&] { return native_tray_icon_create_with_tray(p0); });
   return Value::BigInt(result).ToJs(env);
 }
 
 napi_value Js_native_tray_icon_free(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   OnMainThread([&] { return native_tray_icon_free(self); });
   return Undefined(env);
 }
 
 napi_value Js_native_tray_icon_get_native_object(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_tray_icon_get_native_object(self); });
   return Value::BigInt(reinterpret_cast<uintptr_t>(result)).ToJs(env);
 }
 
 napi_value Js_native_tray_icon_get_id(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_tray_icon_get_id(self); });
   return Value::Number(static_cast<double>(result)).ToJs(env);
 }
 
 napi_value Js_native_tray_icon_get_identifier(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_tray_icon_get_identifier(self); });
   Value value = Value::String(result ? result : "");
   free_c_str(result);
@@ -110,172 +58,79 @@ napi_value Js_native_tray_icon_get_identifier(napi_env env, napi_callback_info i
 }
 
 napi_value Js_native_tray_icon_set_icon(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  native_image_t p0 = {};
-  if (!GetHandle(env, args[1], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  native_image_t p0 = {}; NATIVEAPI_CHECK(GetHandle(env, args[1], &p0));
   OnMainThread([&] { return native_tray_icon_set_icon(self, p0); });
   return Undefined(env);
 }
 
 napi_value Js_native_tray_icon_get_icon(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_tray_icon_get_icon(self); });
   return Value::BigInt(result).ToJs(env);
 }
 
 napi_value Js_native_tray_icon_set_icon_template(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  bool p0 = {};
-  if (!GetBool(env, args[1], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  bool p0 = {}; NATIVEAPI_CHECK(GetBool(env, args[1], &p0));
   OnMainThread([&] { return native_tray_icon_set_icon_template(self, p0); });
   return Undefined(env);
 }
 
 napi_value Js_native_tray_icon_is_icon_template(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_tray_icon_is_icon_template(self); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_tray_icon_set_icon_size(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  native_size_t p0 = {};
-  if (!FromJs(env, args[1], &p0, arena)) {
-    return nullptr;
-  }
+  NATIVEAPI_SELF;
+  native_size_t p0 = {}; NATIVEAPI_CHECK(FromJs(env, args[1], &p0, arena));
   OnMainThread([&] { return native_tray_icon_set_icon_size(self, p0); });
   return Undefined(env);
 }
 
 napi_value Js_native_tray_icon_get_icon_size(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_tray_icon_get_icon_size(self); });
   Value value = ToValue(result);
   return value.ToJs(env);
 }
 
 napi_value Js_native_tray_icon_set_icon_position(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  native_tray_icon_position_t p0 = {};
-  if (!GetNumber(env, args[1], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  native_tray_icon_position_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[1], &p0));
   OnMainThread([&] { return native_tray_icon_set_icon_position(self, p0); });
   return Undefined(env);
 }
 
 napi_value Js_native_tray_icon_get_icon_position(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_tray_icon_get_icon_position(self); });
   return Value::Number(static_cast<double>(result)).ToJs(env);
 }
 
 napi_value Js_native_tray_icon_set_title(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  const char* p0 = {};
-  if (!GetOptionalString(env, args[1], arena, &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_SELF;
+  const char* p0 = {}; NATIVEAPI_CHECK(GetOptionalString(env, args[1], arena, &p0));
   OnMainThread([&] { return native_tray_icon_set_title(self, p0); });
   return Undefined(env);
 }
 
 napi_value Js_native_tray_icon_get_title(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_tray_icon_get_title(self); });
   Value value = Value::String(result);
   free_c_str(result);
@@ -283,35 +138,17 @@ napi_value Js_native_tray_icon_get_title(napi_env env, napi_callback_info info) 
 }
 
 napi_value Js_native_tray_icon_set_tooltip(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  const char* p0 = {};
-  if (!GetOptionalString(env, args[1], arena, &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_SELF;
+  const char* p0 = {}; NATIVEAPI_CHECK(GetOptionalString(env, args[1], arena, &p0));
   OnMainThread([&] { return native_tray_icon_set_tooltip(self, p0); });
   return Undefined(env);
 }
 
 napi_value Js_native_tray_icon_get_tooltip(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_tray_icon_get_tooltip(self); });
   Value value = Value::String(result);
   free_c_str(result);
@@ -319,224 +156,101 @@ napi_value Js_native_tray_icon_get_tooltip(napi_env env, napi_callback_info info
 }
 
 napi_value Js_native_tray_icon_set_content_view(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  native_view_t p0 = {};
-  if (!GetHandle(env, args[1], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  native_view_t p0 = {}; NATIVEAPI_CHECK(GetHandle(env, args[1], &p0));
   OnMainThread([&] { return native_tray_icon_set_content_view(self, p0); });
   return Undefined(env);
 }
 
 napi_value Js_native_tray_icon_get_content_view(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_tray_icon_get_content_view(self); });
   return Value::BigInt(result).ToJs(env);
 }
 
 napi_value Js_native_tray_icon_set_context_menu(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  native_menu_t p0 = {};
-  if (!GetHandle(env, args[1], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  native_menu_t p0 = {}; NATIVEAPI_CHECK(GetHandle(env, args[1], &p0));
   OnMainThread([&] { return native_tray_icon_set_context_menu(self, p0); });
   return Undefined(env);
 }
 
 napi_value Js_native_tray_icon_get_context_menu(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_tray_icon_get_context_menu(self); });
   return Value::BigInt(result).ToJs(env);
 }
 
 napi_value Js_native_tray_icon_set_context_menu_trigger(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  native_context_menu_trigger_t p0 = {};
-  if (!GetNumber(env, args[1], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  native_context_menu_trigger_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[1], &p0));
   OnMainThread([&] { return native_tray_icon_set_context_menu_trigger(self, p0); });
   return Undefined(env);
 }
 
 napi_value Js_native_tray_icon_get_context_menu_trigger(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_tray_icon_get_context_menu_trigger(self); });
   return Value::Number(static_cast<double>(result)).ToJs(env);
 }
 
 napi_value Js_native_tray_icon_get_bounds(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_tray_icon_get_bounds(self); });
   Value value = ToValue(result);
   return value.ToJs(env);
 }
 
 napi_value Js_native_tray_icon_set_visible(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  bool p0 = {};
-  if (!GetBool(env, args[1], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  bool p0 = {}; NATIVEAPI_CHECK(GetBool(env, args[1], &p0));
   auto result = OnMainThread([&] { return native_tray_icon_set_visible(self, p0); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_tray_icon_is_visible(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_tray_icon_is_visible(self); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_tray_icon_open_context_menu(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_tray_icon_open_context_menu(self); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_tray_icon_close_context_menu(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_tray_icon_close_context_menu(self); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_tray_icon_add_listener(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  Callback* callback = nullptr;
-  if (!GetCallback(env, args[1], /*optional=*/false, &callback)) {
-    return nullptr;
-  }
-  native_listener_id_t id = OnMainThread([&] { return native_tray_icon_add_listener_async(self, +[](const native_tray_icon_event_t* event, native_event_delivery_t delivery, void* user_data) {
-    if (event != nullptr) {
-      Callback::DispatchEvent(user_data, {ToValue(*event)}, delivery);
-    } else { native_event_delivery_complete(delivery, false); }
-  }, callback, &Callback::ReleaseUserData); });
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  Callback* callback = nullptr; NATIVEAPI_CHECK(GetCallback(env, args[1], false, &callback));
+  native_listener_id_t id = OnMainThread([&] { return native_tray_icon_add_listener_async(self, +[](const native_tray_icon_event_t* event, native_event_delivery_t delivery, void* user_data) { if (event) Callback::DispatchEvent(user_data, {ToValue(*event)}, delivery); else native_event_delivery_complete(delivery, false); }, callback, &Callback::ReleaseUserData); });
   if (id) Callback::AttachRegistration(callback, [self, id] { (void)native_tray_icon_remove_listener(self, id); });
   return Value::Number(static_cast<double>(id)).ToJs(env);
 }
 
 napi_value Js_native_tray_icon_remove_listener(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  native_listener_id_t id = 0;
-  if (!GetNumber(env, args[1], &id)) {
-    return nullptr;
-  }
-  bool removed = OnMainThread([&] { return native_tray_icon_remove_listener(self, id); });
-  return Value::Bool(removed).ToJs(env);
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  native_listener_id_t id = 0; NATIVEAPI_CHECK(GetNumber(env, args[1], &id));
+  return Value::Bool(OnMainThread([&] { return native_tray_icon_remove_listener(self, id); })).ToJs(env);
 }
 
 }  // namespace

@@ -43,10 +43,7 @@ class Toggle(_view.View):
     def set_changed_handler(self, handler: Callable[[bool], None] | None) -> None:
         native_handler = _C.native_bool_callback_t()
         if handler is not None:
-            native_handler = _rt.make_callback(
-                _C.native_bool_callback_t,
-                lambda a0, _user_data: handler(bool(a0)),
-            )
+            native_handler = _rt.make_callback(_C.native_bool_callback_t, lambda a0, _user_data: handler(bool(a0)))
         _C.native_toggle_set_changed_handler(
             self._handle,
             native_handler,
@@ -89,10 +86,7 @@ class Checkbox(_view.View):
     def set_changed_handler(self, handler: Callable[[bool], None] | None) -> None:
         native_handler = _C.native_bool_callback_t()
         if handler is not None:
-            native_handler = _rt.make_callback(
-                _C.native_bool_callback_t,
-                lambda a0, _user_data: handler(bool(a0)),
-            )
+            native_handler = _rt.make_callback(_C.native_bool_callback_t, lambda a0, _user_data: handler(bool(a0)))
         _C.native_checkbox_set_changed_handler(
             self._handle,
             native_handler,
@@ -155,10 +149,7 @@ class Slider(_view.View):
     ) -> None:
         native_handler = _C.native_double_callback_t()
         if handler is not None:
-            native_handler = _rt.make_callback(
-                _C.native_double_callback_t,
-                lambda a0, _user_data: handler(a0),
-            )
+            native_handler = _rt.make_callback(_C.native_double_callback_t, lambda a0, _user_data: handler(a0))
         _C.native_slider_set_value_changed_handler(
             self._handle,
             native_handler,
@@ -212,10 +203,7 @@ class Picker(_view.View):
     ) -> None:
         native_handler = _C.native_int_callback_t()
         if handler is not None:
-            native_handler = _rt.make_callback(
-                _C.native_int_callback_t,
-                lambda a0, _user_data: handler(a0),
-            )
+            native_handler = _rt.make_callback(_C.native_int_callback_t, lambda a0, _user_data: handler(a0))
         _C.native_picker_set_selection_changed_handler(
             self._handle,
             native_handler,

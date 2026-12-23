@@ -38,12 +38,7 @@ class TaskbarFlashOptions:
 
     @classmethod
     def _from_c(cls, raw: _C.native_taskbar_flash_options_t) -> TaskbarFlashOptions:
-        return cls(
-            _rt.to_enum(TaskbarFlashTarget, raw.target),
-            raw.count,
-            raw.timeout_ms,
-            bool(raw.stop_on_foreground),
-        )
+        return cls(_rt.to_enum(TaskbarFlashTarget, raw.target), raw.count, raw.timeout_ms, bool(raw.stop_on_foreground))
 
     def _to_c(self) -> _C.native_taskbar_flash_options_t:
         raw = _C.native_taskbar_flash_options_t()
@@ -61,9 +56,7 @@ class TaskbarEvent:
     @staticmethod
     def _from_c(raw: _C.native_taskbar_event_t) -> TaskbarEvent | None:
         if raw.type == 0:
-            return TaskbarThumbnailButtonClickedEvent(
-                raw.data.thumbnail_button_clicked.button_id,
-            )
+            return TaskbarThumbnailButtonClickedEvent(raw.data.thumbnail_button_clicked.button_id)
         return None
 
 
@@ -83,10 +76,7 @@ class TaskbarThumbnailButton(_rt.NativeObject):
     _free = staticmethod(_C.native_taskbar_thumbnail_button_free)
 
     def __init__(self, icon: _image.Image | None, tooltip: str) -> None:
-        handle = _C.native_taskbar_thumbnail_button_create(
-            _rt.handle_of(icon),
-            _rt.encode(tooltip),
-        )
+        handle = _C.native_taskbar_thumbnail_button_create(_rt.handle_of(icon), _rt.encode(tooltip))
         if not handle:
             raise _rt.NativeApiError("failed to create a TaskbarThumbnailButton")
         self._adopt(handle)
@@ -105,10 +95,7 @@ class TaskbarThumbnailButton(_rt.NativeObject):
         return _image.Image._owned(raw)
 
     def set_tooltip(self, tooltip: str) -> None:
-        _C.native_taskbar_thumbnail_button_set_tooltip(
-            self._handle,
-            _rt.encode(tooltip),
-        )
+        _C.native_taskbar_thumbnail_button_set_tooltip(self._handle, _rt.encode(tooltip))
 
     @property
     def tooltip(self) -> str:
@@ -140,10 +127,7 @@ class TaskbarThumbnailButton(_rt.NativeObject):
         return raw
 
     def set_has_background(self, has_background: bool) -> None:
-        _C.native_taskbar_thumbnail_button_set_has_background(
-            self._handle,
-            has_background,
-        )
+        _C.native_taskbar_thumbnail_button_set_has_background(self._handle, has_background)
 
     @property
     def has_background(self) -> bool:
@@ -151,10 +135,7 @@ class TaskbarThumbnailButton(_rt.NativeObject):
         return raw
 
     def set_dismiss_on_click(self, is_dismiss_on_click: bool) -> None:
-        _C.native_taskbar_thumbnail_button_set_dismiss_on_click(
-            self._handle,
-            is_dismiss_on_click,
-        )
+        _C.native_taskbar_thumbnail_button_set_dismiss_on_click(self._handle, is_dismiss_on_click)
 
     @property
     def is_dismiss_on_click(self) -> bool:
@@ -193,11 +174,7 @@ class TaskbarThumbnailButton(_rt.NativeObject):
 
     def remove_listener(self, listener_id: int) -> bool:
         """Unregisters a listener. Returns False if unknown."""
-        return _rt.remove_listener(
-            _C.native_taskbar_thumbnail_button_remove_listener,
-            listener_id,
-            self._handle,
-        )
+        return _rt.remove_listener(_C.native_taskbar_thumbnail_button_remove_listener, listener_id, self._handle)
 
 
 class WindowTaskbar(_rt.NativeObject):
@@ -239,11 +216,7 @@ class WindowTaskbar(_rt.NativeObject):
         return raw
 
     def set_overlay_icon(self, icon: _image.Image | None, description: str) -> bool:
-        raw = _C.native_window_taskbar_set_overlay_icon(
-            self._handle,
-            _rt.handle_of(icon),
-            _rt.encode(description),
-        )
+        raw = _C.native_window_taskbar_set_overlay_icon(self._handle, _rt.handle_of(icon), _rt.encode(description))
         return raw
 
     @property
@@ -257,10 +230,7 @@ class WindowTaskbar(_rt.NativeObject):
         return _rt.take_str(raw)
 
     def set_thumbnail(self, thumbnail: _image.Image | None) -> bool:
-        raw = _C.native_window_taskbar_set_thumbnail(
-            self._handle,
-            _rt.handle_of(thumbnail),
-        )
+        raw = _C.native_window_taskbar_set_thumbnail(self._handle, _rt.handle_of(thumbnail))
         return raw
 
     @property
@@ -273,10 +243,7 @@ class WindowTaskbar(_rt.NativeObject):
         return raw
 
     def add_thumbnail_button(self, button: TaskbarThumbnailButton | None) -> bool:
-        raw = _C.native_window_taskbar_add_thumbnail_button(
-            self._handle,
-            _rt.handle_of(button),
-        )
+        raw = _C.native_window_taskbar_add_thumbnail_button(self._handle, _rt.handle_of(button))
         return raw
 
     def insert_thumbnail_button(
@@ -284,28 +251,18 @@ class WindowTaskbar(_rt.NativeObject):
         index: int,
         button: TaskbarThumbnailButton | None,
     ) -> bool:
-        raw = _C.native_window_taskbar_insert_thumbnail_button(
-            self._handle,
-            index,
-            _rt.handle_of(button),
-        )
+        raw = _C.native_window_taskbar_insert_thumbnail_button(self._handle, index, _rt.handle_of(button))
         return raw
 
     def remove_thumbnail_button(self, button: TaskbarThumbnailButton | None) -> bool:
-        raw = _C.native_window_taskbar_remove_thumbnail_button(
-            self._handle,
-            _rt.handle_of(button),
-        )
+        raw = _C.native_window_taskbar_remove_thumbnail_button(self._handle, _rt.handle_of(button))
         return raw
 
     def remove_thumbnail_button_by_id(
         self,
         button_id: TaskbarThumbnailButtonId,
     ) -> bool:
-        raw = _C.native_window_taskbar_remove_thumbnail_button_by_id(
-            self._handle,
-            button_id,
-        )
+        raw = _C.native_window_taskbar_remove_thumbnail_button_by_id(self._handle, button_id)
         return raw
 
     def remove_thumbnail_button_at(self, index: int) -> bool:
@@ -328,10 +285,7 @@ class WindowTaskbar(_rt.NativeObject):
         self,
         button_id: TaskbarThumbnailButtonId,
     ) -> TaskbarThumbnailButton | None:
-        raw = _C.native_window_taskbar_get_thumbnail_button_by_id(
-            self._handle,
-            button_id,
-        )
+        raw = _C.native_window_taskbar_get_thumbnail_button_by_id(self._handle, button_id)
         return TaskbarThumbnailButton._owned(raw)
 
     @property
@@ -376,8 +330,4 @@ class WindowTaskbar(_rt.NativeObject):
 
     def remove_listener(self, listener_id: int) -> bool:
         """Unregisters a listener. Returns False if unknown."""
-        return _rt.remove_listener(
-            _C.native_window_taskbar_remove_listener,
-            listener_id,
-            self._handle,
-        )
+        return _rt.remove_listener(_C.native_window_taskbar_remove_listener, listener_id, self._handle)

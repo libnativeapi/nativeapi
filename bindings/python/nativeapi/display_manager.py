@@ -21,12 +21,7 @@ class DisplayManager:
     @staticmethod
     def get_all() -> list[_display.Display]:
         raw = _C.native_display_manager_get_all()
-        return _rt.take_handles(
-            raw,
-            raw.displays,
-            _display.Display,
-            _C.native_display_list_release,
-        )
+        return _rt.take_handles(raw, raw.displays, _display.Display, _C.native_display_list_release)
 
     @staticmethod
     def get_primary() -> _display.Display | None:
@@ -54,16 +49,9 @@ class DisplayManager:
             if event is not None:
                 _rt.deliver_event(callback, event)
 
-        return _rt.add_listener(
-            _C.native_display_manager_add_listener,
-            _C.native_display_event_callback_t,
-            trampoline,
-        )
+        return _rt.add_listener(_C.native_display_manager_add_listener, _C.native_display_event_callback_t, trampoline)
 
     @staticmethod
     def remove_listener(listener_id: int) -> bool:
         """Unregisters a listener. Returns False if unknown."""
-        return _rt.remove_listener(
-            _C.native_display_manager_remove_listener,
-            listener_id,
-        )
+        return _rt.remove_listener(_C.native_display_manager_remove_listener, listener_id)

@@ -11,9 +11,9 @@ import 'package:ffi/ffi.dart' as pkg_ffi;
 
 import 'image.dart';
 
-import 'support.dart';
-
+import 'shared_types.dart';
 import 'callbacks.dart';
+import 'support.dart';
 
 /// Events delivered on the host UI loop.
 sealed class AudioCaptureEvent {
@@ -29,9 +29,7 @@ sealed class AudioCaptureEvent {
             .NATIVE_AUDIO_CAPTURE_EVENT_TYPE_SAMPLES
             .value) {
       return AudioCaptureSamplesEvent(
-        pcmBase64: raw.data.samples.pcm_base64 == ffi.nullptr
-            ? null
-            : raw.data.samples.pcm_base64.cast<pkg_ffi.Utf8>().toDartString(),
+        pcmBase64: NativeFfi.fromCString(raw.data.samples.pcm_base64),
       );
     }
     if (raw.typeAsInt ==
@@ -40,9 +38,7 @@ sealed class AudioCaptureEvent {
             .NATIVE_AUDIO_CAPTURE_EVENT_TYPE_STOPPED
             .value) {
       return AudioCaptureStoppedEvent(
-        message: raw.data.stopped.message == ffi.nullptr
-            ? null
-            : raw.data.stopped.message.cast<pkg_ffi.Utf8>().toDartString(),
+        message: NativeFfi.fromCString(raw.data.stopped.message),
       );
     }
     return null;
@@ -68,62 +64,14 @@ final class AudioCaptureStoppedEvent extends AudioCaptureEvent {
 }
 
 /// Immutable process snapshot from AudioCapturer::GetRunningApplications(). Refresh before starting capture. Identifiers can repeat across processes and process IDs can be reused after exit.
-class RunningApplication implements ffi.Finalizable {
+class RunningApplication extends NativeHandle {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
-  RunningApplication.fromHandle(this.nativeHandle) : _owned = true {
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.attach(
-        this,
-        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
-        detach: this,
-      );
-    } else {
-      final box = c.native_handle_box(nativeHandle);
-      if (box != ffi.nullptr) {
-        _finalizerBox = box;
-        _boxedFinalizer.attach(this, box, detach: this);
-      }
-    }
-  }
+  RunningApplication.fromHandle(int nativeHandle)
+    : super.fromHandle(nativeHandle, c.native_running_application_free);
 
   /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
-  RunningApplication.borrowed(this.nativeHandle) : _owned = false;
-
-  /// The underlying handle-table entry.
-  final int nativeHandle;
-  final bool _owned;
-  bool _disposed = false;
-  ffi.Pointer<ffi.Void>? _finalizerBox;
-
-  static final _finalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize),
-  );
-
-  static final _boxedFinalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize_box),
-  );
-
-  /// Releases the handle now instead of at collection.
-  void dispose() {
-    if (!_owned || _disposed) return;
-    _disposed = true;
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.detach(this);
-    } else {
-      _boxedFinalizer.detach(this);
-      final box = _finalizerBox;
-      _finalizerBox = null;
-      if (box != null && box != ffi.nullptr) {
-        c.native_handle_box_free(box);
-      }
-    }
-    c.native_running_application_free(nativeHandle);
-  }
+  RunningApplication.borrowed(super.nativeHandle) : super.borrowed();
 
   /// Returns the process ID used to select this source.
   int get processId {
@@ -135,19 +83,13 @@ class RunningApplication implements ffi.Finalizable {
     final resultPointer = c.native_running_application_get_identifier(
       nativeHandle,
     );
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Returns the localized display name when available.
   String? get name {
     final resultPointer = c.native_running_application_get_name(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Returns the application icon, or nullptr if unavailable.
@@ -180,62 +122,14 @@ class RunningApplication implements ffi.Finalizable {
 /// - Android: ❌ Unsupported.
 /// - iOS: ❌ Unsupported.
 /// - OpenHarmony: ❌ Unsupported.
-class AudioCapturer implements ffi.Finalizable {
+class AudioCapturer extends NativeHandle {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
-  AudioCapturer.fromHandle(this.nativeHandle) : _owned = true {
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.attach(
-        this,
-        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
-        detach: this,
-      );
-    } else {
-      final box = c.native_handle_box(nativeHandle);
-      if (box != ffi.nullptr) {
-        _finalizerBox = box;
-        _boxedFinalizer.attach(this, box, detach: this);
-      }
-    }
-  }
+  AudioCapturer.fromHandle(int nativeHandle)
+    : super.fromHandle(nativeHandle, c.native_audio_capturer_free);
 
   /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
-  AudioCapturer.borrowed(this.nativeHandle) : _owned = false;
-
-  /// The underlying handle-table entry.
-  final int nativeHandle;
-  final bool _owned;
-  bool _disposed = false;
-  ffi.Pointer<ffi.Void>? _finalizerBox;
-
-  static final _finalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize),
-  );
-
-  static final _boxedFinalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize_box),
-  );
-
-  /// Releases the handle now instead of at collection.
-  void dispose() {
-    if (!_owned || _disposed) return;
-    _disposed = true;
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.detach(this);
-    } else {
-      _boxedFinalizer.detach(this);
-      final box = _finalizerBox;
-      _finalizerBox = null;
-      if (box != null && box != ffi.nullptr) {
-        c.native_handle_box_free(box);
-      }
-    }
-    c.native_audio_capturer_free(nativeHandle);
-  }
+  AudioCapturer.borrowed(super.nativeHandle) : super.borrowed();
 
   /// Creates a new `AudioCapturer`; returns null if the native side failed.
   static AudioCapturer? create() {

@@ -62,8 +62,4 @@ class KeyboardMonitor(_rt.NativeObject):
 
     def remove_listener(self, listener_id: int) -> bool:
         """Unregisters a listener. Returns False if unknown."""
-        return _rt.remove_listener(
-            _C.native_keyboard_monitor_remove_listener,
-            listener_id,
-            self._handle,
-        )
+        return _rt.remove_listener(_C.native_keyboard_monitor_remove_listener, listener_id, self._handle)

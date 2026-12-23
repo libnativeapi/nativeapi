@@ -14,20 +14,11 @@ public sealed partial class TrayManager
 {
     /// <summary>The shared instance backed by the native singleton.</summary>
     public static TrayManager Shared { get; } = new TrayManager();
-
     private TrayManager() { }
 
-    public bool IsSupported()
-    {
-        var rawResult = Interop.native_tray_manager_is_supported();
-        return rawResult;
-    }
+    public bool IsSupported() => Interop.native_tray_manager_is_supported();
 
-    public TrayIcon? Get(uint id)
-    {
-        var rawResult = Interop.native_tray_manager_get(id);
-        return rawResult == 0 ? null : new TrayIcon(rawResult);
-    }
+    public TrayIcon? Get(uint id) => Interop.WrapOwned(Interop.native_tray_manager_get(id), static __h => new TrayIcon(__h));
 
     public TrayIcon[] GetAll()
     {

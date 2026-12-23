@@ -111,9 +111,7 @@ class SystemTypographyEvent:
         raw: _C.native_system_typography_event_t,
     ) -> SystemTypographyEvent | None:
         if raw.type == 0:
-            return SystemTypographyChangedEvent(
-                SystemTypographySnapshot._from_c(raw.data.changed.snapshot),
-            )
+            return SystemTypographyChangedEvent(SystemTypographySnapshot._from_c(raw.data.changed.snapshot))
         return None
 
 
@@ -188,7 +186,4 @@ class SystemTypography:
     @staticmethod
     def remove_listener(listener_id: int) -> bool:
         """Unregisters a listener. Returns False if unknown."""
-        return _rt.remove_listener(
-            _C.native_system_typography_remove_listener,
-            listener_id,
-        )
+        return _rt.remove_listener(_C.native_system_typography_remove_listener, listener_id)

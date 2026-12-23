@@ -14,237 +14,32 @@ import 'image.dart';
 import 'placement.dart';
 import 'positioning_strategy.dart';
 
+import 'shared_types.dart';
+import 'callbacks.dart';
 import 'support.dart';
 
-import 'callbacks.dart';
-
-typedef MenuId = int;
-
-typedef MenuItemId = int;
-
-/// Standard actions and system submenus. Labels and shortcuts remain customizable.
-enum MenuItemRole {
-  /// Custom action.
-  none(0),
-
-  /// Show the application About panel.
-  about(1),
-
-  /// Register the attached Services submenu.
-  services(2),
-
-  /// Hide this application.
-  hide(3),
-
-  /// Hide other applications.
-  hideOthers(4),
-
-  /// Unhide other applications.
-  showAll(5),
-
-  /// Request termination.
-  quit(6),
-
-  /// Undo the last edit.
-  undo(7),
-
-  /// Redo the last undone edit.
-  redo(8),
-
-  /// Cut the selection.
-  cut(9),
-
-  /// Copy the selection.
-  copy(10),
-
-  /// Paste the clipboard.
-  paste(11),
-
-  /// Paste using the destination style.
-  pasteAndMatchStyle(12),
-
-  /// Delete the selection.
-  delete(13),
-
-  /// Select all content.
-  selectAll(14),
-
-  /// Show the text finder.
-  find(15),
-
-  /// Find the next occurrence.
-  findNext(16),
-
-  /// Find the previous occurrence.
-  findPrevious(17),
-
-  /// Use the selection as the search string.
-  useSelectionForFind(18),
-
-  /// Show spelling and grammar.
-  spelling(19),
-
-  /// Check spelling.
-  checkSpelling(20),
-
-  /// Toggle continuous spell checking.
-  checkSpellingWhileTyping(21),
-
-  /// Close the current window.
-  closeWindow(22),
-
-  /// Minimize the current window.
-  minimize(23),
-
-  /// Zoom the current window.
-  zoom(24),
-
-  /// Toggle full screen.
-  toggleFullScreen(25),
-
-  /// Bring application windows to the front.
-  bringAllToFront(26),
-
-  /// Register the attached Window submenu.
-  windows(27),
-
-  /// Register the attached Help submenu.
-  help(28);
-
-  /// Creates a [MenuItemRole] with its native integer [value].
-  const MenuItemRole(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [MenuItemRole] matching [value], falling back to [MenuItemRole.none].
-  static MenuItemRole fromValue(int value) => switch (value) {
-    0 => MenuItemRole.none,
-    1 => MenuItemRole.about,
-    2 => MenuItemRole.services,
-    3 => MenuItemRole.hide,
-    4 => MenuItemRole.hideOthers,
-    5 => MenuItemRole.showAll,
-    6 => MenuItemRole.quit,
-    7 => MenuItemRole.undo,
-    8 => MenuItemRole.redo,
-    9 => MenuItemRole.cut,
-    10 => MenuItemRole.copy,
-    11 => MenuItemRole.paste,
-    12 => MenuItemRole.pasteAndMatchStyle,
-    13 => MenuItemRole.delete,
-    14 => MenuItemRole.selectAll,
-    15 => MenuItemRole.find,
-    16 => MenuItemRole.findNext,
-    17 => MenuItemRole.findPrevious,
-    18 => MenuItemRole.useSelectionForFind,
-    19 => MenuItemRole.spelling,
-    20 => MenuItemRole.checkSpelling,
-    21 => MenuItemRole.checkSpellingWhileTyping,
-    22 => MenuItemRole.closeWindow,
-    23 => MenuItemRole.minimize,
-    24 => MenuItemRole.zoom,
-    25 => MenuItemRole.toggleFullScreen,
-    26 => MenuItemRole.bringAllToFront,
-    27 => MenuItemRole.windows,
-    28 => MenuItemRole.help,
-    _ => MenuItemRole.none,
-  };
-
+/// Raw C enum conversion for [MenuItemRole].
+extension MenuItemRoleNativeRaw on MenuItemRole {
   /// The corresponding raw C enum value.
   c.native_menu_item_role_t get raw =>
       c.native_menu_item_role_t.fromValue(value);
 }
 
-/// Presentation backend. WinUI3 is the Windows default when enabled at build time.
-enum MenuBackend {
-  native(0),
-  winUi3(1);
-
-  /// Creates a [MenuBackend] with its native integer [value].
-  const MenuBackend(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [MenuBackend] matching [value], falling back to [MenuBackend.native].
-  static MenuBackend fromValue(int value) => switch (value) {
-    0 => MenuBackend.native,
-    1 => MenuBackend.winUi3,
-    _ => MenuBackend.native,
-  };
-
+/// Raw C enum conversion for [MenuBackend].
+extension MenuBackendNativeRaw on MenuBackend {
   /// The corresponding raw C enum value.
   c.native_menu_backend_t get raw => c.native_menu_backend_t.fromValue(value);
 }
 
-/// Enumeration of different menu item types.
-///
-/// Defines the various types of menu items that can be created, each with different behavior and appearance characteristics.
-enum MenuItemType {
-  /// Normal clickable menu item with text and optional icon.
-  normal(0),
-
-  /// Checkable menu item that can be toggled on/off.
-  checkbox(1),
-
-  /// Radio button menu item, part of a mutually exclusive group.
-  radio(2),
-
-  /// Separator line between menu items.
-  separator(3),
-
-  /// Submenu item that expands to show child items.
-  submenu(4);
-
-  /// Creates a [MenuItemType] with its native integer [value].
-  const MenuItemType(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [MenuItemType] matching [value], falling back to [MenuItemType.normal].
-  static MenuItemType fromValue(int value) => switch (value) {
-    0 => MenuItemType.normal,
-    1 => MenuItemType.checkbox,
-    2 => MenuItemType.radio,
-    3 => MenuItemType.separator,
-    4 => MenuItemType.submenu,
-    _ => MenuItemType.normal,
-  };
-
+/// Raw C enum conversion for [MenuItemType].
+extension MenuItemTypeNativeRaw on MenuItemType {
   /// The corresponding raw C enum value.
   c.native_menu_item_type_t get raw =>
       c.native_menu_item_type_t.fromValue(value);
 }
 
-/// State of a menu item (for checkboxes and radio buttons).
-///
-/// Defines the possible states for checkable menu items. Mixed state is typically used for checkboxes to indicate a partially selected or indeterminate state.
-enum MenuItemState {
-  /// Item is not checked/selected.
-  unchecked(0),
-
-  /// Item is checked/selected.
-  checked(1),
-
-  /// Item is in mixed/indeterminate state (checkboxes only). Typically shown as a dash (-) or special symbol.
-  mixed(2);
-
-  /// Creates a [MenuItemState] with its native integer [value].
-  const MenuItemState(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [MenuItemState] matching [value], falling back to [MenuItemState.unchecked].
-  static MenuItemState fromValue(int value) => switch (value) {
-    0 => MenuItemState.unchecked,
-    1 => MenuItemState.checked,
-    2 => MenuItemState.mixed,
-    _ => MenuItemState.unchecked,
-  };
-
+/// Raw C enum conversion for [MenuItemState].
+extension MenuItemStateNativeRaw on MenuItemState {
   /// The corresponding raw C enum value.
   c.native_menu_item_state_t get raw =>
       c.native_menu_item_state_t.fromValue(value);
@@ -397,67 +192,14 @@ final class MenuItemValidatingEvent extends MenuEvent {
 /// **Note:** This class uses the PIMPL idiom to hide platform-specific implementation details and ensure binary compatibility across different platforms. It also inherits from EventEmitter to provide event-driven interaction handling.
 ///
 /// **Note:** On OpenHarmony, use on the initialized ArkTS UI thread. Presentation requires the companion NativeMenuHost attached to the owning window. State changes are application-controlled; native clicks do not toggle the model. Ctrl/Shift/Alt accelerators are bound while the menu exists; other modifier combinations are displayed without binding. Mixed state displays a dash. Native object tokens are opaque bridge identities, not ArkUI_NodeHandles.
-class MenuItem implements ffi.Finalizable {
+class MenuItem extends NativeHandle {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
-  MenuItem.fromHandle(this.nativeHandle) : _owned = true {
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.attach(
-        this,
-        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
-        detach: this,
-      );
-    } else {
-      final box = c.native_handle_box(nativeHandle);
-      if (box != ffi.nullptr) {
-        _finalizerBox = box;
-        _boxedFinalizer.attach(this, box, detach: this);
-      }
-    }
-  }
+  MenuItem.fromHandle(int nativeHandle)
+    : super.fromHandle(nativeHandle, c.native_menu_item_free);
 
   /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
-  MenuItem.borrowed(this.nativeHandle) : _owned = false;
-
-  /// The underlying handle-table entry.
-  final int nativeHandle;
-  final bool _owned;
-  bool _disposed = false;
-  ffi.Pointer<ffi.Void>? _finalizerBox;
-
-  static final _finalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize),
-  );
-
-  static final _boxedFinalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize_box),
-  );
-
-  /// Releases the Dart wrapper handle now instead of waiting for garbage
-  /// collection.
-  ///
-  /// When wrapping an existing native object owned by the host (such as a
-  /// Flutter window), this releases only the wrapper and its listeners and
-  /// does not close or destroy the underlying native object.
-  void dispose() {
-    if (!_owned || _disposed) return;
-    _disposed = true;
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.detach(this);
-    } else {
-      _boxedFinalizer.detach(this);
-      final box = _finalizerBox;
-      _finalizerBox = null;
-      if (box != null && box != ffi.nullptr) {
-        c.native_handle_box_free(box);
-      }
-    }
-    c.native_menu_item_free(nativeHandle);
-  }
+  MenuItem.borrowed(super.nativeHandle) : super.borrowed();
 
   /// Constructor to create a new menu item.
   ///
@@ -542,10 +284,7 @@ class MenuItem implements ffi.Finalizable {
   /// Returns: The current label as an optional string
   String? get label {
     final resultPointer = c.native_menu_item_get_label(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Set the icon for the menu item using an Image object.
@@ -599,10 +338,7 @@ class MenuItem implements ffi.Finalizable {
   /// Returns: The current tooltip text as an optional string
   String? get tooltip {
     final resultPointer = c.native_menu_item_get_tooltip(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Set the keyboard accelerator for the menu item.
@@ -830,67 +566,14 @@ class MenuItem implements ffi.Finalizable {
 /// - Android: ❌ Menu presentation is not implemented.
 /// - iOS: ❌ Menu presentation is not implemented.
 /// - OpenHarmony: ⚠️ Native ArkUI Menu/MenuItem components through the companion host adapter, on the initialized ArkTS UI thread. Absolute and rectangle / window-relative anchors are supported. Cursor-position queries remain open.
-class Menu implements ffi.Finalizable {
+class Menu extends NativeHandle {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
-  Menu.fromHandle(this.nativeHandle) : _owned = true {
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.attach(
-        this,
-        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
-        detach: this,
-      );
-    } else {
-      final box = c.native_handle_box(nativeHandle);
-      if (box != ffi.nullptr) {
-        _finalizerBox = box;
-        _boxedFinalizer.attach(this, box, detach: this);
-      }
-    }
-  }
+  Menu.fromHandle(int nativeHandle)
+    : super.fromHandle(nativeHandle, c.native_menu_free);
 
   /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
-  Menu.borrowed(this.nativeHandle) : _owned = false;
-
-  /// The underlying handle-table entry.
-  final int nativeHandle;
-  final bool _owned;
-  bool _disposed = false;
-  ffi.Pointer<ffi.Void>? _finalizerBox;
-
-  static final _finalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize),
-  );
-
-  static final _boxedFinalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize_box),
-  );
-
-  /// Releases the Dart wrapper handle now instead of waiting for garbage
-  /// collection.
-  ///
-  /// When wrapping an existing native object owned by the host (such as a
-  /// Flutter window), this releases only the wrapper and its listeners and
-  /// does not close or destroy the underlying native object.
-  void dispose() {
-    if (!_owned || _disposed) return;
-    _disposed = true;
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.detach(this);
-    } else {
-      _boxedFinalizer.detach(this);
-      final box = _finalizerBox;
-      _finalizerBox = null;
-      if (box != null && box != ffi.nullptr) {
-        c.native_handle_box_free(box);
-      }
-    }
-    c.native_menu_free(nativeHandle);
-  }
+  Menu.borrowed(super.nativeHandle) : super.borrowed();
 
   /// Constructor to create a new menu.
   ///

@@ -146,50 +146,18 @@ inline Value ToValue(const native_clipboard_data_t& value) {
 }
 
 inline bool FromJs(napi_env env, napi_value value, native_clipboard_data_t* out, Arena& arena) {
-  if (!ExpectObject(env, value, "ClipboardData")) {
-    return false;
-  }
+  if (!ExpectObject(env, value, "ClipboardData")) return false;
   napi_value field = nullptr;
-  if (!GetOptionalField(env, value, "text", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetString(env, field, arena, &out->text)) {
-      return false;
-    }
-  }
-  if (!GetOptionalField(env, value, "html", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetString(env, field, arena, &out->html)) {
-      return false;
-    }
-  }
-  if (!GetOptionalField(env, value, "rtf", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetString(env, field, arena, &out->rtf)) {
-      return false;
-    }
-  }
-  if (!GetOptionalField(env, value, "image", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetHandle(env, field, &out->image)) {
-      return false;
-    }
-  }
-  if (!GetOptionalField(env, value, "filePaths", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetStringList(env, field, arena, &out->file_paths)) {
-      return false;
-    }
-  }
+  if (!GetOptionalField(env, value, "text", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->text)) return false;
+  if (!GetOptionalField(env, value, "html", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->html)) return false;
+  if (!GetOptionalField(env, value, "rtf", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->rtf)) return false;
+  if (!GetOptionalField(env, value, "image", &field)) return false;
+  if (field != nullptr && !GetHandle(env, field, &out->image)) return false;
+  if (!GetOptionalField(env, value, "filePaths", &field)) return false;
+  if (field != nullptr && !GetStringList(env, field, arena, &out->file_paths)) return false;
   return true;
 }
 
@@ -213,26 +181,12 @@ inline Value ToValue(const native_point_t& value) {
 }
 
 inline bool FromJs(napi_env env, napi_value value, native_point_t* out, Arena& arena) {
-  if (!ExpectObject(env, value, "Point")) {
-    return false;
-  }
+  if (!ExpectObject(env, value, "Point")) return false;
   napi_value field = nullptr;
-  if (!GetField(env, value, "x", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->x)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "y", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->y)) {
-      return false;
-    }
-  }
+  if (!GetField(env, value, "x", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->x)) return false;
+  if (!GetField(env, value, "y", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->y)) return false;
   return true;
 }
 
@@ -244,26 +198,12 @@ inline Value ToValue(const native_size_t& value) {
 }
 
 inline bool FromJs(napi_env env, napi_value value, native_size_t* out, Arena& arena) {
-  if (!ExpectObject(env, value, "Size")) {
-    return false;
-  }
+  if (!ExpectObject(env, value, "Size")) return false;
   napi_value field = nullptr;
-  if (!GetField(env, value, "width", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->width)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "height", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->height)) {
-      return false;
-    }
-  }
+  if (!GetField(env, value, "width", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->width)) return false;
+  if (!GetField(env, value, "height", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->height)) return false;
   return true;
 }
 
@@ -277,42 +217,16 @@ inline Value ToValue(const native_rectangle_t& value) {
 }
 
 inline bool FromJs(napi_env env, napi_value value, native_rectangle_t* out, Arena& arena) {
-  if (!ExpectObject(env, value, "Rectangle")) {
-    return false;
-  }
+  if (!ExpectObject(env, value, "Rectangle")) return false;
   napi_value field = nullptr;
-  if (!GetField(env, value, "x", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->x)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "y", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->y)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "width", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->width)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "height", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->height)) {
-      return false;
-    }
-  }
+  if (!GetField(env, value, "x", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->x)) return false;
+  if (!GetField(env, value, "y", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->y)) return false;
+  if (!GetField(env, value, "width", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->width)) return false;
+  if (!GetField(env, value, "height", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->height)) return false;
   return true;
 }
 
@@ -326,42 +240,16 @@ inline Value ToValue(const native_edge_insets_t& value) {
 }
 
 inline bool FromJs(napi_env env, napi_value value, native_edge_insets_t* out, Arena& arena) {
-  if (!ExpectObject(env, value, "EdgeInsets")) {
-    return false;
-  }
+  if (!ExpectObject(env, value, "EdgeInsets")) return false;
   napi_value field = nullptr;
-  if (!GetField(env, value, "top", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->top)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "right", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->right)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "bottom", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->bottom)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "left", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->left)) {
-      return false;
-    }
-  }
+  if (!GetField(env, value, "top", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->top)) return false;
+  if (!GetField(env, value, "right", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->right)) return false;
+  if (!GetField(env, value, "bottom", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->bottom)) return false;
+  if (!GetField(env, value, "left", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->left)) return false;
   return true;
 }
 
@@ -375,42 +263,16 @@ inline Value ToValue(const native_color_t& value) {
 }
 
 inline bool FromJs(napi_env env, napi_value value, native_color_t* out, Arena& arena) {
-  if (!ExpectObject(env, value, "Color")) {
-    return false;
-  }
+  if (!ExpectObject(env, value, "Color")) return false;
   napi_value field = nullptr;
-  if (!GetField(env, value, "r", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->r)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "g", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->g)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "b", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->b)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "a", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->a)) {
-      return false;
-    }
-  }
+  if (!GetField(env, value, "r", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->r)) return false;
+  if (!GetField(env, value, "g", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->g)) return false;
+  if (!GetField(env, value, "b", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->b)) return false;
+  if (!GetField(env, value, "a", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->a)) return false;
   return true;
 }
 
@@ -422,26 +284,12 @@ inline Value ToValue(const native_keyboard_accelerator_t& value) {
 }
 
 inline bool FromJs(napi_env env, napi_value value, native_keyboard_accelerator_t* out, Arena& arena) {
-  if (!ExpectObject(env, value, "KeyboardAccelerator")) {
-    return false;
-  }
+  if (!ExpectObject(env, value, "KeyboardAccelerator")) return false;
   napi_value field = nullptr;
-  if (!GetField(env, value, "modifiers", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->modifiers)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "key", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetString(env, field, arena, &out->key)) {
-      return false;
-    }
-  }
+  if (!GetField(env, value, "modifiers", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->modifiers)) return false;
+  if (!GetField(env, value, "key", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->key)) return false;
   return true;
 }
 
@@ -476,50 +324,18 @@ inline Value ToValue(const native_accessibility_display_preferences_t& value) {
 }
 
 inline bool FromJs(napi_env env, napi_value value, native_accessibility_display_preferences_t* out, Arena& arena) {
-  if (!ExpectObject(env, value, "AccessibilityDisplayPreferences")) {
-    return false;
-  }
+  if (!ExpectObject(env, value, "AccessibilityDisplayPreferences")) return false;
   napi_value field = nullptr;
-  if (!GetField(env, value, "increaseContrast", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->increase_contrast)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "reduceTransparency", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->reduce_transparency)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "reduceMotion", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->reduce_motion)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "hasTextScale", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetBool(env, field, &out->has_text_scale)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "textScale", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->text_scale)) {
-      return false;
-    }
-  }
+  if (!GetField(env, value, "increaseContrast", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->increase_contrast)) return false;
+  if (!GetField(env, value, "reduceTransparency", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->reduce_transparency)) return false;
+  if (!GetField(env, value, "reduceMotion", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->reduce_motion)) return false;
+  if (!GetField(env, value, "hasTextScale", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->has_text_scale)) return false;
+  if (!GetField(env, value, "textScale", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->text_scale)) return false;
   return true;
 }
 
@@ -564,34 +380,14 @@ inline Value ToValue(const native_url_open_result_t& value) {
 }
 
 inline bool FromJs(napi_env env, napi_value value, native_url_open_result_t* out, Arena& arena) {
-  if (!ExpectObject(env, value, "UrlOpenResult")) {
-    return false;
-  }
+  if (!ExpectObject(env, value, "UrlOpenResult")) return false;
   napi_value field = nullptr;
-  if (!GetField(env, value, "success", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetBool(env, field, &out->success)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "errorCode", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->error_code)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "errorMessage", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetString(env, field, arena, &out->error_message)) {
-      return false;
-    }
-  }
+  if (!GetField(env, value, "success", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->success)) return false;
+  if (!GetField(env, value, "errorCode", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->error_code)) return false;
+  if (!GetField(env, value, "errorMessage", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->error_message)) return false;
   return true;
 }
 
@@ -603,26 +399,12 @@ inline Value ToValue(const native_file_read_text_result_t& value) {
 }
 
 inline bool FromJs(napi_env env, napi_value value, native_file_read_text_result_t* out, Arena& arena) {
-  if (!ExpectObject(env, value, "FileReadTextResult")) {
-    return false;
-  }
+  if (!ExpectObject(env, value, "FileReadTextResult")) return false;
   napi_value field = nullptr;
-  if (!GetField(env, value, "status", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->status)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "content", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetString(env, field, arena, &out->content)) {
-      return false;
-    }
-  }
+  if (!GetField(env, value, "status", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->status)) return false;
+  if (!GetField(env, value, "content", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->content)) return false;
   return true;
 }
 
@@ -663,42 +445,16 @@ inline Value ToValue(const native_system_font_info_t& value) {
 }
 
 inline bool FromJs(napi_env env, napi_value value, native_system_font_info_t* out, Arena& arena) {
-  if (!ExpectObject(env, value, "SystemFontInfo")) {
-    return false;
-  }
+  if (!ExpectObject(env, value, "SystemFontInfo")) return false;
   napi_value field = nullptr;
-  if (!GetField(env, value, "familyName", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetString(env, field, arena, &out->family_name)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "size", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->size)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "weight", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->weight)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "italic", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetBool(env, field, &out->italic)) {
-      return false;
-    }
-  }
+  if (!GetField(env, value, "familyName", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->family_name)) return false;
+  if (!GetField(env, value, "size", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->size)) return false;
+  if (!GetField(env, value, "weight", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->weight)) return false;
+  if (!GetField(env, value, "italic", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->italic)) return false;
   return true;
 }
 
@@ -713,50 +469,18 @@ inline Value ToValue(const native_control_sizing_metrics_t& value) {
 }
 
 inline bool FromJs(napi_env env, napi_value value, native_control_sizing_metrics_t* out, Arena& arena) {
-  if (!ExpectObject(env, value, "ControlSizingMetrics")) {
-    return false;
-  }
+  if (!ExpectObject(env, value, "ControlSizingMetrics")) return false;
   napi_value field = nullptr;
-  if (!GetField(env, value, "controlSize", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->control_size)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "isNativeTier", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetBool(env, field, &out->is_native_tier)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "fontSize", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->font_size)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "standardHeight", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->standard_height)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "minHeight", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->min_height)) {
-      return false;
-    }
-  }
+  if (!GetField(env, value, "controlSize", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->control_size)) return false;
+  if (!GetField(env, value, "isNativeTier", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_native_tier)) return false;
+  if (!GetField(env, value, "fontSize", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->font_size)) return false;
+  if (!GetField(env, value, "standardHeight", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->standard_height)) return false;
+  if (!GetField(env, value, "minHeight", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->min_height)) return false;
   return true;
 }
 
@@ -772,58 +496,20 @@ inline Value ToValue(const native_system_typography_snapshot_t& value) {
 }
 
 inline bool FromJs(napi_env env, napi_value value, native_system_typography_snapshot_t* out, Arena& arena) {
-  if (!ExpectObject(env, value, "SystemTypographySnapshot")) {
-    return false;
-  }
+  if (!ExpectObject(env, value, "SystemTypographySnapshot")) return false;
   napi_value field = nullptr;
-  if (!GetField(env, value, "valid", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetBool(env, field, &out->valid)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "bodyFont", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!FromJs(env, field, &out->body_font, arena)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "labelFont", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!FromJs(env, field, &out->label_font, arena)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "monospaceFont", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!FromJs(env, field, &out->monospace_font, arena)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "textScaleFactor", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->text_scale_factor)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "displayScaleFactor", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->display_scale_factor)) {
-      return false;
-    }
-  }
+  if (!GetField(env, value, "valid", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->valid)) return false;
+  if (!GetField(env, value, "bodyFont", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->body_font, arena)) return false;
+  if (!GetField(env, value, "labelFont", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->label_font, arena)) return false;
+  if (!GetField(env, value, "monospaceFont", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->monospace_font, arena)) return false;
+  if (!GetField(env, value, "textScaleFactor", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->text_scale_factor)) return false;
+  if (!GetField(env, value, "displayScaleFactor", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->display_scale_factor)) return false;
   return true;
 }
 
@@ -850,42 +536,16 @@ inline Value ToValue(const native_font_family_info_t& value) {
 }
 
 inline bool FromJs(napi_env env, napi_value value, native_font_family_info_t* out, Arena& arena) {
-  if (!ExpectObject(env, value, "FontFamilyInfo")) {
-    return false;
-  }
+  if (!ExpectObject(env, value, "FontFamilyInfo")) return false;
   napi_value field = nullptr;
-  if (!GetField(env, value, "name", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetString(env, field, arena, &out->name)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "displayName", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetString(env, field, arena, &out->display_name)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "isMonospace", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetBool(env, field, &out->is_monospace)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "isAvailable", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetBool(env, field, &out->is_available)) {
-      return false;
-    }
-  }
+  if (!GetField(env, value, "name", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->name)) return false;
+  if (!GetField(env, value, "displayName", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->display_name)) return false;
+  if (!GetField(env, value, "isMonospace", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_monospace)) return false;
+  if (!GetField(env, value, "isAvailable", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_available)) return false;
   return true;
 }
 
@@ -939,34 +599,14 @@ inline Value ToValue(const native_capture_source_selection_options_t& value) {
 }
 
 inline bool FromJs(napi_env env, napi_value value, native_capture_source_selection_options_t* out, Arena& arena) {
-  if (!ExpectObject(env, value, "CaptureSourceSelectionOptions")) {
-    return false;
-  }
+  if (!ExpectObject(env, value, "CaptureSourceSelectionOptions")) return false;
   napi_value field = nullptr;
-  if (!GetField(env, value, "allowDisplays", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetBool(env, field, &out->allow_displays)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "allowWindows", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetBool(env, field, &out->allow_windows)) {
-      return false;
-    }
-  }
-  if (!GetOptionalField(env, value, "parentWindow", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetHandle(env, field, &out->parent_window)) {
-      return false;
-    }
-  }
+  if (!GetField(env, value, "allowDisplays", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->allow_displays)) return false;
+  if (!GetField(env, value, "allowWindows", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->allow_windows)) return false;
+  if (!GetOptionalField(env, value, "parentWindow", &field)) return false;
+  if (field != nullptr && !GetHandle(env, field, &out->parent_window)) return false;
   return true;
 }
 
@@ -980,42 +620,16 @@ inline Value ToValue(const native_screen_capture_options_t& value) {
 }
 
 inline bool FromJs(napi_env env, napi_value value, native_screen_capture_options_t* out, Arena& arena) {
-  if (!ExpectObject(env, value, "ScreenCaptureOptions")) {
-    return false;
-  }
+  if (!ExpectObject(env, value, "ScreenCaptureOptions")) return false;
   napi_value field = nullptr;
-  if (!GetField(env, value, "includeCursor", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetBool(env, field, &out->include_cursor)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "excludeOwnWindows", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetBool(env, field, &out->exclude_own_windows)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "cropEnabled", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetBool(env, field, &out->crop_enabled)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "crop", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!FromJs(env, field, &out->crop, arena)) {
-      return false;
-    }
-  }
+  if (!GetField(env, value, "includeCursor", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->include_cursor)) return false;
+  if (!GetField(env, value, "excludeOwnWindows", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->exclude_own_windows)) return false;
+  if (!GetField(env, value, "cropEnabled", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->crop_enabled)) return false;
+  if (!GetField(env, value, "crop", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->crop, arena)) return false;
   return true;
 }
 
@@ -1028,34 +642,14 @@ inline Value ToValue(const native_screen_recording_options_t& value) {
 }
 
 inline bool FromJs(napi_env env, napi_value value, native_screen_recording_options_t* out, Arena& arena) {
-  if (!ExpectObject(env, value, "ScreenRecordingOptions")) {
-    return false;
-  }
+  if (!ExpectObject(env, value, "ScreenRecordingOptions")) return false;
   napi_value field = nullptr;
-  if (!GetField(env, value, "capture", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!FromJs(env, field, &out->capture, arena)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "frameRate", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->frame_rate)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "videoBitrate", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->video_bitrate)) {
-      return false;
-    }
-  }
+  if (!GetField(env, value, "capture", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->capture, arena)) return false;
+  if (!GetField(env, value, "frameRate", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->frame_rate)) return false;
+  if (!GetField(env, value, "videoBitrate", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->video_bitrate)) return false;
   return true;
 }
 
@@ -1108,26 +702,12 @@ inline Value ToValue(const native_text_range_t& value) {
 }
 
 inline bool FromJs(napi_env env, napi_value value, native_text_range_t* out, Arena& arena) {
-  if (!ExpectObject(env, value, "TextRange")) {
-    return false;
-  }
+  if (!ExpectObject(env, value, "TextRange")) return false;
   napi_value field = nullptr;
-  if (!GetField(env, value, "start", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->start)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "length", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->length)) {
-      return false;
-    }
-  }
+  if (!GetField(env, value, "start", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->start)) return false;
+  if (!GetField(env, value, "length", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->length)) return false;
   return true;
 }
 
@@ -1145,74 +725,24 @@ inline Value ToValue(const native_text_measure_options_t& value) {
 }
 
 inline bool FromJs(napi_env env, napi_value value, native_text_measure_options_t* out, Arena& arena) {
-  if (!ExpectObject(env, value, "TextMeasureOptions")) {
-    return false;
-  }
+  if (!ExpectObject(env, value, "TextMeasureOptions")) return false;
   napi_value field = nullptr;
-  if (!GetField(env, value, "fontFamily", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetString(env, field, arena, &out->font_family)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "fontSize", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->font_size)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "fontWeight", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->font_weight)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "italic", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetBool(env, field, &out->italic)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "maxWidth", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->max_width)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "lineLimit", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->line_limit)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "lineSpacing", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->line_spacing)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "tracking", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->tracking)) {
-      return false;
-    }
-  }
+  if (!GetField(env, value, "fontFamily", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->font_family)) return false;
+  if (!GetField(env, value, "fontSize", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->font_size)) return false;
+  if (!GetField(env, value, "fontWeight", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->font_weight)) return false;
+  if (!GetField(env, value, "italic", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->italic)) return false;
+  if (!GetField(env, value, "maxWidth", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->max_width)) return false;
+  if (!GetField(env, value, "lineLimit", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->line_limit)) return false;
+  if (!GetField(env, value, "lineSpacing", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->line_spacing)) return false;
+  if (!GetField(env, value, "tracking", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->tracking)) return false;
   return true;
 }
 
@@ -1226,42 +756,16 @@ inline Value ToValue(const native_font_metrics_options_t& value) {
 }
 
 inline bool FromJs(napi_env env, napi_value value, native_font_metrics_options_t* out, Arena& arena) {
-  if (!ExpectObject(env, value, "FontMetricsOptions")) {
-    return false;
-  }
+  if (!ExpectObject(env, value, "FontMetricsOptions")) return false;
   napi_value field = nullptr;
-  if (!GetField(env, value, "fontFamily", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetString(env, field, arena, &out->font_family)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "fontSize", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->font_size)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "fontWeight", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->font_weight)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "italic", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetBool(env, field, &out->italic)) {
-      return false;
-    }
-  }
+  if (!GetField(env, value, "fontFamily", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->font_family)) return false;
+  if (!GetField(env, value, "fontSize", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->font_size)) return false;
+  if (!GetField(env, value, "fontWeight", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->font_weight)) return false;
+  if (!GetField(env, value, "italic", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->italic)) return false;
   return true;
 }
 
@@ -1281,90 +785,28 @@ inline Value ToValue(const native_font_metrics_t& value) {
 }
 
 inline bool FromJs(napi_env env, napi_value value, native_font_metrics_t* out, Arena& arena) {
-  if (!ExpectObject(env, value, "FontMetrics")) {
-    return false;
-  }
+  if (!ExpectObject(env, value, "FontMetrics")) return false;
   napi_value field = nullptr;
-  if (!GetField(env, value, "valid", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetBool(env, field, &out->valid)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "isFallback", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetBool(env, field, &out->is_fallback)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "resolvedFamily", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetString(env, field, arena, &out->resolved_family)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "fontSize", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->font_size)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "ascent", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->ascent)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "descent", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->descent)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "leading", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->leading)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "lineHeight", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->line_height)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "capHeight", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->cap_height)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "xHeight", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->x_height)) {
-      return false;
-    }
-  }
+  if (!GetField(env, value, "valid", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->valid)) return false;
+  if (!GetField(env, value, "isFallback", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_fallback)) return false;
+  if (!GetField(env, value, "resolvedFamily", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->resolved_family)) return false;
+  if (!GetField(env, value, "fontSize", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->font_size)) return false;
+  if (!GetField(env, value, "ascent", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->ascent)) return false;
+  if (!GetField(env, value, "descent", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->descent)) return false;
+  if (!GetField(env, value, "leading", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->leading)) return false;
+  if (!GetField(env, value, "lineHeight", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->line_height)) return false;
+  if (!GetField(env, value, "capHeight", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->cap_height)) return false;
+  if (!GetField(env, value, "xHeight", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->x_height)) return false;
   return true;
 }
 
@@ -1376,26 +818,12 @@ inline Value ToValue(const native_view_frame_update_t& value) {
 }
 
 inline bool FromJs(napi_env env, napi_value value, native_view_frame_update_t* out, Arena& arena) {
-  if (!ExpectObject(env, value, "ViewFrameUpdate")) {
-    return false;
-  }
+  if (!ExpectObject(env, value, "ViewFrameUpdate")) return false;
   napi_value field = nullptr;
-  if (!GetField(env, value, "viewId", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->view_id)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "frame", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!FromJs(env, field, &out->frame, arena)) {
-      return false;
-    }
-  }
+  if (!GetField(env, value, "viewId", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->view_id)) return false;
+  if (!GetField(env, value, "frame", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->frame, arena)) return false;
   return true;
 }
 
@@ -1416,98 +844,30 @@ inline Value ToValue(const native_text_run_t& value) {
 }
 
 inline bool FromJs(napi_env env, napi_value value, native_text_run_t* out, Arena& arena) {
-  if (!ExpectObject(env, value, "TextRun")) {
-    return false;
-  }
+  if (!ExpectObject(env, value, "TextRun")) return false;
   napi_value field = nullptr;
-  if (!GetField(env, value, "text", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetString(env, field, arena, &out->text)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "fontFamily", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetString(env, field, arena, &out->font_family)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "fontSize", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->font_size)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "fontWeight", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->font_weight)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "italic", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetBool(env, field, &out->italic)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "underline", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetBool(env, field, &out->underline)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "strikethrough", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetBool(env, field, &out->strikethrough)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "hasForeground", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetBool(env, field, &out->has_foreground)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "foreground", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!FromJs(env, field, &out->foreground, arena)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "tracking", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->tracking)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "linkIndex", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->link_index)) {
-      return false;
-    }
-  }
+  if (!GetField(env, value, "text", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->text)) return false;
+  if (!GetField(env, value, "fontFamily", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->font_family)) return false;
+  if (!GetField(env, value, "fontSize", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->font_size)) return false;
+  if (!GetField(env, value, "fontWeight", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->font_weight)) return false;
+  if (!GetField(env, value, "italic", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->italic)) return false;
+  if (!GetField(env, value, "underline", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->underline)) return false;
+  if (!GetField(env, value, "strikethrough", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->strikethrough)) return false;
+  if (!GetField(env, value, "hasForeground", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->has_foreground)) return false;
+  if (!GetField(env, value, "foreground", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->foreground, arena)) return false;
+  if (!GetField(env, value, "tracking", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->tracking)) return false;
+  if (!GetField(env, value, "linkIndex", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->link_index)) return false;
   return true;
 }
 
@@ -1596,66 +956,22 @@ inline Value ToValue(const native_path_command_t& value) {
 }
 
 inline bool FromJs(napi_env env, napi_value value, native_path_command_t* out, Arena& arena) {
-  if (!ExpectObject(env, value, "PathCommand")) {
-    return false;
-  }
+  if (!ExpectObject(env, value, "PathCommand")) return false;
   napi_value field = nullptr;
-  if (!GetField(env, value, "op", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->op)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "x1", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->x1)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "y1", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->y1)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "x2", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->x2)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "y2", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->y2)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "x3", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->x3)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "y3", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->y3)) {
-      return false;
-    }
-  }
+  if (!GetField(env, value, "op", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->op)) return false;
+  if (!GetField(env, value, "x1", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->x1)) return false;
+  if (!GetField(env, value, "y1", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->y1)) return false;
+  if (!GetField(env, value, "x2", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->x2)) return false;
+  if (!GetField(env, value, "y2", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->y2)) return false;
+  if (!GetField(env, value, "x3", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->x3)) return false;
+  if (!GetField(env, value, "y3", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->y3)) return false;
   return true;
 }
 
@@ -1667,26 +983,12 @@ inline Value ToValue(const native_gradient_stop_t& value) {
 }
 
 inline bool FromJs(napi_env env, napi_value value, native_gradient_stop_t* out, Arena& arena) {
-  if (!ExpectObject(env, value, "GradientStop")) {
-    return false;
-  }
+  if (!ExpectObject(env, value, "GradientStop")) return false;
   napi_value field = nullptr;
-  if (!GetField(env, value, "color", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!FromJs(env, field, &out->color, arena)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "location", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->location)) {
-      return false;
-    }
-  }
+  if (!GetField(env, value, "color", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->color, arena)) return false;
+  if (!GetField(env, value, "location", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->location)) return false;
   return true;
 }
 
@@ -1700,42 +1002,16 @@ inline Value ToValue(const native_taskbar_flash_options_t& value) {
 }
 
 inline bool FromJs(napi_env env, napi_value value, native_taskbar_flash_options_t* out, Arena& arena) {
-  if (!ExpectObject(env, value, "TaskbarFlashOptions")) {
-    return false;
-  }
+  if (!ExpectObject(env, value, "TaskbarFlashOptions")) return false;
   napi_value field = nullptr;
-  if (!GetField(env, value, "target", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->target)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "count", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->count)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "timeoutMs", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->timeout_ms)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "stopOnForeground", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetBool(env, field, &out->stop_on_foreground)) {
-      return false;
-    }
-  }
+  if (!GetField(env, value, "target", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->target)) return false;
+  if (!GetField(env, value, "count", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->count)) return false;
+  if (!GetField(env, value, "timeoutMs", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->timeout_ms)) return false;
+  if (!GetField(env, value, "stopOnForeground", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->stop_on_foreground)) return false;
   return true;
 }
 
@@ -1907,42 +1183,16 @@ inline Value ToValue(const native_popup_layout_result_t& value) {
 }
 
 inline bool FromJs(napi_env env, napi_value value, native_popup_layout_result_t* out, Arena& arena) {
-  if (!ExpectObject(env, value, "PopupLayoutResult")) {
-    return false;
-  }
+  if (!ExpectObject(env, value, "PopupLayoutResult")) return false;
   napi_value field = nullptr;
-  if (!GetField(env, value, "bounds", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!FromJs(env, field, &out->bounds, arena)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "resolvedEdge", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->resolved_edge)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "arrowOffset", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->arrow_offset)) {
-      return false;
-    }
-  }
-  if (!GetField(env, value, "flipped", &field)) {
-    return false;
-  }
-  if (field != nullptr) {
-    if (!GetBool(env, field, &out->flipped)) {
-      return false;
-    }
-  }
+  if (!GetField(env, value, "bounds", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->bounds, arena)) return false;
+  if (!GetField(env, value, "resolvedEdge", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->resolved_edge)) return false;
+  if (!GetField(env, value, "arrowOffset", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->arrow_offset)) return false;
+  if (!GetField(env, value, "flipped", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->flipped)) return false;
   return true;
 }
 
@@ -2010,63 +1260,27 @@ inline Value ToValue(const native_shortcut_options_t& value) {
 }
 
 inline bool FromJs(napi_env env, napi_value value, native_shortcut_options_t* out, Arena& arena) {
-  if (!ExpectObject(env, value, "ShortcutOptions")) {
-    return false;
-  }
+  if (!ExpectObject(env, value, "ShortcutOptions")) return false;
   std::vector<Callback*> allocated_callbacks;
-  auto fail = [&] {
-    for (Callback* cb : allocated_callbacks) {
-      Callback::ReleaseUserData(cb);
-    }
-    *out = {};
-    return false;
-  };
+  auto fail = [&] { for (Callback* cb : allocated_callbacks) Callback::ReleaseUserData(cb); *out = {}; return false; };
   napi_value field = nullptr;
-  if (!GetField(env, value, "accelerator", &field)) {
-    return fail();
-  }
-  if (field != nullptr) {
-    if (!GetString(env, field, arena, &out->accelerator)) {
-      return fail();
-    }
-  }
-  if (!GetOptionalField(env, value, "callback", &field)) {
-    return fail();
-  }
+  if (!GetField(env, value, "accelerator", &field)) return fail();
+  if (field != nullptr && !GetString(env, field, arena, &out->accelerator)) return fail();
+  if (!GetOptionalField(env, value, "callback", &field)) return fail();
   if (field != nullptr) {
     Callback* callback = nullptr;
-    if (!GetCallback(env, field, /*optional=*/true, &callback)) {
-      return fail();
-    }
+    if (!GetCallback(env, field, /*optional=*/true, &callback)) return fail();
     if (callback) allocated_callbacks.push_back(callback);
     out->callback = callback ? +[](void* user_data) { Callback::Dispatch(user_data, {}); } : nullptr;
     out->callback_user_data = callback;
     out->callback_release_user_data = &Callback::ReleaseUserData;
   }
-  if (!GetField(env, value, "description", &field)) {
-    return fail();
-  }
-  if (field != nullptr) {
-    if (!GetString(env, field, arena, &out->description)) {
-      return fail();
-    }
-  }
-  if (!GetField(env, value, "scope", &field)) {
-    return fail();
-  }
-  if (field != nullptr) {
-    if (!GetNumber(env, field, &out->scope)) {
-      return fail();
-    }
-  }
-  if (!GetField(env, value, "enabled", &field)) {
-    return fail();
-  }
-  if (field != nullptr) {
-    if (!GetBool(env, field, &out->enabled)) {
-      return fail();
-    }
-  }
+  if (!GetField(env, value, "description", &field)) return fail();
+  if (field != nullptr && !GetString(env, field, arena, &out->description)) return fail();
+  if (!GetField(env, value, "scope", &field)) return fail();
+  if (field != nullptr && !GetNumber(env, field, &out->scope)) return fail();
+  if (!GetField(env, value, "enabled", &field)) return fail();
+  if (field != nullptr && !GetBool(env, field, &out->enabled)) return fail();
   return true;
 }
 

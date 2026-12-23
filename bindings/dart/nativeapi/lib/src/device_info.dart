@@ -8,6 +8,9 @@ import 'dart:ffi' as ffi;
 import 'package:cnativeapi/cnativeapi.dart' as c;
 import 'package:ffi/ffi.dart' as pkg_ffi;
 
+import 'shared_types.dart';
+import 'callbacks.dart';
+
 /// Read-only description of the machine the process runs on.
 ///
 /// DeviceInfo answers "what is this machine": its user-visible name, hardware model, and operating system. It deliberately excludes dynamic resource metrics (CPU load, memory) and any unique machine identifier. Values are queried on every call, except immutable process/build architecture data. A getter whose value the platform cannot provide returns an empty string.
@@ -37,10 +40,7 @@ class DeviceInfo {
   /// - OHOS: the current user-assigned Settings device name when an initialized UI host/context is attached and the public SDK read succeeds. Before host attachment, or if that name is unavailable/empty, the product market name is returned instead. Workers marshal the Settings read to the host UI.
   String? getName() {
     final resultPointer = c.native_device_info_get_name();
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Get the hardware model identifier.
@@ -53,10 +53,7 @@ class DeviceInfo {
   /// Returns: The model, or "" if unavailable.
   String? getModel() {
     final resultPointer = c.native_device_info_get_model();
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Get the hardware manufacturer, e.g. "Apple", "Dell Inc.".
@@ -64,10 +61,7 @@ class DeviceInfo {
   /// Returns: The manufacturer, or "" if unavailable.
   String? getManufacturer() {
     final resultPointer = c.native_device_info_get_manufacturer();
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Get the operating system name.
@@ -77,10 +71,7 @@ class DeviceInfo {
   /// Returns: The OS name, or "" if unavailable.
   String? getOsName() {
     final resultPointer = c.native_device_info_get_os_name();
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Get the operating system version, e.g. "14.5" or "10.0.22631".
@@ -90,10 +81,7 @@ class DeviceInfo {
   /// Returns: The OS version, or "" if unavailable.
   String? getOsVersion() {
     final resultPointer = c.native_device_info_get_os_version();
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Get the kernel version.
@@ -104,10 +92,7 @@ class DeviceInfo {
   /// Returns: The kernel version, or "" if unavailable.
   String? getKernelVersion() {
     final resultPointer = c.native_device_info_get_kernel_version();
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Get the processor architecture of the running process.
@@ -125,9 +110,6 @@ class DeviceInfo {
   /// - OHOS: compiler target architecture (aarch64/x86_64/arm/i686), independent of the kernel's machine value or supported ABI list. Unknown targets return empty. This describes the running library's process ABI.
   String? getArchitecture() {
     final resultPointer = c.native_device_info_get_architecture();
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 }

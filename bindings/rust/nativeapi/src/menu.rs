@@ -18,151 +18,13 @@ pub type MenuId = u32;
 
 pub type MenuItemId = u32;
 
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum MenuItemRole {
-    None = 0,
-    About = 1,
-    Services = 2,
-    Hide = 3,
-    HideOthers = 4,
-    ShowAll = 5,
-    Quit = 6,
-    Undo = 7,
-    Redo = 8,
-    Cut = 9,
-    Copy = 10,
-    Paste = 11,
-    PasteAndMatchStyle = 12,
-    Delete = 13,
-    SelectAll = 14,
-    Find = 15,
-    FindNext = 16,
-    FindPrevious = 17,
-    UseSelectionForFind = 18,
-    Spelling = 19,
-    CheckSpelling = 20,
-    CheckSpellingWhileTyping = 21,
-    CloseWindow = 22,
-    Minimize = 23,
-    Zoom = 24,
-    ToggleFullScreen = 25,
-    BringAllToFront = 26,
-    Windows = 27,
-    Help = 28,
-}
+define_enum!(MenuItemRole, cnativeapi::native_menu_item_role_t, None, None => NATIVE_MENU_ITEM_ROLE_NONE = 0, About => NATIVE_MENU_ITEM_ROLE_ABOUT = 1, Services => NATIVE_MENU_ITEM_ROLE_SERVICES = 2, Hide => NATIVE_MENU_ITEM_ROLE_HIDE = 3, HideOthers => NATIVE_MENU_ITEM_ROLE_HIDE_OTHERS = 4, ShowAll => NATIVE_MENU_ITEM_ROLE_SHOW_ALL = 5, Quit => NATIVE_MENU_ITEM_ROLE_QUIT = 6, Undo => NATIVE_MENU_ITEM_ROLE_UNDO = 7, Redo => NATIVE_MENU_ITEM_ROLE_REDO = 8, Cut => NATIVE_MENU_ITEM_ROLE_CUT = 9, Copy => NATIVE_MENU_ITEM_ROLE_COPY = 10, Paste => NATIVE_MENU_ITEM_ROLE_PASTE = 11, PasteAndMatchStyle => NATIVE_MENU_ITEM_ROLE_PASTE_AND_MATCH_STYLE = 12, Delete => NATIVE_MENU_ITEM_ROLE_DELETE = 13, SelectAll => NATIVE_MENU_ITEM_ROLE_SELECT_ALL = 14, Find => NATIVE_MENU_ITEM_ROLE_FIND = 15, FindNext => NATIVE_MENU_ITEM_ROLE_FIND_NEXT = 16, FindPrevious => NATIVE_MENU_ITEM_ROLE_FIND_PREVIOUS = 17, UseSelectionForFind => NATIVE_MENU_ITEM_ROLE_USE_SELECTION_FOR_FIND = 18, Spelling => NATIVE_MENU_ITEM_ROLE_SPELLING = 19, CheckSpelling => NATIVE_MENU_ITEM_ROLE_CHECK_SPELLING = 20, CheckSpellingWhileTyping => NATIVE_MENU_ITEM_ROLE_CHECK_SPELLING_WHILE_TYPING = 21, CloseWindow => NATIVE_MENU_ITEM_ROLE_CLOSE_WINDOW = 22, Minimize => NATIVE_MENU_ITEM_ROLE_MINIMIZE = 23, Zoom => NATIVE_MENU_ITEM_ROLE_ZOOM = 24, ToggleFullScreen => NATIVE_MENU_ITEM_ROLE_TOGGLE_FULL_SCREEN = 25, BringAllToFront => NATIVE_MENU_ITEM_ROLE_BRING_ALL_TO_FRONT = 26, Windows => NATIVE_MENU_ITEM_ROLE_WINDOWS = 27, Help => NATIVE_MENU_ITEM_ROLE_HELP = 28);
 
-impl MenuItemRole {
-    pub(crate) fn from_raw(raw: cnativeapi::native_menu_item_role_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_MENU_ITEM_ROLE_NONE => Self::None,
-            cnativeapi::NATIVE_MENU_ITEM_ROLE_ABOUT => Self::About,
-            cnativeapi::NATIVE_MENU_ITEM_ROLE_SERVICES => Self::Services,
-            cnativeapi::NATIVE_MENU_ITEM_ROLE_HIDE => Self::Hide,
-            cnativeapi::NATIVE_MENU_ITEM_ROLE_HIDE_OTHERS => Self::HideOthers,
-            cnativeapi::NATIVE_MENU_ITEM_ROLE_SHOW_ALL => Self::ShowAll,
-            cnativeapi::NATIVE_MENU_ITEM_ROLE_QUIT => Self::Quit,
-            cnativeapi::NATIVE_MENU_ITEM_ROLE_UNDO => Self::Undo,
-            cnativeapi::NATIVE_MENU_ITEM_ROLE_REDO => Self::Redo,
-            cnativeapi::NATIVE_MENU_ITEM_ROLE_CUT => Self::Cut,
-            cnativeapi::NATIVE_MENU_ITEM_ROLE_COPY => Self::Copy,
-            cnativeapi::NATIVE_MENU_ITEM_ROLE_PASTE => Self::Paste,
-            cnativeapi::NATIVE_MENU_ITEM_ROLE_PASTE_AND_MATCH_STYLE => Self::PasteAndMatchStyle,
-            cnativeapi::NATIVE_MENU_ITEM_ROLE_DELETE => Self::Delete,
-            cnativeapi::NATIVE_MENU_ITEM_ROLE_SELECT_ALL => Self::SelectAll,
-            cnativeapi::NATIVE_MENU_ITEM_ROLE_FIND => Self::Find,
-            cnativeapi::NATIVE_MENU_ITEM_ROLE_FIND_NEXT => Self::FindNext,
-            cnativeapi::NATIVE_MENU_ITEM_ROLE_FIND_PREVIOUS => Self::FindPrevious,
-            cnativeapi::NATIVE_MENU_ITEM_ROLE_USE_SELECTION_FOR_FIND => Self::UseSelectionForFind,
-            cnativeapi::NATIVE_MENU_ITEM_ROLE_SPELLING => Self::Spelling,
-            cnativeapi::NATIVE_MENU_ITEM_ROLE_CHECK_SPELLING => Self::CheckSpelling,
-            cnativeapi::NATIVE_MENU_ITEM_ROLE_CHECK_SPELLING_WHILE_TYPING => Self::CheckSpellingWhileTyping,
-            cnativeapi::NATIVE_MENU_ITEM_ROLE_CLOSE_WINDOW => Self::CloseWindow,
-            cnativeapi::NATIVE_MENU_ITEM_ROLE_MINIMIZE => Self::Minimize,
-            cnativeapi::NATIVE_MENU_ITEM_ROLE_ZOOM => Self::Zoom,
-            cnativeapi::NATIVE_MENU_ITEM_ROLE_TOGGLE_FULL_SCREEN => Self::ToggleFullScreen,
-            cnativeapi::NATIVE_MENU_ITEM_ROLE_BRING_ALL_TO_FRONT => Self::BringAllToFront,
-            cnativeapi::NATIVE_MENU_ITEM_ROLE_WINDOWS => Self::Windows,
-            cnativeapi::NATIVE_MENU_ITEM_ROLE_HELP => Self::Help,
-            _ => Self::None,
-        }
-    }
+define_enum!(MenuBackend, cnativeapi::native_menu_backend_t, Native, Native => NATIVE_MENU_BACKEND_NATIVE = 0, WinUi3 => NATIVE_MENU_BACKEND_WIN_UI3 = 1);
 
-    pub(crate) fn to_raw(self) -> cnativeapi::native_menu_item_role_t {
-        self as cnativeapi::native_menu_item_role_t
-    }
-}
+define_enum!(MenuItemType, cnativeapi::native_menu_item_type_t, Normal, Normal => NATIVE_MENU_ITEM_TYPE_NORMAL = 0, Checkbox => NATIVE_MENU_ITEM_TYPE_CHECKBOX = 1, Radio => NATIVE_MENU_ITEM_TYPE_RADIO = 2, Separator => NATIVE_MENU_ITEM_TYPE_SEPARATOR = 3, Submenu => NATIVE_MENU_ITEM_TYPE_SUBMENU = 4);
 
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum MenuBackend {
-    Native = 0,
-    WinUi3 = 1,
-}
-
-impl MenuBackend {
-    pub(crate) fn from_raw(raw: cnativeapi::native_menu_backend_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_MENU_BACKEND_NATIVE => Self::Native,
-            cnativeapi::NATIVE_MENU_BACKEND_WIN_UI3 => Self::WinUi3,
-            _ => Self::Native,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_menu_backend_t {
-        self as cnativeapi::native_menu_backend_t
-    }
-}
-
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum MenuItemType {
-    Normal = 0,
-    Checkbox = 1,
-    Radio = 2,
-    Separator = 3,
-    Submenu = 4,
-}
-
-impl MenuItemType {
-    pub(crate) fn from_raw(raw: cnativeapi::native_menu_item_type_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_MENU_ITEM_TYPE_NORMAL => Self::Normal,
-            cnativeapi::NATIVE_MENU_ITEM_TYPE_CHECKBOX => Self::Checkbox,
-            cnativeapi::NATIVE_MENU_ITEM_TYPE_RADIO => Self::Radio,
-            cnativeapi::NATIVE_MENU_ITEM_TYPE_SEPARATOR => Self::Separator,
-            cnativeapi::NATIVE_MENU_ITEM_TYPE_SUBMENU => Self::Submenu,
-            _ => Self::Normal,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_menu_item_type_t {
-        self as cnativeapi::native_menu_item_type_t
-    }
-}
-
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum MenuItemState {
-    Unchecked = 0,
-    Checked = 1,
-    Mixed = 2,
-}
-
-impl MenuItemState {
-    pub(crate) fn from_raw(raw: cnativeapi::native_menu_item_state_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_MENU_ITEM_STATE_UNCHECKED => Self::Unchecked,
-            cnativeapi::NATIVE_MENU_ITEM_STATE_CHECKED => Self::Checked,
-            cnativeapi::NATIVE_MENU_ITEM_STATE_MIXED => Self::Mixed,
-            _ => Self::Unchecked,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_menu_item_state_t {
-        self as cnativeapi::native_menu_item_state_t
-    }
-}
+define_enum!(MenuItemState, cnativeapi::native_menu_item_state_t, Unchecked, Unchecked => NATIVE_MENU_ITEM_STATE_UNCHECKED = 0, Checked => NATIVE_MENU_ITEM_STATE_CHECKED = 1, Mixed => NATIVE_MENU_ITEM_STATE_MIXED = 2);
 
 /// One `MenuEvent`, in its concrete form.
 #[derive(Debug, Clone, PartialEq)]
@@ -189,31 +51,9 @@ impl MenuEvent {
     }
 }
 
-/// Owned handle to a native `MenuItem`.
-#[derive(Debug)]
-#[repr(transparent)]
-pub struct MenuItem {
-    handle: cnativeapi::native_menu_item_t,
-}
+define_handle!(MenuItem, MenuItemRef, cnativeapi::native_menu_item_t, native_menu_item_free, native_object = native_menu_item_get_native_object);
 
 impl MenuItem {
-    /// Adopts a handle returned by the C API.
-    ///
-    /// # Safety
-    /// `handle` must be a live handle that is not owned elsewhere.
-    pub unsafe fn from_raw(handle: cnativeapi::native_menu_item_t) -> Option<Self> {
-        if handle == 0 {
-            None
-        } else {
-            Some(Self { handle })
-        }
-    }
-
-    /// Borrows the underlying C handle.
-    pub fn as_raw(&self) -> cnativeapi::native_menu_item_t {
-        self.handle
-    }
-
     /// Creates a new `MenuItem`; returns `None` if the native side failed.
     pub fn with_label_and_type(label: &str, r#type: MenuItemType) -> Option<Self> {
         let label_native = CString::new(label).expect("string argument contains interior nul byte");
@@ -370,100 +210,26 @@ impl MenuItem {
         }
     }
 
-    /// Platform-specific native object behind this handle.
-    pub fn native_object(&self) -> *mut std::ffi::c_void {
-        unsafe { cnativeapi::native_menu_item_get_native_object(self.handle) }
-    }
-
     /// Registers `callback` for every `MenuEvent` this `MenuItem` emits.
-    ///
-    /// The closure is dropped on the main thread once the listener is removed
-    /// or its emitter destroyed.
     pub fn add_listener(&self, callback: impl Fn(&MenuEvent) + Send + Sync + 'static) -> ListenerId {
         unsafe extern "C" fn trampoline(event: *const cnativeapi::native_menu_event_t, user_data: *mut std::ffi::c_void) {
-            if event.is_null() || user_data.is_null() {
-                return;
-            }
+            if event.is_null() || user_data.is_null() { return; }
             let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let callback = &*(user_data as *const Box<dyn Fn(&MenuEvent) + Send + Sync>);
-                if let Some(event) = MenuEvent::from_raw(&*event) {
-                    callback(&event);
-                }
+                let cb = &*(user_data as *const Box<dyn Fn(&MenuEvent) + Send + Sync>); if let Some(ev) = MenuEvent::from_raw(&*event) { cb(&ev); }
             }));
         }
-        let boxed: Box<Box<dyn Fn(&MenuEvent) + Send + Sync>> = Box::new(Box::new(callback));
-        let user_data = Box::into_raw(boxed) as *mut std::ffi::c_void;
-        unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-            if !user_data.is_null() {
-                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    drop(Box::from_raw(user_data as *mut Box<dyn Fn(&MenuEvent) + Send + Sync>));
-                }));
-            }
-        }
-        unsafe { cnativeapi::native_menu_item_add_listener(self.handle, Some(trampoline), user_data, Some(release)) }
+        let user_data = crate::support::box_user_data::<Box<dyn Fn(&MenuEvent) + Send + Sync>>(Box::new(callback));
+        unsafe { cnativeapi::native_menu_item_add_listener(self.handle, Some(trampoline), user_data, Some(crate::support::release_user_data::<Box<dyn Fn(&MenuEvent) + Send + Sync>>)) }
     }
 
     /// Unregisters a listener. Returns false if unknown.
-    pub fn remove_listener(&self, listener_id: ListenerId) -> bool {
-        unsafe { cnativeapi::native_menu_item_remove_listener(self.handle, listener_id) }
-    }
+    pub fn remove_listener(&self, listener_id: ListenerId) -> bool { unsafe { cnativeapi::native_menu_item_remove_listener(self.handle, listener_id) } }
 
 }
 
-impl Drop for MenuItem {
-    fn drop(&mut self) {
-        if self.handle != 0 {
-            unsafe { cnativeapi::native_menu_item_free(self.handle) };
-        }
-    }
-}
-
-/// A `MenuItem` owned elsewhere; using it does not release it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct MenuItemRef(cnativeapi::native_menu_item_t);
-
-impl MenuItemRef {
-    pub(crate) fn from_raw(handle: cnativeapi::native_menu_item_t) -> Self {
-        Self(handle)
-    }
-
-    pub fn as_raw(&self) -> cnativeapi::native_menu_item_t {
-        self.0
-    }
-
-    /// Runs `f` against the borrowed handle. The `MenuItem` it receives
-    /// must not outlive the call.
-    pub fn with<R>(&self, f: impl FnOnce(&MenuItem) -> R) -> R {
-        let borrowed = std::mem::ManuallyDrop::new(MenuItem { handle: self.0 });
-        f(&borrowed)
-    }
-}
-
-/// Owned handle to a native `Menu`.
-#[derive(Debug)]
-#[repr(transparent)]
-pub struct Menu {
-    handle: cnativeapi::native_menu_t,
-}
+define_handle!(Menu, MenuRef, cnativeapi::native_menu_t, native_menu_free, native_object = native_menu_get_native_object);
 
 impl Menu {
-    /// Adopts a handle returned by the C API.
-    ///
-    /// # Safety
-    /// `handle` must be a live handle that is not owned elsewhere.
-    pub unsafe fn from_raw(handle: cnativeapi::native_menu_t) -> Option<Self> {
-        if handle == 0 {
-            None
-        } else {
-            Some(Self { handle })
-        }
-    }
-
-    /// Borrows the underlying C handle.
-    pub fn as_raw(&self) -> cnativeapi::native_menu_t {
-        self.handle
-    }
-
     /// Creates a new `Menu`; returns `None` if the native side failed.
     pub fn new() -> Option<Self> {
         unsafe {
@@ -602,72 +368,20 @@ impl Menu {
         }
     }
 
-    /// Platform-specific native object behind this handle.
-    pub fn native_object(&self) -> *mut std::ffi::c_void {
-        unsafe { cnativeapi::native_menu_get_native_object(self.handle) }
-    }
-
     /// Registers `callback` for every `MenuEvent` this `Menu` emits.
-    ///
-    /// The closure is dropped on the main thread once the listener is removed
-    /// or its emitter destroyed.
     pub fn add_listener(&self, callback: impl Fn(&MenuEvent) + Send + Sync + 'static) -> ListenerId {
         unsafe extern "C" fn trampoline(event: *const cnativeapi::native_menu_event_t, user_data: *mut std::ffi::c_void) {
-            if event.is_null() || user_data.is_null() {
-                return;
-            }
+            if event.is_null() || user_data.is_null() { return; }
             let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let callback = &*(user_data as *const Box<dyn Fn(&MenuEvent) + Send + Sync>);
-                if let Some(event) = MenuEvent::from_raw(&*event) {
-                    callback(&event);
-                }
+                let cb = &*(user_data as *const Box<dyn Fn(&MenuEvent) + Send + Sync>); if let Some(ev) = MenuEvent::from_raw(&*event) { cb(&ev); }
             }));
         }
-        let boxed: Box<Box<dyn Fn(&MenuEvent) + Send + Sync>> = Box::new(Box::new(callback));
-        let user_data = Box::into_raw(boxed) as *mut std::ffi::c_void;
-        unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-            if !user_data.is_null() {
-                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    drop(Box::from_raw(user_data as *mut Box<dyn Fn(&MenuEvent) + Send + Sync>));
-                }));
-            }
-        }
-        unsafe { cnativeapi::native_menu_add_listener(self.handle, Some(trampoline), user_data, Some(release)) }
+        let user_data = crate::support::box_user_data::<Box<dyn Fn(&MenuEvent) + Send + Sync>>(Box::new(callback));
+        unsafe { cnativeapi::native_menu_add_listener(self.handle, Some(trampoline), user_data, Some(crate::support::release_user_data::<Box<dyn Fn(&MenuEvent) + Send + Sync>>)) }
     }
 
     /// Unregisters a listener. Returns false if unknown.
-    pub fn remove_listener(&self, listener_id: ListenerId) -> bool {
-        unsafe { cnativeapi::native_menu_remove_listener(self.handle, listener_id) }
-    }
+    pub fn remove_listener(&self, listener_id: ListenerId) -> bool { unsafe { cnativeapi::native_menu_remove_listener(self.handle, listener_id) } }
 
-}
-
-impl Drop for Menu {
-    fn drop(&mut self) {
-        if self.handle != 0 {
-            unsafe { cnativeapi::native_menu_free(self.handle) };
-        }
-    }
-}
-
-/// A `Menu` owned elsewhere; using it does not release it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct MenuRef(cnativeapi::native_menu_t);
-
-impl MenuRef {
-    pub(crate) fn from_raw(handle: cnativeapi::native_menu_t) -> Self {
-        Self(handle)
-    }
-
-    pub fn as_raw(&self) -> cnativeapi::native_menu_t {
-        self.0
-    }
-
-    /// Runs `f` against the borrowed handle. The `Menu` it receives
-    /// must not outlive the call.
-    pub fn with<R>(&self, f: impl FnOnce(&Menu) -> R) -> R {
-        let borrowed = std::mem::ManuallyDrop::new(Menu { handle: self.0 });
-        f(&borrowed)
-    }
 }
 

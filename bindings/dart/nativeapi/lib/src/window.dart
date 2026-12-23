@@ -17,413 +17,65 @@ import 'window_shadow.dart';
 import 'window_shape.dart';
 import 'window_taskbar.dart';
 
+import 'shared_types.dart';
+import 'callbacks.dart';
 import 'support.dart';
 
-import 'callbacks.dart';
-
-/// Unique identifier for a window instance.
-///
-/// This type is used to uniquely identify window instances across the system. Each window gets assigned a unique ID when created.
-typedef WindowId = int;
-
-/// Opaque token identifying a saved control-focus snapshot within a window.
-///
-/// Returned by Window::SaveFocus() and consumed by Window::RestoreFocus() or Window::DiscardSavedFocus(). Zero (IdAllocator::kInvalidId) indicates that no focusable control was saved.
-typedef WindowFocusId = int;
-
-/// Native window-server number; distinct from nativeapi's WindowId.
-typedef WindowNumber = int;
-
-/// Light or dark appearance for the application or an individual window.
-///
-/// Passed to Application::SetBrightness() and Window::SetBrightness() to override the appearance the operating system would otherwise apply, and returned by Application::GetSystemBrightness() and Window::GetBrightness().
-enum Brightness {
-  /// Follow the inherited or operating system appearance setting, or unknown.
-  system(0),
-
-  /// Always use the light appearance.
-  light(1),
-
-  /// Always use the dark appearance.
-  dark(2);
-
-  /// Creates a [Brightness] with its native integer [value].
-  const Brightness(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [Brightness] matching [value], falling back to [Brightness.system].
-  static Brightness fromValue(int value) => switch (value) {
-    0 => Brightness.system,
-    1 => Brightness.light,
-    2 => Brightness.dark,
-    _ => Brightness.system,
-  };
-
+/// Raw C enum conversion for [Brightness].
+extension BrightnessNativeRaw on Brightness {
   /// The corresponding raw C enum value.
   c.native_brightness_t get raw => c.native_brightness_t.fromValue(value);
 }
 
-/// Title bar style options for windows.
-///
-/// Defines how a window's title bar should be displayed. This affects the appearance and visibility of the standard window title bar including the title text and window control buttons (minimize, maximize, close).
-///
-/// **Note:** Platform behavior may vary:
-/// - Windows: Hidden style removes the title bar; the desktop compositor's frame (border, shadow, rounded corners) stays. Without a shadow, or with a custom shadow or a shape, the window has no frame at all and its edges resize from inside the content
-/// - macOS: Hidden style creates a borderless window with transparent title bar
-/// - Linux: Hidden style removes window decorations entirely
-enum TitleBarStyle {
-  /// Standard title bar with default platform appearance. Shows title text and standard window control buttons.
-  normal(0),
-
-  /// No title bar and no window control buttons: the window is bare on every platform, for an application that draws its own chrome.
-  ///
-  /// The content owns the area where the title bar was: dragging there does not move the window. Move it from custom chrome with Window::StartDragging() (or a WindowDragSession). Handle a double-click in that custom chrome with Window::PerformTitleBarDoubleClick(). On macOS, empty backgrounds in the original title-bar band automatically perform that action; controls, custom mouse handlers and host window dispatchers keep it.
-  /// - macOS: the content extends under a title bar that is transparent and empty; the window buttons are hidden. The system is kept from moving the window, even while IsMovable() is true. To keep the buttons over the content, use Normal with SetContentUnderTitleBar() instead, or turn them back on with SetWindowControlButtonsVisible() after setting this style.
-  /// - Windows: the content reaches the top edge of the window; the resize border stays on the other sides. A band as thick as that border along the top of the content still resizes the window, also over child windows of the same thread (such as a Flutter view), so content there does not receive the mouse.
-  /// - Linux: the window's header bar is hidden, which takes its buttons with it.
-  ///
-  /// Switching between styles keeps the window's frame (position and outer size); the content area grows or shrinks by the title bar instead, and the window control buttons go back to what the style implies - set SetWindowControlButtonsVisible() afterwards to override that.
-  hidden(1);
-
-  /// Creates a [TitleBarStyle] with its native integer [value].
-  const TitleBarStyle(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [TitleBarStyle] matching [value], falling back to [TitleBarStyle.normal].
-  static TitleBarStyle fromValue(int value) => switch (value) {
-    0 => TitleBarStyle.normal,
-    1 => TitleBarStyle.hidden,
-    _ => TitleBarStyle.normal,
-  };
-
+/// Raw C enum conversion for [TitleBarStyle].
+extension TitleBarStyleNativeRaw on TitleBarStyle {
   /// The corresponding raw C enum value.
   c.native_title_bar_style_t get raw =>
       c.native_title_bar_style_t.fromValue(value);
 }
 
-/// Screen edge reserved by a window docked as a desktop toolbar.
-///
-/// **See also:** Window::Dock() for platform availability.
-enum WindowDockSide {
-  /// No desktop space is reserved.
-  none(0),
-
-  /// Reserve space at the left edge of the window's monitor.
-  left(1),
-
-  /// Reserve space at the right edge of the window's monitor.
-  right(2);
-
-  /// Creates a [WindowDockSide] with its native integer [value].
-  const WindowDockSide(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [WindowDockSide] matching [value], falling back to [WindowDockSide.none].
-  static WindowDockSide fromValue(int value) => switch (value) {
-    0 => WindowDockSide.none,
-    1 => WindowDockSide.left,
-    2 => WindowDockSide.right,
-    _ => WindowDockSide.none,
-  };
-
+/// Raw C enum conversion for [WindowDockSide].
+extension WindowDockSideNativeRaw on WindowDockSide {
   /// The corresponding raw C enum value.
   c.native_window_dock_side_t get raw =>
       c.native_window_dock_side_t.fromValue(value);
 }
 
-/// Preferred rounding of the corners drawn by the window compositor.
-///
-/// **See also:** Window::SetCornerPreference() for platform availability.
-enum WindowCornerPreference {
-  /// Let the system choose its normal corner style.
-  default_(0),
-
-  /// Ask the system to leave the corners square.
-  doNotRound(1),
-
-  /// Ask the system to round the corners.
-  round(2),
-
-  /// Ask the system to use a smaller corner radius.
-  roundSmall(3);
-
-  /// Creates a [WindowCornerPreference] with its native integer [value].
-  const WindowCornerPreference(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [WindowCornerPreference] matching [value], falling back to [WindowCornerPreference.default_].
-  static WindowCornerPreference fromValue(int value) => switch (value) {
-    0 => WindowCornerPreference.default_,
-    1 => WindowCornerPreference.doNotRound,
-    2 => WindowCornerPreference.round,
-    3 => WindowCornerPreference.roundSmall,
-    _ => WindowCornerPreference.default_,
-  };
-
+/// Raw C enum conversion for [WindowCornerPreference].
+extension WindowCornerPreferenceNativeRaw on WindowCornerPreference {
   /// The corresponding raw C enum value.
   c.native_window_corner_preference_t get raw =>
       c.native_window_corner_preference_t.fromValue(value);
 }
 
-/// Stacking level of a top-level window relative to system chrome.
-///
-/// **See also:** Window::SetLevel() for platform availability.
-enum WindowLevel {
-  /// Normal application window stacking order.
-  normal(0),
-
-  /// Above normal windows; equivalent to SetAlwaysOnTop(true).
-  floating(1),
-
-  /// Above the menu bar / taskbar, e.g. status overlays.
-  status(2),
-
-  /// Above everything normally visible, including the Dock.
-  screenSaver(3);
-
-  /// Creates a [WindowLevel] with its native integer [value].
-  const WindowLevel(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [WindowLevel] matching [value], falling back to [WindowLevel.normal].
-  static WindowLevel fromValue(int value) => switch (value) {
-    0 => WindowLevel.normal,
-    1 => WindowLevel.floating,
-    2 => WindowLevel.status,
-    3 => WindowLevel.screenSaver,
-    _ => WindowLevel.normal,
-  };
-
+/// Raw C enum conversion for [WindowLevel].
+extension WindowLevelNativeRaw on WindowLevel {
   /// The corresponding raw C enum value.
   c.native_window_level_t get raw => c.native_window_level_t.fromValue(value);
 }
 
-/// A window property reported by WindowPropertyChangedEvent.
-///
-/// Each value names a getter on Window; read it there for the new value.
-enum WindowProperty {
-  /// Window::GetTitle()
-  title(0),
-
-  /// Window::IsResizable()
-  resizable(1),
-
-  /// Window::IsMovable()
-  movable(2),
-
-  /// Window::IsMinimizable()
-  minimizable(3),
-
-  /// Window::IsMaximizable()
-  maximizable(4),
-
-  /// Window::IsFullScreenable()
-  fullScreenable(5),
-
-  /// Window::IsClosable()
-  closable(6),
-
-  /// Window::IsWindowControlButtonsVisible()
-  windowControlButtonsVisible(7),
-
-  /// Window::IsAlwaysOnTop()
-  alwaysOnTop(8),
-
-  /// Window::IsAlwaysOnBottom()
-  alwaysOnBottom(9),
-
-  /// Window::GetTitleBarStyle()
-  titleBarStyle(10),
-
-  /// Window::IsFrameless()
-  frameless(11);
-
-  /// Creates a [WindowProperty] with its native integer [value].
-  const WindowProperty(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [WindowProperty] matching [value], falling back to [WindowProperty.title].
-  static WindowProperty fromValue(int value) => switch (value) {
-    0 => WindowProperty.title,
-    1 => WindowProperty.resizable,
-    2 => WindowProperty.movable,
-    3 => WindowProperty.minimizable,
-    4 => WindowProperty.maximizable,
-    5 => WindowProperty.fullScreenable,
-    6 => WindowProperty.closable,
-    7 => WindowProperty.windowControlButtonsVisible,
-    8 => WindowProperty.alwaysOnTop,
-    9 => WindowProperty.alwaysOnBottom,
-    10 => WindowProperty.titleBarStyle,
-    11 => WindowProperty.frameless,
-    _ => WindowProperty.title,
-  };
-
+/// Raw C enum conversion for [WindowProperty].
+extension WindowPropertyNativeRaw on WindowProperty {
   /// The corresponding raw C enum value.
   c.native_window_property_t get raw =>
       c.native_window_property_t.fromValue(value);
 }
 
-/// Whether any part of a window can be seen.
-///
-/// **See also:** Window::GetOcclusionState() for platform availability.
-enum WindowOcclusionState {
-  /// The platform cannot tell.
-  unknown(0),
-
-  /// Some part of the window is on screen and not covered.
-  visible(1),
-
-  /// Nothing of the window can be seen: hidden, minimized, on another workspace, off screen or covered by other windows.
-  occluded(2);
-
-  /// Creates a [WindowOcclusionState] with its native integer [value].
-  const WindowOcclusionState(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [WindowOcclusionState] matching [value], falling back to [WindowOcclusionState.unknown].
-  static WindowOcclusionState fromValue(int value) => switch (value) {
-    0 => WindowOcclusionState.unknown,
-    1 => WindowOcclusionState.visible,
-    2 => WindowOcclusionState.occluded,
-    _ => WindowOcclusionState.unknown,
-  };
-
+/// Raw C enum conversion for [WindowOcclusionState].
+extension WindowOcclusionStateNativeRaw on WindowOcclusionState {
   /// The corresponding raw C enum value.
   c.native_window_occlusion_state_t get raw =>
       c.native_window_occlusion_state_t.fromValue(value);
 }
 
-/// Translucent materials that can replace a window's background.
-///
-/// A visual effect blurs or samples whatever is behind the window and draws the result where the background color would be. The window's content has to leave that area unpainted for the material to show.
-///
-/// The values are named after the platform that defines the material. Each of them is accepted on every platform that has visual effects at all; where the exact material does not exist, the closest one is used, as listed per value. Linux, Android, iOS and OpenHarmony have no visual effects.
-///
-/// **See also:** Window::SetVisualEffect() for platform availability.
-enum VisualEffect {
-  /// No visual effect: the window shows its background color.
-  none(0),
-
-  /// A plain blur of what is behind the window, the most see-through material.
-  /// - Windows: the acrylic system backdrop on Windows 11 22H2 and later, the nearest material that covers the whole window there; the plain blur behind on Windows 10, which stops at the title bar
-  /// - macOS: NSVisualEffectMaterialSidebar
-  blur(1),
-
-  /// A heavier, tinted blur.
-  /// - Windows: Acrylic - the system backdrop on Windows 11 22H2 and later, the acrylic blur-behind on Windows 10 1803 and later
-  /// - macOS: NSVisualEffectMaterialUnderWindowBackground
-  acrylic(2),
-
-  /// A nearly opaque material tinted by the desktop wallpaper.
-  /// - Windows: Mica (Windows 11 22H2 and later)
-  /// - macOS: NSVisualEffectMaterialWindowBackground
-  mica(3),
-
-  /// Mica with a stronger tint, meant for windows with tabs in the title bar.
-  /// - Windows: Mica Alt (Windows 11 22H2 and later)
-  /// - macOS: NSVisualEffectMaterialTitlebar
-  micaAlt(4),
-
-  /// The dark material of heads-up panels.
-  /// - Windows: same as Acrylic
-  /// - macOS: NSVisualEffectMaterialHUDWindow
-  hud(5),
-
-  /// The material of popovers.
-  /// - Windows: same as Acrylic
-  /// - macOS: NSVisualEffectMaterialPopover
-  popover(6),
-
-  /// The material of menus, which suits a window shown from a tray icon.
-  /// - Windows: same as Acrylic
-  /// - macOS: NSVisualEffectMaterialMenu
-  menu(7);
-
-  /// Creates a [VisualEffect] with its native integer [value].
-  const VisualEffect(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [VisualEffect] matching [value], falling back to [VisualEffect.none].
-  static VisualEffect fromValue(int value) => switch (value) {
-    0 => VisualEffect.none,
-    1 => VisualEffect.blur,
-    2 => VisualEffect.acrylic,
-    3 => VisualEffect.mica,
-    4 => VisualEffect.micaAlt,
-    5 => VisualEffect.hud,
-    6 => VisualEffect.popover,
-    7 => VisualEffect.menu,
-    _ => VisualEffect.none,
-  };
-
+/// Raw C enum conversion for [VisualEffect].
+extension VisualEffectNativeRaw on VisualEffect {
   /// The corresponding raw C enum value.
   c.native_visual_effect_t get raw => c.native_visual_effect_t.fromValue(value);
 }
 
-/// Window edges and corners that a user-driven resize can start from.
-///
-/// Passed to Window::StartResizing() to select which edge or corner follows the mouse. Edges are named from the user's point of view, so Top is the edge nearest the title bar on every platform.
-enum ResizeEdge {
-  /// The top edge; dragging changes the height while the bottom edge stays.
-  top(0),
-
-  /// The left edge; dragging changes the width while the right edge stays.
-  left(1),
-
-  /// The right edge; dragging changes the width while the left edge stays.
-  right(2),
-
-  /// The bottom edge; dragging changes the height while the top edge stays.
-  bottom(3),
-
-  /// The top-left corner; both width and height change.
-  topLeft(4),
-
-  /// The top-right corner; both width and height change.
-  topRight(5),
-
-  /// The bottom-left corner; both width and height change.
-  bottomLeft(6),
-
-  /// The bottom-right corner; both width and height change.
-  bottomRight(7);
-
-  /// Creates a [ResizeEdge] with its native integer [value].
-  const ResizeEdge(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [ResizeEdge] matching [value], falling back to [ResizeEdge.top].
-  static ResizeEdge fromValue(int value) => switch (value) {
-    0 => ResizeEdge.top,
-    1 => ResizeEdge.left,
-    2 => ResizeEdge.right,
-    3 => ResizeEdge.bottom,
-    4 => ResizeEdge.topLeft,
-    5 => ResizeEdge.topRight,
-    6 => ResizeEdge.bottomLeft,
-    7 => ResizeEdge.bottomRight,
-    _ => ResizeEdge.top,
-  };
-
+/// Raw C enum conversion for [ResizeEdge].
+extension ResizeEdgeNativeRaw on ResizeEdge {
   /// The corresponding raw C enum value.
   c.native_resize_edge_t get raw => c.native_resize_edge_t.fromValue(value);
 }
@@ -946,67 +598,14 @@ final class WindowModifiersChangedEvent extends WindowEvent {
 /// **Note:** OpenHarmony: the ArkTS host must attach its WindowStage or existing windows through platform/ohos/ohos_window.h. The host owns creation, content and Ability lifecycle. Geometry is in logical units, converted with the current display density. Asynchronous native operations take effect later; getters read the actual native state. Unsupported device or window operations leave that state unchanged. GetTitle() and policy getters without an SDK query remember only successful nativeapi changes.
 ///
 /// **Note:** This class is not thread-safe. All window operations should be performed on the main UI thread.
-class Window implements ffi.Finalizable {
+class Window extends NativeHandle {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
-  Window.fromHandle(this.nativeHandle) : _owned = true {
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.attach(
-        this,
-        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
-        detach: this,
-      );
-    } else {
-      final box = c.native_handle_box(nativeHandle);
-      if (box != ffi.nullptr) {
-        _finalizerBox = box;
-        _boxedFinalizer.attach(this, box, detach: this);
-      }
-    }
-  }
+  Window.fromHandle(int nativeHandle)
+    : super.fromHandle(nativeHandle, c.native_window_free);
 
   /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
-  Window.borrowed(this.nativeHandle) : _owned = false;
-
-  /// The underlying handle-table entry.
-  final int nativeHandle;
-  final bool _owned;
-  bool _disposed = false;
-  ffi.Pointer<ffi.Void>? _finalizerBox;
-
-  static final _finalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize),
-  );
-
-  static final _boxedFinalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize_box),
-  );
-
-  /// Releases the Dart wrapper handle now instead of waiting for garbage
-  /// collection.
-  ///
-  /// When wrapping an existing native object owned by the host (such as a
-  /// Flutter window), this releases only the wrapper and its listeners and
-  /// does not close or destroy the underlying native object.
-  void dispose() {
-    if (!_owned || _disposed) return;
-    _disposed = true;
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.detach(this);
-    } else {
-      _boxedFinalizer.detach(this);
-      final box = _finalizerBox;
-      _finalizerBox = null;
-      if (box != null && box != ffi.nullptr) {
-        c.native_handle_box_free(box);
-      }
-    }
-    c.native_window_free(nativeHandle);
-  }
+  Window.borrowed(super.nativeHandle) : super.borrowed();
 
   /// Default constructor creates a new window with default settings.
   ///
@@ -2079,10 +1678,7 @@ class Window implements ffi.Finalizable {
   /// Returns: std::string The current title displayed in the title bar
   String? get title {
     final resultPointer = c.native_window_get_title(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Customize caption and caption-button colors. Windows WinUI3 backend only. Operates on the existing window; does not replace the host's content. Returns false when unsupported or the native window has been destroyed.

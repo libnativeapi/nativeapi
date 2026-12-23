@@ -3,6 +3,9 @@
 
 // Pulled into lib.rs with `include!("modules.rs");`.
 
+#[macro_use]
+pub(crate) mod support;
+
 pub mod accessibility_manager;
 pub mod app_info;
 pub mod application;

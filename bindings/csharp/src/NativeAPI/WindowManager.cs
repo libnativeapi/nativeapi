@@ -14,14 +14,9 @@ public sealed partial class WindowManager
 {
     /// <summary>The shared instance backed by the native singleton.</summary>
     public static WindowManager Shared { get; } = new WindowManager();
-
     private WindowManager() { }
 
-    public Window? Get(uint id)
-    {
-        var rawResult = Interop.native_window_manager_get(id);
-        return rawResult == 0 ? null : new Window(rawResult);
-    }
+    public Window? Get(uint id) => Interop.WrapOwned(Interop.native_window_manager_get(id), static __h => new Window(__h));
 
     public Window[] GetAll()
     {
@@ -37,11 +32,7 @@ public sealed partial class WindowManager
         return items;
     }
 
-    public Window? GetCurrent()
-    {
-        var rawResult = Interop.native_window_manager_get_current();
-        return rawResult == 0 ? null : new Window(rawResult);
-    }
+    public Window? GetCurrent() => Interop.WrapOwned(Interop.native_window_manager_get_current(), static __h => new Window(__h));
 
     public Window? GetWindowAtPoint(Point point, uint excludedWindowId)
     {
@@ -70,39 +61,17 @@ public sealed partial class WindowManager
         Interop.native_window_manager_set_will_hide_hook(nativeHook, CallbackKeeper.Hold(nativeHook), CallbackKeeper.Release);
     }
 
-    public bool HasWillShowHook()
-    {
-        var rawResult = Interop.native_window_manager_has_will_show_hook();
-        return rawResult;
-    }
+    public bool HasWillShowHook() => Interop.native_window_manager_has_will_show_hook();
 
-    public bool HasWillHideHook()
-    {
-        var rawResult = Interop.native_window_manager_has_will_hide_hook();
-        return rawResult;
-    }
+    public bool HasWillHideHook() => Interop.native_window_manager_has_will_hide_hook();
 
-    public void HandleWillShow(uint id)
-    {
-        Interop.native_window_manager_handle_will_show(id);
-    }
+    public void HandleWillShow(uint id) => Interop.native_window_manager_handle_will_show(id);
 
-    public void HandleWillHide(uint id)
-    {
-        Interop.native_window_manager_handle_will_hide(id);
-    }
+    public void HandleWillHide(uint id) => Interop.native_window_manager_handle_will_hide(id);
 
-    public bool CallOriginalShow(uint id)
-    {
-        var rawResult = Interop.native_window_manager_call_original_show(id);
-        return rawResult;
-    }
+    public bool CallOriginalShow(uint id) => Interop.native_window_manager_call_original_show(id);
 
-    public bool CallOriginalHide(uint id)
-    {
-        var rawResult = Interop.native_window_manager_call_original_hide(id);
-        return rawResult;
-    }
+    public bool CallOriginalHide(uint id) => Interop.native_window_manager_call_original_hide(id);
 
     /// <summary>Registers <paramref name="callback"/> for every WindowEvent this WindowManager emits.</summary>
     /// <remarks>

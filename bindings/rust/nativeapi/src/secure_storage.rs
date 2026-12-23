@@ -6,31 +6,9 @@
 use cnativeapi;
 use std::ffi::{CStr, CString};
 
-/// Owned handle to a native `SecureStorage`.
-#[derive(Debug)]
-#[repr(transparent)]
-pub struct SecureStorage {
-    handle: cnativeapi::native_secure_storage_t,
-}
+define_handle!(SecureStorage, SecureStorageRef, cnativeapi::native_secure_storage_t, native_secure_storage_free);
 
 impl SecureStorage {
-    /// Adopts a handle returned by the C API.
-    ///
-    /// # Safety
-    /// `handle` must be a live handle that is not owned elsewhere.
-    pub unsafe fn from_raw(handle: cnativeapi::native_secure_storage_t) -> Option<Self> {
-        if handle == 0 {
-            None
-        } else {
-            Some(Self { handle })
-        }
-    }
-
-    /// Borrows the underlying C handle.
-    pub fn as_raw(&self) -> cnativeapi::native_secure_storage_t {
-        self.handle
-    }
-
     /// Creates a new `SecureStorage`; returns `None` if the native side failed.
     pub fn new() -> Option<Self> {
         unsafe {
@@ -149,34 +127,5 @@ impl SecureStorage {
         }
     }
 
-}
-
-impl Drop for SecureStorage {
-    fn drop(&mut self) {
-        if self.handle != 0 {
-            unsafe { cnativeapi::native_secure_storage_free(self.handle) };
-        }
-    }
-}
-
-/// A `SecureStorage` owned elsewhere; using it does not release it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct SecureStorageRef(cnativeapi::native_secure_storage_t);
-
-impl SecureStorageRef {
-    pub(crate) fn from_raw(handle: cnativeapi::native_secure_storage_t) -> Self {
-        Self(handle)
-    }
-
-    pub fn as_raw(&self) -> cnativeapi::native_secure_storage_t {
-        self.0
-    }
-
-    /// Runs `f` against the borrowed handle. The `SecureStorage` it receives
-    /// must not outlive the call.
-    pub fn with<R>(&self, f: impl FnOnce(&SecureStorage) -> R) -> R {
-        let borrowed = std::mem::ManuallyDrop::new(SecureStorage { handle: self.0 });
-        f(&borrowed)
-    }
 }
 

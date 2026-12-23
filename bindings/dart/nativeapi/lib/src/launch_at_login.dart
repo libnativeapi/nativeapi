@@ -8,6 +8,9 @@ import 'dart:ffi' as ffi;
 import 'package:cnativeapi/cnativeapi.dart' as c;
 import 'package:ffi/ffi.dart' as pkg_ffi;
 
+import 'shared_types.dart';
+import 'callbacks.dart';
+
 /// Manage launching the application at user login (cross-platform).
 ///
 /// LaunchAtLogin provides a unified API to enable or disable starting your application automatically when the user logs in. The actual mechanism is platform-specific, but this class abstracts away those differences.
@@ -38,62 +41,14 @@ import 'package:ffi/ffi.dart' as pkg_ffi;
 ///   bool enabled = launch_at_login.IsEnabled(); // should be true
 /// }
 /// ```
-class LaunchAtLogin implements ffi.Finalizable {
+class LaunchAtLogin extends NativeHandle {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
-  LaunchAtLogin.fromHandle(this.nativeHandle) : _owned = true {
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.attach(
-        this,
-        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
-        detach: this,
-      );
-    } else {
-      final box = c.native_handle_box(nativeHandle);
-      if (box != ffi.nullptr) {
-        _finalizerBox = box;
-        _boxedFinalizer.attach(this, box, detach: this);
-      }
-    }
-  }
+  LaunchAtLogin.fromHandle(int nativeHandle)
+    : super.fromHandle(nativeHandle, c.native_launch_at_login_free);
 
   /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
-  LaunchAtLogin.borrowed(this.nativeHandle) : _owned = false;
-
-  /// The underlying handle-table entry.
-  final int nativeHandle;
-  final bool _owned;
-  bool _disposed = false;
-  ffi.Pointer<ffi.Void>? _finalizerBox;
-
-  static final _finalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize),
-  );
-
-  static final _boxedFinalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize_box),
-  );
-
-  /// Releases the handle now instead of at collection.
-  void dispose() {
-    if (!_owned || _disposed) return;
-    _disposed = true;
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.detach(this);
-    } else {
-      _boxedFinalizer.detach(this);
-      final box = _finalizerBox;
-      _finalizerBox = null;
-      if (box != null && box != ffi.nullptr) {
-        c.native_handle_box_free(box);
-      }
-    }
-    c.native_launch_at_login_free(nativeHandle);
-  }
+  LaunchAtLogin.borrowed(super.nativeHandle) : super.borrowed();
 
   /// Construct a LaunchAtLogin manager with default identifier and display name.
   ///
@@ -158,10 +113,7 @@ class LaunchAtLogin implements ffi.Finalizable {
   /// Returns: The identifier string.
   String? get id {
     final resultPointer = c.native_launch_at_login_get_id(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Get the human-readable display name used where applicable.
@@ -171,10 +123,7 @@ class LaunchAtLogin implements ffi.Finalizable {
     final resultPointer = c.native_launch_at_login_get_display_name(
       nativeHandle,
     );
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Set a human-readable display name used where applicable.
@@ -252,10 +201,7 @@ class LaunchAtLogin implements ffi.Finalizable {
     final resultPointer = c.native_launch_at_login_get_executable_path(
       nativeHandle,
     );
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Get the currently configured arguments used to launch at login.
@@ -265,20 +211,7 @@ class LaunchAtLogin implements ffi.Finalizable {
   /// Returns: Vector of arguments (may be empty).
   List<String> get arguments {
     final list = c.native_launch_at_login_get_arguments(nativeHandle);
-    final items = <String>[];
-    if (list.items != ffi.nullptr) {
-      for (var i = 0; i < list.count; i++) {
-        final item = list.items[i];
-        items.add(
-          item == ffi.nullptr ? '' : item.cast<pkg_ffi.Utf8>().toDartString(),
-        );
-      }
-    }
-    final listPointer = pkg_ffi.calloc<c.native_string_list_t>();
-    listPointer.ref = list;
-    c.native_string_list_free(listPointer);
-    pkg_ffi.calloc.free(listPointer);
-    return items;
+    return NativeFfi.consumeStringList(list);
   }
 
   /// Enable launch-at-login for the configured program and arguments.

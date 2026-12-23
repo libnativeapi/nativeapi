@@ -233,3 +233,15 @@ void Export(napi_env env, napi_value exports, const char* name, napi_callback ca
 void ExportValue(napi_env env, napi_value exports, const char* name, const Value& value);
 
 }  // namespace nativeapi_js
+
+// Compact argument/handle boilerplate helpers used by generated N-API glue.
+#define NATIVEAPI_ARGS                 \
+  nativeapi_js::Args args(env, info);  \
+  if (!args.ok()) return nullptr
+#define NATIVEAPI_SELF                                           \
+  uint64_t self = 0;                                             \
+  if (!nativeapi_js::GetHandle(env, args[0], &self)) return nullptr
+#define NATIVEAPI_CHECK(expr) \
+  do {                        \
+    if (!(expr)) return nullptr; \
+  } while (0)

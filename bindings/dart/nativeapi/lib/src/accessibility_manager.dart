@@ -9,72 +9,21 @@ import 'dart:ffi' as ffi;
 import 'package:cnativeapi/cnativeapi.dart' as c;
 import 'package:ffi/ffi.dart' as pkg_ffi;
 
+import 'shared_types.dart';
+import 'callbacks.dart';
 import 'support.dart';
 
-import 'callbacks.dart';
-
-/// Availability and enabled state of a boolean accessibility preference.
-///
-/// Distinguishes a preference that is explicitly disabled from one that cannot be queried on the current platform or environment.
-enum AccessibilityPreferenceState {
-  /// The preference cannot be queried on this platform or environment.
-  unavailable(0),
-
-  /// The preference was queried and is currently disabled.
-  disabled(1),
-
-  /// The preference was queried and is currently enabled.
-  enabled(2);
-
-  /// Creates a [AccessibilityPreferenceState] with its native integer [value].
-  const AccessibilityPreferenceState(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [AccessibilityPreferenceState] matching [value], falling back to [AccessibilityPreferenceState.unavailable].
-  static AccessibilityPreferenceState fromValue(int value) => switch (value) {
-    0 => AccessibilityPreferenceState.unavailable,
-    1 => AccessibilityPreferenceState.disabled,
-    2 => AccessibilityPreferenceState.enabled,
-    _ => AccessibilityPreferenceState.unavailable,
-  };
-
+/// Raw C enum conversion for [AccessibilityPreferenceState].
+extension AccessibilityPreferenceStateNativeRaw
+    on AccessibilityPreferenceState {
   /// The corresponding raw C enum value.
   c.native_accessibility_preference_state_t get raw =>
       c.native_accessibility_preference_state_t.fromValue(value);
 }
 
-/// Priority level for an accessibility announcement.
-///
-/// Controls how assistive technologies schedule spoken or braille output relative to ongoing speech.
-enum AccessibilityAnnouncementPriority {
-  /// Normal (polite) priority; queued after current speech where supported.
-  /// - macOS: NSAccessibilityPriorityMedium
-  /// - Windows: NotificationProcessing_All
-  /// - Linux: GTK_ACCESSIBLE_ANNOUNCEMENT_PRIORITY_MEDIUM (GTK 4.14+)
-  normal(0),
-
-  /// High (assertive) priority; interrupts current speech where supported.
-  /// - macOS: NSAccessibilityPriorityHigh
-  /// - Windows: NotificationProcessing_ImportantMostRecent
-  /// - Linux: GTK_ACCESSIBLE_ANNOUNCEMENT_PRIORITY_HIGH (GTK 4.14+)
-  high(1);
-
-  /// Creates a [AccessibilityAnnouncementPriority] with its native integer [value].
-  const AccessibilityAnnouncementPriority(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [AccessibilityAnnouncementPriority] matching [value], falling back to [AccessibilityAnnouncementPriority.normal].
-  static AccessibilityAnnouncementPriority fromValue(int value) =>
-      switch (value) {
-        0 => AccessibilityAnnouncementPriority.normal,
-        1 => AccessibilityAnnouncementPriority.high,
-        _ => AccessibilityAnnouncementPriority.normal,
-      };
-
+/// Raw C enum conversion for [AccessibilityAnnouncementPriority].
+extension AccessibilityAnnouncementPriorityNativeRaw
+    on AccessibilityAnnouncementPriority {
   /// The corresponding raw C enum value.
   c.native_accessibility_announcement_priority_t get raw =>
       c.native_accessibility_announcement_priority_t.fromValue(value);

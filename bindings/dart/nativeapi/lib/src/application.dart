@@ -13,136 +13,25 @@ import 'foundation/event_request.dart';
 import 'menu.dart';
 import 'window.dart';
 
+import 'shared_types.dart';
+import 'callbacks.dart';
 import 'support.dart';
 
-import 'callbacks.dart';
-
-/// Severity threshold for NativeAPI's internal diagnostic log.
-///
-/// Logging is disabled (`LogLevel::Off`) by default unless configured via Application::SetLogLevel() or the `NATIVEAPI_LOG` / `NATIVEAPI_LOG_FILE` environment variables.
-enum LogLevel {
-  /// Diagnostic logging disabled (default).
-  off(0),
-
-  /// Operation failures that produce a degraded result or caught exceptions.
-  error(1),
-
-  /// Recoverable runtime failures where the object remains usable.
-  warning(2),
-
-  /// Coarse lifecycle milestones.
-  info(3),
-
-  /// Diagnostic state changes and runtime capability fallbacks.
-  debug(4),
-
-  /// Verbose trace output.
-  trace(5);
-
-  /// Creates a [LogLevel] with its native integer [value].
-  const LogLevel(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [LogLevel] matching [value], falling back to [LogLevel.off].
-  static LogLevel fromValue(int value) => switch (value) {
-    0 => LogLevel.off,
-    1 => LogLevel.error,
-    2 => LogLevel.warning,
-    3 => LogLevel.info,
-    4 => LogLevel.debug,
-    5 => LogLevel.trace,
-    _ => LogLevel.off,
-  };
-
+/// Raw C enum conversion for [LogLevel].
+extension LogLevelNativeRaw on LogLevel {
   /// The corresponding raw C enum value.
   c.native_log_level_t get raw => c.native_log_level_t.fromValue(value);
 }
 
-/// Reason the operating system is ending the user session or shutting down.
-enum SystemShutdownReason {
-  /// Unknown or unspecified reason.
-  unknown(0),
-
-  /// System shutdown or restart.
-  shutdown(1),
-
-  /// Current user is logging off.
-  logoff(2);
-
-  /// Creates a [SystemShutdownReason] with its native integer [value].
-  const SystemShutdownReason(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [SystemShutdownReason] matching [value], falling back to [SystemShutdownReason.unknown].
-  static SystemShutdownReason fromValue(int value) => switch (value) {
-    0 => SystemShutdownReason.unknown,
-    1 => SystemShutdownReason.shutdown,
-    2 => SystemShutdownReason.logoff,
-    _ => SystemShutdownReason.unknown,
-  };
-
+/// Raw C enum conversion for [SystemShutdownReason].
+extension SystemShutdownReasonNativeRaw on SystemShutdownReason {
   /// The corresponding raw C enum value.
   c.native_system_shutdown_reason_t get raw =>
       c.native_system_shutdown_reason_t.fromValue(value);
 }
 
-/// Reason a user session changed state, such as switching accounts or locking/unlocking.
-enum SystemSessionChangeReason {
-  /// Unknown or unrecognized session change.
-  unknown(0),
-
-  /// Session connected to the console terminal (e.g. switched back to this user account).
-  consoleConnect(1),
-
-  /// Session disconnected from the console terminal (e.g. switched away to another user).
-  consoleDisconnect(2),
-
-  /// Session connected to a remote terminal (e.g. RDP).
-  remoteConnect(3),
-
-  /// Session disconnected from a remote terminal.
-  remoteDisconnect(4),
-
-  /// A user logged on to the session.
-  sessionLogon(5),
-
-  /// A user logged off the session.
-  sessionLogoff(6),
-
-  /// The session was locked.
-  sessionLock(7),
-
-  /// The session was unlocked.
-  sessionUnlock(8),
-
-  /// The session changed its remote-controlled status.
-  remoteControl(9);
-
-  /// Creates a [SystemSessionChangeReason] with its native integer [value].
-  const SystemSessionChangeReason(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [SystemSessionChangeReason] matching [value], falling back to [SystemSessionChangeReason.unknown].
-  static SystemSessionChangeReason fromValue(int value) => switch (value) {
-    0 => SystemSessionChangeReason.unknown,
-    1 => SystemSessionChangeReason.consoleConnect,
-    2 => SystemSessionChangeReason.consoleDisconnect,
-    3 => SystemSessionChangeReason.remoteConnect,
-    4 => SystemSessionChangeReason.remoteDisconnect,
-    5 => SystemSessionChangeReason.sessionLogon,
-    6 => SystemSessionChangeReason.sessionLogoff,
-    7 => SystemSessionChangeReason.sessionLock,
-    8 => SystemSessionChangeReason.sessionUnlock,
-    9 => SystemSessionChangeReason.remoteControl,
-    _ => SystemSessionChangeReason.unknown,
-  };
-
+/// Raw C enum conversion for [SystemSessionChangeReason].
+extension SystemSessionChangeReasonNativeRaw on SystemSessionChangeReason {
   /// The corresponding raw C enum value.
   c.native_system_session_change_reason_t get raw =>
       c.native_system_session_change_reason_t.fromValue(value);
@@ -210,26 +99,10 @@ sealed class ApplicationEvent {
             .NATIVE_APPLICATION_EVENT_TYPE_SECOND_INSTANCE
             .value) {
       return ApplicationSecondInstanceEvent(
-        arguments: raw.data.second_instance.arguments.items == ffi.nullptr
-            ? <String>[]
-            : [
-                for (
-                  var i = 0;
-                  i < raw.data.second_instance.arguments.count;
-                  i++
-                )
-                  raw.data.second_instance.arguments.items[i] == ffi.nullptr
-                      ? ''
-                      : raw.data.second_instance.arguments.items[i]
-                            .cast<pkg_ffi.Utf8>()
-                            .toDartString(),
-              ],
-        workingDirectory:
-            raw.data.second_instance.working_directory == ffi.nullptr
-            ? null
-            : raw.data.second_instance.working_directory
-                  .cast<pkg_ffi.Utf8>()
-                  .toDartString(),
+        arguments: NativeFfi.readStringList(raw.data.second_instance.arguments),
+        workingDirectory: NativeFfi.fromCString(
+          raw.data.second_instance.working_directory,
+        ),
       );
     }
     if (raw.typeAsInt ==
@@ -861,10 +734,7 @@ class Application {
   /// Returns: UTF-8 path of the active log file, or an empty string when logging to the platform console
   String? getLogFile() {
     final resultPointer = c.native_application_get_log_file();
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Registers [callback] for every `ApplicationEvent` this `Application` emits.

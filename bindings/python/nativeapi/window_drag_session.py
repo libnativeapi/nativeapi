@@ -23,20 +23,11 @@ class WindowDragEvent:
     @staticmethod
     def _from_c(raw: _C.native_window_drag_event_t) -> WindowDragEvent | None:
         if raw.type == 0:
-            return WindowDragMovedEvent(
-                raw.window_id,
-                _geometry.Point._from_c(raw.cursor_position),
-            )
+            return WindowDragMovedEvent(raw.window_id, _geometry.Point._from_c(raw.cursor_position))
         if raw.type == 1:
-            return WindowDragEndedEvent(
-                raw.window_id,
-                _geometry.Point._from_c(raw.cursor_position),
-            )
+            return WindowDragEndedEvent(raw.window_id, _geometry.Point._from_c(raw.cursor_position))
         if raw.type == 2:
-            return WindowDragCancelledEvent(
-                raw.window_id,
-                _geometry.Point._from_c(raw.cursor_position),
-            )
+            return WindowDragCancelledEvent(raw.window_id, _geometry.Point._from_c(raw.cursor_position))
         return None
 
 
@@ -72,11 +63,7 @@ class WindowDragSession(_rt.NativeObject):
         self._adopt(handle)
 
     def start(self, window: _window.Window | None, anchor: _geometry.Point) -> bool:
-        raw = _C.native_window_drag_session_start(
-            self._handle,
-            _rt.handle_of(window),
-            anchor._to_c(),
-        )
+        raw = _C.native_window_drag_session_start(self._handle, _rt.handle_of(window), anchor._to_c())
         return raw
 
     def cancel(self) -> None:
@@ -121,8 +108,4 @@ class WindowDragSession(_rt.NativeObject):
 
     def remove_listener(self, listener_id: int) -> bool:
         """Unregisters a listener. Returns False if unknown."""
-        return _rt.remove_listener(
-            _C.native_window_drag_session_remove_listener,
-            listener_id,
-            self._handle,
-        )
+        return _rt.remove_listener(_C.native_window_drag_session_remove_listener, listener_id, self._handle)

@@ -79,41 +79,17 @@ public struct ScreenCaptureOptions
 
 public static partial class ScreenCapturer
 {
-    public static bool IsSupported()
-    {
-        var rawResult = Interop.native_screen_capturer_is_supported();
-        return rawResult;
-    }
+    public static bool IsSupported() => Interop.native_screen_capturer_is_supported();
 
-    public static bool HasPermission()
-    {
-        var rawResult = Interop.native_screen_capturer_has_permission();
-        return rawResult;
-    }
+    public static bool HasPermission() => Interop.native_screen_capturer_has_permission();
 
-    public static bool RequestPermission()
-    {
-        var rawResult = Interop.native_screen_capturer_request_permission();
-        return rawResult;
-    }
+    public static bool RequestPermission() => Interop.native_screen_capturer_request_permission();
 
-    public static bool OpenPermissionSettings()
-    {
-        var rawResult = Interop.native_screen_capturer_open_permission_settings();
-        return rawResult;
-    }
+    public static bool OpenPermissionSettings() => Interop.native_screen_capturer_open_permission_settings();
 
-    public static bool IsSourceSelectionSupported()
-    {
-        var rawResult = Interop.native_screen_capturer_is_source_selection_supported();
-        return rawResult;
-    }
+    public static bool IsSourceSelectionSupported() => Interop.native_screen_capturer_is_source_selection_supported();
 
-    public static bool IsDirectCaptureSupported(CaptureSourceType type)
-    {
-        var rawResult = Interop.native_screen_capturer_is_direct_capture_supported((int)type);
-        return rawResult;
-    }
+    public static bool IsDirectCaptureSupported(CaptureSourceType type) => Interop.native_screen_capturer_is_direct_capture_supported((int)type);
 
     public static void SelectSource(CaptureSourceSelectionOptions options, Action<bool, CaptureSource?> callback)
     {

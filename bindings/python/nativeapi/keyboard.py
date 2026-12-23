@@ -60,10 +60,7 @@ class KeyboardEvent:
         if raw.type == 1:
             return KeyReleasedEvent(raw.keycode)
         if raw.type == 2:
-            return ModifierKeysChangedEvent(
-                raw.keycode,
-                raw.data.modifier_keys_changed.modifier_keys,
-            )
+            return ModifierKeysChangedEvent(raw.keycode, raw.data.modifier_keys_changed.modifier_keys)
         return None
 
 

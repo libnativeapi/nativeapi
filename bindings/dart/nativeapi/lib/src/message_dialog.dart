@@ -11,28 +11,11 @@ import 'package:ffi/ffi.dart' as pkg_ffi;
 import 'dialog.dart';
 import 'window.dart';
 
-/// Result of the most recently dismissed extended dialog. None while open.
-enum MessageDialogResult {
-  none(0),
-  primary(1),
-  secondary(2),
-  close(3);
+import 'shared_types.dart';
+import 'callbacks.dart';
 
-  /// Creates a [MessageDialogResult] with its native integer [value].
-  const MessageDialogResult(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [MessageDialogResult] matching [value], falling back to [MessageDialogResult.none].
-  static MessageDialogResult fromValue(int value) => switch (value) {
-    0 => MessageDialogResult.none,
-    1 => MessageDialogResult.primary,
-    2 => MessageDialogResult.secondary,
-    3 => MessageDialogResult.close,
-    _ => MessageDialogResult.none,
-  };
-
+/// Raw C enum conversion for [MessageDialogResult].
+extension MessageDialogResultNativeRaw on MessageDialogResult {
   /// The corresponding raw C enum value.
   c.native_message_dialog_result_t get raw =>
       c.native_message_dialog_result_t.fromValue(value);
@@ -56,62 +39,14 @@ enum MessageDialogResult {
 /// ```
 ///
 /// **Note:** This class uses the PIMPL idiom to hide platform-specific implementation details.
-class MessageDialog implements ffi.Finalizable {
+class MessageDialog extends NativeHandle {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
-  MessageDialog.fromHandle(this.nativeHandle) : _owned = true {
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.attach(
-        this,
-        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
-        detach: this,
-      );
-    } else {
-      final box = c.native_handle_box(nativeHandle);
-      if (box != ffi.nullptr) {
-        _finalizerBox = box;
-        _boxedFinalizer.attach(this, box, detach: this);
-      }
-    }
-  }
+  MessageDialog.fromHandle(int nativeHandle)
+    : super.fromHandle(nativeHandle, c.native_message_dialog_free);
 
   /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
-  MessageDialog.borrowed(this.nativeHandle) : _owned = false;
-
-  /// The underlying handle-table entry.
-  final int nativeHandle;
-  final bool _owned;
-  bool _disposed = false;
-  ffi.Pointer<ffi.Void>? _finalizerBox;
-
-  static final _finalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize),
-  );
-
-  static final _boxedFinalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize_box),
-  );
-
-  /// Releases the handle now instead of at collection.
-  void dispose() {
-    if (!_owned || _disposed) return;
-    _disposed = true;
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.detach(this);
-    } else {
-      _boxedFinalizer.detach(this);
-      final box = _finalizerBox;
-      _finalizerBox = null;
-      if (box != null && box != ffi.nullptr) {
-        c.native_handle_box_free(box);
-      }
-    }
-    c.native_message_dialog_free(nativeHandle);
-  }
+  MessageDialog.borrowed(super.nativeHandle) : super.borrowed();
 
   /// Create a message dialog with title and message.
   ///
@@ -207,10 +142,7 @@ class MessageDialog implements ffi.Finalizable {
 
   String? get inputText {
     final resultPointer = c.native_message_dialog_get_input_text(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Empty label hides the checkbox. Values persist after dismissal.
@@ -248,10 +180,7 @@ class MessageDialog implements ffi.Finalizable {
   /// Returns: The current title
   String? get title {
     final resultPointer = c.native_message_dialog_get_title(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Set the dialog message.
@@ -268,10 +197,7 @@ class MessageDialog implements ffi.Finalizable {
   /// Returns: The current message
   String? get message {
     final resultPointer = c.native_message_dialog_get_message(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Get the current modality setting of the dialog.

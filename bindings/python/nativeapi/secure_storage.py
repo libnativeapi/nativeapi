@@ -32,19 +32,11 @@ class SecureStorage(_rt.NativeObject):
         return cls._owned(handle)
 
     def set(self, key: str, value: str) -> bool:
-        raw = _C.native_secure_storage_set(
-            self._handle,
-            _rt.encode(key),
-            _rt.encode(value),
-        )
+        raw = _C.native_secure_storage_set(self._handle, _rt.encode(key), _rt.encode(value))
         return raw
 
     def get(self, key: str, default_value: str) -> str:
-        raw = _C.native_secure_storage_get(
-            self._handle,
-            _rt.encode(key),
-            _rt.encode(default_value),
-        )
+        raw = _C.native_secure_storage_get(self._handle, _rt.encode(key), _rt.encode(default_value))
         return _rt.take_str(raw)
 
     def remove(self, key: str) -> bool:

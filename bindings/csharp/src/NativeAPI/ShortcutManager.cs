@@ -14,14 +14,9 @@ public sealed partial class ShortcutManager
 {
     /// <summary>The shared instance backed by the native singleton.</summary>
     public static ShortcutManager Shared { get; } = new ShortcutManager();
-
     private ShortcutManager() { }
 
-    public bool IsSupported()
-    {
-        var rawResult = Interop.native_shortcut_manager_is_supported();
-        return rawResult;
-    }
+    public bool IsSupported() => Interop.native_shortcut_manager_is_supported();
 
     public Shortcut? RegisterWithAcceleratorAndCallback(string accelerator, Action callback)
     {
@@ -64,53 +59,21 @@ public sealed partial class ShortcutManager
         }
     }
 
-    public bool CancelRegistration(uint requestId)
-    {
-        var rawResult = Interop.native_shortcut_manager_cancel_registration(requestId);
-        return rawResult;
-    }
+    public bool CancelRegistration(uint requestId) => Interop.native_shortcut_manager_cancel_registration(requestId);
 
-    public ulong CancelPendingRegistrations(string registrationKeyPrefix)
-    {
-        var rawResult = Interop.native_shortcut_manager_cancel_pending_registrations(registrationKeyPrefix);
-        return (ulong)rawResult.Value;
-    }
+    public ulong CancelPendingRegistrations(string registrationKeyPrefix) => (ulong)Interop.native_shortcut_manager_cancel_pending_registrations(registrationKeyPrefix).Value;
 
-    public bool IsRegistrationPending(uint requestId)
-    {
-        var rawResult = Interop.native_shortcut_manager_is_registration_pending(requestId);
-        return rawResult;
-    }
+    public bool IsRegistrationPending(uint requestId) => Interop.native_shortcut_manager_is_registration_pending(requestId);
 
-    public bool UnregisterWithId(uint id)
-    {
-        var rawResult = Interop.native_shortcut_manager_unregister_with_id(id);
-        return rawResult;
-    }
+    public bool UnregisterWithId(uint id) => Interop.native_shortcut_manager_unregister_with_id(id);
 
-    public bool UnregisterWithAccelerator(string accelerator)
-    {
-        var rawResult = Interop.native_shortcut_manager_unregister_with_accelerator(accelerator);
-        return rawResult;
-    }
+    public bool UnregisterWithAccelerator(string accelerator) => Interop.native_shortcut_manager_unregister_with_accelerator(accelerator);
 
-    public int UnregisterAll()
-    {
-        var rawResult = Interop.native_shortcut_manager_unregister_all();
-        return rawResult;
-    }
+    public int UnregisterAll() => Interop.native_shortcut_manager_unregister_all();
 
-    public Shortcut? GetWithId(uint id)
-    {
-        var rawResult = Interop.native_shortcut_manager_get_with_id(id);
-        return rawResult == 0 ? null : new Shortcut(rawResult);
-    }
+    public Shortcut? GetWithId(uint id) => Interop.WrapOwned(Interop.native_shortcut_manager_get_with_id(id), static __h => new Shortcut(__h));
 
-    public Shortcut? GetWithAccelerator(string accelerator)
-    {
-        var rawResult = Interop.native_shortcut_manager_get_with_accelerator(accelerator);
-        return rawResult == 0 ? null : new Shortcut(rawResult);
-    }
+    public Shortcut? GetWithAccelerator(string accelerator) => Interop.WrapOwned(Interop.native_shortcut_manager_get_with_accelerator(accelerator), static __h => new Shortcut(__h));
 
     public Shortcut[] GetAll()
     {
@@ -140,33 +103,15 @@ public sealed partial class ShortcutManager
         return items;
     }
 
-    public bool IsAvailable(string accelerator)
-    {
-        var rawResult = Interop.native_shortcut_manager_is_available(accelerator);
-        return rawResult;
-    }
+    public bool IsAvailable(string accelerator) => Interop.native_shortcut_manager_is_available(accelerator);
 
-    public bool IsValidAccelerator(string accelerator)
-    {
-        var rawResult = Interop.native_shortcut_manager_is_valid_accelerator(accelerator);
-        return rawResult;
-    }
+    public bool IsValidAccelerator(string accelerator) => Interop.native_shortcut_manager_is_valid_accelerator(accelerator);
 
-    public void SetEnabled(bool enabled)
-    {
-        Interop.native_shortcut_manager_set_enabled(enabled);
-    }
+    public void SetEnabled(bool enabled) => Interop.native_shortcut_manager_set_enabled(enabled);
 
-    public bool IsEnabled()
-    {
-        var rawResult = Interop.native_shortcut_manager_is_enabled();
-        return rawResult;
-    }
+    public bool IsEnabled() => Interop.native_shortcut_manager_is_enabled();
 
-    public void EmitShortcutActivated(uint id, string accelerator)
-    {
-        Interop.native_shortcut_manager_emit_shortcut_activated(id, accelerator);
-    }
+    public void EmitShortcutActivated(uint id, string accelerator) => Interop.native_shortcut_manager_emit_shortcut_activated(id, accelerator);
 
     /// <summary>Registers <paramref name="callback"/> for every ShortcutEvent this ShortcutManager emits.</summary>
     /// <remarks>

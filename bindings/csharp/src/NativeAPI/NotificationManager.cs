@@ -51,37 +51,17 @@ public sealed partial class NotificationManager
 {
     /// <summary>The shared instance backed by the native singleton.</summary>
     public static NotificationManager Shared { get; } = new NotificationManager();
-
     private NotificationManager() { }
 
-    public bool IsSupported()
-    {
-        var rawResult = Interop.native_notification_manager_is_supported();
-        return rawResult;
-    }
+    public bool IsSupported() => Interop.native_notification_manager_is_supported();
 
-    public bool Initialize()
-    {
-        var rawResult = Interop.native_notification_manager_initialize();
-        return rawResult;
-    }
+    public bool Initialize() => Interop.native_notification_manager_initialize();
 
-    public bool InitializeForApp(string appName, NotificationShortcutPolicy shortcutPolicy)
-    {
-        var rawResult = Interop.native_notification_manager_initialize_for_app(appName, (int)shortcutPolicy);
-        return rawResult;
-    }
+    public bool InitializeForApp(string appName, NotificationShortcutPolicy shortcutPolicy) => Interop.native_notification_manager_initialize_for_app(appName, (int)shortcutPolicy);
 
-    public void Shutdown()
-    {
-        Interop.native_notification_manager_shutdown();
-    }
+    public void Shutdown() => Interop.native_notification_manager_shutdown();
 
-    public bool Show(string title, string message, string tag, string buttonLabel)
-    {
-        var rawResult = Interop.native_notification_manager_show(title, message, tag, buttonLabel);
-        return rawResult;
-    }
+    public bool Show(string title, string message, string tag, string buttonLabel) => Interop.native_notification_manager_show(title, message, tag, buttonLabel);
 
     public bool ShowLocal(string tag, string title, string subtitle, string message, bool isSilent, IReadOnlyList<string> actions)
     {
@@ -102,17 +82,9 @@ public sealed partial class NotificationManager
         }
     }
 
-    public bool Remove(string tag)
-    {
-        var rawResult = Interop.native_notification_manager_remove(tag);
-        return rawResult;
-    }
+    public bool Remove(string tag) => Interop.native_notification_manager_remove(tag);
 
-    public string? GetLastError()
-    {
-        var rawResult = Interop.native_notification_manager_get_last_error();
-        return Interop.ConsumeString(rawResult);
-    }
+    public string? GetLastError() => Interop.ConsumeString(Interop.native_notification_manager_get_last_error());
 
     /// <summary>Registers <paramref name="callback"/> for every NotificationEvent this NotificationManager emits.</summary>
     /// <remarks>

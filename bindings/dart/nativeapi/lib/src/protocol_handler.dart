@@ -9,9 +9,9 @@ import 'dart:ffi' as ffi;
 import 'package:cnativeapi/cnativeapi.dart' as c;
 import 'package:ffi/ffi.dart' as pkg_ffi;
 
-import 'support.dart';
-
+import 'shared_types.dart';
 import 'callbacks.dart';
+import 'support.dart';
 
 /// Base class for incoming custom protocol (deep link) notifications.
 sealed class ProtocolHandlerEvent {
@@ -29,11 +29,7 @@ sealed class ProtocolHandlerEvent {
             .NATIVE_PROTOCOL_HANDLER_EVENT_TYPE_PROTOCOL_URL_RECEIVED
             .value) {
       return ProtocolUrlReceivedEvent(
-        url: raw.data.protocol_url_received.url == ffi.nullptr
-            ? null
-            : raw.data.protocol_url_received.url
-                  .cast<pkg_ffi.Utf8>()
-                  .toDartString(),
+        url: NativeFfi.fromCString(raw.data.protocol_url_received.url),
       );
     }
     return null;
@@ -110,10 +106,7 @@ class ProtocolHandler {
   /// **See also:** ProtocolHandler for platform availability.
   String? getInitialUrl() {
     final resultPointer = c.native_protocol_handler_get_initial_url();
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Registers [callback] for every `ProtocolHandlerEvent` this `ProtocolHandler` emits.

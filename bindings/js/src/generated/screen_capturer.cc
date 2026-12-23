@@ -7,113 +7,57 @@ namespace nativeapi_js {
 namespace {
 
 napi_value Js_native_screen_capturer_is_supported(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_screen_capturer_is_supported(); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_screen_capturer_has_permission(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_screen_capturer_has_permission(); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_screen_capturer_request_permission(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_screen_capturer_request_permission(); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_screen_capturer_open_permission_settings(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_screen_capturer_open_permission_settings(); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_screen_capturer_is_source_selection_supported(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_screen_capturer_is_source_selection_supported(); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_screen_capturer_is_direct_capture_supported(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  native_capture_source_type_t p0 = {};
-  if (!GetNumber(env, args[0], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  native_capture_source_type_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[0], &p0));
   auto result = OnMainThread([&] { return native_screen_capturer_is_direct_capture_supported(p0); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_screen_capturer_select_source(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  native_capture_source_selection_options_t p0 = {};
-  if (!FromJs(env, args[0], &p0, arena)) {
-    return nullptr;
-  }
-  Callback* p1 = nullptr;
-  if (!GetCallback(env, args[1], /*optional=*/false, &p1)) {
-    return nullptr;
-  }
+  native_capture_source_selection_options_t p0 = {}; NATIVEAPI_CHECK(FromJs(env, args[0], &p0, arena));
+  Callback* p1 = nullptr; NATIVEAPI_CHECK(GetCallback(env, args[1], false, &p1));
   OnMainThread([&] { return native_screen_capturer_select_source(p0, +[](bool arg0, native_capture_source_t arg1, native_event_delivery_t delivery, void* user_data) { Callback::DispatchEvent(user_data, {Value::Bool(arg0), Value::BigInt(arg1)}, delivery); }, p1, &Callback::ReleaseUserData); });
   return Undefined(env);
 }
 
 napi_value Js_native_screen_capturer_capture(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  native_capture_source_t p0 = {};
-  if (!GetHandle(env, args[0], &p0)) {
-    return nullptr;
-  }
-  native_screen_capture_options_t p1 = {};
-  if (!FromJs(env, args[1], &p1, arena)) {
-    return nullptr;
-  }
-  Callback* p2 = nullptr;
-  if (!GetCallback(env, args[2], /*optional=*/false, &p2)) {
-    return nullptr;
-  }
+  native_capture_source_t p0 = {}; NATIVEAPI_CHECK(GetHandle(env, args[0], &p0));
+  native_screen_capture_options_t p1 = {}; NATIVEAPI_CHECK(FromJs(env, args[1], &p1, arena));
+  Callback* p2 = nullptr; NATIVEAPI_CHECK(GetCallback(env, args[2], false, &p2));
   OnMainThread([&] { return native_screen_capturer_capture(p0, p1, +[](bool arg0, native_image_t arg1, native_event_delivery_t delivery, void* user_data) { Callback::DispatchEvent(user_data, {Value::Bool(arg0), Value::BigInt(arg1)}, delivery); }, p2, &Callback::ReleaseUserData); });
   return Undefined(env);
 }

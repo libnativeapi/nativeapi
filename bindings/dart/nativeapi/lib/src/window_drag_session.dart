@@ -12,9 +12,9 @@ import 'package:ffi/ffi.dart' as pkg_ffi;
 import 'foundation/geometry.dart';
 import 'window.dart';
 
-import 'support.dart';
-
+import 'shared_types.dart';
 import 'callbacks.dart';
+import 'support.dart';
 
 /// Base class for events emitted by a WindowDragSession.
 ///
@@ -126,62 +126,14 @@ final class WindowDragCancelledEvent extends WindowDragEvent {
 /// - macOS, Windows, and Linux (X11) are supported. On Wayland the global cursor position is not available to applications, so sessions end immediately.
 /// - Android, iOS, and OpenHarmony do not support sessions; Start() returns false.
 /// - On Windows, positions follow the library-wide convention of physical pixels divided by the scale factor of the monitor they fall on. The window is moved in physical pixels internally, so it stays glued to the cursor when it crosses monitors with different scale factors.
-class WindowDragSession implements ffi.Finalizable {
+class WindowDragSession extends NativeHandle {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
-  WindowDragSession.fromHandle(this.nativeHandle) : _owned = true {
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.attach(
-        this,
-        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
-        detach: this,
-      );
-    } else {
-      final box = c.native_handle_box(nativeHandle);
-      if (box != ffi.nullptr) {
-        _finalizerBox = box;
-        _boxedFinalizer.attach(this, box, detach: this);
-      }
-    }
-  }
+  WindowDragSession.fromHandle(int nativeHandle)
+    : super.fromHandle(nativeHandle, c.native_window_drag_session_free);
 
   /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
-  WindowDragSession.borrowed(this.nativeHandle) : _owned = false;
-
-  /// The underlying handle-table entry.
-  final int nativeHandle;
-  final bool _owned;
-  bool _disposed = false;
-  ffi.Pointer<ffi.Void>? _finalizerBox;
-
-  static final _finalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize),
-  );
-
-  static final _boxedFinalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize_box),
-  );
-
-  /// Releases the handle now instead of at collection.
-  void dispose() {
-    if (!_owned || _disposed) return;
-    _disposed = true;
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.detach(this);
-    } else {
-      _boxedFinalizer.detach(this);
-      final box = _finalizerBox;
-      _finalizerBox = null;
-      if (box != null && box != ffi.nullptr) {
-        c.native_handle_box_free(box);
-      }
-    }
-    c.native_window_drag_session_free(nativeHandle);
-  }
+  WindowDragSession.borrowed(super.nativeHandle) : super.borrowed();
 
   /// Creates a new `WindowDragSession`; returns null if the native side failed.
   static WindowDragSession? create() {

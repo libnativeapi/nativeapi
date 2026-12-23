@@ -7,23 +7,13 @@ namespace nativeapi_js {
 namespace {
 
 napi_value Js_native_system_typography_is_supported(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_system_typography_is_supported(); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_system_typography_get_snapshot(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_system_typography_get_snapshot(); });
   Value value = ToValue(result);
   native_system_typography_snapshot_free(&result);
@@ -31,12 +21,7 @@ napi_value Js_native_system_typography_get_snapshot(napi_env env, napi_callback_
 }
 
 napi_value Js_native_system_typography_get_body_font(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_system_typography_get_body_font(); });
   Value value = ToValue(result);
   native_system_font_info_free(&result);
@@ -44,28 +29,15 @@ napi_value Js_native_system_typography_get_body_font(napi_env env, napi_callback
 }
 
 napi_value Js_native_system_typography_get_control_sizing(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  native_control_size_t p0 = {};
-  if (!GetNumber(env, args[0], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  native_control_size_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[0], &p0));
   auto result = OnMainThread([&] { return native_system_typography_get_control_sizing(p0); });
   Value value = ToValue(result);
   return value.ToJs(env);
 }
 
 napi_value Js_native_system_typography_get_supported_control_sizes(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_system_typography_get_supported_control_sizes(); });
   Value value = Value::Array();
   if (result.values) {
@@ -78,47 +50,24 @@ napi_value Js_native_system_typography_get_supported_control_sizes(napi_env env,
 }
 
 napi_value Js_native_system_typography_refresh(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_system_typography_refresh(); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_system_typography_add_listener(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  uint64_t self = 0;
-  Callback* callback = nullptr;
-  if (!GetCallback(env, args[0], /*optional=*/false, &callback)) {
-    return nullptr;
-  }
-  native_listener_id_t id = OnMainThread([&] { return native_system_typography_add_listener_async(+[](const native_system_typography_event_t* event, native_event_delivery_t delivery, void* user_data) {
-    if (event != nullptr) {
-      Callback::DispatchEvent(user_data, {ToValue(*event)}, delivery);
-    } else { native_event_delivery_complete(delivery, false); }
-  }, callback, &Callback::ReleaseUserData); });
+  NATIVEAPI_ARGS;
+  uint64_t self = 0; (void)self;
+  Callback* callback = nullptr; NATIVEAPI_CHECK(GetCallback(env, args[0], false, &callback));
+  native_listener_id_t id = OnMainThread([&] { return native_system_typography_add_listener_async(+[](const native_system_typography_event_t* event, native_event_delivery_t delivery, void* user_data) { if (event) Callback::DispatchEvent(user_data, {ToValue(*event)}, delivery); else native_event_delivery_complete(delivery, false); }, callback, &Callback::ReleaseUserData); });
   if (id) Callback::AttachRegistration(callback, [self, id] { (void)native_system_typography_remove_listener(id); });
   return Value::Number(static_cast<double>(id)).ToJs(env);
 }
 
 napi_value Js_native_system_typography_remove_listener(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  uint64_t self = 0;
-  native_listener_id_t id = 0;
-  if (!GetNumber(env, args[0], &id)) {
-    return nullptr;
-  }
-  bool removed = OnMainThread([&] { return native_system_typography_remove_listener(id); });
-  return Value::Bool(removed).ToJs(env);
+  NATIVEAPI_ARGS;
+  native_listener_id_t id = 0; NATIVEAPI_CHECK(GetNumber(env, args[0], &id));
+  return Value::Bool(OnMainThread([&] { return native_system_typography_remove_listener(id); })).ToJs(env);
 }
 
 }  // namespace

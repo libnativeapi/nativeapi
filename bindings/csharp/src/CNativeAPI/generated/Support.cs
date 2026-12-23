@@ -109,6 +109,43 @@ public static partial class Interop
     [return: MarshalAs(UnmanagedType.I1)]
     public static extern bool native_event_delivery_complete(ulong delivery, [MarshalAs(UnmanagedType.I1)] bool accept);
 
+    /// <summary>Executes an instance call while keeping the managed wrapper alive.</summary>
+    public static T WithHandle<T>(object owner, ulong handle, Func<ulong, T> call)
+    {
+        try { return call(handle); }
+        finally { GC.KeepAlive(owner); }
+    }
+
+    /// <summary>Executes a void instance call while keeping the managed wrapper alive.</summary>
+    public static void WithHandle(object owner, ulong handle, Action<ulong> call)
+    {
+        try { call(handle); }
+        finally { GC.KeepAlive(owner); }
+    }
+
+    /// <summary>Releases an owned native handle once, routing finalizers through the async C finalizer.</summary>
+    public static void ReleaseHandle(ref ulong slot, bool ownsHandle, bool finalizing, Action<ulong> free)
+    {
+        if (!ownsHandle) return;
+        var handle = Interlocked.Exchange(ref slot, 0);
+        if (handle == 0) return;
+        if (finalizing) native_handle_finalize_u64(handle);
+        else free(handle);
+    }
+
+    /// <summary>Wraps a newly owned handle or returns null when zero.</summary>
+    public static T? WrapOwned<T>(ulong handle, Func<ulong, T> create) where T : class
+        => handle == 0 ? null : create(handle);
+
+    /// <summary>Rejects strings containing interior NUL characters or lone surrogates.</summary>
+    public static bool ValidClipboardText(string? value)
+    {
+        if (value is null) return true;
+        if (value.IndexOf((char)0) >= 0) return false;
+        try { new System.Text.UTF8Encoding(false, true).GetByteCount(value); return true; }
+        catch (System.Text.EncoderFallbackException) { return false; }
+    }
+
     /// <summary>Retains a native handle and wraps it, or returns null when invalid.</summary>
     public static T? RetainOwned<T>(ulong handle, Func<ulong, T> create) where T : class
     {

@@ -5,41 +5,8 @@
 import CNativeAPI
 
 /// Owned handle to a native `WindowShadow`.
-public class WindowShadow {
-  public let nativeHandle: native_window_shadow_t
-  private let ownsHandle: Bool
-  private var disposed = false
-
-  public init(nativeHandle: native_window_shadow_t, ownsHandle: Bool = true) {
-    self.nativeHandle = nativeHandle
-    self.ownsHandle = ownsHandle
-  }
-
-  deinit {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
-    #if os(WASI)
-    performReleaseNativeHandle()
-    #else
-    native_handle_finalize_u64(nativeHandle)
-    #endif
-  }
-
-  /// Releases this reference now; call on the UI thread.
-  public func dispose() {
-    releaseNativeHandle()
-  }
-
-  /// Releases this reference with its own C ABI function if owned and not yet disposed.
-  public func releaseNativeHandle() {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
-    performReleaseNativeHandle()
-  }
-
-  func performReleaseNativeHandle() {
-    native_window_shadow_free(nativeHandle)
-  }
+public class WindowShadow: NativeHandleObject {
+  override func performReleaseNativeHandle() { native_window_shadow_free(nativeHandle) }
 
   /// Creates a new `WindowShadow`; returns nil if the native side failed.
   public class func create() -> WindowShadow? {

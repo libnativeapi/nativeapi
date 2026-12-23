@@ -54,10 +54,7 @@ class MessageDialog(_rt.NativeObject):
         return raw
 
     def set_parent_window(self, window: _window.Window | None) -> bool:
-        raw = _C.native_message_dialog_set_parent_window(
-            self._handle,
-            _rt.handle_of(window),
-        )
+        raw = _C.native_message_dialog_set_parent_window(self._handle, _rt.handle_of(window))
         return raw
 
     @property
@@ -84,11 +81,7 @@ class MessageDialog(_rt.NativeObject):
         return _rt.take_str(raw)
 
     def set_checkbox(self, label: str, checked: bool) -> bool:
-        raw = _C.native_message_dialog_set_checkbox(
-            self._handle,
-            _rt.encode(label),
-            checked,
-        )
+        raw = _C.native_message_dialog_set_checkbox(self._handle, _rt.encode(label), checked)
         return raw
 
     @property

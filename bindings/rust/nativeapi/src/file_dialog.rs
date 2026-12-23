@@ -9,87 +9,13 @@ use std::ffi::{CStr, CString};
 use crate::dialog::DialogModality;
 use crate::window::Window;
 
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum FileDialogMode {
-    OpenFile = 0,
-    OpenFiles = 1,
-    SaveFile = 2,
-    SelectFolder = 3,
-    SelectFolders = 4,
-}
+define_enum!(FileDialogMode, cnativeapi::native_file_dialog_mode_t, OpenFile, OpenFile => NATIVE_FILE_DIALOG_MODE_OPEN_FILE = 0, OpenFiles => NATIVE_FILE_DIALOG_MODE_OPEN_FILES = 1, SaveFile => NATIVE_FILE_DIALOG_MODE_SAVE_FILE = 2, SelectFolder => NATIVE_FILE_DIALOG_MODE_SELECT_FOLDER = 3, SelectFolders => NATIVE_FILE_DIALOG_MODE_SELECT_FOLDERS = 4);
 
-impl FileDialogMode {
-    pub(crate) fn from_raw(raw: cnativeapi::native_file_dialog_mode_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_FILE_DIALOG_MODE_OPEN_FILE => Self::OpenFile,
-            cnativeapi::NATIVE_FILE_DIALOG_MODE_OPEN_FILES => Self::OpenFiles,
-            cnativeapi::NATIVE_FILE_DIALOG_MODE_SAVE_FILE => Self::SaveFile,
-            cnativeapi::NATIVE_FILE_DIALOG_MODE_SELECT_FOLDER => Self::SelectFolder,
-            cnativeapi::NATIVE_FILE_DIALOG_MODE_SELECT_FOLDERS => Self::SelectFolders,
-            _ => Self::OpenFile,
-        }
-    }
+define_enum!(FileDialogResult, cnativeapi::native_file_dialog_result_t, None, None => NATIVE_FILE_DIALOG_RESULT_NONE = 0, Accepted => NATIVE_FILE_DIALOG_RESULT_ACCEPTED = 1, Cancelled => NATIVE_FILE_DIALOG_RESULT_CANCELLED = 2, Failed => NATIVE_FILE_DIALOG_RESULT_FAILED = 3, PermissionDenied => NATIVE_FILE_DIALOG_RESULT_PERMISSION_DENIED = 4, Unsupported => NATIVE_FILE_DIALOG_RESULT_UNSUPPORTED = 5);
 
-    pub(crate) fn to_raw(self) -> cnativeapi::native_file_dialog_mode_t {
-        self as cnativeapi::native_file_dialog_mode_t
-    }
-}
-
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum FileDialogResult {
-    None = 0,
-    Accepted = 1,
-    Cancelled = 2,
-    Failed = 3,
-    PermissionDenied = 4,
-    Unsupported = 5,
-}
-
-impl FileDialogResult {
-    pub(crate) fn from_raw(raw: cnativeapi::native_file_dialog_result_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_FILE_DIALOG_RESULT_NONE => Self::None,
-            cnativeapi::NATIVE_FILE_DIALOG_RESULT_ACCEPTED => Self::Accepted,
-            cnativeapi::NATIVE_FILE_DIALOG_RESULT_CANCELLED => Self::Cancelled,
-            cnativeapi::NATIVE_FILE_DIALOG_RESULT_FAILED => Self::Failed,
-            cnativeapi::NATIVE_FILE_DIALOG_RESULT_PERMISSION_DENIED => Self::PermissionDenied,
-            cnativeapi::NATIVE_FILE_DIALOG_RESULT_UNSUPPORTED => Self::Unsupported,
-            _ => Self::None,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_file_dialog_result_t {
-        self as cnativeapi::native_file_dialog_result_t
-    }
-}
-
-/// Owned handle to a native `FileDialog`.
-#[derive(Debug)]
-#[repr(transparent)]
-pub struct FileDialog {
-    handle: cnativeapi::native_file_dialog_t,
-}
+define_handle!(FileDialog, FileDialogRef, cnativeapi::native_file_dialog_t, native_file_dialog_free);
 
 impl FileDialog {
-    /// Adopts a handle returned by the C API.
-    ///
-    /// # Safety
-    /// `handle` must be a live handle that is not owned elsewhere.
-    pub unsafe fn from_raw(handle: cnativeapi::native_file_dialog_t) -> Option<Self> {
-        if handle == 0 {
-            None
-        } else {
-            Some(Self { handle })
-        }
-    }
-
-    /// Borrows the underlying C handle.
-    pub fn as_raw(&self) -> cnativeapi::native_file_dialog_t {
-        self.handle
-    }
-
     /// Creates a new `FileDialog`; returns `None` if the native side failed.
     pub fn new(mode: FileDialogMode) -> Option<Self> {
         unsafe {
@@ -208,25 +134,13 @@ impl FileDialog {
 
     pub fn open_async(&self, callback: impl Fn(bool) + Send + Sync + 'static) {
         unsafe extern "C" fn trampoline(arg0: bool, user_data: *mut std::ffi::c_void) {
-            if user_data.is_null() {
-                return;
-            }
-            let callback = &*(user_data as *const std::sync::Arc<dyn Fn(bool) + Send + Sync>);
-            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(arg0)));
+            if user_data.is_null() { return; }
+            let cb = &*(user_data as *const std::sync::Arc<dyn Fn(bool) + Send + Sync>);
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| cb(arg0)));
         }
-        fn into_user_data(callback: std::sync::Arc<dyn Fn(bool) + Send + Sync>) -> *mut std::ffi::c_void {
-            Box::into_raw(Box::new(callback)) as *mut std::ffi::c_void
-        }
-        unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-            if !user_data.is_null() {
-                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    drop(Box::from_raw(user_data as *mut std::sync::Arc<dyn Fn(bool) + Send + Sync>));
-                }));
-            }
-        }
-        let callback_user_data = into_user_data(std::sync::Arc::new(callback));
+        let callback_user_data = crate::support::box_user_data::<std::sync::Arc<dyn Fn(bool) + Send + Sync>>(std::sync::Arc::new(callback));
         unsafe {
-            cnativeapi::native_file_dialog_open_async(self.handle, Some(trampoline), callback_user_data, Some(release));
+            cnativeapi::native_file_dialog_open_async(self.handle, Some(trampoline), callback_user_data, Some(crate::support::release_user_data::<std::sync::Arc<dyn Fn(bool) + Send + Sync>>));
         }
     }
 
@@ -317,34 +231,5 @@ impl FileDialog {
         }
     }
 
-}
-
-impl Drop for FileDialog {
-    fn drop(&mut self) {
-        if self.handle != 0 {
-            unsafe { cnativeapi::native_file_dialog_free(self.handle) };
-        }
-    }
-}
-
-/// A `FileDialog` owned elsewhere; using it does not release it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct FileDialogRef(cnativeapi::native_file_dialog_t);
-
-impl FileDialogRef {
-    pub(crate) fn from_raw(handle: cnativeapi::native_file_dialog_t) -> Self {
-        Self(handle)
-    }
-
-    pub fn as_raw(&self) -> cnativeapi::native_file_dialog_t {
-        self.0
-    }
-
-    /// Runs `f` against the borrowed handle. The `FileDialog` it receives
-    /// must not outlive the call.
-    pub fn with<R>(&self, f: impl FnOnce(&FileDialog) -> R) -> R {
-        let borrowed = std::mem::ManuallyDrop::new(FileDialog { handle: self.0 });
-        f(&borrowed)
-    }
 }
 

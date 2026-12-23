@@ -7,141 +7,66 @@ namespace nativeapi_js {
 namespace {
 
 napi_value Js_native_notification_manager_is_supported(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_notification_manager_is_supported(); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_notification_manager_initialize(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_notification_manager_initialize(); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_notification_manager_initialize_for_app(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  const char* p0 = {};
-  if (!GetString(env, args[0], arena, &p0)) {
-    return nullptr;
-  }
-  native_notification_shortcut_policy_t p1 = {};
-  if (!GetNumber(env, args[1], &p1)) {
-    return nullptr;
-  }
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[0], arena, &p0));
+  native_notification_shortcut_policy_t p1 = {}; NATIVEAPI_CHECK(GetNumber(env, args[1], &p1));
   auto result = OnMainThread([&] { return native_notification_manager_initialize_for_app(p0, p1); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_notification_manager_shutdown(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   OnMainThread([&] { return native_notification_manager_shutdown(); });
   return Undefined(env);
 }
 
 napi_value Js_native_notification_manager_show(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  const char* p0 = {};
-  if (!GetString(env, args[0], arena, &p0)) {
-    return nullptr;
-  }
-  const char* p1 = {};
-  if (!GetString(env, args[1], arena, &p1)) {
-    return nullptr;
-  }
-  const char* p2 = {};
-  if (!GetString(env, args[2], arena, &p2)) {
-    return nullptr;
-  }
-  const char* p3 = {};
-  if (!GetString(env, args[3], arena, &p3)) {
-    return nullptr;
-  }
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[0], arena, &p0));
+  const char* p1 = {}; NATIVEAPI_CHECK(GetString(env, args[1], arena, &p1));
+  const char* p2 = {}; NATIVEAPI_CHECK(GetString(env, args[2], arena, &p2));
+  const char* p3 = {}; NATIVEAPI_CHECK(GetString(env, args[3], arena, &p3));
   auto result = OnMainThread([&] { return native_notification_manager_show(p0, p1, p2, p3); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_notification_manager_show_local(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  const char* p0 = {};
-  if (!GetString(env, args[0], arena, &p0)) {
-    return nullptr;
-  }
-  const char* p1 = {};
-  if (!GetString(env, args[1], arena, &p1)) {
-    return nullptr;
-  }
-  const char* p2 = {};
-  if (!GetString(env, args[2], arena, &p2)) {
-    return nullptr;
-  }
-  const char* p3 = {};
-  if (!GetString(env, args[3], arena, &p3)) {
-    return nullptr;
-  }
-  bool p4 = {};
-  if (!GetBool(env, args[4], &p4)) {
-    return nullptr;
-  }
-  native_string_list_t p5 = {};
-  if (!GetStringList(env, args[5], arena, &p5)) {
-    return nullptr;
-  }
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[0], arena, &p0));
+  const char* p1 = {}; NATIVEAPI_CHECK(GetString(env, args[1], arena, &p1));
+  const char* p2 = {}; NATIVEAPI_CHECK(GetString(env, args[2], arena, &p2));
+  const char* p3 = {}; NATIVEAPI_CHECK(GetString(env, args[3], arena, &p3));
+  bool p4 = {}; NATIVEAPI_CHECK(GetBool(env, args[4], &p4));
+  native_string_list_t p5 = {}; NATIVEAPI_CHECK(GetStringList(env, args[5], arena, &p5));
   auto result = OnMainThread([&] { return native_notification_manager_show_local(p0, p1, p2, p3, p4, p5); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_notification_manager_remove(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  const char* p0 = {};
-  if (!GetString(env, args[0], arena, &p0)) {
-    return nullptr;
-  }
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[0], arena, &p0));
   auto result = OnMainThread([&] { return native_notification_manager_remove(p0); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_notification_manager_get_last_error(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_notification_manager_get_last_error(); });
   Value value = Value::String(result ? result : "");
   free_c_str(result);
@@ -149,36 +74,18 @@ napi_value Js_native_notification_manager_get_last_error(napi_env env, napi_call
 }
 
 napi_value Js_native_notification_manager_add_listener(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  uint64_t self = 0;
-  Callback* callback = nullptr;
-  if (!GetCallback(env, args[0], /*optional=*/false, &callback)) {
-    return nullptr;
-  }
-  native_listener_id_t id = OnMainThread([&] { return native_notification_manager_add_listener_async(+[](const native_notification_event_t* event, native_event_delivery_t delivery, void* user_data) {
-    if (event != nullptr) {
-      Callback::DispatchEvent(user_data, {ToValue(*event)}, delivery);
-    } else { native_event_delivery_complete(delivery, false); }
-  }, callback, &Callback::ReleaseUserData); });
+  NATIVEAPI_ARGS;
+  uint64_t self = 0; (void)self;
+  Callback* callback = nullptr; NATIVEAPI_CHECK(GetCallback(env, args[0], false, &callback));
+  native_listener_id_t id = OnMainThread([&] { return native_notification_manager_add_listener_async(+[](const native_notification_event_t* event, native_event_delivery_t delivery, void* user_data) { if (event) Callback::DispatchEvent(user_data, {ToValue(*event)}, delivery); else native_event_delivery_complete(delivery, false); }, callback, &Callback::ReleaseUserData); });
   if (id) Callback::AttachRegistration(callback, [self, id] { (void)native_notification_manager_remove_listener(id); });
   return Value::Number(static_cast<double>(id)).ToJs(env);
 }
 
 napi_value Js_native_notification_manager_remove_listener(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  uint64_t self = 0;
-  native_listener_id_t id = 0;
-  if (!GetNumber(env, args[0], &id)) {
-    return nullptr;
-  }
-  bool removed = OnMainThread([&] { return native_notification_manager_remove_listener(id); });
-  return Value::Bool(removed).ToJs(env);
+  NATIVEAPI_ARGS;
+  native_listener_id_t id = 0; NATIVEAPI_CHECK(GetNumber(env, args[0], &id));
+  return Value::Bool(OnMainThread([&] { return native_notification_manager_remove_listener(id); })).ToJs(env);
 }
 
 }  // namespace

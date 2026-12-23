@@ -6,9 +6,7 @@ import CNativeAPI
 
 /// Owned handle to a native `ScrollView`.
 public class ScrollView: View {
-  override func performReleaseNativeHandle() {
-    native_scroll_view_free(nativeHandle)
-  }
+  override func performReleaseNativeHandle() { native_scroll_view_free(nativeHandle) }
 
   /// Creates a new `ScrollView`; returns nil if the native side failed.
   public override class func create() -> ScrollView? {

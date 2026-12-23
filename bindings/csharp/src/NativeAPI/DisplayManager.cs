@@ -14,7 +14,6 @@ public sealed partial class DisplayManager
 {
     /// <summary>The shared instance backed by the native singleton.</summary>
     public static DisplayManager Shared { get; } = new DisplayManager();
-
     private DisplayManager() { }
 
     public Display[] GetAll()
@@ -31,17 +30,9 @@ public sealed partial class DisplayManager
         return items;
     }
 
-    public Display? GetPrimary()
-    {
-        var rawResult = Interop.native_display_manager_get_primary();
-        return rawResult == 0 ? null : new Display(rawResult);
-    }
+    public Display? GetPrimary() => Interop.WrapOwned(Interop.native_display_manager_get_primary(), static __h => new Display(__h));
 
-    public Point GetCursorPosition()
-    {
-        var rawResult = Interop.native_display_manager_get_cursor_position();
-        return Point.FromRaw(in rawResult);
-    }
+    public Point GetCursorPosition() => Point.FromRaw(Interop.native_display_manager_get_cursor_position());
 
     /// <summary>Registers <paramref name="callback"/> for every DisplayEvent this DisplayManager emits.</summary>
     /// <remarks>

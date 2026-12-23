@@ -12,9 +12,9 @@ import 'package:ffi/ffi.dart' as pkg_ffi;
 import 'display.dart';
 import 'foundation/geometry.dart';
 
-import 'support.dart';
-
+import 'shared_types.dart';
 import 'callbacks.dart';
+import 'support.dart';
 
 /// DisplayManager is a singleton that manages all displays on the system.
 ///

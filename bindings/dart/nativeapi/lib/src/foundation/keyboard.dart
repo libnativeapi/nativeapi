@@ -8,57 +8,11 @@ import 'dart:ffi' as ffi;
 import 'package:cnativeapi/cnativeapi.dart' as c;
 import 'package:ffi/ffi.dart' as pkg_ffi;
 
-/// Enumeration of keyboard modifier keys.
-///
-/// Defines the various modifier keys that can be combined with regular keys to create keyboard shortcuts and accelerators. Modifiers can be combined using bitwise OR operations.
-enum ModifierKey {
-  /// No modifier keys pressed.
-  none(0),
+import '../shared_types.dart';
+import '../callbacks.dart';
 
-  /// Shift key modifier.
-  shift(1),
-
-  /// Control key modifier (Ctrl on Windows/Linux).
-  ctrl(2),
-
-  /// Alt key modifier (Option on macOS).
-  alt(4),
-
-  /// Meta key modifier (Windows key on Windows, Command key on macOS, Super on Linux).
-  meta(8),
-
-  /// Function key modifier (Fn key, typically on laptops).
-  fn(16),
-
-  /// Caps Lock state indicator.
-  capsLock(32),
-
-  /// Num Lock state indicator.
-  numLock(64),
-
-  /// Scroll Lock state indicator.
-  scrollLock(128);
-
-  /// Creates a [ModifierKey] with its native integer [value].
-  const ModifierKey(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [ModifierKey] matching [value], falling back to [ModifierKey.none].
-  static ModifierKey fromValue(int value) => switch (value) {
-    0 => ModifierKey.none,
-    1 => ModifierKey.shift,
-    2 => ModifierKey.ctrl,
-    4 => ModifierKey.alt,
-    8 => ModifierKey.meta,
-    16 => ModifierKey.fn,
-    32 => ModifierKey.capsLock,
-    64 => ModifierKey.numLock,
-    128 => ModifierKey.scrollLock,
-    _ => ModifierKey.none,
-  };
-
+/// Raw C enum conversion for [ModifierKey].
+extension ModifierKeyNativeRaw on ModifierKey {
   /// The corresponding raw C enum value.
   c.native_modifier_key_t get raw => c.native_modifier_key_t.fromValue(value);
 }
@@ -93,9 +47,7 @@ class KeyboardAccelerator {
   factory KeyboardAccelerator.fromNative(c.native_keyboard_accelerator_t raw) =>
       KeyboardAccelerator(
         modifiers: ModifierKey.fromValue(raw.modifiersAsInt),
-        key: raw.key == ffi.nullptr
-            ? null
-            : raw.key.cast<pkg_ffi.Utf8>().toDartString(),
+        key: NativeFfi.fromCString(raw.key),
       );
 
   /// Allocates the C form; free it with [freeNative].

@@ -24,20 +24,11 @@ class DropTargetEvent:
     @staticmethod
     def _from_c(raw: _C.native_drop_target_event_t) -> DropTargetEvent | None:
         if raw.type == 0:
-            return DropTargetEnteredEvent(
-                raw.window_id,
-                _geometry.Point._from_c(raw.position),
-            )
+            return DropTargetEnteredEvent(raw.window_id, _geometry.Point._from_c(raw.position))
         if raw.type == 1:
-            return DropTargetMovedEvent(
-                raw.window_id,
-                _geometry.Point._from_c(raw.position),
-            )
+            return DropTargetMovedEvent(raw.window_id, _geometry.Point._from_c(raw.position))
         if raw.type == 2:
-            return DropTargetExitedEvent(
-                raw.window_id,
-                _geometry.Point._from_c(raw.position),
-            )
+            return DropTargetExitedEvent(raw.window_id, _geometry.Point._from_c(raw.position))
         if raw.type == 3:
             return DropTargetDroppedEvent(
                 raw.window_id,
@@ -46,15 +37,9 @@ class DropTargetEvent:
                 _rt.decode(raw.data.dropped.text),
             )
         if raw.type == 4:
-            return DropTargetValidatingEvent(
-                raw.window_id,
-                _geometry.Point._from_c(raw.position),
-            )
+            return DropTargetValidatingEvent(raw.window_id, _geometry.Point._from_c(raw.position))
         if raw.type == 5:
-            return DropTargetReceivingEvent(
-                raw.window_id,
-                _geometry.Point._from_c(raw.position),
-            )
+            return DropTargetReceivingEvent(raw.window_id, _geometry.Point._from_c(raw.position))
         if raw.type == 6:
             return DropTargetFailedEvent(
                 raw.window_id,
@@ -175,8 +160,4 @@ class DropTarget(_rt.NativeObject):
 
     def remove_listener(self, listener_id: int) -> bool:
         """Unregisters a listener. Returns False if unknown."""
-        return _rt.remove_listener(
-            _C.native_drop_target_remove_listener,
-            listener_id,
-            self._handle,
-        )
+        return _rt.remove_listener(_C.native_drop_target_remove_listener, listener_id, self._handle)

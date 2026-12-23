@@ -44,10 +44,7 @@ class ShortcutOptions:
             raw.accelerator = _rt.encode(self.accelerator)
             if self.callback is not None:
                 fn = self.callback
-                cb = _rt.make_callback(
-                    _C.native_void_callback_t,
-                    lambda _user_data: fn(),
-                )
+                cb = _rt.make_callback(_C.native_void_callback_t, lambda _user_data: fn())
                 raw.callback = cb
                 ud = _rt.user_data(cb)
                 if ud is not None:
@@ -78,10 +75,7 @@ class ShortcutEvent:
         if raw.type == 1:
             return ShortcutRegisteredEvent(raw.shortcut_id, _rt.decode(raw.accelerator))
         if raw.type == 2:
-            return ShortcutUnregisteredEvent(
-                raw.shortcut_id,
-                _rt.decode(raw.accelerator),
-            )
+            return ShortcutUnregisteredEvent(raw.shortcut_id, _rt.decode(raw.accelerator))
         if raw.type == 3:
             return ShortcutRegistrationFailedEvent(
                 raw.shortcut_id,
@@ -142,10 +136,7 @@ class Shortcut(_rt.NativeObject):
         accelerator: str,
         callback: Callable[[], None],
     ) -> Shortcut:
-        native_callback = _rt.make_callback(
-            _C.native_void_callback_t,
-            lambda _user_data: callback(),
-        )
+        native_callback = _rt.make_callback(_C.native_void_callback_t, lambda _user_data: callback())
         handle = _C.native_shortcut_create_with_id_and_accelerator_and_callback(
             id,
             _rt.encode(accelerator),
@@ -202,10 +193,7 @@ class Shortcut(_rt.NativeObject):
         _C.native_shortcut_invoke(self._handle)
 
     def set_callback(self, callback: Callable[[], None]) -> None:
-        native_callback = _rt.make_callback(
-            _C.native_void_callback_t,
-            lambda _user_data: callback(),
-        )
+        native_callback = _rt.make_callback(_C.native_void_callback_t, lambda _user_data: callback())
         _C.native_shortcut_set_callback(
             self._handle,
             native_callback,

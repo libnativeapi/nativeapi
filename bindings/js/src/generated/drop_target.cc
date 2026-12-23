@@ -7,181 +7,83 @@ namespace nativeapi_js {
 namespace {
 
 napi_value Js_native_drop_target_create(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  native_window_t p0 = {};
-  if (!GetHandle(env, args[0], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  native_window_t p0 = {}; NATIVEAPI_CHECK(GetHandle(env, args[0], &p0));
   auto result = OnMainThread([&] { return native_drop_target_create(p0); });
   return Value::BigInt(result).ToJs(env);
 }
 
 napi_value Js_native_drop_target_free(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   OnMainThread([&] { return native_drop_target_free(self); });
   return Undefined(env);
 }
 
 napi_value Js_native_drop_target_is_supported(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_drop_target_is_supported(); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_drop_target_get_window_id(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_drop_target_get_window_id(self); });
   return Value::Number(static_cast<double>(result)).ToJs(env);
 }
 
 napi_value Js_native_drop_target_set_drop_operation(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  native_drag_operation_t p0 = {};
-  if (!GetNumber(env, args[1], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  native_drag_operation_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[1], &p0));
   OnMainThread([&] { return native_drop_target_set_drop_operation(self, p0); });
   return Undefined(env);
 }
 
 napi_value Js_native_drop_target_get_drop_operation(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_drop_target_get_drop_operation(self); });
   return Value::Number(static_cast<double>(result)).ToJs(env);
 }
 
 napi_value Js_native_drop_target_set_enabled(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  bool p0 = {};
-  if (!GetBool(env, args[1], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  bool p0 = {}; NATIVEAPI_CHECK(GetBool(env, args[1], &p0));
   OnMainThread([&] { return native_drop_target_set_enabled(self, p0); });
   return Undefined(env);
 }
 
 napi_value Js_native_drop_target_is_enabled(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_drop_target_is_enabled(self); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_drop_target_is_active(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_drop_target_is_active(self); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_drop_target_add_listener(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  Callback* callback = nullptr;
-  if (!GetCallback(env, args[1], /*optional=*/false, &callback)) {
-    return nullptr;
-  }
-  native_listener_id_t id = OnMainThread([&] { return native_drop_target_add_listener_async(self, +[](const native_drop_target_event_t* event, native_event_delivery_t delivery, void* user_data) {
-    if (event != nullptr) {
-      Callback::DispatchEvent(user_data, {ToValue(*event)}, delivery);
-    } else { native_event_delivery_complete(delivery, false); }
-  }, callback, &Callback::ReleaseUserData); });
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  Callback* callback = nullptr; NATIVEAPI_CHECK(GetCallback(env, args[1], false, &callback));
+  native_listener_id_t id = OnMainThread([&] { return native_drop_target_add_listener_async(self, +[](const native_drop_target_event_t* event, native_event_delivery_t delivery, void* user_data) { if (event) Callback::DispatchEvent(user_data, {ToValue(*event)}, delivery); else native_event_delivery_complete(delivery, false); }, callback, &Callback::ReleaseUserData); });
   if (id) Callback::AttachRegistration(callback, [self, id] { (void)native_drop_target_remove_listener(self, id); });
   return Value::Number(static_cast<double>(id)).ToJs(env);
 }
 
 napi_value Js_native_drop_target_remove_listener(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  native_listener_id_t id = 0;
-  if (!GetNumber(env, args[1], &id)) {
-    return nullptr;
-  }
-  bool removed = OnMainThread([&] { return native_drop_target_remove_listener(self, id); });
-  return Value::Bool(removed).ToJs(env);
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  native_listener_id_t id = 0; NATIVEAPI_CHECK(GetNumber(env, args[1], &id));
+  return Value::Bool(OnMainThread([&] { return native_drop_target_remove_listener(self, id); })).ToJs(env);
 }
 
 }  // namespace

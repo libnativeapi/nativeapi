@@ -58,20 +58,11 @@ public sealed partial class UrlOpener
 {
     /// <summary>The shared instance backed by the native singleton.</summary>
     public static UrlOpener Shared { get; } = new UrlOpener();
-
     private UrlOpener() { }
 
-    public bool IsSupported()
-    {
-        var rawResult = Interop.native_url_opener_is_supported();
-        return rawResult;
-    }
+    public bool IsSupported() => Interop.native_url_opener_is_supported();
 
-    public bool CanOpen(string url)
-    {
-        var rawResult = Interop.native_url_opener_can_open(url);
-        return rawResult;
-    }
+    public bool CanOpen(string url) => Interop.native_url_opener_can_open(url);
 
     public UrlOpenResult Open(string url)
     {

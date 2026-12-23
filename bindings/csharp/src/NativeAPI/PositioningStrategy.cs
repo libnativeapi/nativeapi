@@ -58,44 +58,9 @@ public sealed partial class PositioningStrategy : IDisposable
     private ulong _nativeHandle;
     public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
-
-    public PositioningStrategy(ulong nativeHandle, bool ownsHandle = true)
-    {
-        _nativeHandle = nativeHandle;
-        _ownsHandle = ownsHandle;
-        if (!ownsHandle)
-        {
-            GC.SuppressFinalize(this);
-        }
-    }
-
-    ~PositioningStrategy() => ReleaseHandle(finalizing: true);
-
-    public void Dispose()
-    {
-        ReleaseHandle(finalizing: false);
-        GC.SuppressFinalize(this);
-    }
-
-    private void ReleaseHandle(bool finalizing)
-    {
-        if (!_ownsHandle)
-        {
-            return;
-        }
-        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
-        if (handle != 0)
-        {
-            if (finalizing)
-            {
-                Interop.native_handle_finalize_u64(handle);
-            }
-            else
-            {
-                Interop.native_positioning_strategy_free(handle);
-            }
-        }
-    }
+    public PositioningStrategy(ulong nativeHandle, bool ownsHandle = true) { _nativeHandle = nativeHandle; _ownsHandle = ownsHandle; if (!ownsHandle) GC.SuppressFinalize(this); }
+    ~PositioningStrategy() => Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, true, Interop.native_positioning_strategy_free);
+    public void Dispose() { Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, false, Interop.native_positioning_strategy_free); GC.SuppressFinalize(this); }
 
     public static PositioningStrategy? Absolute(Point point)
     {
@@ -104,11 +69,7 @@ public sealed partial class PositioningStrategy : IDisposable
         return rawResult == 0 ? null : new PositioningStrategy(rawResult);
     }
 
-    public static PositioningStrategy? CursorPosition()
-    {
-        var rawResult = Interop.native_positioning_strategy_cursor_position();
-        return rawResult == 0 ? null : new PositioningStrategy(rawResult);
-    }
+    public static PositioningStrategy? CursorPosition() => Interop.WrapOwned(Interop.native_positioning_strategy_cursor_position(), static __h => new PositioningStrategy(__h));
 
     public static PositioningStrategy? RelativeWithRectAndOffset(Rectangle rect, Point offset)
     {
@@ -136,85 +97,15 @@ public sealed partial class PositioningStrategy : IDisposable
         return result;
     }
 
-    public PositioningStrategyType Type
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_positioning_strategy_get_type(NativeHandle);
-                return (PositioningStrategyType)rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public PositioningStrategyType Type => Interop.WithHandle(this, NativeHandle, __h => (PositioningStrategyType)Interop.native_positioning_strategy_get_type(__h));
 
-    public Point AbsolutePosition
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_positioning_strategy_get_absolute_position(NativeHandle);
-                return Point.FromRaw(in rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public Point AbsolutePosition => Interop.WithHandle(this, NativeHandle, __h => Point.FromRaw(Interop.native_positioning_strategy_get_absolute_position(__h)));
 
-    public Rectangle RelativeRectangle
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_positioning_strategy_get_relative_rectangle(NativeHandle);
-                return Rectangle.FromRaw(in rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public Rectangle RelativeRectangle => Interop.WithHandle(this, NativeHandle, __h => Rectangle.FromRaw(Interop.native_positioning_strategy_get_relative_rectangle(__h)));
 
-    public Point RelativeOffset
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_positioning_strategy_get_relative_offset(NativeHandle);
-                return Point.FromRaw(in rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public Point RelativeOffset => Interop.WithHandle(this, NativeHandle, __h => Point.FromRaw(Interop.native_positioning_strategy_get_relative_offset(__h)));
 
-    public Window? RelativeWindow
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_positioning_strategy_get_relative_window(NativeHandle);
-                return rawResult == 0 ? null : new Window(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public Window? RelativeWindow => Interop.WithHandle(this, NativeHandle, __h => Interop.WrapOwned(Interop.native_positioning_strategy_get_relative_window(__h), static __h => new Window(__h)));
 
 }
 

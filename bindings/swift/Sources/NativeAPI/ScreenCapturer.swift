@@ -88,12 +88,11 @@ public enum ScreenCapturer {
     let optionsRaw = options.toRaw()
     let callbackContext = Unmanaged.passRetained(CallbackBox2<Bool, CaptureSource?>(callback)).toOpaque()
     let callbackTrampoline: @convention(c) (Bool, native_capture_source_t, native_event_delivery_t, UnsafeMutableRawPointer?) -> Void = { arg0, arg1, delivery, userData in
-      var accept = false
-      defer { _ = native_event_delivery_complete(delivery, accept) }
-      guard native_event_delivery_is_active(delivery) else { return }
-      guard let userData else { return }
-      Unmanaged<CallbackBox2<Bool, CaptureSource?>>.fromOpaque(userData).takeUnretainedValue().body(arg0, nativeapiOwned(arg1) { CaptureSource(nativeHandle: $0) })
-      accept = true
+      nativeapiDeliver(delivery) {
+        guard let userData else { return false }
+        Unmanaged<CallbackBox2<Bool, CaptureSource?>>.fromOpaque(userData).takeUnretainedValue().body(arg0, nativeapiOwned(arg1) { CaptureSource(nativeHandle: $0) })
+        return true
+      }
     }
     native_screen_capturer_select_source(optionsRaw, callbackTrampoline, callbackContext, nativeapiReleaseUserData)
   }
@@ -102,12 +101,11 @@ public enum ScreenCapturer {
     let optionsRaw = options.toRaw()
     let callbackContext = Unmanaged.passRetained(CallbackBox2<Bool, Image?>(callback)).toOpaque()
     let callbackTrampoline: @convention(c) (Bool, native_image_t, native_event_delivery_t, UnsafeMutableRawPointer?) -> Void = { arg0, arg1, delivery, userData in
-      var accept = false
-      defer { _ = native_event_delivery_complete(delivery, accept) }
-      guard native_event_delivery_is_active(delivery) else { return }
-      guard let userData else { return }
-      Unmanaged<CallbackBox2<Bool, Image?>>.fromOpaque(userData).takeUnretainedValue().body(arg0, nativeapiOwned(arg1) { Image(nativeHandle: $0) })
-      accept = true
+      nativeapiDeliver(delivery) {
+        guard let userData else { return false }
+        Unmanaged<CallbackBox2<Bool, Image?>>.fromOpaque(userData).takeUnretainedValue().body(arg0, nativeapiOwned(arg1) { Image(nativeHandle: $0) })
+        return true
+      }
     }
     native_screen_capturer_capture(source?.nativeHandle ?? 0, optionsRaw, callbackTrampoline, callbackContext, nativeapiReleaseUserData)
   }

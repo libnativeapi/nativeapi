@@ -72,10 +72,7 @@ class PositioningStrategy(_rt.NativeObject):
         rect: _geometry.Rectangle,
         offset: _geometry.Point,
     ) -> PositioningStrategy | None:
-        raw = _C.native_positioning_strategy_relative_with_rect_and_offset(
-            rect._to_c(),
-            offset._to_c(),
-        )
+        raw = _C.native_positioning_strategy_relative_with_rect_and_offset(rect._to_c(), offset._to_c())
         return PositioningStrategy._owned(raw)
 
     @staticmethod
@@ -83,10 +80,7 @@ class PositioningStrategy(_rt.NativeObject):
         window: _window.Window | None,
         offset: _geometry.Point,
     ) -> PositioningStrategy | None:
-        raw = _C.native_positioning_strategy_relative_with_window_and_offset(
-            _rt.handle_of(window),
-            offset._to_c(),
-        )
+        raw = _C.native_positioning_strategy_relative_with_window_and_offset(_rt.handle_of(window), offset._to_c())
         return PositioningStrategy._owned(raw)
 
     @staticmethod

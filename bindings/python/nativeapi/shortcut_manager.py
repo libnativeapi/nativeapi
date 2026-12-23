@@ -29,10 +29,7 @@ class ShortcutManager:
         accelerator: str,
         callback: Callable[[], None],
     ) -> _shortcut.Shortcut | None:
-        native_callback = _rt.make_callback(
-            _C.native_void_callback_t,
-            lambda _user_data: callback(),
-        )
+        native_callback = _rt.make_callback(_C.native_void_callback_t, lambda _user_data: callback())
         raw = _C.native_shortcut_manager_register_with_accelerator_and_callback(
             _rt.encode(accelerator),
             native_callback,
@@ -53,10 +50,7 @@ class ShortcutManager:
         options: _shortcut.ShortcutOptions,
         registration_key: str,
     ) -> _shortcut.ShortcutId:
-        raw = _C.native_shortcut_manager_request_registration(
-            options._to_c(),
-            _rt.encode(registration_key),
-        )
+        raw = _C.native_shortcut_manager_request_registration(options._to_c(), _rt.encode(registration_key))
         return raw
 
     @staticmethod
@@ -66,9 +60,7 @@ class ShortcutManager:
 
     @staticmethod
     def cancel_pending_registrations(registration_key_prefix: str) -> int:
-        raw = _C.native_shortcut_manager_cancel_pending_registrations(
-            _rt.encode(registration_key_prefix),
-        )
+        raw = _C.native_shortcut_manager_cancel_pending_registrations(_rt.encode(registration_key_prefix))
         return raw
 
     @staticmethod
@@ -83,9 +75,7 @@ class ShortcutManager:
 
     @staticmethod
     def unregister_with_accelerator(accelerator: str) -> bool:
-        raw = _C.native_shortcut_manager_unregister_with_accelerator(
-            _rt.encode(accelerator),
-        )
+        raw = _C.native_shortcut_manager_unregister_with_accelerator(_rt.encode(accelerator))
         return raw
 
     @staticmethod
@@ -106,22 +96,12 @@ class ShortcutManager:
     @staticmethod
     def get_all() -> list[_shortcut.Shortcut]:
         raw = _C.native_shortcut_manager_get_all()
-        return _rt.take_handles(
-            raw,
-            raw.shortcuts,
-            _shortcut.Shortcut,
-            _C.native_shortcut_list_release,
-        )
+        return _rt.take_handles(raw, raw.shortcuts, _shortcut.Shortcut, _C.native_shortcut_list_release)
 
     @staticmethod
     def get_by_scope(scope: _shortcut.ShortcutScope) -> list[_shortcut.Shortcut]:
         raw = _C.native_shortcut_manager_get_by_scope(int(scope))
-        return _rt.take_handles(
-            raw,
-            raw.shortcuts,
-            _shortcut.Shortcut,
-            _C.native_shortcut_list_release,
-        )
+        return _rt.take_handles(raw, raw.shortcuts, _shortcut.Shortcut, _C.native_shortcut_list_release)
 
     @staticmethod
     def is_available(accelerator: str) -> bool:
@@ -171,7 +151,4 @@ class ShortcutManager:
     @staticmethod
     def remove_listener(listener_id: int) -> bool:
         """Unregisters a listener. Returns False if unknown."""
-        return _rt.remove_listener(
-            _C.native_shortcut_manager_remove_listener,
-            listener_id,
-        )
+        return _rt.remove_listener(_C.native_shortcut_manager_remove_listener, listener_id)

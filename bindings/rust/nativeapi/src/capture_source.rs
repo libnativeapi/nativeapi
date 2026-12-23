@@ -9,56 +9,11 @@ use std::ffi::{CStr, CString};
 use crate::display::Display;
 use crate::window::Window;
 
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum CaptureSourceType {
-    None = 0,
-    Display = 1,
-    Window = 2,
-    Unknown = 3,
-}
+define_enum!(CaptureSourceType, cnativeapi::native_capture_source_type_t, None, None => NATIVE_CAPTURE_SOURCE_TYPE_NONE = 0, Display => NATIVE_CAPTURE_SOURCE_TYPE_DISPLAY = 1, Window => NATIVE_CAPTURE_SOURCE_TYPE_WINDOW = 2, Unknown => NATIVE_CAPTURE_SOURCE_TYPE_UNKNOWN = 3);
 
-impl CaptureSourceType {
-    pub(crate) fn from_raw(raw: cnativeapi::native_capture_source_type_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_CAPTURE_SOURCE_TYPE_NONE => Self::None,
-            cnativeapi::NATIVE_CAPTURE_SOURCE_TYPE_DISPLAY => Self::Display,
-            cnativeapi::NATIVE_CAPTURE_SOURCE_TYPE_WINDOW => Self::Window,
-            cnativeapi::NATIVE_CAPTURE_SOURCE_TYPE_UNKNOWN => Self::Unknown,
-            _ => Self::None,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_capture_source_type_t {
-        self as cnativeapi::native_capture_source_type_t
-    }
-}
-
-/// Owned handle to a native `CaptureSource`.
-#[derive(Debug)]
-#[repr(transparent)]
-pub struct CaptureSource {
-    handle: cnativeapi::native_capture_source_t,
-}
+define_handle!(CaptureSource, CaptureSourceRef, cnativeapi::native_capture_source_t, native_capture_source_free);
 
 impl CaptureSource {
-    /// Adopts a handle returned by the C API.
-    ///
-    /// # Safety
-    /// `handle` must be a live handle that is not owned elsewhere.
-    pub unsafe fn from_raw(handle: cnativeapi::native_capture_source_t) -> Option<Self> {
-        if handle == 0 {
-            None
-        } else {
-            Some(Self { handle })
-        }
-    }
-
-    /// Borrows the underlying C handle.
-    pub fn as_raw(&self) -> cnativeapi::native_capture_source_t {
-        self.handle
-    }
-
     pub fn from_display(display: Option<&Display>) -> Option<CaptureSource> {
         unsafe {
             CaptureSource::from_raw(cnativeapi::native_capture_source_from_display(display.map_or(0, |value| value.as_raw())))
@@ -89,34 +44,5 @@ impl CaptureSource {
         }
     }
 
-}
-
-impl Drop for CaptureSource {
-    fn drop(&mut self) {
-        if self.handle != 0 {
-            unsafe { cnativeapi::native_capture_source_free(self.handle) };
-        }
-    }
-}
-
-/// A `CaptureSource` owned elsewhere; using it does not release it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct CaptureSourceRef(cnativeapi::native_capture_source_t);
-
-impl CaptureSourceRef {
-    pub(crate) fn from_raw(handle: cnativeapi::native_capture_source_t) -> Self {
-        Self(handle)
-    }
-
-    pub fn as_raw(&self) -> cnativeapi::native_capture_source_t {
-        self.0
-    }
-
-    /// Runs `f` against the borrowed handle. The `CaptureSource` it receives
-    /// must not outlive the call.
-    pub fn with<R>(&self, f: impl FnOnce(&CaptureSource) -> R) -> R {
-        let borrowed = std::mem::ManuallyDrop::new(CaptureSource { handle: self.0 });
-        f(&borrowed)
-    }
 }
 

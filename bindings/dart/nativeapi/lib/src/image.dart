@@ -10,6 +10,9 @@ import 'package:ffi/ffi.dart' as pkg_ffi;
 
 import 'foundation/geometry.dart';
 
+import 'shared_types.dart';
+import 'callbacks.dart';
+
 /// Image class for cross-platform image handling.
 ///
 /// This class provides a unified interface for working with images across different platforms. It supports multiple initialization methods including file paths, base64-encoded data, and system icons.
@@ -60,67 +63,14 @@ import 'foundation/geometry.dart';
 /// **Note:** All Image instances must be created using static factory methods (FromFile, FromBase64). Empty/null images are represented using std::shared_ptr&lt;Image&gt;{nullptr}.
 ///
 /// **Note:** Assignment operations are not supported to avoid resource management issues with platform-specific native objects. Use shared_ptr assignment instead: `auto newImage = oldImage;`
-class Image implements ffi.Finalizable {
+class Image extends NativeHandle {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
-  Image.fromHandle(this.nativeHandle) : _owned = true {
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.attach(
-        this,
-        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
-        detach: this,
-      );
-    } else {
-      final box = c.native_handle_box(nativeHandle);
-      if (box != ffi.nullptr) {
-        _finalizerBox = box;
-        _boxedFinalizer.attach(this, box, detach: this);
-      }
-    }
-  }
+  Image.fromHandle(int nativeHandle)
+    : super.fromHandle(nativeHandle, c.native_image_free);
 
   /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
-  Image.borrowed(this.nativeHandle) : _owned = false;
-
-  /// The underlying handle-table entry.
-  final int nativeHandle;
-  final bool _owned;
-  bool _disposed = false;
-  ffi.Pointer<ffi.Void>? _finalizerBox;
-
-  static final _finalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize),
-  );
-
-  static final _boxedFinalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize_box),
-  );
-
-  /// Releases the Dart wrapper handle now instead of waiting for garbage
-  /// collection.
-  ///
-  /// When wrapping an existing native object owned by the host (such as a
-  /// Flutter window), this releases only the wrapper and its listeners and
-  /// does not close or destroy the underlying native object.
-  void dispose() {
-    if (!_owned || _disposed) return;
-    _disposed = true;
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.detach(this);
-    } else {
-      _boxedFinalizer.detach(this);
-      final box = _finalizerBox;
-      _finalizerBox = null;
-      if (box != null && box != ffi.nullptr) {
-        c.native_handle_box_free(box);
-      }
-    }
-    c.native_image_free(nativeHandle);
-  }
+  Image.borrowed(super.nativeHandle) : super.borrowed();
 
   /// Create an image from a file path.
   ///
@@ -192,10 +142,7 @@ class Image implements ffi.Finalizable {
   /// Returns: The image format (e.g., "PNG", "JPEG", "GIF"), or empty string if unknown
   String? get format {
     final resultPointer = c.native_image_get_format(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Convert the image to base64-encoded PNG data.
@@ -213,10 +160,7 @@ class Image implements ffi.Finalizable {
   /// Returns: Base64-encoded PNG data with data URI prefix, or empty string on error
   String? toBase64() {
     final resultPointer = c.native_image_to_base64(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Save the image to a file.

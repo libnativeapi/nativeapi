@@ -6,40 +6,7 @@
 use cnativeapi;
 use std::ffi::{CStr, CString};
 
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum ModifierKey {
-    None = 0,
-    Shift = 1,
-    Ctrl = 2,
-    Alt = 4,
-    Meta = 8,
-    Fn = 16,
-    CapsLock = 32,
-    NumLock = 64,
-    ScrollLock = 128,
-}
-
-impl ModifierKey {
-    pub(crate) fn from_raw(raw: cnativeapi::native_modifier_key_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_MODIFIER_KEY_NONE => Self::None,
-            cnativeapi::NATIVE_MODIFIER_KEY_SHIFT => Self::Shift,
-            cnativeapi::NATIVE_MODIFIER_KEY_CTRL => Self::Ctrl,
-            cnativeapi::NATIVE_MODIFIER_KEY_ALT => Self::Alt,
-            cnativeapi::NATIVE_MODIFIER_KEY_META => Self::Meta,
-            cnativeapi::NATIVE_MODIFIER_KEY_FN => Self::Fn,
-            cnativeapi::NATIVE_MODIFIER_KEY_CAPS_LOCK => Self::CapsLock,
-            cnativeapi::NATIVE_MODIFIER_KEY_NUM_LOCK => Self::NumLock,
-            cnativeapi::NATIVE_MODIFIER_KEY_SCROLL_LOCK => Self::ScrollLock,
-            _ => Self::None,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_modifier_key_t {
-        self as cnativeapi::native_modifier_key_t
-    }
-}
+define_enum!(ModifierKey, cnativeapi::native_modifier_key_t, None, None => NATIVE_MODIFIER_KEY_NONE = 0, Shift => NATIVE_MODIFIER_KEY_SHIFT = 1, Ctrl => NATIVE_MODIFIER_KEY_CTRL = 2, Alt => NATIVE_MODIFIER_KEY_ALT = 4, Meta => NATIVE_MODIFIER_KEY_META = 8, Fn => NATIVE_MODIFIER_KEY_FN = 16, CapsLock => NATIVE_MODIFIER_KEY_CAPS_LOCK = 32, NumLock => NATIVE_MODIFIER_KEY_NUM_LOCK = 64, ScrollLock => NATIVE_MODIFIER_KEY_SCROLL_LOCK = 128);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KeyboardAccelerator {

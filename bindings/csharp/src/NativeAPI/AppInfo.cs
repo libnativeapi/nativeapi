@@ -14,32 +14,15 @@ public sealed partial class AppInfo
 {
     /// <summary>The shared instance backed by the native singleton.</summary>
     public static AppInfo Shared { get; } = new AppInfo();
-
     private AppInfo() { }
 
-    public string? GetName()
-    {
-        var rawResult = Interop.native_app_info_get_name();
-        return Interop.ConsumeString(rawResult);
-    }
+    public string? GetName() => Interop.ConsumeString(Interop.native_app_info_get_name());
 
-    public string? GetIdentifier()
-    {
-        var rawResult = Interop.native_app_info_get_identifier();
-        return Interop.ConsumeString(rawResult);
-    }
+    public string? GetIdentifier() => Interop.ConsumeString(Interop.native_app_info_get_identifier());
 
-    public string? GetVersion()
-    {
-        var rawResult = Interop.native_app_info_get_version();
-        return Interop.ConsumeString(rawResult);
-    }
+    public string? GetVersion() => Interop.ConsumeString(Interop.native_app_info_get_version());
 
-    public string? GetBuildNumber()
-    {
-        var rawResult = Interop.native_app_info_get_build_number();
-        return Interop.ConsumeString(rawResult);
-    }
+    public string? GetBuildNumber() => Interop.ConsumeString(Interop.native_app_info_get_build_number());
 
 }
 

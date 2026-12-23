@@ -78,43 +78,19 @@ public sealed partial class AccessibilityManager
 {
     /// <summary>The shared instance backed by the native singleton.</summary>
     public static AccessibilityManager Shared { get; } = new AccessibilityManager();
-
     private AccessibilityManager() { }
 
-    public void Enable()
-    {
-        Interop.native_accessibility_manager_enable();
-    }
+    public void Enable() => Interop.native_accessibility_manager_enable();
 
-    public bool IsEnabled()
-    {
-        var rawResult = Interop.native_accessibility_manager_is_enabled();
-        return rawResult;
-    }
+    public bool IsEnabled() => Interop.native_accessibility_manager_is_enabled();
 
-    public bool IsDisplayPreferencesSupported()
-    {
-        var rawResult = Interop.native_accessibility_manager_is_display_preferences_supported();
-        return rawResult;
-    }
+    public bool IsDisplayPreferencesSupported() => Interop.native_accessibility_manager_is_display_preferences_supported();
 
-    public AccessibilityDisplayPreferences GetDisplayPreferences()
-    {
-        var rawResult = Interop.native_accessibility_manager_get_display_preferences();
-        return AccessibilityDisplayPreferences.FromRaw(in rawResult);
-    }
+    public AccessibilityDisplayPreferences GetDisplayPreferences() => AccessibilityDisplayPreferences.FromRaw(Interop.native_accessibility_manager_get_display_preferences());
 
-    public bool IsAnnouncementSupported()
-    {
-        var rawResult = Interop.native_accessibility_manager_is_announcement_supported();
-        return rawResult;
-    }
+    public bool IsAnnouncementSupported() => Interop.native_accessibility_manager_is_announcement_supported();
 
-    public bool Announce(string message, AccessibilityAnnouncementPriority priority)
-    {
-        var rawResult = Interop.native_accessibility_manager_announce(message, (int)priority);
-        return rawResult;
-    }
+    public bool Announce(string message, AccessibilityAnnouncementPriority priority) => Interop.native_accessibility_manager_announce(message, (int)priority);
 
     /// <summary>Registers <paramref name="callback"/> for every AccessibilityEvent this AccessibilityManager emits.</summary>
     /// <remarks>

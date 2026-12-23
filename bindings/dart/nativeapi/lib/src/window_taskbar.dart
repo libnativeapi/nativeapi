@@ -11,80 +11,19 @@ import 'package:ffi/ffi.dart' as pkg_ffi;
 
 import 'image.dart';
 
+import 'shared_types.dart';
+import 'callbacks.dart';
 import 'support.dart';
 
-import 'callbacks.dart';
-
-/// Unique identifier for a taskbar thumbnail toolbar button.
-typedef TaskbarThumbnailButtonId = int;
-
-/// Progress indicator state shown on a window's taskbar button.
-///
-/// **See also:** WindowTaskbar::SetProgressState() for platform availability.
-enum TaskbarProgressState {
-  /// No progress indicator is shown.
-  none(0),
-
-  /// Busy / marquee progress indicator without a determinate value.
-  indeterminate(1),
-
-  /// Normal progress indicator (green on Windows).
-  normal(2),
-
-  /// Paused progress indicator (yellow on Windows).
-  paused(3),
-
-  /// Error progress indicator (red on Windows).
-  error(4);
-
-  /// Creates a [TaskbarProgressState] with its native integer [value].
-  const TaskbarProgressState(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [TaskbarProgressState] matching [value], falling back to [TaskbarProgressState.none].
-  static TaskbarProgressState fromValue(int value) => switch (value) {
-    0 => TaskbarProgressState.none,
-    1 => TaskbarProgressState.indeterminate,
-    2 => TaskbarProgressState.normal,
-    3 => TaskbarProgressState.paused,
-    4 => TaskbarProgressState.error,
-    _ => TaskbarProgressState.none,
-  };
-
+/// Raw C enum conversion for [TaskbarProgressState].
+extension TaskbarProgressStateNativeRaw on TaskbarProgressState {
   /// The corresponding raw C enum value.
   c.native_taskbar_progress_state_t get raw =>
       c.native_taskbar_progress_state_t.fromValue(value);
 }
 
-/// Visual target to flash when requesting user attention.
-///
-/// **See also:** WindowTaskbar::StartFlashing() for platform availability.
-enum TaskbarFlashTarget {
-  /// Flash both the window caption (title bar) and the taskbar button.
-  all(0),
-
-  /// Flash only the window caption (title bar).
-  caption(1),
-
-  /// Flash only the taskbar button.
-  taskbar(2);
-
-  /// Creates a [TaskbarFlashTarget] with its native integer [value].
-  const TaskbarFlashTarget(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [TaskbarFlashTarget] matching [value], falling back to [TaskbarFlashTarget.all].
-  static TaskbarFlashTarget fromValue(int value) => switch (value) {
-    0 => TaskbarFlashTarget.all,
-    1 => TaskbarFlashTarget.caption,
-    2 => TaskbarFlashTarget.taskbar,
-    _ => TaskbarFlashTarget.all,
-  };
-
+/// Raw C enum conversion for [TaskbarFlashTarget].
+extension TaskbarFlashTargetNativeRaw on TaskbarFlashTarget {
   /// The corresponding raw C enum value.
   c.native_taskbar_flash_target_t get raw =>
       c.native_taskbar_flash_target_t.fromValue(value);
@@ -209,62 +148,14 @@ final class TaskbarThumbnailButtonClickedEvent extends TaskbarEvent {
 ///   taskbar->AddThumbnailButton(play);
 /// }
 /// ```
-class TaskbarThumbnailButton implements ffi.Finalizable {
+class TaskbarThumbnailButton extends NativeHandle {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
-  TaskbarThumbnailButton.fromHandle(this.nativeHandle) : _owned = true {
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.attach(
-        this,
-        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
-        detach: this,
-      );
-    } else {
-      final box = c.native_handle_box(nativeHandle);
-      if (box != ffi.nullptr) {
-        _finalizerBox = box;
-        _boxedFinalizer.attach(this, box, detach: this);
-      }
-    }
-  }
+  TaskbarThumbnailButton.fromHandle(int nativeHandle)
+    : super.fromHandle(nativeHandle, c.native_taskbar_thumbnail_button_free);
 
   /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
-  TaskbarThumbnailButton.borrowed(this.nativeHandle) : _owned = false;
-
-  /// The underlying handle-table entry.
-  final int nativeHandle;
-  final bool _owned;
-  bool _disposed = false;
-  ffi.Pointer<ffi.Void>? _finalizerBox;
-
-  static final _finalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize),
-  );
-
-  static final _boxedFinalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize_box),
-  );
-
-  /// Releases the handle now instead of at collection.
-  void dispose() {
-    if (!_owned || _disposed) return;
-    _disposed = true;
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.detach(this);
-    } else {
-      _boxedFinalizer.detach(this);
-      final box = _finalizerBox;
-      _finalizerBox = null;
-      if (box != null && box != ffi.nullptr) {
-        c.native_handle_box_free(box);
-      }
-    }
-    c.native_taskbar_thumbnail_button_free(nativeHandle);
-  }
+  TaskbarThumbnailButton.borrowed(super.nativeHandle) : super.borrowed();
 
   /// Creates a thumbnail toolbar button.
   ///
@@ -325,10 +216,7 @@ class TaskbarThumbnailButton implements ffi.Finalizable {
     final resultPointer = c.native_taskbar_thumbnail_button_get_tooltip(
       nativeHandle,
     );
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Sets whether the button is enabled and clickable.
@@ -458,62 +346,14 @@ class TaskbarThumbnailButton implements ffi.Finalizable {
 ///   taskbar->SetProgressValue(0.5);
 /// }
 /// ```
-class WindowTaskbar implements ffi.Finalizable {
+class WindowTaskbar extends NativeHandle {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
-  WindowTaskbar.fromHandle(this.nativeHandle) : _owned = true {
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.attach(
-        this,
-        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
-        detach: this,
-      );
-    } else {
-      final box = c.native_handle_box(nativeHandle);
-      if (box != ffi.nullptr) {
-        _finalizerBox = box;
-        _boxedFinalizer.attach(this, box, detach: this);
-      }
-    }
-  }
+  WindowTaskbar.fromHandle(int nativeHandle)
+    : super.fromHandle(nativeHandle, c.native_window_taskbar_free);
 
   /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
-  WindowTaskbar.borrowed(this.nativeHandle) : _owned = false;
-
-  /// The underlying handle-table entry.
-  final int nativeHandle;
-  final bool _owned;
-  bool _disposed = false;
-  ffi.Pointer<ffi.Void>? _finalizerBox;
-
-  static final _finalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize),
-  );
-
-  static final _boxedFinalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize_box),
-  );
-
-  /// Releases the handle now instead of at collection.
-  void dispose() {
-    if (!_owned || _disposed) return;
-    _disposed = true;
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.detach(this);
-    } else {
-      _boxedFinalizer.detach(this);
-      final box = _finalizerBox;
-      _finalizerBox = null;
-      if (box != null && box != ffi.nullptr) {
-        c.native_handle_box_free(box);
-      }
-    }
-    c.native_window_taskbar_free(nativeHandle);
-  }
+  WindowTaskbar.borrowed(super.nativeHandle) : super.borrowed();
 
   /// Checks whether per-window taskbar customization is supported here.
   ///
@@ -627,10 +467,7 @@ class WindowTaskbar implements ffi.Finalizable {
     final resultPointer = c.native_window_taskbar_get_overlay_icon_description(
       nativeHandle,
     );
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Sets a custom taskbar thumbnail image, or restores the system default.

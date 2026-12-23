@@ -135,11 +135,7 @@ class FileManager:
             if event is not None:
                 _rt.deliver_event(callback, event)
 
-        return _rt.add_listener(
-            _C.native_file_manager_add_listener,
-            _C.native_file_watch_event_callback_t,
-            trampoline,
-        )
+        return _rt.add_listener(_C.native_file_manager_add_listener, _C.native_file_watch_event_callback_t, trampoline)
 
     @staticmethod
     def remove_listener(listener_id: int) -> bool:

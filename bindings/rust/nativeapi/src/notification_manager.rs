@@ -9,51 +9,9 @@ use std::ffi::{CStr, CString};
 /// Identifies one registered event listener.
 pub type ListenerId = cnativeapi::native_listener_id_t;
 
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum NotificationShortcutPolicy {
-    RequireCreate = 0,
-    RequireNoCreate = 1,
-    Ignore = 2,
-}
+define_enum!(NotificationShortcutPolicy, cnativeapi::native_notification_shortcut_policy_t, RequireCreate, RequireCreate => NATIVE_NOTIFICATION_SHORTCUT_POLICY_REQUIRE_CREATE = 0, RequireNoCreate => NATIVE_NOTIFICATION_SHORTCUT_POLICY_REQUIRE_NO_CREATE = 1, Ignore => NATIVE_NOTIFICATION_SHORTCUT_POLICY_IGNORE = 2);
 
-impl NotificationShortcutPolicy {
-    pub(crate) fn from_raw(raw: cnativeapi::native_notification_shortcut_policy_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_NOTIFICATION_SHORTCUT_POLICY_REQUIRE_CREATE => Self::RequireCreate,
-            cnativeapi::NATIVE_NOTIFICATION_SHORTCUT_POLICY_REQUIRE_NO_CREATE => Self::RequireNoCreate,
-            cnativeapi::NATIVE_NOTIFICATION_SHORTCUT_POLICY_IGNORE => Self::Ignore,
-            _ => Self::RequireCreate,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_notification_shortcut_policy_t {
-        self as cnativeapi::native_notification_shortcut_policy_t
-    }
-}
-
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum NotificationCloseReason {
-    Unknown = 0,
-    UserCanceled = 1,
-    TimedOut = 2,
-}
-
-impl NotificationCloseReason {
-    pub(crate) fn from_raw(raw: cnativeapi::native_notification_close_reason_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_NOTIFICATION_CLOSE_REASON_UNKNOWN => Self::Unknown,
-            cnativeapi::NATIVE_NOTIFICATION_CLOSE_REASON_USER_CANCELED => Self::UserCanceled,
-            cnativeapi::NATIVE_NOTIFICATION_CLOSE_REASON_TIMED_OUT => Self::TimedOut,
-            _ => Self::Unknown,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_notification_close_reason_t {
-        self as cnativeapi::native_notification_close_reason_t
-    }
-}
+define_enum!(NotificationCloseReason, cnativeapi::native_notification_close_reason_t, Unknown, Unknown => NATIVE_NOTIFICATION_CLOSE_REASON_UNKNOWN = 0, UserCanceled => NATIVE_NOTIFICATION_CLOSE_REASON_USER_CANCELED = 1, TimedOut => NATIVE_NOTIFICATION_CLOSE_REASON_TIMED_OUT = 2);
 
 /// One `NotificationEvent`, in its concrete form.
 #[derive(Debug, Clone, PartialEq)]
@@ -154,37 +112,19 @@ impl NotificationManager {
     }
 
     /// Registers `callback` for every `NotificationEvent` this `NotificationManager` emits.
-    ///
-    /// The closure is dropped on the main thread once the listener is removed
-    /// or its emitter destroyed.
     pub fn add_listener(callback: impl Fn(&NotificationEvent) + Send + Sync + 'static) -> ListenerId {
         unsafe extern "C" fn trampoline(event: *const cnativeapi::native_notification_event_t, user_data: *mut std::ffi::c_void) {
-            if event.is_null() || user_data.is_null() {
-                return;
-            }
+            if event.is_null() || user_data.is_null() { return; }
             let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let callback = &*(user_data as *const Box<dyn Fn(&NotificationEvent) + Send + Sync>);
-                if let Some(event) = NotificationEvent::from_raw(&*event) {
-                    callback(&event);
-                }
+                let cb = &*(user_data as *const Box<dyn Fn(&NotificationEvent) + Send + Sync>); if let Some(ev) = NotificationEvent::from_raw(&*event) { cb(&ev); }
             }));
         }
-        let boxed: Box<Box<dyn Fn(&NotificationEvent) + Send + Sync>> = Box::new(Box::new(callback));
-        let user_data = Box::into_raw(boxed) as *mut std::ffi::c_void;
-        unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-            if !user_data.is_null() {
-                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    drop(Box::from_raw(user_data as *mut Box<dyn Fn(&NotificationEvent) + Send + Sync>));
-                }));
-            }
-        }
-        unsafe { cnativeapi::native_notification_manager_add_listener(Some(trampoline), user_data, Some(release)) }
+        let user_data = crate::support::box_user_data::<Box<dyn Fn(&NotificationEvent) + Send + Sync>>(Box::new(callback));
+        unsafe { cnativeapi::native_notification_manager_add_listener(Some(trampoline), user_data, Some(crate::support::release_user_data::<Box<dyn Fn(&NotificationEvent) + Send + Sync>>)) }
     }
 
     /// Unregisters a listener. Returns false if unknown.
-    pub fn remove_listener(listener_id: ListenerId) -> bool {
-        unsafe { cnativeapi::native_notification_manager_remove_listener(listener_id) }
-    }
+    pub fn remove_listener(listener_id: ListenerId) -> bool { unsafe { cnativeapi::native_notification_manager_remove_listener(listener_id) } }
 
 }
 

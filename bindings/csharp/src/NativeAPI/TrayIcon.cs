@@ -51,150 +51,30 @@ public sealed partial class TrayIcon : IDisposable
     private ulong _nativeHandle;
     public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
-
-    public TrayIcon(ulong nativeHandle, bool ownsHandle = true)
-    {
-        _nativeHandle = nativeHandle;
-        _ownsHandle = ownsHandle;
-        if (!ownsHandle)
-        {
-            GC.SuppressFinalize(this);
-        }
-    }
-
-    ~TrayIcon() => ReleaseHandle(finalizing: true);
-
-    public void Dispose()
-    {
-        ReleaseHandle(finalizing: false);
-        GC.SuppressFinalize(this);
-    }
-
-    private void ReleaseHandle(bool finalizing)
-    {
-        if (!_ownsHandle)
-        {
-            return;
-        }
-        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
-        if (handle != 0)
-        {
-            if (finalizing)
-            {
-                Interop.native_handle_finalize_u64(handle);
-            }
-            else
-            {
-                Interop.native_tray_icon_free(handle);
-            }
-        }
-    }
+    public TrayIcon(ulong nativeHandle, bool ownsHandle = true) { _nativeHandle = nativeHandle; _ownsHandle = ownsHandle; if (!ownsHandle) GC.SuppressFinalize(this); }
+    ~TrayIcon() => Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, true, Interop.native_tray_icon_free);
+    public void Dispose() { Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, false, Interop.native_tray_icon_free); GC.SuppressFinalize(this); }
 
     /// <summary>Creates a new TrayIcon; returns null if the native side failed.</summary>
-    public static TrayIcon? Create()
-    {
-        var handle = Interop.native_tray_icon_create();
-        return handle == 0 ? null : new TrayIcon(handle);
-    }
+    public static TrayIcon? Create() => Interop.WrapOwned(Interop.native_tray_icon_create(), static __h => new TrayIcon(__h));
 
     /// <summary>Creates a new TrayIcon; returns null if the native side failed.</summary>
-    public static TrayIcon? CreateWithIdentifier(string identifier)
-    {
-        var handle = Interop.native_tray_icon_create_with_identifier(identifier);
-        return handle == 0 ? null : new TrayIcon(handle);
-    }
+    public static TrayIcon? CreateWithIdentifier(string identifier) => Interop.WrapOwned(Interop.native_tray_icon_create_with_identifier(identifier), static __h => new TrayIcon(__h));
 
     /// <summary>Creates a new TrayIcon; returns null if the native side failed.</summary>
-    public static TrayIcon? CreateWithTray(IntPtr tray)
-    {
-        var handle = Interop.native_tray_icon_create_with_tray(tray);
-        return handle == 0 ? null : new TrayIcon(handle);
-    }
+    public static TrayIcon? CreateWithTray(IntPtr tray) => Interop.WrapOwned(Interop.native_tray_icon_create_with_tray(tray), static __h => new TrayIcon(__h));
 
-    public uint GetId()
-    {
-        try
-        {
-            var rawResult = Interop.native_tray_icon_get_id(NativeHandle);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public uint GetId() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_tray_icon_get_id(__h));
 
-    public string? Identifier
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_tray_icon_get_identifier(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? Identifier => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_tray_icon_get_identifier(__h)));
 
-    public void SetIcon(Image? image)
-    {
-        try
-        {
-            Interop.native_tray_icon_set_icon(NativeHandle, image?.NativeHandle ?? 0);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetIcon(Image? image) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_tray_icon_set_icon(__h, image?.NativeHandle ?? 0));
 
-    public Image? Icon
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_tray_icon_get_icon(NativeHandle);
-                return rawResult == 0 ? null : new Image(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public Image? Icon => Interop.WithHandle(this, NativeHandle, __h => Interop.WrapOwned(Interop.native_tray_icon_get_icon(__h), static __h => new Image(__h)));
 
-    public void SetIconTemplate(bool isIconTemplate)
-    {
-        try
-        {
-            Interop.native_tray_icon_set_icon_template(NativeHandle, isIconTemplate);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetIconTemplate(bool isIconTemplate) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_tray_icon_set_icon_template(__h, isIconTemplate));
 
-    public bool IsIconTemplate
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_tray_icon_is_icon_template(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsIconTemplate => Interop.WithHandle(this, NativeHandle, __h => Interop.native_tray_icon_is_icon_template(__h));
 
     public void SetIconSize(Size size)
     {
@@ -209,258 +89,44 @@ public sealed partial class TrayIcon : IDisposable
         }
     }
 
-    public Size IconSize
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_tray_icon_get_icon_size(NativeHandle);
-                return Size.FromRaw(in rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public Size IconSize => Interop.WithHandle(this, NativeHandle, __h => Size.FromRaw(Interop.native_tray_icon_get_icon_size(__h)));
 
-    public void SetIconPosition(TrayIconPosition position)
-    {
-        try
-        {
-            Interop.native_tray_icon_set_icon_position(NativeHandle, (int)position);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetIconPosition(TrayIconPosition position) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_tray_icon_set_icon_position(__h, (int)position));
 
-    public TrayIconPosition IconPosition
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_tray_icon_get_icon_position(NativeHandle);
-                return (TrayIconPosition)rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public TrayIconPosition IconPosition => Interop.WithHandle(this, NativeHandle, __h => (TrayIconPosition)Interop.native_tray_icon_get_icon_position(__h));
 
-    public void SetTitle(string? title)
-    {
-        try
-        {
-            Interop.native_tray_icon_set_title(NativeHandle, title);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetTitle(string? title) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_tray_icon_set_title(__h, title));
 
-    public string? GetTitle()
-    {
-        try
-        {
-            var rawResult = Interop.native_tray_icon_get_title(NativeHandle);
-            return Interop.ConsumeString(rawResult);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public string? GetTitle() => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_tray_icon_get_title(__h)));
 
-    public void SetTooltip(string? tooltip)
-    {
-        try
-        {
-            Interop.native_tray_icon_set_tooltip(NativeHandle, tooltip);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetTooltip(string? tooltip) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_tray_icon_set_tooltip(__h, tooltip));
 
-    public string? GetTooltip()
-    {
-        try
-        {
-            var rawResult = Interop.native_tray_icon_get_tooltip(NativeHandle);
-            return Interop.ConsumeString(rawResult);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public string? GetTooltip() => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_tray_icon_get_tooltip(__h)));
 
-    public void SetContentView(View? view)
-    {
-        try
-        {
-            Interop.native_tray_icon_set_content_view(NativeHandle, view?.NativeHandle ?? 0);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetContentView(View? view) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_tray_icon_set_content_view(__h, view?.NativeHandle ?? 0));
 
-    public View? ContentView
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_tray_icon_get_content_view(NativeHandle);
-                return rawResult == 0 ? null : new View(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public View? ContentView => Interop.WithHandle(this, NativeHandle, __h => Interop.WrapOwned(Interop.native_tray_icon_get_content_view(__h), static __h => new View(__h)));
 
-    public void SetContextMenu(Menu? menu)
-    {
-        try
-        {
-            Interop.native_tray_icon_set_context_menu(NativeHandle, menu?.NativeHandle ?? 0);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetContextMenu(Menu? menu) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_tray_icon_set_context_menu(__h, menu?.NativeHandle ?? 0));
 
-    public Menu? GetContextMenu()
-    {
-        try
-        {
-            var rawResult = Interop.native_tray_icon_get_context_menu(NativeHandle);
-            return rawResult == 0 ? null : new Menu(rawResult);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public Menu? GetContextMenu() => Interop.WithHandle(this, NativeHandle, __h => Interop.WrapOwned(Interop.native_tray_icon_get_context_menu(__h), static __h => new Menu(__h)));
 
-    public void SetContextMenuTrigger(ContextMenuTrigger trigger)
-    {
-        try
-        {
-            Interop.native_tray_icon_set_context_menu_trigger(NativeHandle, (int)trigger);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetContextMenuTrigger(ContextMenuTrigger trigger) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_tray_icon_set_context_menu_trigger(__h, (int)trigger));
 
-    public ContextMenuTrigger GetContextMenuTrigger()
-    {
-        try
-        {
-            var rawResult = Interop.native_tray_icon_get_context_menu_trigger(NativeHandle);
-            return (ContextMenuTrigger)rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public ContextMenuTrigger GetContextMenuTrigger() => Interop.WithHandle(this, NativeHandle, __h => (ContextMenuTrigger)Interop.native_tray_icon_get_context_menu_trigger(__h));
 
-    public Rectangle GetBounds()
-    {
-        try
-        {
-            var rawResult = Interop.native_tray_icon_get_bounds(NativeHandle);
-            return Rectangle.FromRaw(in rawResult);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public Rectangle GetBounds() => Interop.WithHandle(this, NativeHandle, __h => Rectangle.FromRaw(Interop.native_tray_icon_get_bounds(__h)));
 
-    public bool SetVisible(bool visible)
-    {
-        try
-        {
-            var rawResult = Interop.native_tray_icon_set_visible(NativeHandle, visible);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool SetVisible(bool visible) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_tray_icon_set_visible(__h, visible));
 
-    public bool IsVisible()
-    {
-        try
-        {
-            var rawResult = Interop.native_tray_icon_is_visible(NativeHandle);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool IsVisible() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_tray_icon_is_visible(__h));
 
-    public bool OpenContextMenu()
-    {
-        try
-        {
-            var rawResult = Interop.native_tray_icon_open_context_menu(NativeHandle);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool OpenContextMenu() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_tray_icon_open_context_menu(__h));
 
-    public bool CloseContextMenu()
-    {
-        try
-        {
-            var rawResult = Interop.native_tray_icon_close_context_menu(NativeHandle);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool CloseContextMenu() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_tray_icon_close_context_menu(__h));
 
     /// <summary>Platform-specific native object behind this handle.</summary>
-    public IntPtr NativeObject
-    {
-        get
-        {
-            try
-            {
-                return Interop.native_tray_icon_get_native_object(NativeHandle);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public IntPtr NativeObject => Interop.WithHandle(this, NativeHandle, Interop.native_tray_icon_get_native_object);
 
     /// <summary>Registers <paramref name="callback"/> for every TrayIconEvent this TrayIcon emits.</summary>
     /// <remarks>

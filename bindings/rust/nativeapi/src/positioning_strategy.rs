@@ -10,28 +10,7 @@ use crate::geometry::{Point, RawOfRectangle, Rectangle, Size};
 use crate::placement::Placement;
 use crate::window::Window;
 
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum PositioningStrategyType {
-    Absolute = 0,
-    CursorPosition = 1,
-    Relative = 2,
-}
-
-impl PositioningStrategyType {
-    pub(crate) fn from_raw(raw: cnativeapi::native_positioning_strategy_type_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_POSITIONING_STRATEGY_TYPE_ABSOLUTE => Self::Absolute,
-            cnativeapi::NATIVE_POSITIONING_STRATEGY_TYPE_CURSOR_POSITION => Self::CursorPosition,
-            cnativeapi::NATIVE_POSITIONING_STRATEGY_TYPE_RELATIVE => Self::Relative,
-            _ => Self::Absolute,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_positioning_strategy_type_t {
-        self as cnativeapi::native_positioning_strategy_type_t
-    }
-}
+define_enum!(PositioningStrategyType, cnativeapi::native_positioning_strategy_type_t, Absolute, Absolute => NATIVE_POSITIONING_STRATEGY_TYPE_ABSOLUTE = 0, CursorPosition => NATIVE_POSITIONING_STRATEGY_TYPE_CURSOR_POSITION = 1, Relative => NATIVE_POSITIONING_STRATEGY_TYPE_RELATIVE = 2);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct PopupLayoutResult {
@@ -68,31 +47,9 @@ pub(crate) struct RawOfPopupLayoutResult {
     _owned: (RawOfRectangle, ()),
 }
 
-/// Owned handle to a native `PositioningStrategy`.
-#[derive(Debug)]
-#[repr(transparent)]
-pub struct PositioningStrategy {
-    handle: cnativeapi::native_positioning_strategy_t,
-}
+define_handle!(PositioningStrategy, PositioningStrategyRef, cnativeapi::native_positioning_strategy_t, native_positioning_strategy_free);
 
 impl PositioningStrategy {
-    /// Adopts a handle returned by the C API.
-    ///
-    /// # Safety
-    /// `handle` must be a live handle that is not owned elsewhere.
-    pub unsafe fn from_raw(handle: cnativeapi::native_positioning_strategy_t) -> Option<Self> {
-        if handle == 0 {
-            None
-        } else {
-            Some(Self { handle })
-        }
-    }
-
-    /// Borrows the underlying C handle.
-    pub fn as_raw(&self) -> cnativeapi::native_positioning_strategy_t {
-        self.handle
-    }
-
     pub fn absolute(point: &Point) -> Option<PositioningStrategy> {
         let point_raw = point.to_raw();
         unsafe {
@@ -166,34 +123,5 @@ impl PositioningStrategy {
         }
     }
 
-}
-
-impl Drop for PositioningStrategy {
-    fn drop(&mut self) {
-        if self.handle != 0 {
-            unsafe { cnativeapi::native_positioning_strategy_free(self.handle) };
-        }
-    }
-}
-
-/// A `PositioningStrategy` owned elsewhere; using it does not release it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct PositioningStrategyRef(cnativeapi::native_positioning_strategy_t);
-
-impl PositioningStrategyRef {
-    pub(crate) fn from_raw(handle: cnativeapi::native_positioning_strategy_t) -> Self {
-        Self(handle)
-    }
-
-    pub fn as_raw(&self) -> cnativeapi::native_positioning_strategy_t {
-        self.0
-    }
-
-    /// Runs `f` against the borrowed handle. The `PositioningStrategy` it receives
-    /// must not outlive the call.
-    pub fn with<R>(&self, f: impl FnOnce(&PositioningStrategy) -> R) -> R {
-        let borrowed = std::mem::ManuallyDrop::new(PositioningStrategy { handle: self.0 });
-        f(&borrowed)
-    }
 }
 

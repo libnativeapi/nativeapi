@@ -12,6 +12,9 @@ import 'foundation/color.dart';
 import 'foundation/geometry.dart';
 import 'view.dart';
 
+import 'shared_types.dart';
+import 'callbacks.dart';
+
 /// One vector path command consumed by CanvasView::SetPath().
 ///
 /// Operation codes (`op`):

@@ -23,9 +23,7 @@ public enum SeparatorOrientation: CInt {
 
 /// Owned handle to a native `Toggle`.
 public class Toggle: View {
-  override func performReleaseNativeHandle() {
-    native_toggle_free(nativeHandle)
-  }
+  override func performReleaseNativeHandle() { native_toggle_free(nativeHandle) }
 
   /// Creates a new `Toggle`; returns nil if the native side failed.
   public class func create(_ isChecked: Bool) -> Toggle? {
@@ -55,9 +53,7 @@ public class Toggle: View {
 
 /// Owned handle to a native `Checkbox`.
 public class Checkbox: View {
-  override func performReleaseNativeHandle() {
-    native_checkbox_free(nativeHandle)
-  }
+  override func performReleaseNativeHandle() { native_checkbox_free(nativeHandle) }
 
   /// Creates a new `Checkbox`; returns nil if the native side failed.
   public class func create(_ text: String, isChecked: Bool) -> Checkbox? {
@@ -101,9 +97,7 @@ public class Checkbox: View {
 
 /// Owned handle to a native `Slider`.
 public class Slider: View {
-  override func performReleaseNativeHandle() {
-    native_slider_free(nativeHandle)
-  }
+  override func performReleaseNativeHandle() { native_slider_free(nativeHandle) }
 
   /// Creates a new `Slider`; returns nil if the native side failed.
   public class func create(_ minValue: Double, maxValue: Double, value: Double) -> Slider? {
@@ -153,9 +147,7 @@ public class Slider: View {
 
 /// Owned handle to a native `Picker`.
 public class Picker: View {
-  override func performReleaseNativeHandle() {
-    native_picker_free(nativeHandle)
-  }
+  override func performReleaseNativeHandle() { native_picker_free(nativeHandle) }
 
   /// Creates a new `Picker`; returns nil if the native side failed.
   public override class func create() -> Picker? {
@@ -205,9 +197,7 @@ public class Picker: View {
 
 /// Owned handle to a native `ProgressBar`.
 public class ProgressBar: View {
-  override func performReleaseNativeHandle() {
-    native_progress_bar_free(nativeHandle)
-  }
+  override func performReleaseNativeHandle() { native_progress_bar_free(nativeHandle) }
 
   /// Creates a new `ProgressBar`; returns nil if the native side failed.
   public class func create(_ value: Double) -> ProgressBar? {
@@ -236,9 +226,7 @@ public class ProgressBar: View {
 
 /// Owned handle to a native `Separator`.
 public class Separator: View {
-  override func performReleaseNativeHandle() {
-    native_separator_free(nativeHandle)
-  }
+  override func performReleaseNativeHandle() { native_separator_free(nativeHandle) }
 
   /// Creates a new `Separator`; returns nil if the native side failed.
   public class func create(_ orientation: SeparatorOrientation) -> Separator? {

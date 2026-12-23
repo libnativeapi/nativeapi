@@ -41,69 +41,18 @@ public sealed partial class DragSource : IDisposable
     private ulong _nativeHandle;
     public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
-
-    public DragSource(ulong nativeHandle, bool ownsHandle = true)
-    {
-        _nativeHandle = nativeHandle;
-        _ownsHandle = ownsHandle;
-        if (!ownsHandle)
-        {
-            GC.SuppressFinalize(this);
-        }
-    }
-
-    ~DragSource() => ReleaseHandle(finalizing: true);
-
-    public void Dispose()
-    {
-        ReleaseHandle(finalizing: false);
-        GC.SuppressFinalize(this);
-    }
-
-    private void ReleaseHandle(bool finalizing)
-    {
-        if (!_ownsHandle)
-        {
-            return;
-        }
-        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
-        if (handle != 0)
-        {
-            if (finalizing)
-            {
-                Interop.native_handle_finalize_u64(handle);
-            }
-            else
-            {
-                Interop.native_drag_source_free(handle);
-            }
-        }
-    }
+    public DragSource(ulong nativeHandle, bool ownsHandle = true) { _nativeHandle = nativeHandle; _ownsHandle = ownsHandle; if (!ownsHandle) GC.SuppressFinalize(this); }
+    ~DragSource() => Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, true, Interop.native_drag_source_free);
+    public void Dispose() { Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, false, Interop.native_drag_source_free); GC.SuppressFinalize(this); }
 
     /// <summary>Creates a new DragSource; returns null if the native side failed.</summary>
-    public static DragSource? Create()
-    {
-        var handle = Interop.native_drag_source_create();
-        return handle == 0 ? null : new DragSource(handle);
-    }
+    public static DragSource? Create() => Interop.WrapOwned(Interop.native_drag_source_create(), static __h => new DragSource(__h));
 
-    public static bool IsSupported()
-    {
-        var rawResult = Interop.native_drag_source_is_supported();
-        return rawResult;
-    }
+    public static bool IsSupported() => Interop.native_drag_source_is_supported();
 
-    public static bool IsPositionSupported()
-    {
-        var rawResult = Interop.native_drag_source_is_position_supported();
-        return rawResult;
-    }
+    public static bool IsPositionSupported() => Interop.native_drag_source_is_position_supported();
 
-    public static bool IsOperationSelectionSupported()
-    {
-        var rawResult = Interop.native_drag_source_is_operation_selection_supported();
-        return rawResult;
-    }
+    public static bool IsOperationSelectionSupported() => Interop.native_drag_source_is_operation_selection_supported();
 
     public void SetFilePaths(IReadOnlyList<string> filePaths)
     {
@@ -140,118 +89,21 @@ public sealed partial class DragSource : IDisposable
         }
     }
 
-    public void SetText(string? text)
-    {
-        try
-        {
-            Interop.native_drag_source_set_text(NativeHandle, text);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetText(string? text) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_drag_source_set_text(__h, text));
 
-    public string? Text
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_drag_source_get_text(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? Text => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_drag_source_get_text(__h)));
 
-    public void SetImage(Image? image)
-    {
-        try
-        {
-            Interop.native_drag_source_set_image(NativeHandle, image?.NativeHandle ?? 0);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetImage(Image? image) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_drag_source_set_image(__h, image?.NativeHandle ?? 0));
 
-    public Image? Image
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_drag_source_get_image(NativeHandle);
-                return rawResult == 0 ? null : new Image(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public Image? Image => Interop.WithHandle(this, NativeHandle, __h => Interop.WrapOwned(Interop.native_drag_source_get_image(__h), static __h => new Image(__h)));
 
-    public void SetDragOperation(DragOperation operation)
-    {
-        try
-        {
-            Interop.native_drag_source_set_drag_operation(NativeHandle, (int)operation);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetDragOperation(DragOperation operation) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_drag_source_set_drag_operation(__h, (int)operation));
 
-    public DragOperation DragOperation
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_drag_source_get_drag_operation(NativeHandle);
-                return (DragOperation)rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public DragOperation DragOperation => Interop.WithHandle(this, NativeHandle, __h => (DragOperation)Interop.native_drag_source_get_drag_operation(__h));
 
-    public bool StartDragging(Window? window)
-    {
-        try
-        {
-            var rawResult = Interop.native_drag_source_start_dragging(NativeHandle, window?.NativeHandle ?? 0);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool StartDragging(Window? window) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_drag_source_start_dragging(__h, window?.NativeHandle ?? 0));
 
-    public bool IsDragging
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_drag_source_is_dragging(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsDragging => Interop.WithHandle(this, NativeHandle, __h => Interop.native_drag_source_is_dragging(__h));
 
     /// <summary>Registers <paramref name="callback"/> for every DragSourceEvent this DragSource emits.</summary>
     /// <remarks>

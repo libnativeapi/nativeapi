@@ -15,263 +15,51 @@ import 'foundation/geometry.dart';
 import 'image.dart';
 import 'window.dart';
 
+import 'shared_types.dart';
+import 'callbacks.dart';
 import 'support.dart';
 
-import 'callbacks.dart';
-
-/// Unique identifier for a view instance. Shared by every View subclass.
-typedef ViewId = int;
-
-/// How a View places its subviews.
-enum ViewLayout {
-  /// Subviews keep the frame given by View::SetFrame(). The default.
-  absolute(0),
-
-  /// Left to right. SetSpacing() separates neighbours, SetPadding() insets the whole row from the container's edges.
-  row(1),
-
-  /// Top to bottom, with the same knobs as Row.
-  column(2);
-
-  /// Creates a [ViewLayout] with its native integer [value].
-  const ViewLayout(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [ViewLayout] matching [value], falling back to [ViewLayout.absolute].
-  static ViewLayout fromValue(int value) => switch (value) {
-    0 => ViewLayout.absolute,
-    1 => ViewLayout.row,
-    2 => ViewLayout.column,
-    _ => ViewLayout.absolute,
-  };
-
+/// Raw C enum conversion for [ViewLayout].
+extension ViewLayoutNativeRaw on ViewLayout {
   /// The corresponding raw C enum value.
   c.native_view_layout_t get raw => c.native_view_layout_t.fromValue(value);
 }
 
-/// Cross-axis placement of a subview inside a Row or Column.
-enum ViewAlignment {
-  /// The subview fills the cross axis. The default.
-  stretch(0),
-
-  /// Top of a Row, left of a Column.
-  start(1),
-
-  /// Centred on the cross axis.
-  center(2),
-
-  /// Bottom of a Row, right of a Column.
-  end(3);
-
-  /// Creates a [ViewAlignment] with its native integer [value].
-  const ViewAlignment(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [ViewAlignment] matching [value], falling back to [ViewAlignment.stretch].
-  static ViewAlignment fromValue(int value) => switch (value) {
-    0 => ViewAlignment.stretch,
-    1 => ViewAlignment.start,
-    2 => ViewAlignment.center,
-    3 => ViewAlignment.end,
-    _ => ViewAlignment.stretch,
-  };
-
+/// Raw C enum conversion for [ViewAlignment].
+extension ViewAlignmentNativeRaw on ViewAlignment {
   /// The corresponding raw C enum value.
   c.native_view_alignment_t get raw =>
       c.native_view_alignment_t.fromValue(value);
 }
 
-/// Horizontal placement of text inside a Label or TextField.
-enum TextAlignment {
-  /// Leading edge: left in left-to-right locales.
-  start(0),
-
-  /// Centred.
-  center(1),
-
-  /// Trailing edge: right in left-to-right locales.
-  end(2);
-
-  /// Creates a [TextAlignment] with its native integer [value].
-  const TextAlignment(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [TextAlignment] matching [value], falling back to [TextAlignment.start].
-  static TextAlignment fromValue(int value) => switch (value) {
-    0 => TextAlignment.start,
-    1 => TextAlignment.center,
-    2 => TextAlignment.end,
-    _ => TextAlignment.start,
-  };
-
+/// Raw C enum conversion for [TextAlignment].
+extension TextAlignmentNativeRaw on TextAlignment {
   /// The corresponding raw C enum value.
   c.native_text_alignment_t get raw =>
       c.native_text_alignment_t.fromValue(value);
 }
 
-/// Mouse cursor shape associated with a View.
-///
-/// Inherit defers to the enclosing parent view's cursor (or the platform default arrow when no ancestor specifies a cursor).
-enum ViewCursor {
-  /// Inherit the parent view's cursor, or use the platform default. The default.
-  inherit(0),
-
-  /// Standard pointing arrow cursor.
-  default_(1),
-
-  /// Interactive pointing hand (link / clickable control).
-  pointer(2),
-
-  /// Text I-beam insertion cursor.
-  text(3),
-
-  /// Crosshair selection cursor.
-  crosshair(4),
-
-  /// Open hand (grabbable).
-  grab(5),
-
-  /// Closed hand (actively dragging).
-  grabbing(6),
-
-  /// Horizontal resize cursor (left-right, e.g. vertical split divider).
-  resizeHorizontal(7),
-
-  /// Vertical resize cursor (up-down, e.g. horizontal split divider).
-  resizeVertical(8),
-
-  /// Action not allowed / forbidden cursor.
-  notAllowed(9);
-
-  /// Creates a [ViewCursor] with its native integer [value].
-  const ViewCursor(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [ViewCursor] matching [value], falling back to [ViewCursor.inherit].
-  static ViewCursor fromValue(int value) => switch (value) {
-    0 => ViewCursor.inherit,
-    1 => ViewCursor.default_,
-    2 => ViewCursor.pointer,
-    3 => ViewCursor.text,
-    4 => ViewCursor.crosshair,
-    5 => ViewCursor.grab,
-    6 => ViewCursor.grabbing,
-    7 => ViewCursor.resizeHorizontal,
-    8 => ViewCursor.resizeVertical,
-    9 => ViewCursor.notAllowed,
-    _ => ViewCursor.inherit,
-  };
-
+/// Raw C enum conversion for [ViewCursor].
+extension ViewCursorNativeRaw on ViewCursor {
   /// The corresponding raw C enum value.
   c.native_view_cursor_t get raw => c.native_view_cursor_t.fromValue(value);
 }
 
-/// Which toolkit draws a view's controls.
-///
-/// A view keeps the backend it was created with. Views of different backends cannot be put in one tree: View::AddSubview() ignores such a subview.
-enum ViewBackend {
-  /// The platform's own controls: AppKit on macOS, Win32 common controls on Windows, GTK 3 on Linux.
-  native(0),
-
-  /// WinUI 3 (Windows App SDK) XAML controls. Windows builds with NATIVEAPI_ENABLE_WINUI3 only, where it is the default, as for menus. A window's root view is then a XAML Island covering its content area, and GetNativeObject() of a control returns its XAML element as an IInspectable*.
-  winUi3(1);
-
-  /// Creates a [ViewBackend] with its native integer [value].
-  const ViewBackend(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [ViewBackend] matching [value], falling back to [ViewBackend.native].
-  static ViewBackend fromValue(int value) => switch (value) {
-    0 => ViewBackend.native,
-    1 => ViewBackend.winUi3,
-    _ => ViewBackend.native,
-  };
-
+/// Raw C enum conversion for [ViewBackend].
+extension ViewBackendNativeRaw on ViewBackend {
   /// The corresponding raw C enum value.
   c.native_view_backend_t get raw => c.native_view_backend_t.fromValue(value);
 }
 
-/// Kind of pointer interaction reported by ViewPointerEvent.
-enum ViewPointerEventKind {
-  /// Primary button pressed down.
-  down(0),
-
-  /// Pointer moved while hovering or dragging.
-  move(1),
-
-  /// Primary button released.
-  up(2),
-
-  /// Pointer interaction was cancelled by the system.
-  cancel(3),
-
-  /// Pointer entered the view's hit-test area.
-  enter(4),
-
-  /// Pointer left the view's hit-test area.
-  leave(5),
-
-  /// Secondary (right) button pressed down.
-  secondaryDown(6);
-
-  /// Creates a [ViewPointerEventKind] with its native integer [value].
-  const ViewPointerEventKind(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [ViewPointerEventKind] matching [value], falling back to [ViewPointerEventKind.down].
-  static ViewPointerEventKind fromValue(int value) => switch (value) {
-    0 => ViewPointerEventKind.down,
-    1 => ViewPointerEventKind.move,
-    2 => ViewPointerEventKind.up,
-    3 => ViewPointerEventKind.cancel,
-    4 => ViewPointerEventKind.enter,
-    5 => ViewPointerEventKind.leave,
-    6 => ViewPointerEventKind.secondaryDown,
-    _ => ViewPointerEventKind.down,
-  };
-
+/// Raw C enum conversion for [ViewPointerEventKind].
+extension ViewPointerEventKindNativeRaw on ViewPointerEventKind {
   /// The corresponding raw C enum value.
   c.native_view_pointer_event_kind_t get raw =>
       c.native_view_pointer_event_kind_t.fromValue(value);
 }
 
-/// Return key handling outside marked text.
-enum TextViewSubmitMode {
-  /// Always insert a newline.
-  newline(0),
-
-  /// Plain Return submits. Shift+Return inserts a newline.
-  return_(1),
-
-  /// Command+Return on macOS, Ctrl+Return elsewhere.
-  commandReturn(2);
-
-  /// Creates a [TextViewSubmitMode] with its native integer [value].
-  const TextViewSubmitMode(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [TextViewSubmitMode] matching [value], falling back to [TextViewSubmitMode.newline].
-  static TextViewSubmitMode fromValue(int value) => switch (value) {
-    0 => TextViewSubmitMode.newline,
-    1 => TextViewSubmitMode.return_,
-    2 => TextViewSubmitMode.commandReturn,
-    _ => TextViewSubmitMode.newline,
-  };
-
+/// Raw C enum conversion for [TextViewSubmitMode].
+extension TextViewSubmitModeNativeRaw on TextViewSubmitMode {
   /// The corresponding raw C enum value.
   c.native_text_view_submit_mode_t get raw =>
       c.native_text_view_submit_mode_t.fromValue(value);
@@ -391,9 +179,7 @@ class TextMeasureOptions {
   /// Reads a [TextMeasureOptions] from its native C form.
   factory TextMeasureOptions.fromNative(c.native_text_measure_options_t raw) =>
       TextMeasureOptions(
-        fontFamily: raw.font_family == ffi.nullptr
-            ? null
-            : raw.font_family.cast<pkg_ffi.Utf8>().toDartString(),
+        fontFamily: NativeFfi.fromCString(raw.font_family),
         fontSize: raw.font_size,
         fontWeight: raw.font_weight,
         italic: raw.italic,
@@ -471,9 +257,7 @@ class FontMetricsOptions {
   /// Reads a [FontMetricsOptions] from its native C form.
   factory FontMetricsOptions.fromNative(c.native_font_metrics_options_t raw) =>
       FontMetricsOptions(
-        fontFamily: raw.font_family == ffi.nullptr
-            ? null
-            : raw.font_family.cast<pkg_ffi.Utf8>().toDartString(),
+        fontFamily: NativeFfi.fromCString(raw.font_family),
         fontSize: raw.font_size,
         fontWeight: raw.font_weight,
         italic: raw.italic,
@@ -589,9 +373,7 @@ class FontMetrics {
   factory FontMetrics.fromNative(c.native_font_metrics_t raw) => FontMetrics(
     valid: raw.valid,
     isFallback: raw.is_fallback,
-    resolvedFamily: raw.resolved_family == ffi.nullptr
-        ? null
-        : raw.resolved_family.cast<pkg_ffi.Utf8>().toDartString(),
+    resolvedFamily: NativeFfi.fromCString(raw.resolved_family),
     fontSize: raw.font_size,
     ascent: raw.ascent,
     descent: raw.descent,
@@ -762,12 +544,8 @@ class TextRun {
 
   /// Reads a [TextRun] from its native C form.
   factory TextRun.fromNative(c.native_text_run_t raw) => TextRun(
-    text: raw.text == ffi.nullptr
-        ? null
-        : raw.text.cast<pkg_ffi.Utf8>().toDartString(),
-    fontFamily: raw.font_family == ffi.nullptr
-        ? null
-        : raw.font_family.cast<pkg_ffi.Utf8>().toDartString(),
+    text: NativeFfi.fromCString(raw.text),
+    fontFamily: NativeFfi.fromCString(raw.font_family),
     fontSize: raw.font_size,
     fontWeight: raw.font_weight,
     italic: raw.italic,
@@ -846,11 +624,7 @@ sealed class ViewEvent {
             .value) {
       return TextFieldChangedEvent(
         viewId: raw.view_id,
-        text: raw.data.text_field_changed.text == ffi.nullptr
-            ? null
-            : raw.data.text_field_changed.text
-                  .cast<pkg_ffi.Utf8>()
-                  .toDartString(),
+        text: NativeFfi.fromCString(raw.data.text_field_changed.text),
       );
     }
     if (raw.typeAsInt ==
@@ -900,9 +674,7 @@ sealed class ViewEvent {
         keyCode: raw.data.key.key_code,
         keyDown: raw.data.key.key_down,
         modifiers: raw.data.key.modifiers,
-        characters: raw.data.key.characters == ffi.nullptr
-            ? null
-            : raw.data.key.characters.cast<pkg_ffi.Utf8>().toDartString(),
+        characters: NativeFfi.fromCString(raw.data.key.characters),
         request: EventRequest.borrowed(raw.data.key.request),
       );
     }
@@ -913,11 +685,7 @@ sealed class ViewEvent {
             .value) {
       return TextViewChangedEvent(
         viewId: raw.view_id,
-        text: raw.data.text_view_changed.text == ffi.nullptr
-            ? null
-            : raw.data.text_view_changed.text
-                  .cast<pkg_ffi.Utf8>()
-                  .toDartString(),
+        text: NativeFfi.fromCString(raw.data.text_view_changed.text),
       );
     }
     if (raw.typeAsInt ==
@@ -1186,67 +954,14 @@ final class TextViewPasteRequestedEvent extends ViewEvent {
 /// - Android: ❌ Not applicable - IsSupported() is false, every call is ignored
 /// - iOS: ❌ Not applicable - IsSupported() is false, every call is ignored
 /// - OpenHarmony: ⚠️ Native ArkUI controls on the initialized ArkTS UI thread; the host must attach a ContentSlot to its window. Tooltips are stored only. Password input is single-line; secure and multiline cannot be combined.
-class View implements ffi.Finalizable {
+class View extends NativeHandle {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
-  View.fromHandle(this.nativeHandle) : _owned = true {
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.attach(
-        this,
-        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
-        detach: this,
-      );
-    } else {
-      final box = c.native_handle_box(nativeHandle);
-      if (box != ffi.nullptr) {
-        _finalizerBox = box;
-        _boxedFinalizer.attach(this, box, detach: this);
-      }
-    }
-  }
+  View.fromHandle(int nativeHandle)
+    : super.fromHandle(nativeHandle, c.native_view_free);
 
   /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
-  View.borrowed(this.nativeHandle) : _owned = false;
-
-  /// The underlying handle-table entry.
-  final int nativeHandle;
-  final bool _owned;
-  bool _disposed = false;
-  ffi.Pointer<ffi.Void>? _finalizerBox;
-
-  static final _finalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize),
-  );
-
-  static final _boxedFinalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize_box),
-  );
-
-  /// Releases the Dart wrapper handle now instead of waiting for garbage
-  /// collection.
-  ///
-  /// When wrapping an existing native object owned by the host (such as a
-  /// Flutter window), this releases only the wrapper and its listeners and
-  /// does not close or destroy the underlying native object.
-  void dispose() {
-    if (!_owned || _disposed) return;
-    _disposed = true;
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.detach(this);
-    } else {
-      _boxedFinalizer.detach(this);
-      final box = _finalizerBox;
-      _finalizerBox = null;
-      if (box != null && box != ffi.nullptr) {
-        c.native_handle_box_free(box);
-      }
-    }
-    c.native_view_free(nativeHandle);
-  }
+  View.borrowed(super.nativeHandle) : super.borrowed();
 
   /// Creates an empty container.
   ///
@@ -1986,10 +1701,7 @@ class View implements ffi.Finalizable {
   /// Returns: The text set by SetTooltip(), or std::nullopt.
   String? get tooltip {
     final resultPointer = c.native_view_get_tooltip(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Sets the mouse cursor shown while the pointer is over this view.
@@ -2043,10 +1755,7 @@ class View implements ffi.Finalizable {
   /// Returns: The text set by SetAccessibilityLabel(), or std::nullopt.
   String? get accessibilityLabel {
     final resultPointer = c.native_view_get_accessibility_label(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Gives the view keyboard focus. Ignored for views that cannot take focus, such as a container or a label.
@@ -2151,10 +1860,7 @@ class Label extends View {
   /// Returns: The current text.
   String? get text {
     final resultPointer = c.native_label_get_text(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Sets the text colour.
@@ -2204,10 +1910,7 @@ class Label extends View {
   /// Returns: The family set by SetFontFamily(), or std::nullopt for the default.
   String? get fontFamily {
     final resultPointer = c.native_label_get_font_family(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Sets the numeric font weight.
@@ -2405,10 +2108,7 @@ class Button extends View {
   /// Returns: The current title.
   String? get text {
     final resultPointer = c.native_button_get_text(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Sets the font size.
@@ -2441,10 +2141,7 @@ class Button extends View {
   /// Returns: The family set by SetFontFamily(), or std::nullopt for the default.
   String? get fontFamily {
     final resultPointer = c.native_button_get_font_family(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Sets the numeric font weight.
@@ -2500,10 +2197,7 @@ class TextField extends View {
   /// Returns: The current text, including what the user has typed.
   String? get text {
     final resultPointer = c.native_text_field_get_text(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Sets the text colour.
@@ -2553,10 +2247,7 @@ class TextField extends View {
   /// Returns: The family set by SetFontFamily(), or std::nullopt for the default.
   String? get fontFamily {
     final resultPointer = c.native_text_field_get_font_family(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Sets the numeric font weight.
@@ -2604,10 +2295,7 @@ class TextField extends View {
   /// Returns: The hint set by SetPlaceholder(), or std::nullopt.
   String? get placeholder {
     final resultPointer = c.native_text_field_get_placeholder(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Sets whether the user can change the text.
@@ -2760,10 +2448,7 @@ class TextView extends View {
   /// Returns the UTF-8 document.
   String? get text {
     final resultPointer = c.native_text_view_get_text(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Sets whether typing and pasting are allowed.
@@ -2831,10 +2516,7 @@ class TextView extends View {
   /// Returns the hint, hidden during composition.
   String? get placeholder {
     final resultPointer = c.native_text_view_get_placeholder(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Sets the hint text color.
@@ -2885,10 +2567,7 @@ class TextView extends View {
     final resultPointer = c.native_text_view_get_accessibility_identifier(
       nativeHandle,
     );
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Returns false when the input method has no marked text.

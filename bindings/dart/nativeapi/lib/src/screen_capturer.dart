@@ -13,6 +13,7 @@ import 'foundation/geometry.dart';
 import 'image.dart';
 import 'window.dart';
 
+import 'shared_types.dart';
 import 'callbacks.dart';
 
 /// Allowed source types and the owner of the system selection UI.
@@ -54,12 +55,7 @@ class CaptureSourceSelectionOptions {
   ) => CaptureSourceSelectionOptions(
     allowDisplays: raw.allow_displays,
     allowWindows: raw.allow_windows,
-    parentWindow: (() {
-      final retained = raw.parent_window == 0
-          ? 0
-          : c.native_handle_retain(raw.parent_window);
-      return retained == 0 ? null : Window.fromHandle(retained);
-    })(),
+    parentWindow: NativeFfi.retainOwned(raw.parent_window, Window.fromHandle),
   );
 
   /// Allocates the C form; free it with [freeNative].
@@ -248,12 +244,7 @@ class ScreenCapturer {
             if (!c.native_event_delivery_is_active(delivery)) return;
             callback(
               arg0,
-              (() {
-                final retained = arg1 == 0 ? 0 : c.native_handle_retain(arg1);
-                return retained == 0
-                    ? null
-                    : CaptureSource.fromHandle(retained);
-              })(),
+              NativeFfi.retainOwned(arg1, CaptureSource.fromHandle),
             );
             accept = true;
           } finally {
@@ -297,13 +288,7 @@ class ScreenCapturer {
           var accept = false;
           try {
             if (!c.native_event_delivery_is_active(delivery)) return;
-            callback(
-              arg0,
-              (() {
-                final retained = arg1 == 0 ? 0 : c.native_handle_retain(arg1);
-                return retained == 0 ? null : Image.fromHandle(retained);
-              })(),
-            );
+            callback(arg0, NativeFfi.retainOwned(arg1, Image.fromHandle));
             accept = true;
           } finally {
             c.native_event_delivery_complete(delivery, accept);

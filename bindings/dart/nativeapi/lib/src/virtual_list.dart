@@ -11,6 +11,7 @@ import 'package:ffi/ffi.dart' as pkg_ffi;
 import 'foundation/geometry.dart';
 import 'view.dart';
 
+import 'shared_types.dart';
 import 'callbacks.dart';
 
 /// A pull-based, viewport-virtualized scrolling list subclassing View.

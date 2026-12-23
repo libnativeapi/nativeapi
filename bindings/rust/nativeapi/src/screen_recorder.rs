@@ -12,36 +12,7 @@ use crate::screen_capturer::{RawOfScreenCaptureOptions, ScreenCaptureOptions};
 /// Identifies one registered event listener.
 pub type ListenerId = cnativeapi::native_listener_id_t;
 
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum ScreenRecordingState {
-    Idle = 0,
-    Starting = 1,
-    Recording = 2,
-    Stopping = 3,
-    Completed = 4,
-    Cancelled = 5,
-    Failed = 6,
-}
-
-impl ScreenRecordingState {
-    pub(crate) fn from_raw(raw: cnativeapi::native_screen_recording_state_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_SCREEN_RECORDING_STATE_IDLE => Self::Idle,
-            cnativeapi::NATIVE_SCREEN_RECORDING_STATE_STARTING => Self::Starting,
-            cnativeapi::NATIVE_SCREEN_RECORDING_STATE_RECORDING => Self::Recording,
-            cnativeapi::NATIVE_SCREEN_RECORDING_STATE_STOPPING => Self::Stopping,
-            cnativeapi::NATIVE_SCREEN_RECORDING_STATE_COMPLETED => Self::Completed,
-            cnativeapi::NATIVE_SCREEN_RECORDING_STATE_CANCELLED => Self::Cancelled,
-            cnativeapi::NATIVE_SCREEN_RECORDING_STATE_FAILED => Self::Failed,
-            _ => Self::Idle,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_screen_recording_state_t {
-        self as cnativeapi::native_screen_recording_state_t
-    }
-}
+define_enum!(ScreenRecordingState, cnativeapi::native_screen_recording_state_t, Idle, Idle => NATIVE_SCREEN_RECORDING_STATE_IDLE = 0, Starting => NATIVE_SCREEN_RECORDING_STATE_STARTING = 1, Recording => NATIVE_SCREEN_RECORDING_STATE_RECORDING = 2, Stopping => NATIVE_SCREEN_RECORDING_STATE_STOPPING = 3, Completed => NATIVE_SCREEN_RECORDING_STATE_COMPLETED = 4, Cancelled => NATIVE_SCREEN_RECORDING_STATE_CANCELLED = 5, Failed => NATIVE_SCREEN_RECORDING_STATE_FAILED = 6);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScreenRecordingOptions {
@@ -96,31 +67,9 @@ impl ScreenRecordingEvent {
     }
 }
 
-/// Owned handle to a native `ScreenRecorder`.
-#[derive(Debug)]
-#[repr(transparent)]
-pub struct ScreenRecorder {
-    handle: cnativeapi::native_screen_recorder_t,
-}
+define_handle!(ScreenRecorder, ScreenRecorderRef, cnativeapi::native_screen_recorder_t, native_screen_recorder_free);
 
 impl ScreenRecorder {
-    /// Adopts a handle returned by the C API.
-    ///
-    /// # Safety
-    /// `handle` must be a live handle that is not owned elsewhere.
-    pub unsafe fn from_raw(handle: cnativeapi::native_screen_recorder_t) -> Option<Self> {
-        if handle == 0 {
-            None
-        } else {
-            Some(Self { handle })
-        }
-    }
-
-    /// Borrows the underlying C handle.
-    pub fn as_raw(&self) -> cnativeapi::native_screen_recorder_t {
-        self.handle
-    }
-
     /// Creates a new `ScreenRecorder`; returns `None` if the native side failed.
     pub fn new() -> Option<Self> {
         unsafe {
@@ -185,66 +134,19 @@ impl ScreenRecorder {
     }
 
     /// Registers `callback` for every `ScreenRecordingEvent` this `ScreenRecorder` emits.
-    ///
-    /// The closure is dropped on the main thread once the listener is removed
-    /// or its emitter destroyed.
     pub fn add_listener(&self, callback: impl Fn(&ScreenRecordingEvent) + Send + Sync + 'static) -> ListenerId {
         unsafe extern "C" fn trampoline(event: *const cnativeapi::native_screen_recording_event_t, user_data: *mut std::ffi::c_void) {
-            if event.is_null() || user_data.is_null() {
-                return;
-            }
+            if event.is_null() || user_data.is_null() { return; }
             let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let callback = &*(user_data as *const Box<dyn Fn(&ScreenRecordingEvent) + Send + Sync>);
-                if let Some(event) = ScreenRecordingEvent::from_raw(&*event) {
-                    callback(&event);
-                }
+                let cb = &*(user_data as *const Box<dyn Fn(&ScreenRecordingEvent) + Send + Sync>); if let Some(ev) = ScreenRecordingEvent::from_raw(&*event) { cb(&ev); }
             }));
         }
-        let boxed: Box<Box<dyn Fn(&ScreenRecordingEvent) + Send + Sync>> = Box::new(Box::new(callback));
-        let user_data = Box::into_raw(boxed) as *mut std::ffi::c_void;
-        unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-            if !user_data.is_null() {
-                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    drop(Box::from_raw(user_data as *mut Box<dyn Fn(&ScreenRecordingEvent) + Send + Sync>));
-                }));
-            }
-        }
-        unsafe { cnativeapi::native_screen_recorder_add_listener(self.handle, Some(trampoline), user_data, Some(release)) }
+        let user_data = crate::support::box_user_data::<Box<dyn Fn(&ScreenRecordingEvent) + Send + Sync>>(Box::new(callback));
+        unsafe { cnativeapi::native_screen_recorder_add_listener(self.handle, Some(trampoline), user_data, Some(crate::support::release_user_data::<Box<dyn Fn(&ScreenRecordingEvent) + Send + Sync>>)) }
     }
 
     /// Unregisters a listener. Returns false if unknown.
-    pub fn remove_listener(&self, listener_id: ListenerId) -> bool {
-        unsafe { cnativeapi::native_screen_recorder_remove_listener(self.handle, listener_id) }
-    }
+    pub fn remove_listener(&self, listener_id: ListenerId) -> bool { unsafe { cnativeapi::native_screen_recorder_remove_listener(self.handle, listener_id) } }
 
-}
-
-impl Drop for ScreenRecorder {
-    fn drop(&mut self) {
-        if self.handle != 0 {
-            unsafe { cnativeapi::native_screen_recorder_free(self.handle) };
-        }
-    }
-}
-
-/// A `ScreenRecorder` owned elsewhere; using it does not release it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ScreenRecorderRef(cnativeapi::native_screen_recorder_t);
-
-impl ScreenRecorderRef {
-    pub(crate) fn from_raw(handle: cnativeapi::native_screen_recorder_t) -> Self {
-        Self(handle)
-    }
-
-    pub fn as_raw(&self) -> cnativeapi::native_screen_recorder_t {
-        self.0
-    }
-
-    /// Runs `f` against the borrowed handle. The `ScreenRecorder` it receives
-    /// must not outlive the call.
-    pub fn with<R>(&self, f: impl FnOnce(&ScreenRecorder) -> R) -> R {
-        let borrowed = std::mem::ManuallyDrop::new(ScreenRecorder { handle: self.0 });
-        f(&borrowed)
-    }
 }
 

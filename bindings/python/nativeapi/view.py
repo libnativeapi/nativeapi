@@ -134,12 +134,7 @@ class FontMetricsOptions:
 
     @classmethod
     def _from_c(cls, raw: _C.native_font_metrics_options_t) -> FontMetricsOptions:
-        return cls(
-            _rt.decode(raw.font_family),
-            raw.font_size,
-            raw.font_weight,
-            bool(raw.italic),
-        )
+        return cls(_rt.decode(raw.font_family), raw.font_size, raw.font_weight, bool(raw.italic))
 
     def _to_c(self) -> _C.native_font_metrics_options_t:
         raw = _C.native_font_metrics_options_t()
@@ -270,19 +265,13 @@ class ViewEvent:
         if raw.type == 2:
             return ButtonClickedEvent(raw.view_id)
         if raw.type == 3:
-            return TextFieldChangedEvent(
-                raw.view_id,
-                _rt.decode(raw.data.text_field_changed.text),
-            )
+            return TextFieldChangedEvent(raw.view_id, _rt.decode(raw.data.text_field_changed.text))
         if raw.type == 4:
             return TextFieldSubmittedEvent(raw.view_id)
         if raw.type == 5:
             return ViewUpdatingEvent(raw.view_id)
         if raw.type == 6:
-            return ViewResizedEvent(
-                raw.view_id,
-                _geometry.Size._from_c(raw.data.resized.new_size),
-            )
+            return ViewResizedEvent(raw.view_id, _geometry.Size._from_c(raw.data.resized.new_size))
         if raw.type == 7:
             return ViewPointerEvent(
                 raw.view_id,
@@ -311,10 +300,7 @@ class ViewEvent:
                 _event_request.EventRequest._borrowed(raw.data.key.request),
             )
         if raw.type == 10:
-            return TextViewChangedEvent(
-                raw.view_id,
-                _rt.decode(raw.data.text_view_changed.text),
-            )
+            return TextViewChangedEvent(raw.view_id, _rt.decode(raw.data.text_view_changed.text))
         if raw.type == 11:
             return TextViewSubmittedEvent(raw.view_id)
         if raw.type == 12:
@@ -324,10 +310,7 @@ class ViewEvent:
             )
         if raw.type == 13:
             data = raw.data.text_view_paste_requested
-            return TextViewPasteRequestedEvent(
-                raw.view_id,
-                _event_request.EventRequest._borrowed(data.request),
-            )
+            return TextViewPasteRequestedEvent(raw.view_id, _event_request.EventRequest._borrowed(data.request))
         return None
 
 
@@ -691,10 +674,7 @@ class View(_rt.NativeObject):
         return raw
 
     def set_inactive_hover_enabled(self, is_inactive_hover_enabled: bool) -> None:
-        _C.native_view_set_inactive_hover_enabled(
-            self._handle,
-            is_inactive_hover_enabled,
-        )
+        _C.native_view_set_inactive_hover_enabled(self._handle, is_inactive_hover_enabled)
 
     @property
     def is_inactive_hover_enabled(self) -> bool:
@@ -708,13 +688,7 @@ class View(_rt.NativeObject):
         offset_x: float,
         offset_y: float,
     ) -> None:
-        _C.native_view_set_shadow(
-            self._handle,
-            color._to_c(),
-            radius,
-            offset_x,
-            offset_y,
-        )
+        _C.native_view_set_shadow(self._handle, color._to_c(), radius, offset_x, offset_y)
 
     def clear_shadow(self) -> None:
         _C.native_view_clear_shadow(self._handle)
@@ -842,20 +816,11 @@ class View(_rt.NativeObject):
             if event is not None:
                 _rt.deliver_event(callback, event)
 
-        return _rt.add_listener(
-            _C.native_view_add_listener,
-            _C.native_view_event_callback_t,
-            trampoline,
-            self._handle,
-        )
+        return _rt.add_listener(_C.native_view_add_listener, _C.native_view_event_callback_t, trampoline, self._handle)
 
     def remove_listener(self, listener_id: int) -> bool:
         """Unregisters a listener. Returns False if unknown."""
-        return _rt.remove_listener(
-            _C.native_view_remove_listener,
-            listener_id,
-            self._handle,
-        )
+        return _rt.remove_listener(_C.native_view_remove_listener, listener_id, self._handle)
 
 
 class Label(View):
@@ -1135,10 +1100,7 @@ class TextField(View):
         return _rt.to_enum(TextAlignment, raw)
 
     def set_placeholder(self, placeholder: str | None) -> None:
-        _C.native_text_field_set_placeholder(
-            self._handle,
-            _rt.encode_optional(placeholder),
-        )
+        _C.native_text_field_set_placeholder(self._handle, _rt.encode_optional(placeholder))
 
     @property
     def placeholder(self) -> str | None:
@@ -1287,10 +1249,7 @@ class TextView(View):
         return _color.Color._from_c(raw)
 
     def set_placeholder(self, placeholder: str | None) -> None:
-        _C.native_text_view_set_placeholder(
-            self._handle,
-            _rt.encode_optional(placeholder),
-        )
+        _C.native_text_view_set_placeholder(self._handle, _rt.encode_optional(placeholder))
 
     @property
     def placeholder(self) -> str | None:
@@ -1298,10 +1257,7 @@ class TextView(View):
         return _rt.take_optional_str(raw)
 
     def set_placeholder_color(self, placeholder_color: _color.Color) -> None:
-        _C.native_text_view_set_placeholder_color(
-            self._handle,
-            placeholder_color._to_c(),
-        )
+        _C.native_text_view_set_placeholder_color(self._handle, placeholder_color._to_c())
 
     @property
     def placeholder_color(self) -> _color.Color:
@@ -1309,10 +1265,7 @@ class TextView(View):
         return _color.Color._from_c(raw)
 
     def set_placeholder_wrapped(self, is_placeholder_wrapped: bool) -> None:
-        _C.native_text_view_set_placeholder_wrapped(
-            self._handle,
-            is_placeholder_wrapped,
-        )
+        _C.native_text_view_set_placeholder_wrapped(self._handle, is_placeholder_wrapped)
 
     @property
     def is_placeholder_wrapped(self) -> bool:
@@ -1331,10 +1284,7 @@ class TextView(View):
         self,
         accessibility_identifier: str | None,
     ) -> None:
-        _C.native_text_view_set_accessibility_identifier(
-            self._handle,
-            _rt.encode_optional(accessibility_identifier),
-        )
+        _C.native_text_view_set_accessibility_identifier(self._handle, _rt.encode_optional(accessibility_identifier))
 
     @property
     def accessibility_identifier(self) -> str | None:

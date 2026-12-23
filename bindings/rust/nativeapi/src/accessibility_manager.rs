@@ -9,49 +9,9 @@ use std::ffi::{CStr, CString};
 /// Identifies one registered event listener.
 pub type ListenerId = cnativeapi::native_listener_id_t;
 
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum AccessibilityPreferenceState {
-    Unavailable = 0,
-    Disabled = 1,
-    Enabled = 2,
-}
+define_enum!(AccessibilityPreferenceState, cnativeapi::native_accessibility_preference_state_t, Unavailable, Unavailable => NATIVE_ACCESSIBILITY_PREFERENCE_STATE_UNAVAILABLE = 0, Disabled => NATIVE_ACCESSIBILITY_PREFERENCE_STATE_DISABLED = 1, Enabled => NATIVE_ACCESSIBILITY_PREFERENCE_STATE_ENABLED = 2);
 
-impl AccessibilityPreferenceState {
-    pub(crate) fn from_raw(raw: cnativeapi::native_accessibility_preference_state_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_ACCESSIBILITY_PREFERENCE_STATE_UNAVAILABLE => Self::Unavailable,
-            cnativeapi::NATIVE_ACCESSIBILITY_PREFERENCE_STATE_DISABLED => Self::Disabled,
-            cnativeapi::NATIVE_ACCESSIBILITY_PREFERENCE_STATE_ENABLED => Self::Enabled,
-            _ => Self::Unavailable,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_accessibility_preference_state_t {
-        self as cnativeapi::native_accessibility_preference_state_t
-    }
-}
-
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum AccessibilityAnnouncementPriority {
-    Normal = 0,
-    High = 1,
-}
-
-impl AccessibilityAnnouncementPriority {
-    pub(crate) fn from_raw(raw: cnativeapi::native_accessibility_announcement_priority_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_ACCESSIBILITY_ANNOUNCEMENT_PRIORITY_NORMAL => Self::Normal,
-            cnativeapi::NATIVE_ACCESSIBILITY_ANNOUNCEMENT_PRIORITY_HIGH => Self::High,
-            _ => Self::Normal,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_accessibility_announcement_priority_t {
-        self as cnativeapi::native_accessibility_announcement_priority_t
-    }
-}
+define_enum!(AccessibilityAnnouncementPriority, cnativeapi::native_accessibility_announcement_priority_t, Normal, Normal => NATIVE_ACCESSIBILITY_ANNOUNCEMENT_PRIORITY_NORMAL = 0, High => NATIVE_ACCESSIBILITY_ANNOUNCEMENT_PRIORITY_HIGH = 1);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct AccessibilityDisplayPreferences {
@@ -147,37 +107,19 @@ impl AccessibilityManager {
     }
 
     /// Registers `callback` for every `AccessibilityEvent` this `AccessibilityManager` emits.
-    ///
-    /// The closure is dropped on the main thread once the listener is removed
-    /// or its emitter destroyed.
     pub fn add_listener(callback: impl Fn(&AccessibilityEvent) + Send + Sync + 'static) -> ListenerId {
         unsafe extern "C" fn trampoline(event: *const cnativeapi::native_accessibility_event_t, user_data: *mut std::ffi::c_void) {
-            if event.is_null() || user_data.is_null() {
-                return;
-            }
+            if event.is_null() || user_data.is_null() { return; }
             let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let callback = &*(user_data as *const Box<dyn Fn(&AccessibilityEvent) + Send + Sync>);
-                if let Some(event) = AccessibilityEvent::from_raw(&*event) {
-                    callback(&event);
-                }
+                let cb = &*(user_data as *const Box<dyn Fn(&AccessibilityEvent) + Send + Sync>); if let Some(ev) = AccessibilityEvent::from_raw(&*event) { cb(&ev); }
             }));
         }
-        let boxed: Box<Box<dyn Fn(&AccessibilityEvent) + Send + Sync>> = Box::new(Box::new(callback));
-        let user_data = Box::into_raw(boxed) as *mut std::ffi::c_void;
-        unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-            if !user_data.is_null() {
-                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    drop(Box::from_raw(user_data as *mut Box<dyn Fn(&AccessibilityEvent) + Send + Sync>));
-                }));
-            }
-        }
-        unsafe { cnativeapi::native_accessibility_manager_add_listener(Some(trampoline), user_data, Some(release)) }
+        let user_data = crate::support::box_user_data::<Box<dyn Fn(&AccessibilityEvent) + Send + Sync>>(Box::new(callback));
+        unsafe { cnativeapi::native_accessibility_manager_add_listener(Some(trampoline), user_data, Some(crate::support::release_user_data::<Box<dyn Fn(&AccessibilityEvent) + Send + Sync>>)) }
     }
 
     /// Unregisters a listener. Returns false if unknown.
-    pub fn remove_listener(listener_id: ListenerId) -> bool {
-        unsafe { cnativeapi::native_accessibility_manager_remove_listener(listener_id) }
-    }
+    pub fn remove_listener(listener_id: ListenerId) -> bool { unsafe { cnativeapi::native_accessibility_manager_remove_listener(listener_id) } }
 
 }
 

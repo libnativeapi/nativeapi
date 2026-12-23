@@ -113,11 +113,7 @@ class AudioCapturer(_rt.NativeObject):
         )
 
     def start(self, process_id: int, exclude_own_audio: bool) -> bool:
-        raw = _C.native_audio_capturer_start(
-            self._handle,
-            process_id,
-            exclude_own_audio,
-        )
+        raw = _C.native_audio_capturer_start(self._handle, process_id, exclude_own_audio)
         return raw
 
     def pause(self) -> bool:
@@ -166,8 +162,4 @@ class AudioCapturer(_rt.NativeObject):
 
     def remove_listener(self, listener_id: int) -> bool:
         """Unregisters a listener. Returns False if unknown."""
-        return _rt.remove_listener(
-            _C.native_audio_capturer_remove_listener,
-            listener_id,
-            self._handle,
-        )
+        return _rt.remove_listener(_C.native_audio_capturer_remove_listener, listener_id, self._handle)

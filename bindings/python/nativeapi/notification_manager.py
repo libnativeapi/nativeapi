@@ -40,10 +40,7 @@ class NotificationEvent:
                 _rt.to_enum(NotificationCloseReason, raw.data.closed.reason),
             )
         if raw.type == 3:
-            return NotificationFailedEvent(
-                _rt.decode(raw.data.failed.tag),
-                _rt.decode(raw.data.failed.message),
-            )
+            return NotificationFailedEvent(_rt.decode(raw.data.failed.tag), _rt.decode(raw.data.failed.message))
         return None
 
 
@@ -90,10 +87,7 @@ class NotificationManager:
         app_name: str,
         shortcut_policy: NotificationShortcutPolicy,
     ) -> bool:
-        raw = _C.native_notification_manager_initialize_for_app(
-            _rt.encode(app_name),
-            int(shortcut_policy),
-        )
+        raw = _C.native_notification_manager_initialize_for_app(_rt.encode(app_name), int(shortcut_policy))
         return raw
 
     @staticmethod
@@ -164,7 +158,4 @@ class NotificationManager:
     @staticmethod
     def remove_listener(listener_id: int) -> bool:
         """Unregisters a listener. Returns False if unknown."""
-        return _rt.remove_listener(
-            _C.native_notification_manager_remove_listener,
-            listener_id,
-        )
+        return _rt.remove_listener(_C.native_notification_manager_remove_listener, listener_id)

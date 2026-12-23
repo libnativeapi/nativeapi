@@ -9,62 +9,12 @@ import 'dart:ffi' as ffi;
 import 'package:cnativeapi/cnativeapi.dart' as c;
 import 'package:ffi/ffi.dart' as pkg_ffi;
 
+import 'shared_types.dart';
+import 'callbacks.dart';
 import 'support.dart';
 
-import 'callbacks.dart';
-
-/// Identifier for an active directory watch registered with FileManager.
-typedef FileWatchId = int;
-
-/// Status code returned by FileManager::ReadUtf8TextFile().
-enum FileReadTextStatus {
-  /// File was read successfully and contains valid UTF-8 (including empty files).
-  ok(0),
-
-  /// The requested path was empty or contained invalid NUL characters.
-  invalidPath(1),
-
-  /// The file does not exist.
-  notFound(2),
-
-  /// Access to the file was denied by the operating system.
-  permissionDenied(3),
-
-  /// The file exceeds the configured maximum byte size.
-  tooLarge(4),
-
-  /// The file contents are not valid UTF-8.
-  invalidUtf8(5),
-
-  /// The target path is not a regular readable file (for example, a directory).
-  notAFile(6),
-
-  /// Reading failed due to another operating system I/O error.
-  ioError(7),
-
-  /// Reading files through FileManager is not supported on this platform.
-  unsupported(8);
-
-  /// Creates a [FileReadTextStatus] with its native integer [value].
-  const FileReadTextStatus(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [FileReadTextStatus] matching [value], falling back to [FileReadTextStatus.ok].
-  static FileReadTextStatus fromValue(int value) => switch (value) {
-    0 => FileReadTextStatus.ok,
-    1 => FileReadTextStatus.invalidPath,
-    2 => FileReadTextStatus.notFound,
-    3 => FileReadTextStatus.permissionDenied,
-    4 => FileReadTextStatus.tooLarge,
-    5 => FileReadTextStatus.invalidUtf8,
-    6 => FileReadTextStatus.notAFile,
-    7 => FileReadTextStatus.ioError,
-    8 => FileReadTextStatus.unsupported,
-    _ => FileReadTextStatus.ok,
-  };
-
+/// Raw C enum conversion for [FileReadTextStatus].
+extension FileReadTextStatusNativeRaw on FileReadTextStatus {
   /// The corresponding raw C enum value.
   c.native_file_read_text_status_t get raw =>
       c.native_file_read_text_status_t.fromValue(value);
@@ -98,9 +48,7 @@ class FileReadTextResult {
   factory FileReadTextResult.fromNative(c.native_file_read_text_result_t raw) =>
       FileReadTextResult(
         status: FileReadTextStatus.fromValue(raw.statusAsInt),
-        content: raw.content == ffi.nullptr
-            ? null
-            : raw.content.cast<pkg_ffi.Utf8>().toDartString(),
+        content: NativeFfi.fromCString(raw.content),
       );
 
   /// Allocates the C form; free it with [freeNative].
@@ -145,9 +93,7 @@ sealed class FileWatchEvent {
             .value) {
       return FileWatchChangedEvent(
         watchId: raw.watch_id,
-        path: raw.path == ffi.nullptr
-            ? null
-            : raw.path.cast<pkg_ffi.Utf8>().toDartString(),
+        path: NativeFfi.fromCString(raw.path),
       );
     }
     return null;
@@ -316,10 +262,7 @@ class FileManager {
   /// - WebAssembly: ❌ Not applicable - Returns empty string.
   String? getUserConfigDirectory() {
     final resultPointer = c.native_file_manager_get_user_config_directory();
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Returns the user-level persistent state root directory without creating it.
@@ -338,10 +281,7 @@ class FileManager {
   /// - WebAssembly: ❌ Not applicable - Returns empty string.
   String? getUserStateDirectory() {
     final resultPointer = c.native_file_manager_get_user_state_directory();
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Registers [callback] for every `FileWatchEvent` this `FileManager` emits.

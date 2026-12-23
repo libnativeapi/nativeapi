@@ -12,9 +12,9 @@ import 'package:ffi/ffi.dart' as pkg_ffi;
 import 'foundation/geometry.dart';
 import 'window.dart';
 
-import 'support.dart';
-
+import 'shared_types.dart';
 import 'callbacks.dart';
+import 'support.dart';
 
 /// WindowManager is a singleton that manages all windows in the application
 ///

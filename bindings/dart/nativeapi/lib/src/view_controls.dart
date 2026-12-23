@@ -10,29 +10,11 @@ import 'package:ffi/ffi.dart' as pkg_ffi;
 
 import 'view.dart';
 
+import 'shared_types.dart';
 import 'callbacks.dart';
 
-/// Orientation of a visual Separator line.
-enum SeparatorOrientation {
-  /// Horizontal divider line (default).
-  horizontal(0),
-
-  /// Vertical divider line.
-  vertical(1);
-
-  /// Creates a [SeparatorOrientation] with its native integer [value].
-  const SeparatorOrientation(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [SeparatorOrientation] matching [value], falling back to [SeparatorOrientation.horizontal].
-  static SeparatorOrientation fromValue(int value) => switch (value) {
-    0 => SeparatorOrientation.horizontal,
-    1 => SeparatorOrientation.vertical,
-    _ => SeparatorOrientation.horizontal,
-  };
-
+/// Raw C enum conversion for [SeparatorOrientation].
+extension SeparatorOrientationNativeRaw on SeparatorOrientation {
   /// The corresponding raw C enum value.
   c.native_separator_orientation_t get raw =>
       c.native_separator_orientation_t.fromValue(value);
@@ -149,10 +131,7 @@ class Checkbox extends View {
   /// Returns: The current label text.
   String? get text {
     final resultPointer = c.native_checkbox_get_text(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Sets the checkbox's checked state.
@@ -343,20 +322,7 @@ class Picker extends View {
   /// Returns: Ordered list of item labels.
   List<String> get items {
     final list = c.native_picker_get_items(nativeHandle);
-    final items = <String>[];
-    if (list.items != ffi.nullptr) {
-      for (var i = 0; i < list.count; i++) {
-        final item = list.items[i];
-        items.add(
-          item == ffi.nullptr ? '' : item.cast<pkg_ffi.Utf8>().toDartString(),
-        );
-      }
-    }
-    final listPointer = pkg_ffi.calloc<c.native_string_list_t>();
-    listPointer.ref = list;
-    c.native_string_list_free(listPointer);
-    pkg_ffi.calloc.free(listPointer);
-    return items;
+    return NativeFfi.consumeStringList(list);
   }
 
   /// Selects an item by zero-based index, or -1 to clear selection.

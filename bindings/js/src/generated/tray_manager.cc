@@ -7,38 +7,20 @@ namespace nativeapi_js {
 namespace {
 
 napi_value Js_native_tray_manager_is_supported(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_tray_manager_is_supported(); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_tray_manager_get(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  native_tray_icon_id_t p0 = {};
-  if (!GetNumber(env, args[0], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  native_tray_icon_id_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[0], &p0));
   auto result = OnMainThread([&] { return native_tray_manager_get(p0); });
   return Value::BigInt(result).ToJs(env);
 }
 
 napi_value Js_native_tray_manager_get_all(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_tray_manager_get_all(); });
   Value value = Value::Array();
   if (result.tray_icons) {

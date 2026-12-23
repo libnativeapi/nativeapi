@@ -6,6 +6,143 @@ import 'dart:ffi' as ffi;
 import 'dart:math' as math;
 
 import 'package:cnativeapi/cnativeapi.dart' as c;
+import 'package:ffi/ffi.dart' as pkg_ffi;
+
+/// Shared lifecycle base for every native handle-backed wrapper.
+abstract class NativeHandle implements ffi.Finalizable {
+  /// Adopts a handle returned by the C API and releases it when this
+  /// object becomes unreachable.
+  NativeHandle.fromHandle(this.nativeHandle, void Function(int) free)
+    : _free = free {
+    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
+      _finalizer.attach(
+        this,
+        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
+        detach: this,
+      );
+    } else {
+      final box = c.native_handle_box(nativeHandle);
+      if (box != ffi.nullptr) {
+        _finalizerBox = box;
+        _boxedFinalizer.attach(this, box, detach: this);
+      }
+    }
+  }
+
+  /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
+  NativeHandle.borrowed(this.nativeHandle) : _free = null;
+
+  /// The underlying handle-table entry.
+  final int nativeHandle;
+  final void Function(int)? _free;
+  bool _disposed = false;
+  ffi.Pointer<ffi.Void>? _finalizerBox;
+
+  static final _finalizer = ffi.NativeFinalizer(
+    ffi.Native.addressOf<
+      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
+    >(c.native_handle_finalize),
+  );
+
+  static final _boxedFinalizer = ffi.NativeFinalizer(
+    ffi.Native.addressOf<
+      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
+    >(c.native_handle_finalize_box),
+  );
+
+  /// Releases the underlying native resource immediately rather than waiting
+  /// for garbage collection. Safe to call more than once; a no-op on borrowed
+  /// wrappers.
+  void dispose() {
+    final free = _free;
+    if (free == null || _disposed) return;
+    _disposed = true;
+    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
+      _finalizer.detach(this);
+    } else {
+      _boxedFinalizer.detach(this);
+      final box = _finalizerBox;
+      _finalizerBox = null;
+      if (box != null && box != ffi.nullptr) {
+        c.native_handle_box_free(box);
+      }
+    }
+    free(nativeHandle);
+  }
+}
+
+/// Shared C ABI conversion helpers used by generated native modules.
+abstract final class NativeFfi {
+  static String? fromCString(ffi.Pointer<ffi.Char> ptr) =>
+      ptr == ffi.nullptr ? null : ptr.cast<pkg_ffi.Utf8>().toDartString();
+
+  static String? consumeCString(ffi.Pointer<ffi.Char> ptr) {
+    if (ptr == ffi.nullptr) return null;
+    final result = ptr.cast<pkg_ffi.Utf8>().toDartString();
+    c.free_c_str(ptr);
+    return result;
+  }
+
+  static List<String> readStringList(c.native_string_list_t list) {
+    if (list.items == ffi.nullptr) return <String>[];
+    return [
+      for (var i = 0; i < list.count; i++)
+        list.items[i] == ffi.nullptr
+            ? ''
+            : list.items[i].cast<pkg_ffi.Utf8>().toDartString(),
+    ];
+  }
+
+  static List<String> consumeStringList(c.native_string_list_t list) {
+    final items = readStringList(list);
+    final ptr = pkg_ffi.calloc<c.native_string_list_t>();
+    ptr.ref = list;
+    c.native_string_list_free(ptr);
+    pkg_ffi.calloc.free(ptr);
+    return items;
+  }
+
+  static Map<String, String> consumeStringMap(c.native_string_map_t raw) {
+    final entries = <String, String>{};
+    if (raw.keys != ffi.nullptr && raw.values != ffi.nullptr) {
+      for (var i = 0; i < raw.count; i++) {
+        final key = raw.keys[i];
+        if (key == ffi.nullptr) continue;
+        final value = raw.values[i];
+        entries[key.cast<pkg_ffi.Utf8>().toDartString()] = value == ffi.nullptr
+            ? ''
+            : value.cast<pkg_ffi.Utf8>().toDartString();
+      }
+    }
+    final ptr = pkg_ffi.calloc<c.native_string_map_t>();
+    ptr.ref = raw;
+    c.native_string_map_free(ptr);
+    pkg_ffi.calloc.free(ptr);
+    return entries;
+  }
+
+  static T? retainOwned<T>(int handle, T Function(int) wrap) {
+    final retained = handle == 0 ? 0 : c.native_handle_retain(handle);
+    return retained == 0 ? null : wrap(retained);
+  }
+
+  static bool validClipboardText(String? value) {
+    if (value == null) return true;
+    final units = value.codeUnits;
+    for (var i = 0; i < units.length; ++i) {
+      final unit = units[i];
+      if (unit == 0) return false;
+      if (unit >= 0xd800 && unit <= 0xdbff) {
+        if (++i == units.length || units[i] < 0xdc00 || units[i] > 0xdfff) {
+          return false;
+        }
+      } else if (unit >= 0xdc00 && unit <= 0xdfff) {
+        return false;
+      }
+    }
+    return true;
+  }
+}
 
 /// A callable the core holds. When the isolate group shuts down with it still
 /// registered (a Flutter hot restart, for one), its native finalizer revokes

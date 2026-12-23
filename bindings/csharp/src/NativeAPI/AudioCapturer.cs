@@ -35,124 +35,19 @@ public sealed partial class RunningApplication : IDisposable
     private ulong _nativeHandle;
     public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
+    public RunningApplication(ulong nativeHandle, bool ownsHandle = true) { _nativeHandle = nativeHandle; _ownsHandle = ownsHandle; if (!ownsHandle) GC.SuppressFinalize(this); }
+    ~RunningApplication() => Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, true, Interop.native_running_application_free);
+    public void Dispose() { Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, false, Interop.native_running_application_free); GC.SuppressFinalize(this); }
 
-    public RunningApplication(ulong nativeHandle, bool ownsHandle = true)
-    {
-        _nativeHandle = nativeHandle;
-        _ownsHandle = ownsHandle;
-        if (!ownsHandle)
-        {
-            GC.SuppressFinalize(this);
-        }
-    }
+    public ulong ProcessId => Interop.WithHandle(this, NativeHandle, __h => (ulong)Interop.native_running_application_get_process_id(__h).Value);
 
-    ~RunningApplication() => ReleaseHandle(finalizing: true);
+    public string? Identifier => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_running_application_get_identifier(__h)));
 
-    public void Dispose()
-    {
-        ReleaseHandle(finalizing: false);
-        GC.SuppressFinalize(this);
-    }
+    public string? Name => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_running_application_get_name(__h)));
 
-    private void ReleaseHandle(bool finalizing)
-    {
-        if (!_ownsHandle)
-        {
-            return;
-        }
-        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
-        if (handle != 0)
-        {
-            if (finalizing)
-            {
-                Interop.native_handle_finalize_u64(handle);
-            }
-            else
-            {
-                Interop.native_running_application_free(handle);
-            }
-        }
-    }
+    public Image? Icon => Interop.WithHandle(this, NativeHandle, __h => Interop.WrapOwned(Interop.native_running_application_get_icon(__h), static __h => new Image(__h)));
 
-    public ulong ProcessId
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_running_application_get_process_id(NativeHandle);
-                return (ulong)rawResult.Value;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
-
-    public string? Identifier
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_running_application_get_identifier(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
-
-    public string? Name
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_running_application_get_name(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
-
-    public Image? Icon
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_running_application_get_icon(NativeHandle);
-                return rawResult == 0 ? null : new Image(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
-
-    public bool IsFrontmost
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_running_application_is_frontmost(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsFrontmost => Interop.WithHandle(this, NativeHandle, __h => Interop.native_running_application_is_frontmost(__h));
 
 }
 
@@ -162,69 +57,18 @@ public sealed partial class AudioCapturer : IDisposable
     private ulong _nativeHandle;
     public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
-
-    public AudioCapturer(ulong nativeHandle, bool ownsHandle = true)
-    {
-        _nativeHandle = nativeHandle;
-        _ownsHandle = ownsHandle;
-        if (!ownsHandle)
-        {
-            GC.SuppressFinalize(this);
-        }
-    }
-
-    ~AudioCapturer() => ReleaseHandle(finalizing: true);
-
-    public void Dispose()
-    {
-        ReleaseHandle(finalizing: false);
-        GC.SuppressFinalize(this);
-    }
-
-    private void ReleaseHandle(bool finalizing)
-    {
-        if (!_ownsHandle)
-        {
-            return;
-        }
-        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
-        if (handle != 0)
-        {
-            if (finalizing)
-            {
-                Interop.native_handle_finalize_u64(handle);
-            }
-            else
-            {
-                Interop.native_audio_capturer_free(handle);
-            }
-        }
-    }
+    public AudioCapturer(ulong nativeHandle, bool ownsHandle = true) { _nativeHandle = nativeHandle; _ownsHandle = ownsHandle; if (!ownsHandle) GC.SuppressFinalize(this); }
+    ~AudioCapturer() => Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, true, Interop.native_audio_capturer_free);
+    public void Dispose() { Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, false, Interop.native_audio_capturer_free); GC.SuppressFinalize(this); }
 
     /// <summary>Creates a new AudioCapturer; returns null if the native side failed.</summary>
-    public static AudioCapturer? Create()
-    {
-        var handle = Interop.native_audio_capturer_create();
-        return handle == 0 ? null : new AudioCapturer(handle);
-    }
+    public static AudioCapturer? Create() => Interop.WrapOwned(Interop.native_audio_capturer_create(), static __h => new AudioCapturer(__h));
 
-    public static bool IsSupported()
-    {
-        var rawResult = Interop.native_audio_capturer_is_supported();
-        return rawResult;
-    }
+    public static bool IsSupported() => Interop.native_audio_capturer_is_supported();
 
-    public static bool IsApplicationCaptureSupported()
-    {
-        var rawResult = Interop.native_audio_capturer_is_application_capture_supported();
-        return rawResult;
-    }
+    public static bool IsApplicationCaptureSupported() => Interop.native_audio_capturer_is_application_capture_supported();
 
-    public static bool IsOwnAudioExclusionSupported()
-    {
-        var rawResult = Interop.native_audio_capturer_is_own_audio_exclusion_supported();
-        return rawResult;
-    }
+    public static bool IsOwnAudioExclusionSupported() => Interop.native_audio_capturer_is_own_audio_exclusion_supported();
 
     public static RunningApplication[] GetRunningApplications()
     {
@@ -240,89 +84,17 @@ public sealed partial class AudioCapturer : IDisposable
         return items;
     }
 
-    public bool Start(ulong processId, bool excludeOwnAudio)
-    {
-        try
-        {
-            var rawResult = Interop.native_audio_capturer_start(NativeHandle, new CULong(checked((nuint)processId)), excludeOwnAudio);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool Start(ulong processId, bool excludeOwnAudio) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_audio_capturer_start(__h, new CULong(checked((nuint)processId)), excludeOwnAudio));
 
-    public bool Pause()
-    {
-        try
-        {
-            var rawResult = Interop.native_audio_capturer_pause(NativeHandle);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool Pause() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_audio_capturer_pause(__h));
 
-    public bool Resume()
-    {
-        try
-        {
-            var rawResult = Interop.native_audio_capturer_resume(NativeHandle);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool Resume() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_audio_capturer_resume(__h));
 
-    public bool Stop()
-    {
-        try
-        {
-            var rawResult = Interop.native_audio_capturer_stop(NativeHandle);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool Stop() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_audio_capturer_stop(__h));
 
-    public bool IsActive
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_audio_capturer_is_active(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsActive => Interop.WithHandle(this, NativeHandle, __h => Interop.native_audio_capturer_is_active(__h));
 
-    public bool IsPaused
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_audio_capturer_is_paused(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsPaused => Interop.WithHandle(this, NativeHandle, __h => Interop.native_audio_capturer_is_paused(__h));
 
     /// <summary>Registers <paramref name="callback"/> for every AudioCaptureEvent this AudioCapturer emits.</summary>
     /// <remarks>

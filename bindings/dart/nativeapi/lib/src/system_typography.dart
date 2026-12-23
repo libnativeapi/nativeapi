@@ -9,45 +9,12 @@ import 'dart:ffi' as ffi;
 import 'package:cnativeapi/cnativeapi.dart' as c;
 import 'package:ffi/ffi.dart' as pkg_ffi;
 
+import 'shared_types.dart';
+import 'callbacks.dart';
 import 'support.dart';
 
-import 'callbacks.dart';
-
-/// Standard control size tiers for system-aligned UI controls.
-///
-/// `Regular` is the default neutral tier. Not every operating system defines native metrics for all five tiers; callers can inspect `ControlSizingMetrics::is_native_tier` or `SystemTypography::GetSupportedControlSizes()` to distinguish native OS tiers from scaled fallback tiers.
-enum ControlSize {
-  /// Standard default control size tier.
-  regular(0),
-
-  /// Most compact control size tier (native on macOS).
-  mini(1),
-
-  /// Compact control size tier (native on macOS).
-  small(2),
-
-  /// Prominent control size tier (native on macOS).
-  large(3),
-
-  /// Extra-large control size tier (native on macOS 26+).
-  extraLarge(4);
-
-  /// Creates a [ControlSize] with its native integer [value].
-  const ControlSize(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [ControlSize] matching [value], falling back to [ControlSize.regular].
-  static ControlSize fromValue(int value) => switch (value) {
-    0 => ControlSize.regular,
-    1 => ControlSize.mini,
-    2 => ControlSize.small,
-    3 => ControlSize.large,
-    4 => ControlSize.extraLarge,
-    _ => ControlSize.regular,
-  };
-
+/// Raw C enum conversion for [ControlSize].
+extension ControlSizeNativeRaw on ControlSize {
   /// The corresponding raw C enum value.
   c.native_control_size_t get raw => c.native_control_size_t.fromValue(value);
 }
@@ -97,9 +64,7 @@ class SystemFontInfo {
   /// Reads a [SystemFontInfo] from its native C form.
   factory SystemFontInfo.fromNative(c.native_system_font_info_t raw) =>
       SystemFontInfo(
-        familyName: raw.family_name == ffi.nullptr
-            ? null
-            : raw.family_name.cast<pkg_ffi.Utf8>().toDartString(),
+        familyName: NativeFfi.fromCString(raw.family_name),
         size: raw.size,
         weight: raw.weight,
         italic: raw.italic,

@@ -20,12 +20,7 @@ class FontFamilyInfo:
 
     @classmethod
     def _from_c(cls, raw: _C.native_font_family_info_t) -> FontFamilyInfo:
-        return cls(
-            _rt.decode(raw.name),
-            _rt.decode(raw.display_name),
-            bool(raw.is_monospace),
-            bool(raw.is_available),
-        )
+        return cls(_rt.decode(raw.name), _rt.decode(raw.display_name), bool(raw.is_monospace), bool(raw.is_available))
 
     def _to_c(self) -> _C.native_font_family_info_t:
         raw = _C.native_font_family_info_t()

@@ -134,10 +134,7 @@ class MenuItem(_rt.NativeObject):
 
     @classmethod
     def with_label_and_type(cls, label: str, type: MenuItemType) -> MenuItem:
-        handle = _C.native_menu_item_create_with_label_and_type(
-            _rt.encode(label),
-            int(type),
-        )
+        handle = _C.native_menu_item_create_with_label_and_type(_rt.encode(label), int(type))
         if not handle:
             raise _rt.NativeApiError("failed to create a MenuItem")
         return cls._owned(handle)
@@ -297,11 +294,7 @@ class MenuItem(_rt.NativeObject):
 
     def remove_listener(self, listener_id: int) -> bool:
         """Unregisters a listener. Returns False if unknown."""
-        return _rt.remove_listener(
-            _C.native_menu_item_remove_listener,
-            listener_id,
-            self._handle,
-        )
+        return _rt.remove_listener(_C.native_menu_item_remove_listener, listener_id, self._handle)
 
 
 class Menu(_rt.NativeObject):
@@ -389,12 +382,7 @@ class Menu(_rt.NativeObject):
     @property
     def all_items(self) -> list[MenuItem]:
         raw = _C.native_menu_get_all_items(self._handle)
-        return _rt.take_handles(
-            raw,
-            raw.menu_items,
-            MenuItem,
-            _C.native_menu_item_list_release,
-        )
+        return _rt.take_handles(raw, raw.menu_items, MenuItem, _C.native_menu_item_list_release)
 
     def open(
         self,
@@ -428,17 +416,8 @@ class Menu(_rt.NativeObject):
             if event is not None:
                 _rt.deliver_event(callback, event)
 
-        return _rt.add_listener(
-            _C.native_menu_add_listener,
-            _C.native_menu_event_callback_t,
-            trampoline,
-            self._handle,
-        )
+        return _rt.add_listener(_C.native_menu_add_listener, _C.native_menu_event_callback_t, trampoline, self._handle)
 
     def remove_listener(self, listener_id: int) -> bool:
         """Unregisters a listener. Returns False if unknown."""
-        return _rt.remove_listener(
-            _C.native_menu_remove_listener,
-            listener_id,
-            self._handle,
-        )
+        return _rt.remove_listener(_C.native_menu_remove_listener, listener_id, self._handle)

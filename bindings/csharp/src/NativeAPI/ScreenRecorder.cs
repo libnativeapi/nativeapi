@@ -82,57 +82,14 @@ public sealed partial class ScreenRecorder : IDisposable
     private ulong _nativeHandle;
     public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
-
-    public ScreenRecorder(ulong nativeHandle, bool ownsHandle = true)
-    {
-        _nativeHandle = nativeHandle;
-        _ownsHandle = ownsHandle;
-        if (!ownsHandle)
-        {
-            GC.SuppressFinalize(this);
-        }
-    }
-
-    ~ScreenRecorder() => ReleaseHandle(finalizing: true);
-
-    public void Dispose()
-    {
-        ReleaseHandle(finalizing: false);
-        GC.SuppressFinalize(this);
-    }
-
-    private void ReleaseHandle(bool finalizing)
-    {
-        if (!_ownsHandle)
-        {
-            return;
-        }
-        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
-        if (handle != 0)
-        {
-            if (finalizing)
-            {
-                Interop.native_handle_finalize_u64(handle);
-            }
-            else
-            {
-                Interop.native_screen_recorder_free(handle);
-            }
-        }
-    }
+    public ScreenRecorder(ulong nativeHandle, bool ownsHandle = true) { _nativeHandle = nativeHandle; _ownsHandle = ownsHandle; if (!ownsHandle) GC.SuppressFinalize(this); }
+    ~ScreenRecorder() => Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, true, Interop.native_screen_recorder_free);
+    public void Dispose() { Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, false, Interop.native_screen_recorder_free); GC.SuppressFinalize(this); }
 
     /// <summary>Creates a new ScreenRecorder; returns null if the native side failed.</summary>
-    public static ScreenRecorder? Create()
-    {
-        var handle = Interop.native_screen_recorder_create();
-        return handle == 0 ? null : new ScreenRecorder(handle);
-    }
+    public static ScreenRecorder? Create() => Interop.WrapOwned(Interop.native_screen_recorder_create(), static __h => new ScreenRecorder(__h));
 
-    public static bool IsSupported()
-    {
-        var rawResult = Interop.native_screen_recorder_is_supported();
-        return rawResult;
-    }
+    public static bool IsSupported() => Interop.native_screen_recorder_is_supported();
 
     public bool Start(CaptureSource? source, string filePath, ScreenRecordingOptions options)
     {
@@ -152,95 +109,17 @@ public sealed partial class ScreenRecorder : IDisposable
         }
     }
 
-    public bool Stop()
-    {
-        try
-        {
-            var rawResult = Interop.native_screen_recorder_stop(NativeHandle);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool Stop() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_screen_recorder_stop(__h));
 
-    public bool Cancel()
-    {
-        try
-        {
-            var rawResult = Interop.native_screen_recorder_cancel(NativeHandle);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool Cancel() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_screen_recorder_cancel(__h));
 
-    public ScreenRecordingState State
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_screen_recorder_get_state(NativeHandle);
-                return (ScreenRecordingState)rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public ScreenRecordingState State => Interop.WithHandle(this, NativeHandle, __h => (ScreenRecordingState)Interop.native_screen_recorder_get_state(__h));
 
-    public bool IsActive
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_screen_recorder_is_active(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsActive => Interop.WithHandle(this, NativeHandle, __h => Interop.native_screen_recorder_is_active(__h));
 
-    public double Duration
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_screen_recorder_get_duration(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public double Duration => Interop.WithHandle(this, NativeHandle, __h => Interop.native_screen_recorder_get_duration(__h));
 
-    public string? FilePath
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_screen_recorder_get_file_path(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? FilePath => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_screen_recorder_get_file_path(__h)));
 
     /// <summary>Registers <paramref name="callback"/> for every ScreenRecordingEvent this ScreenRecorder emits.</summary>
     /// <remarks>

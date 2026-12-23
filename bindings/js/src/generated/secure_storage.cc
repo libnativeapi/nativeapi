@@ -7,88 +7,42 @@ namespace nativeapi_js {
 namespace {
 
 napi_value Js_native_secure_storage_create(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_secure_storage_create(); });
   return Value::BigInt(result).ToJs(env);
 }
 
 napi_value Js_native_secure_storage_create_with_scope(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  const char* p0 = {};
-  if (!GetString(env, args[0], arena, &p0)) {
-    return nullptr;
-  }
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[0], arena, &p0));
   auto result = OnMainThread([&] { return native_secure_storage_create_with_scope(p0); });
   return Value::BigInt(result).ToJs(env);
 }
 
 napi_value Js_native_secure_storage_free(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   OnMainThread([&] { return native_secure_storage_free(self); });
   return Undefined(env);
 }
 
 napi_value Js_native_secure_storage_set(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  const char* p0 = {};
-  if (!GetString(env, args[1], arena, &p0)) {
-    return nullptr;
-  }
-  const char* p1 = {};
-  if (!GetString(env, args[2], arena, &p1)) {
-    return nullptr;
-  }
+  NATIVEAPI_SELF;
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[1], arena, &p0));
+  const char* p1 = {}; NATIVEAPI_CHECK(GetString(env, args[2], arena, &p1));
   auto result = OnMainThread([&] { return native_secure_storage_set(self, p0, p1); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_secure_storage_get(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  const char* p0 = {};
-  if (!GetString(env, args[1], arena, &p0)) {
-    return nullptr;
-  }
-  const char* p1 = {};
-  if (!GetString(env, args[2], arena, &p1)) {
-    return nullptr;
-  }
+  NATIVEAPI_SELF;
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[1], arena, &p0));
+  const char* p1 = {}; NATIVEAPI_CHECK(GetString(env, args[2], arena, &p1));
   auto result = OnMainThread([&] { return native_secure_storage_get(self, p0, p1); });
   Value value = Value::String(result ? result : "");
   free_c_str(result);
@@ -96,69 +50,33 @@ napi_value Js_native_secure_storage_get(napi_env env, napi_callback_info info) {
 }
 
 napi_value Js_native_secure_storage_remove(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  const char* p0 = {};
-  if (!GetString(env, args[1], arena, &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_SELF;
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[1], arena, &p0));
   auto result = OnMainThread([&] { return native_secure_storage_remove(self, p0); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_secure_storage_clear(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_secure_storage_clear(self); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_secure_storage_contains(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  const char* p0 = {};
-  if (!GetString(env, args[1], arena, &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_SELF;
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[1], arena, &p0));
   auto result = OnMainThread([&] { return native_secure_storage_contains(self, p0); });
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_secure_storage_get_keys(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_secure_storage_get_keys(self); });
   Value value = CopyStringList(result);
   native_string_list_free(&result);
@@ -166,31 +84,15 @@ napi_value Js_native_secure_storage_get_keys(napi_env env, napi_callback_info in
 }
 
 napi_value Js_native_secure_storage_get_size(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_secure_storage_get_size(self); });
   return Value::Number(static_cast<double>(result)).ToJs(env);
 }
 
 napi_value Js_native_secure_storage_get_all(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_secure_storage_get_all(self); });
   Value value = CopyStringMap(result);
   native_string_map_free(&result);
@@ -198,16 +100,8 @@ napi_value Js_native_secure_storage_get_all(napi_env env, napi_callback_info inf
 }
 
 napi_value Js_native_secure_storage_get_scope(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_secure_storage_get_scope(self); });
   Value value = Value::String(result ? result : "");
   free_c_str(result);
@@ -215,12 +109,7 @@ napi_value Js_native_secure_storage_get_scope(napi_env env, napi_callback_info i
 }
 
 napi_value Js_native_secure_storage_is_available(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_secure_storage_is_available(); });
   return Value::Bool(result).ToJs(env);
 }

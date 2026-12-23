@@ -16,91 +16,18 @@ public sealed partial class KeyboardMonitor : IDisposable
     private ulong _nativeHandle;
     public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
-
-    public KeyboardMonitor(ulong nativeHandle, bool ownsHandle = true)
-    {
-        _nativeHandle = nativeHandle;
-        _ownsHandle = ownsHandle;
-        if (!ownsHandle)
-        {
-            GC.SuppressFinalize(this);
-        }
-    }
-
-    ~KeyboardMonitor() => ReleaseHandle(finalizing: true);
-
-    public void Dispose()
-    {
-        ReleaseHandle(finalizing: false);
-        GC.SuppressFinalize(this);
-    }
-
-    private void ReleaseHandle(bool finalizing)
-    {
-        if (!_ownsHandle)
-        {
-            return;
-        }
-        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
-        if (handle != 0)
-        {
-            if (finalizing)
-            {
-                Interop.native_handle_finalize_u64(handle);
-            }
-            else
-            {
-                Interop.native_keyboard_monitor_free(handle);
-            }
-        }
-    }
+    public KeyboardMonitor(ulong nativeHandle, bool ownsHandle = true) { _nativeHandle = nativeHandle; _ownsHandle = ownsHandle; if (!ownsHandle) GC.SuppressFinalize(this); }
+    ~KeyboardMonitor() => Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, true, Interop.native_keyboard_monitor_free);
+    public void Dispose() { Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, false, Interop.native_keyboard_monitor_free); GC.SuppressFinalize(this); }
 
     /// <summary>Creates a new KeyboardMonitor; returns null if the native side failed.</summary>
-    public static KeyboardMonitor? Create()
-    {
-        var handle = Interop.native_keyboard_monitor_create();
-        return handle == 0 ? null : new KeyboardMonitor(handle);
-    }
+    public static KeyboardMonitor? Create() => Interop.WrapOwned(Interop.native_keyboard_monitor_create(), static __h => new KeyboardMonitor(__h));
 
-    public void Start()
-    {
-        try
-        {
-            Interop.native_keyboard_monitor_start(NativeHandle);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void Start() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_keyboard_monitor_start(__h));
 
-    public void Stop()
-    {
-        try
-        {
-            Interop.native_keyboard_monitor_stop(NativeHandle);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void Stop() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_keyboard_monitor_stop(__h));
 
-    public bool IsMonitoring
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_keyboard_monitor_is_monitoring(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsMonitoring => Interop.WithHandle(this, NativeHandle, __h => Interop.native_keyboard_monitor_is_monitoring(__h));
 
     /// <summary>Registers <paramref name="callback"/> for every KeyboardEvent this KeyboardMonitor emits.</summary>
     /// <remarks>

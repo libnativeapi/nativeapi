@@ -7,12 +7,7 @@ namespace nativeapi_js {
 namespace {
 
 napi_value Js_native_app_info_get_name(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_app_info_get_name(); });
   Value value = Value::String(result ? result : "");
   free_c_str(result);
@@ -20,12 +15,7 @@ napi_value Js_native_app_info_get_name(napi_env env, napi_callback_info info) {
 }
 
 napi_value Js_native_app_info_get_identifier(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_app_info_get_identifier(); });
   Value value = Value::String(result ? result : "");
   free_c_str(result);
@@ -33,12 +23,7 @@ napi_value Js_native_app_info_get_identifier(napi_env env, napi_callback_info in
 }
 
 napi_value Js_native_app_info_get_version(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_app_info_get_version(); });
   Value value = Value::String(result ? result : "");
   free_c_str(result);
@@ -46,12 +31,7 @@ napi_value Js_native_app_info_get_version(napi_env env, napi_callback_info info)
 }
 
 napi_value Js_native_app_info_get_build_number(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_app_info_get_build_number(); });
   Value value = Value::String(result ? result : "");
   free_c_str(result);

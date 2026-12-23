@@ -10,6 +10,9 @@ import 'package:ffi/ffi.dart' as pkg_ffi;
 
 import 'tray_icon.dart';
 
+import 'shared_types.dart';
+import 'callbacks.dart';
+
 /// TrayManager is a singleton class that provides system tray functionality.
 ///
 /// This class provides centralized access to system tray capabilities and manages existing tray icons. It ensures that there's only one instance of the tray manager throughout the application lifetime and provides thread-safe operations for accessing tray icons.

@@ -14,7 +14,27 @@ import (
 	"unsafe"
 )
 
-// ClipboardData holds the native ClipboardData value.
+func newNativeHandle(value uint64, borrowed bool) *nativeHandle {
+	state := &nativeHandle{value: value, borrowed: borrowed}
+	if !borrowed {
+		runtime.SetFinalizer(state, func(h *nativeHandle) {
+			if h.value != 0 && !h.borrowed {
+				C.native_handle_finalize_u64(C.uint64_t(h.value))
+				h.value = 0
+			}
+		})
+	}
+	return state
+}
+func releaseNativeHandle(h *nativeHandle, free func(uint64)) {
+	if h == nil || h.value == 0 || h.borrowed {
+		return
+	}
+	runtime.SetFinalizer(h, nil)
+	free(h.value)
+	h.value = 0
+}
+
 type ClipboardData struct {
 	Text      *string
 	HTML      *string
@@ -96,23 +116,16 @@ func goEvent_native_clipboard_event_t(handle C.uintptr_t, event *C.native_clipbo
 
 type clipboard struct{}
 
-// Clipboard provides access to the native Clipboard singleton.
-// It has no owned handle and does not need to be released.
 var Clipboard = clipboard{}
 
-// IsSupported invokes the native IsSupported operation.
 func (c clipboard) IsSupported() bool {
 	result := C.native_clipboard_is_supported()
 	return bool(result)
 }
-
-// IsChangeMonitoringSupported invokes the native IsChangeMonitoringSupported operation.
 func (c clipboard) IsChangeMonitoringSupported() bool {
 	result := C.native_clipboard_is_change_monitoring_supported()
 	return bool(result)
 }
-
-// Read invokes the native Read operation.
 func (c clipboard) Read(callback func(bool, ClipboardData)) {
 	var cArg0Fn C.native_clipboard_read_callback_t
 	var cArg0Data unsafe.Pointer
@@ -124,8 +137,6 @@ func (c clipboard) Read(callback func(bool, ClipboardData)) {
 	}
 	C.native_clipboard_read(cArg0Fn, cArg0Data, cArg0Release)
 }
-
-// ReadText invokes the native ReadText operation.
 func (c clipboard) ReadText(callback func(bool, *string)) {
 	var cArg0Fn C.native_clipboard_read_text_callback_t
 	var cArg0Data unsafe.Pointer
@@ -137,8 +148,6 @@ func (c clipboard) ReadText(callback func(bool, *string)) {
 	}
 	C.native_clipboard_read_text(cArg0Fn, cArg0Data, cArg0Release)
 }
-
-// ReadHTML invokes the native ReadHtml operation.
 func (c clipboard) ReadHTML(callback func(bool, *string)) {
 	var cArg0Fn C.native_clipboard_read_html_callback_t
 	var cArg0Data unsafe.Pointer
@@ -150,8 +159,6 @@ func (c clipboard) ReadHTML(callback func(bool, *string)) {
 	}
 	C.native_clipboard_read_html(cArg0Fn, cArg0Data, cArg0Release)
 }
-
-// ReadRtf invokes the native ReadRtf operation.
 func (c clipboard) ReadRtf(callback func(bool, *string)) {
 	var cArg0Fn C.native_clipboard_read_rtf_callback_t
 	var cArg0Data unsafe.Pointer
@@ -163,8 +170,6 @@ func (c clipboard) ReadRtf(callback func(bool, *string)) {
 	}
 	C.native_clipboard_read_rtf(cArg0Fn, cArg0Data, cArg0Release)
 }
-
-// ReadImage invokes the native ReadImage operation.
 func (c clipboard) ReadImage(callback func(bool, *Image)) {
 	var cArg0Fn C.native_clipboard_read_image_callback_t
 	var cArg0Data unsafe.Pointer
@@ -176,8 +181,6 @@ func (c clipboard) ReadImage(callback func(bool, *Image)) {
 	}
 	C.native_clipboard_read_image(cArg0Fn, cArg0Data, cArg0Release)
 }
-
-// ReadFilePaths invokes the native ReadFilePaths operation.
 func (c clipboard) ReadFilePaths(callback func(bool, []string)) {
 	var cArg0Fn C.native_clipboard_read_file_paths_callback_t
 	var cArg0Data unsafe.Pointer
@@ -189,8 +192,6 @@ func (c clipboard) ReadFilePaths(callback func(bool, []string)) {
 	}
 	C.native_clipboard_read_file_paths(cArg0Fn, cArg0Data, cArg0Release)
 }
-
-// ReadFormatBase64 invokes the native ReadFormatBase64 operation.
 func (c clipboard) ReadFormatBase64(format string, callback func(bool, *string)) {
 	cArg0 := C.CString(format)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -204,9 +205,6 @@ func (c clipboard) ReadFormatBase64(format string, callback func(bool, *string))
 	}
 	C.native_clipboard_read_format_base64(cArg0, cArg1Fn, cArg1Data, cArg1Release)
 }
-
-// Write invokes the native Write operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (c clipboard) Write(data ClipboardData) error {
 	if !validClipboardOptionalText(data.Text) || !validClipboardOptionalText(data.HTML) || !validClipboardOptionalText(data.RTF) || !validClipboardPaths(data.FilePaths) {
 		return ErrOperationFailed
@@ -219,9 +217,6 @@ func (c clipboard) Write(data ClipboardData) error {
 	}
 	return nil
 }
-
-// WriteText invokes the native WriteText operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (c clipboard) WriteText(text string) error {
 	if !validClipboardText(text) {
 		return ErrOperationFailed
@@ -234,8 +229,6 @@ func (c clipboard) WriteText(text string) error {
 	}
 	return nil
 }
-
-// WriteAsync invokes the native WriteAsync operation.
 func (c clipboard) WriteAsync(data ClipboardData, callback func(bool)) {
 	if !validClipboardOptionalText(data.Text) || !validClipboardOptionalText(data.HTML) || !validClipboardOptionalText(data.RTF) || !validClipboardPaths(data.FilePaths) {
 		if callback != nil {
@@ -255,8 +248,6 @@ func (c clipboard) WriteAsync(data ClipboardData, callback func(bool)) {
 	}
 	C.native_clipboard_write_async(cArg0, cArg1Fn, cArg1Data, cArg1Release)
 }
-
-// WriteTextAsync invokes the native WriteTextAsync operation.
 func (c clipboard) WriteTextAsync(text string, callback func(bool)) {
 	if !validClipboardText(text) {
 		if callback != nil {
@@ -276,9 +267,6 @@ func (c clipboard) WriteTextAsync(text string, callback func(bool)) {
 	}
 	C.native_clipboard_write_text_async(cArg0, cArg1Fn, cArg1Data, cArg1Release)
 }
-
-// WriteHTML invokes the native WriteHtml operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (c clipboard) WriteHTML(html string) error {
 	if !validClipboardText(html) {
 		return ErrOperationFailed
@@ -291,9 +279,6 @@ func (c clipboard) WriteHTML(html string) error {
 	}
 	return nil
 }
-
-// WriteRtf invokes the native WriteRtf operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (c clipboard) WriteRtf(rtf string) error {
 	if !validClipboardText(rtf) {
 		return ErrOperationFailed
@@ -306,9 +291,6 @@ func (c clipboard) WriteRtf(rtf string) error {
 	}
 	return nil
 }
-
-// WriteImage invokes the native WriteImage operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (c clipboard) WriteImage(image *Image) error {
 	result := C.native_clipboard_write_image(C.native_image_t(image.nativeHandleValue()))
 	if !bool(result) {
@@ -316,9 +298,6 @@ func (c clipboard) WriteImage(image *Image) error {
 	}
 	return nil
 }
-
-// WriteFilePaths invokes the native WriteFilePaths operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (c clipboard) WriteFilePaths(filePaths []string) error {
 	if !validClipboardPaths(filePaths) {
 		return ErrOperationFailed
@@ -331,9 +310,6 @@ func (c clipboard) WriteFilePaths(filePaths []string) error {
 	}
 	return nil
 }
-
-// WriteFormatBase64 invokes the native WriteFormatBase64 operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (c clipboard) WriteFormatBase64(format, base64Data string) error {
 	if !validClipboardText(format) || !validClipboardText(base64Data) {
 		return ErrOperationFailed
@@ -348,9 +324,6 @@ func (c clipboard) WriteFormatBase64(format, base64Data string) error {
 	}
 	return nil
 }
-
-// Clear invokes the native Clear operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (c clipboard) Clear() error {
 	result := C.native_clipboard_clear()
 	if !bool(result) {
@@ -358,65 +331,44 @@ func (c clipboard) Clear() error {
 	}
 	return nil
 }
-
-// ChangeCount invokes the native GetChangeCount operation.
 func (c clipboard) ChangeCount() int64 {
 	result := C.native_clipboard_get_change_count()
 	return int64(result)
 }
-
-// IsConcealed invokes the native IsConcealed operation.
 func (c clipboard) IsConcealed() bool {
 	result := C.native_clipboard_is_concealed()
 	return bool(result)
 }
-
-// HasText invokes the native HasText operation.
 func (c clipboard) HasText() bool {
 	result := C.native_clipboard_has_text()
 	return bool(result)
 }
-
-// HasHTML invokes the native HasHtml operation.
 func (c clipboard) HasHTML() bool {
 	result := C.native_clipboard_has_html()
 	return bool(result)
 }
-
-// HasRtf invokes the native HasRtf operation.
 func (c clipboard) HasRtf() bool {
 	result := C.native_clipboard_has_rtf()
 	return bool(result)
 }
-
-// HasImage invokes the native HasImage operation.
 func (c clipboard) HasImage() bool {
 	result := C.native_clipboard_has_image()
 	return bool(result)
 }
-
-// HasFilePaths invokes the native HasFilePaths operation.
 func (c clipboard) HasFilePaths() bool {
 	result := C.native_clipboard_has_file_paths()
 	return bool(result)
 }
-
-// HasFormat invokes the native HasFormat operation.
 func (c clipboard) HasFormat(format string) bool {
 	cArg0 := C.CString(format)
 	defer C.free(unsafe.Pointer(cArg0))
 	result := C.native_clipboard_has_format(cArg0)
 	return bool(result)
 }
-
-// IsMonitoring invokes the native IsMonitoring operation.
 func (c clipboard) IsMonitoring() bool {
 	result := C.native_clipboard_is_monitoring()
 	return bool(result)
 }
-
-// AddListener invokes callback synchronously on the native UI thread.
-// Remove the listener before releasing its owner. A nil callback is invalid.
 func (c clipboard) AddListener(callback func(ClipboardEvent)) (ListenerID, error) {
 	if callback == nil {
 		return 0, invalidArgument("Clipboard.AddListener")
@@ -428,8 +380,6 @@ func (c clipboard) AddListener(callback func(ClipboardEvent)) (ListenerID, error
 	}
 	return ListenerID(id), nil
 }
-
-// RemoveListener unregisters id; an unknown id returns an error.
 func (c clipboard) RemoveListener(id ListenerID) error {
 	if !bool(C.native_clipboard_remove_listener(C.native_listener_id_t(id))) {
 		return nativeError("Clipboard.RemoveListener")
@@ -437,24 +387,13 @@ func (c clipboard) RemoveListener(id ListenerID) error {
 	return nil
 }
 
-// ClipboardScope owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type ClipboardScope struct{ *nativeHandle }
 
 func wrapClipboardScope(value uint64, borrowed bool) *ClipboardScope {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapClipboardScopeState(state)
+	return wrapClipboardScopeState(newNativeHandle(value, borrowed))
 }
 func wrapClipboardScopeState(state *nativeHandle) *ClipboardScope {
 	return &ClipboardScope{state}
@@ -465,25 +404,15 @@ func (cs *ClipboardScope) nativeHandleValue() uint64 {
 	}
 	return cs.nativeHandle.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (cs *ClipboardScope) Release() {
-	if cs.nativeHandleValue() == 0 || cs.borrowed {
-		return
+	if cs.nativeHandleValue() != 0 {
+		releaseNativeHandle(cs.nativeHandle, func(v uint64) { C.native_clipboard_scope_free(C.native_clipboard_scope_t(v)) })
 	}
-	runtime.SetFinalizer(cs.nativeHandle, nil)
-	C.native_clipboard_scope_free(C.native_clipboard_scope_t(cs.value))
-	cs.value = 0
 }
-
-// ClipboardScopeIsSupported invokes the native IsSupported operation.
 func ClipboardScopeIsSupported() bool {
 	result := C.native_clipboard_scope_is_supported()
 	return bool(result)
 }
-
-// ClipboardScopeCreateUnique invokes the native CreateUnique operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func ClipboardScopeCreateUnique() (*ClipboardScope, error) {
 	result := C.native_clipboard_scope_create_unique()
 	if result == 0 {
@@ -491,9 +420,6 @@ func ClipboardScopeCreateUnique() (*ClipboardScope, error) {
 	}
 	return wrapClipboardScope(uint64(result), false), nil
 }
-
-// ClipboardScopeFromName invokes the native FromName operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func ClipboardScopeFromName(name string) (*ClipboardScope, error) {
 	cArg0 := C.CString(name)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -503,32 +429,22 @@ func ClipboardScopeFromName(name string) (*ClipboardScope, error) {
 	}
 	return wrapClipboardScope(uint64(result), false), nil
 }
-
-// Name invokes the native GetName operation.
 func (cs *ClipboardScope) Name() string {
 	result := C.native_clipboard_scope_get_name(C.native_clipboard_scope_t(cs.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// IsUnique invokes the native IsUnique operation.
 func (cs *ClipboardScope) IsUnique() bool {
 	result := C.native_clipboard_scope_is_unique(C.native_clipboard_scope_t(cs.nativeHandleValue()))
 	return bool(result)
 }
-
-// IsReleased invokes the native IsReleased operation.
 func (cs *ClipboardScope) IsReleased() bool {
 	result := C.native_clipboard_scope_is_released(C.native_clipboard_scope_t(cs.nativeHandleValue()))
 	return bool(result)
 }
-
-// ReleaseClipboardScope invokes the native Release operation.
 func (cs *ClipboardScope) ReleaseClipboardScope() {
 	C.native_clipboard_scope_release(C.native_clipboard_scope_t(cs.nativeHandleValue()))
 }
-
-// Read invokes the native Read operation.
 func (cs *ClipboardScope) Read(callback func(bool, ClipboardData)) {
 	var cArg0Fn C.native_clipboard_scope_read_callback_t
 	var cArg0Data unsafe.Pointer
@@ -540,8 +456,6 @@ func (cs *ClipboardScope) Read(callback func(bool, ClipboardData)) {
 	}
 	C.native_clipboard_scope_read(C.native_clipboard_scope_t(cs.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
 }
-
-// ReadText invokes the native ReadText operation.
 func (cs *ClipboardScope) ReadText(callback func(bool, *string)) {
 	var cArg0Fn C.native_clipboard_scope_read_text_callback_t
 	var cArg0Data unsafe.Pointer
@@ -553,8 +467,6 @@ func (cs *ClipboardScope) ReadText(callback func(bool, *string)) {
 	}
 	C.native_clipboard_scope_read_text(C.native_clipboard_scope_t(cs.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
 }
-
-// ReadHTML invokes the native ReadHtml operation.
 func (cs *ClipboardScope) ReadHTML(callback func(bool, *string)) {
 	var cArg0Fn C.native_clipboard_scope_read_html_callback_t
 	var cArg0Data unsafe.Pointer
@@ -566,8 +478,6 @@ func (cs *ClipboardScope) ReadHTML(callback func(bool, *string)) {
 	}
 	C.native_clipboard_scope_read_html(C.native_clipboard_scope_t(cs.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
 }
-
-// ReadRtf invokes the native ReadRtf operation.
 func (cs *ClipboardScope) ReadRtf(callback func(bool, *string)) {
 	var cArg0Fn C.native_clipboard_scope_read_rtf_callback_t
 	var cArg0Data unsafe.Pointer
@@ -579,8 +489,6 @@ func (cs *ClipboardScope) ReadRtf(callback func(bool, *string)) {
 	}
 	C.native_clipboard_scope_read_rtf(C.native_clipboard_scope_t(cs.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
 }
-
-// ReadImage invokes the native ReadImage operation.
 func (cs *ClipboardScope) ReadImage(callback func(bool, *Image)) {
 	var cArg0Fn C.native_clipboard_scope_read_image_callback_t
 	var cArg0Data unsafe.Pointer
@@ -592,8 +500,6 @@ func (cs *ClipboardScope) ReadImage(callback func(bool, *Image)) {
 	}
 	C.native_clipboard_scope_read_image(C.native_clipboard_scope_t(cs.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
 }
-
-// ReadFilePaths invokes the native ReadFilePaths operation.
 func (cs *ClipboardScope) ReadFilePaths(callback func(bool, []string)) {
 	var cArg0Fn C.native_clipboard_scope_read_file_paths_callback_t
 	var cArg0Data unsafe.Pointer
@@ -605,8 +511,6 @@ func (cs *ClipboardScope) ReadFilePaths(callback func(bool, []string)) {
 	}
 	C.native_clipboard_scope_read_file_paths(C.native_clipboard_scope_t(cs.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
 }
-
-// ReadFormatBase64 invokes the native ReadFormatBase64 operation.
 func (cs *ClipboardScope) ReadFormatBase64(format string, callback func(bool, *string)) {
 	cArg0 := C.CString(format)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -620,9 +524,6 @@ func (cs *ClipboardScope) ReadFormatBase64(format string, callback func(bool, *s
 	}
 	C.native_clipboard_scope_read_format_base64(C.native_clipboard_scope_t(cs.nativeHandleValue()), cArg0, cArg1Fn, cArg1Data, cArg1Release)
 }
-
-// Write invokes the native Write operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (cs *ClipboardScope) Write(data ClipboardData) error {
 	if !validClipboardOptionalText(data.Text) || !validClipboardOptionalText(data.HTML) || !validClipboardOptionalText(data.RTF) || !validClipboardPaths(data.FilePaths) {
 		return ErrOperationFailed
@@ -635,9 +536,6 @@ func (cs *ClipboardScope) Write(data ClipboardData) error {
 	}
 	return nil
 }
-
-// WriteText invokes the native WriteText operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (cs *ClipboardScope) WriteText(text string) error {
 	if !validClipboardText(text) {
 		return ErrOperationFailed
@@ -650,9 +548,6 @@ func (cs *ClipboardScope) WriteText(text string) error {
 	}
 	return nil
 }
-
-// WriteHTML invokes the native WriteHtml operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (cs *ClipboardScope) WriteHTML(html string) error {
 	if !validClipboardText(html) {
 		return ErrOperationFailed
@@ -665,9 +560,6 @@ func (cs *ClipboardScope) WriteHTML(html string) error {
 	}
 	return nil
 }
-
-// WriteRtf invokes the native WriteRtf operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (cs *ClipboardScope) WriteRtf(rtf string) error {
 	if !validClipboardText(rtf) {
 		return ErrOperationFailed
@@ -680,9 +572,6 @@ func (cs *ClipboardScope) WriteRtf(rtf string) error {
 	}
 	return nil
 }
-
-// WriteImage invokes the native WriteImage operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (cs *ClipboardScope) WriteImage(image *Image) error {
 	result := C.native_clipboard_scope_write_image(C.native_clipboard_scope_t(cs.nativeHandleValue()), C.native_image_t(image.nativeHandleValue()))
 	if !bool(result) {
@@ -690,9 +579,6 @@ func (cs *ClipboardScope) WriteImage(image *Image) error {
 	}
 	return nil
 }
-
-// WriteFilePaths invokes the native WriteFilePaths operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (cs *ClipboardScope) WriteFilePaths(filePaths []string) error {
 	if !validClipboardPaths(filePaths) {
 		return ErrOperationFailed
@@ -705,9 +591,6 @@ func (cs *ClipboardScope) WriteFilePaths(filePaths []string) error {
 	}
 	return nil
 }
-
-// WriteFormatBase64 invokes the native WriteFormatBase64 operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (cs *ClipboardScope) WriteFormatBase64(format, base64Data string) error {
 	if !validClipboardText(format) || !validClipboardText(base64Data) {
 		return ErrOperationFailed
@@ -722,9 +605,6 @@ func (cs *ClipboardScope) WriteFormatBase64(format, base64Data string) error {
 	}
 	return nil
 }
-
-// Clear invokes the native Clear operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (cs *ClipboardScope) Clear() error {
 	result := C.native_clipboard_scope_clear(C.native_clipboard_scope_t(cs.nativeHandleValue()))
 	if !bool(result) {
@@ -732,65 +612,44 @@ func (cs *ClipboardScope) Clear() error {
 	}
 	return nil
 }
-
-// ChangeCount invokes the native GetChangeCount operation.
 func (cs *ClipboardScope) ChangeCount() int64 {
 	result := C.native_clipboard_scope_get_change_count(C.native_clipboard_scope_t(cs.nativeHandleValue()))
 	return int64(result)
 }
-
-// IsConcealed invokes the native IsConcealed operation.
 func (cs *ClipboardScope) IsConcealed() bool {
 	result := C.native_clipboard_scope_is_concealed(C.native_clipboard_scope_t(cs.nativeHandleValue()))
 	return bool(result)
 }
-
-// HasText invokes the native HasText operation.
 func (cs *ClipboardScope) HasText() bool {
 	result := C.native_clipboard_scope_has_text(C.native_clipboard_scope_t(cs.nativeHandleValue()))
 	return bool(result)
 }
-
-// HasHTML invokes the native HasHtml operation.
 func (cs *ClipboardScope) HasHTML() bool {
 	result := C.native_clipboard_scope_has_html(C.native_clipboard_scope_t(cs.nativeHandleValue()))
 	return bool(result)
 }
-
-// HasRtf invokes the native HasRtf operation.
 func (cs *ClipboardScope) HasRtf() bool {
 	result := C.native_clipboard_scope_has_rtf(C.native_clipboard_scope_t(cs.nativeHandleValue()))
 	return bool(result)
 }
-
-// HasImage invokes the native HasImage operation.
 func (cs *ClipboardScope) HasImage() bool {
 	result := C.native_clipboard_scope_has_image(C.native_clipboard_scope_t(cs.nativeHandleValue()))
 	return bool(result)
 }
-
-// HasFilePaths invokes the native HasFilePaths operation.
 func (cs *ClipboardScope) HasFilePaths() bool {
 	result := C.native_clipboard_scope_has_file_paths(C.native_clipboard_scope_t(cs.nativeHandleValue()))
 	return bool(result)
 }
-
-// HasFormat invokes the native HasFormat operation.
 func (cs *ClipboardScope) HasFormat(format string) bool {
 	cArg0 := C.CString(format)
 	defer C.free(unsafe.Pointer(cArg0))
 	result := C.native_clipboard_scope_has_format(C.native_clipboard_scope_t(cs.nativeHandleValue()), cArg0)
 	return bool(result)
 }
-
-// IsMonitoring invokes the native IsMonitoring operation.
 func (cs *ClipboardScope) IsMonitoring() bool {
 	result := C.native_clipboard_scope_is_monitoring(C.native_clipboard_scope_t(cs.nativeHandleValue()))
 	return bool(result)
 }
-
-// AddListener invokes callback synchronously on the native UI thread.
-// Remove the listener before releasing its owner. A nil callback is invalid.
 func (cs *ClipboardScope) AddListener(callback func(ClipboardEvent)) (ListenerID, error) {
 	if callback == nil {
 		return 0, invalidArgument("ClipboardScope.AddListener")
@@ -802,8 +661,6 @@ func (cs *ClipboardScope) AddListener(callback func(ClipboardEvent)) (ListenerID
 	}
 	return ListenerID(id), nil
 }
-
-// RemoveListener unregisters id; an unknown id returns an error.
 func (cs *ClipboardScope) RemoveListener(id ListenerID) error {
 	if !bool(C.native_clipboard_scope_remove_listener(C.native_clipboard_scope_t(cs.nativeHandleValue()), C.native_listener_id_t(id))) {
 		return nativeError("ClipboardScope.RemoveListener")
@@ -811,7 +668,6 @@ func (cs *ClipboardScope) RemoveListener(id ListenerID) error {
 	return nil
 }
 
-// Point holds the native Point value.
 type Point struct {
 	X float64
 	Y float64
@@ -835,7 +691,6 @@ func toCPoint(value Point) (C.native_point_t, func()) {
 	}
 }
 
-// Size holds the native Size value.
 type Size struct {
 	Width  float64
 	Height float64
@@ -859,7 +714,6 @@ func toCSize(value Size) (C.native_size_t, func()) {
 	}
 }
 
-// Rectangle holds the native Rectangle value.
 type Rectangle struct {
 	X      float64
 	Y      float64
@@ -889,7 +743,6 @@ func toCRectangle(value Rectangle) (C.native_rectangle_t, func()) {
 	}
 }
 
-// EdgeInsets holds the native EdgeInsets value.
 type EdgeInsets struct {
 	Top    float64
 	Right  float64
@@ -918,20 +771,15 @@ func toCEdgeInsets(value EdgeInsets) (C.native_edge_insets_t, func()) {
 		}
 	}
 }
-
-// EdgeInsetsAll invokes the native All operation.
 func EdgeInsetsAll(value float64) EdgeInsets {
 	result := C.native_edge_insets_all(C.double(value))
 	return fromCEdgeInsets(result)
 }
-
-// EdgeInsetsSymmetric invokes the native Symmetric operation.
 func EdgeInsetsSymmetric(vertical, horizontal float64) EdgeInsets {
 	result := C.native_edge_insets_symmetric(C.double(vertical), C.double(horizontal))
 	return fromCEdgeInsets(result)
 }
 
-// Color holds the native Color value.
 type Color struct {
 	R uint8
 	G uint8
@@ -960,30 +808,22 @@ func toCColor(value Color) (C.native_color_t, func()) {
 		}
 	}
 }
-
-// ColorFromRGBA invokes the native FromRGBA operation.
 func ColorFromRGBA(red, green, blue, alpha uint8) Color {
 	result := C.native_color_from_rgba(C.uchar(red), C.uchar(green), C.uchar(blue), C.uchar(alpha))
 	return fromCColor(result)
 }
-
-// ColorFromHex invokes the native FromHex operation.
 func ColorFromHex(hex string) Color {
 	cArg0 := C.CString(hex)
 	defer C.free(unsafe.Pointer(cArg0))
 	result := C.native_color_from_hex(cArg0)
 	return fromCColor(result)
 }
-
-// ToRGBA invokes the native ToRGBA operation.
 func (c Color) ToRGBA() uint32 {
 	cSelf, cSelfCleanup := toCColor(c)
 	defer cSelfCleanup()
 	result := C.native_color_to_rgba(cSelf)
 	return uint32(result)
 }
-
-// ToARGB invokes the native ToARGB operation.
 func (c Color) ToARGB() uint32 {
 	cSelf, cSelfCleanup := toCColor(c)
 	defer cSelfCleanup()
@@ -1018,7 +858,6 @@ var ColorCyan = fromCColor(C.NATIVE_COLOR_CYAN)
 // ColorMagenta is the native magenta value.
 var ColorMagenta = fromCColor(C.NATIVE_COLOR_MAGENTA)
 
-// ModifierKey represents native ModifierKey values.
 type ModifierKey int32
 
 const (
@@ -1033,7 +872,6 @@ const (
 	ModifierKeyScrollLock ModifierKey = 128
 )
 
-// KeyboardAccelerator holds the native KeyboardAccelerator value.
 type KeyboardAccelerator struct {
 	Modifiers ModifierKey
 	Key       string
@@ -1058,8 +896,6 @@ func toCKeyboardAccelerator(value KeyboardAccelerator) (C.native_keyboard_accele
 		}
 	}
 }
-
-// String invokes the native ToString operation.
 func (ka KeyboardAccelerator) String() string {
 	cSelf, cSelfCleanup := toCKeyboardAccelerator(ka)
 	defer cSelfCleanup()
@@ -1067,8 +903,6 @@ func (ka KeyboardAccelerator) String() string {
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// IsEmpty invokes the native IsEmpty operation.
 func (ka KeyboardAccelerator) IsEmpty() bool {
 	cSelf, cSelfCleanup := toCKeyboardAccelerator(ka)
 	defer cSelfCleanup()
@@ -1114,24 +948,13 @@ func goEvent_native_keyboard_event_t(handle C.uintptr_t, event *C.native_keyboar
 	cgo.Handle(handle).Value().(func(KeyboardEvent))(fromCKeyboardEvent(event))
 }
 
-// EventDecision owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type EventDecision struct{ *nativeHandle }
 
 func wrapEventDecision(value uint64, borrowed bool) *EventDecision {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapEventDecisionState(state)
+	return wrapEventDecisionState(newNativeHandle(value, borrowed))
 }
 func wrapEventDecisionState(state *nativeHandle) *EventDecision {
 	return &EventDecision{state}
@@ -1142,19 +965,11 @@ func (ed *EventDecision) nativeHandleValue() uint64 {
 	}
 	return ed.nativeHandle.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (ed *EventDecision) Release() {
-	if ed.nativeHandleValue() == 0 || ed.borrowed {
-		return
+	if ed.nativeHandleValue() != 0 {
+		releaseNativeHandle(ed.nativeHandle, func(v uint64) { C.native_event_decision_free(C.native_event_decision_t(v)) })
 	}
-	runtime.SetFinalizer(ed.nativeHandle, nil)
-	C.native_event_decision_free(C.native_event_decision_t(ed.value))
-	ed.value = 0
 }
-
-// Accept invokes the native Accept operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (ed *EventDecision) Accept() error {
 	result := C.native_event_decision_accept(C.native_event_decision_t(ed.nativeHandleValue()))
 	if !bool(result) {
@@ -1162,9 +977,6 @@ func (ed *EventDecision) Accept() error {
 	}
 	return nil
 }
-
-// Cancel invokes the native Cancel operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (ed *EventDecision) Cancel() error {
 	result := C.native_event_decision_cancel(C.native_event_decision_t(ed.nativeHandleValue()))
 	if !bool(result) {
@@ -1172,31 +984,18 @@ func (ed *EventDecision) Cancel() error {
 	}
 	return nil
 }
-
-// IsPending invokes the native IsPending operation.
 func (ed *EventDecision) IsPending() bool {
 	result := C.native_event_decision_is_pending(C.native_event_decision_t(ed.nativeHandleValue()))
 	return bool(result)
 }
 
-// EventRequest owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type EventRequest struct{ *nativeHandle }
 
 func wrapEventRequest(value uint64, borrowed bool) *EventRequest {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapEventRequestState(state)
+	return wrapEventRequestState(newNativeHandle(value, borrowed))
 }
 func wrapEventRequestState(state *nativeHandle) *EventRequest {
 	return &EventRequest{state}
@@ -1207,37 +1006,23 @@ func (er *EventRequest) nativeHandleValue() uint64 {
 	}
 	return er.nativeHandle.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (er *EventRequest) Release() {
-	if er.nativeHandleValue() == 0 || er.borrowed {
-		return
+	if er.nativeHandleValue() != 0 {
+		releaseNativeHandle(er.nativeHandle, func(v uint64) { C.native_event_request_free(C.native_event_request_t(v)) })
 	}
-	runtime.SetFinalizer(er.nativeHandle, nil)
-	C.native_event_request_free(C.native_event_request_t(er.value))
-	er.value = 0
 }
-
-// IsCancelable invokes the native IsCancelable operation.
 func (er *EventRequest) IsCancelable() bool {
 	result := C.native_event_request_is_cancelable(C.native_event_request_t(er.nativeHandleValue()))
 	return bool(result)
 }
-
-// IsCancelled invokes the native IsCancelled operation.
 func (er *EventRequest) IsCancelled() bool {
 	result := C.native_event_request_is_cancelled(C.native_event_request_t(er.nativeHandleValue()))
 	return bool(result)
 }
-
-// IsPending invokes the native IsPending operation.
 func (er *EventRequest) IsPending() bool {
 	result := C.native_event_request_is_pending(C.native_event_request_t(er.nativeHandleValue()))
 	return bool(result)
 }
-
-// Cancel invokes the native Cancel operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (er *EventRequest) Cancel() error {
 	result := C.native_event_request_cancel(C.native_event_request_t(er.nativeHandleValue()))
 	if !bool(result) {
@@ -1245,15 +1030,11 @@ func (er *EventRequest) Cancel() error {
 	}
 	return nil
 }
-
-// Defer invokes the native Defer operation.
-// The returned reference is owned; nil means no object is available.
 func (er *EventRequest) Defer() *EventDecision {
 	result := C.native_event_request_defer(C.native_event_request_t(er.nativeHandleValue()))
 	return wrapEventDecision(uint64(result), false)
 }
 
-// Placement represents native Placement values.
 type Placement int32
 
 const (
@@ -1271,7 +1052,6 @@ const (
 	PlacementLeftEnd     Placement = 11
 )
 
-// DialogModality represents native DialogModality values.
 type DialogModality int32
 
 const (
@@ -1280,7 +1060,6 @@ const (
 	DialogModalityWindow      DialogModality = 2
 )
 
-// AccessibilityPreferenceState represents native AccessibilityPreferenceState values.
 type AccessibilityPreferenceState int32
 
 const (
@@ -1289,7 +1068,6 @@ const (
 	AccessibilityPreferenceStateEnabled     AccessibilityPreferenceState = 2
 )
 
-// AccessibilityAnnouncementPriority represents native AccessibilityAnnouncementPriority values.
 type AccessibilityAnnouncementPriority int32
 
 const (
@@ -1297,7 +1075,6 @@ const (
 	AccessibilityAnnouncementPriorityHigh   AccessibilityAnnouncementPriority = 1
 )
 
-// AccessibilityDisplayPreferences holds the native AccessibilityDisplayPreferences value.
 type AccessibilityDisplayPreferences struct {
 	IncreaseContrast   AccessibilityPreferenceState
 	ReduceTransparency AccessibilityPreferenceState
@@ -1364,41 +1141,27 @@ func goEvent_native_accessibility_event_t(handle C.uintptr_t, event *C.native_ac
 
 type accessibilityManager struct{}
 
-// AccessibilityManager provides access to the native AccessibilityManager singleton.
-// It has no owned handle and does not need to be released.
 var AccessibilityManager = accessibilityManager{}
 
-// Enable invokes the native Enable operation.
 func (am accessibilityManager) Enable() {
 	C.native_accessibility_manager_enable()
 }
-
-// IsEnabled invokes the native IsEnabled operation.
 func (am accessibilityManager) IsEnabled() bool {
 	result := C.native_accessibility_manager_is_enabled()
 	return bool(result)
 }
-
-// IsDisplayPreferencesSupported invokes the native IsDisplayPreferencesSupported operation.
 func (am accessibilityManager) IsDisplayPreferencesSupported() bool {
 	result := C.native_accessibility_manager_is_display_preferences_supported()
 	return bool(result)
 }
-
-// DisplayPreferences invokes the native GetDisplayPreferences operation.
 func (am accessibilityManager) DisplayPreferences() AccessibilityDisplayPreferences {
 	result := C.native_accessibility_manager_get_display_preferences()
 	return fromCAccessibilityDisplayPreferences(result)
 }
-
-// IsAnnouncementSupported invokes the native IsAnnouncementSupported operation.
 func (am accessibilityManager) IsAnnouncementSupported() bool {
 	result := C.native_accessibility_manager_is_announcement_supported()
 	return bool(result)
 }
-
-// Announce invokes the native Announce operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (am accessibilityManager) Announce(message string, priority AccessibilityAnnouncementPriority) error {
 	cArg0 := C.CString(message)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -1408,9 +1171,6 @@ func (am accessibilityManager) Announce(message string, priority AccessibilityAn
 	}
 	return nil
 }
-
-// AddListener invokes callback synchronously on the native UI thread.
-// Remove the listener before releasing its owner. A nil callback is invalid.
 func (am accessibilityManager) AddListener(callback func(AccessibilityEvent)) (ListenerID, error) {
 	if callback == nil {
 		return 0, invalidArgument("AccessibilityManager.AddListener")
@@ -1422,8 +1182,6 @@ func (am accessibilityManager) AddListener(callback func(AccessibilityEvent)) (L
 	}
 	return ListenerID(id), nil
 }
-
-// RemoveListener unregisters id; an unknown id returns an error.
 func (am accessibilityManager) RemoveListener(id ListenerID) error {
 	if !bool(C.native_accessibility_manager_remove_listener(C.native_listener_id_t(id))) {
 		return nativeError("AccessibilityManager.RemoveListener")
@@ -1431,10 +1189,7 @@ func (am accessibilityManager) RemoveListener(id ListenerID) error {
 	return nil
 }
 
-// DisplayID identifies a native object.
 type DisplayID uint32
-
-// DisplayOrientation represents native DisplayOrientation values.
 type DisplayOrientation int32
 
 const (
@@ -1480,24 +1235,13 @@ func goEvent_native_display_event_t(handle C.uintptr_t, event *C.native_display_
 	cgo.Handle(handle).Value().(func(DisplayEvent))(fromCDisplayEvent(event))
 }
 
-// Display owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type Display struct{ *nativeHandle }
 
 func wrapDisplay(value uint64, borrowed bool) *Display {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapDisplayState(state)
+	return wrapDisplayState(newNativeHandle(value, borrowed))
 }
 func wrapDisplayState(state *nativeHandle) *Display {
 	return &Display{state}
@@ -1508,19 +1252,11 @@ func (d *Display) nativeHandleValue() uint64 {
 	}
 	return d.nativeHandle.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (d *Display) Release() {
-	if d.nativeHandleValue() == 0 || d.borrowed {
-		return
+	if d.nativeHandleValue() != 0 {
+		releaseNativeHandle(d.nativeHandle, func(v uint64) { C.native_display_free(C.native_display_t(v)) })
 	}
-	runtime.SetFinalizer(d.nativeHandle, nil)
-	C.native_display_free(C.native_display_t(d.value))
-	d.value = 0
 }
-
-// NewDisplayFromNative creates an owned Display.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewDisplayFromNative(display unsafe.Pointer) (*Display, error) {
 	result := C.native_display_create(display)
 	if result == 0 {
@@ -1528,101 +1264,68 @@ func NewDisplayFromNative(display unsafe.Pointer) (*Display, error) {
 	}
 	return wrapDisplay(uint64(result), false), nil
 }
-
-// ID invokes the native GetId operation.
 func (d *Display) ID() DisplayID {
 	result := C.native_display_get_id(C.native_display_t(d.nativeHandleValue()))
 	return DisplayID(result)
 }
-
-// Name invokes the native GetName operation.
 func (d *Display) Name() string {
 	result := C.native_display_get_name(C.native_display_t(d.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// Position invokes the native GetPosition operation.
 func (d *Display) Position() Point {
 	result := C.native_display_get_position(C.native_display_t(d.nativeHandleValue()))
 	return fromCPoint(result)
 }
-
-// Size invokes the native GetSize operation.
 func (d *Display) Size() Size {
 	result := C.native_display_get_size(C.native_display_t(d.nativeHandleValue()))
 	return fromCSize(result)
 }
-
-// WorkArea invokes the native GetWorkArea operation.
 func (d *Display) WorkArea() Rectangle {
 	result := C.native_display_get_work_area(C.native_display_t(d.nativeHandleValue()))
 	return fromCRectangle(result)
 }
-
-// ScaleFactor invokes the native GetScaleFactor operation.
 func (d *Display) ScaleFactor() float64 {
 	result := C.native_display_get_scale_factor(C.native_display_t(d.nativeHandleValue()))
 	return float64(result)
 }
-
-// IsPrimary invokes the native IsPrimary operation.
 func (d *Display) IsPrimary() bool {
 	result := C.native_display_is_primary(C.native_display_t(d.nativeHandleValue()))
 	return bool(result)
 }
-
-// Orientation invokes the native GetOrientation operation.
 func (d *Display) Orientation() DisplayOrientation {
 	result := C.native_display_get_orientation(C.native_display_t(d.nativeHandleValue()))
 	return DisplayOrientation(result)
 }
-
-// RefreshRate invokes the native GetRefreshRate operation.
 func (d *Display) RefreshRate() int32 {
 	result := C.native_display_get_refresh_rate(C.native_display_t(d.nativeHandleValue()))
 	return int32(result)
 }
-
-// BitDepth invokes the native GetBitDepth operation.
 func (d *Display) BitDepth() int32 {
 	result := C.native_display_get_bit_depth(C.native_display_t(d.nativeHandleValue()))
 	return int32(result)
 }
-
-// NativeObject returns a borrowed platform pointer.
 func (d *Display) NativeObject() unsafe.Pointer {
 	return C.native_display_get_native_object(C.native_display_t(d.nativeHandleValue()))
 }
 
 type displayManager struct{}
 
-// DisplayManager provides access to the native DisplayManager singleton.
-// It has no owned handle and does not need to be released.
 var DisplayManager = displayManager{}
 
-// All invokes the native GetAll operation.
 func (dm displayManager) All() []*Display {
 	result := C.native_display_manager_get_all()
 	defer C.native_display_list_release(&result)
 	return listDisplayFromC(result, false)
 }
-
-// Primary invokes the native GetPrimary operation.
-// The returned reference is owned; nil means no object is available.
 func (dm displayManager) Primary() *Display {
 	result := C.native_display_manager_get_primary()
 	return wrapDisplay(uint64(result), false)
 }
-
-// CursorPosition invokes the native GetCursorPosition operation.
 func (dm displayManager) CursorPosition() Point {
 	result := C.native_display_manager_get_cursor_position()
 	return fromCPoint(result)
 }
-
-// AddListener invokes callback synchronously on the native UI thread.
-// Remove the listener before releasing its owner. A nil callback is invalid.
 func (dm displayManager) AddListener(callback func(DisplayEvent)) (ListenerID, error) {
 	if callback == nil {
 		return 0, invalidArgument("DisplayManager.AddListener")
@@ -1634,8 +1337,6 @@ func (dm displayManager) AddListener(callback func(DisplayEvent)) (ListenerID, e
 	}
 	return ListenerID(id), nil
 }
-
-// RemoveListener unregisters id; an unknown id returns an error.
 func (dm displayManager) RemoveListener(id ListenerID) error {
 	if !bool(C.native_display_manager_remove_listener(C.native_listener_id_t(id))) {
 		return nativeError("DisplayManager.RemoveListener")
@@ -1643,7 +1344,6 @@ func (dm displayManager) RemoveListener(id ListenerID) error {
 	return nil
 }
 
-// URLOpenErrorCode represents native UrlOpenErrorCode values.
 type URLOpenErrorCode int32
 
 const (
@@ -1655,7 +1355,6 @@ const (
 	URLOpenErrorCodeInvocationFailed            URLOpenErrorCode = 5
 )
 
-// URLOpenResult holds the native UrlOpenResult value.
 type URLOpenResult struct {
 	Success      bool
 	ErrorCode    URLOpenErrorCode
@@ -1686,25 +1385,18 @@ func toCURLOpenResult(value URLOpenResult) (C.native_url_open_result_t, func()) 
 
 type urlOpener struct{}
 
-// URLOpener provides access to the native URLOpener singleton.
-// It has no owned handle and does not need to be released.
 var URLOpener = urlOpener{}
 
-// IsSupported invokes the native IsSupported operation.
 func (uo urlOpener) IsSupported() bool {
 	result := C.native_url_opener_is_supported()
 	return bool(result)
 }
-
-// CanOpen invokes the native CanOpen operation.
 func (uo urlOpener) CanOpen(url string) bool {
 	cArg0 := C.CString(url)
 	defer C.free(unsafe.Pointer(cArg0))
 	result := C.native_url_opener_can_open(cArg0)
 	return bool(result)
 }
-
-// Open invokes the native Open operation.
 func (uo urlOpener) Open(url string) URLOpenResult {
 	cArg0 := C.CString(url)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -1713,10 +1405,7 @@ func (uo urlOpener) Open(url string) URLOpenResult {
 	return fromCURLOpenResult(result)
 }
 
-// FileWatchID identifies a native object.
 type FileWatchID uint32
-
-// FileReadTextStatus represents native FileReadTextStatus values.
 type FileReadTextStatus int32
 
 const (
@@ -1731,7 +1420,6 @@ const (
 	FileReadTextStatusUnsupported      FileReadTextStatus = 8
 )
 
-// FileReadTextResult holds the native FileReadTextResult value.
 type FileReadTextResult struct {
 	Status  FileReadTextStatus
 	Content string
@@ -1793,24 +1481,16 @@ func goEvent_native_file_watch_event_t(handle C.uintptr_t, event *C.native_file_
 
 type fileManager struct{}
 
-// FileManager provides access to the native FileManager singleton.
-// It has no owned handle and does not need to be released.
 var FileManager = fileManager{}
 
-// IsSupported invokes the native IsSupported operation.
 func (fm fileManager) IsSupported() bool {
 	result := C.native_file_manager_is_supported()
 	return bool(result)
 }
-
-// IsDirectoryWatchingSupported invokes the native IsDirectoryWatchingSupported operation.
 func (fm fileManager) IsDirectoryWatchingSupported() bool {
 	result := C.native_file_manager_is_directory_watching_supported()
 	return bool(result)
 }
-
-// Reveal invokes the native Reveal operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (fm fileManager) Reveal(path string) error {
 	cArg0 := C.CString(path)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -1820,9 +1500,6 @@ func (fm fileManager) Reveal(path string) error {
 	}
 	return nil
 }
-
-// OpenPath invokes the native OpenPath operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (fm fileManager) OpenPath(path string) error {
 	cArg0 := C.CString(path)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -1832,17 +1509,12 @@ func (fm fileManager) OpenPath(path string) error {
 	}
 	return nil
 }
-
-// WatchDirectory invokes the native WatchDirectory operation.
 func (fm fileManager) WatchDirectory(path string) FileWatchID {
 	cArg0 := C.CString(path)
 	defer C.free(unsafe.Pointer(cArg0))
 	result := C.native_file_manager_watch_directory(cArg0)
 	return FileWatchID(result)
 }
-
-// UnwatchDirectory invokes the native UnwatchDirectory operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (fm fileManager) UnwatchDirectory(watchID FileWatchID) error {
 	result := C.native_file_manager_unwatch_directory(C.native_file_watch_id_t(watchID))
 	if !bool(result) {
@@ -1850,14 +1522,10 @@ func (fm fileManager) UnwatchDirectory(watchID FileWatchID) error {
 	}
 	return nil
 }
-
-// IsWatchingDirectory invokes the native IsWatchingDirectory operation.
 func (fm fileManager) IsWatchingDirectory(watchID FileWatchID) bool {
 	result := C.native_file_manager_is_watching_directory(C.native_file_watch_id_t(watchID))
 	return bool(result)
 }
-
-// ReadUTF8TextFile invokes the native ReadUtf8TextFile operation.
 func (fm fileManager) ReadUTF8TextFile(path string, maxBytes uint64) FileReadTextResult {
 	cArg0 := C.CString(path)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -1865,23 +1533,16 @@ func (fm fileManager) ReadUTF8TextFile(path string, maxBytes uint64) FileReadTex
 	defer C.native_file_read_text_result_free(&result)
 	return fromCFileReadTextResult(result)
 }
-
-// UserConfigDirectory invokes the native GetUserConfigDirectory operation.
 func (fm fileManager) UserConfigDirectory() string {
 	result := C.native_file_manager_get_user_config_directory()
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// UserStateDirectory invokes the native GetUserStateDirectory operation.
 func (fm fileManager) UserStateDirectory() string {
 	result := C.native_file_manager_get_user_state_directory()
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// AddListener invokes callback synchronously on the native UI thread.
-// Remove the listener before releasing its owner. A nil callback is invalid.
 func (fm fileManager) AddListener(callback func(FileWatchEvent)) (ListenerID, error) {
 	if callback == nil {
 		return 0, invalidArgument("FileManager.AddListener")
@@ -1893,8 +1554,6 @@ func (fm fileManager) AddListener(callback func(FileWatchEvent)) (ListenerID, er
 	}
 	return ListenerID(id), nil
 }
-
-// RemoveListener unregisters id; an unknown id returns an error.
 func (fm fileManager) RemoveListener(id ListenerID) error {
 	if !bool(C.native_file_manager_remove_listener(C.native_listener_id_t(id))) {
 		return nativeError("FileManager.RemoveListener")
@@ -1936,18 +1595,12 @@ func goEvent_native_protocol_handler_event_t(handle C.uintptr_t, event *C.native
 
 type protocolHandler struct{}
 
-// ProtocolHandler provides access to the native ProtocolHandler singleton.
-// It has no owned handle and does not need to be released.
 var ProtocolHandler = protocolHandler{}
 
-// IsSupported invokes the native IsSupported operation.
 func (ph protocolHandler) IsSupported() bool {
 	result := C.native_protocol_handler_is_supported()
 	return bool(result)
 }
-
-// Register invokes the native Register operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (ph protocolHandler) Register(scheme string) error {
 	cArg0 := C.CString(scheme)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -1957,16 +1610,11 @@ func (ph protocolHandler) Register(scheme string) error {
 	}
 	return nil
 }
-
-// InitialURL invokes the native GetInitialUrl operation.
 func (ph protocolHandler) InitialURL() *string {
 	result := C.native_protocol_handler_get_initial_url()
 	defer C.free_c_str(result)
 	return optionalStringFromC(result)
 }
-
-// AddListener invokes callback synchronously on the native UI thread.
-// Remove the listener before releasing its owner. A nil callback is invalid.
 func (ph protocolHandler) AddListener(callback func(ProtocolHandlerEvent)) (ListenerID, error) {
 	if callback == nil {
 		return 0, invalidArgument("ProtocolHandler.AddListener")
@@ -1978,8 +1626,6 @@ func (ph protocolHandler) AddListener(callback func(ProtocolHandlerEvent)) (List
 	}
 	return ListenerID(id), nil
 }
-
-// RemoveListener unregisters id; an unknown id returns an error.
 func (ph protocolHandler) RemoveListener(id ListenerID) error {
 	if !bool(C.native_protocol_handler_remove_listener(C.native_listener_id_t(id))) {
 		return nativeError("ProtocolHandler.RemoveListener")
@@ -1989,32 +1635,23 @@ func (ph protocolHandler) RemoveListener(id ListenerID) error {
 
 type appInfo struct{}
 
-// AppInfo provides access to the native AppInfo singleton.
-// It has no owned handle and does not need to be released.
 var AppInfo = appInfo{}
 
-// Name invokes the native GetName operation.
 func (ai appInfo) Name() string {
 	result := C.native_app_info_get_name()
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// Identifier invokes the native GetIdentifier operation.
 func (ai appInfo) Identifier() string {
 	result := C.native_app_info_get_identifier()
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// Version invokes the native GetVersion operation.
 func (ai appInfo) Version() string {
 	result := C.native_app_info_get_version()
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// BuildNumber invokes the native GetBuildNumber operation.
 func (ai appInfo) BuildNumber() string {
 	result := C.native_app_info_get_build_number()
 	defer C.free_c_str(result)
@@ -2023,60 +1660,44 @@ func (ai appInfo) BuildNumber() string {
 
 type deviceInfo struct{}
 
-// DeviceInfo provides access to the native DeviceInfo singleton.
-// It has no owned handle and does not need to be released.
 var DeviceInfo = deviceInfo{}
 
-// Name invokes the native GetName operation.
 func (di deviceInfo) Name() string {
 	result := C.native_device_info_get_name()
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// Model invokes the native GetModel operation.
 func (di deviceInfo) Model() string {
 	result := C.native_device_info_get_model()
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// Manufacturer invokes the native GetManufacturer operation.
 func (di deviceInfo) Manufacturer() string {
 	result := C.native_device_info_get_manufacturer()
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// OSName invokes the native GetOsName operation.
 func (di deviceInfo) OSName() string {
 	result := C.native_device_info_get_os_name()
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// OSVersion invokes the native GetOsVersion operation.
 func (di deviceInfo) OSVersion() string {
 	result := C.native_device_info_get_os_version()
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// KernelVersion invokes the native GetKernelVersion operation.
 func (di deviceInfo) KernelVersion() string {
 	result := C.native_device_info_get_kernel_version()
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// Architecture invokes the native GetArchitecture operation.
 func (di deviceInfo) Architecture() string {
 	result := C.native_device_info_get_architecture()
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
 
-// ControlSize represents native ControlSize values.
 type ControlSize int32
 
 const (
@@ -2087,7 +1708,6 @@ const (
 	ControlSizeExtraLarge ControlSize = 4
 )
 
-// SystemFontInfo holds the native SystemFontInfo value.
 type SystemFontInfo struct {
 	FamilyName string
 	Size       float64
@@ -2119,7 +1739,6 @@ func toCSystemFontInfo(value SystemFontInfo) (C.native_system_font_info_t, func(
 	}
 }
 
-// ControlSizingMetrics holds the native ControlSizingMetrics value.
 type ControlSizingMetrics struct {
 	ControlSize    ControlSize
 	IsNativeTier   bool
@@ -2152,7 +1771,6 @@ func toCControlSizingMetrics(value ControlSizingMetrics) (C.native_control_sizin
 	}
 }
 
-// SystemTypographySnapshot holds the native SystemTypographySnapshot value.
 type SystemTypographySnapshot struct {
 	Valid              bool
 	BodyFont           SystemFontInfo
@@ -2228,37 +1846,26 @@ func goEvent_native_system_typography_event_t(handle C.uintptr_t, event *C.nativ
 
 type systemTypography struct{}
 
-// SystemTypography provides access to the native SystemTypography singleton.
-// It has no owned handle and does not need to be released.
 var SystemTypography = systemTypography{}
 
-// IsSupported invokes the native IsSupported operation.
 func (st systemTypography) IsSupported() bool {
 	result := C.native_system_typography_is_supported()
 	return bool(result)
 }
-
-// Snapshot invokes the native GetSnapshot operation.
 func (st systemTypography) Snapshot() SystemTypographySnapshot {
 	result := C.native_system_typography_get_snapshot()
 	defer C.native_system_typography_snapshot_free(&result)
 	return fromCSystemTypographySnapshot(result)
 }
-
-// BodyFont invokes the native GetBodyFont operation.
 func (st systemTypography) BodyFont() SystemFontInfo {
 	result := C.native_system_typography_get_body_font()
 	defer C.native_system_font_info_free(&result)
 	return fromCSystemFontInfo(result)
 }
-
-// ControlSizing invokes the native GetControlSizing operation.
 func (st systemTypography) ControlSizing(size ControlSize) ControlSizingMetrics {
 	result := C.native_system_typography_get_control_sizing(C.native_control_size_t(size))
 	return fromCControlSizingMetrics(result)
 }
-
-// SupportedControlSizes invokes the native GetSupportedControlSizes operation.
 func (st systemTypography) SupportedControlSizes() []ControlSize {
 	result := C.native_system_typography_get_supported_control_sizes()
 	defer C.native_control_size_list_free(&result)
@@ -2274,9 +1881,6 @@ func (st systemTypography) SupportedControlSizes() []ControlSize {
 		return result
 	}()
 }
-
-// Refresh invokes the native Refresh operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (st systemTypography) Refresh() error {
 	result := C.native_system_typography_refresh()
 	if !bool(result) {
@@ -2284,9 +1888,6 @@ func (st systemTypography) Refresh() error {
 	}
 	return nil
 }
-
-// AddListener invokes callback synchronously on the native UI thread.
-// Remove the listener before releasing its owner. A nil callback is invalid.
 func (st systemTypography) AddListener(callback func(SystemTypographyEvent)) (ListenerID, error) {
 	if callback == nil {
 		return 0, invalidArgument("SystemTypography.AddListener")
@@ -2298,8 +1899,6 @@ func (st systemTypography) AddListener(callback func(SystemTypographyEvent)) (Li
 	}
 	return ListenerID(id), nil
 }
-
-// RemoveListener unregisters id; an unknown id returns an error.
 func (st systemTypography) RemoveListener(id ListenerID) error {
 	if !bool(C.native_system_typography_remove_listener(C.native_listener_id_t(id))) {
 		return nativeError("SystemTypography.RemoveListener")
@@ -2307,7 +1906,6 @@ func (st systemTypography) RemoveListener(id ListenerID) error {
 	return nil
 }
 
-// FontFamilyInfo holds the native FontFamilyInfo value.
 type FontFamilyInfo struct {
 	Name        string
 	DisplayName string
@@ -2377,31 +1975,22 @@ func goEvent_native_font_manager_event_t(handle C.uintptr_t, event *C.native_fon
 
 type fontManager struct{}
 
-// FontManager provides access to the native FontManager singleton.
-// It has no owned handle and does not need to be released.
 var FontManager = fontManager{}
 
-// IsSupported invokes the native IsSupported operation.
 func (fm fontManager) IsSupported() bool {
 	result := C.native_font_manager_is_supported()
 	return bool(result)
 }
-
-// Families invokes the native GetFamilies operation.
 func (fm fontManager) Families() []string {
 	result := C.native_font_manager_get_families()
 	defer C.native_string_list_free(&result)
 	return stringsFromC(result)
 }
-
-// FamilyDisplayNames invokes the native GetFamilyDisplayNames operation.
 func (fm fontManager) FamilyDisplayNames() map[string]string {
 	result := C.native_font_manager_get_family_display_names()
 	defer C.native_string_map_free(&result)
 	return mapFromC(result)
 }
-
-// FamilyInfo invokes the native GetFamilyInfo operation.
 func (fm fontManager) FamilyInfo(familyName string) FontFamilyInfo {
 	cArg0 := C.CString(familyName)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -2409,17 +1998,12 @@ func (fm fontManager) FamilyInfo(familyName string) FontFamilyInfo {
 	defer C.native_font_family_info_free(&result)
 	return fromCFontFamilyInfo(result)
 }
-
-// HasFamily invokes the native HasFamily operation.
 func (fm fontManager) HasFamily(familyName string) bool {
 	cArg0 := C.CString(familyName)
 	defer C.free(unsafe.Pointer(cArg0))
 	result := C.native_font_manager_has_family(cArg0)
 	return bool(result)
 }
-
-// Refresh invokes the native Refresh operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (fm fontManager) Refresh() error {
 	result := C.native_font_manager_refresh()
 	if !bool(result) {
@@ -2427,9 +2011,6 @@ func (fm fontManager) Refresh() error {
 	}
 	return nil
 }
-
-// AddListener invokes callback synchronously on the native UI thread.
-// Remove the listener before releasing its owner. A nil callback is invalid.
 func (fm fontManager) AddListener(callback func(FontManagerEvent)) (ListenerID, error) {
 	if callback == nil {
 		return 0, invalidArgument("FontManager.AddListener")
@@ -2441,8 +2022,6 @@ func (fm fontManager) AddListener(callback func(FontManagerEvent)) (ListenerID, 
 	}
 	return ListenerID(id), nil
 }
-
-// RemoveListener unregisters id; an unknown id returns an error.
 func (fm fontManager) RemoveListener(id ListenerID) error {
 	if !bool(C.native_font_manager_remove_listener(C.native_listener_id_t(id))) {
 		return nativeError("FontManager.RemoveListener")
@@ -2450,24 +2029,13 @@ func (fm fontManager) RemoveListener(id ListenerID) error {
 	return nil
 }
 
-// Preferences owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type Preferences struct{ *nativeHandle }
 
 func wrapPreferences(value uint64, borrowed bool) *Preferences {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapPreferencesState(state)
+	return wrapPreferencesState(newNativeHandle(value, borrowed))
 }
 func wrapPreferencesState(state *nativeHandle) *Preferences {
 	return &Preferences{state}
@@ -2478,19 +2046,11 @@ func (p *Preferences) nativeHandleValue() uint64 {
 	}
 	return p.nativeHandle.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (p *Preferences) Release() {
-	if p.nativeHandleValue() == 0 || p.borrowed {
-		return
+	if p.nativeHandleValue() != 0 {
+		releaseNativeHandle(p.nativeHandle, func(v uint64) { C.native_preferences_free(C.native_preferences_t(v)) })
 	}
-	runtime.SetFinalizer(p.nativeHandle, nil)
-	C.native_preferences_free(C.native_preferences_t(p.value))
-	p.value = 0
 }
-
-// NewPreferences creates an owned Preferences.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewPreferences() (*Preferences, error) {
 	result := C.native_preferences_create()
 	if result == 0 {
@@ -2498,9 +2058,6 @@ func NewPreferences() (*Preferences, error) {
 	}
 	return wrapPreferences(uint64(result), false), nil
 }
-
-// NewPreferencesWithScope creates an owned Preferences.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewPreferencesWithScope(scope string) (*Preferences, error) {
 	cArg0 := C.CString(scope)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -2510,9 +2067,6 @@ func NewPreferencesWithScope(scope string) (*Preferences, error) {
 	}
 	return wrapPreferences(uint64(result), false), nil
 }
-
-// Set invokes the native Set operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (p *Preferences) Set(key, value string) error {
 	cArg0 := C.CString(key)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -2524,8 +2078,6 @@ func (p *Preferences) Set(key, value string) error {
 	}
 	return nil
 }
-
-// Get invokes the native Get operation.
 func (p *Preferences) Get(key, defaultValue string) string {
 	cArg0 := C.CString(key)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -2535,9 +2087,6 @@ func (p *Preferences) Get(key, defaultValue string) string {
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// Remove invokes the native Remove operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (p *Preferences) Remove(key string) error {
 	cArg0 := C.CString(key)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -2547,9 +2096,6 @@ func (p *Preferences) Remove(key string) error {
 	}
 	return nil
 }
-
-// Clear invokes the native Clear operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (p *Preferences) Clear() error {
 	result := C.native_preferences_clear(C.native_preferences_t(p.nativeHandleValue()))
 	if !bool(result) {
@@ -2557,60 +2103,39 @@ func (p *Preferences) Clear() error {
 	}
 	return nil
 }
-
-// Contains invokes the native Contains operation.
 func (p *Preferences) Contains(key string) bool {
 	cArg0 := C.CString(key)
 	defer C.free(unsafe.Pointer(cArg0))
 	result := C.native_preferences_contains(C.native_preferences_t(p.nativeHandleValue()), cArg0)
 	return bool(result)
 }
-
-// Keys invokes the native GetKeys operation.
 func (p *Preferences) Keys() []string {
 	result := C.native_preferences_get_keys(C.native_preferences_t(p.nativeHandleValue()))
 	defer C.native_string_list_free(&result)
 	return stringsFromC(result)
 }
-
-// Size invokes the native GetSize operation.
 func (p *Preferences) Size() uint64 {
 	result := C.native_preferences_get_size(C.native_preferences_t(p.nativeHandleValue()))
 	return uint64(result)
 }
-
-// All invokes the native GetAll operation.
 func (p *Preferences) All() map[string]string {
 	result := C.native_preferences_get_all(C.native_preferences_t(p.nativeHandleValue()))
 	defer C.native_string_map_free(&result)
 	return mapFromC(result)
 }
-
-// Scope invokes the native GetScope operation.
 func (p *Preferences) Scope() string {
 	result := C.native_preferences_get_scope(C.native_preferences_t(p.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
 
-// SecureStorage owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type SecureStorage struct{ *nativeHandle }
 
 func wrapSecureStorage(value uint64, borrowed bool) *SecureStorage {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapSecureStorageState(state)
+	return wrapSecureStorageState(newNativeHandle(value, borrowed))
 }
 func wrapSecureStorageState(state *nativeHandle) *SecureStorage {
 	return &SecureStorage{state}
@@ -2621,19 +2146,11 @@ func (ss *SecureStorage) nativeHandleValue() uint64 {
 	}
 	return ss.nativeHandle.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (ss *SecureStorage) Release() {
-	if ss.nativeHandleValue() == 0 || ss.borrowed {
-		return
+	if ss.nativeHandleValue() != 0 {
+		releaseNativeHandle(ss.nativeHandle, func(v uint64) { C.native_secure_storage_free(C.native_secure_storage_t(v)) })
 	}
-	runtime.SetFinalizer(ss.nativeHandle, nil)
-	C.native_secure_storage_free(C.native_secure_storage_t(ss.value))
-	ss.value = 0
 }
-
-// NewSecureStorage creates an owned SecureStorage.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewSecureStorage() (*SecureStorage, error) {
 	result := C.native_secure_storage_create()
 	if result == 0 {
@@ -2641,9 +2158,6 @@ func NewSecureStorage() (*SecureStorage, error) {
 	}
 	return wrapSecureStorage(uint64(result), false), nil
 }
-
-// NewSecureStorageWithScope creates an owned SecureStorage.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewSecureStorageWithScope(scope string) (*SecureStorage, error) {
 	cArg0 := C.CString(scope)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -2653,9 +2167,6 @@ func NewSecureStorageWithScope(scope string) (*SecureStorage, error) {
 	}
 	return wrapSecureStorage(uint64(result), false), nil
 }
-
-// Set invokes the native Set operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (ss *SecureStorage) Set(key, value string) error {
 	cArg0 := C.CString(key)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -2667,8 +2178,6 @@ func (ss *SecureStorage) Set(key, value string) error {
 	}
 	return nil
 }
-
-// Get invokes the native Get operation.
 func (ss *SecureStorage) Get(key, defaultValue string) string {
 	cArg0 := C.CString(key)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -2678,9 +2187,6 @@ func (ss *SecureStorage) Get(key, defaultValue string) string {
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// Remove invokes the native Remove operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (ss *SecureStorage) Remove(key string) error {
 	cArg0 := C.CString(key)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -2690,9 +2196,6 @@ func (ss *SecureStorage) Remove(key string) error {
 	}
 	return nil
 }
-
-// Clear invokes the native Clear operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (ss *SecureStorage) Clear() error {
 	result := C.native_secure_storage_clear(C.native_secure_storage_t(ss.nativeHandleValue()))
 	if !bool(result) {
@@ -2700,66 +2203,43 @@ func (ss *SecureStorage) Clear() error {
 	}
 	return nil
 }
-
-// Contains invokes the native Contains operation.
 func (ss *SecureStorage) Contains(key string) bool {
 	cArg0 := C.CString(key)
 	defer C.free(unsafe.Pointer(cArg0))
 	result := C.native_secure_storage_contains(C.native_secure_storage_t(ss.nativeHandleValue()), cArg0)
 	return bool(result)
 }
-
-// Keys invokes the native GetKeys operation.
 func (ss *SecureStorage) Keys() []string {
 	result := C.native_secure_storage_get_keys(C.native_secure_storage_t(ss.nativeHandleValue()))
 	defer C.native_string_list_free(&result)
 	return stringsFromC(result)
 }
-
-// Size invokes the native GetSize operation.
 func (ss *SecureStorage) Size() uint64 {
 	result := C.native_secure_storage_get_size(C.native_secure_storage_t(ss.nativeHandleValue()))
 	return uint64(result)
 }
-
-// All invokes the native GetAll operation.
 func (ss *SecureStorage) All() map[string]string {
 	result := C.native_secure_storage_get_all(C.native_secure_storage_t(ss.nativeHandleValue()))
 	defer C.native_string_map_free(&result)
 	return mapFromC(result)
 }
-
-// Scope invokes the native GetScope operation.
 func (ss *SecureStorage) Scope() string {
 	result := C.native_secure_storage_get_scope(C.native_secure_storage_t(ss.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// SecureStorageIsAvailable invokes the native IsAvailable operation.
 func SecureStorageIsAvailable() bool {
 	result := C.native_secure_storage_is_available()
 	return bool(result)
 }
 
-// LaunchAtLogin owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type LaunchAtLogin struct{ *nativeHandle }
 
 func wrapLaunchAtLogin(value uint64, borrowed bool) *LaunchAtLogin {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapLaunchAtLoginState(state)
+	return wrapLaunchAtLoginState(newNativeHandle(value, borrowed))
 }
 func wrapLaunchAtLoginState(state *nativeHandle) *LaunchAtLogin {
 	return &LaunchAtLogin{state}
@@ -2770,19 +2250,11 @@ func (lal *LaunchAtLogin) nativeHandleValue() uint64 {
 	}
 	return lal.nativeHandle.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (lal *LaunchAtLogin) Release() {
-	if lal.nativeHandleValue() == 0 || lal.borrowed {
-		return
+	if lal.nativeHandleValue() != 0 {
+		releaseNativeHandle(lal.nativeHandle, func(v uint64) { C.native_launch_at_login_free(C.native_launch_at_login_t(v)) })
 	}
-	runtime.SetFinalizer(lal.nativeHandle, nil)
-	C.native_launch_at_login_free(C.native_launch_at_login_t(lal.value))
-	lal.value = 0
 }
-
-// NewLaunchAtLogin creates an owned LaunchAtLogin.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewLaunchAtLogin() (*LaunchAtLogin, error) {
 	result := C.native_launch_at_login_create()
 	if result == 0 {
@@ -2790,9 +2262,6 @@ func NewLaunchAtLogin() (*LaunchAtLogin, error) {
 	}
 	return wrapLaunchAtLogin(uint64(result), false), nil
 }
-
-// NewLaunchAtLoginWithID creates an owned LaunchAtLogin.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewLaunchAtLoginWithID(id string) (*LaunchAtLogin, error) {
 	cArg0 := C.CString(id)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -2802,9 +2271,6 @@ func NewLaunchAtLoginWithID(id string) (*LaunchAtLogin, error) {
 	}
 	return wrapLaunchAtLogin(uint64(result), false), nil
 }
-
-// NewLaunchAtLoginWithDisplayName creates an owned LaunchAtLogin.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewLaunchAtLoginWithDisplayName(id, displayName string) (*LaunchAtLogin, error) {
 	cArg0 := C.CString(id)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -2816,29 +2282,20 @@ func NewLaunchAtLoginWithDisplayName(id, displayName string) (*LaunchAtLogin, er
 	}
 	return wrapLaunchAtLogin(uint64(result), false), nil
 }
-
-// LaunchAtLoginIsSupported invokes the native IsSupported operation.
 func LaunchAtLoginIsSupported() bool {
 	result := C.native_launch_at_login_is_supported()
 	return bool(result)
 }
-
-// ID invokes the native GetId operation.
 func (lal *LaunchAtLogin) ID() string {
 	result := C.native_launch_at_login_get_id(C.native_launch_at_login_t(lal.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// DisplayName invokes the native GetDisplayName operation.
 func (lal *LaunchAtLogin) DisplayName() string {
 	result := C.native_launch_at_login_get_display_name(C.native_launch_at_login_t(lal.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// SetDisplayName invokes the native SetDisplayName operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (lal *LaunchAtLogin) SetDisplayName(displayName string) error {
 	cArg0 := C.CString(displayName)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -2848,9 +2305,6 @@ func (lal *LaunchAtLogin) SetDisplayName(displayName string) error {
 	}
 	return nil
 }
-
-// SetProgram invokes the native SetProgram operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (lal *LaunchAtLogin) SetProgram(executablePath string, arguments []string) error {
 	cArg0 := C.CString(executablePath)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -2862,23 +2316,16 @@ func (lal *LaunchAtLogin) SetProgram(executablePath string, arguments []string) 
 	}
 	return nil
 }
-
-// ExecutablePath invokes the native GetExecutablePath operation.
 func (lal *LaunchAtLogin) ExecutablePath() string {
 	result := C.native_launch_at_login_get_executable_path(C.native_launch_at_login_t(lal.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// Arguments invokes the native GetArguments operation.
 func (lal *LaunchAtLogin) Arguments() []string {
 	result := C.native_launch_at_login_get_arguments(C.native_launch_at_login_t(lal.nativeHandleValue()))
 	defer C.native_string_list_free(&result)
 	return stringsFromC(result)
 }
-
-// Enable invokes the native Enable operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (lal *LaunchAtLogin) Enable() error {
 	result := C.native_launch_at_login_enable(C.native_launch_at_login_t(lal.nativeHandleValue()))
 	if !bool(result) {
@@ -2886,9 +2333,6 @@ func (lal *LaunchAtLogin) Enable() error {
 	}
 	return nil
 }
-
-// Disable invokes the native Disable operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (lal *LaunchAtLogin) Disable() error {
 	result := C.native_launch_at_login_disable(C.native_launch_at_login_t(lal.nativeHandleValue()))
 	if !bool(result) {
@@ -2896,14 +2340,11 @@ func (lal *LaunchAtLogin) Disable() error {
 	}
 	return nil
 }
-
-// IsEnabled invokes the native IsEnabled operation.
 func (lal *LaunchAtLogin) IsEnabled() bool {
 	result := C.native_launch_at_login_is_enabled(C.native_launch_at_login_t(lal.nativeHandleValue()))
 	return bool(result)
 }
 
-// MessageDialogResult represents native MessageDialogResult values.
 type MessageDialogResult int32
 
 const (
@@ -2913,24 +2354,13 @@ const (
 	MessageDialogResultClose     MessageDialogResult = 3
 )
 
-// MessageDialog owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type MessageDialog struct{ *nativeHandle }
 
 func wrapMessageDialog(value uint64, borrowed bool) *MessageDialog {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapMessageDialogState(state)
+	return wrapMessageDialogState(newNativeHandle(value, borrowed))
 }
 func wrapMessageDialogState(state *nativeHandle) *MessageDialog {
 	return &MessageDialog{state}
@@ -2941,19 +2371,11 @@ func (md *MessageDialog) nativeHandleValue() uint64 {
 	}
 	return md.nativeHandle.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (md *MessageDialog) Release() {
-	if md.nativeHandleValue() == 0 || md.borrowed {
-		return
+	if md.nativeHandleValue() != 0 {
+		releaseNativeHandle(md.nativeHandle, func(v uint64) { C.native_message_dialog_free(C.native_message_dialog_t(v)) })
 	}
-	runtime.SetFinalizer(md.nativeHandle, nil)
-	C.native_message_dialog_free(C.native_message_dialog_t(md.value))
-	md.value = 0
 }
-
-// NewMessageDialog creates an owned MessageDialog.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewMessageDialog(title, message string) (*MessageDialog, error) {
 	cArg0 := C.CString(title)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -2965,15 +2387,10 @@ func NewMessageDialog(title, message string) (*MessageDialog, error) {
 	}
 	return wrapMessageDialog(uint64(result), false), nil
 }
-
-// MessageDialogIsExtendedSupported invokes the native IsExtendedSupported operation.
 func MessageDialogIsExtendedSupported() bool {
 	result := C.native_message_dialog_is_extended_supported()
 	return bool(result)
 }
-
-// SetButtons invokes the native SetButtons operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (md *MessageDialog) SetButtons(primary, secondary, closeValue string) error {
 	cArg0 := C.CString(primary)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -2987,9 +2404,6 @@ func (md *MessageDialog) SetButtons(primary, secondary, closeValue string) error
 	}
 	return nil
 }
-
-// SetDefaultButton invokes the native SetDefaultButton operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (md *MessageDialog) SetDefaultButton(button MessageDialogResult) error {
 	result := C.native_message_dialog_set_default_button(C.native_message_dialog_t(md.nativeHandleValue()), C.native_message_dialog_result_t(button))
 	if !bool(result) {
@@ -2997,9 +2411,6 @@ func (md *MessageDialog) SetDefaultButton(button MessageDialogResult) error {
 	}
 	return nil
 }
-
-// SetParentWindow invokes the native SetParentWindow operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (md *MessageDialog) SetParentWindow(window *Window) error {
 	result := C.native_message_dialog_set_parent_window(C.native_message_dialog_t(md.nativeHandleValue()), C.native_window_t(window.nativeHandleValue()))
 	if !bool(result) {
@@ -3007,21 +2418,14 @@ func (md *MessageDialog) SetParentWindow(window *Window) error {
 	}
 	return nil
 }
-
-// Result invokes the native GetResult operation.
 func (md *MessageDialog) Result() MessageDialogResult {
 	result := C.native_message_dialog_get_result(C.native_message_dialog_t(md.nativeHandleValue()))
 	return MessageDialogResult(result)
 }
-
-// IsOpen invokes the native IsOpen operation.
 func (md *MessageDialog) IsOpen() bool {
 	result := C.native_message_dialog_is_open(C.native_message_dialog_t(md.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetInputEnabled invokes the native SetInputEnabled operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (md *MessageDialog) SetInputEnabled(enabled bool) error {
 	result := C.native_message_dialog_set_input_enabled(C.native_message_dialog_t(md.nativeHandleValue()), C.bool(enabled))
 	if !bool(result) {
@@ -3029,9 +2433,6 @@ func (md *MessageDialog) SetInputEnabled(enabled bool) error {
 	}
 	return nil
 }
-
-// SetInputText invokes the native SetInputText operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (md *MessageDialog) SetInputText(text string) error {
 	cArg0 := C.CString(text)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -3041,16 +2442,11 @@ func (md *MessageDialog) SetInputText(text string) error {
 	}
 	return nil
 }
-
-// InputText invokes the native GetInputText operation.
 func (md *MessageDialog) InputText() string {
 	result := C.native_message_dialog_get_input_text(C.native_message_dialog_t(md.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// SetCheckbox invokes the native SetCheckbox operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (md *MessageDialog) SetCheckbox(label string, checked bool) error {
 	cArg0 := C.CString(label)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -3060,15 +2456,10 @@ func (md *MessageDialog) SetCheckbox(label string, checked bool) error {
 	}
 	return nil
 }
-
-// IsCheckboxChecked invokes the native IsCheckboxChecked operation.
 func (md *MessageDialog) IsCheckboxChecked() bool {
 	result := C.native_message_dialog_is_checkbox_checked(C.native_message_dialog_t(md.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetProgress invokes the native SetProgress operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (md *MessageDialog) SetProgress(value float64) error {
 	result := C.native_message_dialog_set_progress(C.native_message_dialog_t(md.nativeHandleValue()), C.double(value))
 	if !bool(result) {
@@ -3076,48 +2467,33 @@ func (md *MessageDialog) SetProgress(value float64) error {
 	}
 	return nil
 }
-
-// SetTitle invokes the native SetTitle operation.
 func (md *MessageDialog) SetTitle(title string) {
 	cArg0 := C.CString(title)
 	defer C.free(unsafe.Pointer(cArg0))
 	C.native_message_dialog_set_title(C.native_message_dialog_t(md.nativeHandleValue()), cArg0)
 }
-
-// Title invokes the native GetTitle operation.
 func (md *MessageDialog) Title() string {
 	result := C.native_message_dialog_get_title(C.native_message_dialog_t(md.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// SetMessage invokes the native SetMessage operation.
 func (md *MessageDialog) SetMessage(message string) {
 	cArg0 := C.CString(message)
 	defer C.free(unsafe.Pointer(cArg0))
 	C.native_message_dialog_set_message(C.native_message_dialog_t(md.nativeHandleValue()), cArg0)
 }
-
-// Message invokes the native GetMessage operation.
 func (md *MessageDialog) Message() string {
 	result := C.native_message_dialog_get_message(C.native_message_dialog_t(md.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// Modality invokes the native GetModality operation.
 func (md *MessageDialog) Modality() DialogModality {
 	result := C.native_message_dialog_get_modality(C.native_message_dialog_t(md.nativeHandleValue()))
 	return DialogModality(result)
 }
-
-// SetModality invokes the native SetModality operation.
 func (md *MessageDialog) SetModality(modality DialogModality) {
 	C.native_message_dialog_set_modality(C.native_message_dialog_t(md.nativeHandleValue()), C.native_dialog_modality_t(modality))
 }
-
-// Open invokes the native Open operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (md *MessageDialog) Open() error {
 	result := C.native_message_dialog_open(C.native_message_dialog_t(md.nativeHandleValue()))
 	if !bool(result) {
@@ -3125,9 +2501,6 @@ func (md *MessageDialog) Open() error {
 	}
 	return nil
 }
-
-// Close invokes the native Close operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (md *MessageDialog) Close() error {
 	result := C.native_message_dialog_close(C.native_message_dialog_t(md.nativeHandleValue()))
 	if !bool(result) {
@@ -3136,7 +2509,6 @@ func (md *MessageDialog) Close() error {
 	return nil
 }
 
-// FileDialogMode represents native FileDialogMode values.
 type FileDialogMode int32
 
 const (
@@ -3147,7 +2519,6 @@ const (
 	FileDialogModeSelectFolders FileDialogMode = 4
 )
 
-// FileDialogResult represents native FileDialogResult values.
 type FileDialogResult int32
 
 const (
@@ -3159,24 +2530,13 @@ const (
 	FileDialogResultUnsupported      FileDialogResult = 5
 )
 
-// FileDialog owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type FileDialog struct{ *nativeHandle }
 
 func wrapFileDialog(value uint64, borrowed bool) *FileDialog {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapFileDialogState(state)
+	return wrapFileDialogState(newNativeHandle(value, borrowed))
 }
 func wrapFileDialogState(state *nativeHandle) *FileDialog {
 	return &FileDialog{state}
@@ -3187,19 +2547,11 @@ func (fd *FileDialog) nativeHandleValue() uint64 {
 	}
 	return fd.nativeHandle.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (fd *FileDialog) Release() {
-	if fd.nativeHandleValue() == 0 || fd.borrowed {
-		return
+	if fd.nativeHandleValue() != 0 {
+		releaseNativeHandle(fd.nativeHandle, func(v uint64) { C.native_file_dialog_free(C.native_file_dialog_t(v)) })
 	}
-	runtime.SetFinalizer(fd.nativeHandle, nil)
-	C.native_file_dialog_free(C.native_file_dialog_t(fd.value))
-	fd.value = 0
 }
-
-// NewFileDialog creates an owned FileDialog.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewFileDialog(mode FileDialogMode) (*FileDialog, error) {
 	result := C.native_file_dialog_create(C.native_file_dialog_mode_t(mode))
 	if result == 0 {
@@ -3207,21 +2559,14 @@ func NewFileDialog(mode FileDialogMode) (*FileDialog, error) {
 	}
 	return wrapFileDialog(uint64(result), false), nil
 }
-
-// FileDialogIsSupported invokes the native IsSupported operation.
 func FileDialogIsSupported() bool {
 	result := C.native_file_dialog_is_supported()
 	return bool(result)
 }
-
-// FileDialogIsModeSupported invokes the native IsModeSupported operation.
 func FileDialogIsModeSupported(mode FileDialogMode) bool {
 	result := C.native_file_dialog_is_mode_supported(C.native_file_dialog_mode_t(mode))
 	return bool(result)
 }
-
-// SetParentWindow invokes the native SetParentWindow operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (fd *FileDialog) SetParentWindow(window *Window) error {
 	result := C.native_file_dialog_set_parent_window(C.native_file_dialog_t(fd.nativeHandleValue()), C.native_window_t(window.nativeHandleValue()))
 	if !bool(result) {
@@ -3229,9 +2574,6 @@ func (fd *FileDialog) SetParentWindow(window *Window) error {
 	}
 	return nil
 }
-
-// SetFileTypes invokes the native SetFileTypes operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (fd *FileDialog) SetFileTypes(extensions []string) error {
 	cArg0, cArg0Cleanup := stringsToC(extensions)
 	defer cArg0Cleanup()
@@ -3241,9 +2583,6 @@ func (fd *FileDialog) SetFileTypes(extensions []string) error {
 	}
 	return nil
 }
-
-// SetSuggestedFileName invokes the native SetSuggestedFileName operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (fd *FileDialog) SetSuggestedFileName(name string) error {
 	cArg0 := C.CString(name)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -3253,9 +2592,6 @@ func (fd *FileDialog) SetSuggestedFileName(name string) error {
 	}
 	return nil
 }
-
-// SetPrompt invokes the native SetPrompt operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (fd *FileDialog) SetPrompt(prompt string) error {
 	cArg0 := C.CString(prompt)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -3265,16 +2601,11 @@ func (fd *FileDialog) SetPrompt(prompt string) error {
 	}
 	return nil
 }
-
-// Prompt invokes the native GetPrompt operation.
 func (fd *FileDialog) Prompt() string {
 	result := C.native_file_dialog_get_prompt(C.native_file_dialog_t(fd.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// SetMessage invokes the native SetMessage operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (fd *FileDialog) SetMessage(message string) error {
 	cArg0 := C.CString(message)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -3284,16 +2615,11 @@ func (fd *FileDialog) SetMessage(message string) error {
 	}
 	return nil
 }
-
-// Message invokes the native GetMessage operation.
 func (fd *FileDialog) Message() string {
 	result := C.native_file_dialog_get_message(C.native_file_dialog_t(fd.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// SetCanCreateDirectories invokes the native SetCanCreateDirectories operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (fd *FileDialog) SetCanCreateDirectories(canCreateDirectories bool) error {
 	result := C.native_file_dialog_set_can_create_directories(C.native_file_dialog_t(fd.nativeHandleValue()), C.bool(canCreateDirectories))
 	if !bool(result) {
@@ -3301,9 +2627,6 @@ func (fd *FileDialog) SetCanCreateDirectories(canCreateDirectories bool) error {
 	}
 	return nil
 }
-
-// CanCreateDirectories invokes the native GetCanCreateDirectories operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (fd *FileDialog) CanCreateDirectories() error {
 	result := C.native_file_dialog_get_can_create_directories(C.native_file_dialog_t(fd.nativeHandleValue()))
 	if !bool(result) {
@@ -3311,20 +2634,13 @@ func (fd *FileDialog) CanCreateDirectories() error {
 	}
 	return nil
 }
-
-// Modality invokes the native GetModality operation.
 func (fd *FileDialog) Modality() DialogModality {
 	result := C.native_file_dialog_get_modality(C.native_file_dialog_t(fd.nativeHandleValue()))
 	return DialogModality(result)
 }
-
-// SetModality invokes the native SetModality operation.
 func (fd *FileDialog) SetModality(modality DialogModality) {
 	C.native_file_dialog_set_modality(C.native_file_dialog_t(fd.nativeHandleValue()), C.native_dialog_modality_t(modality))
 }
-
-// Open invokes the native Open operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (fd *FileDialog) Open() error {
 	result := C.native_file_dialog_open(C.native_file_dialog_t(fd.nativeHandleValue()))
 	if !bool(result) {
@@ -3332,8 +2648,6 @@ func (fd *FileDialog) Open() error {
 	}
 	return nil
 }
-
-// OpenAsync invokes the native OpenAsync operation.
 func (fd *FileDialog) OpenAsync(callback func(bool)) {
 	var cArg0Fn C.native_file_dialog_open_async_callback_t
 	var cArg0Data unsafe.Pointer
@@ -3345,9 +2659,6 @@ func (fd *FileDialog) OpenAsync(callback func(bool)) {
 	}
 	C.native_file_dialog_open_async(C.native_file_dialog_t(fd.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
 }
-
-// Close invokes the native Close operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (fd *FileDialog) Close() error {
 	result := C.native_file_dialog_close(C.native_file_dialog_t(fd.nativeHandleValue()))
 	if !bool(result) {
@@ -3355,60 +2666,43 @@ func (fd *FileDialog) Close() error {
 	}
 	return nil
 }
-
-// Result invokes the native GetResult operation.
 func (fd *FileDialog) Result() FileDialogResult {
 	result := C.native_file_dialog_get_result(C.native_file_dialog_t(fd.nativeHandleValue()))
 	return FileDialogResult(result)
 }
-
-// Paths invokes the native GetPaths operation.
 func (fd *FileDialog) Paths() []string {
 	result := C.native_file_dialog_get_paths(C.native_file_dialog_t(fd.nativeHandleValue()))
 	defer C.native_string_list_free(&result)
 	return stringsFromC(result)
 }
-
-// SelectedFileCount invokes the native GetSelectedFileCount operation.
 func (fd *FileDialog) SelectedFileCount() uint64 {
 	result := C.native_file_dialog_get_selected_file_count(C.native_file_dialog_t(fd.nativeHandleValue()))
 	return uint64(result)
 }
-
-// SelectedFileName invokes the native GetSelectedFileName operation.
 func (fd *FileDialog) SelectedFileName(index uint64) string {
 	result := C.native_file_dialog_get_selected_file_name(C.native_file_dialog_t(fd.nativeHandleValue()), C.ulong(index))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// SelectedFileMimeType invokes the native GetSelectedFileMimeType operation.
 func (fd *FileDialog) SelectedFileMimeType(index uint64) string {
 	result := C.native_file_dialog_get_selected_file_mime_type(C.native_file_dialog_t(fd.nativeHandleValue()), C.ulong(index))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// SelectedFileDataBase64 invokes the native GetSelectedFileDataBase64 operation.
 func (fd *FileDialog) SelectedFileDataBase64(index uint64) string {
 	result := C.native_file_dialog_get_selected_file_data_base64(C.native_file_dialog_t(fd.nativeHandleValue()), C.ulong(index))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// ClearSelectedFiles invokes the native ClearSelectedFiles operation.
 func (fd *FileDialog) ClearSelectedFiles() {
 	C.native_file_dialog_clear_selected_files(C.native_file_dialog_t(fd.nativeHandleValue()))
 }
-
-// LastError invokes the native GetLastError operation.
 func (fd *FileDialog) LastError() string {
 	result := C.native_file_dialog_get_last_error(C.native_file_dialog_t(fd.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
 
-// NotificationShortcutPolicy represents native NotificationShortcutPolicy values.
 type NotificationShortcutPolicy int32
 
 const (
@@ -3417,7 +2711,6 @@ const (
 	NotificationShortcutPolicyIgnore          NotificationShortcutPolicy = 2
 )
 
-// NotificationCloseReason represents native NotificationCloseReason values.
 type NotificationCloseReason int32
 
 const (
@@ -3474,18 +2767,12 @@ func goEvent_native_notification_event_t(handle C.uintptr_t, event *C.native_not
 
 type notificationManager struct{}
 
-// NotificationManager provides access to the native NotificationManager singleton.
-// It has no owned handle and does not need to be released.
 var NotificationManager = notificationManager{}
 
-// IsSupported invokes the native IsSupported operation.
 func (nm notificationManager) IsSupported() bool {
 	result := C.native_notification_manager_is_supported()
 	return bool(result)
 }
-
-// Initialize invokes the native Initialize operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (nm notificationManager) Initialize() error {
 	result := C.native_notification_manager_initialize()
 	if !bool(result) {
@@ -3493,9 +2780,6 @@ func (nm notificationManager) Initialize() error {
 	}
 	return nil
 }
-
-// InitializeForApp invokes the native InitializeForApp operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (nm notificationManager) InitializeForApp(appName string, shortcutPolicy NotificationShortcutPolicy) error {
 	cArg0 := C.CString(appName)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -3505,14 +2789,9 @@ func (nm notificationManager) InitializeForApp(appName string, shortcutPolicy No
 	}
 	return nil
 }
-
-// Shutdown invokes the native Shutdown operation.
 func (nm notificationManager) Shutdown() {
 	C.native_notification_manager_shutdown()
 }
-
-// Show invokes the native Show operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (nm notificationManager) Show(title, message, tag, buttonLabel string) error {
 	cArg0 := C.CString(title)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -3528,9 +2807,6 @@ func (nm notificationManager) Show(title, message, tag, buttonLabel string) erro
 	}
 	return nil
 }
-
-// ShowLocal invokes the native ShowLocal operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (nm notificationManager) ShowLocal(tag, title, subtitle, message string, isSilent bool, actions []string) error {
 	cArg0 := C.CString(tag)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -3548,9 +2824,6 @@ func (nm notificationManager) ShowLocal(tag, title, subtitle, message string, is
 	}
 	return nil
 }
-
-// Remove invokes the native Remove operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (nm notificationManager) Remove(tag string) error {
 	cArg0 := C.CString(tag)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -3560,16 +2833,11 @@ func (nm notificationManager) Remove(tag string) error {
 	}
 	return nil
 }
-
-// LastError invokes the native GetLastError operation.
 func (nm notificationManager) LastError() string {
 	result := C.native_notification_manager_get_last_error()
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// AddListener invokes callback synchronously on the native UI thread.
-// Remove the listener before releasing its owner. A nil callback is invalid.
 func (nm notificationManager) AddListener(callback func(NotificationEvent)) (ListenerID, error) {
 	if callback == nil {
 		return 0, invalidArgument("NotificationManager.AddListener")
@@ -3581,8 +2849,6 @@ func (nm notificationManager) AddListener(callback func(NotificationEvent)) (Lis
 	}
 	return ListenerID(id), nil
 }
-
-// RemoveListener unregisters id; an unknown id returns an error.
 func (nm notificationManager) RemoveListener(id ListenerID) error {
 	if !bool(C.native_notification_manager_remove_listener(C.native_listener_id_t(id))) {
 		return nativeError("NotificationManager.RemoveListener")
@@ -3590,24 +2856,13 @@ func (nm notificationManager) RemoveListener(id ListenerID) error {
 	return nil
 }
 
-// Image owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type Image struct{ *nativeHandle }
 
 func wrapImage(value uint64, borrowed bool) *Image {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapImageState(state)
+	return wrapImageState(newNativeHandle(value, borrowed))
 }
 func wrapImageState(state *nativeHandle) *Image {
 	return &Image{state}
@@ -3618,19 +2873,11 @@ func (i *Image) nativeHandleValue() uint64 {
 	}
 	return i.nativeHandle.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (i *Image) Release() {
-	if i.nativeHandleValue() == 0 || i.borrowed {
-		return
+	if i.nativeHandleValue() != 0 {
+		releaseNativeHandle(i.nativeHandle, func(v uint64) { C.native_image_free(C.native_image_t(v)) })
 	}
-	runtime.SetFinalizer(i.nativeHandle, nil)
-	C.native_image_free(C.native_image_t(i.value))
-	i.value = 0
 }
-
-// ImageFromFile invokes the native FromFile operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func ImageFromFile(filePath string) (*Image, error) {
 	cArg0 := C.CString(filePath)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -3640,9 +2887,6 @@ func ImageFromFile(filePath string) (*Image, error) {
 	}
 	return wrapImage(uint64(result), false), nil
 }
-
-// ImageFromBase64 invokes the native FromBase64 operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func ImageFromBase64(base64Data string) (*Image, error) {
 	cArg0 := C.CString(base64Data)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -3652,29 +2896,20 @@ func ImageFromBase64(base64Data string) (*Image, error) {
 	}
 	return wrapImage(uint64(result), false), nil
 }
-
-// Size invokes the native GetSize operation.
 func (i *Image) Size() Size {
 	result := C.native_image_get_size(C.native_image_t(i.nativeHandleValue()))
 	return fromCSize(result)
 }
-
-// Format invokes the native GetFormat operation.
 func (i *Image) Format() string {
 	result := C.native_image_get_format(C.native_image_t(i.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// ToBase64 invokes the native ToBase64 operation.
 func (i *Image) ToBase64() string {
 	result := C.native_image_to_base64(C.native_image_t(i.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// SaveToFile invokes the native SaveToFile operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (i *Image) SaveToFile(filePath string) error {
 	cArg0 := C.CString(filePath)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -3684,13 +2919,10 @@ func (i *Image) SaveToFile(filePath string) error {
 	}
 	return nil
 }
-
-// NativeObject returns a borrowed platform pointer.
 func (i *Image) NativeObject() unsafe.Pointer {
 	return C.native_image_get_native_object(C.native_image_t(i.nativeHandleValue()))
 }
 
-// CaptureSourceType represents native CaptureSourceType values.
 type CaptureSourceType int32
 
 const (
@@ -3700,24 +2932,13 @@ const (
 	CaptureSourceTypeUnknown CaptureSourceType = 3
 )
 
-// CaptureSource owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type CaptureSource struct{ *nativeHandle }
 
 func wrapCaptureSource(value uint64, borrowed bool) *CaptureSource {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapCaptureSourceState(state)
+	return wrapCaptureSourceState(newNativeHandle(value, borrowed))
 }
 func wrapCaptureSourceState(state *nativeHandle) *CaptureSource {
 	return &CaptureSource{state}
@@ -3728,19 +2949,11 @@ func (cs *CaptureSource) nativeHandleValue() uint64 {
 	}
 	return cs.nativeHandle.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (cs *CaptureSource) Release() {
-	if cs.nativeHandleValue() == 0 || cs.borrowed {
-		return
+	if cs.nativeHandleValue() != 0 {
+		releaseNativeHandle(cs.nativeHandle, func(v uint64) { C.native_capture_source_free(C.native_capture_source_t(v)) })
 	}
-	runtime.SetFinalizer(cs.nativeHandle, nil)
-	C.native_capture_source_free(C.native_capture_source_t(cs.value))
-	cs.value = 0
 }
-
-// CaptureSourceFromDisplay invokes the native FromDisplay operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func CaptureSourceFromDisplay(display *Display) (*CaptureSource, error) {
 	result := C.native_capture_source_from_display(C.native_display_t(display.nativeHandleValue()))
 	if result == 0 {
@@ -3748,9 +2961,6 @@ func CaptureSourceFromDisplay(display *Display) (*CaptureSource, error) {
 	}
 	return wrapCaptureSource(uint64(result), false), nil
 }
-
-// CaptureSourceFromWindow invokes the native FromWindow operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func CaptureSourceFromWindow(window *Window) (*CaptureSource, error) {
 	result := C.native_capture_source_from_window(C.native_window_t(window.nativeHandleValue()))
 	if result == 0 {
@@ -3758,21 +2968,16 @@ func CaptureSourceFromWindow(window *Window) (*CaptureSource, error) {
 	}
 	return wrapCaptureSource(uint64(result), false), nil
 }
-
-// Type invokes the native GetType operation.
 func (cs *CaptureSource) Type() CaptureSourceType {
 	result := C.native_capture_source_get_type(C.native_capture_source_t(cs.nativeHandleValue()))
 	return CaptureSourceType(result)
 }
-
-// Name invokes the native GetName operation.
 func (cs *CaptureSource) Name() string {
 	result := C.native_capture_source_get_name(C.native_capture_source_t(cs.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
 
-// CaptureSourceSelectionOptions holds the native CaptureSourceSelectionOptions value.
 type CaptureSourceSelectionOptions struct {
 	AllowDisplays bool
 	AllowWindows  bool
@@ -3799,7 +3004,6 @@ func toCCaptureSourceSelectionOptions(value CaptureSourceSelectionOptions) (C.na
 	}
 }
 
-// ScreenCaptureOptions holds the native ScreenCaptureOptions value.
 type ScreenCaptureOptions struct {
 	IncludeCursor     bool
 	ExcludeOwnWindows bool
@@ -3830,21 +3034,14 @@ func toCScreenCaptureOptions(value ScreenCaptureOptions) (C.native_screen_captur
 		}
 	}
 }
-
-// ScreenCapturerIsSupported invokes the native IsSupported operation.
 func ScreenCapturerIsSupported() bool {
 	result := C.native_screen_capturer_is_supported()
 	return bool(result)
 }
-
-// ScreenCapturerHasPermission invokes the native HasPermission operation.
 func ScreenCapturerHasPermission() bool {
 	result := C.native_screen_capturer_has_permission()
 	return bool(result)
 }
-
-// ScreenCapturerRequestPermission invokes the native RequestPermission operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func ScreenCapturerRequestPermission() error {
 	result := C.native_screen_capturer_request_permission()
 	if !bool(result) {
@@ -3852,9 +3049,6 @@ func ScreenCapturerRequestPermission() error {
 	}
 	return nil
 }
-
-// ScreenCapturerOpenPermissionSettings invokes the native OpenPermissionSettings operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func ScreenCapturerOpenPermissionSettings() error {
 	result := C.native_screen_capturer_open_permission_settings()
 	if !bool(result) {
@@ -3862,20 +3056,14 @@ func ScreenCapturerOpenPermissionSettings() error {
 	}
 	return nil
 }
-
-// ScreenCapturerIsSourceSelectionSupported invokes the native IsSourceSelectionSupported operation.
 func ScreenCapturerIsSourceSelectionSupported() bool {
 	result := C.native_screen_capturer_is_source_selection_supported()
 	return bool(result)
 }
-
-// ScreenCapturerIsDirectCaptureSupported invokes the native IsDirectCaptureSupported operation.
 func ScreenCapturerIsDirectCaptureSupported(kind CaptureSourceType) bool {
 	result := C.native_screen_capturer_is_direct_capture_supported(C.native_capture_source_type_t(kind))
 	return bool(result)
 }
-
-// ScreenCapturerSelectSource invokes the native SelectSource operation.
 func ScreenCapturerSelectSource(options CaptureSourceSelectionOptions, callback func(bool, *CaptureSource)) {
 	cArg0, cArg0Cleanup := toCCaptureSourceSelectionOptions(options)
 	defer cArg0Cleanup()
@@ -3889,8 +3077,6 @@ func ScreenCapturerSelectSource(options CaptureSourceSelectionOptions, callback 
 	}
 	C.native_screen_capturer_select_source(cArg0, cArg1Fn, cArg1Data, cArg1Release)
 }
-
-// ScreenCapturerCapture invokes the native Capture operation.
 func ScreenCapturerCapture(source *CaptureSource, options ScreenCaptureOptions, callback func(bool, *Image)) {
 	cArg1, cArg1Cleanup := toCScreenCaptureOptions(options)
 	defer cArg1Cleanup()
@@ -3905,7 +3091,6 @@ func ScreenCapturerCapture(source *CaptureSource, options ScreenCaptureOptions, 
 	C.native_screen_capturer_capture(C.native_capture_source_t(source.nativeHandleValue()), cArg1, cArg2Fn, cArg2Data, cArg2Release)
 }
 
-// ScreenRecordingState represents native ScreenRecordingState values.
 type ScreenRecordingState int32
 
 const (
@@ -3918,7 +3103,6 @@ const (
 	ScreenRecordingStateFailed    ScreenRecordingState = 6
 )
 
-// ScreenRecordingOptions holds the native ScreenRecordingOptions value.
 type ScreenRecordingOptions struct {
 	Capture      ScreenCaptureOptions
 	FrameRate    float64
@@ -3989,24 +3173,13 @@ func goEvent_native_screen_recording_event_t(handle C.uintptr_t, event *C.native
 	cgo.Handle(handle).Value().(func(ScreenRecordingEvent))(fromCScreenRecordingEvent(event))
 }
 
-// ScreenRecorder owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type ScreenRecorder struct{ *nativeHandle }
 
 func wrapScreenRecorder(value uint64, borrowed bool) *ScreenRecorder {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapScreenRecorderState(state)
+	return wrapScreenRecorderState(newNativeHandle(value, borrowed))
 }
 func wrapScreenRecorderState(state *nativeHandle) *ScreenRecorder {
 	return &ScreenRecorder{state}
@@ -4017,19 +3190,11 @@ func (sr *ScreenRecorder) nativeHandleValue() uint64 {
 	}
 	return sr.nativeHandle.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (sr *ScreenRecorder) Release() {
-	if sr.nativeHandleValue() == 0 || sr.borrowed {
-		return
+	if sr.nativeHandleValue() != 0 {
+		releaseNativeHandle(sr.nativeHandle, func(v uint64) { C.native_screen_recorder_free(C.native_screen_recorder_t(v)) })
 	}
-	runtime.SetFinalizer(sr.nativeHandle, nil)
-	C.native_screen_recorder_free(C.native_screen_recorder_t(sr.value))
-	sr.value = 0
 }
-
-// NewScreenRecorder creates an owned ScreenRecorder.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewScreenRecorder() (*ScreenRecorder, error) {
 	result := C.native_screen_recorder_create()
 	if result == 0 {
@@ -4037,15 +3202,10 @@ func NewScreenRecorder() (*ScreenRecorder, error) {
 	}
 	return wrapScreenRecorder(uint64(result), false), nil
 }
-
-// ScreenRecorderIsSupported invokes the native IsSupported operation.
 func ScreenRecorderIsSupported() bool {
 	result := C.native_screen_recorder_is_supported()
 	return bool(result)
 }
-
-// Start invokes the native Start operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (sr *ScreenRecorder) Start(source *CaptureSource, filePath string, options ScreenRecordingOptions) error {
 	cArg1 := C.CString(filePath)
 	defer C.free(unsafe.Pointer(cArg1))
@@ -4057,9 +3217,6 @@ func (sr *ScreenRecorder) Start(source *CaptureSource, filePath string, options 
 	}
 	return nil
 }
-
-// Stop invokes the native Stop operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (sr *ScreenRecorder) Stop() error {
 	result := C.native_screen_recorder_stop(C.native_screen_recorder_t(sr.nativeHandleValue()))
 	if !bool(result) {
@@ -4067,9 +3224,6 @@ func (sr *ScreenRecorder) Stop() error {
 	}
 	return nil
 }
-
-// Cancel invokes the native Cancel operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (sr *ScreenRecorder) Cancel() error {
 	result := C.native_screen_recorder_cancel(C.native_screen_recorder_t(sr.nativeHandleValue()))
 	if !bool(result) {
@@ -4077,34 +3231,23 @@ func (sr *ScreenRecorder) Cancel() error {
 	}
 	return nil
 }
-
-// State invokes the native GetState operation.
 func (sr *ScreenRecorder) State() ScreenRecordingState {
 	result := C.native_screen_recorder_get_state(C.native_screen_recorder_t(sr.nativeHandleValue()))
 	return ScreenRecordingState(result)
 }
-
-// IsActive invokes the native IsActive operation.
 func (sr *ScreenRecorder) IsActive() bool {
 	result := C.native_screen_recorder_is_active(C.native_screen_recorder_t(sr.nativeHandleValue()))
 	return bool(result)
 }
-
-// Duration invokes the native GetDuration operation.
 func (sr *ScreenRecorder) Duration() float64 {
 	result := C.native_screen_recorder_get_duration(C.native_screen_recorder_t(sr.nativeHandleValue()))
 	return float64(result)
 }
-
-// FilePath invokes the native GetFilePath operation.
 func (sr *ScreenRecorder) FilePath() string {
 	result := C.native_screen_recorder_get_file_path(C.native_screen_recorder_t(sr.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// AddListener invokes callback synchronously on the native UI thread.
-// Remove the listener before releasing its owner. A nil callback is invalid.
 func (sr *ScreenRecorder) AddListener(callback func(ScreenRecordingEvent)) (ListenerID, error) {
 	if callback == nil {
 		return 0, invalidArgument("ScreenRecorder.AddListener")
@@ -4116,8 +3259,6 @@ func (sr *ScreenRecorder) AddListener(callback func(ScreenRecordingEvent)) (List
 	}
 	return ListenerID(id), nil
 }
-
-// RemoveListener unregisters id; an unknown id returns an error.
 func (sr *ScreenRecorder) RemoveListener(id ListenerID) error {
 	if !bool(C.native_screen_recorder_remove_listener(C.native_screen_recorder_t(sr.nativeHandleValue()), C.native_listener_id_t(id))) {
 		return nativeError("ScreenRecorder.RemoveListener")
@@ -4161,24 +3302,13 @@ func goEvent_native_audio_capture_event_t(handle C.uintptr_t, event *C.native_au
 	cgo.Handle(handle).Value().(func(AudioCaptureEvent))(fromCAudioCaptureEvent(event))
 }
 
-// RunningApplication owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type RunningApplication struct{ *nativeHandle }
 
 func wrapRunningApplication(value uint64, borrowed bool) *RunningApplication {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapRunningApplicationState(state)
+	return wrapRunningApplicationState(newNativeHandle(value, borrowed))
 }
 func wrapRunningApplicationState(state *nativeHandle) *RunningApplication {
 	return &RunningApplication{state}
@@ -4189,68 +3319,41 @@ func (ra *RunningApplication) nativeHandleValue() uint64 {
 	}
 	return ra.nativeHandle.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (ra *RunningApplication) Release() {
-	if ra.nativeHandleValue() == 0 || ra.borrowed {
-		return
+	if ra.nativeHandleValue() != 0 {
+		releaseNativeHandle(ra.nativeHandle, func(v uint64) { C.native_running_application_free(C.native_running_application_t(v)) })
 	}
-	runtime.SetFinalizer(ra.nativeHandle, nil)
-	C.native_running_application_free(C.native_running_application_t(ra.value))
-	ra.value = 0
 }
-
-// ProcessID invokes the native GetProcessId operation.
 func (ra *RunningApplication) ProcessID() uint64 {
 	result := C.native_running_application_get_process_id(C.native_running_application_t(ra.nativeHandleValue()))
 	return uint64(result)
 }
-
-// Identifier invokes the native GetIdentifier operation.
 func (ra *RunningApplication) Identifier() string {
 	result := C.native_running_application_get_identifier(C.native_running_application_t(ra.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// Name invokes the native GetName operation.
 func (ra *RunningApplication) Name() string {
 	result := C.native_running_application_get_name(C.native_running_application_t(ra.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// Icon invokes the native GetIcon operation.
-// The returned reference is owned; nil means no object is available.
 func (ra *RunningApplication) Icon() *Image {
 	result := C.native_running_application_get_icon(C.native_running_application_t(ra.nativeHandleValue()))
 	return wrapImage(uint64(result), false)
 }
-
-// IsFrontmost invokes the native IsFrontmost operation.
 func (ra *RunningApplication) IsFrontmost() bool {
 	result := C.native_running_application_is_frontmost(C.native_running_application_t(ra.nativeHandleValue()))
 	return bool(result)
 }
 
-// AudioCapturer owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type AudioCapturer struct{ *nativeHandle }
 
 func wrapAudioCapturer(value uint64, borrowed bool) *AudioCapturer {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapAudioCapturerState(state)
+	return wrapAudioCapturerState(newNativeHandle(value, borrowed))
 }
 func wrapAudioCapturerState(state *nativeHandle) *AudioCapturer {
 	return &AudioCapturer{state}
@@ -4261,19 +3364,11 @@ func (ac *AudioCapturer) nativeHandleValue() uint64 {
 	}
 	return ac.nativeHandle.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (ac *AudioCapturer) Release() {
-	if ac.nativeHandleValue() == 0 || ac.borrowed {
-		return
+	if ac.nativeHandleValue() != 0 {
+		releaseNativeHandle(ac.nativeHandle, func(v uint64) { C.native_audio_capturer_free(C.native_audio_capturer_t(v)) })
 	}
-	runtime.SetFinalizer(ac.nativeHandle, nil)
-	C.native_audio_capturer_free(C.native_audio_capturer_t(ac.value))
-	ac.value = 0
 }
-
-// NewAudioCapturer creates an owned AudioCapturer.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewAudioCapturer() (*AudioCapturer, error) {
 	result := C.native_audio_capturer_create()
 	if result == 0 {
@@ -4281,34 +3376,23 @@ func NewAudioCapturer() (*AudioCapturer, error) {
 	}
 	return wrapAudioCapturer(uint64(result), false), nil
 }
-
-// AudioCapturerIsSupported invokes the native IsSupported operation.
 func AudioCapturerIsSupported() bool {
 	result := C.native_audio_capturer_is_supported()
 	return bool(result)
 }
-
-// AudioCapturerIsApplicationCaptureSupported invokes the native IsApplicationCaptureSupported operation.
 func AudioCapturerIsApplicationCaptureSupported() bool {
 	result := C.native_audio_capturer_is_application_capture_supported()
 	return bool(result)
 }
-
-// AudioCapturerIsOwnAudioExclusionSupported invokes the native IsOwnAudioExclusionSupported operation.
 func AudioCapturerIsOwnAudioExclusionSupported() bool {
 	result := C.native_audio_capturer_is_own_audio_exclusion_supported()
 	return bool(result)
 }
-
-// AudioCapturerRunningApplications invokes the native GetRunningApplications operation.
 func AudioCapturerRunningApplications() []*RunningApplication {
 	result := C.native_audio_capturer_get_running_applications()
 	defer C.native_running_application_list_release(&result)
 	return listRunningApplicationFromC(result, false)
 }
-
-// Start invokes the native Start operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (ac *AudioCapturer) Start(processID uint64, excludeOwnAudio bool) error {
 	result := C.native_audio_capturer_start(C.native_audio_capturer_t(ac.nativeHandleValue()), C.ulong(processID), C.bool(excludeOwnAudio))
 	if !bool(result) {
@@ -4316,9 +3400,6 @@ func (ac *AudioCapturer) Start(processID uint64, excludeOwnAudio bool) error {
 	}
 	return nil
 }
-
-// Pause invokes the native Pause operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (ac *AudioCapturer) Pause() error {
 	result := C.native_audio_capturer_pause(C.native_audio_capturer_t(ac.nativeHandleValue()))
 	if !bool(result) {
@@ -4326,9 +3407,6 @@ func (ac *AudioCapturer) Pause() error {
 	}
 	return nil
 }
-
-// Resume invokes the native Resume operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (ac *AudioCapturer) Resume() error {
 	result := C.native_audio_capturer_resume(C.native_audio_capturer_t(ac.nativeHandleValue()))
 	if !bool(result) {
@@ -4336,9 +3414,6 @@ func (ac *AudioCapturer) Resume() error {
 	}
 	return nil
 }
-
-// Stop invokes the native Stop operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (ac *AudioCapturer) Stop() error {
 	result := C.native_audio_capturer_stop(C.native_audio_capturer_t(ac.nativeHandleValue()))
 	if !bool(result) {
@@ -4346,21 +3421,14 @@ func (ac *AudioCapturer) Stop() error {
 	}
 	return nil
 }
-
-// IsActive invokes the native IsActive operation.
 func (ac *AudioCapturer) IsActive() bool {
 	result := C.native_audio_capturer_is_active(C.native_audio_capturer_t(ac.nativeHandleValue()))
 	return bool(result)
 }
-
-// IsPaused invokes the native IsPaused operation.
 func (ac *AudioCapturer) IsPaused() bool {
 	result := C.native_audio_capturer_is_paused(C.native_audio_capturer_t(ac.nativeHandleValue()))
 	return bool(result)
 }
-
-// AddListener invokes callback synchronously on the native UI thread.
-// Remove the listener before releasing its owner. A nil callback is invalid.
 func (ac *AudioCapturer) AddListener(callback func(AudioCaptureEvent)) (ListenerID, error) {
 	if callback == nil {
 		return 0, invalidArgument("AudioCapturer.AddListener")
@@ -4372,8 +3440,6 @@ func (ac *AudioCapturer) AddListener(callback func(AudioCaptureEvent)) (Listener
 	}
 	return ListenerID(id), nil
 }
-
-// RemoveListener unregisters id; an unknown id returns an error.
 func (ac *AudioCapturer) RemoveListener(id ListenerID) error {
 	if !bool(C.native_audio_capturer_remove_listener(C.native_audio_capturer_t(ac.nativeHandleValue()), C.native_listener_id_t(id))) {
 		return nativeError("AudioCapturer.RemoveListener")
@@ -4381,24 +3447,13 @@ func (ac *AudioCapturer) RemoveListener(id ListenerID) error {
 	return nil
 }
 
-// WindowShape owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type WindowShape struct{ *nativeHandle }
 
 func wrapWindowShape(value uint64, borrowed bool) *WindowShape {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapWindowShapeState(state)
+	return wrapWindowShapeState(newNativeHandle(value, borrowed))
 }
 func wrapWindowShapeState(state *nativeHandle) *WindowShape {
 	return &WindowShape{state}
@@ -4409,19 +3464,11 @@ func (ws *WindowShape) nativeHandleValue() uint64 {
 	}
 	return ws.nativeHandle.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (ws *WindowShape) Release() {
-	if ws.nativeHandleValue() == 0 || ws.borrowed {
-		return
+	if ws.nativeHandleValue() != 0 {
+		releaseNativeHandle(ws.nativeHandle, func(v uint64) { C.native_window_shape_free(C.native_window_shape_t(v)) })
 	}
-	runtime.SetFinalizer(ws.nativeHandle, nil)
-	C.native_window_shape_free(C.native_window_shape_t(ws.value))
-	ws.value = 0
 }
-
-// NewWindowShape creates an owned WindowShape.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewWindowShape() (*WindowShape, error) {
 	result := C.native_window_shape_create()
 	if result == 0 {
@@ -4429,9 +3476,6 @@ func NewWindowShape() (*WindowShape, error) {
 	}
 	return wrapWindowShape(uint64(result), false), nil
 }
-
-// AddPoint invokes the native AddPoint operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (ws *WindowShape) AddPoint(point Point) error {
 	cArg0, cArg0Cleanup := toCPoint(point)
 	defer cArg0Cleanup()
@@ -4441,42 +3485,25 @@ func (ws *WindowShape) AddPoint(point Point) error {
 	}
 	return nil
 }
-
-// Clear invokes the native Clear operation.
 func (ws *WindowShape) Clear() {
 	C.native_window_shape_clear(C.native_window_shape_t(ws.nativeHandleValue()))
 }
-
-// PointCount invokes the native GetPointCount operation.
 func (ws *WindowShape) PointCount() uint64 {
 	result := C.native_window_shape_get_point_count(C.native_window_shape_t(ws.nativeHandleValue()))
 	return uint64(result)
 }
-
-// PointAt invokes the native GetPointAt operation.
 func (ws *WindowShape) PointAt(index uint64) Point {
 	result := C.native_window_shape_get_point_at(C.native_window_shape_t(ws.nativeHandleValue()), C.ulong(index))
 	return fromCPoint(result)
 }
 
-// WindowShadow owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type WindowShadow struct{ *nativeHandle }
 
 func wrapWindowShadow(value uint64, borrowed bool) *WindowShadow {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapWindowShadowState(state)
+	return wrapWindowShadowState(newNativeHandle(value, borrowed))
 }
 func wrapWindowShadowState(state *nativeHandle) *WindowShadow {
 	return &WindowShadow{state}
@@ -4487,19 +3514,11 @@ func (ws *WindowShadow) nativeHandleValue() uint64 {
 	}
 	return ws.nativeHandle.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (ws *WindowShadow) Release() {
-	if ws.nativeHandleValue() == 0 || ws.borrowed {
-		return
+	if ws.nativeHandleValue() != 0 {
+		releaseNativeHandle(ws.nativeHandle, func(v uint64) { C.native_window_shadow_free(C.native_window_shadow_t(v)) })
 	}
-	runtime.SetFinalizer(ws.nativeHandle, nil)
-	C.native_window_shadow_free(C.native_window_shadow_t(ws.value))
-	ws.value = 0
 }
-
-// NewWindowShadow creates an owned WindowShadow.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewWindowShadow() (*WindowShadow, error) {
 	result := C.native_window_shadow_create()
 	if result == 0 {
@@ -4507,22 +3526,15 @@ func NewWindowShadow() (*WindowShadow, error) {
 	}
 	return wrapWindowShadow(uint64(result), false), nil
 }
-
-// SetColor invokes the native SetColor operation.
 func (ws *WindowShadow) SetColor(color Color) {
 	cArg0, cArg0Cleanup := toCColor(color)
 	defer cArg0Cleanup()
 	C.native_window_shadow_set_color(C.native_window_shadow_t(ws.nativeHandleValue()), cArg0)
 }
-
-// Color invokes the native GetColor operation.
 func (ws *WindowShadow) Color() Color {
 	result := C.native_window_shadow_get_color(C.native_window_shadow_t(ws.nativeHandleValue()))
 	return fromCColor(result)
 }
-
-// SetBlurRadius invokes the native SetBlurRadius operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (ws *WindowShadow) SetBlurRadius(radius float64) error {
 	result := C.native_window_shadow_set_blur_radius(C.native_window_shadow_t(ws.nativeHandleValue()), C.double(radius))
 	if !bool(result) {
@@ -4530,15 +3542,10 @@ func (ws *WindowShadow) SetBlurRadius(radius float64) error {
 	}
 	return nil
 }
-
-// BlurRadius invokes the native GetBlurRadius operation.
 func (ws *WindowShadow) BlurRadius() float64 {
 	result := C.native_window_shadow_get_blur_radius(C.native_window_shadow_t(ws.nativeHandleValue()))
 	return float64(result)
 }
-
-// SetOffset invokes the native SetOffset operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (ws *WindowShadow) SetOffset(offset Point) error {
 	cArg0, cArg0Cleanup := toCPoint(offset)
 	defer cArg0Cleanup()
@@ -4548,17 +3555,12 @@ func (ws *WindowShadow) SetOffset(offset Point) error {
 	}
 	return nil
 }
-
-// Offset invokes the native GetOffset operation.
 func (ws *WindowShadow) Offset() Point {
 	result := C.native_window_shadow_get_offset(C.native_window_shadow_t(ws.nativeHandleValue()))
 	return fromCPoint(result)
 }
 
-// ViewID identifies a native object.
 type ViewID uint32
-
-// ViewLayout represents native ViewLayout values.
 type ViewLayout int32
 
 const (
@@ -4567,7 +3569,6 @@ const (
 	ViewLayoutColumn   ViewLayout = 2
 )
 
-// ViewAlignment represents native ViewAlignment values.
 type ViewAlignment int32
 
 const (
@@ -4577,7 +3578,6 @@ const (
 	ViewAlignmentEnd     ViewAlignment = 3
 )
 
-// TextAlignment represents native TextAlignment values.
 type TextAlignment int32
 
 const (
@@ -4586,7 +3586,6 @@ const (
 	TextAlignmentEnd    TextAlignment = 2
 )
 
-// ViewCursor represents native ViewCursor values.
 type ViewCursor int32
 
 const (
@@ -4602,7 +3601,6 @@ const (
 	ViewCursorNotAllowed       ViewCursor = 9
 )
 
-// ViewBackend represents native ViewBackend values.
 type ViewBackend int32
 
 const (
@@ -4610,7 +3608,6 @@ const (
 	ViewBackendWinUI3 ViewBackend = 1
 )
 
-// ViewPointerEventKind represents native ViewPointerEventKind values.
 type ViewPointerEventKind int32
 
 const (
@@ -4623,7 +3620,6 @@ const (
 	ViewPointerEventKindSecondaryDown ViewPointerEventKind = 6
 )
 
-// TextViewSubmitMode represents native TextViewSubmitMode values.
 type TextViewSubmitMode int32
 
 const (
@@ -4632,7 +3628,6 @@ const (
 	TextViewSubmitModeCommandReturn TextViewSubmitMode = 2
 )
 
-// TextRange holds the native TextRange value.
 type TextRange struct {
 	Start  uint64
 	Length uint64
@@ -4656,7 +3651,6 @@ func toCTextRange(value TextRange) (C.native_text_range_t, func()) {
 	}
 }
 
-// TextMeasureOptions holds the native TextMeasureOptions value.
 type TextMeasureOptions struct {
 	FontFamily  string
 	FontSize    float64
@@ -4700,7 +3694,6 @@ func toCTextMeasureOptions(value TextMeasureOptions) (C.native_text_measure_opti
 	}
 }
 
-// FontMetricsOptions holds the native FontMetricsOptions value.
 type FontMetricsOptions struct {
 	FontFamily string
 	FontSize   float64
@@ -4732,7 +3725,6 @@ func toCFontMetricsOptions(value FontMetricsOptions) (C.native_font_metrics_opti
 	}
 }
 
-// FontMetrics holds the native FontMetrics value.
 type FontMetrics struct {
 	Valid          bool
 	IsFallback     bool
@@ -4782,7 +3774,6 @@ func toCFontMetrics(value FontMetrics) (C.native_font_metrics_t, func()) {
 	}
 }
 
-// ViewFrameUpdate holds the native ViewFrameUpdate value.
 type ViewFrameUpdate struct {
 	ViewID ViewID
 	Frame  Rectangle
@@ -4808,7 +3799,6 @@ func toCViewFrameUpdate(value ViewFrameUpdate) (C.native_view_frame_update_t, fu
 	}
 }
 
-// TextRun holds the native TextRun value.
 type TextRun struct {
 	Text          string
 	FontFamily    string
@@ -4957,24 +3947,13 @@ func goEvent_native_view_event_t(handle C.uintptr_t, event *C.native_view_event_
 	cgo.Handle(handle).Value().(func(ViewEvent))(fromCViewEvent(event))
 }
 
-// View owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type View struct{ *nativeHandle }
 
 func wrapView(value uint64, borrowed bool) *View {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapViewState(state)
+	return wrapViewState(newNativeHandle(value, borrowed))
 }
 func wrapViewState(state *nativeHandle) *View {
 	return &View{state}
@@ -4985,19 +3964,11 @@ func (v *View) nativeHandleValue() uint64 {
 	}
 	return v.nativeHandle.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (v *View) Release() {
-	if v.nativeHandleValue() == 0 || v.borrowed {
-		return
+	if v.nativeHandleValue() != 0 {
+		releaseNativeHandle(v.nativeHandle, func(v uint64) { C.native_view_free(C.native_view_t(v)) })
 	}
-	runtime.SetFinalizer(v.nativeHandle, nil)
-	C.native_view_free(C.native_view_t(v.value))
-	v.value = 0
 }
-
-// NewView creates an owned View.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewView() (*View, error) {
 	result := C.native_view_create()
 	if result == 0 {
@@ -5005,9 +3976,6 @@ func NewView() (*View, error) {
 	}
 	return wrapView(uint64(result), false), nil
 }
-
-// NewViewFromNative creates an owned View.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewViewFromNative(nativeView unsafe.Pointer) (*View, error) {
 	result := C.native_view_create_with_native_view(nativeView)
 	if result == 0 {
@@ -5015,21 +3983,14 @@ func NewViewFromNative(nativeView unsafe.Pointer) (*View, error) {
 	}
 	return wrapView(uint64(result), false), nil
 }
-
-// ViewIsSupported invokes the native IsSupported operation.
 func ViewIsSupported() bool {
 	result := C.native_view_is_supported()
 	return bool(result)
 }
-
-// ViewIsBackendSupported invokes the native IsBackendSupported operation.
 func ViewIsBackendSupported(backend ViewBackend) bool {
 	result := C.native_view_is_backend_supported(C.native_view_backend_t(backend))
 	return bool(result)
 }
-
-// ViewSetDefaultBackend invokes the native SetDefaultBackend operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func ViewSetDefaultBackend(backend ViewBackend) error {
 	result := C.native_view_set_default_backend(C.native_view_backend_t(backend))
 	if !bool(result) {
@@ -5037,30 +3998,20 @@ func ViewSetDefaultBackend(backend ViewBackend) error {
 	}
 	return nil
 }
-
-// ViewDefaultBackend invokes the native GetDefaultBackend operation.
 func ViewDefaultBackend() ViewBackend {
 	result := C.native_view_get_default_backend()
 	return ViewBackend(result)
 }
-
-// ViewBeginUpdates invokes the native BeginUpdates operation.
 func ViewBeginUpdates() {
 	C.native_view_begin_updates()
 }
-
-// ViewEndUpdates invokes the native EndUpdates operation.
 func ViewEndUpdates(redraw bool) {
 	C.native_view_end_updates(C.bool(redraw))
 }
-
-// ViewIsUpdating invokes the native IsUpdating operation.
 func ViewIsUpdating() bool {
 	result := C.native_view_is_updating()
 	return bool(result)
 }
-
-// ViewSetFrames invokes the native SetFrames operation.
 func ViewSetFrames(updates []ViewFrameUpdate) {
 	var cArg0 *C.native_view_frame_update_t
 	if len(updates) > 0 {
@@ -5075,8 +4026,6 @@ func ViewSetFrames(updates []ViewFrameUpdate) {
 	}
 	C.native_view_set_frames(cArg0, C.size_t(len(updates)))
 }
-
-// ViewMeasureText invokes the native MeasureText operation.
 func ViewMeasureText(text string, options TextMeasureOptions) Size {
 	cArg0 := C.CString(text)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -5085,8 +4034,6 @@ func ViewMeasureText(text string, options TextMeasureOptions) Size {
 	result := C.native_view_measure_text(cArg0, cArg1)
 	return fromCSize(result)
 }
-
-// ViewMeasureFontMetrics invokes the native MeasureFontMetrics operation.
 func ViewMeasureFontMetrics(options FontMetricsOptions) FontMetrics {
 	cArg0, cArg0Cleanup := toCFontMetricsOptions(options)
 	defer cArg0Cleanup()
@@ -5094,9 +4041,6 @@ func ViewMeasureFontMetrics(options FontMetricsOptions) FontMetrics {
 	defer C.native_font_metrics_free(&result)
 	return fromCFontMetrics(result)
 }
-
-// RequestUpdate invokes the native RequestUpdate operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (v *View) RequestUpdate() error {
 	result := C.native_view_request_update(C.native_view_t(v.nativeHandleValue()))
 	if !bool(result) {
@@ -5104,42 +4048,27 @@ func (v *View) RequestUpdate() error {
 	}
 	return nil
 }
-
-// CancelUpdate invokes the native CancelUpdate operation.
 func (v *View) CancelUpdate() {
 	C.native_view_cancel_update(C.native_view_t(v.nativeHandleValue()))
 }
-
-// IsUpdatePending invokes the native IsUpdatePending operation.
 func (v *View) IsUpdatePending() bool {
 	result := C.native_view_is_update_pending(C.native_view_t(v.nativeHandleValue()))
 	return bool(result)
 }
-
-// ID invokes the native GetId operation.
 func (v *View) ID() ViewID {
 	result := C.native_view_get_id(C.native_view_t(v.nativeHandleValue()))
 	return ViewID(result)
 }
-
-// Backend invokes the native GetBackend operation.
 func (v *View) Backend() ViewBackend {
 	result := C.native_view_get_backend(C.native_view_t(v.nativeHandleValue()))
 	return ViewBackend(result)
 }
-
-// AddSubview invokes the native AddSubview operation.
 func (v *View) AddSubview(subview *View) {
 	C.native_view_add_subview(C.native_view_t(v.nativeHandleValue()), C.native_view_t(subview.nativeHandleValue()))
 }
-
-// InsertSubview invokes the native InsertSubview operation.
 func (v *View) InsertSubview(index uint64, subview *View) {
 	C.native_view_insert_subview(C.native_view_t(v.nativeHandleValue()), C.ulong(index), C.native_view_t(subview.nativeHandleValue()))
 }
-
-// RemoveSubview invokes the native RemoveSubview operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (v *View) RemoveSubview(subview *View) error {
 	result := C.native_view_remove_subview(C.native_view_t(v.nativeHandleValue()), C.native_view_t(subview.nativeHandleValue()))
 	if !bool(result) {
@@ -5147,9 +4076,6 @@ func (v *View) RemoveSubview(subview *View) error {
 	}
 	return nil
 }
-
-// RemoveSubviewAt invokes the native RemoveSubviewAt operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (v *View) RemoveSubviewAt(index uint64) error {
 	result := C.native_view_remove_subview_at(C.native_view_t(v.nativeHandleValue()), C.ulong(index))
 	if !bool(result) {
@@ -5157,279 +4083,182 @@ func (v *View) RemoveSubviewAt(index uint64) error {
 	}
 	return nil
 }
-
-// ClearSubviews invokes the native ClearSubviews operation.
 func (v *View) ClearSubviews() {
 	C.native_view_clear_subviews(C.native_view_t(v.nativeHandleValue()))
 }
-
-// SubviewCount invokes the native GetSubviewCount operation.
 func (v *View) SubviewCount() uint64 {
 	result := C.native_view_get_subview_count(C.native_view_t(v.nativeHandleValue()))
 	return uint64(result)
 }
-
-// SubviewAt invokes the native GetSubviewAt operation.
-// The returned reference is owned; nil means no object is available.
 func (v *View) SubviewAt(index uint64) *View {
 	result := C.native_view_get_subview_at(C.native_view_t(v.nativeHandleValue()), C.ulong(index))
 	return wrapView(uint64(result), false)
 }
-
-// Subviews invokes the native GetSubviews operation.
 func (v *View) Subviews() []*View {
 	result := C.native_view_get_subviews(C.native_view_t(v.nativeHandleValue()))
 	defer C.native_view_list_release(&result)
 	return listViewFromC(result, false)
 }
-
-// Parent invokes the native GetParent operation.
-// The returned reference is owned; nil means no object is available.
 func (v *View) Parent() *View {
 	result := C.native_view_get_parent(C.native_view_t(v.nativeHandleValue()))
 	return wrapView(uint64(result), false)
 }
-
-// Window invokes the native GetWindow operation.
-// The returned reference is owned; nil means no object is available.
 func (v *View) Window() *Window {
 	result := C.native_view_get_window(C.native_view_t(v.nativeHandleValue()))
 	return wrapWindow(uint64(result), false)
 }
-
-// SetFrame invokes the native SetFrame operation.
 func (v *View) SetFrame(frame Rectangle) {
 	cArg0, cArg0Cleanup := toCRectangle(frame)
 	defer cArg0Cleanup()
 	C.native_view_set_frame(C.native_view_t(v.nativeHandleValue()), cArg0)
 }
-
-// Frame invokes the native GetFrame operation.
 func (v *View) Frame() Rectangle {
 	result := C.native_view_get_frame(C.native_view_t(v.nativeHandleValue()))
 	return fromCRectangle(result)
 }
-
-// BoundsInRoot invokes the native GetBoundsInRoot operation.
 func (v *View) BoundsInRoot() Rectangle {
 	result := C.native_view_get_bounds_in_root(C.native_view_t(v.nativeHandleValue()))
 	return fromCRectangle(result)
 }
-
-// SetPreferredSize invokes the native SetPreferredSize operation.
 func (v *View) SetPreferredSize(size Size) {
 	cArg0, cArg0Cleanup := toCSize(size)
 	defer cArg0Cleanup()
 	C.native_view_set_preferred_size(C.native_view_t(v.nativeHandleValue()), cArg0)
 }
-
-// PreferredSize invokes the native GetPreferredSize operation.
 func (v *View) PreferredSize() Size {
 	result := C.native_view_get_preferred_size(C.native_view_t(v.nativeHandleValue()))
 	return fromCSize(result)
 }
-
-// IntrinsicSize invokes the native GetIntrinsicSize operation.
 func (v *View) IntrinsicSize() Size {
 	result := C.native_view_get_intrinsic_size(C.native_view_t(v.nativeHandleValue()))
 	return fromCSize(result)
 }
-
-// SetFlex invokes the native SetFlex operation.
 func (v *View) SetFlex(flex float64) {
 	C.native_view_set_flex(C.native_view_t(v.nativeHandleValue()), C.double(flex))
 }
-
-// Flex invokes the native GetFlex operation.
 func (v *View) Flex() float64 {
 	result := C.native_view_get_flex(C.native_view_t(v.nativeHandleValue()))
 	return float64(result)
 }
-
-// SetAlignment invokes the native SetAlignment operation.
 func (v *View) SetAlignment(alignment ViewAlignment) {
 	C.native_view_set_alignment(C.native_view_t(v.nativeHandleValue()), C.native_view_alignment_t(alignment))
 }
-
-// Alignment invokes the native GetAlignment operation.
 func (v *View) Alignment() ViewAlignment {
 	result := C.native_view_get_alignment(C.native_view_t(v.nativeHandleValue()))
 	return ViewAlignment(result)
 }
-
-// SetLayout invokes the native SetLayout operation.
 func (v *View) SetLayout(layout ViewLayout) {
 	C.native_view_set_layout(C.native_view_t(v.nativeHandleValue()), C.native_view_layout_t(layout))
 }
-
-// Layout invokes the native GetLayout operation.
 func (v *View) Layout() ViewLayout {
 	result := C.native_view_get_layout(C.native_view_t(v.nativeHandleValue()))
 	return ViewLayout(result)
 }
-
-// SetSpacing invokes the native SetSpacing operation.
 func (v *View) SetSpacing(spacing float64) {
 	C.native_view_set_spacing(C.native_view_t(v.nativeHandleValue()), C.double(spacing))
 }
-
-// Spacing invokes the native GetSpacing operation.
 func (v *View) Spacing() float64 {
 	result := C.native_view_get_spacing(C.native_view_t(v.nativeHandleValue()))
 	return float64(result)
 }
-
-// SetPadding invokes the native SetPadding operation.
 func (v *View) SetPadding(padding EdgeInsets) {
 	cArg0, cArg0Cleanup := toCEdgeInsets(padding)
 	defer cArg0Cleanup()
 	C.native_view_set_padding(C.native_view_t(v.nativeHandleValue()), cArg0)
 }
-
-// Padding invokes the native GetPadding operation.
 func (v *View) Padding() EdgeInsets {
 	result := C.native_view_get_padding(C.native_view_t(v.nativeHandleValue()))
 	return fromCEdgeInsets(result)
 }
-
-// SetVisible invokes the native SetVisible operation.
 func (v *View) SetVisible(isVisible bool) {
 	C.native_view_set_visible(C.native_view_t(v.nativeHandleValue()), C.bool(isVisible))
 }
-
-// IsVisible invokes the native IsVisible operation.
 func (v *View) IsVisible() bool {
 	result := C.native_view_is_visible(C.native_view_t(v.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetEnabled invokes the native SetEnabled operation.
 func (v *View) SetEnabled(isEnabled bool) {
 	C.native_view_set_enabled(C.native_view_t(v.nativeHandleValue()), C.bool(isEnabled))
 }
-
-// IsEnabled invokes the native IsEnabled operation.
 func (v *View) IsEnabled() bool {
 	result := C.native_view_is_enabled(C.native_view_t(v.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetBackgroundColor invokes the native SetBackgroundColor operation.
 func (v *View) SetBackgroundColor(color Color) {
 	cArg0, cArg0Cleanup := toCColor(color)
 	defer cArg0Cleanup()
 	C.native_view_set_background_color(C.native_view_t(v.nativeHandleValue()), cArg0)
 }
-
-// BackgroundColor invokes the native GetBackgroundColor operation.
 func (v *View) BackgroundColor() Color {
 	result := C.native_view_get_background_color(C.native_view_t(v.nativeHandleValue()))
 	return fromCColor(result)
 }
-
-// SetBorder invokes the native SetBorder operation.
 func (v *View) SetBorder(color Color, width float64) {
 	cArg0, cArg0Cleanup := toCColor(color)
 	defer cArg0Cleanup()
 	C.native_view_set_border(C.native_view_t(v.nativeHandleValue()), cArg0, C.double(width))
 }
-
-// BorderColor invokes the native GetBorderColor operation.
 func (v *View) BorderColor() Color {
 	result := C.native_view_get_border_color(C.native_view_t(v.nativeHandleValue()))
 	return fromCColor(result)
 }
-
-// BorderWidth invokes the native GetBorderWidth operation.
 func (v *View) BorderWidth() float64 {
 	result := C.native_view_get_border_width(C.native_view_t(v.nativeHandleValue()))
 	return float64(result)
 }
-
-// SetCornerRadius invokes the native SetCornerRadius operation.
 func (v *View) SetCornerRadius(radius float64) {
 	C.native_view_set_corner_radius(C.native_view_t(v.nativeHandleValue()), C.double(radius))
 }
-
-// CornerRadius invokes the native GetCornerRadius operation.
 func (v *View) CornerRadius() float64 {
 	result := C.native_view_get_corner_radius(C.native_view_t(v.nativeHandleValue()))
 	return float64(result)
 }
-
-// SetOpacity invokes the native SetOpacity operation.
 func (v *View) SetOpacity(opacity float64) {
 	C.native_view_set_opacity(C.native_view_t(v.nativeHandleValue()), C.double(opacity))
 }
-
-// Opacity invokes the native GetOpacity operation.
 func (v *View) Opacity() float64 {
 	result := C.native_view_get_opacity(C.native_view_t(v.nativeHandleValue()))
 	return float64(result)
 }
-
-// SetClipToBounds invokes the native SetClipToBounds operation.
 func (v *View) SetClipToBounds(isClipToBounds bool) {
 	C.native_view_set_clip_to_bounds(C.native_view_t(v.nativeHandleValue()), C.bool(isClipToBounds))
 }
-
-// IsClipToBounds invokes the native IsClipToBounds operation.
 func (v *View) IsClipToBounds() bool {
 	result := C.native_view_is_clip_to_bounds(C.native_view_t(v.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetHitTestVisible invokes the native SetHitTestVisible operation.
 func (v *View) SetHitTestVisible(isHitTestVisible bool) {
 	C.native_view_set_hit_test_visible(C.native_view_t(v.nativeHandleValue()), C.bool(isHitTestVisible))
 }
-
-// IsHitTestVisible invokes the native IsHitTestVisible operation.
 func (v *View) IsHitTestVisible() bool {
 	result := C.native_view_is_hit_test_visible(C.native_view_t(v.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetInactiveHoverEnabled invokes the native SetInactiveHoverEnabled operation.
 func (v *View) SetInactiveHoverEnabled(isInactiveHoverEnabled bool) {
 	C.native_view_set_inactive_hover_enabled(C.native_view_t(v.nativeHandleValue()), C.bool(isInactiveHoverEnabled))
 }
-
-// IsInactiveHoverEnabled invokes the native IsInactiveHoverEnabled operation.
 func (v *View) IsInactiveHoverEnabled() bool {
 	result := C.native_view_is_inactive_hover_enabled(C.native_view_t(v.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetShadow invokes the native SetShadow operation.
 func (v *View) SetShadow(color Color, radius, offsetX, offsetY float64) {
 	cArg0, cArg0Cleanup := toCColor(color)
 	defer cArg0Cleanup()
 	C.native_view_set_shadow(C.native_view_t(v.nativeHandleValue()), cArg0, C.double(radius), C.double(offsetX), C.double(offsetY))
 }
-
-// ClearShadow invokes the native ClearShadow operation.
 func (v *View) ClearShadow() {
 	C.native_view_clear_shadow(C.native_view_t(v.nativeHandleValue()))
 }
-
-// HasShadow invokes the native HasShadow operation.
 func (v *View) HasShadow() bool {
 	result := C.native_view_has_shadow(C.native_view_t(v.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetTransform invokes the native SetTransform operation.
 func (v *View) SetTransform(scaleX, scaleY, rotationDegrees float64) {
 	C.native_view_set_transform(C.native_view_t(v.nativeHandleValue()), C.double(scaleX), C.double(scaleY), C.double(rotationDegrees))
 }
-
-// ResetTransform invokes the native ResetTransform operation.
 func (v *View) ResetTransform() {
 	C.native_view_reset_transform(C.native_view_t(v.nativeHandleValue()))
 }
-
-// SetTooltip invokes the native SetTooltip operation.
 func (v *View) SetTooltip(tooltip *string) {
 	var cArg0 *C.char
 	if tooltip != nil {
@@ -5438,26 +4267,18 @@ func (v *View) SetTooltip(tooltip *string) {
 	}
 	C.native_view_set_tooltip(C.native_view_t(v.nativeHandleValue()), cArg0)
 }
-
-// Tooltip invokes the native GetTooltip operation.
 func (v *View) Tooltip() *string {
 	result := C.native_view_get_tooltip(C.native_view_t(v.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return optionalStringFromC(result)
 }
-
-// SetCursor invokes the native SetCursor operation.
 func (v *View) SetCursor(cursor ViewCursor) {
 	C.native_view_set_cursor(C.native_view_t(v.nativeHandleValue()), C.native_view_cursor_t(cursor))
 }
-
-// Cursor invokes the native GetCursor operation.
 func (v *View) Cursor() ViewCursor {
 	result := C.native_view_get_cursor(C.native_view_t(v.nativeHandleValue()))
 	return ViewCursor(result)
 }
-
-// SetAccessibilityLabel invokes the native SetAccessibilityLabel operation.
 func (v *View) SetAccessibilityLabel(label *string) {
 	var cArg0 *C.char
 	if label != nil {
@@ -5466,37 +4287,24 @@ func (v *View) SetAccessibilityLabel(label *string) {
 	}
 	C.native_view_set_accessibility_label(C.native_view_t(v.nativeHandleValue()), cArg0)
 }
-
-// AccessibilityLabel invokes the native GetAccessibilityLabel operation.
 func (v *View) AccessibilityLabel() *string {
 	result := C.native_view_get_accessibility_label(C.native_view_t(v.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return optionalStringFromC(result)
 }
-
-// Focus invokes the native Focus operation.
 func (v *View) Focus() {
 	C.native_view_focus(C.native_view_t(v.nativeHandleValue()))
 }
-
-// Blur invokes the native Blur operation.
 func (v *View) Blur() {
 	C.native_view_blur(C.native_view_t(v.nativeHandleValue()))
 }
-
-// IsFocused invokes the native IsFocused operation.
 func (v *View) IsFocused() bool {
 	result := C.native_view_is_focused(C.native_view_t(v.nativeHandleValue()))
 	return bool(result)
 }
-
-// NativeObject returns a borrowed platform pointer.
 func (v *View) NativeObject() unsafe.Pointer {
 	return C.native_view_get_native_object(C.native_view_t(v.nativeHandleValue()))
 }
-
-// AddListener invokes callback synchronously on the native UI thread.
-// Remove the listener before releasing its owner. A nil callback is invalid.
 func (v *View) AddListener(callback func(ViewEvent)) (ListenerID, error) {
 	if callback == nil {
 		return 0, invalidArgument("View.AddListener")
@@ -5508,8 +4316,6 @@ func (v *View) AddListener(callback func(ViewEvent)) (ListenerID, error) {
 	}
 	return ListenerID(id), nil
 }
-
-// RemoveListener unregisters id; an unknown id returns an error.
 func (v *View) RemoveListener(id ListenerID) error {
 	if !bool(C.native_view_remove_listener(C.native_view_t(v.nativeHandleValue()), C.native_listener_id_t(id))) {
 		return nativeError("View.RemoveListener")
@@ -5517,24 +4323,13 @@ func (v *View) RemoveListener(id ListenerID) error {
 	return nil
 }
 
-// Label owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type Label struct{ *View }
 
 func wrapLabel(value uint64, borrowed bool) *Label {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapLabelState(state)
+	return wrapLabelState(newNativeHandle(value, borrowed))
 }
 func wrapLabelState(state *nativeHandle) *Label {
 	return &Label{wrapViewState(state)}
@@ -5545,19 +4340,11 @@ func (l *Label) nativeHandleValue() uint64 {
 	}
 	return l.View.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (l *Label) Release() {
-	if l.nativeHandleValue() == 0 || l.borrowed {
-		return
+	if l.nativeHandleValue() != 0 {
+		releaseNativeHandle(l.nativeHandle, func(v uint64) { C.native_label_free(C.native_label_t(v)) })
 	}
-	runtime.SetFinalizer(l.nativeHandle, nil)
-	C.native_label_free(C.native_label_t(l.value))
-	l.value = 0
 }
-
-// NewLabel creates an owned Label.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewLabel(text string) (*Label, error) {
 	cArg0 := C.CString(text)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -5567,46 +4354,32 @@ func NewLabel(text string) (*Label, error) {
 	}
 	return wrapLabel(uint64(result), false), nil
 }
-
-// SetText invokes the native SetText operation.
 func (l *Label) SetText(text string) {
 	cArg0 := C.CString(text)
 	defer C.free(unsafe.Pointer(cArg0))
 	C.native_label_set_text(C.native_label_t(l.nativeHandleValue()), cArg0)
 }
-
-// Text invokes the native GetText operation.
 func (l *Label) Text() string {
 	result := C.native_label_get_text(C.native_label_t(l.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// SetTextColor invokes the native SetTextColor operation.
 func (l *Label) SetTextColor(color Color) {
 	cArg0, cArg0Cleanup := toCColor(color)
 	defer cArg0Cleanup()
 	C.native_label_set_text_color(C.native_label_t(l.nativeHandleValue()), cArg0)
 }
-
-// TextColor invokes the native GetTextColor operation.
 func (l *Label) TextColor() Color {
 	result := C.native_label_get_text_color(C.native_label_t(l.nativeHandleValue()))
 	return fromCColor(result)
 }
-
-// SetFontSize invokes the native SetFontSize operation.
 func (l *Label) SetFontSize(size float64) {
 	C.native_label_set_font_size(C.native_label_t(l.nativeHandleValue()), C.double(size))
 }
-
-// FontSize invokes the native GetFontSize operation.
 func (l *Label) FontSize() float64 {
 	result := C.native_label_get_font_size(C.native_label_t(l.nativeHandleValue()))
 	return float64(result)
 }
-
-// SetFontFamily invokes the native SetFontFamily operation.
 func (l *Label) SetFontFamily(family *string) {
 	var cArg0 *C.char
 	if family != nil {
@@ -5615,81 +4388,53 @@ func (l *Label) SetFontFamily(family *string) {
 	}
 	C.native_label_set_font_family(C.native_label_t(l.nativeHandleValue()), cArg0)
 }
-
-// FontFamily invokes the native GetFontFamily operation.
 func (l *Label) FontFamily() *string {
 	result := C.native_label_get_font_family(C.native_label_t(l.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return optionalStringFromC(result)
 }
-
-// SetFontWeight invokes the native SetFontWeight operation.
 func (l *Label) SetFontWeight(weight int32) {
 	C.native_label_set_font_weight(C.native_label_t(l.nativeHandleValue()), C.int(weight))
 }
-
-// FontWeight invokes the native GetFontWeight operation.
 func (l *Label) FontWeight() int32 {
 	result := C.native_label_get_font_weight(C.native_label_t(l.nativeHandleValue()))
 	return int32(result)
 }
-
-// SetTextAlignment invokes the native SetTextAlignment operation.
 func (l *Label) SetTextAlignment(alignment TextAlignment) {
 	C.native_label_set_text_alignment(C.native_label_t(l.nativeHandleValue()), C.native_text_alignment_t(alignment))
 }
-
-// TextAlignment invokes the native GetTextAlignment operation.
 func (l *Label) TextAlignment() TextAlignment {
 	result := C.native_label_get_text_alignment(C.native_label_t(l.nativeHandleValue()))
 	return TextAlignment(result)
 }
-
-// SetLineLimit invokes the native SetLineLimit operation.
 func (l *Label) SetLineLimit(limit int32) {
 	C.native_label_set_line_limit(C.native_label_t(l.nativeHandleValue()), C.int(limit))
 }
-
-// LineLimit invokes the native GetLineLimit operation.
 func (l *Label) LineLimit() int32 {
 	result := C.native_label_get_line_limit(C.native_label_t(l.nativeHandleValue()))
 	return int32(result)
 }
-
-// SetLineHeight invokes the native SetLineHeight operation.
 func (l *Label) SetLineHeight(height float64) {
 	C.native_label_set_line_height(C.native_label_t(l.nativeHandleValue()), C.double(height))
 }
-
-// LineHeight invokes the native GetLineHeight operation.
 func (l *Label) LineHeight() float64 {
 	result := C.native_label_get_line_height(C.native_label_t(l.nativeHandleValue()))
 	return float64(result)
 }
-
-// SetLineSpacing invokes the native SetLineSpacing operation.
 func (l *Label) SetLineSpacing(spacing float64) {
 	C.native_label_set_line_spacing(C.native_label_t(l.nativeHandleValue()), C.double(spacing))
 }
-
-// LineSpacing invokes the native GetLineSpacing operation.
 func (l *Label) LineSpacing() float64 {
 	result := C.native_label_get_line_spacing(C.native_label_t(l.nativeHandleValue()))
 	return float64(result)
 }
-
-// SetTracking invokes the native SetTracking operation.
 func (l *Label) SetTracking(tracking float64) {
 	C.native_label_set_tracking(C.native_label_t(l.nativeHandleValue()), C.double(tracking))
 }
-
-// Tracking invokes the native GetTracking operation.
 func (l *Label) Tracking() float64 {
 	result := C.native_label_get_tracking(C.native_label_t(l.nativeHandleValue()))
 	return float64(result)
 }
-
-// SetTextRuns invokes the native SetTextRuns operation.
 func (l *Label) SetTextRuns(runs []TextRun) {
 	var cArg0 *C.native_text_run_t
 	if len(runs) > 0 {
@@ -5704,30 +4449,17 @@ func (l *Label) SetTextRuns(runs []TextRun) {
 	}
 	C.native_label_set_text_runs(C.native_label_t(l.nativeHandleValue()), cArg0, C.size_t(len(runs)))
 }
-
-// ClearTextRuns invokes the native ClearTextRuns operation.
 func (l *Label) ClearTextRuns() {
 	C.native_label_clear_text_runs(C.native_label_t(l.nativeHandleValue()))
 }
 
-// Button owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type Button struct{ *View }
 
 func wrapButton(value uint64, borrowed bool) *Button {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapButtonState(state)
+	return wrapButtonState(newNativeHandle(value, borrowed))
 }
 func wrapButtonState(state *nativeHandle) *Button {
 	return &Button{wrapViewState(state)}
@@ -5738,19 +4470,11 @@ func (b *Button) nativeHandleValue() uint64 {
 	}
 	return b.View.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (b *Button) Release() {
-	if b.nativeHandleValue() == 0 || b.borrowed {
-		return
+	if b.nativeHandleValue() != 0 {
+		releaseNativeHandle(b.nativeHandle, func(v uint64) { C.native_button_free(C.native_button_t(v)) })
 	}
-	runtime.SetFinalizer(b.nativeHandle, nil)
-	C.native_button_free(C.native_button_t(b.value))
-	b.value = 0
 }
-
-// NewButton creates an owned Button.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewButton(text string) (*Button, error) {
 	cArg0 := C.CString(text)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -5760,33 +4484,23 @@ func NewButton(text string) (*Button, error) {
 	}
 	return wrapButton(uint64(result), false), nil
 }
-
-// SetText invokes the native SetText operation.
 func (b *Button) SetText(text string) {
 	cArg0 := C.CString(text)
 	defer C.free(unsafe.Pointer(cArg0))
 	C.native_button_set_text(C.native_button_t(b.nativeHandleValue()), cArg0)
 }
-
-// Text invokes the native GetText operation.
 func (b *Button) Text() string {
 	result := C.native_button_get_text(C.native_button_t(b.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// SetFontSize invokes the native SetFontSize operation.
 func (b *Button) SetFontSize(size float64) {
 	C.native_button_set_font_size(C.native_button_t(b.nativeHandleValue()), C.double(size))
 }
-
-// FontSize invokes the native GetFontSize operation.
 func (b *Button) FontSize() float64 {
 	result := C.native_button_get_font_size(C.native_button_t(b.nativeHandleValue()))
 	return float64(result)
 }
-
-// SetFontFamily invokes the native SetFontFamily operation.
 func (b *Button) SetFontFamily(family *string) {
 	var cArg0 *C.char
 	if family != nil {
@@ -5795,43 +4509,26 @@ func (b *Button) SetFontFamily(family *string) {
 	}
 	C.native_button_set_font_family(C.native_button_t(b.nativeHandleValue()), cArg0)
 }
-
-// FontFamily invokes the native GetFontFamily operation.
 func (b *Button) FontFamily() *string {
 	result := C.native_button_get_font_family(C.native_button_t(b.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return optionalStringFromC(result)
 }
-
-// SetFontWeight invokes the native SetFontWeight operation.
 func (b *Button) SetFontWeight(weight int32) {
 	C.native_button_set_font_weight(C.native_button_t(b.nativeHandleValue()), C.int(weight))
 }
-
-// FontWeight invokes the native GetFontWeight operation.
 func (b *Button) FontWeight() int32 {
 	result := C.native_button_get_font_weight(C.native_button_t(b.nativeHandleValue()))
 	return int32(result)
 }
 
-// TextField owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type TextField struct{ *View }
 
 func wrapTextField(value uint64, borrowed bool) *TextField {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapTextFieldState(state)
+	return wrapTextFieldState(newNativeHandle(value, borrowed))
 }
 func wrapTextFieldState(state *nativeHandle) *TextField {
 	return &TextField{wrapViewState(state)}
@@ -5842,19 +4539,11 @@ func (tf *TextField) nativeHandleValue() uint64 {
 	}
 	return tf.View.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (tf *TextField) Release() {
-	if tf.nativeHandleValue() == 0 || tf.borrowed {
-		return
+	if tf.nativeHandleValue() != 0 {
+		releaseNativeHandle(tf.nativeHandle, func(v uint64) { C.native_text_field_free(C.native_text_field_t(v)) })
 	}
-	runtime.SetFinalizer(tf.nativeHandle, nil)
-	C.native_text_field_free(C.native_text_field_t(tf.value))
-	tf.value = 0
 }
-
-// NewTextField creates an owned TextField.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewTextField(text string) (*TextField, error) {
 	cArg0 := C.CString(text)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -5864,46 +4553,32 @@ func NewTextField(text string) (*TextField, error) {
 	}
 	return wrapTextField(uint64(result), false), nil
 }
-
-// SetText invokes the native SetText operation.
 func (tf *TextField) SetText(text string) {
 	cArg0 := C.CString(text)
 	defer C.free(unsafe.Pointer(cArg0))
 	C.native_text_field_set_text(C.native_text_field_t(tf.nativeHandleValue()), cArg0)
 }
-
-// Text invokes the native GetText operation.
 func (tf *TextField) Text() string {
 	result := C.native_text_field_get_text(C.native_text_field_t(tf.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// SetTextColor invokes the native SetTextColor operation.
 func (tf *TextField) SetTextColor(color Color) {
 	cArg0, cArg0Cleanup := toCColor(color)
 	defer cArg0Cleanup()
 	C.native_text_field_set_text_color(C.native_text_field_t(tf.nativeHandleValue()), cArg0)
 }
-
-// TextColor invokes the native GetTextColor operation.
 func (tf *TextField) TextColor() Color {
 	result := C.native_text_field_get_text_color(C.native_text_field_t(tf.nativeHandleValue()))
 	return fromCColor(result)
 }
-
-// SetFontSize invokes the native SetFontSize operation.
 func (tf *TextField) SetFontSize(size float64) {
 	C.native_text_field_set_font_size(C.native_text_field_t(tf.nativeHandleValue()), C.double(size))
 }
-
-// FontSize invokes the native GetFontSize operation.
 func (tf *TextField) FontSize() float64 {
 	result := C.native_text_field_get_font_size(C.native_text_field_t(tf.nativeHandleValue()))
 	return float64(result)
 }
-
-// SetFontFamily invokes the native SetFontFamily operation.
 func (tf *TextField) SetFontFamily(family *string) {
 	var cArg0 *C.char
 	if family != nil {
@@ -5912,37 +4587,25 @@ func (tf *TextField) SetFontFamily(family *string) {
 	}
 	C.native_text_field_set_font_family(C.native_text_field_t(tf.nativeHandleValue()), cArg0)
 }
-
-// FontFamily invokes the native GetFontFamily operation.
 func (tf *TextField) FontFamily() *string {
 	result := C.native_text_field_get_font_family(C.native_text_field_t(tf.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return optionalStringFromC(result)
 }
-
-// SetFontWeight invokes the native SetFontWeight operation.
 func (tf *TextField) SetFontWeight(weight int32) {
 	C.native_text_field_set_font_weight(C.native_text_field_t(tf.nativeHandleValue()), C.int(weight))
 }
-
-// FontWeight invokes the native GetFontWeight operation.
 func (tf *TextField) FontWeight() int32 {
 	result := C.native_text_field_get_font_weight(C.native_text_field_t(tf.nativeHandleValue()))
 	return int32(result)
 }
-
-// SetTextAlignment invokes the native SetTextAlignment operation.
 func (tf *TextField) SetTextAlignment(alignment TextAlignment) {
 	C.native_text_field_set_text_alignment(C.native_text_field_t(tf.nativeHandleValue()), C.native_text_alignment_t(alignment))
 }
-
-// TextAlignment invokes the native GetTextAlignment operation.
 func (tf *TextField) TextAlignment() TextAlignment {
 	result := C.native_text_field_get_text_alignment(C.native_text_field_t(tf.nativeHandleValue()))
 	return TextAlignment(result)
 }
-
-// SetPlaceholder invokes the native SetPlaceholder operation.
 func (tf *TextField) SetPlaceholder(placeholder *string) {
 	var cArg0 *C.char
 	if placeholder != nil {
@@ -5951,95 +4614,60 @@ func (tf *TextField) SetPlaceholder(placeholder *string) {
 	}
 	C.native_text_field_set_placeholder(C.native_text_field_t(tf.nativeHandleValue()), cArg0)
 }
-
-// Placeholder invokes the native GetPlaceholder operation.
 func (tf *TextField) Placeholder() *string {
 	result := C.native_text_field_get_placeholder(C.native_text_field_t(tf.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return optionalStringFromC(result)
 }
-
-// SetEditable invokes the native SetEditable operation.
 func (tf *TextField) SetEditable(isEditable bool) {
 	C.native_text_field_set_editable(C.native_text_field_t(tf.nativeHandleValue()), C.bool(isEditable))
 }
-
-// IsEditable invokes the native IsEditable operation.
 func (tf *TextField) IsEditable() bool {
 	result := C.native_text_field_is_editable(C.native_text_field_t(tf.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetSecure invokes the native SetSecure operation.
 func (tf *TextField) SetSecure(isSecure bool) {
 	C.native_text_field_set_secure(C.native_text_field_t(tf.nativeHandleValue()), C.bool(isSecure))
 }
-
-// IsSecure invokes the native IsSecure operation.
 func (tf *TextField) IsSecure() bool {
 	result := C.native_text_field_is_secure(C.native_text_field_t(tf.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetMultiline invokes the native SetMultiline operation.
 func (tf *TextField) SetMultiline(isMultiline bool) {
 	C.native_text_field_set_multiline(C.native_text_field_t(tf.nativeHandleValue()), C.bool(isMultiline))
 }
-
-// IsMultiline invokes the native IsMultiline operation.
 func (tf *TextField) IsMultiline() bool {
 	result := C.native_text_field_is_multiline(C.native_text_field_t(tf.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetBordered invokes the native SetBordered operation.
 func (tf *TextField) SetBordered(isBordered bool) {
 	C.native_text_field_set_bordered(C.native_text_field_t(tf.nativeHandleValue()), C.bool(isBordered))
 }
-
-// IsBordered invokes the native IsBordered operation.
 func (tf *TextField) IsBordered() bool {
 	result := C.native_text_field_is_bordered(C.native_text_field_t(tf.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetSelection invokes the native SetSelection operation.
 func (tf *TextField) SetSelection(rangeValue TextRange) {
 	cArg0, cArg0Cleanup := toCTextRange(rangeValue)
 	defer cArg0Cleanup()
 	C.native_text_field_set_selection(C.native_text_field_t(tf.nativeHandleValue()), cArg0)
 }
-
-// Selection invokes the native GetSelection operation.
 func (tf *TextField) Selection() TextRange {
 	result := C.native_text_field_get_selection(C.native_text_field_t(tf.nativeHandleValue()))
 	return fromCTextRange(result)
 }
-
-// IsComposing invokes the native IsComposing operation.
 func (tf *TextField) IsComposing() bool {
 	result := C.native_text_field_is_composing(C.native_text_field_t(tf.nativeHandleValue()))
 	return bool(result)
 }
 
-// TextView owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type TextView struct{ *View }
 
 func wrapTextView(value uint64, borrowed bool) *TextView {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapTextViewState(state)
+	return wrapTextViewState(newNativeHandle(value, borrowed))
 }
 func wrapTextViewState(state *nativeHandle) *TextView {
 	return &TextView{wrapViewState(state)}
@@ -6050,19 +4678,11 @@ func (tv *TextView) nativeHandleValue() uint64 {
 	}
 	return tv.View.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (tv *TextView) Release() {
-	if tv.nativeHandleValue() == 0 || tv.borrowed {
-		return
+	if tv.nativeHandleValue() != 0 {
+		releaseNativeHandle(tv.nativeHandle, func(v uint64) { C.native_text_view_free(C.native_text_view_t(v)) })
 	}
-	runtime.SetFinalizer(tv.nativeHandle, nil)
-	C.native_text_view_free(C.native_text_view_t(tv.value))
-	tv.value = 0
 }
-
-// NewTextView creates an owned TextView.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewTextView(text string) (*TextView, error) {
 	cArg0 := C.CString(text)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -6072,79 +4692,53 @@ func NewTextView(text string) (*TextView, error) {
 	}
 	return wrapTextView(uint64(result), false), nil
 }
-
-// SetText invokes the native SetText operation.
 func (tv *TextView) SetText(text string) {
 	cArg0 := C.CString(text)
 	defer C.free(unsafe.Pointer(cArg0))
 	C.native_text_view_set_text(C.native_text_view_t(tv.nativeHandleValue()), cArg0)
 }
-
-// Text invokes the native GetText operation.
 func (tv *TextView) Text() string {
 	result := C.native_text_view_get_text(C.native_text_view_t(tv.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// SetEditable invokes the native SetEditable operation.
 func (tv *TextView) SetEditable(isEditable bool) {
 	C.native_text_view_set_editable(C.native_text_view_t(tv.nativeHandleValue()), C.bool(isEditable))
 }
-
-// IsEditable invokes the native IsEditable operation.
 func (tv *TextView) IsEditable() bool {
 	result := C.native_text_view_is_editable(C.native_text_view_t(tv.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetSelectable invokes the native SetSelectable operation.
 func (tv *TextView) SetSelectable(isSelectable bool) {
 	C.native_text_view_set_selectable(C.native_text_view_t(tv.nativeHandleValue()), C.bool(isSelectable))
 }
-
-// IsSelectable invokes the native IsSelectable operation.
 func (tv *TextView) IsSelectable() bool {
 	result := C.native_text_view_is_selectable(C.native_text_view_t(tv.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetFontSize invokes the native SetFontSize operation.
 func (tv *TextView) SetFontSize(fontSize float64) {
 	C.native_text_view_set_font_size(C.native_text_view_t(tv.nativeHandleValue()), C.double(fontSize))
 }
-
-// FontSize invokes the native GetFontSize operation.
 func (tv *TextView) FontSize() float64 {
 	result := C.native_text_view_get_font_size(C.native_text_view_t(tv.nativeHandleValue()))
 	return float64(result)
 }
-
-// SetLineHeight invokes the native SetLineHeight operation.
 func (tv *TextView) SetLineHeight(lineHeight float64) {
 	C.native_text_view_set_line_height(C.native_text_view_t(tv.nativeHandleValue()), C.double(lineHeight))
 }
-
-// LineHeight invokes the native GetLineHeight operation.
 func (tv *TextView) LineHeight() float64 {
 	result := C.native_text_view_get_line_height(C.native_text_view_t(tv.nativeHandleValue()))
 	return float64(result)
 }
-
-// SetSelectionColor invokes the native SetSelectionColor operation.
 func (tv *TextView) SetSelectionColor(selectionColor Color) {
 	cArg0, cArg0Cleanup := toCColor(selectionColor)
 	defer cArg0Cleanup()
 	C.native_text_view_set_selection_color(C.native_text_view_t(tv.nativeHandleValue()), cArg0)
 }
-
-// SelectionColor invokes the native GetSelectionColor operation.
 func (tv *TextView) SelectionColor() Color {
 	result := C.native_text_view_get_selection_color(C.native_text_view_t(tv.nativeHandleValue()))
 	return fromCColor(result)
 }
-
-// SetPlaceholder invokes the native SetPlaceholder operation.
 func (tv *TextView) SetPlaceholder(placeholder *string) {
 	var cArg0 *C.char
 	if placeholder != nil {
@@ -6153,50 +4747,34 @@ func (tv *TextView) SetPlaceholder(placeholder *string) {
 	}
 	C.native_text_view_set_placeholder(C.native_text_view_t(tv.nativeHandleValue()), cArg0)
 }
-
-// Placeholder invokes the native GetPlaceholder operation.
 func (tv *TextView) Placeholder() *string {
 	result := C.native_text_view_get_placeholder(C.native_text_view_t(tv.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return optionalStringFromC(result)
 }
-
-// SetPlaceholderColor invokes the native SetPlaceholderColor operation.
 func (tv *TextView) SetPlaceholderColor(placeholderColor Color) {
 	cArg0, cArg0Cleanup := toCColor(placeholderColor)
 	defer cArg0Cleanup()
 	C.native_text_view_set_placeholder_color(C.native_text_view_t(tv.nativeHandleValue()), cArg0)
 }
-
-// PlaceholderColor invokes the native GetPlaceholderColor operation.
 func (tv *TextView) PlaceholderColor() Color {
 	result := C.native_text_view_get_placeholder_color(C.native_text_view_t(tv.nativeHandleValue()))
 	return fromCColor(result)
 }
-
-// SetPlaceholderWrapped invokes the native SetPlaceholderWrapped operation.
 func (tv *TextView) SetPlaceholderWrapped(isPlaceholderWrapped bool) {
 	C.native_text_view_set_placeholder_wrapped(C.native_text_view_t(tv.nativeHandleValue()), C.bool(isPlaceholderWrapped))
 }
-
-// IsPlaceholderWrapped invokes the native IsPlaceholderWrapped operation.
 func (tv *TextView) IsPlaceholderWrapped() bool {
 	result := C.native_text_view_is_placeholder_wrapped(C.native_text_view_t(tv.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetSubmitMode invokes the native SetSubmitMode operation.
 func (tv *TextView) SetSubmitMode(submitMode TextViewSubmitMode) {
 	C.native_text_view_set_submit_mode(C.native_text_view_t(tv.nativeHandleValue()), C.native_text_view_submit_mode_t(submitMode))
 }
-
-// SubmitMode invokes the native GetSubmitMode operation.
 func (tv *TextView) SubmitMode() TextViewSubmitMode {
 	result := C.native_text_view_get_submit_mode(C.native_text_view_t(tv.nativeHandleValue()))
 	return TextViewSubmitMode(result)
 }
-
-// SetAccessibilityIdentifier invokes the native SetAccessibilityIdentifier operation.
 func (tv *TextView) SetAccessibilityIdentifier(accessibilityIdentifier *string) {
 	var cArg0 *C.char
 	if accessibilityIdentifier != nil {
@@ -6205,49 +4783,30 @@ func (tv *TextView) SetAccessibilityIdentifier(accessibilityIdentifier *string) 
 	}
 	C.native_text_view_set_accessibility_identifier(C.native_text_view_t(tv.nativeHandleValue()), cArg0)
 }
-
-// AccessibilityIdentifier invokes the native GetAccessibilityIdentifier operation.
 func (tv *TextView) AccessibilityIdentifier() *string {
 	result := C.native_text_view_get_accessibility_identifier(C.native_text_view_t(tv.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return optionalStringFromC(result)
 }
-
-// IsComposing invokes the native IsComposing operation.
 func (tv *TextView) IsComposing() bool {
 	result := C.native_text_view_is_composing(C.native_text_view_t(tv.nativeHandleValue()))
 	return bool(result)
 }
-
-// SelectAll invokes the native SelectAll operation.
 func (tv *TextView) SelectAll() {
 	C.native_text_view_select_all(C.native_text_view_t(tv.nativeHandleValue()))
 }
-
-// ContentHeight invokes the native GetContentHeight operation.
 func (tv *TextView) ContentHeight() float64 {
 	result := C.native_text_view_get_content_height(C.native_text_view_t(tv.nativeHandleValue()))
 	return float64(result)
 }
 
-// ImageView owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type ImageView struct{ *View }
 
 func wrapImageView(value uint64, borrowed bool) *ImageView {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapImageViewState(state)
+	return wrapImageViewState(newNativeHandle(value, borrowed))
 }
 func wrapImageViewState(state *nativeHandle) *ImageView {
 	return &ImageView{wrapViewState(state)}
@@ -6258,19 +4817,11 @@ func (iv *ImageView) nativeHandleValue() uint64 {
 	}
 	return iv.View.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (iv *ImageView) Release() {
-	if iv.nativeHandleValue() == 0 || iv.borrowed {
-		return
+	if iv.nativeHandleValue() != 0 {
+		releaseNativeHandle(iv.nativeHandle, func(v uint64) { C.native_image_view_free(C.native_image_view_t(v)) })
 	}
-	runtime.SetFinalizer(iv.nativeHandle, nil)
-	C.native_image_view_free(C.native_image_view_t(iv.value))
-	iv.value = 0
 }
-
-// NewImageView creates an owned ImageView.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewImageView() (*ImageView, error) {
 	result := C.native_image_view_create()
 	if result == 0 {
@@ -6278,20 +4829,14 @@ func NewImageView() (*ImageView, error) {
 	}
 	return wrapImageView(uint64(result), false), nil
 }
-
-// SetImage invokes the native SetImage operation.
 func (iv *ImageView) SetImage(image *Image) {
 	C.native_image_view_set_image(C.native_image_view_t(iv.nativeHandleValue()), C.native_image_t(image.nativeHandleValue()))
 }
-
-// Image invokes the native GetImage operation.
-// The returned reference is owned; nil means no object is available.
 func (iv *ImageView) Image() *Image {
 	result := C.native_image_view_get_image(C.native_image_view_t(iv.nativeHandleValue()))
 	return wrapImage(uint64(result), false)
 }
 
-// SeparatorOrientation represents native SeparatorOrientation values.
 type SeparatorOrientation int32
 
 const (
@@ -6299,24 +4844,13 @@ const (
 	SeparatorOrientationVertical   SeparatorOrientation = 1
 )
 
-// Toggle owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type Toggle struct{ *View }
 
 func wrapToggle(value uint64, borrowed bool) *Toggle {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapToggleState(state)
+	return wrapToggleState(newNativeHandle(value, borrowed))
 }
 func wrapToggleState(state *nativeHandle) *Toggle {
 	return &Toggle{wrapViewState(state)}
@@ -6327,19 +4861,11 @@ func (t *Toggle) nativeHandleValue() uint64 {
 	}
 	return t.View.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (t *Toggle) Release() {
-	if t.nativeHandleValue() == 0 || t.borrowed {
-		return
+	if t.nativeHandleValue() != 0 {
+		releaseNativeHandle(t.nativeHandle, func(v uint64) { C.native_toggle_free(C.native_toggle_t(v)) })
 	}
-	runtime.SetFinalizer(t.nativeHandle, nil)
-	C.native_toggle_free(C.native_toggle_t(t.value))
-	t.value = 0
 }
-
-// NewToggle creates an owned Toggle.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewToggle(isChecked bool) (*Toggle, error) {
 	result := C.native_toggle_create(C.bool(isChecked))
 	if result == 0 {
@@ -6347,19 +4873,13 @@ func NewToggle(isChecked bool) (*Toggle, error) {
 	}
 	return wrapToggle(uint64(result), false), nil
 }
-
-// SetChecked invokes the native SetChecked operation.
 func (t *Toggle) SetChecked(isChecked bool) {
 	C.native_toggle_set_checked(C.native_toggle_t(t.nativeHandleValue()), C.bool(isChecked))
 }
-
-// IsChecked invokes the native IsChecked operation.
 func (t *Toggle) IsChecked() bool {
 	result := C.native_toggle_is_checked(C.native_toggle_t(t.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetChangedHandler invokes the native SetChangedHandler operation.
 func (t *Toggle) SetChangedHandler(handler func(bool)) {
 	var cArg0Fn C.native_toggle_set_changed_handler_callback_t
 	var cArg0Data unsafe.Pointer
@@ -6372,24 +4892,13 @@ func (t *Toggle) SetChangedHandler(handler func(bool)) {
 	C.native_toggle_set_changed_handler(C.native_toggle_t(t.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
 }
 
-// Checkbox owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type Checkbox struct{ *View }
 
 func wrapCheckbox(value uint64, borrowed bool) *Checkbox {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapCheckboxState(state)
+	return wrapCheckboxState(newNativeHandle(value, borrowed))
 }
 func wrapCheckboxState(state *nativeHandle) *Checkbox {
 	return &Checkbox{wrapViewState(state)}
@@ -6400,19 +4909,11 @@ func (c *Checkbox) nativeHandleValue() uint64 {
 	}
 	return c.View.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (c *Checkbox) Release() {
-	if c.nativeHandleValue() == 0 || c.borrowed {
-		return
+	if c.nativeHandleValue() != 0 {
+		releaseNativeHandle(c.nativeHandle, func(v uint64) { C.native_checkbox_free(C.native_checkbox_t(v)) })
 	}
-	runtime.SetFinalizer(c.nativeHandle, nil)
-	C.native_checkbox_free(C.native_checkbox_t(c.value))
-	c.value = 0
 }
-
-// NewCheckbox creates an owned Checkbox.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewCheckbox(text string, isChecked bool) (*Checkbox, error) {
 	cArg0 := C.CString(text)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -6422,33 +4923,23 @@ func NewCheckbox(text string, isChecked bool) (*Checkbox, error) {
 	}
 	return wrapCheckbox(uint64(result), false), nil
 }
-
-// SetText invokes the native SetText operation.
 func (c *Checkbox) SetText(text string) {
 	cArg0 := C.CString(text)
 	defer C.free(unsafe.Pointer(cArg0))
 	C.native_checkbox_set_text(C.native_checkbox_t(c.nativeHandleValue()), cArg0)
 }
-
-// Text invokes the native GetText operation.
 func (c *Checkbox) Text() string {
 	result := C.native_checkbox_get_text(C.native_checkbox_t(c.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// SetChecked invokes the native SetChecked operation.
 func (c *Checkbox) SetChecked(isChecked bool) {
 	C.native_checkbox_set_checked(C.native_checkbox_t(c.nativeHandleValue()), C.bool(isChecked))
 }
-
-// IsChecked invokes the native IsChecked operation.
 func (c *Checkbox) IsChecked() bool {
 	result := C.native_checkbox_is_checked(C.native_checkbox_t(c.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetChangedHandler invokes the native SetChangedHandler operation.
 func (c *Checkbox) SetChangedHandler(handler func(bool)) {
 	var cArg0Fn C.native_checkbox_set_changed_handler_callback_t
 	var cArg0Data unsafe.Pointer
@@ -6461,24 +4952,13 @@ func (c *Checkbox) SetChangedHandler(handler func(bool)) {
 	C.native_checkbox_set_changed_handler(C.native_checkbox_t(c.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
 }
 
-// Slider owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type Slider struct{ *View }
 
 func wrapSlider(value uint64, borrowed bool) *Slider {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapSliderState(state)
+	return wrapSliderState(newNativeHandle(value, borrowed))
 }
 func wrapSliderState(state *nativeHandle) *Slider {
 	return &Slider{wrapViewState(state)}
@@ -6489,19 +4969,11 @@ func (s *Slider) nativeHandleValue() uint64 {
 	}
 	return s.View.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (s *Slider) Release() {
-	if s.nativeHandleValue() == 0 || s.borrowed {
-		return
+	if s.nativeHandleValue() != 0 {
+		releaseNativeHandle(s.nativeHandle, func(v uint64) { C.native_slider_free(C.native_slider_t(v)) })
 	}
-	runtime.SetFinalizer(s.nativeHandle, nil)
-	C.native_slider_free(C.native_slider_t(s.value))
-	s.value = 0
 }
-
-// NewSlider creates an owned Slider.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewSlider(minValue, maxValue, value float64) (*Slider, error) {
 	result := C.native_slider_create(C.double(minValue), C.double(maxValue), C.double(value))
 	if result == 0 {
@@ -6509,47 +4981,31 @@ func NewSlider(minValue, maxValue, value float64) (*Slider, error) {
 	}
 	return wrapSlider(uint64(result), false), nil
 }
-
-// SetValue invokes the native SetValue operation.
 func (s *Slider) SetValue(value float64) {
 	C.native_slider_set_value(C.native_slider_t(s.nativeHandleValue()), C.double(value))
 }
-
-// Value invokes the native GetValue operation.
 func (s *Slider) Value() float64 {
 	result := C.native_slider_get_value(C.native_slider_t(s.nativeHandleValue()))
 	return float64(result)
 }
-
-// SetRange invokes the native SetRange operation.
 func (s *Slider) SetRange(minValue, maxValue float64) {
 	C.native_slider_set_range(C.native_slider_t(s.nativeHandleValue()), C.double(minValue), C.double(maxValue))
 }
-
-// MinimumValue invokes the native GetMinimumValue operation.
 func (s *Slider) MinimumValue() float64 {
 	result := C.native_slider_get_minimum_value(C.native_slider_t(s.nativeHandleValue()))
 	return float64(result)
 }
-
-// MaximumValue invokes the native GetMaximumValue operation.
 func (s *Slider) MaximumValue() float64 {
 	result := C.native_slider_get_maximum_value(C.native_slider_t(s.nativeHandleValue()))
 	return float64(result)
 }
-
-// SetStep invokes the native SetStep operation.
 func (s *Slider) SetStep(step float64) {
 	C.native_slider_set_step(C.native_slider_t(s.nativeHandleValue()), C.double(step))
 }
-
-// Step invokes the native GetStep operation.
 func (s *Slider) Step() float64 {
 	result := C.native_slider_get_step(C.native_slider_t(s.nativeHandleValue()))
 	return float64(result)
 }
-
-// SetValueChangedHandler invokes the native SetValueChangedHandler operation.
 func (s *Slider) SetValueChangedHandler(handler func(float64)) {
 	var cArg0Fn C.native_slider_set_value_changed_handler_callback_t
 	var cArg0Data unsafe.Pointer
@@ -6562,24 +5018,13 @@ func (s *Slider) SetValueChangedHandler(handler func(float64)) {
 	C.native_slider_set_value_changed_handler(C.native_slider_t(s.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
 }
 
-// Picker owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type Picker struct{ *View }
 
 func wrapPicker(value uint64, borrowed bool) *Picker {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapPickerState(state)
+	return wrapPickerState(newNativeHandle(value, borrowed))
 }
 func wrapPickerState(state *nativeHandle) *Picker {
 	return &Picker{wrapViewState(state)}
@@ -6590,19 +5035,11 @@ func (p *Picker) nativeHandleValue() uint64 {
 	}
 	return p.View.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (p *Picker) Release() {
-	if p.nativeHandleValue() == 0 || p.borrowed {
-		return
+	if p.nativeHandleValue() != 0 {
+		releaseNativeHandle(p.nativeHandle, func(v uint64) { C.native_picker_free(C.native_picker_t(v)) })
 	}
-	runtime.SetFinalizer(p.nativeHandle, nil)
-	C.native_picker_free(C.native_picker_t(p.value))
-	p.value = 0
 }
-
-// NewPicker creates an owned Picker.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewPicker() (*Picker, error) {
 	result := C.native_picker_create()
 	if result == 0 {
@@ -6610,33 +5047,23 @@ func NewPicker() (*Picker, error) {
 	}
 	return wrapPicker(uint64(result), false), nil
 }
-
-// SetItems invokes the native SetItems operation.
 func (p *Picker) SetItems(items []string) {
 	cArg0, cArg0Cleanup := stringsToC(items)
 	defer cArg0Cleanup()
 	C.native_picker_set_items(C.native_picker_t(p.nativeHandleValue()), cArg0)
 }
-
-// Items invokes the native GetItems operation.
 func (p *Picker) Items() []string {
 	result := C.native_picker_get_items(C.native_picker_t(p.nativeHandleValue()))
 	defer C.native_string_list_free(&result)
 	return stringsFromC(result)
 }
-
-// SetSelectedIndex invokes the native SetSelectedIndex operation.
 func (p *Picker) SetSelectedIndex(index int32) {
 	C.native_picker_set_selected_index(C.native_picker_t(p.nativeHandleValue()), C.int(index))
 }
-
-// SelectedIndex invokes the native GetSelectedIndex operation.
 func (p *Picker) SelectedIndex() int32 {
 	result := C.native_picker_get_selected_index(C.native_picker_t(p.nativeHandleValue()))
 	return int32(result)
 }
-
-// SetSelectionChangedHandler invokes the native SetSelectionChangedHandler operation.
 func (p *Picker) SetSelectionChangedHandler(handler func(int32)) {
 	var cArg0Fn C.native_picker_set_selection_changed_handler_callback_t
 	var cArg0Data unsafe.Pointer
@@ -6649,24 +5076,13 @@ func (p *Picker) SetSelectionChangedHandler(handler func(int32)) {
 	C.native_picker_set_selection_changed_handler(C.native_picker_t(p.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
 }
 
-// ProgressBar owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type ProgressBar struct{ *View }
 
 func wrapProgressBar(value uint64, borrowed bool) *ProgressBar {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapProgressBarState(state)
+	return wrapProgressBarState(newNativeHandle(value, borrowed))
 }
 func wrapProgressBarState(state *nativeHandle) *ProgressBar {
 	return &ProgressBar{wrapViewState(state)}
@@ -6677,19 +5093,11 @@ func (pb *ProgressBar) nativeHandleValue() uint64 {
 	}
 	return pb.View.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (pb *ProgressBar) Release() {
-	if pb.nativeHandleValue() == 0 || pb.borrowed {
-		return
+	if pb.nativeHandleValue() != 0 {
+		releaseNativeHandle(pb.nativeHandle, func(v uint64) { C.native_progress_bar_free(C.native_progress_bar_t(v)) })
 	}
-	runtime.SetFinalizer(pb.nativeHandle, nil)
-	C.native_progress_bar_free(C.native_progress_bar_t(pb.value))
-	pb.value = 0
 }
-
-// NewProgressBar creates an owned ProgressBar.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewProgressBar(value float64) (*ProgressBar, error) {
 	result := C.native_progress_bar_create(C.double(value))
 	if result == 0 {
@@ -6697,47 +5105,28 @@ func NewProgressBar(value float64) (*ProgressBar, error) {
 	}
 	return wrapProgressBar(uint64(result), false), nil
 }
-
-// SetValue invokes the native SetValue operation.
 func (pb *ProgressBar) SetValue(value float64) {
 	C.native_progress_bar_set_value(C.native_progress_bar_t(pb.nativeHandleValue()), C.double(value))
 }
-
-// Value invokes the native GetValue operation.
 func (pb *ProgressBar) Value() float64 {
 	result := C.native_progress_bar_get_value(C.native_progress_bar_t(pb.nativeHandleValue()))
 	return float64(result)
 }
-
-// SetIndeterminate invokes the native SetIndeterminate operation.
 func (pb *ProgressBar) SetIndeterminate(isIndeterminate bool) {
 	C.native_progress_bar_set_indeterminate(C.native_progress_bar_t(pb.nativeHandleValue()), C.bool(isIndeterminate))
 }
-
-// IsIndeterminate invokes the native IsIndeterminate operation.
 func (pb *ProgressBar) IsIndeterminate() bool {
 	result := C.native_progress_bar_is_indeterminate(C.native_progress_bar_t(pb.nativeHandleValue()))
 	return bool(result)
 }
 
-// Separator owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type Separator struct{ *View }
 
 func wrapSeparator(value uint64, borrowed bool) *Separator {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapSeparatorState(state)
+	return wrapSeparatorState(newNativeHandle(value, borrowed))
 }
 func wrapSeparatorState(state *nativeHandle) *Separator {
 	return &Separator{wrapViewState(state)}
@@ -6748,19 +5137,11 @@ func (s *Separator) nativeHandleValue() uint64 {
 	}
 	return s.View.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (s *Separator) Release() {
-	if s.nativeHandleValue() == 0 || s.borrowed {
-		return
+	if s.nativeHandleValue() != 0 {
+		releaseNativeHandle(s.nativeHandle, func(v uint64) { C.native_separator_free(C.native_separator_t(v)) })
 	}
-	runtime.SetFinalizer(s.nativeHandle, nil)
-	C.native_separator_free(C.native_separator_t(s.value))
-	s.value = 0
 }
-
-// NewSeparator creates an owned Separator.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewSeparator(orientation SeparatorOrientation) (*Separator, error) {
 	result := C.native_separator_create(C.native_separator_orientation_t(orientation))
 	if result == 0 {
@@ -6768,36 +5149,21 @@ func NewSeparator(orientation SeparatorOrientation) (*Separator, error) {
 	}
 	return wrapSeparator(uint64(result), false), nil
 }
-
-// SetOrientation invokes the native SetOrientation operation.
 func (s *Separator) SetOrientation(orientation SeparatorOrientation) {
 	C.native_separator_set_orientation(C.native_separator_t(s.nativeHandleValue()), C.native_separator_orientation_t(orientation))
 }
-
-// Orientation invokes the native GetOrientation operation.
 func (s *Separator) Orientation() SeparatorOrientation {
 	result := C.native_separator_get_orientation(C.native_separator_t(s.nativeHandleValue()))
 	return SeparatorOrientation(result)
 }
 
-// ScrollView owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type ScrollView struct{ *View }
 
 func wrapScrollView(value uint64, borrowed bool) *ScrollView {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapScrollViewState(state)
+	return wrapScrollViewState(newNativeHandle(value, borrowed))
 }
 func wrapScrollViewState(state *nativeHandle) *ScrollView {
 	return &ScrollView{wrapViewState(state)}
@@ -6808,19 +5174,11 @@ func (sv *ScrollView) nativeHandleValue() uint64 {
 	}
 	return sv.View.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (sv *ScrollView) Release() {
-	if sv.nativeHandleValue() == 0 || sv.borrowed {
-		return
+	if sv.nativeHandleValue() != 0 {
+		releaseNativeHandle(sv.nativeHandle, func(v uint64) { C.native_scroll_view_free(C.native_scroll_view_t(v)) })
 	}
-	runtime.SetFinalizer(sv.nativeHandle, nil)
-	C.native_scroll_view_free(C.native_scroll_view_t(sv.value))
-	sv.value = 0
 }
-
-// NewScrollView creates an owned ScrollView.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewScrollView() (*ScrollView, error) {
 	result := C.native_scroll_view_create()
 	if result == 0 {
@@ -6828,51 +5186,33 @@ func NewScrollView() (*ScrollView, error) {
 	}
 	return wrapScrollView(uint64(result), false), nil
 }
-
-// ContentView invokes the native GetContentView operation.
-// The returned reference is owned; nil means no object is available.
 func (sv *ScrollView) ContentView() *View {
 	result := C.native_scroll_view_get_content_view(C.native_scroll_view_t(sv.nativeHandleValue()))
 	return wrapView(uint64(result), false)
 }
-
-// SetContentSize invokes the native SetContentSize operation.
 func (sv *ScrollView) SetContentSize(size Size) {
 	cArg0, cArg0Cleanup := toCSize(size)
 	defer cArg0Cleanup()
 	C.native_scroll_view_set_content_size(C.native_scroll_view_t(sv.nativeHandleValue()), cArg0)
 }
-
-// ContentSize invokes the native GetContentSize operation.
 func (sv *ScrollView) ContentSize() Size {
 	result := C.native_scroll_view_get_content_size(C.native_scroll_view_t(sv.nativeHandleValue()))
 	return fromCSize(result)
 }
-
-// SetScrollAxes invokes the native SetScrollAxes operation.
 func (sv *ScrollView) SetScrollAxes(horizontal, vertical bool) {
 	C.native_scroll_view_set_scroll_axes(C.native_scroll_view_t(sv.nativeHandleValue()), C.bool(horizontal), C.bool(vertical))
 }
-
-// IsHorizontalScrollEnabled invokes the native IsHorizontalScrollEnabled operation.
 func (sv *ScrollView) IsHorizontalScrollEnabled() bool {
 	result := C.native_scroll_view_is_horizontal_scroll_enabled(C.native_scroll_view_t(sv.nativeHandleValue()))
 	return bool(result)
 }
-
-// IsVerticalScrollEnabled invokes the native IsVerticalScrollEnabled operation.
 func (sv *ScrollView) IsVerticalScrollEnabled() bool {
 	result := C.native_scroll_view_is_vertical_scroll_enabled(C.native_scroll_view_t(sv.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetShowsScrollIndicators invokes the native SetShowsScrollIndicators operation.
 func (sv *ScrollView) SetShowsScrollIndicators(show bool) {
 	C.native_scroll_view_set_shows_scroll_indicators(C.native_scroll_view_t(sv.nativeHandleValue()), C.bool(show))
 }
-
-// ShowsScrollIndicators invokes the native GetShowsScrollIndicators operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (sv *ScrollView) ShowsScrollIndicators() error {
 	result := C.native_scroll_view_get_shows_scroll_indicators(C.native_scroll_view_t(sv.nativeHandleValue()))
 	if !bool(result) {
@@ -6880,21 +5220,15 @@ func (sv *ScrollView) ShowsScrollIndicators() error {
 	}
 	return nil
 }
-
-// SetScrollOffset invokes the native SetScrollOffset operation.
 func (sv *ScrollView) SetScrollOffset(offset Point, animated bool) {
 	cArg0, cArg0Cleanup := toCPoint(offset)
 	defer cArg0Cleanup()
 	C.native_scroll_view_set_scroll_offset(C.native_scroll_view_t(sv.nativeHandleValue()), cArg0, C.bool(animated))
 }
-
-// ScrollOffset invokes the native GetScrollOffset operation.
 func (sv *ScrollView) ScrollOffset() Point {
 	result := C.native_scroll_view_get_scroll_offset(C.native_scroll_view_t(sv.nativeHandleValue()))
 	return fromCPoint(result)
 }
-
-// SetScrolledHandler invokes the native SetScrolledHandler operation.
 func (sv *ScrollView) SetScrolledHandler(handler func(float64, float64)) {
 	var cArg0Fn C.native_scroll_view_set_scrolled_handler_callback_t
 	var cArg0Data unsafe.Pointer
@@ -6907,24 +5241,13 @@ func (sv *ScrollView) SetScrolledHandler(handler func(float64, float64)) {
 	C.native_scroll_view_set_scrolled_handler(C.native_scroll_view_t(sv.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
 }
 
-// VirtualList owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type VirtualList struct{ *View }
 
 func wrapVirtualList(value uint64, borrowed bool) *VirtualList {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapVirtualListState(state)
+	return wrapVirtualListState(newNativeHandle(value, borrowed))
 }
 func wrapVirtualListState(state *nativeHandle) *VirtualList {
 	return &VirtualList{wrapViewState(state)}
@@ -6935,19 +5258,11 @@ func (vl *VirtualList) nativeHandleValue() uint64 {
 	}
 	return vl.View.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (vl *VirtualList) Release() {
-	if vl.nativeHandleValue() == 0 || vl.borrowed {
-		return
+	if vl.nativeHandleValue() != 0 {
+		releaseNativeHandle(vl.nativeHandle, func(v uint64) { C.native_virtual_list_free(C.native_virtual_list_t(v)) })
 	}
-	runtime.SetFinalizer(vl.nativeHandle, nil)
-	C.native_virtual_list_free(C.native_virtual_list_t(vl.value))
-	vl.value = 0
 }
-
-// NewVirtualList creates an owned VirtualList.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewVirtualList() (*VirtualList, error) {
 	result := C.native_virtual_list_create()
 	if result == 0 {
@@ -6955,84 +5270,54 @@ func NewVirtualList() (*VirtualList, error) {
 	}
 	return wrapVirtualList(uint64(result), false), nil
 }
-
-// SetItemCount invokes the native SetItemCount operation.
 func (vl *VirtualList) SetItemCount(count int32) {
 	C.native_virtual_list_set_item_count(C.native_virtual_list_t(vl.nativeHandleValue()), C.int(count))
 }
-
-// ItemCount invokes the native GetItemCount operation.
 func (vl *VirtualList) ItemCount() int32 {
 	result := C.native_virtual_list_get_item_count(C.native_virtual_list_t(vl.nativeHandleValue()))
 	return int32(result)
 }
-
-// SetVertical invokes the native SetVertical operation.
 func (vl *VirtualList) SetVertical(isVertical bool) {
 	C.native_virtual_list_set_vertical(C.native_virtual_list_t(vl.nativeHandleValue()), C.bool(isVertical))
 }
-
-// IsVertical invokes the native IsVertical operation.
 func (vl *VirtualList) IsVertical() bool {
 	result := C.native_virtual_list_is_vertical(C.native_virtual_list_t(vl.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetSpacing invokes the native SetSpacing operation.
 func (vl *VirtualList) SetSpacing(spacing float64) {
 	C.native_virtual_list_set_spacing(C.native_virtual_list_t(vl.nativeHandleValue()), C.double(spacing))
 }
-
-// Spacing invokes the native GetSpacing operation.
 func (vl *VirtualList) Spacing() float64 {
 	result := C.native_virtual_list_get_spacing(C.native_virtual_list_t(vl.nativeHandleValue()))
 	return float64(result)
 }
-
-// SetEstimatedItemExtent invokes the native SetEstimatedItemExtent operation.
 func (vl *VirtualList) SetEstimatedItemExtent(extent float64) {
 	C.native_virtual_list_set_estimated_item_extent(C.native_virtual_list_t(vl.nativeHandleValue()), C.double(extent))
 }
-
-// EstimatedItemExtent invokes the native GetEstimatedItemExtent operation.
 func (vl *VirtualList) EstimatedItemExtent() float64 {
 	result := C.native_virtual_list_get_estimated_item_extent(C.native_virtual_list_t(vl.nativeHandleValue()))
 	return float64(result)
 }
-
-// SetSlotContentView invokes the native SetSlotContentView operation.
 func (vl *VirtualList) SetSlotContentView(slotID int64, contentView *View) {
 	C.native_virtual_list_set_slot_content_view(C.native_virtual_list_t(vl.nativeHandleValue()), C.longlong(slotID), C.native_view_t(contentView.nativeHandleValue()))
 }
-
-// SetSlotExtent invokes the native SetSlotExtent operation.
 func (vl *VirtualList) SetSlotExtent(slotID int64, extent float64) {
 	C.native_virtual_list_set_slot_extent(C.native_virtual_list_t(vl.nativeHandleValue()), C.longlong(slotID), C.double(extent))
 }
-
-// SlotFrame invokes the native GetSlotFrame operation.
 func (vl *VirtualList) SlotFrame(slotID int64) Rectangle {
 	result := C.native_virtual_list_get_slot_frame(C.native_virtual_list_t(vl.nativeHandleValue()), C.longlong(slotID))
 	return fromCRectangle(result)
 }
-
-// ScrollOffset invokes the native GetScrollOffset operation.
 func (vl *VirtualList) ScrollOffset() Point {
 	result := C.native_virtual_list_get_scroll_offset(C.native_virtual_list_t(vl.nativeHandleValue()))
 	return fromCPoint(result)
 }
-
-// ScrollToIndex invokes the native ScrollToIndex operation.
 func (vl *VirtualList) ScrollToIndex(index int32, animated bool) {
 	C.native_virtual_list_scroll_to_index(C.native_virtual_list_t(vl.nativeHandleValue()), C.int(index), C.bool(animated))
 }
-
-// ReloadData invokes the native ReloadData operation.
 func (vl *VirtualList) ReloadData() {
 	C.native_virtual_list_reload_data(C.native_virtual_list_t(vl.nativeHandleValue()))
 }
-
-// SetBindSlotHandler invokes the native SetBindSlotHandler operation.
 func (vl *VirtualList) SetBindSlotHandler(handler func(int64, int32)) {
 	var cArg0Fn C.native_virtual_list_set_bind_slot_handler_callback_t
 	var cArg0Data unsafe.Pointer
@@ -7044,8 +5329,6 @@ func (vl *VirtualList) SetBindSlotHandler(handler func(int64, int32)) {
 	}
 	C.native_virtual_list_set_bind_slot_handler(C.native_virtual_list_t(vl.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
 }
-
-// SetRecycleSlotHandler invokes the native SetRecycleSlotHandler operation.
 func (vl *VirtualList) SetRecycleSlotHandler(handler func(int64)) {
 	var cArg0Fn C.native_virtual_list_set_recycle_slot_handler_callback_t
 	var cArg0Data unsafe.Pointer
@@ -7057,8 +5340,6 @@ func (vl *VirtualList) SetRecycleSlotHandler(handler func(int64)) {
 	}
 	C.native_virtual_list_set_recycle_slot_handler(C.native_virtual_list_t(vl.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
 }
-
-// SetTeardownSlotHandler invokes the native SetTeardownSlotHandler operation.
 func (vl *VirtualList) SetTeardownSlotHandler(handler func(int64)) {
 	var cArg0Fn C.native_virtual_list_set_teardown_slot_handler_callback_t
 	var cArg0Data unsafe.Pointer
@@ -7070,8 +5351,6 @@ func (vl *VirtualList) SetTeardownSlotHandler(handler func(int64)) {
 	}
 	C.native_virtual_list_set_teardown_slot_handler(C.native_virtual_list_t(vl.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
 }
-
-// SetScrolledHandler invokes the native SetScrolledHandler operation.
 func (vl *VirtualList) SetScrolledHandler(handler func(float64, float64)) {
 	var cArg0Fn C.native_virtual_list_set_scrolled_handler_callback_t
 	var cArg0Data unsafe.Pointer
@@ -7084,7 +5363,6 @@ func (vl *VirtualList) SetScrolledHandler(handler func(float64, float64)) {
 	C.native_virtual_list_set_scrolled_handler(C.native_virtual_list_t(vl.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
 }
 
-// PathCommand holds the native PathCommand value.
 type PathCommand struct {
 	Op int32
 	X1 float64
@@ -7123,7 +5401,6 @@ func toCPathCommand(value PathCommand) (C.native_path_command_t, func()) {
 	}
 }
 
-// GradientStop holds the native GradientStop value.
 type GradientStop struct {
 	Color    Color
 	Location float64
@@ -7149,24 +5426,13 @@ func toCGradientStop(value GradientStop) (C.native_gradient_stop_t, func()) {
 	}
 }
 
-// CanvasView owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type CanvasView struct{ *View }
 
 func wrapCanvasView(value uint64, borrowed bool) *CanvasView {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapCanvasViewState(state)
+	return wrapCanvasViewState(newNativeHandle(value, borrowed))
 }
 func wrapCanvasViewState(state *nativeHandle) *CanvasView {
 	return &CanvasView{wrapViewState(state)}
@@ -7177,19 +5443,11 @@ func (cv *CanvasView) nativeHandleValue() uint64 {
 	}
 	return cv.View.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (cv *CanvasView) Release() {
-	if cv.nativeHandleValue() == 0 || cv.borrowed {
-		return
+	if cv.nativeHandleValue() != 0 {
+		releaseNativeHandle(cv.nativeHandle, func(v uint64) { C.native_canvas_view_free(C.native_canvas_view_t(v)) })
 	}
-	runtime.SetFinalizer(cv.nativeHandle, nil)
-	C.native_canvas_view_free(C.native_canvas_view_t(cv.value))
-	cv.value = 0
 }
-
-// NewCanvasView creates an owned CanvasView.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewCanvasView() (*CanvasView, error) {
 	result := C.native_canvas_view_create()
 	if result == 0 {
@@ -7197,8 +5455,6 @@ func NewCanvasView() (*CanvasView, error) {
 	}
 	return wrapCanvasView(uint64(result), false), nil
 }
-
-// SetPath invokes the native SetPath operation.
 func (cv *CanvasView) SetPath(commands []PathCommand, evenOdd bool) {
 	var cArg0 *C.native_path_command_t
 	if len(commands) > 0 {
@@ -7213,32 +5469,22 @@ func (cv *CanvasView) SetPath(commands []PathCommand, evenOdd bool) {
 	}
 	C.native_canvas_view_set_path(C.native_canvas_view_t(cv.nativeHandleValue()), cArg0, C.size_t(len(commands)), C.bool(evenOdd))
 }
-
-// SetFillColor invokes the native SetFillColor operation.
 func (cv *CanvasView) SetFillColor(color Color) {
 	cArg0, cArg0Cleanup := toCColor(color)
 	defer cArg0Cleanup()
 	C.native_canvas_view_set_fill_color(C.native_canvas_view_t(cv.nativeHandleValue()), cArg0)
 }
-
-// ClearFill invokes the native ClearFill operation.
 func (cv *CanvasView) ClearFill() {
 	C.native_canvas_view_clear_fill(C.native_canvas_view_t(cv.nativeHandleValue()))
 }
-
-// SetStroke invokes the native SetStroke operation.
 func (cv *CanvasView) SetStroke(color Color, width float64) {
 	cArg0, cArg0Cleanup := toCColor(color)
 	defer cArg0Cleanup()
 	C.native_canvas_view_set_stroke(C.native_canvas_view_t(cv.nativeHandleValue()), cArg0, C.double(width))
 }
-
-// ClearStroke invokes the native ClearStroke operation.
 func (cv *CanvasView) ClearStroke() {
 	C.native_canvas_view_clear_stroke(C.native_canvas_view_t(cv.nativeHandleValue()))
 }
-
-// SetLinearGradient invokes the native SetLinearGradient operation.
 func (cv *CanvasView) SetLinearGradient(start, end Point, stops []GradientStop) {
 	cArg0, cArg0Cleanup := toCPoint(start)
 	defer cArg0Cleanup()
@@ -7257,8 +5503,6 @@ func (cv *CanvasView) SetLinearGradient(start, end Point, stops []GradientStop) 
 	}
 	C.native_canvas_view_set_linear_gradient(C.native_canvas_view_t(cv.nativeHandleValue()), cArg0, cArg1, cArg2, C.size_t(len(stops)))
 }
-
-// SetRadialGradient invokes the native SetRadialGradient operation.
 func (cv *CanvasView) SetRadialGradient(center Point, startRadius, endRadius float64, stops []GradientStop) {
 	cArg0, cArg0Cleanup := toCPoint(center)
 	defer cArg0Cleanup()
@@ -7275,8 +5519,6 @@ func (cv *CanvasView) SetRadialGradient(center Point, startRadius, endRadius flo
 	}
 	C.native_canvas_view_set_radial_gradient(C.native_canvas_view_t(cv.nativeHandleValue()), cArg0, C.double(startRadius), C.double(endRadius), cArg3, C.size_t(len(stops)))
 }
-
-// SetAngularGradient invokes the native SetAngularGradient operation.
 func (cv *CanvasView) SetAngularGradient(center Point, startAngleDegrees, endAngleDegrees float64, stops []GradientStop) {
 	cArg0, cArg0Cleanup := toCPoint(center)
 	defer cArg0Cleanup()
@@ -7293,16 +5535,11 @@ func (cv *CanvasView) SetAngularGradient(center Point, startAngleDegrees, endAng
 	}
 	C.native_canvas_view_set_angular_gradient(C.native_canvas_view_t(cv.nativeHandleValue()), cArg0, C.double(startAngleDegrees), C.double(endAngleDegrees), cArg3, C.size_t(len(stops)))
 }
-
-// ClearDrawing invokes the native ClearDrawing operation.
 func (cv *CanvasView) ClearDrawing() {
 	C.native_canvas_view_clear_drawing(C.native_canvas_view_t(cv.nativeHandleValue()))
 }
 
-// TaskbarThumbnailButtonID identifies a native object.
 type TaskbarThumbnailButtonID uint32
-
-// TaskbarProgressState represents native TaskbarProgressState values.
 type TaskbarProgressState int32
 
 const (
@@ -7313,7 +5550,6 @@ const (
 	TaskbarProgressStateError         TaskbarProgressState = 4
 )
 
-// TaskbarFlashTarget represents native TaskbarFlashTarget values.
 type TaskbarFlashTarget int32
 
 const (
@@ -7322,7 +5558,6 @@ const (
 	TaskbarFlashTargetTaskbar TaskbarFlashTarget = 2
 )
 
-// TaskbarFlashOptions holds the native TaskbarFlashOptions value.
 type TaskbarFlashOptions struct {
 	Target           TaskbarFlashTarget
 	Count            int32
@@ -7384,24 +5619,13 @@ func goEvent_native_taskbar_event_t(handle C.uintptr_t, event *C.native_taskbar_
 	cgo.Handle(handle).Value().(func(TaskbarEvent))(fromCTaskbarEvent(event))
 }
 
-// TaskbarThumbnailButton owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type TaskbarThumbnailButton struct{ *nativeHandle }
 
 func wrapTaskbarThumbnailButton(value uint64, borrowed bool) *TaskbarThumbnailButton {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapTaskbarThumbnailButtonState(state)
+	return wrapTaskbarThumbnailButtonState(newNativeHandle(value, borrowed))
 }
 func wrapTaskbarThumbnailButtonState(state *nativeHandle) *TaskbarThumbnailButton {
 	return &TaskbarThumbnailButton{state}
@@ -7412,19 +5636,11 @@ func (ttb *TaskbarThumbnailButton) nativeHandleValue() uint64 {
 	}
 	return ttb.nativeHandle.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (ttb *TaskbarThumbnailButton) Release() {
-	if ttb.nativeHandleValue() == 0 || ttb.borrowed {
-		return
+	if ttb.nativeHandleValue() != 0 {
+		releaseNativeHandle(ttb.nativeHandle, func(v uint64) { C.native_taskbar_thumbnail_button_free(C.native_taskbar_thumbnail_button_t(v)) })
 	}
-	runtime.SetFinalizer(ttb.nativeHandle, nil)
-	C.native_taskbar_thumbnail_button_free(C.native_taskbar_thumbnail_button_t(ttb.value))
-	ttb.value = 0
 }
-
-// NewTaskbarThumbnailButton creates an owned TaskbarThumbnailButton.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewTaskbarThumbnailButton(icon *Image, tooltip string) (*TaskbarThumbnailButton, error) {
 	cArg1 := C.CString(tooltip)
 	defer C.free(unsafe.Pointer(cArg1))
@@ -7434,96 +5650,62 @@ func NewTaskbarThumbnailButton(icon *Image, tooltip string) (*TaskbarThumbnailBu
 	}
 	return wrapTaskbarThumbnailButton(uint64(result), false), nil
 }
-
-// ID invokes the native GetId operation.
 func (ttb *TaskbarThumbnailButton) ID() TaskbarThumbnailButtonID {
 	result := C.native_taskbar_thumbnail_button_get_id(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()))
 	return TaskbarThumbnailButtonID(result)
 }
-
-// SetIcon invokes the native SetIcon operation.
 func (ttb *TaskbarThumbnailButton) SetIcon(icon *Image) {
 	C.native_taskbar_thumbnail_button_set_icon(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()), C.native_image_t(icon.nativeHandleValue()))
 }
-
-// Icon invokes the native GetIcon operation.
-// The returned reference is owned; nil means no object is available.
 func (ttb *TaskbarThumbnailButton) Icon() *Image {
 	result := C.native_taskbar_thumbnail_button_get_icon(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()))
 	return wrapImage(uint64(result), false)
 }
-
-// SetTooltip invokes the native SetTooltip operation.
 func (ttb *TaskbarThumbnailButton) SetTooltip(tooltip string) {
 	cArg0 := C.CString(tooltip)
 	defer C.free(unsafe.Pointer(cArg0))
 	C.native_taskbar_thumbnail_button_set_tooltip(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()), cArg0)
 }
-
-// Tooltip invokes the native GetTooltip operation.
 func (ttb *TaskbarThumbnailButton) Tooltip() string {
 	result := C.native_taskbar_thumbnail_button_get_tooltip(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// SetEnabled invokes the native SetEnabled operation.
 func (ttb *TaskbarThumbnailButton) SetEnabled(isEnabled bool) {
 	C.native_taskbar_thumbnail_button_set_enabled(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()), C.bool(isEnabled))
 }
-
-// IsEnabled invokes the native IsEnabled operation.
 func (ttb *TaskbarThumbnailButton) IsEnabled() bool {
 	result := C.native_taskbar_thumbnail_button_is_enabled(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetVisible invokes the native SetVisible operation.
 func (ttb *TaskbarThumbnailButton) SetVisible(isVisible bool) {
 	C.native_taskbar_thumbnail_button_set_visible(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()), C.bool(isVisible))
 }
-
-// IsVisible invokes the native IsVisible operation.
 func (ttb *TaskbarThumbnailButton) IsVisible() bool {
 	result := C.native_taskbar_thumbnail_button_is_visible(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetInteractive invokes the native SetInteractive operation.
 func (ttb *TaskbarThumbnailButton) SetInteractive(isInteractive bool) {
 	C.native_taskbar_thumbnail_button_set_interactive(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()), C.bool(isInteractive))
 }
-
-// IsInteractive invokes the native IsInteractive operation.
 func (ttb *TaskbarThumbnailButton) IsInteractive() bool {
 	result := C.native_taskbar_thumbnail_button_is_interactive(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetHasBackground invokes the native SetHasBackground operation.
 func (ttb *TaskbarThumbnailButton) SetHasBackground(hasBackground bool) {
 	C.native_taskbar_thumbnail_button_set_has_background(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()), C.bool(hasBackground))
 }
-
-// HasBackground invokes the native HasBackground operation.
 func (ttb *TaskbarThumbnailButton) HasBackground() bool {
 	result := C.native_taskbar_thumbnail_button_has_background(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetDismissOnClick invokes the native SetDismissOnClick operation.
 func (ttb *TaskbarThumbnailButton) SetDismissOnClick(isDismissOnClick bool) {
 	C.native_taskbar_thumbnail_button_set_dismiss_on_click(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()), C.bool(isDismissOnClick))
 }
-
-// IsDismissOnClick invokes the native IsDismissOnClick operation.
 func (ttb *TaskbarThumbnailButton) IsDismissOnClick() bool {
 	result := C.native_taskbar_thumbnail_button_is_dismiss_on_click(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()))
 	return bool(result)
 }
-
-// AddListener invokes callback synchronously on the native UI thread.
-// Remove the listener before releasing its owner. A nil callback is invalid.
 func (ttb *TaskbarThumbnailButton) AddListener(callback func(TaskbarEvent)) (ListenerID, error) {
 	if callback == nil {
 		return 0, invalidArgument("TaskbarThumbnailButton.AddListener")
@@ -7535,8 +5717,6 @@ func (ttb *TaskbarThumbnailButton) AddListener(callback func(TaskbarEvent)) (Lis
 	}
 	return ListenerID(id), nil
 }
-
-// RemoveListener unregisters id; an unknown id returns an error.
 func (ttb *TaskbarThumbnailButton) RemoveListener(id ListenerID) error {
 	if !bool(C.native_taskbar_thumbnail_button_remove_listener(C.native_taskbar_thumbnail_button_t(ttb.nativeHandleValue()), C.native_listener_id_t(id))) {
 		return nativeError("TaskbarThumbnailButton.RemoveListener")
@@ -7544,24 +5724,13 @@ func (ttb *TaskbarThumbnailButton) RemoveListener(id ListenerID) error {
 	return nil
 }
 
-// WindowTaskbar owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type WindowTaskbar struct{ *nativeHandle }
 
 func wrapWindowTaskbar(value uint64, borrowed bool) *WindowTaskbar {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapWindowTaskbarState(state)
+	return wrapWindowTaskbarState(newNativeHandle(value, borrowed))
 }
 func wrapWindowTaskbarState(state *nativeHandle) *WindowTaskbar {
 	return &WindowTaskbar{state}
@@ -7572,31 +5741,19 @@ func (wt *WindowTaskbar) nativeHandleValue() uint64 {
 	}
 	return wt.nativeHandle.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (wt *WindowTaskbar) Release() {
-	if wt.nativeHandleValue() == 0 || wt.borrowed {
-		return
+	if wt.nativeHandleValue() != 0 {
+		releaseNativeHandle(wt.nativeHandle, func(v uint64) { C.native_window_taskbar_free(C.native_window_taskbar_t(v)) })
 	}
-	runtime.SetFinalizer(wt.nativeHandle, nil)
-	C.native_window_taskbar_free(C.native_window_taskbar_t(wt.value))
-	wt.value = 0
 }
-
-// WindowTaskbarIsSupported invokes the native IsSupported operation.
 func WindowTaskbarIsSupported() bool {
 	result := C.native_window_taskbar_is_supported()
 	return bool(result)
 }
-
-// WindowTaskbarMaxThumbnailButtonCount invokes the native GetMaxThumbnailButtonCount operation.
 func WindowTaskbarMaxThumbnailButtonCount() uint64 {
 	result := C.native_window_taskbar_get_max_thumbnail_button_count()
 	return uint64(result)
 }
-
-// SetProgressState invokes the native SetProgressState operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (wt *WindowTaskbar) SetProgressState(state TaskbarProgressState) error {
 	result := C.native_window_taskbar_set_progress_state(C.native_window_taskbar_t(wt.nativeHandleValue()), C.native_taskbar_progress_state_t(state))
 	if !bool(result) {
@@ -7604,15 +5761,10 @@ func (wt *WindowTaskbar) SetProgressState(state TaskbarProgressState) error {
 	}
 	return nil
 }
-
-// ProgressState invokes the native GetProgressState operation.
 func (wt *WindowTaskbar) ProgressState() TaskbarProgressState {
 	result := C.native_window_taskbar_get_progress_state(C.native_window_taskbar_t(wt.nativeHandleValue()))
 	return TaskbarProgressState(result)
 }
-
-// SetProgressValue invokes the native SetProgressValue operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (wt *WindowTaskbar) SetProgressValue(progress float64) error {
 	result := C.native_window_taskbar_set_progress_value(C.native_window_taskbar_t(wt.nativeHandleValue()), C.double(progress))
 	if !bool(result) {
@@ -7620,15 +5772,10 @@ func (wt *WindowTaskbar) SetProgressValue(progress float64) error {
 	}
 	return nil
 }
-
-// ProgressValue invokes the native GetProgressValue operation.
 func (wt *WindowTaskbar) ProgressValue() float64 {
 	result := C.native_window_taskbar_get_progress_value(C.native_window_taskbar_t(wt.nativeHandleValue()))
 	return float64(result)
 }
-
-// SetOverlayIcon invokes the native SetOverlayIcon operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (wt *WindowTaskbar) SetOverlayIcon(icon *Image, description string) error {
 	cArg1 := C.CString(description)
 	defer C.free(unsafe.Pointer(cArg1))
@@ -7638,23 +5785,15 @@ func (wt *WindowTaskbar) SetOverlayIcon(icon *Image, description string) error {
 	}
 	return nil
 }
-
-// OverlayIcon invokes the native GetOverlayIcon operation.
-// The returned reference is owned; nil means no object is available.
 func (wt *WindowTaskbar) OverlayIcon() *Image {
 	result := C.native_window_taskbar_get_overlay_icon(C.native_window_taskbar_t(wt.nativeHandleValue()))
 	return wrapImage(uint64(result), false)
 }
-
-// OverlayIconDescription invokes the native GetOverlayIconDescription operation.
 func (wt *WindowTaskbar) OverlayIconDescription() string {
 	result := C.native_window_taskbar_get_overlay_icon_description(C.native_window_taskbar_t(wt.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// SetThumbnail invokes the native SetThumbnail operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (wt *WindowTaskbar) SetThumbnail(thumbnail *Image) error {
 	result := C.native_window_taskbar_set_thumbnail(C.native_window_taskbar_t(wt.nativeHandleValue()), C.native_image_t(thumbnail.nativeHandleValue()))
 	if !bool(result) {
@@ -7662,16 +5801,10 @@ func (wt *WindowTaskbar) SetThumbnail(thumbnail *Image) error {
 	}
 	return nil
 }
-
-// Thumbnail invokes the native GetThumbnail operation.
-// The returned reference is owned; nil means no object is available.
 func (wt *WindowTaskbar) Thumbnail() *Image {
 	result := C.native_window_taskbar_get_thumbnail(C.native_window_taskbar_t(wt.nativeHandleValue()))
 	return wrapImage(uint64(result), false)
 }
-
-// ResetThumbnail invokes the native ResetThumbnail operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (wt *WindowTaskbar) ResetThumbnail() error {
 	result := C.native_window_taskbar_reset_thumbnail(C.native_window_taskbar_t(wt.nativeHandleValue()))
 	if !bool(result) {
@@ -7679,9 +5812,6 @@ func (wt *WindowTaskbar) ResetThumbnail() error {
 	}
 	return nil
 }
-
-// AddThumbnailButton invokes the native AddThumbnailButton operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (wt *WindowTaskbar) AddThumbnailButton(button *TaskbarThumbnailButton) error {
 	result := C.native_window_taskbar_add_thumbnail_button(C.native_window_taskbar_t(wt.nativeHandleValue()), C.native_taskbar_thumbnail_button_t(button.nativeHandleValue()))
 	if !bool(result) {
@@ -7689,9 +5819,6 @@ func (wt *WindowTaskbar) AddThumbnailButton(button *TaskbarThumbnailButton) erro
 	}
 	return nil
 }
-
-// InsertThumbnailButton invokes the native InsertThumbnailButton operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (wt *WindowTaskbar) InsertThumbnailButton(index uint64, button *TaskbarThumbnailButton) error {
 	result := C.native_window_taskbar_insert_thumbnail_button(C.native_window_taskbar_t(wt.nativeHandleValue()), C.ulong(index), C.native_taskbar_thumbnail_button_t(button.nativeHandleValue()))
 	if !bool(result) {
@@ -7699,9 +5826,6 @@ func (wt *WindowTaskbar) InsertThumbnailButton(index uint64, button *TaskbarThum
 	}
 	return nil
 }
-
-// RemoveThumbnailButton invokes the native RemoveThumbnailButton operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (wt *WindowTaskbar) RemoveThumbnailButton(button *TaskbarThumbnailButton) error {
 	result := C.native_window_taskbar_remove_thumbnail_button(C.native_window_taskbar_t(wt.nativeHandleValue()), C.native_taskbar_thumbnail_button_t(button.nativeHandleValue()))
 	if !bool(result) {
@@ -7709,9 +5833,6 @@ func (wt *WindowTaskbar) RemoveThumbnailButton(button *TaskbarThumbnailButton) e
 	}
 	return nil
 }
-
-// RemoveThumbnailButtonByID invokes the native RemoveThumbnailButtonById operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (wt *WindowTaskbar) RemoveThumbnailButtonByID(buttonID TaskbarThumbnailButtonID) error {
 	result := C.native_window_taskbar_remove_thumbnail_button_by_id(C.native_window_taskbar_t(wt.nativeHandleValue()), C.native_taskbar_thumbnail_button_id_t(buttonID))
 	if !bool(result) {
@@ -7719,9 +5840,6 @@ func (wt *WindowTaskbar) RemoveThumbnailButtonByID(buttonID TaskbarThumbnailButt
 	}
 	return nil
 }
-
-// RemoveThumbnailButtonAt invokes the native RemoveThumbnailButtonAt operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (wt *WindowTaskbar) RemoveThumbnailButtonAt(index uint64) error {
 	result := C.native_window_taskbar_remove_thumbnail_button_at(C.native_window_taskbar_t(wt.nativeHandleValue()), C.ulong(index))
 	if !bool(result) {
@@ -7729,41 +5847,26 @@ func (wt *WindowTaskbar) RemoveThumbnailButtonAt(index uint64) error {
 	}
 	return nil
 }
-
-// ClearThumbnailButtons invokes the native ClearThumbnailButtons operation.
 func (wt *WindowTaskbar) ClearThumbnailButtons() {
 	C.native_window_taskbar_clear_thumbnail_buttons(C.native_window_taskbar_t(wt.nativeHandleValue()))
 }
-
-// ThumbnailButtonCount invokes the native GetThumbnailButtonCount operation.
 func (wt *WindowTaskbar) ThumbnailButtonCount() uint64 {
 	result := C.native_window_taskbar_get_thumbnail_button_count(C.native_window_taskbar_t(wt.nativeHandleValue()))
 	return uint64(result)
 }
-
-// ThumbnailButtonAt invokes the native GetThumbnailButtonAt operation.
-// The returned reference is owned; nil means no object is available.
 func (wt *WindowTaskbar) ThumbnailButtonAt(index uint64) *TaskbarThumbnailButton {
 	result := C.native_window_taskbar_get_thumbnail_button_at(C.native_window_taskbar_t(wt.nativeHandleValue()), C.ulong(index))
 	return wrapTaskbarThumbnailButton(uint64(result), false)
 }
-
-// ThumbnailButtonByID invokes the native GetThumbnailButtonById operation.
-// The returned reference is owned; nil means no object is available.
 func (wt *WindowTaskbar) ThumbnailButtonByID(buttonID TaskbarThumbnailButtonID) *TaskbarThumbnailButton {
 	result := C.native_window_taskbar_get_thumbnail_button_by_id(C.native_window_taskbar_t(wt.nativeHandleValue()), C.native_taskbar_thumbnail_button_id_t(buttonID))
 	return wrapTaskbarThumbnailButton(uint64(result), false)
 }
-
-// AllThumbnailButtons invokes the native GetAllThumbnailButtons operation.
 func (wt *WindowTaskbar) AllThumbnailButtons() []*TaskbarThumbnailButton {
 	result := C.native_window_taskbar_get_all_thumbnail_buttons(C.native_window_taskbar_t(wt.nativeHandleValue()))
 	defer C.native_taskbar_thumbnail_button_list_release(&result)
 	return listTaskbarThumbnailButtonFromC(result, false)
 }
-
-// StartFlashing invokes the native StartFlashing operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (wt *WindowTaskbar) StartFlashing(options TaskbarFlashOptions) error {
 	cArg0, cArg0Cleanup := toCTaskbarFlashOptions(options)
 	defer cArg0Cleanup()
@@ -7773,9 +5876,6 @@ func (wt *WindowTaskbar) StartFlashing(options TaskbarFlashOptions) error {
 	}
 	return nil
 }
-
-// StopFlashing invokes the native StopFlashing operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (wt *WindowTaskbar) StopFlashing() error {
 	result := C.native_window_taskbar_stop_flashing(C.native_window_taskbar_t(wt.nativeHandleValue()))
 	if !bool(result) {
@@ -7783,9 +5883,6 @@ func (wt *WindowTaskbar) StopFlashing() error {
 	}
 	return nil
 }
-
-// AddListener invokes callback synchronously on the native UI thread.
-// Remove the listener before releasing its owner. A nil callback is invalid.
 func (wt *WindowTaskbar) AddListener(callback func(TaskbarEvent)) (ListenerID, error) {
 	if callback == nil {
 		return 0, invalidArgument("WindowTaskbar.AddListener")
@@ -7797,8 +5894,6 @@ func (wt *WindowTaskbar) AddListener(callback func(TaskbarEvent)) (ListenerID, e
 	}
 	return ListenerID(id), nil
 }
-
-// RemoveListener unregisters id; an unknown id returns an error.
 func (wt *WindowTaskbar) RemoveListener(id ListenerID) error {
 	if !bool(C.native_window_taskbar_remove_listener(C.native_window_taskbar_t(wt.nativeHandleValue()), C.native_listener_id_t(id))) {
 		return nativeError("WindowTaskbar.RemoveListener")
@@ -7806,16 +5901,9 @@ func (wt *WindowTaskbar) RemoveListener(id ListenerID) error {
 	return nil
 }
 
-// WindowID identifies a native object.
 type WindowID uint32
-
-// WindowFocusID identifies a native object.
 type WindowFocusID uint32
-
-// WindowNumber identifies a native object.
 type WindowNumber int64
-
-// Brightness represents native Brightness values.
 type Brightness int32
 
 const (
@@ -7824,7 +5912,6 @@ const (
 	BrightnessDark   Brightness = 2
 )
 
-// TitleBarStyle represents native TitleBarStyle values.
 type TitleBarStyle int32
 
 const (
@@ -7832,7 +5919,6 @@ const (
 	TitleBarStyleHidden TitleBarStyle = 1
 )
 
-// WindowDockSide represents native WindowDockSide values.
 type WindowDockSide int32
 
 const (
@@ -7841,7 +5927,6 @@ const (
 	WindowDockSideRight WindowDockSide = 2
 )
 
-// WindowCornerPreference represents native WindowCornerPreference values.
 type WindowCornerPreference int32
 
 const (
@@ -7851,7 +5936,6 @@ const (
 	WindowCornerPreferenceRoundSmall WindowCornerPreference = 3
 )
 
-// WindowLevel represents native WindowLevel values.
 type WindowLevel int32
 
 const (
@@ -7861,7 +5945,6 @@ const (
 	WindowLevelScreenSaver WindowLevel = 3
 )
 
-// WindowProperty represents native WindowProperty values.
 type WindowProperty int32
 
 const (
@@ -7879,7 +5962,6 @@ const (
 	WindowPropertyFrameless                   WindowProperty = 11
 )
 
-// WindowOcclusionState represents native WindowOcclusionState values.
 type WindowOcclusionState int32
 
 const (
@@ -7888,7 +5970,6 @@ const (
 	WindowOcclusionStateOccluded WindowOcclusionState = 2
 )
 
-// VisualEffect represents native VisualEffect values.
 type VisualEffect int32
 
 const (
@@ -7902,7 +5983,6 @@ const (
 	VisualEffectMenu    VisualEffect = 7
 )
 
-// ResizeEdge represents native ResizeEdge values.
 type ResizeEdge int32
 
 const (
@@ -8000,24 +6080,13 @@ func goEvent_native_window_event_t(handle C.uintptr_t, event *C.native_window_ev
 	cgo.Handle(handle).Value().(func(WindowEvent))(fromCWindowEvent(event))
 }
 
-// Window owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type Window struct{ *nativeHandle }
 
 func wrapWindow(value uint64, borrowed bool) *Window {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapWindowState(state)
+	return wrapWindowState(newNativeHandle(value, borrowed))
 }
 func wrapWindowState(state *nativeHandle) *Window {
 	return &Window{state}
@@ -8028,19 +6097,11 @@ func (w *Window) nativeHandleValue() uint64 {
 	}
 	return w.nativeHandle.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (w *Window) Release() {
-	if w.nativeHandleValue() == 0 || w.borrowed {
-		return
+	if w.nativeHandleValue() != 0 {
+		releaseNativeHandle(w.nativeHandle, func(v uint64) { C.native_window_free(C.native_window_t(v)) })
 	}
-	runtime.SetFinalizer(w.nativeHandle, nil)
-	C.native_window_free(C.native_window_t(w.value))
-	w.value = 0
 }
-
-// NewWindow creates an owned Window.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewWindow() (*Window, error) {
 	result := C.native_window_create()
 	if result == 0 {
@@ -8048,9 +6109,6 @@ func NewWindow() (*Window, error) {
 	}
 	return wrapWindow(uint64(result), false), nil
 }
-
-// NewWindowFromNative creates an owned Window.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewWindowFromNative(nativeWindow unsafe.Pointer) (*Window, error) {
 	result := C.native_window_create_with_native_window(nativeWindow)
 	if result == 0 {
@@ -8058,15 +6116,10 @@ func NewWindowFromNative(nativeWindow unsafe.Pointer) (*Window, error) {
 	}
 	return wrapWindow(uint64(result), false), nil
 }
-
-// WindowIsCloseSupported invokes the native IsCloseSupported operation.
 func WindowIsCloseSupported() bool {
 	result := C.native_window_is_close_supported()
 	return bool(result)
 }
-
-// Close invokes the native Close operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (w *Window) Close() error {
 	result := C.native_window_close(C.native_window_t(w.nativeHandleValue()))
 	if !bool(result) {
@@ -8074,67 +6127,43 @@ func (w *Window) Close() error {
 	}
 	return nil
 }
-
-// ID invokes the native GetId operation.
 func (w *Window) ID() WindowID {
 	result := C.native_window_get_id(C.native_window_t(w.nativeHandleValue()))
 	return WindowID(result)
 }
-
-// NativeNumber invokes the native GetNativeNumber operation.
 func (w *Window) NativeNumber() WindowNumber {
 	result := C.native_window_get_native_number(C.native_window_t(w.nativeHandleValue()))
 	return WindowNumber(result)
 }
-
-// ContentView invokes the native GetContentView operation.
-// The returned reference is owned; nil means no object is available.
 func (w *Window) ContentView() *View {
 	result := C.native_window_get_content_view(C.native_window_t(w.nativeHandleValue()))
 	return wrapView(uint64(result), false)
 }
-
-// Focus invokes the native Focus operation.
 func (w *Window) Focus() {
 	C.native_window_focus(C.native_window_t(w.nativeHandleValue()))
 }
-
-// Blur invokes the native Blur operation.
 func (w *Window) Blur() {
 	C.native_window_blur(C.native_window_t(w.nativeHandleValue()))
 }
-
-// IsFocused invokes the native IsFocused operation.
 func (w *Window) IsFocused() bool {
 	result := C.native_window_is_focused(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// CurrentModifiers invokes the native GetCurrentModifiers operation.
 func (w *Window) CurrentModifiers() uint32 {
 	result := C.native_window_get_current_modifiers(C.native_window_t(w.nativeHandleValue()))
 	return uint32(result)
 }
-
-// IsCapsLockOn invokes the native IsCapsLockOn operation.
 func (w *Window) IsCapsLockOn() bool {
 	result := C.native_window_is_caps_lock_on(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// SaveFocus invokes the native SaveFocus operation.
 func (w *Window) SaveFocus() WindowFocusID {
 	result := C.native_window_save_focus(C.native_window_t(w.nativeHandleValue()))
 	return WindowFocusID(result)
 }
-
-// ClearFocus invokes the native ClearFocus operation.
 func (w *Window) ClearFocus() {
 	C.native_window_clear_focus(C.native_window_t(w.nativeHandleValue()))
 }
-
-// RestoreFocus invokes the native RestoreFocus operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (w *Window) RestoreFocus(focusID WindowFocusID) error {
 	result := C.native_window_restore_focus(C.native_window_t(w.nativeHandleValue()), C.native_window_focus_id_t(focusID))
 	if !bool(result) {
@@ -8142,9 +6171,6 @@ func (w *Window) RestoreFocus(focusID WindowFocusID) error {
 	}
 	return nil
 }
-
-// DiscardSavedFocus invokes the native DiscardSavedFocus operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (w *Window) DiscardSavedFocus(focusID WindowFocusID) error {
 	result := C.native_window_discard_saved_focus(C.native_window_t(w.nativeHandleValue()), C.native_window_focus_id_t(focusID))
 	if !bool(result) {
@@ -8152,53 +6178,34 @@ func (w *Window) DiscardSavedFocus(focusID WindowFocusID) error {
 	}
 	return nil
 }
-
-// IsTextComposing invokes the native IsTextComposing operation.
 func (w *Window) IsTextComposing() bool {
 	result := C.native_window_is_text_composing(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// Show invokes the native Show operation.
 func (w *Window) Show() {
 	C.native_window_show(C.native_window_t(w.nativeHandleValue()))
 }
-
-// ShowInactive invokes the native ShowInactive operation.
 func (w *Window) ShowInactive() {
 	C.native_window_show_inactive(C.native_window_t(w.nativeHandleValue()))
 }
-
-// Hide invokes the native Hide operation.
 func (w *Window) Hide() {
 	C.native_window_hide(C.native_window_t(w.nativeHandleValue()))
 }
-
-// IsVisible invokes the native IsVisible operation.
 func (w *Window) IsVisible() bool {
 	result := C.native_window_is_visible(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// OcclusionState invokes the native GetOcclusionState operation.
 func (w *Window) OcclusionState() WindowOcclusionState {
 	result := C.native_window_get_occlusion_state(C.native_window_t(w.nativeHandleValue()))
 	return WindowOcclusionState(result)
 }
-
-// WindowIsOcclusionStateSupported invokes the native IsOcclusionStateSupported operation.
 func WindowIsOcclusionStateSupported() bool {
 	result := C.native_window_is_occlusion_state_supported()
 	return bool(result)
 }
-
-// Maximize invokes the native Maximize operation.
 func (w *Window) Maximize() {
 	C.native_window_maximize(C.native_window_t(w.nativeHandleValue()))
 }
-
-// SetMaximizedVertically invokes the native SetMaximizedVertically operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (w *Window) SetMaximizedVertically(isMaximizedVertically bool) error {
 	result := C.native_window_set_maximized_vertically(C.native_window_t(w.nativeHandleValue()), C.bool(isMaximizedVertically))
 	if !bool(result) {
@@ -8206,21 +6213,14 @@ func (w *Window) SetMaximizedVertically(isMaximizedVertically bool) error {
 	}
 	return nil
 }
-
-// IsMaximizedVertically invokes the native IsMaximizedVertically operation.
 func (w *Window) IsMaximizedVertically() bool {
 	result := C.native_window_is_maximized_vertically(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// WindowIsVerticalMaximizeSupported invokes the native IsVerticalMaximizeSupported operation.
 func WindowIsVerticalMaximizeSupported() bool {
 	result := C.native_window_is_vertical_maximize_supported()
 	return bool(result)
 }
-
-// Dock invokes the native Dock operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (w *Window) Dock(side WindowDockSide, width float64) error {
 	result := C.native_window_dock(C.native_window_t(w.nativeHandleValue()), C.native_window_dock_side_t(side), C.double(width))
 	if !bool(result) {
@@ -8228,9 +6228,6 @@ func (w *Window) Dock(side WindowDockSide, width float64) error {
 	}
 	return nil
 }
-
-// Undock invokes the native Undock operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (w *Window) Undock() error {
 	result := C.native_window_undock(C.native_window_t(w.nativeHandleValue()))
 	if !bool(result) {
@@ -8238,66 +6235,43 @@ func (w *Window) Undock() error {
 	}
 	return nil
 }
-
-// DockSide invokes the native GetDockSide operation.
 func (w *Window) DockSide() WindowDockSide {
 	result := C.native_window_get_dock_side(C.native_window_t(w.nativeHandleValue()))
 	return WindowDockSide(result)
 }
-
-// WindowIsDockingSupported invokes the native IsDockingSupported operation.
 func WindowIsDockingSupported() bool {
 	result := C.native_window_is_docking_supported()
 	return bool(result)
 }
-
-// Unmaximize invokes the native Unmaximize operation.
 func (w *Window) Unmaximize() {
 	C.native_window_unmaximize(C.native_window_t(w.nativeHandleValue()))
 }
-
-// IsMaximized invokes the native IsMaximized operation.
 func (w *Window) IsMaximized() bool {
 	result := C.native_window_is_maximized(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// Minimize invokes the native Minimize operation.
 func (w *Window) Minimize() {
 	C.native_window_minimize(C.native_window_t(w.nativeHandleValue()))
 }
-
-// Restore invokes the native Restore operation.
 func (w *Window) Restore() {
 	C.native_window_restore(C.native_window_t(w.nativeHandleValue()))
 }
-
-// IsMinimized invokes the native IsMinimized operation.
 func (w *Window) IsMinimized() bool {
 	result := C.native_window_is_minimized(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetFullScreen invokes the native SetFullScreen operation.
 func (w *Window) SetFullScreen(isFullScreen bool) {
 	C.native_window_set_full_screen(C.native_window_t(w.nativeHandleValue()), C.bool(isFullScreen))
 }
-
-// IsFullScreen invokes the native IsFullScreen operation.
 func (w *Window) IsFullScreen() bool {
 	result := C.native_window_is_full_screen(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetBounds invokes the native SetBounds operation.
 func (w *Window) SetBounds(bounds Rectangle) {
 	cArg0, cArg0Cleanup := toCRectangle(bounds)
 	defer cArg0Cleanup()
 	C.native_window_set_bounds(C.native_window_t(w.nativeHandleValue()), cArg0)
 }
-
-// AnimateBounds invokes the native AnimateBounds operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (w *Window) AnimateBounds(bounds Rectangle) error {
 	cArg0, cArg0Cleanup := toCRectangle(bounds)
 	defer cArg0Cleanup()
@@ -8307,207 +6281,138 @@ func (w *Window) AnimateBounds(bounds Rectangle) error {
 	}
 	return nil
 }
-
-// WindowIsBoundsAnimationSupported invokes the native IsBoundsAnimationSupported operation.
 func WindowIsBoundsAnimationSupported() bool {
 	result := C.native_window_is_bounds_animation_supported()
 	return bool(result)
 }
-
-// Bounds invokes the native GetBounds operation.
 func (w *Window) Bounds() Rectangle {
 	result := C.native_window_get_bounds(C.native_window_t(w.nativeHandleValue()))
 	return fromCRectangle(result)
 }
-
-// SetContentBounds invokes the native SetContentBounds operation.
 func (w *Window) SetContentBounds(bounds Rectangle) {
 	cArg0, cArg0Cleanup := toCRectangle(bounds)
 	defer cArg0Cleanup()
 	C.native_window_set_content_bounds(C.native_window_t(w.nativeHandleValue()), cArg0)
 }
-
-// ContentBounds invokes the native GetContentBounds operation.
 func (w *Window) ContentBounds() Rectangle {
 	result := C.native_window_get_content_bounds(C.native_window_t(w.nativeHandleValue()))
 	return fromCRectangle(result)
 }
-
-// ClientToScreen invokes the native ClientToScreen operation.
 func (w *Window) ClientToScreen(clientPoint Point) Point {
 	cArg0, cArg0Cleanup := toCPoint(clientPoint)
 	defer cArg0Cleanup()
 	result := C.native_window_client_to_screen(C.native_window_t(w.nativeHandleValue()), cArg0)
 	return fromCPoint(result)
 }
-
-// ScreenToClient invokes the native ScreenToClient operation.
 func (w *Window) ScreenToClient(screenPoint Point) Point {
 	cArg0, cArg0Cleanup := toCPoint(screenPoint)
 	defer cArg0Cleanup()
 	result := C.native_window_screen_to_client(C.native_window_t(w.nativeHandleValue()), cArg0)
 	return fromCPoint(result)
 }
-
-// FrameInsets invokes the native GetFrameInsets operation.
 func (w *Window) FrameInsets() EdgeInsets {
 	result := C.native_window_get_frame_insets(C.native_window_t(w.nativeHandleValue()))
 	return fromCEdgeInsets(result)
 }
-
-// SetSize invokes the native SetSize operation.
 func (w *Window) SetSize(size Size, animate bool) {
 	cArg0, cArg0Cleanup := toCSize(size)
 	defer cArg0Cleanup()
 	C.native_window_set_size(C.native_window_t(w.nativeHandleValue()), cArg0, C.bool(animate))
 }
-
-// Size invokes the native GetSize operation.
 func (w *Window) Size() Size {
 	result := C.native_window_get_size(C.native_window_t(w.nativeHandleValue()))
 	return fromCSize(result)
 }
-
-// SetContentSize invokes the native SetContentSize operation.
 func (w *Window) SetContentSize(size Size) {
 	cArg0, cArg0Cleanup := toCSize(size)
 	defer cArg0Cleanup()
 	C.native_window_set_content_size(C.native_window_t(w.nativeHandleValue()), cArg0)
 }
-
-// ContentSize invokes the native GetContentSize operation.
 func (w *Window) ContentSize() Size {
 	result := C.native_window_get_content_size(C.native_window_t(w.nativeHandleValue()))
 	return fromCSize(result)
 }
-
-// SetMinimumSize invokes the native SetMinimumSize operation.
 func (w *Window) SetMinimumSize(size Size) {
 	cArg0, cArg0Cleanup := toCSize(size)
 	defer cArg0Cleanup()
 	C.native_window_set_minimum_size(C.native_window_t(w.nativeHandleValue()), cArg0)
 }
-
-// MinimumSize invokes the native GetMinimumSize operation.
 func (w *Window) MinimumSize() Size {
 	result := C.native_window_get_minimum_size(C.native_window_t(w.nativeHandleValue()))
 	return fromCSize(result)
 }
-
-// SetMaximumSize invokes the native SetMaximumSize operation.
 func (w *Window) SetMaximumSize(size Size) {
 	cArg0, cArg0Cleanup := toCSize(size)
 	defer cArg0Cleanup()
 	C.native_window_set_maximum_size(C.native_window_t(w.nativeHandleValue()), cArg0)
 }
-
-// MaximumSize invokes the native GetMaximumSize operation.
 func (w *Window) MaximumSize() Size {
 	result := C.native_window_get_maximum_size(C.native_window_t(w.nativeHandleValue()))
 	return fromCSize(result)
 }
-
-// SetAspectRatio invokes the native SetAspectRatio operation.
 func (w *Window) SetAspectRatio(aspectRatio float64) {
 	C.native_window_set_aspect_ratio(C.native_window_t(w.nativeHandleValue()), C.double(aspectRatio))
 }
-
-// AspectRatio invokes the native GetAspectRatio operation.
 func (w *Window) AspectRatio() float64 {
 	result := C.native_window_get_aspect_ratio(C.native_window_t(w.nativeHandleValue()))
 	return float64(result)
 }
-
-// SetResizable invokes the native SetResizable operation.
 func (w *Window) SetResizable(isResizable bool) {
 	C.native_window_set_resizable(C.native_window_t(w.nativeHandleValue()), C.bool(isResizable))
 }
-
-// IsResizable invokes the native IsResizable operation.
 func (w *Window) IsResizable() bool {
 	result := C.native_window_is_resizable(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetMovable invokes the native SetMovable operation.
 func (w *Window) SetMovable(isMovable bool) {
 	C.native_window_set_movable(C.native_window_t(w.nativeHandleValue()), C.bool(isMovable))
 }
-
-// IsMovable invokes the native IsMovable operation.
 func (w *Window) IsMovable() bool {
 	result := C.native_window_is_movable(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetMinimizable invokes the native SetMinimizable operation.
 func (w *Window) SetMinimizable(isMinimizable bool) {
 	C.native_window_set_minimizable(C.native_window_t(w.nativeHandleValue()), C.bool(isMinimizable))
 }
-
-// IsMinimizable invokes the native IsMinimizable operation.
 func (w *Window) IsMinimizable() bool {
 	result := C.native_window_is_minimizable(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetMaximizable invokes the native SetMaximizable operation.
 func (w *Window) SetMaximizable(isMaximizable bool) {
 	C.native_window_set_maximizable(C.native_window_t(w.nativeHandleValue()), C.bool(isMaximizable))
 }
-
-// IsMaximizable invokes the native IsMaximizable operation.
 func (w *Window) IsMaximizable() bool {
 	result := C.native_window_is_maximizable(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetFullScreenable invokes the native SetFullScreenable operation.
 func (w *Window) SetFullScreenable(isFullScreenable bool) {
 	C.native_window_set_full_screenable(C.native_window_t(w.nativeHandleValue()), C.bool(isFullScreenable))
 }
-
-// IsFullScreenable invokes the native IsFullScreenable operation.
 func (w *Window) IsFullScreenable() bool {
 	result := C.native_window_is_full_screenable(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetClosable invokes the native SetClosable operation.
 func (w *Window) SetClosable(isClosable bool) {
 	C.native_window_set_closable(C.native_window_t(w.nativeHandleValue()), C.bool(isClosable))
 }
-
-// IsClosable invokes the native IsClosable operation.
 func (w *Window) IsClosable() bool {
 	result := C.native_window_is_closable(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetWindowControlButtonsVisible invokes the native SetWindowControlButtonsVisible operation.
 func (w *Window) SetWindowControlButtonsVisible(isVisible bool) {
 	C.native_window_set_window_control_buttons_visible(C.native_window_t(w.nativeHandleValue()), C.bool(isVisible))
 }
-
-// IsWindowControlButtonsVisible invokes the native IsWindowControlButtonsVisible operation.
 func (w *Window) IsWindowControlButtonsVisible() bool {
 	result := C.native_window_is_window_control_buttons_visible(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetAlwaysOnTop invokes the native SetAlwaysOnTop operation.
 func (w *Window) SetAlwaysOnTop(isAlwaysOnTop bool) {
 	C.native_window_set_always_on_top(C.native_window_t(w.nativeHandleValue()), C.bool(isAlwaysOnTop))
 }
-
-// IsAlwaysOnTop invokes the native IsAlwaysOnTop operation.
 func (w *Window) IsAlwaysOnTop() bool {
 	result := C.native_window_is_always_on_top(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetLevel invokes the native SetLevel operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (w *Window) SetLevel(level WindowLevel) error {
 	result := C.native_window_set_level(C.native_window_t(w.nativeHandleValue()), C.native_window_level_t(level))
 	if !bool(result) {
@@ -8515,26 +6420,17 @@ func (w *Window) SetLevel(level WindowLevel) error {
 	}
 	return nil
 }
-
-// Level invokes the native GetLevel operation.
 func (w *Window) Level() WindowLevel {
 	result := C.native_window_get_level(C.native_window_t(w.nativeHandleValue()))
 	return WindowLevel(result)
 }
-
-// SetAlwaysOnBottom invokes the native SetAlwaysOnBottom operation.
 func (w *Window) SetAlwaysOnBottom(isAlwaysOnBottom bool) {
 	C.native_window_set_always_on_bottom(C.native_window_t(w.nativeHandleValue()), C.bool(isAlwaysOnBottom))
 }
-
-// IsAlwaysOnBottom invokes the native IsAlwaysOnBottom operation.
 func (w *Window) IsAlwaysOnBottom() bool {
 	result := C.native_window_is_always_on_bottom(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetParentWindow invokes the native SetParentWindow operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (w *Window) SetParentWindow(parent *Window) error {
 	result := C.native_window_set_parent_window(C.native_window_t(w.nativeHandleValue()), C.native_window_t(parent.nativeHandleValue()))
 	if !bool(result) {
@@ -8542,27 +6438,17 @@ func (w *Window) SetParentWindow(parent *Window) error {
 	}
 	return nil
 }
-
-// ParentWindow invokes the native GetParentWindow operation.
-// The returned reference is owned; nil means no object is available.
 func (w *Window) ParentWindow() *Window {
 	result := C.native_window_get_parent_window(C.native_window_t(w.nativeHandleValue()))
 	return wrapWindow(uint64(result), false)
 }
-
-// SetNonActivating invokes the native SetNonActivating operation.
 func (w *Window) SetNonActivating(isNonActivating bool) {
 	C.native_window_set_non_activating(C.native_window_t(w.nativeHandleValue()), C.bool(isNonActivating))
 }
-
-// IsNonActivating invokes the native IsNonActivating operation.
 func (w *Window) IsNonActivating() bool {
 	result := C.native_window_is_non_activating(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetLightDismiss invokes the native SetLightDismiss operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (w *Window) SetLightDismiss(isLightDismiss bool) error {
 	result := C.native_window_set_light_dismiss(C.native_window_t(w.nativeHandleValue()), C.bool(isLightDismiss))
 	if !bool(result) {
@@ -8570,47 +6456,32 @@ func (w *Window) SetLightDismiss(isLightDismiss bool) error {
 	}
 	return nil
 }
-
-// IsLightDismiss invokes the native IsLightDismiss operation.
 func (w *Window) IsLightDismiss() bool {
 	result := C.native_window_is_light_dismiss(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetPosition invokes the native SetPosition operation.
 func (w *Window) SetPosition(point Point) {
 	cArg0, cArg0Cleanup := toCPoint(point)
 	defer cArg0Cleanup()
 	C.native_window_set_position(C.native_window_t(w.nativeHandleValue()), cArg0)
 }
-
-// Position invokes the native GetPosition operation.
 func (w *Window) Position() Point {
 	result := C.native_window_get_position(C.native_window_t(w.nativeHandleValue()))
 	return fromCPoint(result)
 }
-
-// Center invokes the native Center operation.
 func (w *Window) Center() {
 	C.native_window_center(C.native_window_t(w.nativeHandleValue()))
 }
-
-// SetTitle invokes the native SetTitle operation.
 func (w *Window) SetTitle(title string) {
 	cArg0 := C.CString(title)
 	defer C.free(unsafe.Pointer(cArg0))
 	C.native_window_set_title(C.native_window_t(w.nativeHandleValue()), cArg0)
 }
-
-// Title invokes the native GetTitle operation.
 func (w *Window) Title() string {
 	result := C.native_window_get_title(C.native_window_t(w.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// SetTitleBarColors invokes the native SetTitleBarColors operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (w *Window) SetTitleBarColors(background, foreground Color) error {
 	cArg0, cArg0Cleanup := toCColor(background)
 	defer cArg0Cleanup()
@@ -8622,9 +6493,6 @@ func (w *Window) SetTitleBarColors(background, foreground Color) error {
 	}
 	return nil
 }
-
-// ResetTitleBarColors invokes the native ResetTitleBarColors operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (w *Window) ResetTitleBarColors() error {
 	result := C.native_window_reset_title_bar_colors(C.native_window_t(w.nativeHandleValue()))
 	if !bool(result) {
@@ -8632,9 +6500,6 @@ func (w *Window) ResetTitleBarColors() error {
 	}
 	return nil
 }
-
-// SetFrameless invokes the native SetFrameless operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (w *Window) SetFrameless(isFrameless bool) error {
 	result := C.native_window_set_frameless(C.native_window_t(w.nativeHandleValue()), C.bool(isFrameless))
 	if !bool(result) {
@@ -8642,26 +6507,17 @@ func (w *Window) SetFrameless(isFrameless bool) error {
 	}
 	return nil
 }
-
-// IsFrameless invokes the native IsFrameless operation.
 func (w *Window) IsFrameless() bool {
 	result := C.native_window_is_frameless(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetTitleBarStyle invokes the native SetTitleBarStyle operation.
 func (w *Window) SetTitleBarStyle(style TitleBarStyle) {
 	C.native_window_set_title_bar_style(C.native_window_t(w.nativeHandleValue()), C.native_title_bar_style_t(style))
 }
-
-// TitleBarStyle invokes the native GetTitleBarStyle operation.
 func (w *Window) TitleBarStyle() TitleBarStyle {
 	result := C.native_window_get_title_bar_style(C.native_window_t(w.nativeHandleValue()))
 	return TitleBarStyle(result)
 }
-
-// SetCornerPreference invokes the native SetCornerPreference operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (w *Window) SetCornerPreference(preference WindowCornerPreference) error {
 	result := C.native_window_set_corner_preference(C.native_window_t(w.nativeHandleValue()), C.native_window_corner_preference_t(preference))
 	if !bool(result) {
@@ -8669,21 +6525,14 @@ func (w *Window) SetCornerPreference(preference WindowCornerPreference) error {
 	}
 	return nil
 }
-
-// CornerPreference invokes the native GetCornerPreference operation.
 func (w *Window) CornerPreference() WindowCornerPreference {
 	result := C.native_window_get_corner_preference(C.native_window_t(w.nativeHandleValue()))
 	return WindowCornerPreference(result)
 }
-
-// WindowIsCornerPreferenceSupported invokes the native IsCornerPreferenceSupported operation.
 func WindowIsCornerPreferenceSupported() bool {
 	result := C.native_window_is_corner_preference_supported()
 	return bool(result)
 }
-
-// SetContentUnderTitleBar invokes the native SetContentUnderTitleBar operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (w *Window) SetContentUnderTitleBar(isContentUnderTitleBar bool) error {
 	result := C.native_window_set_content_under_title_bar(C.native_window_t(w.nativeHandleValue()), C.bool(isContentUnderTitleBar))
 	if !bool(result) {
@@ -8691,21 +6540,14 @@ func (w *Window) SetContentUnderTitleBar(isContentUnderTitleBar bool) error {
 	}
 	return nil
 }
-
-// IsContentUnderTitleBar invokes the native IsContentUnderTitleBar operation.
 func (w *Window) IsContentUnderTitleBar() bool {
 	result := C.native_window_is_content_under_title_bar(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// WindowIsContentUnderTitleBarSupported invokes the native IsContentUnderTitleBarSupported operation.
 func WindowIsContentUnderTitleBarSupported() bool {
 	result := C.native_window_is_content_under_title_bar_supported()
 	return bool(result)
 }
-
-// SetContentProtection invokes the native SetContentProtection operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (w *Window) SetContentProtection(isContentProtected bool) error {
 	result := C.native_window_set_content_protection(C.native_window_t(w.nativeHandleValue()), C.bool(isContentProtected))
 	if !bool(result) {
@@ -8713,32 +6555,21 @@ func (w *Window) SetContentProtection(isContentProtected bool) error {
 	}
 	return nil
 }
-
-// IsContentProtected invokes the native IsContentProtected operation.
 func (w *Window) IsContentProtected() bool {
 	result := C.native_window_is_content_protected(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// WindowIsContentProtectionSupported invokes the native IsContentProtectionSupported operation.
 func WindowIsContentProtectionSupported() bool {
 	result := C.native_window_is_content_protection_supported()
 	return bool(result)
 }
-
-// SetHasShadow invokes the native SetHasShadow operation.
 func (w *Window) SetHasShadow(hasShadow bool) {
 	C.native_window_set_has_shadow(C.native_window_t(w.nativeHandleValue()), C.bool(hasShadow))
 }
-
-// HasShadow invokes the native HasShadow operation.
 func (w *Window) HasShadow() bool {
 	result := C.native_window_has_shadow(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetCustomShadow invokes the native SetCustomShadow operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (w *Window) SetCustomShadow(shadow *WindowShadow) error {
 	result := C.native_window_set_custom_shadow(C.native_window_t(w.nativeHandleValue()), C.native_window_shadow_t(shadow.nativeHandleValue()))
 	if !bool(result) {
@@ -8746,27 +6577,17 @@ func (w *Window) SetCustomShadow(shadow *WindowShadow) error {
 	}
 	return nil
 }
-
-// CustomShadow invokes the native GetCustomShadow operation.
-// The returned reference is owned; nil means no object is available.
 func (w *Window) CustomShadow() *WindowShadow {
 	result := C.native_window_get_custom_shadow(C.native_window_t(w.nativeHandleValue()))
 	return wrapWindowShadow(uint64(result), false)
 }
-
-// SetOpacity invokes the native SetOpacity operation.
 func (w *Window) SetOpacity(opacity float32) {
 	C.native_window_set_opacity(C.native_window_t(w.nativeHandleValue()), C.float(opacity))
 }
-
-// Opacity invokes the native GetOpacity operation.
 func (w *Window) Opacity() float32 {
 	result := C.native_window_get_opacity(C.native_window_t(w.nativeHandleValue()))
 	return float32(result)
 }
-
-// SetVisualEffect invokes the native SetVisualEffect operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (w *Window) SetVisualEffect(effect VisualEffect) error {
 	result := C.native_window_set_visual_effect(C.native_window_t(w.nativeHandleValue()), C.native_visual_effect_t(effect))
 	if !bool(result) {
@@ -8774,21 +6595,14 @@ func (w *Window) SetVisualEffect(effect VisualEffect) error {
 	}
 	return nil
 }
-
-// VisualEffect invokes the native GetVisualEffect operation.
 func (w *Window) VisualEffect() VisualEffect {
 	result := C.native_window_get_visual_effect(C.native_window_t(w.nativeHandleValue()))
 	return VisualEffect(result)
 }
-
-// WindowIsVisualEffectSupported invokes the native IsVisualEffectSupported operation.
 func WindowIsVisualEffectSupported(effect VisualEffect) bool {
 	result := C.native_window_is_visual_effect_supported(C.native_visual_effect_t(effect))
 	return bool(result)
 }
-
-// SetBrightness invokes the native SetBrightness operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (w *Window) SetBrightness(brightness Brightness) error {
 	result := C.native_window_set_brightness(C.native_window_t(w.nativeHandleValue()), C.native_brightness_t(brightness))
 	if !bool(result) {
@@ -8796,27 +6610,18 @@ func (w *Window) SetBrightness(brightness Brightness) error {
 	}
 	return nil
 }
-
-// Brightness invokes the native GetBrightness operation.
 func (w *Window) Brightness() Brightness {
 	result := C.native_window_get_brightness(C.native_window_t(w.nativeHandleValue()))
 	return Brightness(result)
 }
-
-// WindowIsBrightnessSupported invokes the native IsBrightnessSupported operation.
 func WindowIsBrightnessSupported() bool {
 	result := C.native_window_is_brightness_supported()
 	return bool(result)
 }
-
-// IsStatusBarWindow invokes the native IsStatusBarWindow operation.
 func (w *Window) IsStatusBarWindow() bool {
 	result := C.native_window_is_status_bar_window(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetShape invokes the native SetShape operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (w *Window) SetShape(shape *WindowShape) error {
 	result := C.native_window_set_shape(C.native_window_t(w.nativeHandleValue()), C.native_window_shape_t(shape.nativeHandleValue()))
 	if !bool(result) {
@@ -8824,21 +6629,14 @@ func (w *Window) SetShape(shape *WindowShape) error {
 	}
 	return nil
 }
-
-// IsShaped invokes the native IsShaped operation.
 func (w *Window) IsShaped() bool {
 	result := C.native_window_is_shaped(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// WindowIsShapeSupported invokes the native IsShapeSupported operation.
 func WindowIsShapeSupported() bool {
 	result := C.native_window_is_shape_supported()
 	return bool(result)
 }
-
-// SetInputShape invokes the native SetInputShape operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (w *Window) SetInputShape(shape *WindowShape) error {
 	result := C.native_window_set_input_shape(C.native_window_t(w.nativeHandleValue()), C.native_window_shape_t(shape.nativeHandleValue()))
 	if !bool(result) {
@@ -8846,45 +6644,30 @@ func (w *Window) SetInputShape(shape *WindowShape) error {
 	}
 	return nil
 }
-
-// IsInputShaped invokes the native IsInputShaped operation.
 func (w *Window) IsInputShaped() bool {
 	result := C.native_window_is_input_shaped(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// WindowIsInputShapeSupported invokes the native IsInputShapeSupported operation.
 func WindowIsInputShapeSupported() bool {
 	result := C.native_window_is_input_shape_supported()
 	return bool(result)
 }
-
-// SetBackgroundColor invokes the native SetBackgroundColor operation.
 func (w *Window) SetBackgroundColor(color Color) {
 	cArg0, cArg0Cleanup := toCColor(color)
 	defer cArg0Cleanup()
 	C.native_window_set_background_color(C.native_window_t(w.nativeHandleValue()), cArg0)
 }
-
-// BackgroundColor invokes the native GetBackgroundColor operation.
 func (w *Window) BackgroundColor() Color {
 	result := C.native_window_get_background_color(C.native_window_t(w.nativeHandleValue()))
 	return fromCColor(result)
 }
-
-// SetVisibleOnAllWorkspaces invokes the native SetVisibleOnAllWorkspaces operation.
 func (w *Window) SetVisibleOnAllWorkspaces(isVisibleOnAllWorkspaces bool) {
 	C.native_window_set_visible_on_all_workspaces(C.native_window_t(w.nativeHandleValue()), C.bool(isVisibleOnAllWorkspaces))
 }
-
-// IsVisibleOnAllWorkspaces invokes the native IsVisibleOnAllWorkspaces operation.
 func (w *Window) IsVisibleOnAllWorkspaces() bool {
 	result := C.native_window_is_visible_on_all_workspaces(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetVisibleOnFullScreen invokes the native SetVisibleOnFullScreen operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (w *Window) SetVisibleOnFullScreen(isVisibleOnFullScreen bool) error {
 	result := C.native_window_set_visible_on_full_screen(C.native_window_t(w.nativeHandleValue()), C.bool(isVisibleOnFullScreen))
 	if !bool(result) {
@@ -8892,21 +6675,14 @@ func (w *Window) SetVisibleOnFullScreen(isVisibleOnFullScreen bool) error {
 	}
 	return nil
 }
-
-// IsVisibleOnFullScreen invokes the native IsVisibleOnFullScreen operation.
 func (w *Window) IsVisibleOnFullScreen() bool {
 	result := C.native_window_is_visible_on_full_screen(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// WindowIsVisibleOnFullScreenSupported invokes the native IsVisibleOnFullScreenSupported operation.
 func WindowIsVisibleOnFullScreenSupported() bool {
 	result := C.native_window_is_visible_on_full_screen_supported()
 	return bool(result)
 }
-
-// GrabKeyboard invokes the native GrabKeyboard operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (w *Window) GrabKeyboard() error {
 	result := C.native_window_grab_keyboard(C.native_window_t(w.nativeHandleValue()))
 	if !bool(result) {
@@ -8914,9 +6690,6 @@ func (w *Window) GrabKeyboard() error {
 	}
 	return nil
 }
-
-// UngrabKeyboard invokes the native UngrabKeyboard operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (w *Window) UngrabKeyboard() error {
 	result := C.native_window_ungrab_keyboard(C.native_window_t(w.nativeHandleValue()))
 	if !bool(result) {
@@ -8924,39 +6697,25 @@ func (w *Window) UngrabKeyboard() error {
 	}
 	return nil
 }
-
-// IsKeyboardGrabbed invokes the native IsKeyboardGrabbed operation.
 func (w *Window) IsKeyboardGrabbed() bool {
 	result := C.native_window_is_keyboard_grabbed(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// WindowIsKeyboardGrabSupported invokes the native IsKeyboardGrabSupported operation.
 func WindowIsKeyboardGrabSupported() bool {
 	result := C.native_window_is_keyboard_grab_supported()
 	return bool(result)
 }
-
-// SetVisibleInTaskbar invokes the native SetVisibleInTaskbar operation.
 func (w *Window) SetVisibleInTaskbar(isVisibleInTaskbar bool) {
 	C.native_window_set_visible_in_taskbar(C.native_window_t(w.nativeHandleValue()), C.bool(isVisibleInTaskbar))
 }
-
-// IsVisibleInTaskbar invokes the native IsVisibleInTaskbar operation.
 func (w *Window) IsVisibleInTaskbar() bool {
 	result := C.native_window_is_visible_in_taskbar(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// Taskbar invokes the native GetTaskbar operation.
-// The returned reference is owned; nil means no object is available.
 func (w *Window) Taskbar() *WindowTaskbar {
 	result := C.native_window_get_taskbar(C.native_window_t(w.nativeHandleValue()))
 	return wrapWindowTaskbar(uint64(result), false)
 }
-
-// SetIgnoreMouseEvents invokes the native SetIgnoreMouseEvents operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (w *Window) SetIgnoreMouseEvents(isIgnoreMouseEvents, forward bool) error {
 	result := C.native_window_set_ignore_mouse_events(C.native_window_t(w.nativeHandleValue()), C.bool(isIgnoreMouseEvents), C.bool(forward))
 	if !bool(result) {
@@ -8964,38 +6723,25 @@ func (w *Window) SetIgnoreMouseEvents(isIgnoreMouseEvents, forward bool) error {
 	}
 	return nil
 }
-
-// IsIgnoreMouseEvents invokes the native IsIgnoreMouseEvents operation.
 func (w *Window) IsIgnoreMouseEvents() bool {
 	result := C.native_window_is_ignore_mouse_events(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// IsMouseMoveForwardingEnabled invokes the native IsMouseMoveForwardingEnabled operation.
 func (w *Window) IsMouseMoveForwardingEnabled() bool {
 	result := C.native_window_is_mouse_move_forwarding_enabled(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// WindowIsMouseMoveForwardingSupported invokes the native IsMouseMoveForwardingSupported operation.
 func WindowIsMouseMoveForwardingSupported() bool {
 	result := C.native_window_is_mouse_move_forwarding_supported()
 	return bool(result)
 }
-
-// SetFocusable invokes the native SetFocusable operation.
 func (w *Window) SetFocusable(isFocusable bool) {
 	C.native_window_set_focusable(C.native_window_t(w.nativeHandleValue()), C.bool(isFocusable))
 }
-
-// IsFocusable invokes the native IsFocusable operation.
 func (w *Window) IsFocusable() bool {
 	result := C.native_window_is_focusable(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
 }
-
-// ShowSystemMenu invokes the native ShowSystemMenu operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (w *Window) ShowSystemMenu(position Point) error {
 	cArg0, cArg0Cleanup := toCPoint(position)
 	defer cArg0Cleanup()
@@ -9005,15 +6751,10 @@ func (w *Window) ShowSystemMenu(position Point) error {
 	}
 	return nil
 }
-
-// WindowIsSystemMenuSupported invokes the native IsSystemMenuSupported operation.
 func WindowIsSystemMenuSupported() bool {
 	result := C.native_window_is_system_menu_supported()
 	return bool(result)
 }
-
-// SetMaximizeButtonBounds invokes the native SetMaximizeButtonBounds operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (w *Window) SetMaximizeButtonBounds(bounds Rectangle) error {
 	cArg0, cArg0Cleanup := toCRectangle(bounds)
 	defer cArg0Cleanup()
@@ -9023,21 +6764,14 @@ func (w *Window) SetMaximizeButtonBounds(bounds Rectangle) error {
 	}
 	return nil
 }
-
-// MaximizeButtonBounds invokes the native GetMaximizeButtonBounds operation.
 func (w *Window) MaximizeButtonBounds() Rectangle {
 	result := C.native_window_get_maximize_button_bounds(C.native_window_t(w.nativeHandleValue()))
 	return fromCRectangle(result)
 }
-
-// WindowIsMaximizeButtonBoundsSupported invokes the native IsMaximizeButtonBoundsSupported operation.
 func WindowIsMaximizeButtonBoundsSupported() bool {
 	result := C.native_window_is_maximize_button_bounds_supported()
 	return bool(result)
 }
-
-// PerformTitleBarDoubleClick invokes the native PerformTitleBarDoubleClick operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (w *Window) PerformTitleBarDoubleClick() error {
 	result := C.native_window_perform_title_bar_double_click(C.native_window_t(w.nativeHandleValue()))
 	if !bool(result) {
@@ -9045,24 +6779,15 @@ func (w *Window) PerformTitleBarDoubleClick() error {
 	}
 	return nil
 }
-
-// StartDragging invokes the native StartDragging operation.
 func (w *Window) StartDragging() {
 	C.native_window_start_dragging(C.native_window_t(w.nativeHandleValue()))
 }
-
-// StartResizing invokes the native StartResizing operation.
 func (w *Window) StartResizing(edge ResizeEdge) {
 	C.native_window_start_resizing(C.native_window_t(w.nativeHandleValue()), C.native_resize_edge_t(edge))
 }
-
-// NativeObject returns a borrowed platform pointer.
 func (w *Window) NativeObject() unsafe.Pointer {
 	return C.native_window_get_native_object(C.native_window_t(w.nativeHandleValue()))
 }
-
-// AddListener invokes callback synchronously on the native UI thread.
-// Remove the listener before releasing its owner. A nil callback is invalid.
 func (w *Window) AddListener(callback func(WindowEvent)) (ListenerID, error) {
 	if callback == nil {
 		return 0, invalidArgument("Window.AddListener")
@@ -9074,8 +6799,6 @@ func (w *Window) AddListener(callback func(WindowEvent)) (ListenerID, error) {
 	}
 	return ListenerID(id), nil
 }
-
-// RemoveListener unregisters id; an unknown id returns an error.
 func (w *Window) RemoveListener(id ListenerID) error {
 	if !bool(C.native_window_remove_listener(C.native_window_t(w.nativeHandleValue()), C.native_listener_id_t(id))) {
 		return nativeError("Window.RemoveListener")
@@ -9085,41 +6808,27 @@ func (w *Window) RemoveListener(id ListenerID) error {
 
 type windowManager struct{}
 
-// WindowManager provides access to the native WindowManager singleton.
-// It has no owned handle and does not need to be released.
 var WindowManager = windowManager{}
 
-// Get invokes the native Get operation.
-// The returned reference is owned; nil means no object is available.
 func (wm windowManager) Get(id WindowID) *Window {
 	result := C.native_window_manager_get(C.native_window_id_t(id))
 	return wrapWindow(uint64(result), false)
 }
-
-// All invokes the native GetAll operation.
 func (wm windowManager) All() []*Window {
 	result := C.native_window_manager_get_all()
 	defer C.native_window_list_release(&result)
 	return listWindowFromC(result, false)
 }
-
-// Current invokes the native GetCurrent operation.
-// The returned reference is owned; nil means no object is available.
 func (wm windowManager) Current() *Window {
 	result := C.native_window_manager_get_current()
 	return wrapWindow(uint64(result), false)
 }
-
-// WindowAtPoint invokes the native GetWindowAtPoint operation.
-// The returned reference is owned; nil means no object is available.
 func (wm windowManager) WindowAtPoint(point Point, excludedWindowID WindowID) *Window {
 	cArg0, cArg0Cleanup := toCPoint(point)
 	defer cArg0Cleanup()
 	result := C.native_window_manager_get_window_at_point(cArg0, C.native_window_id_t(excludedWindowID))
 	return wrapWindow(uint64(result), false)
 }
-
-// SetWillShowHook invokes the native SetWillShowHook operation.
 func (wm windowManager) SetWillShowHook(hook func(uint32)) {
 	var cArg0Fn C.native_window_manager_set_will_show_hook_callback_t
 	var cArg0Data unsafe.Pointer
@@ -9131,8 +6840,6 @@ func (wm windowManager) SetWillShowHook(hook func(uint32)) {
 	}
 	C.native_window_manager_set_will_show_hook(cArg0Fn, cArg0Data, cArg0Release)
 }
-
-// SetWillHideHook invokes the native SetWillHideHook operation.
 func (wm windowManager) SetWillHideHook(hook func(uint32)) {
 	var cArg0Fn C.native_window_manager_set_will_hide_hook_callback_t
 	var cArg0Data unsafe.Pointer
@@ -9144,31 +6851,20 @@ func (wm windowManager) SetWillHideHook(hook func(uint32)) {
 	}
 	C.native_window_manager_set_will_hide_hook(cArg0Fn, cArg0Data, cArg0Release)
 }
-
-// HasWillShowHook invokes the native HasWillShowHook operation.
 func (wm windowManager) HasWillShowHook() bool {
 	result := C.native_window_manager_has_will_show_hook()
 	return bool(result)
 }
-
-// HasWillHideHook invokes the native HasWillHideHook operation.
 func (wm windowManager) HasWillHideHook() bool {
 	result := C.native_window_manager_has_will_hide_hook()
 	return bool(result)
 }
-
-// HandleWillShow invokes the native HandleWillShow operation.
 func (wm windowManager) HandleWillShow(id WindowID) {
 	C.native_window_manager_handle_will_show(C.native_window_id_t(id))
 }
-
-// HandleWillHide invokes the native HandleWillHide operation.
 func (wm windowManager) HandleWillHide(id WindowID) {
 	C.native_window_manager_handle_will_hide(C.native_window_id_t(id))
 }
-
-// CallOriginalShow invokes the native CallOriginalShow operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (wm windowManager) CallOriginalShow(id WindowID) error {
 	result := C.native_window_manager_call_original_show(C.native_window_id_t(id))
 	if !bool(result) {
@@ -9176,9 +6872,6 @@ func (wm windowManager) CallOriginalShow(id WindowID) error {
 	}
 	return nil
 }
-
-// CallOriginalHide invokes the native CallOriginalHide operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (wm windowManager) CallOriginalHide(id WindowID) error {
 	result := C.native_window_manager_call_original_hide(C.native_window_id_t(id))
 	if !bool(result) {
@@ -9186,9 +6879,6 @@ func (wm windowManager) CallOriginalHide(id WindowID) error {
 	}
 	return nil
 }
-
-// AddListener invokes callback synchronously on the native UI thread.
-// Remove the listener before releasing its owner. A nil callback is invalid.
 func (wm windowManager) AddListener(callback func(WindowEvent)) (ListenerID, error) {
 	if callback == nil {
 		return 0, invalidArgument("WindowManager.AddListener")
@@ -9200,8 +6890,6 @@ func (wm windowManager) AddListener(callback func(WindowEvent)) (ListenerID, err
 	}
 	return ListenerID(id), nil
 }
-
-// RemoveListener unregisters id; an unknown id returns an error.
 func (wm windowManager) RemoveListener(id ListenerID) error {
 	if !bool(C.native_window_manager_remove_listener(C.native_listener_id_t(id))) {
 		return nativeError("WindowManager.RemoveListener")
@@ -9247,24 +6935,13 @@ func goEvent_native_window_drag_event_t(handle C.uintptr_t, event *C.native_wind
 	cgo.Handle(handle).Value().(func(WindowDragEvent))(fromCWindowDragEvent(event))
 }
 
-// WindowDragSession owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type WindowDragSession struct{ *nativeHandle }
 
 func wrapWindowDragSession(value uint64, borrowed bool) *WindowDragSession {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapWindowDragSessionState(state)
+	return wrapWindowDragSessionState(newNativeHandle(value, borrowed))
 }
 func wrapWindowDragSessionState(state *nativeHandle) *WindowDragSession {
 	return &WindowDragSession{state}
@@ -9275,19 +6952,11 @@ func (wds *WindowDragSession) nativeHandleValue() uint64 {
 	}
 	return wds.nativeHandle.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (wds *WindowDragSession) Release() {
-	if wds.nativeHandleValue() == 0 || wds.borrowed {
-		return
+	if wds.nativeHandleValue() != 0 {
+		releaseNativeHandle(wds.nativeHandle, func(v uint64) { C.native_window_drag_session_free(C.native_window_drag_session_t(v)) })
 	}
-	runtime.SetFinalizer(wds.nativeHandle, nil)
-	C.native_window_drag_session_free(C.native_window_drag_session_t(wds.value))
-	wds.value = 0
 }
-
-// NewWindowDragSession creates an owned WindowDragSession.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewWindowDragSession() (*WindowDragSession, error) {
 	result := C.native_window_drag_session_create()
 	if result == 0 {
@@ -9295,9 +6964,6 @@ func NewWindowDragSession() (*WindowDragSession, error) {
 	}
 	return wrapWindowDragSession(uint64(result), false), nil
 }
-
-// Start invokes the native Start operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (wds *WindowDragSession) Start(window *Window, anchor Point) error {
 	cArg1, cArg1Cleanup := toCPoint(anchor)
 	defer cArg1Cleanup()
@@ -9307,32 +6973,21 @@ func (wds *WindowDragSession) Start(window *Window, anchor Point) error {
 	}
 	return nil
 }
-
-// Cancel invokes the native Cancel operation.
 func (wds *WindowDragSession) Cancel() {
 	C.native_window_drag_session_cancel(C.native_window_drag_session_t(wds.nativeHandleValue()))
 }
-
-// IsActive invokes the native IsActive operation.
 func (wds *WindowDragSession) IsActive() bool {
 	result := C.native_window_drag_session_is_active(C.native_window_drag_session_t(wds.nativeHandleValue()))
 	return bool(result)
 }
-
-// WindowID invokes the native GetWindowId operation.
 func (wds *WindowDragSession) WindowID() WindowID {
 	result := C.native_window_drag_session_get_window_id(C.native_window_drag_session_t(wds.nativeHandleValue()))
 	return WindowID(result)
 }
-
-// Anchor invokes the native GetAnchor operation.
 func (wds *WindowDragSession) Anchor() Point {
 	result := C.native_window_drag_session_get_anchor(C.native_window_drag_session_t(wds.nativeHandleValue()))
 	return fromCPoint(result)
 }
-
-// AddListener invokes callback synchronously on the native UI thread.
-// Remove the listener before releasing its owner. A nil callback is invalid.
 func (wds *WindowDragSession) AddListener(callback func(WindowDragEvent)) (ListenerID, error) {
 	if callback == nil {
 		return 0, invalidArgument("WindowDragSession.AddListener")
@@ -9344,8 +6999,6 @@ func (wds *WindowDragSession) AddListener(callback func(WindowDragEvent)) (Liste
 	}
 	return ListenerID(id), nil
 }
-
-// RemoveListener unregisters id; an unknown id returns an error.
 func (wds *WindowDragSession) RemoveListener(id ListenerID) error {
 	if !bool(C.native_window_drag_session_remove_listener(C.native_window_drag_session_t(wds.nativeHandleValue()), C.native_listener_id_t(id))) {
 		return nativeError("WindowDragSession.RemoveListener")
@@ -9353,7 +7006,6 @@ func (wds *WindowDragSession) RemoveListener(id ListenerID) error {
 	return nil
 }
 
-// DragOperation represents native DragOperation values.
 type DragOperation int32
 
 const (
@@ -9399,24 +7051,13 @@ func goEvent_native_drag_source_event_t(handle C.uintptr_t, event *C.native_drag
 	cgo.Handle(handle).Value().(func(DragSourceEvent))(fromCDragSourceEvent(event))
 }
 
-// DragSource owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type DragSource struct{ *nativeHandle }
 
 func wrapDragSource(value uint64, borrowed bool) *DragSource {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapDragSourceState(state)
+	return wrapDragSourceState(newNativeHandle(value, borrowed))
 }
 func wrapDragSourceState(state *nativeHandle) *DragSource {
 	return &DragSource{state}
@@ -9427,19 +7068,11 @@ func (ds *DragSource) nativeHandleValue() uint64 {
 	}
 	return ds.nativeHandle.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (ds *DragSource) Release() {
-	if ds.nativeHandleValue() == 0 || ds.borrowed {
-		return
+	if ds.nativeHandleValue() != 0 {
+		releaseNativeHandle(ds.nativeHandle, func(v uint64) { C.native_drag_source_free(C.native_drag_source_t(v)) })
 	}
-	runtime.SetFinalizer(ds.nativeHandle, nil)
-	C.native_drag_source_free(C.native_drag_source_t(ds.value))
-	ds.value = 0
 }
-
-// NewDragSource creates an owned DragSource.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewDragSource() (*DragSource, error) {
 	result := C.native_drag_source_create()
 	if result == 0 {
@@ -9447,40 +7080,28 @@ func NewDragSource() (*DragSource, error) {
 	}
 	return wrapDragSource(uint64(result), false), nil
 }
-
-// DragSourceIsSupported invokes the native IsSupported operation.
 func DragSourceIsSupported() bool {
 	result := C.native_drag_source_is_supported()
 	return bool(result)
 }
-
-// DragSourceIsPositionSupported invokes the native IsPositionSupported operation.
 func DragSourceIsPositionSupported() bool {
 	result := C.native_drag_source_is_position_supported()
 	return bool(result)
 }
-
-// DragSourceIsOperationSelectionSupported invokes the native IsOperationSelectionSupported operation.
 func DragSourceIsOperationSelectionSupported() bool {
 	result := C.native_drag_source_is_operation_selection_supported()
 	return bool(result)
 }
-
-// SetFilePaths invokes the native SetFilePaths operation.
 func (ds *DragSource) SetFilePaths(filePaths []string) {
 	cArg0, cArg0Cleanup := stringsToC(filePaths)
 	defer cArg0Cleanup()
 	C.native_drag_source_set_file_paths(C.native_drag_source_t(ds.nativeHandleValue()), cArg0)
 }
-
-// FilePaths invokes the native GetFilePaths operation.
 func (ds *DragSource) FilePaths() []string {
 	result := C.native_drag_source_get_file_paths(C.native_drag_source_t(ds.nativeHandleValue()))
 	defer C.native_string_list_free(&result)
 	return stringsFromC(result)
 }
-
-// SetText invokes the native SetText operation.
 func (ds *DragSource) SetText(text *string) {
 	var cArg0 *C.char
 	if text != nil {
@@ -9489,39 +7110,25 @@ func (ds *DragSource) SetText(text *string) {
 	}
 	C.native_drag_source_set_text(C.native_drag_source_t(ds.nativeHandleValue()), cArg0)
 }
-
-// Text invokes the native GetText operation.
 func (ds *DragSource) Text() *string {
 	result := C.native_drag_source_get_text(C.native_drag_source_t(ds.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return optionalStringFromC(result)
 }
-
-// SetImage invokes the native SetImage operation.
 func (ds *DragSource) SetImage(image *Image) {
 	C.native_drag_source_set_image(C.native_drag_source_t(ds.nativeHandleValue()), C.native_image_t(image.nativeHandleValue()))
 }
-
-// Image invokes the native GetImage operation.
-// The returned reference is owned; nil means no object is available.
 func (ds *DragSource) Image() *Image {
 	result := C.native_drag_source_get_image(C.native_drag_source_t(ds.nativeHandleValue()))
 	return wrapImage(uint64(result), false)
 }
-
-// SetDragOperation invokes the native SetDragOperation operation.
 func (ds *DragSource) SetDragOperation(operation DragOperation) {
 	C.native_drag_source_set_drag_operation(C.native_drag_source_t(ds.nativeHandleValue()), C.native_drag_operation_t(operation))
 }
-
-// DragOperation invokes the native GetDragOperation operation.
 func (ds *DragSource) DragOperation() DragOperation {
 	result := C.native_drag_source_get_drag_operation(C.native_drag_source_t(ds.nativeHandleValue()))
 	return DragOperation(result)
 }
-
-// StartDragging invokes the native StartDragging operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (ds *DragSource) StartDragging(window *Window) error {
 	result := C.native_drag_source_start_dragging(C.native_drag_source_t(ds.nativeHandleValue()), C.native_window_t(window.nativeHandleValue()))
 	if !bool(result) {
@@ -9529,15 +7136,10 @@ func (ds *DragSource) StartDragging(window *Window) error {
 	}
 	return nil
 }
-
-// IsDragging invokes the native IsDragging operation.
 func (ds *DragSource) IsDragging() bool {
 	result := C.native_drag_source_is_dragging(C.native_drag_source_t(ds.nativeHandleValue()))
 	return bool(result)
 }
-
-// AddListener invokes callback synchronously on the native UI thread.
-// Remove the listener before releasing its owner. A nil callback is invalid.
 func (ds *DragSource) AddListener(callback func(DragSourceEvent)) (ListenerID, error) {
 	if callback == nil {
 		return 0, invalidArgument("DragSource.AddListener")
@@ -9549,8 +7151,6 @@ func (ds *DragSource) AddListener(callback func(DragSourceEvent)) (ListenerID, e
 	}
 	return ListenerID(id), nil
 }
-
-// RemoveListener unregisters id; an unknown id returns an error.
 func (ds *DragSource) RemoveListener(id ListenerID) error {
 	if !bool(C.native_drag_source_remove_listener(C.native_drag_source_t(ds.nativeHandleValue()), C.native_listener_id_t(id))) {
 		return nativeError("DragSource.RemoveListener")
@@ -9610,24 +7210,13 @@ func goEvent_native_drop_target_event_t(handle C.uintptr_t, event *C.native_drop
 	cgo.Handle(handle).Value().(func(DropTargetEvent))(fromCDropTargetEvent(event))
 }
 
-// DropTarget owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type DropTarget struct{ *nativeHandle }
 
 func wrapDropTarget(value uint64, borrowed bool) *DropTarget {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapDropTargetState(state)
+	return wrapDropTargetState(newNativeHandle(value, borrowed))
 }
 func wrapDropTargetState(state *nativeHandle) *DropTarget {
 	return &DropTarget{state}
@@ -9638,19 +7227,11 @@ func (dt *DropTarget) nativeHandleValue() uint64 {
 	}
 	return dt.nativeHandle.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (dt *DropTarget) Release() {
-	if dt.nativeHandleValue() == 0 || dt.borrowed {
-		return
+	if dt.nativeHandleValue() != 0 {
+		releaseNativeHandle(dt.nativeHandle, func(v uint64) { C.native_drop_target_free(C.native_drop_target_t(v)) })
 	}
-	runtime.SetFinalizer(dt.nativeHandle, nil)
-	C.native_drop_target_free(C.native_drop_target_t(dt.value))
-	dt.value = 0
 }
-
-// NewDropTarget creates an owned DropTarget.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewDropTarget(window *Window) (*DropTarget, error) {
 	result := C.native_drop_target_create(C.native_window_t(window.nativeHandleValue()))
 	if result == 0 {
@@ -9658,49 +7239,32 @@ func NewDropTarget(window *Window) (*DropTarget, error) {
 	}
 	return wrapDropTarget(uint64(result), false), nil
 }
-
-// DropTargetIsSupported invokes the native IsSupported operation.
 func DropTargetIsSupported() bool {
 	result := C.native_drop_target_is_supported()
 	return bool(result)
 }
-
-// WindowID invokes the native GetWindowId operation.
 func (dt *DropTarget) WindowID() WindowID {
 	result := C.native_drop_target_get_window_id(C.native_drop_target_t(dt.nativeHandleValue()))
 	return WindowID(result)
 }
-
-// SetDropOperation invokes the native SetDropOperation operation.
 func (dt *DropTarget) SetDropOperation(operation DragOperation) {
 	C.native_drop_target_set_drop_operation(C.native_drop_target_t(dt.nativeHandleValue()), C.native_drag_operation_t(operation))
 }
-
-// DropOperation invokes the native GetDropOperation operation.
 func (dt *DropTarget) DropOperation() DragOperation {
 	result := C.native_drop_target_get_drop_operation(C.native_drop_target_t(dt.nativeHandleValue()))
 	return DragOperation(result)
 }
-
-// SetEnabled invokes the native SetEnabled operation.
 func (dt *DropTarget) SetEnabled(isEnabled bool) {
 	C.native_drop_target_set_enabled(C.native_drop_target_t(dt.nativeHandleValue()), C.bool(isEnabled))
 }
-
-// IsEnabled invokes the native IsEnabled operation.
 func (dt *DropTarget) IsEnabled() bool {
 	result := C.native_drop_target_is_enabled(C.native_drop_target_t(dt.nativeHandleValue()))
 	return bool(result)
 }
-
-// IsActive invokes the native IsActive operation.
 func (dt *DropTarget) IsActive() bool {
 	result := C.native_drop_target_is_active(C.native_drop_target_t(dt.nativeHandleValue()))
 	return bool(result)
 }
-
-// AddListener invokes callback synchronously on the native UI thread.
-// Remove the listener before releasing its owner. A nil callback is invalid.
 func (dt *DropTarget) AddListener(callback func(DropTargetEvent)) (ListenerID, error) {
 	if callback == nil {
 		return 0, invalidArgument("DropTarget.AddListener")
@@ -9712,8 +7276,6 @@ func (dt *DropTarget) AddListener(callback func(DropTargetEvent)) (ListenerID, e
 	}
 	return ListenerID(id), nil
 }
-
-// RemoveListener unregisters id; an unknown id returns an error.
 func (dt *DropTarget) RemoveListener(id ListenerID) error {
 	if !bool(C.native_drop_target_remove_listener(C.native_drop_target_t(dt.nativeHandleValue()), C.native_listener_id_t(id))) {
 		return nativeError("DropTarget.RemoveListener")
@@ -9721,7 +7283,6 @@ func (dt *DropTarget) RemoveListener(id ListenerID) error {
 	return nil
 }
 
-// PositioningStrategyType represents native PositioningStrategyType values.
 type PositioningStrategyType int32
 
 const (
@@ -9730,7 +7291,6 @@ const (
 	PositioningStrategyTypeRelative       PositioningStrategyType = 2
 )
 
-// PopupLayoutResult holds the native PopupLayoutResult value.
 type PopupLayoutResult struct {
 	Bounds       Rectangle
 	ResolvedEdge Placement
@@ -9762,24 +7322,13 @@ func toCPopupLayoutResult(value PopupLayoutResult) (C.native_popup_layout_result
 	}
 }
 
-// PositioningStrategy owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type PositioningStrategy struct{ *nativeHandle }
 
 func wrapPositioningStrategy(value uint64, borrowed bool) *PositioningStrategy {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapPositioningStrategyState(state)
+	return wrapPositioningStrategyState(newNativeHandle(value, borrowed))
 }
 func wrapPositioningStrategyState(state *nativeHandle) *PositioningStrategy {
 	return &PositioningStrategy{state}
@@ -9790,19 +7339,11 @@ func (ps *PositioningStrategy) nativeHandleValue() uint64 {
 	}
 	return ps.nativeHandle.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (ps *PositioningStrategy) Release() {
-	if ps.nativeHandleValue() == 0 || ps.borrowed {
-		return
+	if ps.nativeHandleValue() != 0 {
+		releaseNativeHandle(ps.nativeHandle, func(v uint64) { C.native_positioning_strategy_free(C.native_positioning_strategy_t(v)) })
 	}
-	runtime.SetFinalizer(ps.nativeHandle, nil)
-	C.native_positioning_strategy_free(C.native_positioning_strategy_t(ps.value))
-	ps.value = 0
 }
-
-// PositioningStrategyAbsolute invokes the native Absolute operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func PositioningStrategyAbsolute(point Point) (*PositioningStrategy, error) {
 	cArg0, cArg0Cleanup := toCPoint(point)
 	defer cArg0Cleanup()
@@ -9812,9 +7353,6 @@ func PositioningStrategyAbsolute(point Point) (*PositioningStrategy, error) {
 	}
 	return wrapPositioningStrategy(uint64(result), false), nil
 }
-
-// PositioningStrategyCursorPosition invokes the native CursorPosition operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func PositioningStrategyCursorPosition() (*PositioningStrategy, error) {
 	result := C.native_positioning_strategy_cursor_position()
 	if result == 0 {
@@ -9822,9 +7360,6 @@ func PositioningStrategyCursorPosition() (*PositioningStrategy, error) {
 	}
 	return wrapPositioningStrategy(uint64(result), false), nil
 }
-
-// PositioningStrategyRelativeToRect invokes the native Relative operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func PositioningStrategyRelativeToRect(rect Rectangle, offset Point) (*PositioningStrategy, error) {
 	cArg0, cArg0Cleanup := toCRectangle(rect)
 	defer cArg0Cleanup()
@@ -9836,9 +7371,6 @@ func PositioningStrategyRelativeToRect(rect Rectangle, offset Point) (*Positioni
 	}
 	return wrapPositioningStrategy(uint64(result), false), nil
 }
-
-// PositioningStrategyRelativeToWindow invokes the native Relative operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func PositioningStrategyRelativeToWindow(window *Window, offset Point) (*PositioningStrategy, error) {
 	cArg1, cArg1Cleanup := toCPoint(offset)
 	defer cArg1Cleanup()
@@ -9848,8 +7380,6 @@ func PositioningStrategyRelativeToWindow(window *Window, offset Point) (*Positio
 	}
 	return wrapPositioningStrategy(uint64(result), false), nil
 }
-
-// PositioningStrategyComputeAnchoredPopupLayout invokes the native ComputeAnchoredPopupLayout operation.
 func PositioningStrategyComputeAnchoredPopupLayout(anchorScreenRect Rectangle, popupSize Size, preferredPlacement Placement, workArea Rectangle, margin, gap float64) PopupLayoutResult {
 	cArg0, cArg0Cleanup := toCRectangle(anchorScreenRect)
 	defer cArg0Cleanup()
@@ -9861,45 +7391,29 @@ func PositioningStrategyComputeAnchoredPopupLayout(anchorScreenRect Rectangle, p
 	defer C.native_popup_layout_result_free(&result)
 	return fromCPopupLayoutResult(result)
 }
-
-// Type invokes the native GetType operation.
 func (ps *PositioningStrategy) Type() PositioningStrategyType {
 	result := C.native_positioning_strategy_get_type(C.native_positioning_strategy_t(ps.nativeHandleValue()))
 	return PositioningStrategyType(result)
 }
-
-// AbsolutePosition invokes the native GetAbsolutePosition operation.
 func (ps *PositioningStrategy) AbsolutePosition() Point {
 	result := C.native_positioning_strategy_get_absolute_position(C.native_positioning_strategy_t(ps.nativeHandleValue()))
 	return fromCPoint(result)
 }
-
-// RelativeRectangle invokes the native GetRelativeRectangle operation.
 func (ps *PositioningStrategy) RelativeRectangle() Rectangle {
 	result := C.native_positioning_strategy_get_relative_rectangle(C.native_positioning_strategy_t(ps.nativeHandleValue()))
 	return fromCRectangle(result)
 }
-
-// RelativeOffset invokes the native GetRelativeOffset operation.
 func (ps *PositioningStrategy) RelativeOffset() Point {
 	result := C.native_positioning_strategy_get_relative_offset(C.native_positioning_strategy_t(ps.nativeHandleValue()))
 	return fromCPoint(result)
 }
-
-// RelativeWindow invokes the native GetRelativeWindow operation.
-// The returned reference is owned; nil means no object is available.
 func (ps *PositioningStrategy) RelativeWindow() *Window {
 	result := C.native_positioning_strategy_get_relative_window(C.native_positioning_strategy_t(ps.nativeHandleValue()))
 	return wrapWindow(uint64(result), false)
 }
 
-// MenuID identifies a native object.
 type MenuID uint32
-
-// MenuItemID identifies a native object.
 type MenuItemID uint32
-
-// MenuItemRole represents native MenuItemRole values.
 type MenuItemRole int32
 
 const (
@@ -9934,7 +7448,6 @@ const (
 	MenuItemRoleHelp                     MenuItemRole = 28
 )
 
-// MenuBackend represents native MenuBackend values.
 type MenuBackend int32
 
 const (
@@ -9942,7 +7455,6 @@ const (
 	MenuBackendWinUI3 MenuBackend = 1
 )
 
-// MenuItemType represents native MenuItemType values.
 type MenuItemType int32
 
 const (
@@ -9953,7 +7465,6 @@ const (
 	MenuItemTypeSubmenu   MenuItemType = 4
 )
 
-// MenuItemState represents native MenuItemState values.
 type MenuItemState int32
 
 const (
@@ -10010,24 +7521,13 @@ func goEvent_native_menu_event_t(handle C.uintptr_t, event *C.native_menu_event_
 	cgo.Handle(handle).Value().(func(MenuEvent))(fromCMenuEvent(event))
 }
 
-// MenuItem owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type MenuItem struct{ *nativeHandle }
 
 func wrapMenuItem(value uint64, borrowed bool) *MenuItem {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapMenuItemState(state)
+	return wrapMenuItemState(newNativeHandle(value, borrowed))
 }
 func wrapMenuItemState(state *nativeHandle) *MenuItem {
 	return &MenuItem{state}
@@ -10038,19 +7538,11 @@ func (mi *MenuItem) nativeHandleValue() uint64 {
 	}
 	return mi.nativeHandle.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (mi *MenuItem) Release() {
-	if mi.nativeHandleValue() == 0 || mi.borrowed {
-		return
+	if mi.nativeHandleValue() != 0 {
+		releaseNativeHandle(mi.nativeHandle, func(v uint64) { C.native_menu_item_free(C.native_menu_item_t(v)) })
 	}
-	runtime.SetFinalizer(mi.nativeHandle, nil)
-	C.native_menu_item_free(C.native_menu_item_t(mi.value))
-	mi.value = 0
 }
-
-// NewMenuItem creates an owned MenuItem.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewMenuItem(label string, kind MenuItemType) (*MenuItem, error) {
 	cArg0 := C.CString(label)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -10060,9 +7552,6 @@ func NewMenuItem(label string, kind MenuItemType) (*MenuItem, error) {
 	}
 	return wrapMenuItem(uint64(result), false), nil
 }
-
-// NewMenuItemFromNative creates an owned MenuItem.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewMenuItemFromNative(nativeItem unsafe.Pointer) (*MenuItem, error) {
 	result := C.native_menu_item_create_with_native_item(nativeItem)
 	if result == 0 {
@@ -10070,20 +7559,14 @@ func NewMenuItemFromNative(nativeItem unsafe.Pointer) (*MenuItem, error) {
 	}
 	return wrapMenuItem(uint64(result), false), nil
 }
-
-// ID invokes the native GetId operation.
 func (mi *MenuItem) ID() MenuItemID {
 	result := C.native_menu_item_get_id(C.native_menu_item_t(mi.nativeHandleValue()))
 	return MenuItemID(result)
 }
-
-// Type invokes the native GetType operation.
 func (mi *MenuItem) Type() MenuItemType {
 	result := C.native_menu_item_get_type(C.native_menu_item_t(mi.nativeHandleValue()))
 	return MenuItemType(result)
 }
-
-// SetLabel invokes the native SetLabel operation.
 func (mi *MenuItem) SetLabel(label *string) {
 	var cArg0 *C.char
 	if label != nil {
@@ -10092,27 +7575,18 @@ func (mi *MenuItem) SetLabel(label *string) {
 	}
 	C.native_menu_item_set_label(C.native_menu_item_t(mi.nativeHandleValue()), cArg0)
 }
-
-// Label invokes the native GetLabel operation.
 func (mi *MenuItem) Label() *string {
 	result := C.native_menu_item_get_label(C.native_menu_item_t(mi.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return optionalStringFromC(result)
 }
-
-// SetIcon invokes the native SetIcon operation.
 func (mi *MenuItem) SetIcon(image *Image) {
 	C.native_menu_item_set_icon(C.native_menu_item_t(mi.nativeHandleValue()), C.native_image_t(image.nativeHandleValue()))
 }
-
-// Icon invokes the native GetIcon operation.
-// The returned reference is owned; nil means no object is available.
 func (mi *MenuItem) Icon() *Image {
 	result := C.native_menu_item_get_icon(C.native_menu_item_t(mi.nativeHandleValue()))
 	return wrapImage(uint64(result), false)
 }
-
-// SetTooltip invokes the native SetTooltip operation.
 func (mi *MenuItem) SetTooltip(tooltip *string) {
 	var cArg0 *C.char
 	if tooltip != nil {
@@ -10121,15 +7595,11 @@ func (mi *MenuItem) SetTooltip(tooltip *string) {
 	}
 	C.native_menu_item_set_tooltip(C.native_menu_item_t(mi.nativeHandleValue()), cArg0)
 }
-
-// Tooltip invokes the native GetTooltip operation.
 func (mi *MenuItem) Tooltip() *string {
 	result := C.native_menu_item_get_tooltip(C.native_menu_item_t(mi.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return optionalStringFromC(result)
 }
-
-// SetAccelerator invokes the native SetAccelerator operation.
 func (mi *MenuItem) SetAccelerator(accelerator *KeyboardAccelerator) {
 	var cArg0 *C.native_keyboard_accelerator_t
 	if accelerator != nil {
@@ -10139,27 +7609,18 @@ func (mi *MenuItem) SetAccelerator(accelerator *KeyboardAccelerator) {
 	}
 	C.native_menu_item_set_accelerator(C.native_menu_item_t(mi.nativeHandleValue()), cArg0)
 }
-
-// Accelerator invokes the native GetAccelerator operation.
 func (mi *MenuItem) Accelerator() KeyboardAccelerator {
 	result := C.native_menu_item_get_accelerator(C.native_menu_item_t(mi.nativeHandleValue()))
 	defer C.native_keyboard_accelerator_free(&result)
 	return fromCKeyboardAccelerator(result)
 }
-
-// SetEnabled invokes the native SetEnabled operation.
 func (mi *MenuItem) SetEnabled(enabled bool) {
 	C.native_menu_item_set_enabled(C.native_menu_item_t(mi.nativeHandleValue()), C.bool(enabled))
 }
-
-// IsEnabled invokes the native IsEnabled operation.
 func (mi *MenuItem) IsEnabled() bool {
 	result := C.native_menu_item_is_enabled(C.native_menu_item_t(mi.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetRole invokes the native SetRole operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (mi *MenuItem) SetRole(role MenuItemRole) error {
 	result := C.native_menu_item_set_role(C.native_menu_item_t(mi.nativeHandleValue()), C.native_menu_item_role_t(role))
 	if !bool(result) {
@@ -10167,54 +7628,34 @@ func (mi *MenuItem) SetRole(role MenuItemRole) error {
 	}
 	return nil
 }
-
-// Role invokes the native GetRole operation.
 func (mi *MenuItem) Role() MenuItemRole {
 	result := C.native_menu_item_get_role(C.native_menu_item_t(mi.nativeHandleValue()))
 	return MenuItemRole(result)
 }
-
-// SetState invokes the native SetState operation.
 func (mi *MenuItem) SetState(state MenuItemState) {
 	C.native_menu_item_set_state(C.native_menu_item_t(mi.nativeHandleValue()), C.native_menu_item_state_t(state))
 }
-
-// State invokes the native GetState operation.
 func (mi *MenuItem) State() MenuItemState {
 	result := C.native_menu_item_get_state(C.native_menu_item_t(mi.nativeHandleValue()))
 	return MenuItemState(result)
 }
-
-// SetRadioGroup invokes the native SetRadioGroup operation.
 func (mi *MenuItem) SetRadioGroup(groupID int32) {
 	C.native_menu_item_set_radio_group(C.native_menu_item_t(mi.nativeHandleValue()), C.int(groupID))
 }
-
-// RadioGroup invokes the native GetRadioGroup operation.
 func (mi *MenuItem) RadioGroup() int32 {
 	result := C.native_menu_item_get_radio_group(C.native_menu_item_t(mi.nativeHandleValue()))
 	return int32(result)
 }
-
-// SetSubmenu invokes the native SetSubmenu operation.
 func (mi *MenuItem) SetSubmenu(submenu *Menu) {
 	C.native_menu_item_set_submenu(C.native_menu_item_t(mi.nativeHandleValue()), C.native_menu_t(submenu.nativeHandleValue()))
 }
-
-// Submenu invokes the native GetSubmenu operation.
-// The returned reference is owned; nil means no object is available.
 func (mi *MenuItem) Submenu() *Menu {
 	result := C.native_menu_item_get_submenu(C.native_menu_item_t(mi.nativeHandleValue()))
 	return wrapMenu(uint64(result), false)
 }
-
-// NativeObject returns a borrowed platform pointer.
 func (mi *MenuItem) NativeObject() unsafe.Pointer {
 	return C.native_menu_item_get_native_object(C.native_menu_item_t(mi.nativeHandleValue()))
 }
-
-// AddListener invokes callback synchronously on the native UI thread.
-// Remove the listener before releasing its owner. A nil callback is invalid.
 func (mi *MenuItem) AddListener(callback func(MenuEvent)) (ListenerID, error) {
 	if callback == nil {
 		return 0, invalidArgument("MenuItem.AddListener")
@@ -10226,8 +7667,6 @@ func (mi *MenuItem) AddListener(callback func(MenuEvent)) (ListenerID, error) {
 	}
 	return ListenerID(id), nil
 }
-
-// RemoveListener unregisters id; an unknown id returns an error.
 func (mi *MenuItem) RemoveListener(id ListenerID) error {
 	if !bool(C.native_menu_item_remove_listener(C.native_menu_item_t(mi.nativeHandleValue()), C.native_listener_id_t(id))) {
 		return nativeError("MenuItem.RemoveListener")
@@ -10235,24 +7674,13 @@ func (mi *MenuItem) RemoveListener(id ListenerID) error {
 	return nil
 }
 
-// Menu owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type Menu struct{ *nativeHandle }
 
 func wrapMenu(value uint64, borrowed bool) *Menu {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapMenuState(state)
+	return wrapMenuState(newNativeHandle(value, borrowed))
 }
 func wrapMenuState(state *nativeHandle) *Menu {
 	return &Menu{state}
@@ -10263,19 +7691,11 @@ func (m *Menu) nativeHandleValue() uint64 {
 	}
 	return m.nativeHandle.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (m *Menu) Release() {
-	if m.nativeHandleValue() == 0 || m.borrowed {
-		return
+	if m.nativeHandleValue() != 0 {
+		releaseNativeHandle(m.nativeHandle, func(v uint64) { C.native_menu_free(C.native_menu_t(v)) })
 	}
-	runtime.SetFinalizer(m.nativeHandle, nil)
-	C.native_menu_free(C.native_menu_t(m.value))
-	m.value = 0
 }
-
-// NewMenu creates an owned Menu.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewMenu() (*Menu, error) {
 	result := C.native_menu_create()
 	if result == 0 {
@@ -10283,9 +7703,6 @@ func NewMenu() (*Menu, error) {
 	}
 	return wrapMenu(uint64(result), false), nil
 }
-
-// NewMenuFromNative creates an owned Menu.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewMenuFromNative(nativeMenu unsafe.Pointer) (*Menu, error) {
 	result := C.native_menu_create_with_native_menu(nativeMenu)
 	if result == 0 {
@@ -10293,15 +7710,10 @@ func NewMenuFromNative(nativeMenu unsafe.Pointer) (*Menu, error) {
 	}
 	return wrapMenu(uint64(result), false), nil
 }
-
-// ID invokes the native GetId operation.
 func (m *Menu) ID() MenuID {
 	result := C.native_menu_get_id(C.native_menu_t(m.nativeHandleValue()))
 	return MenuID(result)
 }
-
-// SetBackend invokes the native SetBackend operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (m *Menu) SetBackend(backend MenuBackend) error {
 	result := C.native_menu_set_backend(C.native_menu_t(m.nativeHandleValue()), C.native_menu_backend_t(backend))
 	if !bool(result) {
@@ -10309,31 +7721,20 @@ func (m *Menu) SetBackend(backend MenuBackend) error {
 	}
 	return nil
 }
-
-// Backend invokes the native GetBackend operation.
 func (m *Menu) Backend() MenuBackend {
 	result := C.native_menu_get_backend(C.native_menu_t(m.nativeHandleValue()))
 	return MenuBackend(result)
 }
-
-// MenuIsBackendSupported invokes the native IsBackendSupported operation.
 func MenuIsBackendSupported(backend MenuBackend) bool {
 	result := C.native_menu_is_backend_supported(C.native_menu_backend_t(backend))
 	return bool(result)
 }
-
-// AddItem invokes the native AddItem operation.
 func (m *Menu) AddItem(item *MenuItem) {
 	C.native_menu_add_item(C.native_menu_t(m.nativeHandleValue()), C.native_menu_item_t(item.nativeHandleValue()))
 }
-
-// InsertItem invokes the native InsertItem operation.
 func (m *Menu) InsertItem(index uint64, item *MenuItem) {
 	C.native_menu_insert_item(C.native_menu_t(m.nativeHandleValue()), C.ulong(index), C.native_menu_item_t(item.nativeHandleValue()))
 }
-
-// RemoveItem invokes the native RemoveItem operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (m *Menu) RemoveItem(item *MenuItem) error {
 	result := C.native_menu_remove_item(C.native_menu_t(m.nativeHandleValue()), C.native_menu_item_t(item.nativeHandleValue()))
 	if !bool(result) {
@@ -10341,9 +7742,6 @@ func (m *Menu) RemoveItem(item *MenuItem) error {
 	}
 	return nil
 }
-
-// RemoveItemByID invokes the native RemoveItemById operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (m *Menu) RemoveItemByID(itemID MenuItemID) error {
 	result := C.native_menu_remove_item_by_id(C.native_menu_t(m.nativeHandleValue()), C.native_menu_item_id_t(itemID))
 	if !bool(result) {
@@ -10351,9 +7749,6 @@ func (m *Menu) RemoveItemByID(itemID MenuItemID) error {
 	}
 	return nil
 }
-
-// RemoveItemAt invokes the native RemoveItemAt operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (m *Menu) RemoveItemAt(index uint64) error {
 	result := C.native_menu_remove_item_at(C.native_menu_t(m.nativeHandleValue()), C.ulong(index))
 	if !bool(result) {
@@ -10361,51 +7756,32 @@ func (m *Menu) RemoveItemAt(index uint64) error {
 	}
 	return nil
 }
-
-// Clear invokes the native Clear operation.
 func (m *Menu) Clear() {
 	C.native_menu_clear(C.native_menu_t(m.nativeHandleValue()))
 }
-
-// AddSeparator invokes the native AddSeparator operation.
 func (m *Menu) AddSeparator() {
 	C.native_menu_add_separator(C.native_menu_t(m.nativeHandleValue()))
 }
-
-// InsertSeparator invokes the native InsertSeparator operation.
 func (m *Menu) InsertSeparator(index uint64) {
 	C.native_menu_insert_separator(C.native_menu_t(m.nativeHandleValue()), C.ulong(index))
 }
-
-// ItemCount invokes the native GetItemCount operation.
 func (m *Menu) ItemCount() uint64 {
 	result := C.native_menu_get_item_count(C.native_menu_t(m.nativeHandleValue()))
 	return uint64(result)
 }
-
-// ItemAt invokes the native GetItemAt operation.
-// The returned reference is owned; nil means no object is available.
 func (m *Menu) ItemAt(index uint64) *MenuItem {
 	result := C.native_menu_get_item_at(C.native_menu_t(m.nativeHandleValue()), C.ulong(index))
 	return wrapMenuItem(uint64(result), false)
 }
-
-// ItemByID invokes the native GetItemById operation.
-// The returned reference is owned; nil means no object is available.
 func (m *Menu) ItemByID(itemID MenuItemID) *MenuItem {
 	result := C.native_menu_get_item_by_id(C.native_menu_t(m.nativeHandleValue()), C.native_menu_item_id_t(itemID))
 	return wrapMenuItem(uint64(result), false)
 }
-
-// AllItems invokes the native GetAllItems operation.
 func (m *Menu) AllItems() []*MenuItem {
 	result := C.native_menu_get_all_items(C.native_menu_t(m.nativeHandleValue()))
 	defer C.native_menu_item_list_release(&result)
 	return listMenuItemFromC(result, false)
 }
-
-// Open invokes the native Open operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (m *Menu) Open(strategy *PositioningStrategy, placement Placement) error {
 	result := C.native_menu_open(C.native_menu_t(m.nativeHandleValue()), C.native_positioning_strategy_t(strategy.nativeHandleValue()), C.native_placement_t(placement))
 	if !bool(result) {
@@ -10413,9 +7789,6 @@ func (m *Menu) Open(strategy *PositioningStrategy, placement Placement) error {
 	}
 	return nil
 }
-
-// Close invokes the native Close operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (m *Menu) Close() error {
 	result := C.native_menu_close(C.native_menu_t(m.nativeHandleValue()))
 	if !bool(result) {
@@ -10423,14 +7796,9 @@ func (m *Menu) Close() error {
 	}
 	return nil
 }
-
-// NativeObject returns a borrowed platform pointer.
 func (m *Menu) NativeObject() unsafe.Pointer {
 	return C.native_menu_get_native_object(C.native_menu_t(m.nativeHandleValue()))
 }
-
-// AddListener invokes callback synchronously on the native UI thread.
-// Remove the listener before releasing its owner. A nil callback is invalid.
 func (m *Menu) AddListener(callback func(MenuEvent)) (ListenerID, error) {
 	if callback == nil {
 		return 0, invalidArgument("Menu.AddListener")
@@ -10442,8 +7810,6 @@ func (m *Menu) AddListener(callback func(MenuEvent)) (ListenerID, error) {
 	}
 	return ListenerID(id), nil
 }
-
-// RemoveListener unregisters id; an unknown id returns an error.
 func (m *Menu) RemoveListener(id ListenerID) error {
 	if !bool(C.native_menu_remove_listener(C.native_menu_t(m.nativeHandleValue()), C.native_listener_id_t(id))) {
 		return nativeError("Menu.RemoveListener")
@@ -10451,10 +7817,7 @@ func (m *Menu) RemoveListener(id ListenerID) error {
 	return nil
 }
 
-// TrayIconID identifies a native object.
 type TrayIconID uint32
-
-// ContextMenuTrigger represents native ContextMenuTrigger values.
 type ContextMenuTrigger int32
 
 const (
@@ -10464,7 +7827,6 @@ const (
 	ContextMenuTriggerDoubleClicked ContextMenuTrigger = 3
 )
 
-// TrayIconPosition represents native TrayIconPosition values.
 type TrayIconPosition int32
 
 const (
@@ -10510,24 +7872,13 @@ func goEvent_native_tray_icon_event_t(handle C.uintptr_t, event *C.native_tray_i
 	cgo.Handle(handle).Value().(func(TrayIconEvent))(fromCTrayIconEvent(event))
 }
 
-// TrayIcon owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type TrayIcon struct{ *nativeHandle }
 
 func wrapTrayIcon(value uint64, borrowed bool) *TrayIcon {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapTrayIconState(state)
+	return wrapTrayIconState(newNativeHandle(value, borrowed))
 }
 func wrapTrayIconState(state *nativeHandle) *TrayIcon {
 	return &TrayIcon{state}
@@ -10538,19 +7889,11 @@ func (ti *TrayIcon) nativeHandleValue() uint64 {
 	}
 	return ti.nativeHandle.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (ti *TrayIcon) Release() {
-	if ti.nativeHandleValue() == 0 || ti.borrowed {
-		return
+	if ti.nativeHandleValue() != 0 {
+		releaseNativeHandle(ti.nativeHandle, func(v uint64) { C.native_tray_icon_free(C.native_tray_icon_t(v)) })
 	}
-	runtime.SetFinalizer(ti.nativeHandle, nil)
-	C.native_tray_icon_free(C.native_tray_icon_t(ti.value))
-	ti.value = 0
 }
-
-// NewTrayIcon creates an owned TrayIcon.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewTrayIcon() (*TrayIcon, error) {
 	result := C.native_tray_icon_create()
 	if result == 0 {
@@ -10558,9 +7901,6 @@ func NewTrayIcon() (*TrayIcon, error) {
 	}
 	return wrapTrayIcon(uint64(result), false), nil
 }
-
-// NewTrayIconWithIdentifier creates an owned TrayIcon.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewTrayIconWithIdentifier(identifier string) (*TrayIcon, error) {
 	cArg0 := C.CString(identifier)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -10570,9 +7910,6 @@ func NewTrayIconWithIdentifier(identifier string) (*TrayIcon, error) {
 	}
 	return wrapTrayIcon(uint64(result), false), nil
 }
-
-// NewTrayIconFromNative creates an owned TrayIcon.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewTrayIconFromNative(tray unsafe.Pointer) (*TrayIcon, error) {
 	result := C.native_tray_icon_create_with_tray(tray)
 	if result == 0 {
@@ -10580,68 +7917,45 @@ func NewTrayIconFromNative(tray unsafe.Pointer) (*TrayIcon, error) {
 	}
 	return wrapTrayIcon(uint64(result), false), nil
 }
-
-// ID invokes the native GetId operation.
 func (ti *TrayIcon) ID() TrayIconID {
 	result := C.native_tray_icon_get_id(C.native_tray_icon_t(ti.nativeHandleValue()))
 	return TrayIconID(result)
 }
-
-// Identifier invokes the native GetIdentifier operation.
 func (ti *TrayIcon) Identifier() string {
 	result := C.native_tray_icon_get_identifier(C.native_tray_icon_t(ti.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// SetIcon invokes the native SetIcon operation.
 func (ti *TrayIcon) SetIcon(image *Image) {
 	C.native_tray_icon_set_icon(C.native_tray_icon_t(ti.nativeHandleValue()), C.native_image_t(image.nativeHandleValue()))
 }
-
-// Icon invokes the native GetIcon operation.
-// The returned reference is owned; nil means no object is available.
 func (ti *TrayIcon) Icon() *Image {
 	result := C.native_tray_icon_get_icon(C.native_tray_icon_t(ti.nativeHandleValue()))
 	return wrapImage(uint64(result), false)
 }
-
-// SetIconTemplate invokes the native SetIconTemplate operation.
 func (ti *TrayIcon) SetIconTemplate(isIconTemplate bool) {
 	C.native_tray_icon_set_icon_template(C.native_tray_icon_t(ti.nativeHandleValue()), C.bool(isIconTemplate))
 }
-
-// IsIconTemplate invokes the native IsIconTemplate operation.
 func (ti *TrayIcon) IsIconTemplate() bool {
 	result := C.native_tray_icon_is_icon_template(C.native_tray_icon_t(ti.nativeHandleValue()))
 	return bool(result)
 }
-
-// SetIconSize invokes the native SetIconSize operation.
 func (ti *TrayIcon) SetIconSize(size Size) {
 	cArg0, cArg0Cleanup := toCSize(size)
 	defer cArg0Cleanup()
 	C.native_tray_icon_set_icon_size(C.native_tray_icon_t(ti.nativeHandleValue()), cArg0)
 }
-
-// IconSize invokes the native GetIconSize operation.
 func (ti *TrayIcon) IconSize() Size {
 	result := C.native_tray_icon_get_icon_size(C.native_tray_icon_t(ti.nativeHandleValue()))
 	return fromCSize(result)
 }
-
-// SetIconPosition invokes the native SetIconPosition operation.
 func (ti *TrayIcon) SetIconPosition(position TrayIconPosition) {
 	C.native_tray_icon_set_icon_position(C.native_tray_icon_t(ti.nativeHandleValue()), C.native_tray_icon_position_t(position))
 }
-
-// IconPosition invokes the native GetIconPosition operation.
 func (ti *TrayIcon) IconPosition() TrayIconPosition {
 	result := C.native_tray_icon_get_icon_position(C.native_tray_icon_t(ti.nativeHandleValue()))
 	return TrayIconPosition(result)
 }
-
-// SetTitle invokes the native SetTitle operation.
 func (ti *TrayIcon) SetTitle(title *string) {
 	var cArg0 *C.char
 	if title != nil {
@@ -10650,15 +7964,11 @@ func (ti *TrayIcon) SetTitle(title *string) {
 	}
 	C.native_tray_icon_set_title(C.native_tray_icon_t(ti.nativeHandleValue()), cArg0)
 }
-
-// Title invokes the native GetTitle operation.
 func (ti *TrayIcon) Title() *string {
 	result := C.native_tray_icon_get_title(C.native_tray_icon_t(ti.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return optionalStringFromC(result)
 }
-
-// SetTooltip invokes the native SetTooltip operation.
 func (ti *TrayIcon) SetTooltip(tooltip *string) {
 	var cArg0 *C.char
 	if tooltip != nil {
@@ -10667,57 +7977,36 @@ func (ti *TrayIcon) SetTooltip(tooltip *string) {
 	}
 	C.native_tray_icon_set_tooltip(C.native_tray_icon_t(ti.nativeHandleValue()), cArg0)
 }
-
-// Tooltip invokes the native GetTooltip operation.
 func (ti *TrayIcon) Tooltip() *string {
 	result := C.native_tray_icon_get_tooltip(C.native_tray_icon_t(ti.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return optionalStringFromC(result)
 }
-
-// SetContentView invokes the native SetContentView operation.
 func (ti *TrayIcon) SetContentView(view *View) {
 	C.native_tray_icon_set_content_view(C.native_tray_icon_t(ti.nativeHandleValue()), C.native_view_t(view.nativeHandleValue()))
 }
-
-// ContentView invokes the native GetContentView operation.
-// The returned reference is owned; nil means no object is available.
 func (ti *TrayIcon) ContentView() *View {
 	result := C.native_tray_icon_get_content_view(C.native_tray_icon_t(ti.nativeHandleValue()))
 	return wrapView(uint64(result), false)
 }
-
-// SetContextMenu invokes the native SetContextMenu operation.
 func (ti *TrayIcon) SetContextMenu(menu *Menu) {
 	C.native_tray_icon_set_context_menu(C.native_tray_icon_t(ti.nativeHandleValue()), C.native_menu_t(menu.nativeHandleValue()))
 }
-
-// ContextMenu invokes the native GetContextMenu operation.
-// The returned reference is owned; nil means no object is available.
 func (ti *TrayIcon) ContextMenu() *Menu {
 	result := C.native_tray_icon_get_context_menu(C.native_tray_icon_t(ti.nativeHandleValue()))
 	return wrapMenu(uint64(result), false)
 }
-
-// SetContextMenuTrigger invokes the native SetContextMenuTrigger operation.
 func (ti *TrayIcon) SetContextMenuTrigger(trigger ContextMenuTrigger) {
 	C.native_tray_icon_set_context_menu_trigger(C.native_tray_icon_t(ti.nativeHandleValue()), C.native_context_menu_trigger_t(trigger))
 }
-
-// ContextMenuTrigger invokes the native GetContextMenuTrigger operation.
 func (ti *TrayIcon) ContextMenuTrigger() ContextMenuTrigger {
 	result := C.native_tray_icon_get_context_menu_trigger(C.native_tray_icon_t(ti.nativeHandleValue()))
 	return ContextMenuTrigger(result)
 }
-
-// Bounds invokes the native GetBounds operation.
 func (ti *TrayIcon) Bounds() Rectangle {
 	result := C.native_tray_icon_get_bounds(C.native_tray_icon_t(ti.nativeHandleValue()))
 	return fromCRectangle(result)
 }
-
-// SetVisible invokes the native SetVisible operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (ti *TrayIcon) SetVisible(visible bool) error {
 	result := C.native_tray_icon_set_visible(C.native_tray_icon_t(ti.nativeHandleValue()), C.bool(visible))
 	if !bool(result) {
@@ -10725,15 +8014,10 @@ func (ti *TrayIcon) SetVisible(visible bool) error {
 	}
 	return nil
 }
-
-// IsVisible invokes the native IsVisible operation.
 func (ti *TrayIcon) IsVisible() bool {
 	result := C.native_tray_icon_is_visible(C.native_tray_icon_t(ti.nativeHandleValue()))
 	return bool(result)
 }
-
-// OpenContextMenu invokes the native OpenContextMenu operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (ti *TrayIcon) OpenContextMenu() error {
 	result := C.native_tray_icon_open_context_menu(C.native_tray_icon_t(ti.nativeHandleValue()))
 	if !bool(result) {
@@ -10741,9 +8025,6 @@ func (ti *TrayIcon) OpenContextMenu() error {
 	}
 	return nil
 }
-
-// CloseContextMenu invokes the native CloseContextMenu operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (ti *TrayIcon) CloseContextMenu() error {
 	result := C.native_tray_icon_close_context_menu(C.native_tray_icon_t(ti.nativeHandleValue()))
 	if !bool(result) {
@@ -10751,14 +8032,9 @@ func (ti *TrayIcon) CloseContextMenu() error {
 	}
 	return nil
 }
-
-// NativeObject returns a borrowed platform pointer.
 func (ti *TrayIcon) NativeObject() unsafe.Pointer {
 	return C.native_tray_icon_get_native_object(C.native_tray_icon_t(ti.nativeHandleValue()))
 }
-
-// AddListener invokes callback synchronously on the native UI thread.
-// Remove the listener before releasing its owner. A nil callback is invalid.
 func (ti *TrayIcon) AddListener(callback func(TrayIconEvent)) (ListenerID, error) {
 	if callback == nil {
 		return 0, invalidArgument("TrayIcon.AddListener")
@@ -10770,8 +8046,6 @@ func (ti *TrayIcon) AddListener(callback func(TrayIconEvent)) (ListenerID, error
 	}
 	return ListenerID(id), nil
 }
-
-// RemoveListener unregisters id; an unknown id returns an error.
 func (ti *TrayIcon) RemoveListener(id ListenerID) error {
 	if !bool(C.native_tray_icon_remove_listener(C.native_tray_icon_t(ti.nativeHandleValue()), C.native_listener_id_t(id))) {
 		return nativeError("TrayIcon.RemoveListener")
@@ -10781,34 +8055,23 @@ func (ti *TrayIcon) RemoveListener(id ListenerID) error {
 
 type trayManager struct{}
 
-// TrayManager provides access to the native TrayManager singleton.
-// It has no owned handle and does not need to be released.
 var TrayManager = trayManager{}
 
-// IsSupported invokes the native IsSupported operation.
 func (tm trayManager) IsSupported() bool {
 	result := C.native_tray_manager_is_supported()
 	return bool(result)
 }
-
-// Get invokes the native Get operation.
-// The returned reference is owned; nil means no object is available.
 func (tm trayManager) Get(id TrayIconID) *TrayIcon {
 	result := C.native_tray_manager_get(C.native_tray_icon_id_t(id))
 	return wrapTrayIcon(uint64(result), false)
 }
-
-// All invokes the native GetAll operation.
 func (tm trayManager) All() []*TrayIcon {
 	result := C.native_tray_manager_get_all()
 	defer C.native_tray_icon_list_release(&result)
 	return listTrayIconFromC(result, false)
 }
 
-// ShortcutID identifies a native object.
 type ShortcutID uint32
-
-// ShortcutScope represents native ShortcutScope values.
 type ShortcutScope int32
 
 const (
@@ -10816,7 +8079,6 @@ const (
 	ShortcutScopeApplication ShortcutScope = 1
 )
 
-// ShortcutOptions holds the native ShortcutOptions value.
 type ShortcutOptions struct {
 	Accelerator string
 	Callback    func()
@@ -10906,24 +8168,13 @@ func goEvent_native_shortcut_event_t(handle C.uintptr_t, event *C.native_shortcu
 	cgo.Handle(handle).Value().(func(ShortcutEvent))(fromCShortcutEvent(event))
 }
 
-// Shortcut owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type Shortcut struct{ *nativeHandle }
 
 func wrapShortcut(value uint64, borrowed bool) *Shortcut {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapShortcutState(state)
+	return wrapShortcutState(newNativeHandle(value, borrowed))
 }
 func wrapShortcutState(state *nativeHandle) *Shortcut {
 	return &Shortcut{state}
@@ -10934,19 +8185,11 @@ func (s *Shortcut) nativeHandleValue() uint64 {
 	}
 	return s.nativeHandle.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (s *Shortcut) Release() {
-	if s.nativeHandleValue() == 0 || s.borrowed {
-		return
+	if s.nativeHandleValue() != 0 {
+		releaseNativeHandle(s.nativeHandle, func(v uint64) { C.native_shortcut_free(C.native_shortcut_t(v)) })
 	}
-	runtime.SetFinalizer(s.nativeHandle, nil)
-	C.native_shortcut_free(C.native_shortcut_t(s.value))
-	s.value = 0
 }
-
-// NewShortcut creates an owned Shortcut.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewShortcut(id ShortcutID, options ShortcutOptions) (*Shortcut, error) {
 	cArg1, cArg1Cleanup := toCShortcutOptions(options)
 	defer cArg1Cleanup()
@@ -10956,9 +8199,6 @@ func NewShortcut(id ShortcutID, options ShortcutOptions) (*Shortcut, error) {
 	}
 	return wrapShortcut(uint64(result), false), nil
 }
-
-// NewShortcutWithCallback creates an owned Shortcut.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewShortcutWithCallback(id ShortcutID, accelerator string, callback func()) (*Shortcut, error) {
 	cArg1 := C.CString(accelerator)
 	defer C.free(unsafe.Pointer(cArg1))
@@ -10976,71 +8216,49 @@ func NewShortcutWithCallback(id ShortcutID, accelerator string, callback func())
 	}
 	return wrapShortcut(uint64(result), false), nil
 }
-
-// ID invokes the native GetId operation.
 func (s *Shortcut) ID() ShortcutID {
 	result := C.native_shortcut_get_id(C.native_shortcut_t(s.nativeHandleValue()))
 	return ShortcutID(result)
 }
-
-// Accelerator invokes the native GetAccelerator operation.
 func (s *Shortcut) Accelerator() string {
 	result := C.native_shortcut_get_accelerator(C.native_shortcut_t(s.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// RegistrationKey invokes the native GetRegistrationKey operation.
 func (s *Shortcut) RegistrationKey() string {
 	result := C.native_shortcut_get_registration_key(C.native_shortcut_t(s.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// TriggerDescription invokes the native GetTriggerDescription operation.
 func (s *Shortcut) TriggerDescription() string {
 	result := C.native_shortcut_get_trigger_description(C.native_shortcut_t(s.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// Description invokes the native GetDescription operation.
 func (s *Shortcut) Description() string {
 	result := C.native_shortcut_get_description(C.native_shortcut_t(s.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// SetDescription invokes the native SetDescription operation.
 func (s *Shortcut) SetDescription(description string) {
 	cArg0 := C.CString(description)
 	defer C.free(unsafe.Pointer(cArg0))
 	C.native_shortcut_set_description(C.native_shortcut_t(s.nativeHandleValue()), cArg0)
 }
-
-// Scope invokes the native GetScope operation.
 func (s *Shortcut) Scope() ShortcutScope {
 	result := C.native_shortcut_get_scope(C.native_shortcut_t(s.nativeHandleValue()))
 	return ShortcutScope(result)
 }
-
-// SetEnabled invokes the native SetEnabled operation.
 func (s *Shortcut) SetEnabled(enabled bool) {
 	C.native_shortcut_set_enabled(C.native_shortcut_t(s.nativeHandleValue()), C.bool(enabled))
 }
-
-// IsEnabled invokes the native IsEnabled operation.
 func (s *Shortcut) IsEnabled() bool {
 	result := C.native_shortcut_is_enabled(C.native_shortcut_t(s.nativeHandleValue()))
 	return bool(result)
 }
-
-// Invoke invokes the native Invoke operation.
 func (s *Shortcut) Invoke() {
 	C.native_shortcut_invoke(C.native_shortcut_t(s.nativeHandleValue()))
 }
-
-// SetCallback invokes the native SetCallback operation.
 func (s *Shortcut) SetCallback(callback func()) {
 	var cArg0Fn C.native_shortcut_set_callback_t
 	var cArg0Data unsafe.Pointer
@@ -11055,18 +8273,12 @@ func (s *Shortcut) SetCallback(callback func()) {
 
 type shortcutManager struct{}
 
-// ShortcutManager provides access to the native ShortcutManager singleton.
-// It has no owned handle and does not need to be released.
 var ShortcutManager = shortcutManager{}
 
-// IsSupported invokes the native IsSupported operation.
 func (sm shortcutManager) IsSupported() bool {
 	result := C.native_shortcut_manager_is_supported()
 	return bool(result)
 }
-
-// RegisterWithCallback invokes the native Register operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (sm shortcutManager) RegisterWithCallback(accelerator string, callback func()) (*Shortcut, error) {
 	cArg0 := C.CString(accelerator)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -11084,9 +8296,6 @@ func (sm shortcutManager) RegisterWithCallback(accelerator string, callback func
 	}
 	return wrapShortcut(uint64(result), false), nil
 }
-
-// Register invokes the native Register operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (sm shortcutManager) Register(options ShortcutOptions) (*Shortcut, error) {
 	cArg0, cArg0Cleanup := toCShortcutOptions(options)
 	defer cArg0Cleanup()
@@ -11096,8 +8305,6 @@ func (sm shortcutManager) Register(options ShortcutOptions) (*Shortcut, error) {
 	}
 	return wrapShortcut(uint64(result), false), nil
 }
-
-// RequestRegistration invokes the native RequestRegistration operation.
 func (sm shortcutManager) RequestRegistration(options ShortcutOptions, registrationKey string) ShortcutID {
 	cArg0, cArg0Cleanup := toCShortcutOptions(options)
 	defer cArg0Cleanup()
@@ -11106,9 +8313,6 @@ func (sm shortcutManager) RequestRegistration(options ShortcutOptions, registrat
 	result := C.native_shortcut_manager_request_registration(cArg0, cArg1)
 	return ShortcutID(result)
 }
-
-// CancelRegistration invokes the native CancelRegistration operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (sm shortcutManager) CancelRegistration(requestID ShortcutID) error {
 	result := C.native_shortcut_manager_cancel_registration(C.native_shortcut_id_t(requestID))
 	if !bool(result) {
@@ -11116,23 +8320,16 @@ func (sm shortcutManager) CancelRegistration(requestID ShortcutID) error {
 	}
 	return nil
 }
-
-// CancelPendingRegistrations invokes the native CancelPendingRegistrations operation.
 func (sm shortcutManager) CancelPendingRegistrations(registrationKeyPrefix string) uint64 {
 	cArg0 := C.CString(registrationKeyPrefix)
 	defer C.free(unsafe.Pointer(cArg0))
 	result := C.native_shortcut_manager_cancel_pending_registrations(cArg0)
 	return uint64(result)
 }
-
-// IsRegistrationPending invokes the native IsRegistrationPending operation.
 func (sm shortcutManager) IsRegistrationPending(requestID ShortcutID) bool {
 	result := C.native_shortcut_manager_is_registration_pending(C.native_shortcut_id_t(requestID))
 	return bool(result)
 }
-
-// UnregisterByID invokes the native Unregister operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (sm shortcutManager) UnregisterByID(id ShortcutID) error {
 	result := C.native_shortcut_manager_unregister_with_id(C.native_shortcut_id_t(id))
 	if !bool(result) {
@@ -11140,9 +8337,6 @@ func (sm shortcutManager) UnregisterByID(id ShortcutID) error {
 	}
 	return nil
 }
-
-// UnregisterByAccelerator invokes the native Unregister operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (sm shortcutManager) UnregisterByAccelerator(accelerator string) error {
 	cArg0 := C.CString(accelerator)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -11152,79 +8346,54 @@ func (sm shortcutManager) UnregisterByAccelerator(accelerator string) error {
 	}
 	return nil
 }
-
-// UnregisterAll invokes the native UnregisterAll operation.
 func (sm shortcutManager) UnregisterAll() int32 {
 	result := C.native_shortcut_manager_unregister_all()
 	return int32(result)
 }
-
-// GetByID invokes the native Get operation.
-// The returned reference is owned; nil means no object is available.
 func (sm shortcutManager) GetByID(id ShortcutID) *Shortcut {
 	result := C.native_shortcut_manager_get_with_id(C.native_shortcut_id_t(id))
 	return wrapShortcut(uint64(result), false)
 }
-
-// GetByAccelerator invokes the native Get operation.
-// The returned reference is owned; nil means no object is available.
 func (sm shortcutManager) GetByAccelerator(accelerator string) *Shortcut {
 	cArg0 := C.CString(accelerator)
 	defer C.free(unsafe.Pointer(cArg0))
 	result := C.native_shortcut_manager_get_with_accelerator(cArg0)
 	return wrapShortcut(uint64(result), false)
 }
-
-// All invokes the native GetAll operation.
 func (sm shortcutManager) All() []*Shortcut {
 	result := C.native_shortcut_manager_get_all()
 	defer C.native_shortcut_list_release(&result)
 	return listShortcutFromC(result, false)
 }
-
-// ByScope invokes the native GetByScope operation.
 func (sm shortcutManager) ByScope(scope ShortcutScope) []*Shortcut {
 	result := C.native_shortcut_manager_get_by_scope(C.native_shortcut_scope_t(scope))
 	defer C.native_shortcut_list_release(&result)
 	return listShortcutFromC(result, false)
 }
-
-// IsAvailable invokes the native IsAvailable operation.
 func (sm shortcutManager) IsAvailable(accelerator string) bool {
 	cArg0 := C.CString(accelerator)
 	defer C.free(unsafe.Pointer(cArg0))
 	result := C.native_shortcut_manager_is_available(cArg0)
 	return bool(result)
 }
-
-// IsValidAccelerator invokes the native IsValidAccelerator operation.
 func (sm shortcutManager) IsValidAccelerator(accelerator string) bool {
 	cArg0 := C.CString(accelerator)
 	defer C.free(unsafe.Pointer(cArg0))
 	result := C.native_shortcut_manager_is_valid_accelerator(cArg0)
 	return bool(result)
 }
-
-// SetEnabled invokes the native SetEnabled operation.
 func (sm shortcutManager) SetEnabled(enabled bool) {
 	C.native_shortcut_manager_set_enabled(C.bool(enabled))
 }
-
-// IsEnabled invokes the native IsEnabled operation.
 func (sm shortcutManager) IsEnabled() bool {
 	result := C.native_shortcut_manager_is_enabled()
 	return bool(result)
 }
-
-// EmitShortcutActivated invokes the native EmitShortcutActivated operation.
 func (sm shortcutManager) EmitShortcutActivated(id ShortcutID, accelerator string) {
 	cArg1 := C.CString(accelerator)
 	defer C.free(unsafe.Pointer(cArg1))
 	C.native_shortcut_manager_emit_shortcut_activated(C.native_shortcut_id_t(id), cArg1)
 }
-
-// AddListener invokes callback synchronously on the native UI thread.
-// Remove the listener before releasing its owner. A nil callback is invalid.
 func (sm shortcutManager) AddListener(callback func(ShortcutEvent)) (ListenerID, error) {
 	if callback == nil {
 		return 0, invalidArgument("ShortcutManager.AddListener")
@@ -11236,8 +8405,6 @@ func (sm shortcutManager) AddListener(callback func(ShortcutEvent)) (ListenerID,
 	}
 	return ListenerID(id), nil
 }
-
-// RemoveListener unregisters id; an unknown id returns an error.
 func (sm shortcutManager) RemoveListener(id ListenerID) error {
 	if !bool(C.native_shortcut_manager_remove_listener(C.native_listener_id_t(id))) {
 		return nativeError("ShortcutManager.RemoveListener")
@@ -11245,24 +8412,13 @@ func (sm shortcutManager) RemoveListener(id ListenerID) error {
 	return nil
 }
 
-// KeyboardMonitor owns a native handle. Call Release on the UI thread when done.
-// Copies share ownership state; borrowed event handles must not outlive their callback.
 type KeyboardMonitor struct{ *nativeHandle }
 
 func wrapKeyboardMonitor(value uint64, borrowed bool) *KeyboardMonitor {
 	if value == 0 {
 		return nil
 	}
-	state := &nativeHandle{value: value, borrowed: borrowed}
-	if !borrowed {
-		runtime.SetFinalizer(state, func(h *nativeHandle) {
-			if h.value != 0 && !h.borrowed {
-				C.native_handle_finalize_u64(C.uint64_t(h.value))
-				h.value = 0
-			}
-		})
-	}
-	return wrapKeyboardMonitorState(state)
+	return wrapKeyboardMonitorState(newNativeHandle(value, borrowed))
 }
 func wrapKeyboardMonitorState(state *nativeHandle) *KeyboardMonitor {
 	return &KeyboardMonitor{state}
@@ -11273,19 +8429,11 @@ func (km *KeyboardMonitor) nativeHandleValue() uint64 {
 	}
 	return km.nativeHandle.nativeHandleValue()
 }
-
-// Release drops this owned reference. Repeated calls and nil receivers are safe.
 func (km *KeyboardMonitor) Release() {
-	if km.nativeHandleValue() == 0 || km.borrowed {
-		return
+	if km.nativeHandleValue() != 0 {
+		releaseNativeHandle(km.nativeHandle, func(v uint64) { C.native_keyboard_monitor_free(C.native_keyboard_monitor_t(v)) })
 	}
-	runtime.SetFinalizer(km.nativeHandle, nil)
-	C.native_keyboard_monitor_free(C.native_keyboard_monitor_t(km.value))
-	km.value = 0
 }
-
-// NewKeyboardMonitor creates an owned KeyboardMonitor.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func NewKeyboardMonitor() (*KeyboardMonitor, error) {
 	result := C.native_keyboard_monitor_create()
 	if result == 0 {
@@ -11293,25 +8441,16 @@ func NewKeyboardMonitor() (*KeyboardMonitor, error) {
 	}
 	return wrapKeyboardMonitor(uint64(result), false), nil
 }
-
-// Start invokes the native Start operation.
 func (km *KeyboardMonitor) Start() {
 	C.native_keyboard_monitor_start(C.native_keyboard_monitor_t(km.nativeHandleValue()))
 }
-
-// Stop invokes the native Stop operation.
 func (km *KeyboardMonitor) Stop() {
 	C.native_keyboard_monitor_stop(C.native_keyboard_monitor_t(km.nativeHandleValue()))
 }
-
-// IsMonitoring invokes the native IsMonitoring operation.
 func (km *KeyboardMonitor) IsMonitoring() bool {
 	result := C.native_keyboard_monitor_is_monitoring(C.native_keyboard_monitor_t(km.nativeHandleValue()))
 	return bool(result)
 }
-
-// AddListener invokes callback synchronously on the native UI thread.
-// Remove the listener before releasing its owner. A nil callback is invalid.
 func (km *KeyboardMonitor) AddListener(callback func(KeyboardEvent)) (ListenerID, error) {
 	if callback == nil {
 		return 0, invalidArgument("KeyboardMonitor.AddListener")
@@ -11323,8 +8462,6 @@ func (km *KeyboardMonitor) AddListener(callback func(KeyboardEvent)) (ListenerID
 	}
 	return ListenerID(id), nil
 }
-
-// RemoveListener unregisters id; an unknown id returns an error.
 func (km *KeyboardMonitor) RemoveListener(id ListenerID) error {
 	if !bool(C.native_keyboard_monitor_remove_listener(C.native_keyboard_monitor_t(km.nativeHandleValue()), C.native_listener_id_t(id))) {
 		return nativeError("KeyboardMonitor.RemoveListener")
@@ -11332,7 +8469,6 @@ func (km *KeyboardMonitor) RemoveListener(id ListenerID) error {
 	return nil
 }
 
-// LogLevel represents native LogLevel values.
 type LogLevel int32
 
 const (
@@ -11344,7 +8480,6 @@ const (
 	LogLevelTrace   LogLevel = 5
 )
 
-// SystemShutdownReason represents native SystemShutdownReason values.
 type SystemShutdownReason int32
 
 const (
@@ -11353,7 +8488,6 @@ const (
 	SystemShutdownReasonLogoff   SystemShutdownReason = 2
 )
 
-// SystemSessionChangeReason represents native SystemSessionChangeReason values.
 type SystemSessionChangeReason int32
 
 const (
@@ -11437,41 +8571,27 @@ func goEvent_native_application_event_t(handle C.uintptr_t, event *C.native_appl
 
 type application struct{}
 
-// Application provides access to the native Application singleton.
-// It has no owned handle and does not need to be released.
 var Application = application{}
 
-// Run invokes the native Run operation.
 func (a application) Run() int32 {
 	result := C.native_application_run()
 	return int32(result)
 }
-
-// RunWithWindow invokes the native Run operation.
 func (a application) RunWithWindow(window *Window) int32 {
 	result := C.native_application_run_with_window(C.native_window_t(window.nativeHandleValue()))
 	return int32(result)
 }
-
-// Quit invokes the native Quit operation.
 func (a application) Quit(exitCode int32) {
 	C.native_application_quit(C.int(exitCode))
 }
-
-// IsRunning invokes the native IsRunning operation.
 func (a application) IsRunning() bool {
 	result := C.native_application_is_running()
 	return bool(result)
 }
-
-// IsSingleInstance invokes the native IsSingleInstance operation.
 func (a application) IsSingleInstance() bool {
 	result := C.native_application_is_single_instance()
 	return bool(result)
 }
-
-// RequestSingleInstanceLock invokes the native RequestSingleInstanceLock operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (a application) RequestSingleInstanceLock(identifier string, arguments []string) error {
 	cArg0 := C.CString(identifier)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -11483,20 +8603,13 @@ func (a application) RequestSingleInstanceLock(identifier string, arguments []st
 	}
 	return nil
 }
-
-// HasSingleInstanceLock invokes the native HasSingleInstanceLock operation.
 func (a application) HasSingleInstanceLock() bool {
 	result := C.native_application_has_single_instance_lock()
 	return bool(result)
 }
-
-// ReleaseSingleInstanceLock invokes the native ReleaseSingleInstanceLock operation.
 func (a application) ReleaseSingleInstanceLock() {
 	C.native_application_release_single_instance_lock()
 }
-
-// Show invokes the native Show operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (a application) Show() error {
 	result := C.native_application_show()
 	if !bool(result) {
@@ -11504,9 +8617,6 @@ func (a application) Show() error {
 	}
 	return nil
 }
-
-// Hide invokes the native Hide operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (a application) Hide() error {
 	result := C.native_application_hide()
 	if !bool(result) {
@@ -11514,15 +8624,10 @@ func (a application) Hide() error {
 	}
 	return nil
 }
-
-// IsVisible invokes the native IsVisible operation.
 func (a application) IsVisible() bool {
 	result := C.native_application_is_visible()
 	return bool(result)
 }
-
-// SetIcon invokes the native SetIcon operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (a application) SetIcon(iconPath string) error {
 	cArg0 := C.CString(iconPath)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -11532,9 +8637,6 @@ func (a application) SetIcon(iconPath string) error {
 	}
 	return nil
 }
-
-// SetTerminateAfterLastWindowClosed invokes the native SetTerminateAfterLastWindowClosed operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (a application) SetTerminateAfterLastWindowClosed(isEnabled bool) error {
 	result := C.native_application_set_terminate_after_last_window_closed(C.bool(isEnabled))
 	if !bool(result) {
@@ -11542,9 +8644,6 @@ func (a application) SetTerminateAfterLastWindowClosed(isEnabled bool) error {
 	}
 	return nil
 }
-
-// ShouldTerminateAfterLastWindowClosed invokes the native ShouldTerminateAfterLastWindowClosed operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (a application) ShouldTerminateAfterLastWindowClosed() error {
 	result := C.native_application_should_terminate_after_last_window_closed()
 	if !bool(result) {
@@ -11552,15 +8651,10 @@ func (a application) ShouldTerminateAfterLastWindowClosed() error {
 	}
 	return nil
 }
-
-// IsActive invokes the native IsActive operation.
 func (a application) IsActive() bool {
 	result := C.native_application_is_active()
 	return bool(result)
 }
-
-// Deactivate invokes the native Deactivate operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (a application) Deactivate() error {
 	result := C.native_application_deactivate()
 	if !bool(result) {
@@ -11568,9 +8662,6 @@ func (a application) Deactivate() error {
 	}
 	return nil
 }
-
-// SetDockIconVisible invokes the native SetDockIconVisible operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (a application) SetDockIconVisible(visible bool) error {
 	result := C.native_application_set_dock_icon_visible(C.bool(visible))
 	if !bool(result) {
@@ -11578,9 +8669,6 @@ func (a application) SetDockIconVisible(visible bool) error {
 	}
 	return nil
 }
-
-// SetProgressBar invokes the native SetProgressBar operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (a application) SetProgressBar(progress float64) error {
 	result := C.native_application_set_progress_bar(C.double(progress))
 	if !bool(result) {
@@ -11588,9 +8676,6 @@ func (a application) SetProgressBar(progress float64) error {
 	}
 	return nil
 }
-
-// SetBadgeLabel invokes the native SetBadgeLabel operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (a application) SetBadgeLabel(label string) error {
 	cArg0 := C.CString(label)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -11600,9 +8685,6 @@ func (a application) SetBadgeLabel(label string) error {
 	}
 	return nil
 }
-
-// SetBrightness invokes the native SetBrightness operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (a application) SetBrightness(brightness Brightness) error {
 	result := C.native_application_set_brightness(C.native_brightness_t(brightness))
 	if !bool(result) {
@@ -11610,15 +8692,10 @@ func (a application) SetBrightness(brightness Brightness) error {
 	}
 	return nil
 }
-
-// SystemBrightness invokes the native GetSystemBrightness operation.
 func (a application) SystemBrightness() Brightness {
 	result := C.native_application_get_system_brightness()
 	return Brightness(result)
 }
-
-// SetMenuBar invokes the native SetMenuBar operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (a application) SetMenuBar(menu *Menu) error {
 	result := C.native_application_set_menu_bar(C.native_menu_t(menu.nativeHandleValue()))
 	if !bool(result) {
@@ -11626,39 +8703,25 @@ func (a application) SetMenuBar(menu *Menu) error {
 	}
 	return nil
 }
-
-// PrimaryWindow invokes the native GetPrimaryWindow operation.
-// The returned reference is owned; nil means no object is available.
 func (a application) PrimaryWindow() *Window {
 	result := C.native_application_get_primary_window()
 	return wrapWindow(uint64(result), false)
 }
-
-// SetPrimaryWindow invokes the native SetPrimaryWindow operation.
 func (a application) SetPrimaryWindow(window *Window) {
 	C.native_application_set_primary_window(C.native_window_t(window.nativeHandleValue()))
 }
-
-// AllWindows invokes the native GetAllWindows operation.
 func (a application) AllWindows() []*Window {
 	result := C.native_application_get_all_windows()
 	defer C.native_window_list_release(&result)
 	return listWindowFromC(result, false)
 }
-
-// SetLogLevel invokes the native SetLogLevel operation.
 func (a application) SetLogLevel(level LogLevel) {
 	C.native_application_set_log_level(C.native_log_level_t(level))
 }
-
-// LogLevel invokes the native GetLogLevel operation.
 func (a application) LogLevel() LogLevel {
 	result := C.native_application_get_log_level()
 	return LogLevel(result)
 }
-
-// SetLogFile invokes the native SetLogFile operation.
-// Failure wraps ErrOperationFailed; the native ABI provides no detailed cause.
 func (a application) SetLogFile(path string) error {
 	cArg0 := C.CString(path)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -11668,16 +8731,11 @@ func (a application) SetLogFile(path string) error {
 	}
 	return nil
 }
-
-// LogFile invokes the native GetLogFile operation.
 func (a application) LogFile() string {
 	result := C.native_application_get_log_file()
 	defer C.free_c_str(result)
 	return C.GoString(result)
 }
-
-// AddListener invokes callback synchronously on the native UI thread.
-// Remove the listener before releasing its owner. A nil callback is invalid.
 func (a application) AddListener(callback func(ApplicationEvent)) (ListenerID, error) {
 	if callback == nil {
 		return 0, invalidArgument("Application.AddListener")
@@ -11689,8 +8747,6 @@ func (a application) AddListener(callback func(ApplicationEvent)) (ListenerID, e
 	}
 	return ListenerID(id), nil
 }
-
-// RemoveListener unregisters id; an unknown id returns an error.
 func (a application) RemoveListener(id ListenerID) error {
 	if !bool(C.native_application_remove_listener(C.native_listener_id_t(id))) {
 		return nativeError("Application.RemoveListener")

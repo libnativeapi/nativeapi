@@ -17,188 +17,19 @@ pub type ListenerId = cnativeapi::native_listener_id_t;
 
 pub type ViewId = u32;
 
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum ViewLayout {
-    Absolute = 0,
-    Row = 1,
-    Column = 2,
-}
+define_enum!(ViewLayout, cnativeapi::native_view_layout_t, Absolute, Absolute => NATIVE_VIEW_LAYOUT_ABSOLUTE = 0, Row => NATIVE_VIEW_LAYOUT_ROW = 1, Column => NATIVE_VIEW_LAYOUT_COLUMN = 2);
 
-impl ViewLayout {
-    pub(crate) fn from_raw(raw: cnativeapi::native_view_layout_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_VIEW_LAYOUT_ABSOLUTE => Self::Absolute,
-            cnativeapi::NATIVE_VIEW_LAYOUT_ROW => Self::Row,
-            cnativeapi::NATIVE_VIEW_LAYOUT_COLUMN => Self::Column,
-            _ => Self::Absolute,
-        }
-    }
+define_enum!(ViewAlignment, cnativeapi::native_view_alignment_t, Stretch, Stretch => NATIVE_VIEW_ALIGNMENT_STRETCH = 0, Start => NATIVE_VIEW_ALIGNMENT_START = 1, Center => NATIVE_VIEW_ALIGNMENT_CENTER = 2, End => NATIVE_VIEW_ALIGNMENT_END = 3);
 
-    pub(crate) fn to_raw(self) -> cnativeapi::native_view_layout_t {
-        self as cnativeapi::native_view_layout_t
-    }
-}
+define_enum!(TextAlignment, cnativeapi::native_text_alignment_t, Start, Start => NATIVE_TEXT_ALIGNMENT_START = 0, Center => NATIVE_TEXT_ALIGNMENT_CENTER = 1, End => NATIVE_TEXT_ALIGNMENT_END = 2);
 
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum ViewAlignment {
-    Stretch = 0,
-    Start = 1,
-    Center = 2,
-    End = 3,
-}
+define_enum!(ViewCursor, cnativeapi::native_view_cursor_t, Inherit, Inherit => NATIVE_VIEW_CURSOR_INHERIT = 0, Default => NATIVE_VIEW_CURSOR_DEFAULT = 1, Pointer => NATIVE_VIEW_CURSOR_POINTER = 2, Text => NATIVE_VIEW_CURSOR_TEXT = 3, Crosshair => NATIVE_VIEW_CURSOR_CROSSHAIR = 4, Grab => NATIVE_VIEW_CURSOR_GRAB = 5, Grabbing => NATIVE_VIEW_CURSOR_GRABBING = 6, ResizeHorizontal => NATIVE_VIEW_CURSOR_RESIZE_HORIZONTAL = 7, ResizeVertical => NATIVE_VIEW_CURSOR_RESIZE_VERTICAL = 8, NotAllowed => NATIVE_VIEW_CURSOR_NOT_ALLOWED = 9);
 
-impl ViewAlignment {
-    pub(crate) fn from_raw(raw: cnativeapi::native_view_alignment_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_VIEW_ALIGNMENT_STRETCH => Self::Stretch,
-            cnativeapi::NATIVE_VIEW_ALIGNMENT_START => Self::Start,
-            cnativeapi::NATIVE_VIEW_ALIGNMENT_CENTER => Self::Center,
-            cnativeapi::NATIVE_VIEW_ALIGNMENT_END => Self::End,
-            _ => Self::Stretch,
-        }
-    }
+define_enum!(ViewBackend, cnativeapi::native_view_backend_t, Native, Native => NATIVE_VIEW_BACKEND_NATIVE = 0, WinUi3 => NATIVE_VIEW_BACKEND_WIN_UI3 = 1);
 
-    pub(crate) fn to_raw(self) -> cnativeapi::native_view_alignment_t {
-        self as cnativeapi::native_view_alignment_t
-    }
-}
+define_enum!(ViewPointerEventKind, cnativeapi::native_view_pointer_event_kind_t, Down, Down => NATIVE_VIEW_POINTER_EVENT_KIND_DOWN = 0, Move => NATIVE_VIEW_POINTER_EVENT_KIND_MOVE = 1, Up => NATIVE_VIEW_POINTER_EVENT_KIND_UP = 2, Cancel => NATIVE_VIEW_POINTER_EVENT_KIND_CANCEL = 3, Enter => NATIVE_VIEW_POINTER_EVENT_KIND_ENTER = 4, Leave => NATIVE_VIEW_POINTER_EVENT_KIND_LEAVE = 5, SecondaryDown => NATIVE_VIEW_POINTER_EVENT_KIND_SECONDARY_DOWN = 6);
 
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum TextAlignment {
-    Start = 0,
-    Center = 1,
-    End = 2,
-}
-
-impl TextAlignment {
-    pub(crate) fn from_raw(raw: cnativeapi::native_text_alignment_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_TEXT_ALIGNMENT_START => Self::Start,
-            cnativeapi::NATIVE_TEXT_ALIGNMENT_CENTER => Self::Center,
-            cnativeapi::NATIVE_TEXT_ALIGNMENT_END => Self::End,
-            _ => Self::Start,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_text_alignment_t {
-        self as cnativeapi::native_text_alignment_t
-    }
-}
-
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum ViewCursor {
-    Inherit = 0,
-    Default = 1,
-    Pointer = 2,
-    Text = 3,
-    Crosshair = 4,
-    Grab = 5,
-    Grabbing = 6,
-    ResizeHorizontal = 7,
-    ResizeVertical = 8,
-    NotAllowed = 9,
-}
-
-impl ViewCursor {
-    pub(crate) fn from_raw(raw: cnativeapi::native_view_cursor_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_VIEW_CURSOR_INHERIT => Self::Inherit,
-            cnativeapi::NATIVE_VIEW_CURSOR_DEFAULT => Self::Default,
-            cnativeapi::NATIVE_VIEW_CURSOR_POINTER => Self::Pointer,
-            cnativeapi::NATIVE_VIEW_CURSOR_TEXT => Self::Text,
-            cnativeapi::NATIVE_VIEW_CURSOR_CROSSHAIR => Self::Crosshair,
-            cnativeapi::NATIVE_VIEW_CURSOR_GRAB => Self::Grab,
-            cnativeapi::NATIVE_VIEW_CURSOR_GRABBING => Self::Grabbing,
-            cnativeapi::NATIVE_VIEW_CURSOR_RESIZE_HORIZONTAL => Self::ResizeHorizontal,
-            cnativeapi::NATIVE_VIEW_CURSOR_RESIZE_VERTICAL => Self::ResizeVertical,
-            cnativeapi::NATIVE_VIEW_CURSOR_NOT_ALLOWED => Self::NotAllowed,
-            _ => Self::Inherit,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_view_cursor_t {
-        self as cnativeapi::native_view_cursor_t
-    }
-}
-
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum ViewBackend {
-    Native = 0,
-    WinUi3 = 1,
-}
-
-impl ViewBackend {
-    pub(crate) fn from_raw(raw: cnativeapi::native_view_backend_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_VIEW_BACKEND_NATIVE => Self::Native,
-            cnativeapi::NATIVE_VIEW_BACKEND_WIN_UI3 => Self::WinUi3,
-            _ => Self::Native,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_view_backend_t {
-        self as cnativeapi::native_view_backend_t
-    }
-}
-
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum ViewPointerEventKind {
-    Down = 0,
-    Move = 1,
-    Up = 2,
-    Cancel = 3,
-    Enter = 4,
-    Leave = 5,
-    SecondaryDown = 6,
-}
-
-impl ViewPointerEventKind {
-    pub(crate) fn from_raw(raw: cnativeapi::native_view_pointer_event_kind_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_VIEW_POINTER_EVENT_KIND_DOWN => Self::Down,
-            cnativeapi::NATIVE_VIEW_POINTER_EVENT_KIND_MOVE => Self::Move,
-            cnativeapi::NATIVE_VIEW_POINTER_EVENT_KIND_UP => Self::Up,
-            cnativeapi::NATIVE_VIEW_POINTER_EVENT_KIND_CANCEL => Self::Cancel,
-            cnativeapi::NATIVE_VIEW_POINTER_EVENT_KIND_ENTER => Self::Enter,
-            cnativeapi::NATIVE_VIEW_POINTER_EVENT_KIND_LEAVE => Self::Leave,
-            cnativeapi::NATIVE_VIEW_POINTER_EVENT_KIND_SECONDARY_DOWN => Self::SecondaryDown,
-            _ => Self::Down,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_view_pointer_event_kind_t {
-        self as cnativeapi::native_view_pointer_event_kind_t
-    }
-}
-
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum TextViewSubmitMode {
-    Newline = 0,
-    Return = 1,
-    CommandReturn = 2,
-}
-
-impl TextViewSubmitMode {
-    pub(crate) fn from_raw(raw: cnativeapi::native_text_view_submit_mode_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_TEXT_VIEW_SUBMIT_MODE_NEWLINE => Self::Newline,
-            cnativeapi::NATIVE_TEXT_VIEW_SUBMIT_MODE_RETURN => Self::Return,
-            cnativeapi::NATIVE_TEXT_VIEW_SUBMIT_MODE_COMMAND_RETURN => Self::CommandReturn,
-            _ => Self::Newline,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_text_view_submit_mode_t {
-        self as cnativeapi::native_text_view_submit_mode_t
-    }
-}
+define_enum!(TextViewSubmitMode, cnativeapi::native_text_view_submit_mode_t, Newline, Newline => NATIVE_TEXT_VIEW_SUBMIT_MODE_NEWLINE = 0, Return => NATIVE_TEXT_VIEW_SUBMIT_MODE_RETURN = 1, CommandReturn => NATIVE_TEXT_VIEW_SUBMIT_MODE_COMMAND_RETURN = 2);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TextRange {
@@ -491,31 +322,9 @@ impl ViewEvent {
     }
 }
 
-/// Owned handle to a native `View`.
-#[derive(Debug)]
-#[repr(transparent)]
-pub struct View {
-    handle: cnativeapi::native_view_t,
-}
+define_handle!(View, ViewRef, cnativeapi::native_view_t, native_view_free, native_object = native_view_get_native_object);
 
 impl View {
-    /// Adopts a handle returned by the C API.
-    ///
-    /// # Safety
-    /// `handle` must be a live handle that is not owned elsewhere.
-    pub unsafe fn from_raw(handle: cnativeapi::native_view_t) -> Option<Self> {
-        if handle == 0 {
-            None
-        } else {
-            Some(Self { handle })
-        }
-    }
-
-    /// Borrows the underlying C handle.
-    pub fn as_raw(&self) -> cnativeapi::native_view_t {
-        self.handle
-    }
-
     /// Creates a new `View`; returns `None` if the native side failed.
     pub fn new() -> Option<Self> {
         unsafe {
@@ -1026,117 +835,26 @@ impl View {
         }
     }
 
-    /// Platform-specific native object behind this handle.
-    pub fn native_object(&self) -> *mut std::ffi::c_void {
-        unsafe { cnativeapi::native_view_get_native_object(self.handle) }
-    }
-
     /// Registers `callback` for every `ViewEvent` this `View` emits.
-    ///
-    /// The closure is dropped on the main thread once the listener is removed
-    /// or its emitter destroyed.
     pub fn add_listener(&self, callback: impl Fn(&ViewEvent) + Send + Sync + 'static) -> ListenerId {
         unsafe extern "C" fn trampoline(event: *const cnativeapi::native_view_event_t, user_data: *mut std::ffi::c_void) {
-            if event.is_null() || user_data.is_null() {
-                return;
-            }
+            if event.is_null() || user_data.is_null() { return; }
             let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let callback = &*(user_data as *const Box<dyn Fn(&ViewEvent) + Send + Sync>);
-                if let Some(event) = ViewEvent::from_raw(&*event) {
-                    callback(&event);
-                }
+                let cb = &*(user_data as *const Box<dyn Fn(&ViewEvent) + Send + Sync>); if let Some(ev) = ViewEvent::from_raw(&*event) { cb(&ev); }
             }));
         }
-        let boxed: Box<Box<dyn Fn(&ViewEvent) + Send + Sync>> = Box::new(Box::new(callback));
-        let user_data = Box::into_raw(boxed) as *mut std::ffi::c_void;
-        unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-            if !user_data.is_null() {
-                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    drop(Box::from_raw(user_data as *mut Box<dyn Fn(&ViewEvent) + Send + Sync>));
-                }));
-            }
-        }
-        unsafe { cnativeapi::native_view_add_listener(self.handle, Some(trampoline), user_data, Some(release)) }
+        let user_data = crate::support::box_user_data::<Box<dyn Fn(&ViewEvent) + Send + Sync>>(Box::new(callback));
+        unsafe { cnativeapi::native_view_add_listener(self.handle, Some(trampoline), user_data, Some(crate::support::release_user_data::<Box<dyn Fn(&ViewEvent) + Send + Sync>>)) }
     }
 
     /// Unregisters a listener. Returns false if unknown.
-    pub fn remove_listener(&self, listener_id: ListenerId) -> bool {
-        unsafe { cnativeapi::native_view_remove_listener(self.handle, listener_id) }
-    }
+    pub fn remove_listener(&self, listener_id: ListenerId) -> bool { unsafe { cnativeapi::native_view_remove_listener(self.handle, listener_id) } }
 
 }
 
-impl Drop for View {
-    fn drop(&mut self) {
-        if self.handle != 0 {
-            unsafe { cnativeapi::native_view_free(self.handle) };
-        }
-    }
-}
-
-/// A `View` owned elsewhere; using it does not release it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ViewRef(cnativeapi::native_view_t);
-
-impl ViewRef {
-    pub(crate) fn from_raw(handle: cnativeapi::native_view_t) -> Self {
-        Self(handle)
-    }
-
-    pub fn as_raw(&self) -> cnativeapi::native_view_t {
-        self.0
-    }
-
-    /// Runs `f` against the borrowed handle. The `View` it receives
-    /// must not outlive the call.
-    pub fn with<R>(&self, f: impl FnOnce(&View) -> R) -> R {
-        let borrowed = std::mem::ManuallyDrop::new(View { handle: self.0 });
-        f(&borrowed)
-    }
-}
-
-/// Owned handle to a native `Label`.
-///
-/// Derefs to [`View`]: the C ABI resolves this handle as a `View` too, so
-/// every `View` method is available and a `&Label` coerces to `&View`.
-#[derive(Debug)]
-#[repr(transparent)]
-pub struct Label {
-    handle: cnativeapi::native_label_t,
-}
-
-impl std::ops::Deref for Label {
-    type Target = View;
-    fn deref(&self) -> &View {
-        // Both are #[repr(transparent)] over the same handle type.
-        unsafe { &*(self as *const Label as *const View) }
-    }
-}
-
-impl AsRef<View> for Label {
-    fn as_ref(&self) -> &View {
-        self
-    }
-}
+define_handle!(Label, LabelRef, cnativeapi::native_label_t, native_label_free, base = View);
 
 impl Label {
-    /// Adopts a handle returned by the C API.
-    ///
-    /// # Safety
-    /// `handle` must be a live handle that is not owned elsewhere.
-    pub unsafe fn from_raw(handle: cnativeapi::native_label_t) -> Option<Self> {
-        if handle == 0 {
-            None
-        } else {
-            Some(Self { handle })
-        }
-    }
-
-    /// Borrows the underlying C handle.
-    pub fn as_raw(&self) -> cnativeapi::native_label_t {
-        self.handle
-    }
-
     /// Creates a new `Label`; returns `None` if the native side failed.
     pub fn new(text: &str) -> Option<Self> {
         let text_native = CString::new(text).expect("string argument contains interior nul byte");
@@ -1297,77 +1015,9 @@ impl Label {
 
 }
 
-impl Drop for Label {
-    fn drop(&mut self) {
-        if self.handle != 0 {
-            unsafe { cnativeapi::native_label_free(self.handle) };
-        }
-    }
-}
-
-/// A `Label` owned elsewhere; using it does not release it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct LabelRef(cnativeapi::native_label_t);
-
-impl LabelRef {
-    pub(crate) fn from_raw(handle: cnativeapi::native_label_t) -> Self {
-        Self(handle)
-    }
-
-    pub fn as_raw(&self) -> cnativeapi::native_label_t {
-        self.0
-    }
-
-    /// Runs `f` against the borrowed handle. The `Label` it receives
-    /// must not outlive the call.
-    pub fn with<R>(&self, f: impl FnOnce(&Label) -> R) -> R {
-        let borrowed = std::mem::ManuallyDrop::new(Label { handle: self.0 });
-        f(&borrowed)
-    }
-}
-
-/// Owned handle to a native `Button`.
-///
-/// Derefs to [`View`]: the C ABI resolves this handle as a `View` too, so
-/// every `View` method is available and a `&Button` coerces to `&View`.
-#[derive(Debug)]
-#[repr(transparent)]
-pub struct Button {
-    handle: cnativeapi::native_button_t,
-}
-
-impl std::ops::Deref for Button {
-    type Target = View;
-    fn deref(&self) -> &View {
-        // Both are #[repr(transparent)] over the same handle type.
-        unsafe { &*(self as *const Button as *const View) }
-    }
-}
-
-impl AsRef<View> for Button {
-    fn as_ref(&self) -> &View {
-        self
-    }
-}
+define_handle!(Button, ButtonRef, cnativeapi::native_button_t, native_button_free, base = View);
 
 impl Button {
-    /// Adopts a handle returned by the C API.
-    ///
-    /// # Safety
-    /// `handle` must be a live handle that is not owned elsewhere.
-    pub unsafe fn from_raw(handle: cnativeapi::native_button_t) -> Option<Self> {
-        if handle == 0 {
-            None
-        } else {
-            Some(Self { handle })
-        }
-    }
-
-    /// Borrows the underlying C handle.
-    pub fn as_raw(&self) -> cnativeapi::native_button_t {
-        self.handle
-    }
-
     /// Creates a new `Button`; returns `None` if the native side failed.
     pub fn new(text: &str) -> Option<Self> {
         let text_native = CString::new(text).expect("string argument contains interior nul byte");
@@ -1440,77 +1090,9 @@ impl Button {
 
 }
 
-impl Drop for Button {
-    fn drop(&mut self) {
-        if self.handle != 0 {
-            unsafe { cnativeapi::native_button_free(self.handle) };
-        }
-    }
-}
-
-/// A `Button` owned elsewhere; using it does not release it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ButtonRef(cnativeapi::native_button_t);
-
-impl ButtonRef {
-    pub(crate) fn from_raw(handle: cnativeapi::native_button_t) -> Self {
-        Self(handle)
-    }
-
-    pub fn as_raw(&self) -> cnativeapi::native_button_t {
-        self.0
-    }
-
-    /// Runs `f` against the borrowed handle. The `Button` it receives
-    /// must not outlive the call.
-    pub fn with<R>(&self, f: impl FnOnce(&Button) -> R) -> R {
-        let borrowed = std::mem::ManuallyDrop::new(Button { handle: self.0 });
-        f(&borrowed)
-    }
-}
-
-/// Owned handle to a native `TextField`.
-///
-/// Derefs to [`View`]: the C ABI resolves this handle as a `View` too, so
-/// every `View` method is available and a `&TextField` coerces to `&View`.
-#[derive(Debug)]
-#[repr(transparent)]
-pub struct TextField {
-    handle: cnativeapi::native_text_field_t,
-}
-
-impl std::ops::Deref for TextField {
-    type Target = View;
-    fn deref(&self) -> &View {
-        // Both are #[repr(transparent)] over the same handle type.
-        unsafe { &*(self as *const TextField as *const View) }
-    }
-}
-
-impl AsRef<View> for TextField {
-    fn as_ref(&self) -> &View {
-        self
-    }
-}
+define_handle!(TextField, TextFieldRef, cnativeapi::native_text_field_t, native_text_field_free, base = View);
 
 impl TextField {
-    /// Adopts a handle returned by the C API.
-    ///
-    /// # Safety
-    /// `handle` must be a live handle that is not owned elsewhere.
-    pub unsafe fn from_raw(handle: cnativeapi::native_text_field_t) -> Option<Self> {
-        if handle == 0 {
-            None
-        } else {
-            Some(Self { handle })
-        }
-    }
-
-    /// Borrows the underlying C handle.
-    pub fn as_raw(&self) -> cnativeapi::native_text_field_t {
-        self.handle
-    }
-
     /// Creates a new `TextField`; returns `None` if the native side failed.
     pub fn new(text: &str) -> Option<Self> {
         let text_native = CString::new(text).expect("string argument contains interior nul byte");
@@ -1696,77 +1278,9 @@ impl TextField {
 
 }
 
-impl Drop for TextField {
-    fn drop(&mut self) {
-        if self.handle != 0 {
-            unsafe { cnativeapi::native_text_field_free(self.handle) };
-        }
-    }
-}
-
-/// A `TextField` owned elsewhere; using it does not release it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct TextFieldRef(cnativeapi::native_text_field_t);
-
-impl TextFieldRef {
-    pub(crate) fn from_raw(handle: cnativeapi::native_text_field_t) -> Self {
-        Self(handle)
-    }
-
-    pub fn as_raw(&self) -> cnativeapi::native_text_field_t {
-        self.0
-    }
-
-    /// Runs `f` against the borrowed handle. The `TextField` it receives
-    /// must not outlive the call.
-    pub fn with<R>(&self, f: impl FnOnce(&TextField) -> R) -> R {
-        let borrowed = std::mem::ManuallyDrop::new(TextField { handle: self.0 });
-        f(&borrowed)
-    }
-}
-
-/// Owned handle to a native `TextView`.
-///
-/// Derefs to [`View`]: the C ABI resolves this handle as a `View` too, so
-/// every `View` method is available and a `&TextView` coerces to `&View`.
-#[derive(Debug)]
-#[repr(transparent)]
-pub struct TextView {
-    handle: cnativeapi::native_text_view_t,
-}
-
-impl std::ops::Deref for TextView {
-    type Target = View;
-    fn deref(&self) -> &View {
-        // Both are #[repr(transparent)] over the same handle type.
-        unsafe { &*(self as *const TextView as *const View) }
-    }
-}
-
-impl AsRef<View> for TextView {
-    fn as_ref(&self) -> &View {
-        self
-    }
-}
+define_handle!(TextView, TextViewRef, cnativeapi::native_text_view_t, native_text_view_free, base = View);
 
 impl TextView {
-    /// Adopts a handle returned by the C API.
-    ///
-    /// # Safety
-    /// `handle` must be a live handle that is not owned elsewhere.
-    pub unsafe fn from_raw(handle: cnativeapi::native_text_view_t) -> Option<Self> {
-        if handle == 0 {
-            None
-        } else {
-            Some(Self { handle })
-        }
-    }
-
-    /// Borrows the underlying C handle.
-    pub fn as_raw(&self) -> cnativeapi::native_text_view_t {
-        self.handle
-    }
-
     /// Creates a new `TextView`; returns `None` if the native side failed.
     pub fn new(text: &str) -> Option<Self> {
         let text_native = CString::new(text).expect("string argument contains interior nul byte");
@@ -1952,77 +1466,9 @@ impl TextView {
 
 }
 
-impl Drop for TextView {
-    fn drop(&mut self) {
-        if self.handle != 0 {
-            unsafe { cnativeapi::native_text_view_free(self.handle) };
-        }
-    }
-}
-
-/// A `TextView` owned elsewhere; using it does not release it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct TextViewRef(cnativeapi::native_text_view_t);
-
-impl TextViewRef {
-    pub(crate) fn from_raw(handle: cnativeapi::native_text_view_t) -> Self {
-        Self(handle)
-    }
-
-    pub fn as_raw(&self) -> cnativeapi::native_text_view_t {
-        self.0
-    }
-
-    /// Runs `f` against the borrowed handle. The `TextView` it receives
-    /// must not outlive the call.
-    pub fn with<R>(&self, f: impl FnOnce(&TextView) -> R) -> R {
-        let borrowed = std::mem::ManuallyDrop::new(TextView { handle: self.0 });
-        f(&borrowed)
-    }
-}
-
-/// Owned handle to a native `ImageView`.
-///
-/// Derefs to [`View`]: the C ABI resolves this handle as a `View` too, so
-/// every `View` method is available and a `&ImageView` coerces to `&View`.
-#[derive(Debug)]
-#[repr(transparent)]
-pub struct ImageView {
-    handle: cnativeapi::native_image_view_t,
-}
-
-impl std::ops::Deref for ImageView {
-    type Target = View;
-    fn deref(&self) -> &View {
-        // Both are #[repr(transparent)] over the same handle type.
-        unsafe { &*(self as *const ImageView as *const View) }
-    }
-}
-
-impl AsRef<View> for ImageView {
-    fn as_ref(&self) -> &View {
-        self
-    }
-}
+define_handle!(ImageView, ImageViewRef, cnativeapi::native_image_view_t, native_image_view_free, base = View);
 
 impl ImageView {
-    /// Adopts a handle returned by the C API.
-    ///
-    /// # Safety
-    /// `handle` must be a live handle that is not owned elsewhere.
-    pub unsafe fn from_raw(handle: cnativeapi::native_image_view_t) -> Option<Self> {
-        if handle == 0 {
-            None
-        } else {
-            Some(Self { handle })
-        }
-    }
-
-    /// Borrows the underlying C handle.
-    pub fn as_raw(&self) -> cnativeapi::native_image_view_t {
-        self.handle
-    }
-
     /// Creates a new `ImageView`; returns `None` if the native side failed.
     pub fn new() -> Option<Self> {
         unsafe {
@@ -2042,34 +1488,5 @@ impl ImageView {
         }
     }
 
-}
-
-impl Drop for ImageView {
-    fn drop(&mut self) {
-        if self.handle != 0 {
-            unsafe { cnativeapi::native_image_view_free(self.handle) };
-        }
-    }
-}
-
-/// A `ImageView` owned elsewhere; using it does not release it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ImageViewRef(cnativeapi::native_image_view_t);
-
-impl ImageViewRef {
-    pub(crate) fn from_raw(handle: cnativeapi::native_image_view_t) -> Self {
-        Self(handle)
-    }
-
-    pub fn as_raw(&self) -> cnativeapi::native_image_view_t {
-        self.0
-    }
-
-    /// Runs `f` against the borrowed handle. The `ImageView` it receives
-    /// must not outlive the call.
-    pub fn with<R>(&self, f: impl FnOnce(&ImageView) -> R) -> R {
-        let borrowed = std::mem::ManuallyDrop::new(ImageView { handle: self.0 });
-        f(&borrowed)
-    }
 }
 

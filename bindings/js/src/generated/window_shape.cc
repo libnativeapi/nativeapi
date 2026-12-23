@@ -7,95 +7,45 @@ namespace nativeapi_js {
 namespace {
 
 napi_value Js_native_window_shape_create(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
+  NATIVEAPI_ARGS;
   auto result = native_window_shape_create();
   return Value::BigInt(result).ToJs(env);
 }
 
 napi_value Js_native_window_shape_free(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   native_window_shape_free(self);
   return Undefined(env);
 }
 
 napi_value Js_native_window_shape_add_point(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  native_point_t p0 = {};
-  if (!FromJs(env, args[1], &p0, arena)) {
-    return nullptr;
-  }
+  NATIVEAPI_SELF;
+  native_point_t p0 = {}; NATIVEAPI_CHECK(FromJs(env, args[1], &p0, arena));
   auto result = native_window_shape_add_point(self, p0);
   return Value::Bool(result).ToJs(env);
 }
 
 napi_value Js_native_window_shape_clear(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   native_window_shape_clear(self);
   return Undefined(env);
 }
 
 napi_value Js_native_window_shape_get_point_count(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
   auto result = native_window_shape_get_point_count(self);
   return Value::Number(static_cast<double>(result)).ToJs(env);
 }
 
 napi_value Js_native_window_shape_get_point_at(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  uint64_t self = 0;
-  if (!GetHandle(env, args[0], &self)) {
-    return nullptr;
-  }
-  unsigned long p0 = {};
-  if (!GetNumber(env, args[1], &p0)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  unsigned long p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[1], &p0));
   auto result = native_window_shape_get_point_at(self, p0);
   Value value = ToValue(result);
   return value.ToJs(env);

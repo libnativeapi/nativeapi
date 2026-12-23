@@ -31,26 +31,13 @@ public sealed partial class ProtocolHandler
 {
     /// <summary>The shared instance backed by the native singleton.</summary>
     public static ProtocolHandler Shared { get; } = new ProtocolHandler();
-
     private ProtocolHandler() { }
 
-    public bool IsSupported()
-    {
-        var rawResult = Interop.native_protocol_handler_is_supported();
-        return rawResult;
-    }
+    public bool IsSupported() => Interop.native_protocol_handler_is_supported();
 
-    public bool Register(string scheme)
-    {
-        var rawResult = Interop.native_protocol_handler_register(scheme);
-        return rawResult;
-    }
+    public bool Register(string scheme) => Interop.native_protocol_handler_register(scheme);
 
-    public string? GetInitialUrl()
-    {
-        var rawResult = Interop.native_protocol_handler_get_initial_url();
-        return Interop.ConsumeString(rawResult);
-    }
+    public string? GetInitialUrl() => Interop.ConsumeString(Interop.native_protocol_handler_get_initial_url());
 
     /// <summary>Registers <paramref name="callback"/> for every ProtocolHandlerEvent this ProtocolHandler emits.</summary>
     /// <remarks>

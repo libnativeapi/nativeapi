@@ -28,31 +28,9 @@ impl AudioCaptureEvent {
     }
 }
 
-/// Owned handle to a native `RunningApplication`.
-#[derive(Debug)]
-#[repr(transparent)]
-pub struct RunningApplication {
-    handle: cnativeapi::native_running_application_t,
-}
+define_handle!(RunningApplication, RunningApplicationRef, cnativeapi::native_running_application_t, native_running_application_free);
 
 impl RunningApplication {
-    /// Adopts a handle returned by the C API.
-    ///
-    /// # Safety
-    /// `handle` must be a live handle that is not owned elsewhere.
-    pub unsafe fn from_raw(handle: cnativeapi::native_running_application_t) -> Option<Self> {
-        if handle == 0 {
-            None
-        } else {
-            Some(Self { handle })
-        }
-    }
-
-    /// Borrows the underlying C handle.
-    pub fn as_raw(&self) -> cnativeapi::native_running_application_t {
-        self.handle
-    }
-
     pub fn process_id(&self) -> std::os::raw::c_ulong {
         unsafe {
             cnativeapi::native_running_application_get_process_id(self.handle)
@@ -97,60 +75,9 @@ impl RunningApplication {
 
 }
 
-impl Drop for RunningApplication {
-    fn drop(&mut self) {
-        if self.handle != 0 {
-            unsafe { cnativeapi::native_running_application_free(self.handle) };
-        }
-    }
-}
-
-/// A `RunningApplication` owned elsewhere; using it does not release it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct RunningApplicationRef(cnativeapi::native_running_application_t);
-
-impl RunningApplicationRef {
-    pub(crate) fn from_raw(handle: cnativeapi::native_running_application_t) -> Self {
-        Self(handle)
-    }
-
-    pub fn as_raw(&self) -> cnativeapi::native_running_application_t {
-        self.0
-    }
-
-    /// Runs `f` against the borrowed handle. The `RunningApplication` it receives
-    /// must not outlive the call.
-    pub fn with<R>(&self, f: impl FnOnce(&RunningApplication) -> R) -> R {
-        let borrowed = std::mem::ManuallyDrop::new(RunningApplication { handle: self.0 });
-        f(&borrowed)
-    }
-}
-
-/// Owned handle to a native `AudioCapturer`.
-#[derive(Debug)]
-#[repr(transparent)]
-pub struct AudioCapturer {
-    handle: cnativeapi::native_audio_capturer_t,
-}
+define_handle!(AudioCapturer, AudioCapturerRef, cnativeapi::native_audio_capturer_t, native_audio_capturer_free);
 
 impl AudioCapturer {
-    /// Adopts a handle returned by the C API.
-    ///
-    /// # Safety
-    /// `handle` must be a live handle that is not owned elsewhere.
-    pub unsafe fn from_raw(handle: cnativeapi::native_audio_capturer_t) -> Option<Self> {
-        if handle == 0 {
-            None
-        } else {
-            Some(Self { handle })
-        }
-    }
-
-    /// Borrows the underlying C handle.
-    pub fn as_raw(&self) -> cnativeapi::native_audio_capturer_t {
-        self.handle
-    }
-
     /// Creates a new `AudioCapturer`; returns `None` if the native side failed.
     pub fn new() -> Option<Self> {
         unsafe {
@@ -230,66 +157,19 @@ impl AudioCapturer {
     }
 
     /// Registers `callback` for every `AudioCaptureEvent` this `AudioCapturer` emits.
-    ///
-    /// The closure is dropped on the main thread once the listener is removed
-    /// or its emitter destroyed.
     pub fn add_listener(&self, callback: impl Fn(&AudioCaptureEvent) + Send + Sync + 'static) -> ListenerId {
         unsafe extern "C" fn trampoline(event: *const cnativeapi::native_audio_capture_event_t, user_data: *mut std::ffi::c_void) {
-            if event.is_null() || user_data.is_null() {
-                return;
-            }
+            if event.is_null() || user_data.is_null() { return; }
             let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let callback = &*(user_data as *const Box<dyn Fn(&AudioCaptureEvent) + Send + Sync>);
-                if let Some(event) = AudioCaptureEvent::from_raw(&*event) {
-                    callback(&event);
-                }
+                let cb = &*(user_data as *const Box<dyn Fn(&AudioCaptureEvent) + Send + Sync>); if let Some(ev) = AudioCaptureEvent::from_raw(&*event) { cb(&ev); }
             }));
         }
-        let boxed: Box<Box<dyn Fn(&AudioCaptureEvent) + Send + Sync>> = Box::new(Box::new(callback));
-        let user_data = Box::into_raw(boxed) as *mut std::ffi::c_void;
-        unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-            if !user_data.is_null() {
-                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    drop(Box::from_raw(user_data as *mut Box<dyn Fn(&AudioCaptureEvent) + Send + Sync>));
-                }));
-            }
-        }
-        unsafe { cnativeapi::native_audio_capturer_add_listener(self.handle, Some(trampoline), user_data, Some(release)) }
+        let user_data = crate::support::box_user_data::<Box<dyn Fn(&AudioCaptureEvent) + Send + Sync>>(Box::new(callback));
+        unsafe { cnativeapi::native_audio_capturer_add_listener(self.handle, Some(trampoline), user_data, Some(crate::support::release_user_data::<Box<dyn Fn(&AudioCaptureEvent) + Send + Sync>>)) }
     }
 
     /// Unregisters a listener. Returns false if unknown.
-    pub fn remove_listener(&self, listener_id: ListenerId) -> bool {
-        unsafe { cnativeapi::native_audio_capturer_remove_listener(self.handle, listener_id) }
-    }
+    pub fn remove_listener(&self, listener_id: ListenerId) -> bool { unsafe { cnativeapi::native_audio_capturer_remove_listener(self.handle, listener_id) } }
 
-}
-
-impl Drop for AudioCapturer {
-    fn drop(&mut self) {
-        if self.handle != 0 {
-            unsafe { cnativeapi::native_audio_capturer_free(self.handle) };
-        }
-    }
-}
-
-/// A `AudioCapturer` owned elsewhere; using it does not release it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct AudioCapturerRef(cnativeapi::native_audio_capturer_t);
-
-impl AudioCapturerRef {
-    pub(crate) fn from_raw(handle: cnativeapi::native_audio_capturer_t) -> Self {
-        Self(handle)
-    }
-
-    pub fn as_raw(&self) -> cnativeapi::native_audio_capturer_t {
-        self.0
-    }
-
-    /// Runs `f` against the borrowed handle. The `AudioCapturer` it receives
-    /// must not outlive the call.
-    pub fn with<R>(&self, f: impl FnOnce(&AudioCapturer) -> R) -> R {
-        let borrowed = std::mem::ManuallyDrop::new(AudioCapturer { handle: self.0 });
-        f(&borrowed)
-    }
 }
 

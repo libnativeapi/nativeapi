@@ -35,76 +35,18 @@ public sealed partial class FileDialog : IDisposable
     private ulong _nativeHandle;
     public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
-
-    public FileDialog(ulong nativeHandle, bool ownsHandle = true)
-    {
-        _nativeHandle = nativeHandle;
-        _ownsHandle = ownsHandle;
-        if (!ownsHandle)
-        {
-            GC.SuppressFinalize(this);
-        }
-    }
-
-    ~FileDialog() => ReleaseHandle(finalizing: true);
-
-    public void Dispose()
-    {
-        ReleaseHandle(finalizing: false);
-        GC.SuppressFinalize(this);
-    }
-
-    private void ReleaseHandle(bool finalizing)
-    {
-        if (!_ownsHandle)
-        {
-            return;
-        }
-        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
-        if (handle != 0)
-        {
-            if (finalizing)
-            {
-                Interop.native_handle_finalize_u64(handle);
-            }
-            else
-            {
-                Interop.native_file_dialog_free(handle);
-            }
-        }
-    }
+    public FileDialog(ulong nativeHandle, bool ownsHandle = true) { _nativeHandle = nativeHandle; _ownsHandle = ownsHandle; if (!ownsHandle) GC.SuppressFinalize(this); }
+    ~FileDialog() => Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, true, Interop.native_file_dialog_free);
+    public void Dispose() { Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, false, Interop.native_file_dialog_free); GC.SuppressFinalize(this); }
 
     /// <summary>Creates a new FileDialog; returns null if the native side failed.</summary>
-    public static FileDialog? Create(FileDialogMode mode)
-    {
-        var handle = Interop.native_file_dialog_create((int)mode);
-        return handle == 0 ? null : new FileDialog(handle);
-    }
+    public static FileDialog? Create(FileDialogMode mode) => Interop.WrapOwned(Interop.native_file_dialog_create((int)mode), static __h => new FileDialog(__h));
 
-    public static bool IsSupported()
-    {
-        var rawResult = Interop.native_file_dialog_is_supported();
-        return rawResult;
-    }
+    public static bool IsSupported() => Interop.native_file_dialog_is_supported();
 
-    public static bool IsModeSupported(FileDialogMode mode)
-    {
-        var rawResult = Interop.native_file_dialog_is_mode_supported((int)mode);
-        return rawResult;
-    }
+    public static bool IsModeSupported(FileDialogMode mode) => Interop.native_file_dialog_is_mode_supported((int)mode);
 
-    public bool SetParentWindow(Window? window)
-    {
-        try
-        {
-            var rawResult = Interop.native_file_dialog_set_parent_window(NativeHandle, window?.NativeHandle ?? 0);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool SetParentWindow(Window? window) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_file_dialog_set_parent_window(__h, window?.NativeHandle ?? 0));
 
     public bool SetFileTypes(IReadOnlyList<string> extensions)
     {
@@ -126,146 +68,25 @@ public sealed partial class FileDialog : IDisposable
         }
     }
 
-    public bool SetSuggestedFileName(string name)
-    {
-        try
-        {
-            var rawResult = Interop.native_file_dialog_set_suggested_file_name(NativeHandle, name);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool SetSuggestedFileName(string name) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_file_dialog_set_suggested_file_name(__h, name));
 
-    public bool SetPrompt(string prompt)
-    {
-        try
-        {
-            var rawResult = Interop.native_file_dialog_set_prompt(NativeHandle, prompt);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool SetPrompt(string prompt) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_file_dialog_set_prompt(__h, prompt));
 
-    public string? Prompt
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_file_dialog_get_prompt(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? Prompt => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_file_dialog_get_prompt(__h)));
 
-    public bool SetMessage(string message)
-    {
-        try
-        {
-            var rawResult = Interop.native_file_dialog_set_message(NativeHandle, message);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool SetMessage(string message) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_file_dialog_set_message(__h, message));
 
-    public string? Message
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_file_dialog_get_message(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? Message => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_file_dialog_get_message(__h)));
 
-    public bool SetCanCreateDirectories(bool canCreateDirectories)
-    {
-        try
-        {
-            var rawResult = Interop.native_file_dialog_set_can_create_directories(NativeHandle, canCreateDirectories);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool SetCanCreateDirectories(bool canCreateDirectories) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_file_dialog_set_can_create_directories(__h, canCreateDirectories));
 
-    public bool CanCreateDirectories
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_file_dialog_get_can_create_directories(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool CanCreateDirectories => Interop.WithHandle(this, NativeHandle, __h => Interop.native_file_dialog_get_can_create_directories(__h));
 
-    public DialogModality Modality
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_file_dialog_get_modality(NativeHandle);
-                return (DialogModality)rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public DialogModality Modality => Interop.WithHandle(this, NativeHandle, __h => (DialogModality)Interop.native_file_dialog_get_modality(__h));
 
-    public void SetModality(DialogModality modality)
-    {
-        try
-        {
-            Interop.native_file_dialog_set_modality(NativeHandle, (int)modality);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetModality(DialogModality modality) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_file_dialog_set_modality(__h, (int)modality));
 
-    public bool Open()
-    {
-        try
-        {
-            var rawResult = Interop.native_file_dialog_open(NativeHandle);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool Open() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_file_dialog_open(__h));
 
     public void OpenAsync(Action<bool> callback)
     {
@@ -280,34 +101,9 @@ public sealed partial class FileDialog : IDisposable
         }
     }
 
-    public bool Close()
-    {
-        try
-        {
-            var rawResult = Interop.native_file_dialog_close(NativeHandle);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool Close() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_file_dialog_close(__h));
 
-    public FileDialogResult Result
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_file_dialog_get_result(NativeHandle);
-                return (FileDialogResult)rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public FileDialogResult Result => Interop.WithHandle(this, NativeHandle, __h => (FileDialogResult)Interop.native_file_dialog_get_result(__h));
 
     public string[] Paths
     {
@@ -325,88 +121,17 @@ public sealed partial class FileDialog : IDisposable
         }
     }
 
-    public ulong SelectedFileCount
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_file_dialog_get_selected_file_count(NativeHandle);
-                return (ulong)rawResult.Value;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public ulong SelectedFileCount => Interop.WithHandle(this, NativeHandle, __h => (ulong)Interop.native_file_dialog_get_selected_file_count(__h).Value);
 
-    public string? GetSelectedFileName(ulong index)
-    {
-        try
-        {
-            var rawResult = Interop.native_file_dialog_get_selected_file_name(NativeHandle, new CULong(checked((nuint)index)));
-            return Interop.ConsumeString(rawResult);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public string? GetSelectedFileName(ulong index) => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_file_dialog_get_selected_file_name(__h, new CULong(checked((nuint)index)))));
 
-    public string? GetSelectedFileMimeType(ulong index)
-    {
-        try
-        {
-            var rawResult = Interop.native_file_dialog_get_selected_file_mime_type(NativeHandle, new CULong(checked((nuint)index)));
-            return Interop.ConsumeString(rawResult);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public string? GetSelectedFileMimeType(ulong index) => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_file_dialog_get_selected_file_mime_type(__h, new CULong(checked((nuint)index)))));
 
-    public string? GetSelectedFileDataBase64(ulong index)
-    {
-        try
-        {
-            var rawResult = Interop.native_file_dialog_get_selected_file_data_base64(NativeHandle, new CULong(checked((nuint)index)));
-            return Interop.ConsumeString(rawResult);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public string? GetSelectedFileDataBase64(ulong index) => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_file_dialog_get_selected_file_data_base64(__h, new CULong(checked((nuint)index)))));
 
-    public void ClearSelectedFiles()
-    {
-        try
-        {
-            Interop.native_file_dialog_clear_selected_files(NativeHandle);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void ClearSelectedFiles() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_file_dialog_clear_selected_files(__h));
 
-    public string? LastError
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_file_dialog_get_last_error(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? LastError => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_file_dialog_get_last_error(__h)));
 
 }
 

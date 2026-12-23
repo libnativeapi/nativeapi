@@ -12,51 +12,12 @@ import 'package:ffi/ffi.dart' as pkg_ffi;
 import 'capture_source.dart';
 import 'screen_capturer.dart';
 
+import 'shared_types.dart';
+import 'callbacks.dart';
 import 'support.dart';
 
-import 'callbacks.dart';
-
-/// State of one recording attempt; terminal recorders cannot restart.
-enum ScreenRecordingState {
-  /// No request has been accepted.
-  idle(0),
-
-  /// Starting capture and the encoder.
-  starting(1),
-
-  /// At least one frame has been accepted by the encoder.
-  recording(2),
-
-  /// Finalizing output or discarding a cancelled recording.
-  stopping(3),
-
-  /// The finished file has been published.
-  completed(4),
-
-  /// Cancellation and cleanup completed.
-  cancelled(5),
-
-  /// Capture, encoding, publication or cleanup failed.
-  failed(6);
-
-  /// Creates a [ScreenRecordingState] with its native integer [value].
-  const ScreenRecordingState(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [ScreenRecordingState] matching [value], falling back to [ScreenRecordingState.idle].
-  static ScreenRecordingState fromValue(int value) => switch (value) {
-    0 => ScreenRecordingState.idle,
-    1 => ScreenRecordingState.starting,
-    2 => ScreenRecordingState.recording,
-    3 => ScreenRecordingState.stopping,
-    4 => ScreenRecordingState.completed,
-    5 => ScreenRecordingState.cancelled,
-    6 => ScreenRecordingState.failed,
-    _ => ScreenRecordingState.idle,
-  };
-
+/// Raw C enum conversion for [ScreenRecordingState].
+extension ScreenRecordingStateNativeRaw on ScreenRecordingState {
   /// The corresponding raw C enum value.
   c.native_screen_recording_state_t get raw =>
       c.native_screen_recording_state_t.fromValue(value);
@@ -146,9 +107,7 @@ sealed class ScreenRecordingEvent {
             .NATIVE_SCREEN_RECORDING_EVENT_TYPE_COMPLETED
             .value) {
       return ScreenRecordingCompletedEvent(
-        filePath: raw.data.completed.file_path == ffi.nullptr
-            ? null
-            : raw.data.completed.file_path.cast<pkg_ffi.Utf8>().toDartString(),
+        filePath: NativeFfi.fromCString(raw.data.completed.file_path),
         duration: raw.data.completed.duration,
       );
     }
@@ -165,9 +124,7 @@ sealed class ScreenRecordingEvent {
             .NATIVE_SCREEN_RECORDING_EVENT_TYPE_FAILED
             .value) {
       return ScreenRecordingFailedEvent(
-        message: raw.data.failed.message == ffi.nullptr
-            ? null
-            : raw.data.failed.message.cast<pkg_ffi.Utf8>().toDartString(),
+        message: NativeFfi.fromCString(raw.data.failed.message),
       );
     }
     return null;
@@ -228,62 +185,14 @@ final class ScreenRecordingFailedEvent extends ScreenRecordingEvent {
 /// - Android: ❌ Not implemented - Start returns false
 /// - iOS: ❌ Not implemented - Start returns false
 /// - OpenHarmony: ❌ Not implemented - Start returns false
-class ScreenRecorder implements ffi.Finalizable {
+class ScreenRecorder extends NativeHandle {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
-  ScreenRecorder.fromHandle(this.nativeHandle) : _owned = true {
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.attach(
-        this,
-        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
-        detach: this,
-      );
-    } else {
-      final box = c.native_handle_box(nativeHandle);
-      if (box != ffi.nullptr) {
-        _finalizerBox = box;
-        _boxedFinalizer.attach(this, box, detach: this);
-      }
-    }
-  }
+  ScreenRecorder.fromHandle(int nativeHandle)
+    : super.fromHandle(nativeHandle, c.native_screen_recorder_free);
 
   /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
-  ScreenRecorder.borrowed(this.nativeHandle) : _owned = false;
-
-  /// The underlying handle-table entry.
-  final int nativeHandle;
-  final bool _owned;
-  bool _disposed = false;
-  ffi.Pointer<ffi.Void>? _finalizerBox;
-
-  static final _finalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize),
-  );
-
-  static final _boxedFinalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize_box),
-  );
-
-  /// Releases the handle now instead of at collection.
-  void dispose() {
-    if (!_owned || _disposed) return;
-    _disposed = true;
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.detach(this);
-    } else {
-      _boxedFinalizer.detach(this);
-      final box = _finalizerBox;
-      _finalizerBox = null;
-      if (box != null && box != ffi.nullptr) {
-        c.native_handle_box_free(box);
-      }
-    }
-    c.native_screen_recorder_free(nativeHandle);
-  }
+  ScreenRecorder.borrowed(super.nativeHandle) : super.borrowed();
 
   /// Creates a new `ScreenRecorder`; returns null if the native side failed.
   static ScreenRecorder? create() {
@@ -355,10 +264,7 @@ class ScreenRecorder implements ffi.Finalizable {
   /// Gets the requested absolute path, empty before acceptance. Only Completed guarantees that a finalized file was published there.
   String? get filePath {
     final resultPointer = c.native_screen_recorder_get_file_path(nativeHandle);
-    if (resultPointer == ffi.nullptr) return null;
-    final result = resultPointer.cast<pkg_ffi.Utf8>().toDartString();
-    c.free_c_str(resultPointer);
-    return result;
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Registers [callback] for every `ScreenRecordingEvent` this `ScreenRecorder` emits.

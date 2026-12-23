@@ -374,98 +374,29 @@ public partial class View : IDisposable
     private ulong _nativeHandle;
     public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
     private readonly bool _ownsHandle;
-
-    public View(ulong nativeHandle, bool ownsHandle = true)
-    {
-        _nativeHandle = nativeHandle;
-        _ownsHandle = ownsHandle;
-        if (!ownsHandle)
-        {
-            GC.SuppressFinalize(this);
-        }
-    }
-
-    ~View() => ReleaseHandle(finalizing: true);
-
-    public void Dispose()
-    {
-        ReleaseHandle(finalizing: false);
-        GC.SuppressFinalize(this);
-    }
-
-    private void ReleaseHandle(bool finalizing)
-    {
-        if (!_ownsHandle)
-        {
-            return;
-        }
-        var handle = Interlocked.Exchange(ref _nativeHandle, 0);
-        if (handle != 0)
-        {
-            if (finalizing)
-            {
-                Interop.native_handle_finalize_u64(handle);
-            }
-            else
-            {
-                Interop.native_view_free(handle);
-            }
-        }
-    }
+    public View(ulong nativeHandle, bool ownsHandle = true) { _nativeHandle = nativeHandle; _ownsHandle = ownsHandle; if (!ownsHandle) GC.SuppressFinalize(this); }
+    ~View() => Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, true, Interop.native_view_free);
+    public void Dispose() { Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, false, Interop.native_view_free); GC.SuppressFinalize(this); }
 
     /// <summary>Creates a new View; returns null if the native side failed.</summary>
-    public static View? Create()
-    {
-        var handle = Interop.native_view_create();
-        return handle == 0 ? null : new View(handle);
-    }
+    public static View? Create() => Interop.WrapOwned(Interop.native_view_create(), static __h => new View(__h));
 
     /// <summary>Creates a new View; returns null if the native side failed.</summary>
-    public static View? CreateWithNativeView(IntPtr nativeView)
-    {
-        var handle = Interop.native_view_create_with_native_view(nativeView);
-        return handle == 0 ? null : new View(handle);
-    }
+    public static View? CreateWithNativeView(IntPtr nativeView) => Interop.WrapOwned(Interop.native_view_create_with_native_view(nativeView), static __h => new View(__h));
 
-    public static bool IsSupported()
-    {
-        var rawResult = Interop.native_view_is_supported();
-        return rawResult;
-    }
+    public static bool IsSupported() => Interop.native_view_is_supported();
 
-    public static bool IsBackendSupported(ViewBackend backend)
-    {
-        var rawResult = Interop.native_view_is_backend_supported((int)backend);
-        return rawResult;
-    }
+    public static bool IsBackendSupported(ViewBackend backend) => Interop.native_view_is_backend_supported((int)backend);
 
-    public static bool SetDefaultBackend(ViewBackend backend)
-    {
-        var rawResult = Interop.native_view_set_default_backend((int)backend);
-        return rawResult;
-    }
+    public static bool SetDefaultBackend(ViewBackend backend) => Interop.native_view_set_default_backend((int)backend);
 
-    public static ViewBackend GetDefaultBackend()
-    {
-        var rawResult = Interop.native_view_get_default_backend();
-        return (ViewBackend)rawResult;
-    }
+    public static ViewBackend GetDefaultBackend() => (ViewBackend)Interop.native_view_get_default_backend();
 
-    public static void BeginUpdates()
-    {
-        Interop.native_view_begin_updates();
-    }
+    public static void BeginUpdates() => Interop.native_view_begin_updates();
 
-    public static void EndUpdates(bool redraw)
-    {
-        Interop.native_view_end_updates(redraw);
-    }
+    public static void EndUpdates(bool redraw) => Interop.native_view_end_updates(redraw);
 
-    public static bool IsUpdating()
-    {
-        var rawResult = Interop.native_view_is_updating();
-        return rawResult;
-    }
+    public static bool IsUpdating() => Interop.native_view_is_updating();
 
     public static void SetFrames(IReadOnlyList<ViewFrameUpdate> updates)
     {
@@ -538,169 +469,29 @@ public partial class View : IDisposable
         }
     }
 
-    public bool RequestUpdate()
-    {
-        try
-        {
-            var rawResult = Interop.native_view_request_update(NativeHandle);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool RequestUpdate() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_request_update(__h));
 
-    public void CancelUpdate()
-    {
-        try
-        {
-            Interop.native_view_cancel_update(NativeHandle);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void CancelUpdate() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_cancel_update(__h));
 
-    public bool IsUpdatePending
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_view_is_update_pending(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsUpdatePending => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_is_update_pending(__h));
 
-    public uint Id
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_view_get_id(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public uint Id => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_get_id(__h));
 
-    public ViewBackend Backend
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_view_get_backend(NativeHandle);
-                return (ViewBackend)rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public ViewBackend Backend => Interop.WithHandle(this, NativeHandle, __h => (ViewBackend)Interop.native_view_get_backend(__h));
 
-    public void AddSubview(View? subview)
-    {
-        try
-        {
-            Interop.native_view_add_subview(NativeHandle, subview?.NativeHandle ?? 0);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void AddSubview(View? subview) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_add_subview(__h, subview?.NativeHandle ?? 0));
 
-    public void InsertSubview(ulong index, View? subview)
-    {
-        try
-        {
-            Interop.native_view_insert_subview(NativeHandle, new CULong(checked((nuint)index)), subview?.NativeHandle ?? 0);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void InsertSubview(ulong index, View? subview) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_insert_subview(__h, new CULong(checked((nuint)index)), subview?.NativeHandle ?? 0));
 
-    public bool RemoveSubview(View? subview)
-    {
-        try
-        {
-            var rawResult = Interop.native_view_remove_subview(NativeHandle, subview?.NativeHandle ?? 0);
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool RemoveSubview(View? subview) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_remove_subview(__h, subview?.NativeHandle ?? 0));
 
-    public bool RemoveSubviewAt(ulong index)
-    {
-        try
-        {
-            var rawResult = Interop.native_view_remove_subview_at(NativeHandle, new CULong(checked((nuint)index)));
-            return rawResult;
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public bool RemoveSubviewAt(ulong index) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_remove_subview_at(__h, new CULong(checked((nuint)index))));
 
-    public void ClearSubviews()
-    {
-        try
-        {
-            Interop.native_view_clear_subviews(NativeHandle);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void ClearSubviews() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_clear_subviews(__h));
 
-    public ulong SubviewCount
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_view_get_subview_count(NativeHandle);
-                return (ulong)rawResult.Value;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public ulong SubviewCount => Interop.WithHandle(this, NativeHandle, __h => (ulong)Interop.native_view_get_subview_count(__h).Value);
 
-    public View? GetSubviewAt(ulong index)
-    {
-        try
-        {
-            var rawResult = Interop.native_view_get_subview_at(NativeHandle, new CULong(checked((nuint)index)));
-            return rawResult == 0 ? null : new View(rawResult);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public View? GetSubviewAt(ulong index) => Interop.WithHandle(this, NativeHandle, __h => Interop.WrapOwned(Interop.native_view_get_subview_at(__h, new CULong(checked((nuint)index))), static __h => new View(__h)));
 
     public View[] Subviews
     {
@@ -726,37 +517,9 @@ public partial class View : IDisposable
         }
     }
 
-    public View? Parent
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_view_get_parent(NativeHandle);
-                return rawResult == 0 ? null : new View(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public View? Parent => Interop.WithHandle(this, NativeHandle, __h => Interop.WrapOwned(Interop.native_view_get_parent(__h), static __h => new View(__h)));
 
-    public Window? Window
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_view_get_window(NativeHandle);
-                return rawResult == 0 ? null : new Window(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public Window? Window => Interop.WithHandle(this, NativeHandle, __h => Interop.WrapOwned(Interop.native_view_get_window(__h), static __h => new Window(__h)));
 
     public void SetFrame(Rectangle frame)
     {
@@ -771,37 +534,9 @@ public partial class View : IDisposable
         }
     }
 
-    public Rectangle Frame
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_view_get_frame(NativeHandle);
-                return Rectangle.FromRaw(in rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public Rectangle Frame => Interop.WithHandle(this, NativeHandle, __h => Rectangle.FromRaw(Interop.native_view_get_frame(__h)));
 
-    public Rectangle BoundsInRoot
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_view_get_bounds_in_root(NativeHandle);
-                return Rectangle.FromRaw(in rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public Rectangle BoundsInRoot => Interop.WithHandle(this, NativeHandle, __h => Rectangle.FromRaw(Interop.native_view_get_bounds_in_root(__h)));
 
     public void SetPreferredSize(Size size)
     {
@@ -816,149 +551,25 @@ public partial class View : IDisposable
         }
     }
 
-    public Size PreferredSize
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_view_get_preferred_size(NativeHandle);
-                return Size.FromRaw(in rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public Size PreferredSize => Interop.WithHandle(this, NativeHandle, __h => Size.FromRaw(Interop.native_view_get_preferred_size(__h)));
 
-    public Size IntrinsicSize
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_view_get_intrinsic_size(NativeHandle);
-                return Size.FromRaw(in rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public Size IntrinsicSize => Interop.WithHandle(this, NativeHandle, __h => Size.FromRaw(Interop.native_view_get_intrinsic_size(__h)));
 
-    public void SetFlex(double flex)
-    {
-        try
-        {
-            Interop.native_view_set_flex(NativeHandle, flex);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetFlex(double flex) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_set_flex(__h, flex));
 
-    public double Flex
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_view_get_flex(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public double Flex => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_get_flex(__h));
 
-    public void SetAlignment(ViewAlignment alignment)
-    {
-        try
-        {
-            Interop.native_view_set_alignment(NativeHandle, (int)alignment);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetAlignment(ViewAlignment alignment) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_set_alignment(__h, (int)alignment));
 
-    public ViewAlignment Alignment
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_view_get_alignment(NativeHandle);
-                return (ViewAlignment)rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public ViewAlignment Alignment => Interop.WithHandle(this, NativeHandle, __h => (ViewAlignment)Interop.native_view_get_alignment(__h));
 
-    public void SetLayout(ViewLayout layout)
-    {
-        try
-        {
-            Interop.native_view_set_layout(NativeHandle, (int)layout);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetLayout(ViewLayout layout) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_set_layout(__h, (int)layout));
 
-    public ViewLayout Layout
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_view_get_layout(NativeHandle);
-                return (ViewLayout)rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public ViewLayout Layout => Interop.WithHandle(this, NativeHandle, __h => (ViewLayout)Interop.native_view_get_layout(__h));
 
-    public void SetSpacing(double spacing)
-    {
-        try
-        {
-            Interop.native_view_set_spacing(NativeHandle, spacing);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetSpacing(double spacing) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_set_spacing(__h, spacing));
 
-    public double Spacing
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_view_get_spacing(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public double Spacing => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_get_spacing(__h));
 
     public void SetPadding(EdgeInsets padding)
     {
@@ -973,77 +584,15 @@ public partial class View : IDisposable
         }
     }
 
-    public EdgeInsets Padding
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_view_get_padding(NativeHandle);
-                return EdgeInsets.FromRaw(in rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public EdgeInsets Padding => Interop.WithHandle(this, NativeHandle, __h => EdgeInsets.FromRaw(Interop.native_view_get_padding(__h)));
 
-    public void SetVisible(bool isVisible)
-    {
-        try
-        {
-            Interop.native_view_set_visible(NativeHandle, isVisible);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetVisible(bool isVisible) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_set_visible(__h, isVisible));
 
-    public bool IsVisible
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_view_is_visible(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsVisible => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_is_visible(__h));
 
-    public void SetEnabled(bool isEnabled)
-    {
-        try
-        {
-            Interop.native_view_set_enabled(NativeHandle, isEnabled);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetEnabled(bool isEnabled) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_set_enabled(__h, isEnabled));
 
-    public bool IsEnabled
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_view_is_enabled(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsEnabled => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_is_enabled(__h));
 
     public void SetBackgroundColor(Color color)
     {
@@ -1058,21 +607,7 @@ public partial class View : IDisposable
         }
     }
 
-    public Color BackgroundColor
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_view_get_background_color(NativeHandle);
-                return Color.FromRaw(in rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public Color BackgroundColor => Interop.WithHandle(this, NativeHandle, __h => Color.FromRaw(Interop.native_view_get_background_color(__h)));
 
     public void SetBorder(Color color, double width)
     {
@@ -1087,177 +622,29 @@ public partial class View : IDisposable
         }
     }
 
-    public Color BorderColor
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_view_get_border_color(NativeHandle);
-                return Color.FromRaw(in rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public Color BorderColor => Interop.WithHandle(this, NativeHandle, __h => Color.FromRaw(Interop.native_view_get_border_color(__h)));
 
-    public double BorderWidth
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_view_get_border_width(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public double BorderWidth => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_get_border_width(__h));
 
-    public void SetCornerRadius(double radius)
-    {
-        try
-        {
-            Interop.native_view_set_corner_radius(NativeHandle, radius);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetCornerRadius(double radius) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_set_corner_radius(__h, radius));
 
-    public double CornerRadius
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_view_get_corner_radius(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public double CornerRadius => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_get_corner_radius(__h));
 
-    public void SetOpacity(double opacity)
-    {
-        try
-        {
-            Interop.native_view_set_opacity(NativeHandle, opacity);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetOpacity(double opacity) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_set_opacity(__h, opacity));
 
-    public double Opacity
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_view_get_opacity(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public double Opacity => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_get_opacity(__h));
 
-    public void SetClipToBounds(bool isClipToBounds)
-    {
-        try
-        {
-            Interop.native_view_set_clip_to_bounds(NativeHandle, isClipToBounds);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetClipToBounds(bool isClipToBounds) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_set_clip_to_bounds(__h, isClipToBounds));
 
-    public bool IsClipToBounds
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_view_is_clip_to_bounds(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsClipToBounds => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_is_clip_to_bounds(__h));
 
-    public void SetHitTestVisible(bool isHitTestVisible)
-    {
-        try
-        {
-            Interop.native_view_set_hit_test_visible(NativeHandle, isHitTestVisible);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetHitTestVisible(bool isHitTestVisible) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_set_hit_test_visible(__h, isHitTestVisible));
 
-    public bool IsHitTestVisible
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_view_is_hit_test_visible(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsHitTestVisible => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_is_hit_test_visible(__h));
 
-    public void SetInactiveHoverEnabled(bool isInactiveHoverEnabled)
-    {
-        try
-        {
-            Interop.native_view_set_inactive_hover_enabled(NativeHandle, isInactiveHoverEnabled);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetInactiveHoverEnabled(bool isInactiveHoverEnabled) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_set_inactive_hover_enabled(__h, isInactiveHoverEnabled));
 
-    public bool IsInactiveHoverEnabled
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_view_is_inactive_hover_enabled(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsInactiveHoverEnabled => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_is_inactive_hover_enabled(__h));
 
     public void SetShadow(Color color, double radius, double offsetX, double offsetY)
     {
@@ -1272,197 +659,34 @@ public partial class View : IDisposable
         }
     }
 
-    public void ClearShadow()
-    {
-        try
-        {
-            Interop.native_view_clear_shadow(NativeHandle);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void ClearShadow() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_clear_shadow(__h));
 
-    public bool HasShadow
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_view_has_shadow(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool HasShadow => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_has_shadow(__h));
 
-    public void SetTransform(double scaleX, double scaleY, double rotationDegrees)
-    {
-        try
-        {
-            Interop.native_view_set_transform(NativeHandle, scaleX, scaleY, rotationDegrees);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetTransform(double scaleX, double scaleY, double rotationDegrees) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_set_transform(__h, scaleX, scaleY, rotationDegrees));
 
-    public void ResetTransform()
-    {
-        try
-        {
-            Interop.native_view_reset_transform(NativeHandle);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void ResetTransform() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_reset_transform(__h));
 
-    public void SetTooltip(string? tooltip)
-    {
-        try
-        {
-            Interop.native_view_set_tooltip(NativeHandle, tooltip);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetTooltip(string? tooltip) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_set_tooltip(__h, tooltip));
 
-    public string? Tooltip
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_view_get_tooltip(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? Tooltip => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_view_get_tooltip(__h)));
 
-    public void SetCursor(ViewCursor cursor)
-    {
-        try
-        {
-            Interop.native_view_set_cursor(NativeHandle, (int)cursor);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetCursor(ViewCursor cursor) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_set_cursor(__h, (int)cursor));
 
-    public ViewCursor Cursor
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_view_get_cursor(NativeHandle);
-                return (ViewCursor)rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public ViewCursor Cursor => Interop.WithHandle(this, NativeHandle, __h => (ViewCursor)Interop.native_view_get_cursor(__h));
 
-    public void SetAccessibilityLabel(string? label)
-    {
-        try
-        {
-            Interop.native_view_set_accessibility_label(NativeHandle, label);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetAccessibilityLabel(string? label) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_set_accessibility_label(__h, label));
 
-    public string? AccessibilityLabel
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_view_get_accessibility_label(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? AccessibilityLabel => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_view_get_accessibility_label(__h)));
 
-    public void Focus()
-    {
-        try
-        {
-            Interop.native_view_focus(NativeHandle);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void Focus() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_focus(__h));
 
-    public void Blur()
-    {
-        try
-        {
-            Interop.native_view_blur(NativeHandle);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void Blur() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_blur(__h));
 
-    public bool IsFocused
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_view_is_focused(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsFocused => Interop.WithHandle(this, NativeHandle, __h => Interop.native_view_is_focused(__h));
 
     /// <summary>Platform-specific native object behind this handle.</summary>
-    public IntPtr NativeObject
-    {
-        get
-        {
-            try
-            {
-                return Interop.native_view_get_native_object(NativeHandle);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public IntPtr NativeObject => Interop.WithHandle(this, NativeHandle, Interop.native_view_get_native_object);
 
     /// <summary>Registers <paramref name="callback"/> for every ViewEvent this View emits.</summary>
     /// <remarks>
@@ -1520,39 +744,11 @@ public partial class Label : View
     public Label(ulong nativeHandle, bool ownsHandle = true) : base(nativeHandle, ownsHandle) { }
 
     /// <summary>Creates a new Label; returns null if the native side failed.</summary>
-    public static Label? Create(string text)
-    {
-        var handle = Interop.native_label_create(text);
-        return handle == 0 ? null : new Label(handle);
-    }
+    public static Label? Create(string text) => Interop.WrapOwned(Interop.native_label_create(text), static __h => new Label(__h));
 
-    public void SetText(string text)
-    {
-        try
-        {
-            Interop.native_label_set_text(NativeHandle, text);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetText(string text) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_label_set_text(__h, text));
 
-    public string? Text
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_label_get_text(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? Text => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_label_get_text(__h)));
 
     public void SetTextColor(Color color)
     {
@@ -1567,245 +763,39 @@ public partial class Label : View
         }
     }
 
-    public Color TextColor
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_label_get_text_color(NativeHandle);
-                return Color.FromRaw(in rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public Color TextColor => Interop.WithHandle(this, NativeHandle, __h => Color.FromRaw(Interop.native_label_get_text_color(__h)));
 
-    public void SetFontSize(double size)
-    {
-        try
-        {
-            Interop.native_label_set_font_size(NativeHandle, size);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetFontSize(double size) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_label_set_font_size(__h, size));
 
-    public double FontSize
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_label_get_font_size(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public double FontSize => Interop.WithHandle(this, NativeHandle, __h => Interop.native_label_get_font_size(__h));
 
-    public void SetFontFamily(string? family)
-    {
-        try
-        {
-            Interop.native_label_set_font_family(NativeHandle, family);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetFontFamily(string? family) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_label_set_font_family(__h, family));
 
-    public string? FontFamily
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_label_get_font_family(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? FontFamily => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_label_get_font_family(__h)));
 
-    public void SetFontWeight(int weight)
-    {
-        try
-        {
-            Interop.native_label_set_font_weight(NativeHandle, weight);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetFontWeight(int weight) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_label_set_font_weight(__h, weight));
 
-    public int FontWeight
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_label_get_font_weight(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public int FontWeight => Interop.WithHandle(this, NativeHandle, __h => Interop.native_label_get_font_weight(__h));
 
-    public void SetTextAlignment(TextAlignment alignment)
-    {
-        try
-        {
-            Interop.native_label_set_text_alignment(NativeHandle, (int)alignment);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetTextAlignment(TextAlignment alignment) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_label_set_text_alignment(__h, (int)alignment));
 
-    public TextAlignment TextAlignment
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_label_get_text_alignment(NativeHandle);
-                return (TextAlignment)rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public TextAlignment TextAlignment => Interop.WithHandle(this, NativeHandle, __h => (TextAlignment)Interop.native_label_get_text_alignment(__h));
 
-    public void SetLineLimit(int limit)
-    {
-        try
-        {
-            Interop.native_label_set_line_limit(NativeHandle, limit);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetLineLimit(int limit) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_label_set_line_limit(__h, limit));
 
-    public int LineLimit
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_label_get_line_limit(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public int LineLimit => Interop.WithHandle(this, NativeHandle, __h => Interop.native_label_get_line_limit(__h));
 
-    public void SetLineHeight(double height)
-    {
-        try
-        {
-            Interop.native_label_set_line_height(NativeHandle, height);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetLineHeight(double height) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_label_set_line_height(__h, height));
 
-    public double LineHeight
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_label_get_line_height(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public double LineHeight => Interop.WithHandle(this, NativeHandle, __h => Interop.native_label_get_line_height(__h));
 
-    public void SetLineSpacing(double spacing)
-    {
-        try
-        {
-            Interop.native_label_set_line_spacing(NativeHandle, spacing);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetLineSpacing(double spacing) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_label_set_line_spacing(__h, spacing));
 
-    public double LineSpacing
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_label_get_line_spacing(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public double LineSpacing => Interop.WithHandle(this, NativeHandle, __h => Interop.native_label_get_line_spacing(__h));
 
-    public void SetTracking(double tracking)
-    {
-        try
-        {
-            Interop.native_label_set_tracking(NativeHandle, tracking);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetTracking(double tracking) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_label_set_tracking(__h, tracking));
 
-    public double Tracking
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_label_get_tracking(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public double Tracking => Interop.WithHandle(this, NativeHandle, __h => Interop.native_label_get_tracking(__h));
 
     public void SetTextRuns(IReadOnlyList<TextRun> runs)
     {
@@ -1843,17 +833,7 @@ public partial class Label : View
         }
     }
 
-    public void ClearTextRuns()
-    {
-        try
-        {
-            Interop.native_label_clear_text_runs(NativeHandle);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void ClearTextRuns() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_label_clear_text_runs(__h));
 
 }
 
@@ -1863,123 +843,23 @@ public partial class Button : View
     public Button(ulong nativeHandle, bool ownsHandle = true) : base(nativeHandle, ownsHandle) { }
 
     /// <summary>Creates a new Button; returns null if the native side failed.</summary>
-    public static Button? Create(string text)
-    {
-        var handle = Interop.native_button_create(text);
-        return handle == 0 ? null : new Button(handle);
-    }
+    public static Button? Create(string text) => Interop.WrapOwned(Interop.native_button_create(text), static __h => new Button(__h));
 
-    public void SetText(string text)
-    {
-        try
-        {
-            Interop.native_button_set_text(NativeHandle, text);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetText(string text) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_button_set_text(__h, text));
 
-    public string? Text
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_button_get_text(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? Text => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_button_get_text(__h)));
 
-    public void SetFontSize(double size)
-    {
-        try
-        {
-            Interop.native_button_set_font_size(NativeHandle, size);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetFontSize(double size) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_button_set_font_size(__h, size));
 
-    public double FontSize
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_button_get_font_size(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public double FontSize => Interop.WithHandle(this, NativeHandle, __h => Interop.native_button_get_font_size(__h));
 
-    public void SetFontFamily(string? family)
-    {
-        try
-        {
-            Interop.native_button_set_font_family(NativeHandle, family);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetFontFamily(string? family) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_button_set_font_family(__h, family));
 
-    public string? FontFamily
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_button_get_font_family(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? FontFamily => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_button_get_font_family(__h)));
 
-    public void SetFontWeight(int weight)
-    {
-        try
-        {
-            Interop.native_button_set_font_weight(NativeHandle, weight);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetFontWeight(int weight) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_button_set_font_weight(__h, weight));
 
-    public int FontWeight
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_button_get_font_weight(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public int FontWeight => Interop.WithHandle(this, NativeHandle, __h => Interop.native_button_get_font_weight(__h));
 
 }
 
@@ -1989,39 +869,11 @@ public partial class TextField : View
     public TextField(ulong nativeHandle, bool ownsHandle = true) : base(nativeHandle, ownsHandle) { }
 
     /// <summary>Creates a new TextField; returns null if the native side failed.</summary>
-    public static TextField? Create(string text)
-    {
-        var handle = Interop.native_text_field_create(text);
-        return handle == 0 ? null : new TextField(handle);
-    }
+    public static TextField? Create(string text) => Interop.WrapOwned(Interop.native_text_field_create(text), static __h => new TextField(__h));
 
-    public void SetText(string text)
-    {
-        try
-        {
-            Interop.native_text_field_set_text(NativeHandle, text);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetText(string text) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_field_set_text(__h, text));
 
-    public string? Text
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_text_field_get_text(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? Text => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_text_field_get_text(__h)));
 
     public void SetTextColor(Color color)
     {
@@ -2036,273 +888,43 @@ public partial class TextField : View
         }
     }
 
-    public Color TextColor
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_text_field_get_text_color(NativeHandle);
-                return Color.FromRaw(in rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public Color TextColor => Interop.WithHandle(this, NativeHandle, __h => Color.FromRaw(Interop.native_text_field_get_text_color(__h)));
 
-    public void SetFontSize(double size)
-    {
-        try
-        {
-            Interop.native_text_field_set_font_size(NativeHandle, size);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetFontSize(double size) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_field_set_font_size(__h, size));
 
-    public double FontSize
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_text_field_get_font_size(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public double FontSize => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_field_get_font_size(__h));
 
-    public void SetFontFamily(string? family)
-    {
-        try
-        {
-            Interop.native_text_field_set_font_family(NativeHandle, family);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetFontFamily(string? family) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_field_set_font_family(__h, family));
 
-    public string? FontFamily
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_text_field_get_font_family(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? FontFamily => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_text_field_get_font_family(__h)));
 
-    public void SetFontWeight(int weight)
-    {
-        try
-        {
-            Interop.native_text_field_set_font_weight(NativeHandle, weight);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetFontWeight(int weight) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_field_set_font_weight(__h, weight));
 
-    public int FontWeight
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_text_field_get_font_weight(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public int FontWeight => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_field_get_font_weight(__h));
 
-    public void SetTextAlignment(TextAlignment alignment)
-    {
-        try
-        {
-            Interop.native_text_field_set_text_alignment(NativeHandle, (int)alignment);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetTextAlignment(TextAlignment alignment) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_field_set_text_alignment(__h, (int)alignment));
 
-    public TextAlignment TextAlignment
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_text_field_get_text_alignment(NativeHandle);
-                return (TextAlignment)rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public TextAlignment TextAlignment => Interop.WithHandle(this, NativeHandle, __h => (TextAlignment)Interop.native_text_field_get_text_alignment(__h));
 
-    public void SetPlaceholder(string? placeholder)
-    {
-        try
-        {
-            Interop.native_text_field_set_placeholder(NativeHandle, placeholder);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetPlaceholder(string? placeholder) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_field_set_placeholder(__h, placeholder));
 
-    public string? Placeholder
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_text_field_get_placeholder(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? Placeholder => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_text_field_get_placeholder(__h)));
 
-    public void SetEditable(bool isEditable)
-    {
-        try
-        {
-            Interop.native_text_field_set_editable(NativeHandle, isEditable);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetEditable(bool isEditable) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_field_set_editable(__h, isEditable));
 
-    public bool IsEditable
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_text_field_is_editable(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsEditable => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_field_is_editable(__h));
 
-    public void SetSecure(bool isSecure)
-    {
-        try
-        {
-            Interop.native_text_field_set_secure(NativeHandle, isSecure);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetSecure(bool isSecure) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_field_set_secure(__h, isSecure));
 
-    public bool IsSecure
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_text_field_is_secure(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsSecure => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_field_is_secure(__h));
 
-    public void SetMultiline(bool isMultiline)
-    {
-        try
-        {
-            Interop.native_text_field_set_multiline(NativeHandle, isMultiline);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetMultiline(bool isMultiline) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_field_set_multiline(__h, isMultiline));
 
-    public bool IsMultiline
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_text_field_is_multiline(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsMultiline => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_field_is_multiline(__h));
 
-    public void SetBordered(bool isBordered)
-    {
-        try
-        {
-            Interop.native_text_field_set_bordered(NativeHandle, isBordered);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetBordered(bool isBordered) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_field_set_bordered(__h, isBordered));
 
-    public bool IsBordered
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_text_field_is_bordered(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsBordered => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_field_is_bordered(__h));
 
     public void SetSelection(TextRange range)
     {
@@ -2317,37 +939,9 @@ public partial class TextField : View
         }
     }
 
-    public TextRange Selection
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_text_field_get_selection(NativeHandle);
-                return TextRange.FromRaw(in rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public TextRange Selection => Interop.WithHandle(this, NativeHandle, __h => TextRange.FromRaw(Interop.native_text_field_get_selection(__h)));
 
-    public bool IsComposing
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_text_field_is_composing(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsComposing => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_field_is_composing(__h));
 
 }
 
@@ -2357,151 +951,27 @@ public partial class TextView : View
     public TextView(ulong nativeHandle, bool ownsHandle = true) : base(nativeHandle, ownsHandle) { }
 
     /// <summary>Creates a new TextView; returns null if the native side failed.</summary>
-    public static TextView? Create(string text)
-    {
-        var handle = Interop.native_text_view_create(text);
-        return handle == 0 ? null : new TextView(handle);
-    }
+    public static TextView? Create(string text) => Interop.WrapOwned(Interop.native_text_view_create(text), static __h => new TextView(__h));
 
-    public void SetText(string text)
-    {
-        try
-        {
-            Interop.native_text_view_set_text(NativeHandle, text);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetText(string text) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_view_set_text(__h, text));
 
-    public string? Text
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_text_view_get_text(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? Text => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_text_view_get_text(__h)));
 
-    public void SetEditable(bool isEditable)
-    {
-        try
-        {
-            Interop.native_text_view_set_editable(NativeHandle, isEditable);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetEditable(bool isEditable) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_view_set_editable(__h, isEditable));
 
-    public bool IsEditable
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_text_view_is_editable(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsEditable => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_view_is_editable(__h));
 
-    public void SetSelectable(bool isSelectable)
-    {
-        try
-        {
-            Interop.native_text_view_set_selectable(NativeHandle, isSelectable);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetSelectable(bool isSelectable) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_view_set_selectable(__h, isSelectable));
 
-    public bool IsSelectable
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_text_view_is_selectable(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsSelectable => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_view_is_selectable(__h));
 
-    public void SetFontSize(double fontSize)
-    {
-        try
-        {
-            Interop.native_text_view_set_font_size(NativeHandle, fontSize);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetFontSize(double fontSize) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_view_set_font_size(__h, fontSize));
 
-    public double FontSize
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_text_view_get_font_size(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public double FontSize => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_view_get_font_size(__h));
 
-    public void SetLineHeight(double lineHeight)
-    {
-        try
-        {
-            Interop.native_text_view_set_line_height(NativeHandle, lineHeight);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetLineHeight(double lineHeight) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_view_set_line_height(__h, lineHeight));
 
-    public double LineHeight
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_text_view_get_line_height(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public double LineHeight => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_view_get_line_height(__h));
 
     public void SetSelectionColor(Color selectionColor)
     {
@@ -2516,49 +986,11 @@ public partial class TextView : View
         }
     }
 
-    public Color SelectionColor
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_text_view_get_selection_color(NativeHandle);
-                return Color.FromRaw(in rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public Color SelectionColor => Interop.WithHandle(this, NativeHandle, __h => Color.FromRaw(Interop.native_text_view_get_selection_color(__h)));
 
-    public void SetPlaceholder(string? placeholder)
-    {
-        try
-        {
-            Interop.native_text_view_set_placeholder(NativeHandle, placeholder);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetPlaceholder(string? placeholder) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_view_set_placeholder(__h, placeholder));
 
-    public string? Placeholder
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_text_view_get_placeholder(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? Placeholder => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_text_view_get_placeholder(__h)));
 
     public void SetPlaceholderColor(Color placeholderColor)
     {
@@ -2573,149 +1005,25 @@ public partial class TextView : View
         }
     }
 
-    public Color PlaceholderColor
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_text_view_get_placeholder_color(NativeHandle);
-                return Color.FromRaw(in rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public Color PlaceholderColor => Interop.WithHandle(this, NativeHandle, __h => Color.FromRaw(Interop.native_text_view_get_placeholder_color(__h)));
 
-    public void SetPlaceholderWrapped(bool isPlaceholderWrapped)
-    {
-        try
-        {
-            Interop.native_text_view_set_placeholder_wrapped(NativeHandle, isPlaceholderWrapped);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetPlaceholderWrapped(bool isPlaceholderWrapped) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_view_set_placeholder_wrapped(__h, isPlaceholderWrapped));
 
-    public bool IsPlaceholderWrapped
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_text_view_is_placeholder_wrapped(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsPlaceholderWrapped => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_view_is_placeholder_wrapped(__h));
 
-    public void SetSubmitMode(TextViewSubmitMode submitMode)
-    {
-        try
-        {
-            Interop.native_text_view_set_submit_mode(NativeHandle, (int)submitMode);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetSubmitMode(TextViewSubmitMode submitMode) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_view_set_submit_mode(__h, (int)submitMode));
 
-    public TextViewSubmitMode SubmitMode
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_text_view_get_submit_mode(NativeHandle);
-                return (TextViewSubmitMode)rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public TextViewSubmitMode SubmitMode => Interop.WithHandle(this, NativeHandle, __h => (TextViewSubmitMode)Interop.native_text_view_get_submit_mode(__h));
 
-    public void SetAccessibilityIdentifier(string? accessibilityIdentifier)
-    {
-        try
-        {
-            Interop.native_text_view_set_accessibility_identifier(NativeHandle, accessibilityIdentifier);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetAccessibilityIdentifier(string? accessibilityIdentifier) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_view_set_accessibility_identifier(__h, accessibilityIdentifier));
 
-    public string? AccessibilityIdentifier
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_text_view_get_accessibility_identifier(NativeHandle);
-                return Interop.ConsumeString(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public string? AccessibilityIdentifier => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_text_view_get_accessibility_identifier(__h)));
 
-    public bool IsComposing
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_text_view_is_composing(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsComposing => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_view_is_composing(__h));
 
-    public void SelectAll()
-    {
-        try
-        {
-            Interop.native_text_view_select_all(NativeHandle);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SelectAll() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_view_select_all(__h));
 
-    public double ContentHeight
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_text_view_get_content_height(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public double ContentHeight => Interop.WithHandle(this, NativeHandle, __h => Interop.native_text_view_get_content_height(__h));
 
 }
 
@@ -2725,39 +1033,11 @@ public partial class ImageView : View
     public ImageView(ulong nativeHandle, bool ownsHandle = true) : base(nativeHandle, ownsHandle) { }
 
     /// <summary>Creates a new ImageView; returns null if the native side failed.</summary>
-    public new static ImageView? Create()
-    {
-        var handle = Interop.native_image_view_create();
-        return handle == 0 ? null : new ImageView(handle);
-    }
+    public new static ImageView? Create() => Interop.WrapOwned(Interop.native_image_view_create(), static __h => new ImageView(__h));
 
-    public void SetImage(Image? image)
-    {
-        try
-        {
-            Interop.native_image_view_set_image(NativeHandle, image?.NativeHandle ?? 0);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetImage(Image? image) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_image_view_set_image(__h, image?.NativeHandle ?? 0));
 
-    public Image? Image
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_image_view_get_image(NativeHandle);
-                return rawResult == 0 ? null : new Image(rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public Image? Image => Interop.WithHandle(this, NativeHandle, __h => Interop.WrapOwned(Interop.native_image_view_get_image(__h), static __h => new Image(__h)));
 
 }
 

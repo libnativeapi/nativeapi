@@ -13,55 +13,9 @@ pub type ListenerId = cnativeapi::native_listener_id_t;
 
 pub type TaskbarThumbnailButtonId = u32;
 
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum TaskbarProgressState {
-    None = 0,
-    Indeterminate = 1,
-    Normal = 2,
-    Paused = 3,
-    Error = 4,
-}
+define_enum!(TaskbarProgressState, cnativeapi::native_taskbar_progress_state_t, None, None => NATIVE_TASKBAR_PROGRESS_STATE_NONE = 0, Indeterminate => NATIVE_TASKBAR_PROGRESS_STATE_INDETERMINATE = 1, Normal => NATIVE_TASKBAR_PROGRESS_STATE_NORMAL = 2, Paused => NATIVE_TASKBAR_PROGRESS_STATE_PAUSED = 3, Error => NATIVE_TASKBAR_PROGRESS_STATE_ERROR = 4);
 
-impl TaskbarProgressState {
-    pub(crate) fn from_raw(raw: cnativeapi::native_taskbar_progress_state_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_TASKBAR_PROGRESS_STATE_NONE => Self::None,
-            cnativeapi::NATIVE_TASKBAR_PROGRESS_STATE_INDETERMINATE => Self::Indeterminate,
-            cnativeapi::NATIVE_TASKBAR_PROGRESS_STATE_NORMAL => Self::Normal,
-            cnativeapi::NATIVE_TASKBAR_PROGRESS_STATE_PAUSED => Self::Paused,
-            cnativeapi::NATIVE_TASKBAR_PROGRESS_STATE_ERROR => Self::Error,
-            _ => Self::None,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_taskbar_progress_state_t {
-        self as cnativeapi::native_taskbar_progress_state_t
-    }
-}
-
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum TaskbarFlashTarget {
-    All = 0,
-    Caption = 1,
-    Taskbar = 2,
-}
-
-impl TaskbarFlashTarget {
-    pub(crate) fn from_raw(raw: cnativeapi::native_taskbar_flash_target_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_TASKBAR_FLASH_TARGET_ALL => Self::All,
-            cnativeapi::NATIVE_TASKBAR_FLASH_TARGET_CAPTION => Self::Caption,
-            cnativeapi::NATIVE_TASKBAR_FLASH_TARGET_TASKBAR => Self::Taskbar,
-            _ => Self::All,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_taskbar_flash_target_t {
-        self as cnativeapi::native_taskbar_flash_target_t
-    }
-}
+define_enum!(TaskbarFlashTarget, cnativeapi::native_taskbar_flash_target_t, All, All => NATIVE_TASKBAR_FLASH_TARGET_ALL = 0, Caption => NATIVE_TASKBAR_FLASH_TARGET_CAPTION = 1, Taskbar => NATIVE_TASKBAR_FLASH_TARGET_TASKBAR = 2);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TaskbarFlashOptions {
@@ -112,31 +66,9 @@ impl TaskbarEvent {
     }
 }
 
-/// Owned handle to a native `TaskbarThumbnailButton`.
-#[derive(Debug)]
-#[repr(transparent)]
-pub struct TaskbarThumbnailButton {
-    handle: cnativeapi::native_taskbar_thumbnail_button_t,
-}
+define_handle!(TaskbarThumbnailButton, TaskbarThumbnailButtonRef, cnativeapi::native_taskbar_thumbnail_button_t, native_taskbar_thumbnail_button_free);
 
 impl TaskbarThumbnailButton {
-    /// Adopts a handle returned by the C API.
-    ///
-    /// # Safety
-    /// `handle` must be a live handle that is not owned elsewhere.
-    pub unsafe fn from_raw(handle: cnativeapi::native_taskbar_thumbnail_button_t) -> Option<Self> {
-        if handle == 0 {
-            None
-        } else {
-            Some(Self { handle })
-        }
-    }
-
-    /// Borrows the underlying C handle.
-    pub fn as_raw(&self) -> cnativeapi::native_taskbar_thumbnail_button_t {
-        self.handle
-    }
-
     /// Creates a new `TaskbarThumbnailButton`; returns `None` if the native side failed.
     pub fn new(icon: Option<&Image>, tooltip: &str) -> Option<Self> {
         let tooltip_native = CString::new(tooltip).expect("string argument contains interior nul byte");
@@ -243,94 +175,25 @@ impl TaskbarThumbnailButton {
     }
 
     /// Registers `callback` for every `TaskbarEvent` this `TaskbarThumbnailButton` emits.
-    ///
-    /// The closure is dropped on the main thread once the listener is removed
-    /// or its emitter destroyed.
     pub fn add_listener(&self, callback: impl Fn(&TaskbarEvent) + Send + Sync + 'static) -> ListenerId {
         unsafe extern "C" fn trampoline(event: *const cnativeapi::native_taskbar_event_t, user_data: *mut std::ffi::c_void) {
-            if event.is_null() || user_data.is_null() {
-                return;
-            }
+            if event.is_null() || user_data.is_null() { return; }
             let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let callback = &*(user_data as *const Box<dyn Fn(&TaskbarEvent) + Send + Sync>);
-                if let Some(event) = TaskbarEvent::from_raw(&*event) {
-                    callback(&event);
-                }
+                let cb = &*(user_data as *const Box<dyn Fn(&TaskbarEvent) + Send + Sync>); if let Some(ev) = TaskbarEvent::from_raw(&*event) { cb(&ev); }
             }));
         }
-        let boxed: Box<Box<dyn Fn(&TaskbarEvent) + Send + Sync>> = Box::new(Box::new(callback));
-        let user_data = Box::into_raw(boxed) as *mut std::ffi::c_void;
-        unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-            if !user_data.is_null() {
-                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    drop(Box::from_raw(user_data as *mut Box<dyn Fn(&TaskbarEvent) + Send + Sync>));
-                }));
-            }
-        }
-        unsafe { cnativeapi::native_taskbar_thumbnail_button_add_listener(self.handle, Some(trampoline), user_data, Some(release)) }
+        let user_data = crate::support::box_user_data::<Box<dyn Fn(&TaskbarEvent) + Send + Sync>>(Box::new(callback));
+        unsafe { cnativeapi::native_taskbar_thumbnail_button_add_listener(self.handle, Some(trampoline), user_data, Some(crate::support::release_user_data::<Box<dyn Fn(&TaskbarEvent) + Send + Sync>>)) }
     }
 
     /// Unregisters a listener. Returns false if unknown.
-    pub fn remove_listener(&self, listener_id: ListenerId) -> bool {
-        unsafe { cnativeapi::native_taskbar_thumbnail_button_remove_listener(self.handle, listener_id) }
-    }
+    pub fn remove_listener(&self, listener_id: ListenerId) -> bool { unsafe { cnativeapi::native_taskbar_thumbnail_button_remove_listener(self.handle, listener_id) } }
 
 }
 
-impl Drop for TaskbarThumbnailButton {
-    fn drop(&mut self) {
-        if self.handle != 0 {
-            unsafe { cnativeapi::native_taskbar_thumbnail_button_free(self.handle) };
-        }
-    }
-}
-
-/// A `TaskbarThumbnailButton` owned elsewhere; using it does not release it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct TaskbarThumbnailButtonRef(cnativeapi::native_taskbar_thumbnail_button_t);
-
-impl TaskbarThumbnailButtonRef {
-    pub(crate) fn from_raw(handle: cnativeapi::native_taskbar_thumbnail_button_t) -> Self {
-        Self(handle)
-    }
-
-    pub fn as_raw(&self) -> cnativeapi::native_taskbar_thumbnail_button_t {
-        self.0
-    }
-
-    /// Runs `f` against the borrowed handle. The `TaskbarThumbnailButton` it receives
-    /// must not outlive the call.
-    pub fn with<R>(&self, f: impl FnOnce(&TaskbarThumbnailButton) -> R) -> R {
-        let borrowed = std::mem::ManuallyDrop::new(TaskbarThumbnailButton { handle: self.0 });
-        f(&borrowed)
-    }
-}
-
-/// Owned handle to a native `WindowTaskbar`.
-#[derive(Debug)]
-#[repr(transparent)]
-pub struct WindowTaskbar {
-    handle: cnativeapi::native_window_taskbar_t,
-}
+define_handle!(WindowTaskbar, WindowTaskbarRef, cnativeapi::native_window_taskbar_t, native_window_taskbar_free);
 
 impl WindowTaskbar {
-    /// Adopts a handle returned by the C API.
-    ///
-    /// # Safety
-    /// `handle` must be a live handle that is not owned elsewhere.
-    pub unsafe fn from_raw(handle: cnativeapi::native_window_taskbar_t) -> Option<Self> {
-        if handle == 0 {
-            None
-        } else {
-            Some(Self { handle })
-        }
-    }
-
-    /// Borrows the underlying C handle.
-    pub fn as_raw(&self) -> cnativeapi::native_window_taskbar_t {
-        self.handle
-    }
-
     pub fn is_supported() -> bool {
         unsafe {
             cnativeapi::native_window_taskbar_is_supported()
@@ -495,66 +358,19 @@ impl WindowTaskbar {
     }
 
     /// Registers `callback` for every `TaskbarEvent` this `WindowTaskbar` emits.
-    ///
-    /// The closure is dropped on the main thread once the listener is removed
-    /// or its emitter destroyed.
     pub fn add_listener(&self, callback: impl Fn(&TaskbarEvent) + Send + Sync + 'static) -> ListenerId {
         unsafe extern "C" fn trampoline(event: *const cnativeapi::native_taskbar_event_t, user_data: *mut std::ffi::c_void) {
-            if event.is_null() || user_data.is_null() {
-                return;
-            }
+            if event.is_null() || user_data.is_null() { return; }
             let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let callback = &*(user_data as *const Box<dyn Fn(&TaskbarEvent) + Send + Sync>);
-                if let Some(event) = TaskbarEvent::from_raw(&*event) {
-                    callback(&event);
-                }
+                let cb = &*(user_data as *const Box<dyn Fn(&TaskbarEvent) + Send + Sync>); if let Some(ev) = TaskbarEvent::from_raw(&*event) { cb(&ev); }
             }));
         }
-        let boxed: Box<Box<dyn Fn(&TaskbarEvent) + Send + Sync>> = Box::new(Box::new(callback));
-        let user_data = Box::into_raw(boxed) as *mut std::ffi::c_void;
-        unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-            if !user_data.is_null() {
-                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    drop(Box::from_raw(user_data as *mut Box<dyn Fn(&TaskbarEvent) + Send + Sync>));
-                }));
-            }
-        }
-        unsafe { cnativeapi::native_window_taskbar_add_listener(self.handle, Some(trampoline), user_data, Some(release)) }
+        let user_data = crate::support::box_user_data::<Box<dyn Fn(&TaskbarEvent) + Send + Sync>>(Box::new(callback));
+        unsafe { cnativeapi::native_window_taskbar_add_listener(self.handle, Some(trampoline), user_data, Some(crate::support::release_user_data::<Box<dyn Fn(&TaskbarEvent) + Send + Sync>>)) }
     }
 
     /// Unregisters a listener. Returns false if unknown.
-    pub fn remove_listener(&self, listener_id: ListenerId) -> bool {
-        unsafe { cnativeapi::native_window_taskbar_remove_listener(self.handle, listener_id) }
-    }
+    pub fn remove_listener(&self, listener_id: ListenerId) -> bool { unsafe { cnativeapi::native_window_taskbar_remove_listener(self.handle, listener_id) } }
 
-}
-
-impl Drop for WindowTaskbar {
-    fn drop(&mut self) {
-        if self.handle != 0 {
-            unsafe { cnativeapi::native_window_taskbar_free(self.handle) };
-        }
-    }
-}
-
-/// A `WindowTaskbar` owned elsewhere; using it does not release it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct WindowTaskbarRef(cnativeapi::native_window_taskbar_t);
-
-impl WindowTaskbarRef {
-    pub(crate) fn from_raw(handle: cnativeapi::native_window_taskbar_t) -> Self {
-        Self(handle)
-    }
-
-    pub fn as_raw(&self) -> cnativeapi::native_window_taskbar_t {
-        self.0
-    }
-
-    /// Runs `f` against the borrowed handle. The `WindowTaskbar` it receives
-    /// must not outlive the call.
-    pub fn with<R>(&self, f: impl FnOnce(&WindowTaskbar) -> R) -> R {
-        let borrowed = std::mem::ManuallyDrop::new(WindowTaskbar { handle: self.0 });
-        f(&borrowed)
-    }
 }
 

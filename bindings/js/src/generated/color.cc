@@ -7,75 +7,37 @@ namespace nativeapi_js {
 namespace {
 
 napi_value Js_native_color_from_rgba(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
-  Arena arena;
-  (void)arena;
-  unsigned char p0 = {};
-  if (!GetNumber(env, args[0], &p0)) {
-    return nullptr;
-  }
-  unsigned char p1 = {};
-  if (!GetNumber(env, args[1], &p1)) {
-    return nullptr;
-  }
-  unsigned char p2 = {};
-  if (!GetNumber(env, args[2], &p2)) {
-    return nullptr;
-  }
-  unsigned char p3 = {};
-  if (!GetNumber(env, args[3], &p3)) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
+  unsigned char p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[0], &p0));
+  unsigned char p1 = {}; NATIVEAPI_CHECK(GetNumber(env, args[1], &p1));
+  unsigned char p2 = {}; NATIVEAPI_CHECK(GetNumber(env, args[2], &p2));
+  unsigned char p3 = {}; NATIVEAPI_CHECK(GetNumber(env, args[3], &p3));
   auto result = native_color_from_rgba(p0, p1, p2, p3);
   Value value = ToValue(result);
   return value.ToJs(env);
 }
 
 napi_value Js_native_color_from_hex(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  const char* p0 = {};
-  if (!GetString(env, args[0], arena, &p0)) {
-    return nullptr;
-  }
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[0], arena, &p0));
   auto result = native_color_from_hex(p0);
   Value value = ToValue(result);
   return value.ToJs(env);
 }
 
 napi_value Js_native_color_to_rgba(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  native_color_t self = {};
-  if (!FromJs(env, args[0], &self, arena)) {
-    return nullptr;
-  }
+  native_color_t self = {}; NATIVEAPI_CHECK(FromJs(env, args[0], &self, arena));
   auto result = native_color_to_rgba(self);
   return Value::Number(static_cast<double>(result)).ToJs(env);
 }
 
 napi_value Js_native_color_to_argb(napi_env env, napi_callback_info info) {
-  Args args(env, info);
-  if (!args.ok()) {
-    return nullptr;
-  }
+  NATIVEAPI_ARGS;
   Arena arena;
-  (void)arena;
-  native_color_t self = {};
-  if (!FromJs(env, args[0], &self, arena)) {
-    return nullptr;
-  }
+  native_color_t self = {}; NATIVEAPI_CHECK(FromJs(env, args[0], &self, arena));
   auto result = native_color_to_argb(self);
   return Value::Number(static_cast<double>(result)).ToJs(env);
 }

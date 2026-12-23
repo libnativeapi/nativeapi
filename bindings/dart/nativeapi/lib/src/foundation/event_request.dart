@@ -8,65 +8,20 @@ import 'dart:ffi' as ffi;
 import 'package:cnativeapi/cnativeapi.dart' as c;
 import 'package:ffi/ffi.dart' as pkg_ffi;
 
+import '../shared_types.dart';
+import '../callbacks.dart';
+
 /// One deferred vote on a cancellable event request.
 ///
 /// Obtain a decision with EventRequest::Defer() during an event callback, keep it while awaiting a user response, then call Accept() or Cancel(). A decision can be resolved once, from any thread. Destroying an unresolved decision cancels the request; it never silently approves an unanswered confirmation. One cancellation wins over every other listener's acceptance.
-class EventDecision implements ffi.Finalizable {
+class EventDecision extends NativeHandle {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
-  EventDecision.fromHandle(this.nativeHandle) : _owned = true {
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.attach(
-        this,
-        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
-        detach: this,
-      );
-    } else {
-      final box = c.native_handle_box(nativeHandle);
-      if (box != ffi.nullptr) {
-        _finalizerBox = box;
-        _boxedFinalizer.attach(this, box, detach: this);
-      }
-    }
-  }
+  EventDecision.fromHandle(int nativeHandle)
+    : super.fromHandle(nativeHandle, c.native_event_decision_free);
 
   /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
-  EventDecision.borrowed(this.nativeHandle) : _owned = false;
-
-  /// The underlying handle-table entry.
-  final int nativeHandle;
-  final bool _owned;
-  bool _disposed = false;
-  ffi.Pointer<ffi.Void>? _finalizerBox;
-
-  static final _finalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize),
-  );
-
-  static final _boxedFinalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize_box),
-  );
-
-  /// Releases the handle now instead of at collection.
-  void dispose() {
-    if (!_owned || _disposed) return;
-    _disposed = true;
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.detach(this);
-    } else {
-      _boxedFinalizer.detach(this);
-      final box = _finalizerBox;
-      _finalizerBox = null;
-      if (box != null && box != ffi.nullptr) {
-        c.native_handle_box_free(box);
-      }
-    }
-    c.native_event_decision_free(nativeHandle);
-  }
+  EventDecision.borrowed(super.nativeHandle) : super.borrowed();
 
   /// Accept this vote; false if the decision or request already ended.
   bool accept() {
@@ -91,62 +46,14 @@ class EventDecision implements ffi.Finalizable {
 /// The action is allowed only after event delivery and every deferred vote end without cancellation. A single veto cancels it. No method blocks waiting for another listener, and all methods are thread-safe. Native continuations are responsible for returning to their platform's UI thread.
 ///
 /// Required system requests may be non-cancellable: IsCancelable() is false, Cancel() fails and Defer() returns nullptr. Such requests cannot be delayed by a listener. Completed or invalidated requests safely reject late replies. Requests are created by the event's producer, never by consumers.
-class EventRequest implements ffi.Finalizable {
+class EventRequest extends NativeHandle {
   /// Adopts a handle returned by the C API and releases it when this
   /// object becomes unreachable.
-  EventRequest.fromHandle(this.nativeHandle) : _owned = true {
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.attach(
-        this,
-        ffi.Pointer<ffi.Void>.fromAddress(nativeHandle),
-        detach: this,
-      );
-    } else {
-      final box = c.native_handle_box(nativeHandle);
-      if (box != ffi.nullptr) {
-        _finalizerBox = box;
-        _boxedFinalizer.attach(this, box, detach: this);
-      }
-    }
-  }
+  EventRequest.fromHandle(int nativeHandle)
+    : super.fromHandle(nativeHandle, c.native_event_request_free);
 
   /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
-  EventRequest.borrowed(this.nativeHandle) : _owned = false;
-
-  /// The underlying handle-table entry.
-  final int nativeHandle;
-  final bool _owned;
-  bool _disposed = false;
-  ffi.Pointer<ffi.Void>? _finalizerBox;
-
-  static final _finalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize),
-  );
-
-  static final _boxedFinalizer = ffi.NativeFinalizer(
-    ffi.Native.addressOf<
-      ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>
-    >(c.native_handle_finalize_box),
-  );
-
-  /// Releases the handle now instead of at collection.
-  void dispose() {
-    if (!_owned || _disposed) return;
-    _disposed = true;
-    if (ffi.sizeOf<ffi.IntPtr>() >= 8) {
-      _finalizer.detach(this);
-    } else {
-      _boxedFinalizer.detach(this);
-      final box = _finalizerBox;
-      _finalizerBox = null;
-      if (box != null && box != ffi.nullptr) {
-        c.native_handle_box_free(box);
-      }
-    }
-    c.native_event_request_free(nativeHandle);
-  }
+  EventRequest.borrowed(super.nativeHandle) : super.borrowed();
 
   /// Whether the producer permits cancellation or deferred replies.
   bool get isCancelable {

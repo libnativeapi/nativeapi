@@ -13,30 +13,7 @@ use crate::window::{Window, WindowId};
 /// Identifies one registered event listener.
 pub type ListenerId = cnativeapi::native_listener_id_t;
 
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum DragOperation {
-    None = 0,
-    Copy = 1,
-    Move = 2,
-    Link = 3,
-}
-
-impl DragOperation {
-    pub(crate) fn from_raw(raw: cnativeapi::native_drag_operation_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_DRAG_OPERATION_NONE => Self::None,
-            cnativeapi::NATIVE_DRAG_OPERATION_COPY => Self::Copy,
-            cnativeapi::NATIVE_DRAG_OPERATION_MOVE => Self::Move,
-            cnativeapi::NATIVE_DRAG_OPERATION_LINK => Self::Link,
-            _ => Self::None,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_drag_operation_t {
-        self as cnativeapi::native_drag_operation_t
-    }
-}
+define_enum!(DragOperation, cnativeapi::native_drag_operation_t, None, None => NATIVE_DRAG_OPERATION_NONE = 0, Copy => NATIVE_DRAG_OPERATION_COPY = 1, Move => NATIVE_DRAG_OPERATION_MOVE = 2, Link => NATIVE_DRAG_OPERATION_LINK = 3);
 
 /// One `DragSourceEvent`, in its concrete form.
 #[derive(Debug, Clone, PartialEq)]
@@ -53,31 +30,9 @@ impl DragSourceEvent {
     }
 }
 
-/// Owned handle to a native `DragSource`.
-#[derive(Debug)]
-#[repr(transparent)]
-pub struct DragSource {
-    handle: cnativeapi::native_drag_source_t,
-}
+define_handle!(DragSource, DragSourceRef, cnativeapi::native_drag_source_t, native_drag_source_free);
 
 impl DragSource {
-    /// Adopts a handle returned by the C API.
-    ///
-    /// # Safety
-    /// `handle` must be a live handle that is not owned elsewhere.
-    pub unsafe fn from_raw(handle: cnativeapi::native_drag_source_t) -> Option<Self> {
-        if handle == 0 {
-            None
-        } else {
-            Some(Self { handle })
-        }
-    }
-
-    /// Borrows the underlying C handle.
-    pub fn as_raw(&self) -> cnativeapi::native_drag_source_t {
-        self.handle
-    }
-
     /// Creates a new `DragSource`; returns `None` if the native side failed.
     pub fn new() -> Option<Self> {
         unsafe {
@@ -190,66 +145,19 @@ impl DragSource {
     }
 
     /// Registers `callback` for every `DragSourceEvent` this `DragSource` emits.
-    ///
-    /// The closure is dropped on the main thread once the listener is removed
-    /// or its emitter destroyed.
     pub fn add_listener(&self, callback: impl Fn(&DragSourceEvent) + Send + Sync + 'static) -> ListenerId {
         unsafe extern "C" fn trampoline(event: *const cnativeapi::native_drag_source_event_t, user_data: *mut std::ffi::c_void) {
-            if event.is_null() || user_data.is_null() {
-                return;
-            }
+            if event.is_null() || user_data.is_null() { return; }
             let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let callback = &*(user_data as *const Box<dyn Fn(&DragSourceEvent) + Send + Sync>);
-                if let Some(event) = DragSourceEvent::from_raw(&*event) {
-                    callback(&event);
-                }
+                let cb = &*(user_data as *const Box<dyn Fn(&DragSourceEvent) + Send + Sync>); if let Some(ev) = DragSourceEvent::from_raw(&*event) { cb(&ev); }
             }));
         }
-        let boxed: Box<Box<dyn Fn(&DragSourceEvent) + Send + Sync>> = Box::new(Box::new(callback));
-        let user_data = Box::into_raw(boxed) as *mut std::ffi::c_void;
-        unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-            if !user_data.is_null() {
-                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    drop(Box::from_raw(user_data as *mut Box<dyn Fn(&DragSourceEvent) + Send + Sync>));
-                }));
-            }
-        }
-        unsafe { cnativeapi::native_drag_source_add_listener(self.handle, Some(trampoline), user_data, Some(release)) }
+        let user_data = crate::support::box_user_data::<Box<dyn Fn(&DragSourceEvent) + Send + Sync>>(Box::new(callback));
+        unsafe { cnativeapi::native_drag_source_add_listener(self.handle, Some(trampoline), user_data, Some(crate::support::release_user_data::<Box<dyn Fn(&DragSourceEvent) + Send + Sync>>)) }
     }
 
     /// Unregisters a listener. Returns false if unknown.
-    pub fn remove_listener(&self, listener_id: ListenerId) -> bool {
-        unsafe { cnativeapi::native_drag_source_remove_listener(self.handle, listener_id) }
-    }
+    pub fn remove_listener(&self, listener_id: ListenerId) -> bool { unsafe { cnativeapi::native_drag_source_remove_listener(self.handle, listener_id) } }
 
-}
-
-impl Drop for DragSource {
-    fn drop(&mut self) {
-        if self.handle != 0 {
-            unsafe { cnativeapi::native_drag_source_free(self.handle) };
-        }
-    }
-}
-
-/// A `DragSource` owned elsewhere; using it does not release it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct DragSourceRef(cnativeapi::native_drag_source_t);
-
-impl DragSourceRef {
-    pub(crate) fn from_raw(handle: cnativeapi::native_drag_source_t) -> Self {
-        Self(handle)
-    }
-
-    pub fn as_raw(&self) -> cnativeapi::native_drag_source_t {
-        self.0
-    }
-
-    /// Runs `f` against the borrowed handle. The `DragSource` it receives
-    /// must not outlive the call.
-    pub fn with<R>(&self, f: impl FnOnce(&DragSource) -> R) -> R {
-        let borrowed = std::mem::ManuallyDrop::new(DragSource { handle: self.0 });
-        f(&borrowed)
-    }
 }
 

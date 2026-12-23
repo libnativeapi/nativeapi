@@ -5,41 +5,8 @@
 import CNativeAPI
 
 /// Owned handle to a native `EventDecision`.
-public class EventDecision {
-  public let nativeHandle: native_event_decision_t
-  private let ownsHandle: Bool
-  private var disposed = false
-
-  public init(nativeHandle: native_event_decision_t, ownsHandle: Bool = true) {
-    self.nativeHandle = nativeHandle
-    self.ownsHandle = ownsHandle
-  }
-
-  deinit {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
-    #if os(WASI)
-    performReleaseNativeHandle()
-    #else
-    native_handle_finalize_u64(nativeHandle)
-    #endif
-  }
-
-  /// Releases this reference now; call on the UI thread.
-  public func dispose() {
-    releaseNativeHandle()
-  }
-
-  /// Releases this reference with its own C ABI function if owned and not yet disposed.
-  public func releaseNativeHandle() {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
-    performReleaseNativeHandle()
-  }
-
-  func performReleaseNativeHandle() {
-    native_event_decision_free(nativeHandle)
-  }
+public class EventDecision: NativeHandleObject {
+  override func performReleaseNativeHandle() { native_event_decision_free(nativeHandle) }
 
   public func accept() -> Bool {
     return native_event_decision_accept(nativeHandle)
@@ -56,41 +23,8 @@ public class EventDecision {
 }
 
 /// Owned handle to a native `EventRequest`.
-public class EventRequest {
-  public let nativeHandle: native_event_request_t
-  private let ownsHandle: Bool
-  private var disposed = false
-
-  public init(nativeHandle: native_event_request_t, ownsHandle: Bool = true) {
-    self.nativeHandle = nativeHandle
-    self.ownsHandle = ownsHandle
-  }
-
-  deinit {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
-    #if os(WASI)
-    performReleaseNativeHandle()
-    #else
-    native_handle_finalize_u64(nativeHandle)
-    #endif
-  }
-
-  /// Releases this reference now; call on the UI thread.
-  public func dispose() {
-    releaseNativeHandle()
-  }
-
-  /// Releases this reference with its own C ABI function if owned and not yet disposed.
-  public func releaseNativeHandle() {
-    guard ownsHandle, !disposed else { return }
-    disposed = true
-    performReleaseNativeHandle()
-  }
-
-  func performReleaseNativeHandle() {
-    native_event_request_free(nativeHandle)
-  }
+public class EventRequest: NativeHandleObject {
+  override func performReleaseNativeHandle() { native_event_request_free(nativeHandle) }
 
   public var isCancelable: Bool {
     return native_event_request_is_cancelable(nativeHandle)

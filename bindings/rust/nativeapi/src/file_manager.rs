@@ -11,40 +11,7 @@ pub type ListenerId = cnativeapi::native_listener_id_t;
 
 pub type FileWatchId = u32;
 
-#[repr(i32)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub enum FileReadTextStatus {
-    Ok = 0,
-    InvalidPath = 1,
-    NotFound = 2,
-    PermissionDenied = 3,
-    TooLarge = 4,
-    InvalidUtf8 = 5,
-    NotAFile = 6,
-    IoError = 7,
-    Unsupported = 8,
-}
-
-impl FileReadTextStatus {
-    pub(crate) fn from_raw(raw: cnativeapi::native_file_read_text_status_t) -> Self {
-        match raw {
-            cnativeapi::NATIVE_FILE_READ_TEXT_STATUS_OK => Self::Ok,
-            cnativeapi::NATIVE_FILE_READ_TEXT_STATUS_INVALID_PATH => Self::InvalidPath,
-            cnativeapi::NATIVE_FILE_READ_TEXT_STATUS_NOT_FOUND => Self::NotFound,
-            cnativeapi::NATIVE_FILE_READ_TEXT_STATUS_PERMISSION_DENIED => Self::PermissionDenied,
-            cnativeapi::NATIVE_FILE_READ_TEXT_STATUS_TOO_LARGE => Self::TooLarge,
-            cnativeapi::NATIVE_FILE_READ_TEXT_STATUS_INVALID_UTF8 => Self::InvalidUtf8,
-            cnativeapi::NATIVE_FILE_READ_TEXT_STATUS_NOT_A_FILE => Self::NotAFile,
-            cnativeapi::NATIVE_FILE_READ_TEXT_STATUS_IO_ERROR => Self::IoError,
-            cnativeapi::NATIVE_FILE_READ_TEXT_STATUS_UNSUPPORTED => Self::Unsupported,
-            _ => Self::Ok,
-        }
-    }
-
-    pub(crate) fn to_raw(self) -> cnativeapi::native_file_read_text_status_t {
-        self as cnativeapi::native_file_read_text_status_t
-    }
-}
+define_enum!(FileReadTextStatus, cnativeapi::native_file_read_text_status_t, Ok, Ok => NATIVE_FILE_READ_TEXT_STATUS_OK = 0, InvalidPath => NATIVE_FILE_READ_TEXT_STATUS_INVALID_PATH = 1, NotFound => NATIVE_FILE_READ_TEXT_STATUS_NOT_FOUND = 2, PermissionDenied => NATIVE_FILE_READ_TEXT_STATUS_PERMISSION_DENIED = 3, TooLarge => NATIVE_FILE_READ_TEXT_STATUS_TOO_LARGE = 4, InvalidUtf8 => NATIVE_FILE_READ_TEXT_STATUS_INVALID_UTF8 = 5, NotAFile => NATIVE_FILE_READ_TEXT_STATUS_NOT_A_FILE = 6, IoError => NATIVE_FILE_READ_TEXT_STATUS_IO_ERROR = 7, Unsupported => NATIVE_FILE_READ_TEXT_STATUS_UNSUPPORTED = 8);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FileReadTextResult {
@@ -173,37 +140,19 @@ impl FileManager {
     }
 
     /// Registers `callback` for every `FileWatchEvent` this `FileManager` emits.
-    ///
-    /// The closure is dropped on the main thread once the listener is removed
-    /// or its emitter destroyed.
     pub fn add_listener(callback: impl Fn(&FileWatchEvent) + Send + Sync + 'static) -> ListenerId {
         unsafe extern "C" fn trampoline(event: *const cnativeapi::native_file_watch_event_t, user_data: *mut std::ffi::c_void) {
-            if event.is_null() || user_data.is_null() {
-                return;
-            }
+            if event.is_null() || user_data.is_null() { return; }
             let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let callback = &*(user_data as *const Box<dyn Fn(&FileWatchEvent) + Send + Sync>);
-                if let Some(event) = FileWatchEvent::from_raw(&*event) {
-                    callback(&event);
-                }
+                let cb = &*(user_data as *const Box<dyn Fn(&FileWatchEvent) + Send + Sync>); if let Some(ev) = FileWatchEvent::from_raw(&*event) { cb(&ev); }
             }));
         }
-        let boxed: Box<Box<dyn Fn(&FileWatchEvent) + Send + Sync>> = Box::new(Box::new(callback));
-        let user_data = Box::into_raw(boxed) as *mut std::ffi::c_void;
-        unsafe extern "C" fn release(user_data: *mut std::ffi::c_void) {
-            if !user_data.is_null() {
-                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    drop(Box::from_raw(user_data as *mut Box<dyn Fn(&FileWatchEvent) + Send + Sync>));
-                }));
-            }
-        }
-        unsafe { cnativeapi::native_file_manager_add_listener(Some(trampoline), user_data, Some(release)) }
+        let user_data = crate::support::box_user_data::<Box<dyn Fn(&FileWatchEvent) + Send + Sync>>(Box::new(callback));
+        unsafe { cnativeapi::native_file_manager_add_listener(Some(trampoline), user_data, Some(crate::support::release_user_data::<Box<dyn Fn(&FileWatchEvent) + Send + Sync>>)) }
     }
 
     /// Unregisters a listener. Returns false if unknown.
-    pub fn remove_listener(listener_id: ListenerId) -> bool {
-        unsafe { cnativeapi::native_file_manager_remove_listener(listener_id) }
-    }
+    pub fn remove_listener(listener_id: ListenerId) -> bool { unsafe { cnativeapi::native_file_manager_remove_listener(listener_id) } }
 
 }
 

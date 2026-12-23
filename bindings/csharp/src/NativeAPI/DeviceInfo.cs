@@ -14,50 +14,21 @@ public sealed partial class DeviceInfo
 {
     /// <summary>The shared instance backed by the native singleton.</summary>
     public static DeviceInfo Shared { get; } = new DeviceInfo();
-
     private DeviceInfo() { }
 
-    public string? GetName()
-    {
-        var rawResult = Interop.native_device_info_get_name();
-        return Interop.ConsumeString(rawResult);
-    }
+    public string? GetName() => Interop.ConsumeString(Interop.native_device_info_get_name());
 
-    public string? GetModel()
-    {
-        var rawResult = Interop.native_device_info_get_model();
-        return Interop.ConsumeString(rawResult);
-    }
+    public string? GetModel() => Interop.ConsumeString(Interop.native_device_info_get_model());
 
-    public string? GetManufacturer()
-    {
-        var rawResult = Interop.native_device_info_get_manufacturer();
-        return Interop.ConsumeString(rawResult);
-    }
+    public string? GetManufacturer() => Interop.ConsumeString(Interop.native_device_info_get_manufacturer());
 
-    public string? GetOsName()
-    {
-        var rawResult = Interop.native_device_info_get_os_name();
-        return Interop.ConsumeString(rawResult);
-    }
+    public string? GetOsName() => Interop.ConsumeString(Interop.native_device_info_get_os_name());
 
-    public string? GetOsVersion()
-    {
-        var rawResult = Interop.native_device_info_get_os_version();
-        return Interop.ConsumeString(rawResult);
-    }
+    public string? GetOsVersion() => Interop.ConsumeString(Interop.native_device_info_get_os_version());
 
-    public string? GetKernelVersion()
-    {
-        var rawResult = Interop.native_device_info_get_kernel_version();
-        return Interop.ConsumeString(rawResult);
-    }
+    public string? GetKernelVersion() => Interop.ConsumeString(Interop.native_device_info_get_kernel_version());
 
-    public string? GetArchitecture()
-    {
-        var rawResult = Interop.native_device_info_get_architecture();
-        return Interop.ConsumeString(rawResult);
-    }
+    public string? GetArchitecture() => Interop.ConsumeString(Interop.native_device_info_get_architecture());
 
 }
 

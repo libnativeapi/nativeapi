@@ -16,200 +16,35 @@ public partial class VirtualList : View
     public VirtualList(ulong nativeHandle, bool ownsHandle = true) : base(nativeHandle, ownsHandle) { }
 
     /// <summary>Creates a new VirtualList; returns null if the native side failed.</summary>
-    public new static VirtualList? Create()
-    {
-        var handle = Interop.native_virtual_list_create();
-        return handle == 0 ? null : new VirtualList(handle);
-    }
+    public new static VirtualList? Create() => Interop.WrapOwned(Interop.native_virtual_list_create(), static __h => new VirtualList(__h));
 
-    public void SetItemCount(int count)
-    {
-        try
-        {
-            Interop.native_virtual_list_set_item_count(NativeHandle, count);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetItemCount(int count) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_virtual_list_set_item_count(__h, count));
 
-    public int ItemCount
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_virtual_list_get_item_count(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public int ItemCount => Interop.WithHandle(this, NativeHandle, __h => Interop.native_virtual_list_get_item_count(__h));
 
-    public void SetVertical(bool isVertical)
-    {
-        try
-        {
-            Interop.native_virtual_list_set_vertical(NativeHandle, isVertical);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetVertical(bool isVertical) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_virtual_list_set_vertical(__h, isVertical));
 
-    public bool IsVertical
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_virtual_list_is_vertical(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public bool IsVertical => Interop.WithHandle(this, NativeHandle, __h => Interop.native_virtual_list_is_vertical(__h));
 
-    public new void SetSpacing(double spacing)
-    {
-        try
-        {
-            Interop.native_virtual_list_set_spacing(NativeHandle, spacing);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public new void SetSpacing(double spacing) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_virtual_list_set_spacing(__h, spacing));
 
-    public new double Spacing
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_virtual_list_get_spacing(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public new double Spacing => Interop.WithHandle(this, NativeHandle, __h => Interop.native_virtual_list_get_spacing(__h));
 
-    public void SetEstimatedItemExtent(double extent)
-    {
-        try
-        {
-            Interop.native_virtual_list_set_estimated_item_extent(NativeHandle, extent);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetEstimatedItemExtent(double extent) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_virtual_list_set_estimated_item_extent(__h, extent));
 
-    public double EstimatedItemExtent
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_virtual_list_get_estimated_item_extent(NativeHandle);
-                return rawResult;
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public double EstimatedItemExtent => Interop.WithHandle(this, NativeHandle, __h => Interop.native_virtual_list_get_estimated_item_extent(__h));
 
-    public void SetSlotContentView(long slotId, View? contentView)
-    {
-        try
-        {
-            Interop.native_virtual_list_set_slot_content_view(NativeHandle, slotId, contentView?.NativeHandle ?? 0);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetSlotContentView(long slotId, View? contentView) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_virtual_list_set_slot_content_view(__h, slotId, contentView?.NativeHandle ?? 0));
 
-    public void SetSlotExtent(long slotId, double extent)
-    {
-        try
-        {
-            Interop.native_virtual_list_set_slot_extent(NativeHandle, slotId, extent);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void SetSlotExtent(long slotId, double extent) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_virtual_list_set_slot_extent(__h, slotId, extent));
 
-    public Rectangle GetSlotFrame(long slotId)
-    {
-        try
-        {
-            var rawResult = Interop.native_virtual_list_get_slot_frame(NativeHandle, slotId);
-            return Rectangle.FromRaw(in rawResult);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public Rectangle GetSlotFrame(long slotId) => Interop.WithHandle(this, NativeHandle, __h => Rectangle.FromRaw(Interop.native_virtual_list_get_slot_frame(__h, slotId)));
 
-    public Point ScrollOffset
-    {
-        get
-        {
-            try
-            {
-                var rawResult = Interop.native_virtual_list_get_scroll_offset(NativeHandle);
-                return Point.FromRaw(in rawResult);
-            }
-            finally
-            {
-                GC.KeepAlive(this);
-            }
-        }
-    }
+    public Point ScrollOffset => Interop.WithHandle(this, NativeHandle, __h => Point.FromRaw(Interop.native_virtual_list_get_scroll_offset(__h)));
 
-    public void ScrollToIndex(int index, bool animated)
-    {
-        try
-        {
-            Interop.native_virtual_list_scroll_to_index(NativeHandle, index, animated);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void ScrollToIndex(int index, bool animated) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_virtual_list_scroll_to_index(__h, index, animated));
 
-    public void ReloadData()
-    {
-        try
-        {
-            Interop.native_virtual_list_reload_data(NativeHandle);
-        }
-        finally
-        {
-            GC.KeepAlive(this);
-        }
-    }
+    public void ReloadData() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_virtual_list_reload_data(__h));
 
     public void SetBindSlotHandler(Action<long, int>? handler)
     {

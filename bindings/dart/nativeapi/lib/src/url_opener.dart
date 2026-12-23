@@ -8,31 +8,11 @@ import 'dart:ffi' as ffi;
 import 'package:cnativeapi/cnativeapi.dart' as c;
 import 'package:ffi/ffi.dart' as pkg_ffi;
 
-enum UrlOpenErrorCode {
-  none(0),
-  invalidUrlEmpty(1),
-  invalidUrlMissingScheme(2),
-  invalidUrlUnsupportedScheme(3),
-  unsupportedPlatform(4),
-  invocationFailed(5);
+import 'shared_types.dart';
+import 'callbacks.dart';
 
-  /// Creates a [UrlOpenErrorCode] with its native integer [value].
-  const UrlOpenErrorCode(this.value);
-
-  /// The underlying native integer value.
-  final int value;
-
-  /// Returns the [UrlOpenErrorCode] matching [value], falling back to [UrlOpenErrorCode.none].
-  static UrlOpenErrorCode fromValue(int value) => switch (value) {
-    0 => UrlOpenErrorCode.none,
-    1 => UrlOpenErrorCode.invalidUrlEmpty,
-    2 => UrlOpenErrorCode.invalidUrlMissingScheme,
-    3 => UrlOpenErrorCode.invalidUrlUnsupportedScheme,
-    4 => UrlOpenErrorCode.unsupportedPlatform,
-    5 => UrlOpenErrorCode.invocationFailed,
-    _ => UrlOpenErrorCode.none,
-  };
-
+/// Raw C enum conversion for [UrlOpenErrorCode].
+extension UrlOpenErrorCodeNativeRaw on UrlOpenErrorCode {
   /// The corresponding raw C enum value.
   c.native_url_open_error_code_t get raw =>
       c.native_url_open_error_code_t.fromValue(value);
@@ -70,9 +50,7 @@ class UrlOpenResult {
       UrlOpenResult(
         success: raw.success,
         errorCode: UrlOpenErrorCode.fromValue(raw.error_codeAsInt),
-        errorMessage: raw.error_message == ffi.nullptr
-            ? null
-            : raw.error_message.cast<pkg_ffi.Utf8>().toDartString(),
+        errorMessage: NativeFfi.fromCString(raw.error_message),
       );
 
   /// Allocates the C form; free it with [freeNative].

@@ -8,31 +8,9 @@ use std::ffi::{CStr, CString};
 
 use crate::geometry::Point;
 
-/// Owned handle to a native `WindowShape`.
-#[derive(Debug)]
-#[repr(transparent)]
-pub struct WindowShape {
-    handle: cnativeapi::native_window_shape_t,
-}
+define_handle!(WindowShape, WindowShapeRef, cnativeapi::native_window_shape_t, native_window_shape_free);
 
 impl WindowShape {
-    /// Adopts a handle returned by the C API.
-    ///
-    /// # Safety
-    /// `handle` must be a live handle that is not owned elsewhere.
-    pub unsafe fn from_raw(handle: cnativeapi::native_window_shape_t) -> Option<Self> {
-        if handle == 0 {
-            None
-        } else {
-            Some(Self { handle })
-        }
-    }
-
-    /// Borrows the underlying C handle.
-    pub fn as_raw(&self) -> cnativeapi::native_window_shape_t {
-        self.handle
-    }
-
     /// Creates a new `WindowShape`; returns `None` if the native side failed.
     pub fn new() -> Option<Self> {
         unsafe {
@@ -66,34 +44,5 @@ impl WindowShape {
         }
     }
 
-}
-
-impl Drop for WindowShape {
-    fn drop(&mut self) {
-        if self.handle != 0 {
-            unsafe { cnativeapi::native_window_shape_free(self.handle) };
-        }
-    }
-}
-
-/// A `WindowShape` owned elsewhere; using it does not release it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct WindowShapeRef(cnativeapi::native_window_shape_t);
-
-impl WindowShapeRef {
-    pub(crate) fn from_raw(handle: cnativeapi::native_window_shape_t) -> Self {
-        Self(handle)
-    }
-
-    pub fn as_raw(&self) -> cnativeapi::native_window_shape_t {
-        self.0
-    }
-
-    /// Runs `f` against the borrowed handle. The `WindowShape` it receives
-    /// must not outlive the call.
-    pub fn with<R>(&self, f: impl FnOnce(&WindowShape) -> R) -> R {
-        let borrowed = std::mem::ManuallyDrop::new(WindowShape { handle: self.0 });
-        f(&borrowed)
-    }
 }
 
