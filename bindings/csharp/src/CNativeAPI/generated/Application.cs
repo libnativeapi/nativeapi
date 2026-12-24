@@ -10,6 +10,14 @@ using System.Threading;
 namespace CNativeAPI;
 
 [StructLayout(LayoutKind.Sequential)]
+public struct native_frontmost_application_t
+{
+    public CULong process_id;
+    public IntPtr identifier;
+    public IntPtr name;
+}
+
+[StructLayout(LayoutKind.Sequential)]
 public struct native_application_event_t
 {
     public int type;
@@ -169,6 +177,9 @@ public static partial class Interop
     public static extern int native_application_run_with_window(ulong window);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern native_frontmost_application_t native_application_get_frontmost_application();
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern native_window_list_t native_application_get_all_windows();
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
@@ -188,5 +199,8 @@ public static partial class Interop
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void native_application_set_primary_window(ulong window);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_frontmost_application_free(ref native_frontmost_application_t value);
 }
 

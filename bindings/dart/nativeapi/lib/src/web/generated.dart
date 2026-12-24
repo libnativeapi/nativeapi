@@ -3092,6 +3092,33 @@ class KeyboardMonitor {
   bool removeListener(ListenerId listenerId) => unsupported();
 }
 
+class FrontmostApplication {
+  const FrontmostApplication({
+    required this.processId,
+    required this.identifier,
+    required this.name,
+  });
+
+  final int processId;
+  final String? identifier;
+  final String? name;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FrontmostApplication &&
+          other.processId == processId &&
+          other.identifier == identifier &&
+          other.name == name);
+
+  @override
+  int get hashCode => Object.hash(processId, identifier, name);
+
+  @override
+  String toString() =>
+      'FrontmostApplication(processId: $processId, identifier: $identifier, name: $name)';
+}
+
 sealed class ApplicationEvent {
   const ApplicationEvent();
 }
@@ -3187,6 +3214,7 @@ class Application {
   Window? getPrimaryWindow() => unsupported();
   void setPrimaryWindow(Window? window) => unsupported();
   List<Window> getAllWindows() => unsupported();
+  FrontmostApplication getFrontmostApplication() => unsupported();
   void setLogLevel(LogLevel level) => unsupported();
   LogLevel getLogLevel() => unsupported();
   bool setLogFile(String path) => unsupported();

@@ -133,6 +133,8 @@ inline Value ToValue(const native_tray_icon_event_t& event);
 inline Value ToValue(const native_shortcut_options_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_shortcut_options_t* out, Arena& arena);
 inline Value ToValue(const native_shortcut_event_t& event);
+inline Value ToValue(const native_frontmost_application_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_frontmost_application_t* out, Arena& arena);
 inline Value ToValue(const native_application_event_t& event);
 
 inline Value ToValue(const native_clipboard_data_t& value) {
@@ -1309,6 +1311,26 @@ inline Value ToValue(const native_shortcut_event_t& event) {
   result.Set("shortcutId", Value::Number(static_cast<double>(event.shortcut_id)));
   result.Set("accelerator", Value::String(event.accelerator));
   return result;
+}
+
+inline Value ToValue(const native_frontmost_application_t& value) {
+  Value result = Value::Object();
+  result.Set("processId", Value::Number(static_cast<double>(value.process_id)));
+  result.Set("identifier", Value::String(value.identifier));
+  result.Set("name", Value::String(value.name));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_frontmost_application_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "FrontmostApplication")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "processId", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->process_id)) return false;
+  if (!GetField(env, value, "identifier", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->identifier)) return false;
+  if (!GetField(env, value, "name", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->name)) return false;
+  return true;
 }
 
 inline Value ToValue(const native_application_event_t& event) {

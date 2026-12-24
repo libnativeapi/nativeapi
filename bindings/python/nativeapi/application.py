@@ -43,6 +43,24 @@ class SystemSessionChangeReason(enum.IntEnum):
     REMOTE_CONTROL = 9
 
 
+@dataclass
+class FrontmostApplication:
+    process_id: int = 0
+    identifier: str = ""
+    name: str = ""
+
+    @classmethod
+    def _from_c(cls, raw: _C.native_frontmost_application_t) -> FrontmostApplication:
+        return cls(raw.process_id, _rt.decode(raw.identifier), _rt.decode(raw.name))
+
+    def _to_c(self) -> _C.native_frontmost_application_t:
+        raw = _C.native_frontmost_application_t()
+        raw.process_id = self.process_id
+        raw.identifier = _rt.encode(self.identifier)
+        raw.name = _rt.encode(self.name)
+        return raw
+
+
 @dataclass(frozen=True)
 class ApplicationEvent:
     """Base of every ApplicationEvent; listeners receive one of its subclasses."""
@@ -276,6 +294,13 @@ class Application:
     def get_all_windows() -> list[_window.Window]:
         raw = _C.native_application_get_all_windows()
         return _rt.take_handles(raw, raw.windows, _window.Window, _C.native_window_list_release)
+
+    @staticmethod
+    def get_frontmost_application() -> FrontmostApplication:
+        raw = _C.native_application_get_frontmost_application()
+        value = FrontmostApplication._from_c(raw)
+        _C.native_frontmost_application_free(_rt.byref(raw))
+        return value
 
     @staticmethod
     def set_log_level(level: LogLevel) -> None:

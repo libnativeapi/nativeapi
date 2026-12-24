@@ -1362,6 +1362,55 @@
           }
         },
         {
+          "key": "Application::GetFrontmostApplication",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the operating system's currently frontmost (active) application.",
+            "details": "Returns a lightweight snapshot without requesting screen-recording or accessibility permissions. When the active application cannot be determined, returns a default-initialized FrontmostApplication with `process_id == 0` and empty `identifier` and `name`.",
+            "returns": "Snapshot of the currently active application",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Queries `NSWorkspace.sharedWorkspace.frontmostApplication`\n- Windows: ✅ Fully supported - Queries `GetForegroundWindow()` and its owning process\n- Linux: ⚠️ X11 only - Queries `_NET_ACTIVE_WINDOW` (`_NET_WM_PID` / `WM_CLASS`); returns empty on Wayland\n- Android: ❌ Not applicable - Always returns an empty snapshot\n- iOS: ❌ Not applicable - Always returns an empty snapshot\n- OpenHarmony: ❌ Not applicable - Always returns an empty snapshot"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetFrontmostApplication",
+              "signature": "FrontmostApplication GetFrontmostApplication() const"
+            },
+            "csharp": {
+              "name": "GetFrontmostApplication",
+              "signature": "public FrontmostApplication GetFrontmostApplication()"
+            },
+            "dart": {
+              "name": "getFrontmostApplication",
+              "signature": "FrontmostApplication getFrontmostApplication()"
+            },
+            "go": {
+              "name": "FrontmostApplication",
+              "signature": "func (a application) FrontmostApplication() FrontmostApplication"
+            },
+            "js": {
+              "name": "getFrontmostApplication",
+              "signature": "static getFrontmostApplication(): FrontmostApplication"
+            },
+            "python": {
+              "name": "get_frontmost_application",
+              "signature": "@staticmethod\ndef get_frontmost_application() -> FrontmostApplication:"
+            },
+            "rust": {
+              "name": "get_frontmost_application",
+              "signature": "pub fn get_frontmost_application() -> FrontmostApplication"
+            },
+            "swift": {
+              "name": "getFrontmostApplication",
+              "signature": "func getFrontmostApplication() -> FrontmostApplication"
+            }
+          }
+        },
+        {
           "key": "Application::SetLogLevel",
           "kind": "method",
           "doc": {
@@ -1539,6 +1588,173 @@
             "swift": {
               "name": "getLogFile",
               "signature": "func getLogFile() -> String?"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "FrontmostApplication",
+      "kind": "struct",
+      "doc": {
+        "summary": "Snapshot of the operating system's currently active (frontmost) application.",
+        "details": "Returned by Application::GetFrontmostApplication(). When the foreground application cannot be determined (for example on Wayland, mobile platforms, or when no window is focused), `process_id` is 0 and `identifier` and `name` are empty strings."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "FrontmostApplication",
+          "signature": "struct FrontmostApplication"
+        },
+        "csharp": {
+          "name": "FrontmostApplication",
+          "signature": "public struct FrontmostApplication"
+        },
+        "dart": {
+          "name": "FrontmostApplication",
+          "signature": "class FrontmostApplication"
+        },
+        "go": {
+          "name": "FrontmostApplication",
+          "signature": "type FrontmostApplication struct"
+        },
+        "js": {
+          "name": "FrontmostApplication",
+          "signature": "export interface FrontmostApplication"
+        },
+        "python": {
+          "name": "FrontmostApplication",
+          "signature": "@dataclass\nclass FrontmostApplication:"
+        },
+        "rust": {
+          "name": "FrontmostApplication",
+          "signature": "pub struct FrontmostApplication"
+        },
+        "swift": {
+          "name": "FrontmostApplication",
+          "signature": "struct FrontmostApplication"
+        }
+      },
+      "members": [
+        {
+          "key": "FrontmostApplication::process_id",
+          "kind": "field",
+          "doc": {
+            "summary": "Operating system process ID, or 0 when unavailable."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "process_id",
+              "signature": "unsigned long process_id"
+            },
+            "csharp": {
+              "name": "ProcessId",
+              "signature": "public ulong ProcessId;"
+            },
+            "dart": {
+              "name": "processId",
+              "signature": "final int processId"
+            },
+            "go": {
+              "name": "ProcessID",
+              "signature": "ProcessID uint64"
+            },
+            "js": {
+              "name": "processId",
+              "signature": "processId: number"
+            },
+            "python": {
+              "name": "process_id",
+              "signature": "process_id: int = 0"
+            },
+            "rust": {
+              "name": "process_id",
+              "signature": "pub process_id: std::os::raw::c_ulong"
+            },
+            "swift": {
+              "name": "processId",
+              "signature": "var processId: CUnsignedLong"
+            }
+          }
+        },
+        {
+          "key": "FrontmostApplication::identifier",
+          "kind": "field",
+          "doc": {
+            "summary": "Platform application identifier, or empty string when unavailable:\n- macOS: bundle identifier (e.g. `com.apple.Terminal`), falling back to executable name.\n- Windows: executable filename (e.g. `Code.exe`), or empty if inaccessible.\n- Linux (X11): `WM_CLASS` instance name (falling back to class name or `/proc/<pid>/comm`)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "identifier",
+              "signature": "std::string identifier"
+            },
+            "csharp": {
+              "name": "Identifier",
+              "signature": "public string? Identifier;"
+            },
+            "dart": {
+              "name": "identifier",
+              "signature": "final String? identifier"
+            },
+            "go": {
+              "name": "Identifier",
+              "signature": "Identifier string"
+            },
+            "js": {
+              "name": "identifier",
+              "signature": "identifier: string"
+            },
+            "python": {
+              "name": "identifier",
+              "signature": "identifier: str = \"\""
+            },
+            "rust": {
+              "name": "identifier",
+              "signature": "pub identifier: Option<String>"
+            },
+            "swift": {
+              "name": "identifier",
+              "signature": "var identifier: String?"
+            }
+          }
+        },
+        {
+          "key": "FrontmostApplication::name",
+          "kind": "field",
+          "doc": {
+            "summary": "Human-readable application display name, or empty string when unavailable."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "name",
+              "signature": "std::string name"
+            },
+            "csharp": {
+              "name": "Name",
+              "signature": "public string? Name;"
+            },
+            "dart": {
+              "name": "name",
+              "signature": "final String? name"
+            },
+            "go": {
+              "name": "Name",
+              "signature": "Name string"
+            },
+            "js": {
+              "name": "name",
+              "signature": "name: string"
+            },
+            "python": {
+              "name": "name",
+              "signature": "name: str = \"\""
+            },
+            "rust": {
+              "name": "name",
+              "signature": "pub name: Option<String>"
+            },
+            "swift": {
+              "name": "name",
+              "signature": "var name: String?"
             }
           }
         }

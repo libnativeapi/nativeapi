@@ -2784,6 +2784,13 @@ enum native_system_session_change_reason_t {
       );
 }
 
+final class native_frontmost_application_t extends Struct {
+  @UnsignedLong()
+  external int process_id;
+  external Pointer<Char> identifier;
+  external Pointer<Char> name;
+}
+
 enum native_application_event_type_t {
   NATIVE_APPLICATION_EVENT_TYPE_STARTED(0),
   NATIVE_APPLICATION_EVENT_TYPE_EXITING(1),
@@ -7118,6 +7125,10 @@ external bool native_keyboard_monitor_remove_listener(
   int keyboard_monitor,
   int listener_id,
 );
+@Native<Void Function(Pointer<native_frontmost_application_t>)>()
+external void native_frontmost_application_free(
+  Pointer<native_frontmost_application_t> value,
+);
 @Native<Int Function()>()
 external int native_application_run();
 @Native<Int Function(native_window_t)>()
@@ -7179,6 +7190,9 @@ external int native_application_get_primary_window();
 external void native_application_set_primary_window(int window);
 @Native<native_window_list_t Function()>()
 external native_window_list_t native_application_get_all_windows();
+@Native<native_frontmost_application_t Function()>()
+external native_frontmost_application_t
+native_application_get_frontmost_application();
 @Native<Void Function(UnsignedInt)>(symbol: 'native_application_set_log_level')
 external void _native_application_set_log_level(int level);
 void native_application_set_log_level(native_log_level_t level) =>

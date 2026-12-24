@@ -2752,6 +2752,21 @@
           ]
         },
         {
+          "key": "FrontmostApplication",
+          "kind": "struct",
+          "summary": "Snapshot of the operating system's currently active (frontmost) application.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
           "key": "LogLevel",
           "kind": "enum",
           "summary": "Severity threshold for NativeAPI's internal diagnostic log.",

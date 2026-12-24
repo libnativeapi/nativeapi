@@ -19,6 +19,39 @@ define_enum!(SystemShutdownReason, cnativeapi::native_system_shutdown_reason_t, 
 
 define_enum!(SystemSessionChangeReason, cnativeapi::native_system_session_change_reason_t, Unknown, Unknown => NATIVE_SYSTEM_SESSION_CHANGE_REASON_UNKNOWN = 0, ConsoleConnect => NATIVE_SYSTEM_SESSION_CHANGE_REASON_CONSOLE_CONNECT = 1, ConsoleDisconnect => NATIVE_SYSTEM_SESSION_CHANGE_REASON_CONSOLE_DISCONNECT = 2, RemoteConnect => NATIVE_SYSTEM_SESSION_CHANGE_REASON_REMOTE_CONNECT = 3, RemoteDisconnect => NATIVE_SYSTEM_SESSION_CHANGE_REASON_REMOTE_DISCONNECT = 4, SessionLogon => NATIVE_SYSTEM_SESSION_CHANGE_REASON_SESSION_LOGON = 5, SessionLogoff => NATIVE_SYSTEM_SESSION_CHANGE_REASON_SESSION_LOGOFF = 6, SessionLock => NATIVE_SYSTEM_SESSION_CHANGE_REASON_SESSION_LOCK = 7, SessionUnlock => NATIVE_SYSTEM_SESSION_CHANGE_REASON_SESSION_UNLOCK = 8, RemoteControl => NATIVE_SYSTEM_SESSION_CHANGE_REASON_REMOTE_CONTROL = 9);
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FrontmostApplication {
+    pub process_id: std::os::raw::c_ulong,
+    pub identifier: Option<String>,
+    pub name: Option<String>,
+}
+
+impl FrontmostApplication {
+    pub(crate) unsafe fn from_raw(raw: &cnativeapi::native_frontmost_application_t) -> Self {
+        Self {
+            process_id: raw.process_id,
+            identifier: if raw.identifier.is_null() { None } else { Some(CStr::from_ptr(raw.identifier).to_string_lossy().into_owned()) },
+            name: if raw.name.is_null() { None } else { Some(CStr::from_ptr(raw.name).to_string_lossy().into_owned()) },
+        }
+    }
+
+    pub(crate) fn to_raw(&self) -> RawOfFrontmostApplication {
+        let mut raw = cnativeapi::native_frontmost_application_t::default();
+        raw.process_id = self.process_id;
+        let identifier_owned = self.identifier.as_deref().map(|value| CString::new(value).unwrap_or_default());
+        raw.identifier = identifier_owned.as_ref().map_or(std::ptr::null_mut(), |value| value.as_ptr() as *mut _);
+        let name_owned = self.name.as_deref().map(|value| CString::new(value).unwrap_or_default());
+        raw.name = name_owned.as_ref().map_or(std::ptr::null_mut(), |value| value.as_ptr() as *mut _);
+        RawOfFrontmostApplication { raw, _owned: (identifier_owned, name_owned) }
+    }
+}
+
+/// `FrontmostApplication` in its C form, keeping any borrowed buffers alive.
+pub(crate) struct RawOfFrontmostApplication {
+    pub(crate) raw: cnativeapi::native_frontmost_application_t,
+    _owned: (Option<CString>, Option<CString>),
+}
+
 /// One `ApplicationEvent`, in its concrete form.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ApplicationEvent {
@@ -226,6 +259,15 @@ impl Application {
             // Handles are now owned by `items`; drop just the array.
             cnativeapi::native_window_list_release(&mut list);
             items
+        }
+    }
+
+    pub fn get_frontmost_application() -> FrontmostApplication {
+        unsafe {
+            let mut raw = cnativeapi::native_application_get_frontmost_application();
+            let result = FrontmostApplication::from_raw(&raw);
+            cnativeapi::native_frontmost_application_free(&mut raw);
+            result
         }
     }
 

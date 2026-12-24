@@ -37,6 +37,80 @@ extension SystemSessionChangeReasonNativeRaw on SystemSessionChangeReason {
       c.native_system_session_change_reason_t.fromValue(value);
 }
 
+/// Snapshot of the operating system's currently active (frontmost) application.
+///
+/// Returned by Application::GetFrontmostApplication(). When the foreground application cannot be determined (for example on Wayland, mobile platforms, or when no window is focused), `process_id` is 0 and `identifier` and `name` are empty strings.
+class FrontmostApplication {
+  /// Creates a [FrontmostApplication] value.
+  const FrontmostApplication({
+    required this.processId,
+    required this.identifier,
+    required this.name,
+  });
+
+  /// Operating system process ID, or 0 when unavailable.
+  final int processId;
+
+  /// Platform application identifier, or empty string when unavailable:
+  /// - macOS: bundle identifier (e.g. `com.apple.Terminal`), falling back to executable name.
+  /// - Windows: executable filename (e.g. `Code.exe`), or empty if inaccessible.
+  /// - Linux (X11): `WM_CLASS` instance name (falling back to class name or `/proc/<pid>/comm`).
+  final String? identifier;
+
+  /// Human-readable application display name, or empty string when unavailable.
+  final String? name;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FrontmostApplication &&
+          other.processId == processId &&
+          other.identifier == identifier &&
+          other.name == name);
+
+  @override
+  int get hashCode => Object.hash(processId, identifier, name);
+
+  @override
+  String toString() =>
+      'FrontmostApplication(processId: $processId, identifier: $identifier, name: $name)';
+
+  /// Reads a [FrontmostApplication] from its native C form.
+  factory FrontmostApplication.fromNative(
+    c.native_frontmost_application_t raw,
+  ) => FrontmostApplication(
+    processId: raw.process_id,
+    identifier: NativeFfi.fromCString(raw.identifier),
+    name: NativeFfi.fromCString(raw.name),
+  );
+
+  /// Allocates the C form; free it with [freeNative].
+  ffi.Pointer<c.native_frontmost_application_t> allocNative() {
+    final pointer = pkg_ffi.calloc<c.native_frontmost_application_t>();
+    pointer.ref.process_id = processId;
+    pointer.ref.identifier = identifier == null
+        ? ffi.nullptr
+        : identifier!.toNativeUtf8().cast<ffi.Char>();
+    pointer.ref.name = name == null
+        ? ffi.nullptr
+        : name!.toNativeUtf8().cast<ffi.Char>();
+    return pointer;
+  }
+
+  /// Frees a native C struct previously allocated by [allocNative].
+  static void freeNative(
+    ffi.Pointer<c.native_frontmost_application_t> pointer,
+  ) {
+    if (pointer.ref.identifier != ffi.nullptr) {
+      pkg_ffi.calloc.free(pointer.ref.identifier);
+    }
+    if (pointer.ref.name != ffi.nullptr) {
+      pkg_ffi.calloc.free(pointer.ref.name);
+    }
+    pkg_ffi.calloc.free(pointer);
+  }
+}
+
 /// Application lifecycle events
 sealed class ApplicationEvent {
   /// Creates a [ApplicationEvent].
@@ -696,6 +770,29 @@ class Application {
     c.native_window_list_release(listPointer);
     pkg_ffi.calloc.free(listPointer);
     return items;
+  }
+
+  /// Gets the operating system's currently frontmost (active) application.
+  ///
+  /// Returns a lightweight snapshot without requesting screen-recording or accessibility permissions. When the active application cannot be determined, returns a default-initialized FrontmostApplication with `process_id == 0` and empty `identifier` and `name`.
+  ///
+  /// Returns: Snapshot of the currently active application
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Queries `NSWorkspace.sharedWorkspace.frontmostApplication`
+  /// - Windows: ✅ Fully supported - Queries `GetForegroundWindow()` and its owning process
+  /// - Linux: ⚠️ X11 only - Queries `_NET_ACTIVE_WINDOW` (`_NET_WM_PID` / `WM_CLASS`); returns empty on Wayland
+  /// - Android: ❌ Not applicable - Always returns an empty snapshot
+  /// - iOS: ❌ Not applicable - Always returns an empty snapshot
+  /// - OpenHarmony: ❌ Not applicable - Always returns an empty snapshot
+  FrontmostApplication getFrontmostApplication() {
+    final raw = c.native_application_get_frontmost_application();
+    final result = FrontmostApplication.fromNative(raw);
+    final rawPointer = pkg_ffi.calloc<c.native_frontmost_application_t>();
+    rawPointer.ref = raw;
+    c.native_frontmost_application_free(rawPointer);
+    pkg_ffi.calloc.free(rawPointer);
+    return result;
   }
 
   /// Sets the minimum severity written by NativeAPI's internal logger.

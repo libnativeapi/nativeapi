@@ -41,6 +41,42 @@ public enum SystemSessionChangeReason
     RemoteControl = 9,
 }
 
+public struct FrontmostApplication
+{
+    public ulong ProcessId;
+    public string? Identifier;
+    public string? Name;
+
+    public FrontmostApplication(ulong processId, string? identifier, string? name)
+    {
+        ProcessId = processId;
+        Identifier = identifier;
+        Name = name;
+    }
+
+    internal static FrontmostApplication FromRaw(in native_frontmost_application_t raw)
+    {
+        return new FrontmostApplication((ulong)raw.process_id.Value, Marshal.PtrToStringUTF8(raw.identifier), Marshal.PtrToStringUTF8(raw.name));
+    }
+
+    internal native_frontmost_application_t ToRaw()
+    {
+        var raw = new native_frontmost_application_t();
+        raw.process_id = new CULong(checked((nuint)ProcessId));
+        raw.identifier = Marshal.StringToCoTaskMemUTF8(Identifier);
+        raw.name = Marshal.StringToCoTaskMemUTF8(Name);
+        return raw;
+    }
+
+    internal static void ReleaseRaw(ref native_frontmost_application_t raw)
+    {
+        Marshal.FreeCoTaskMem(raw.identifier);
+        raw.identifier = IntPtr.Zero;
+        Marshal.FreeCoTaskMem(raw.name);
+        raw.name = IntPtr.Zero;
+    }
+}
+
 /// <summary>One ApplicationEvent, in its concrete form.</summary>
 public abstract record ApplicationEvent
 {
@@ -159,6 +195,14 @@ public sealed partial class Application
         // The handles now belong to `items`; free just the array.
         Interop.native_window_list_release(ref rawResult);
         return items;
+    }
+
+    public FrontmostApplication GetFrontmostApplication()
+    {
+        var rawResult = Interop.native_application_get_frontmost_application();
+        var result = FrontmostApplication.FromRaw(in rawResult);
+        Interop.native_frontmost_application_free(ref rawResult);
+        return result;
     }
 
     public void SetLogLevel(LogLevel level) => Interop.native_application_set_log_level((int)level);

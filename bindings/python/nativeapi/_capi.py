@@ -476,6 +476,10 @@ class native_shortcut_event_t(Structure):
     pass
 
 
+class native_frontmost_application_t(Structure):
+    pass
+
+
 class native_application_event_exiting_t(Structure):
     pass
 
@@ -1189,6 +1193,11 @@ native_shortcut_event_t._fields_ = [
     ("shortcut_id", c_uint),
     ("accelerator", c_char_p),
     ("data", native_shortcut_event_data_t),
+]
+native_frontmost_application_t._fields_ = [
+    ("process_id", c_ulong),
+    ("identifier", c_char_p),
+    ("name", c_char_p),
 ]
 native_application_event_exiting_t._fields_ = [
     ("exit_code", c_int),
@@ -2415,6 +2424,7 @@ native_keyboard_monitor_remove_listener = function("native_keyboard_monitor_remo
 
 # application.h
 
+native_frontmost_application_free = function("native_frontmost_application_free", None, [POINTER(native_frontmost_application_t)])
 native_application_run = function("native_application_run", c_int, [])
 native_application_run_with_window = function("native_application_run_with_window", c_int, [c_uint64])
 native_application_quit = function("native_application_quit", None, [c_int])
@@ -2440,6 +2450,7 @@ native_application_set_menu_bar = function("native_application_set_menu_bar", c_
 native_application_get_primary_window = function("native_application_get_primary_window", c_uint64, [])
 native_application_set_primary_window = function("native_application_set_primary_window", None, [c_uint64])
 native_application_get_all_windows = function("native_application_get_all_windows", native_window_list_t, [])
+native_application_get_frontmost_application = function("native_application_get_frontmost_application", native_frontmost_application_t, [])
 native_application_set_log_level = function("native_application_set_log_level", None, [c_int])
 native_application_get_log_level = function("native_application_get_log_level", c_int, [])
 native_application_set_log_file = function("native_application_set_log_file", c_bool, [c_char_p])

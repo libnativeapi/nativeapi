@@ -37,6 +37,12 @@ export const SystemSessionChangeReason = {
 } as const;
 export type SystemSessionChangeReason = (typeof SystemSessionChangeReason)[keyof typeof SystemSessionChangeReason];
 
+export interface FrontmostApplication {
+  processId: number;
+  identifier: string;
+  name: string;
+}
+
 export type ApplicationEvent =
   | { type: "started" }
   | { type: "exiting"; exitCode: number }
@@ -153,6 +159,10 @@ export class Application {
 
   static getAllWindows(): Window[] {
     return (native.native_application_get_all_windows() as bigint[]).map((handle) => new Window(handle));
+  }
+
+  static getFrontmostApplication(): FrontmostApplication {
+    return native.native_application_get_frontmost_application();
   }
 
   static setLogLevel(level: LogLevel): void {

@@ -81,6 +81,39 @@ public enum SystemSessionChangeReason: CInt {
   }
 }
 
+public struct FrontmostApplication {
+  public var processId: CUnsignedLong
+  public var identifier: String?
+  public var name: String?
+
+  public init(processId: CUnsignedLong, identifier: String? = nil, name: String? = nil) {
+    self.processId = processId
+    self.identifier = identifier
+    self.name = name
+  }
+}
+
+extension FrontmostApplication {
+  init(raw: native_frontmost_application_t) {
+    self.init(processId: raw.process_id, identifier: raw.identifier.map { String(cString: $0) }, name: raw.name.map { String(cString: $0) })
+  }
+
+  func toRaw() -> native_frontmost_application_t {
+    var raw = native_frontmost_application_t()
+    raw.process_id = self.processId
+    raw.identifier = self.identifier.flatMap { nativeapiStrdup($0) }
+    raw.name = self.name.flatMap { nativeapiStrdup($0) }
+    return raw
+  }
+
+  static func releaseRaw(_ raw: inout native_frontmost_application_t) {
+    nativeapiFree(raw.identifier)
+    raw.identifier = nil
+    nativeapiFree(raw.name)
+    raw.name = nil
+  }
+}
+
 /// One `ApplicationEvent`, in its concrete form.
 public enum ApplicationEvent {
   case started
@@ -246,6 +279,13 @@ public final class Application: Sendable {
     // The handles now belong to `items`; free just the array.
     native_window_list_release(&list)
     return items
+  }
+
+  public func getFrontmostApplication() -> FrontmostApplication {
+    var raw = native_application_get_frontmost_application()
+    let result = FrontmostApplication(raw: raw)
+    native_frontmost_application_free(&raw)
+    return result
   }
 
   public func setLogLevel(_ level: LogLevel) -> Void {

@@ -8503,6 +8503,36 @@ const (
 	SystemSessionChangeReasonRemoteControl     SystemSessionChangeReason = 9
 )
 
+type FrontmostApplication struct {
+	ProcessID  uint64
+	Identifier string
+	Name       string
+}
+
+func fromCFrontmostApplication(raw C.native_frontmost_application_t) FrontmostApplication {
+	return FrontmostApplication{
+		ProcessID:  uint64(raw.process_id),
+		Identifier: C.GoString(raw.identifier),
+		Name:       C.GoString(raw.name),
+	}
+}
+func toCFrontmostApplication(value FrontmostApplication) (C.native_frontmost_application_t, func()) {
+	var raw C.native_frontmost_application_t
+	var cleanup []func()
+	raw.process_id = C.ulong(value.ProcessID)
+	cField1 := C.CString(value.Identifier)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField1)) })
+	raw.identifier = cField1
+	cField2 := C.CString(value.Name)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField2)) })
+	raw.name = cField2
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
 // ApplicationEventType identifies the active event variant.
 type ApplicationEventType int32
 
@@ -8714,6 +8744,11 @@ func (a application) AllWindows() []*Window {
 	result := C.native_application_get_all_windows()
 	defer C.native_window_list_release(&result)
 	return listWindowFromC(result, false)
+}
+func (a application) FrontmostApplication() FrontmostApplication {
+	result := C.native_application_get_frontmost_application()
+	defer C.native_frontmost_application_free(&result)
+	return fromCFrontmostApplication(result)
 }
 func (a application) SetLogLevel(level LogLevel) {
 	C.native_application_set_log_level(C.native_log_level_t(level))

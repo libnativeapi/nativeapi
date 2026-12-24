@@ -179,6 +179,14 @@ napi_value Js_native_application_get_all_windows(napi_env env, napi_callback_inf
   return value.ToJs(env);
 }
 
+napi_value Js_native_application_get_frontmost_application(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  auto result = OnMainThread([&] { return native_application_get_frontmost_application(); });
+  Value value = ToValue(result);
+  native_frontmost_application_free(&result);
+  return value.ToJs(env);
+}
+
 napi_value Js_native_application_set_log_level(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   native_log_level_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[0], &p0));
@@ -251,6 +259,7 @@ void RegisterApplication(napi_env env, napi_value exports) {
   Export(env, exports, "native_application_get_primary_window", Js_native_application_get_primary_window);
   Export(env, exports, "native_application_set_primary_window", Js_native_application_set_primary_window);
   Export(env, exports, "native_application_get_all_windows", Js_native_application_get_all_windows);
+  Export(env, exports, "native_application_get_frontmost_application", Js_native_application_get_frontmost_application);
   Export(env, exports, "native_application_set_log_level", Js_native_application_set_log_level);
   Export(env, exports, "native_application_get_log_level", Js_native_application_get_log_level);
   Export(env, exports, "native_application_set_log_file", Js_native_application_set_log_file);
