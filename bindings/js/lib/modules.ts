@@ -42,6 +42,7 @@ export * from "./window_manager.ts";
 export * from "./window_drag_session.ts";
 export * from "./drag_source.ts";
 export * from "./drop_target.ts";
+export * from "./share_manager.ts";
 export * from "./positioning_strategy.ts";
 export * from "./menu.ts";
 export * from "./tray_icon.ts";

@@ -2745,6 +2745,101 @@ class DropTarget {
   bool removeListener(ListenerId listenerId) => unsupported();
 }
 
+class ShareContent {
+  const ShareContent({
+    this.text,
+    this.url,
+    this.title,
+    this.image,
+    this.filePaths = const [],
+    required this.mimeType,
+    this.parentWindow,
+  });
+
+  final String? text;
+  final String? url;
+  final String? title;
+  final Image? image;
+  final List<String> filePaths;
+  final String? mimeType;
+  final Window? parentWindow;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ShareContent &&
+          other.text == text &&
+          other.url == url &&
+          other.title == title &&
+          other.image == image &&
+          _listEquals(other.filePaths, filePaths) &&
+          other.mimeType == mimeType &&
+          other.parentWindow == parentWindow);
+
+  @override
+  int get hashCode => Object.hash(
+    text,
+    url,
+    title,
+    image,
+    Object.hashAll(filePaths),
+    mimeType,
+    parentWindow,
+  );
+
+  @override
+  String toString() =>
+      'ShareContent(text: $text, url: $url, title: $title, image: $image, filePaths: $filePaths, mimeType: $mimeType, parentWindow: $parentWindow)';
+
+  static bool _listEquals<T>(List<T> a, List<T> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+}
+
+class ShareResult {
+  const ShareResult({
+    required this.status,
+    required this.chosenTarget,
+    required this.errorMessage,
+  });
+
+  final ShareStatus status;
+  final String? chosenTarget;
+  final String? errorMessage;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ShareResult &&
+          other.status == status &&
+          other.chosenTarget == chosenTarget &&
+          other.errorMessage == errorMessage);
+
+  @override
+  int get hashCode => Object.hash(status, chosenTarget, errorMessage);
+
+  @override
+  String toString() =>
+      'ShareResult(status: $status, chosenTarget: $chosenTarget, errorMessage: $errorMessage)';
+}
+
+class ShareManager {
+  const ShareManager._();
+  static const ShareManager instance = ShareManager._();
+  bool isSupported() => unsupported();
+  void share(ShareContent content, void Function(ShareResult) callback) =>
+      unsupported();
+  void shareAnchored(
+    ShareContent content,
+    Rectangle anchorRect,
+    void Function(ShareResult) callback,
+  ) => unsupported();
+}
+
 class PopupLayoutResult {
   const PopupLayoutResult({
     required this.bounds,

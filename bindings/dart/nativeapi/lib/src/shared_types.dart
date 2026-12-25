@@ -1320,6 +1320,40 @@ enum DragOperation {
   };
 }
 
+/// Outcome status reported when a system share sheet session settles.
+enum ShareStatus {
+  /// No final outcome yet (initial/default value).
+  none(0),
+
+  /// User completed sharing with a target application or service.
+  completed(1),
+
+  /// User dismissed or canceled the share sheet without selecting a target.
+  canceled(2),
+
+  /// Sharing failed due to invalid/empty content, file access error, or an OS failure.
+  failed(3),
+
+  /// System share sheet is not supported on the current platform or host.
+  unsupported(4);
+
+  /// Creates a [ShareStatus] with its native integer [value].
+  const ShareStatus(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [ShareStatus] matching [value], falling back to [ShareStatus.none].
+  static ShareStatus fromValue(int value) => switch (value) {
+    0 => ShareStatus.none,
+    1 => ShareStatus.completed,
+    2 => ShareStatus.canceled,
+    3 => ShareStatus.failed,
+    4 => ShareStatus.unsupported,
+    _ => ShareStatus.none,
+  };
+}
+
 /// Type of positioning strategy.
 enum PositioningStrategyType {
   /// Position at fixed screen coordinates.

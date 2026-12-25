@@ -46,6 +46,7 @@
 #include "capi/window_drag_session_c.h"
 #include "capi/drag_source_c.h"
 #include "capi/drop_target_c.h"
+#include "capi/share_manager_c.h"
 #include "capi/positioning_strategy_c.h"
 #include "capi/menu_c.h"
 #include "capi/tray_icon_c.h"
@@ -128,6 +129,10 @@ inline Value ToValue(const native_window_event_t& event);
 inline Value ToValue(const native_window_drag_event_t& event);
 inline Value ToValue(const native_drag_source_event_t& event);
 inline Value ToValue(const native_drop_target_event_t& event);
+inline Value ToValue(const native_share_content_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_share_content_t* out, Arena& arena);
+inline Value ToValue(const native_share_result_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_share_result_t* out, Arena& arena);
 inline Value ToValue(const native_popup_layout_result_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_popup_layout_result_t* out, Arena& arena);
 inline Value ToValue(const native_menu_event_t& event);
@@ -1201,6 +1206,58 @@ inline Value ToValue(const native_drop_target_event_t& event) {
   result.Set("windowId", Value::Number(static_cast<double>(event.window_id)));
   result.Set("position", ToValue(event.position));
   return result;
+}
+
+inline Value ToValue(const native_share_content_t& value) {
+  Value result = Value::Object();
+  result.Set("text", Value::String(value.text));
+  result.Set("url", Value::String(value.url));
+  result.Set("title", Value::String(value.title));
+  result.Set("image", Value::BigInt(value.image));
+  result.Set("filePaths", CopyStringList(value.file_paths));
+  result.Set("mimeType", Value::String(value.mime_type));
+  result.Set("parentWindow", Value::BigInt(value.parent_window));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_share_content_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "ShareContent")) return false;
+  napi_value field = nullptr;
+  if (!GetOptionalField(env, value, "text", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->text)) return false;
+  if (!GetOptionalField(env, value, "url", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->url)) return false;
+  if (!GetOptionalField(env, value, "title", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->title)) return false;
+  if (!GetOptionalField(env, value, "image", &field)) return false;
+  if (field != nullptr && !GetHandle(env, field, &out->image)) return false;
+  if (!GetOptionalField(env, value, "filePaths", &field)) return false;
+  if (field != nullptr && !GetStringList(env, field, arena, &out->file_paths)) return false;
+  if (!GetField(env, value, "mimeType", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->mime_type)) return false;
+  if (!GetOptionalField(env, value, "parentWindow", &field)) return false;
+  if (field != nullptr && !GetHandle(env, field, &out->parent_window)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_share_result_t& value) {
+  Value result = Value::Object();
+  result.Set("status", Value::Number(static_cast<double>(value.status)));
+  result.Set("chosenTarget", Value::String(value.chosen_target));
+  result.Set("errorMessage", Value::String(value.error_message));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_share_result_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "ShareResult")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "status", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->status)) return false;
+  if (!GetField(env, value, "chosenTarget", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->chosen_target)) return false;
+  if (!GetField(env, value, "errorMessage", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->error_message)) return false;
+  return true;
 }
 
 inline Value ToValue(const native_popup_layout_result_t& value) {

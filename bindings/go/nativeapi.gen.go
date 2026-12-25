@@ -7405,6 +7405,140 @@ func (dt *DropTarget) RemoveListener(id ListenerID) error {
 	return nil
 }
 
+type ShareStatus int32
+
+const (
+	ShareStatusNone        ShareStatus = 0
+	ShareStatusCompleted   ShareStatus = 1
+	ShareStatusCanceled    ShareStatus = 2
+	ShareStatusFailed      ShareStatus = 3
+	ShareStatusUnsupported ShareStatus = 4
+)
+
+type ShareContent struct {
+	Text         *string
+	URL          *string
+	Title        *string
+	Image        *Image
+	FilePaths    []string
+	MimeType     string
+	ParentWindow *Window
+}
+
+func fromCShareContent(raw C.native_share_content_t) ShareContent {
+	return ShareContent{
+		Text:         optionalStringFromC(raw.text),
+		URL:          optionalStringFromC(raw.url),
+		Title:        optionalStringFromC(raw.title),
+		Image:        wrapImage(uint64(C.native_handle_retain(raw.image)), false),
+		FilePaths:    stringsFromC(raw.file_paths),
+		MimeType:     C.GoString(raw.mime_type),
+		ParentWindow: wrapWindow(uint64(C.native_handle_retain(raw.parent_window)), false),
+	}
+}
+func toCShareContent(value ShareContent) (C.native_share_content_t, func()) {
+	var raw C.native_share_content_t
+	var cleanup []func()
+	var cField0 *C.char
+	if value.Text != nil {
+		cField0 = C.CString(*value.Text)
+		cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField0)) })
+	}
+	raw.text = cField0
+	var cField1 *C.char
+	if value.URL != nil {
+		cField1 = C.CString(*value.URL)
+		cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField1)) })
+	}
+	raw.url = cField1
+	var cField2 *C.char
+	if value.Title != nil {
+		cField2 = C.CString(*value.Title)
+		cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField2)) })
+	}
+	raw.title = cField2
+	raw.image = C.native_image_t(value.Image.nativeHandleValue())
+	cField4, cField4Cleanup := stringsToC(value.FilePaths)
+	cleanup = append(cleanup, func() { cField4Cleanup() })
+	raw.file_paths = cField4
+	cField5 := C.CString(value.MimeType)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField5)) })
+	raw.mime_type = cField5
+	raw.parent_window = C.native_window_t(value.ParentWindow.nativeHandleValue())
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type ShareResult struct {
+	Status       ShareStatus
+	ChosenTarget string
+	ErrorMessage string
+}
+
+func fromCShareResult(raw C.native_share_result_t) ShareResult {
+	return ShareResult{
+		Status:       ShareStatus(raw.status),
+		ChosenTarget: C.GoString(raw.chosen_target),
+		ErrorMessage: C.GoString(raw.error_message),
+	}
+}
+func toCShareResult(value ShareResult) (C.native_share_result_t, func()) {
+	var raw C.native_share_result_t
+	var cleanup []func()
+	raw.status = C.native_share_status_t(value.Status)
+	cField1 := C.CString(value.ChosenTarget)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField1)) })
+	raw.chosen_target = cField1
+	cField2 := C.CString(value.ErrorMessage)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField2)) })
+	raw.error_message = cField2
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type shareManager struct{}
+
+var ShareManager = shareManager{}
+
+func (sm shareManager) IsSupported() bool {
+	result := C.native_share_manager_is_supported()
+	return bool(result)
+}
+func (sm shareManager) Share(content ShareContent, callback func(ShareResult)) {
+	cArg0, cArg0Cleanup := toCShareContent(content)
+	defer cArg0Cleanup()
+	var cArg1Fn C.native_share_manager_share_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if callback != nil {
+		cArg1Data = newCallback(callback)
+		cArg1Fn = C.native_share_manager_share_callback_t(C.go_get_native_share_manager_share_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_share_manager_share(cArg0, cArg1Fn, cArg1Data, cArg1Release)
+}
+func (sm shareManager) ShareAnchored(content ShareContent, anchorRect Rectangle, callback func(ShareResult)) {
+	cArg0, cArg0Cleanup := toCShareContent(content)
+	defer cArg0Cleanup()
+	cArg1, cArg1Cleanup := toCRectangle(anchorRect)
+	defer cArg1Cleanup()
+	var cArg2Fn C.native_share_manager_share_anchored_callback_t
+	var cArg2Data unsafe.Pointer
+	var cArg2Release C.native_release_user_data_t
+	if callback != nil {
+		cArg2Data = newCallback(callback)
+		cArg2Fn = C.native_share_manager_share_anchored_callback_t(C.go_get_native_share_manager_share_anchored_callback_t())
+		cArg2Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_share_manager_share_anchored(cArg0, cArg1, cArg2Fn, cArg2Data, cArg2Release)
+}
+
 type PositioningStrategyType int32
 
 const (
@@ -9312,6 +9446,44 @@ func goCall_native_screen_capturer_select_source_callback_t(handle C.uintptr_t, 
 func goCall_native_scroll_view_set_scrolled_handler_callback_t(handle C.uintptr_t, arg0 C.double, arg1 C.double) {
 	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func(float64, float64))(float64(arg0), float64(arg1))
+}
+
+//export goCall_native_share_manager_share_anchored_callback_t
+func goCall_native_share_manager_share_anchored_callback_t(handle C.uintptr_t, arg0 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	if arg0 == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(ShareResult))(fromCShareResult(*(*C.native_share_result_t)(arg0)))
+	accept = true
+}
+
+//export goCall_native_share_manager_share_callback_t
+func goCall_native_share_manager_share_callback_t(handle C.uintptr_t, arg0 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	if arg0 == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(ShareResult))(fromCShareResult(*(*C.native_share_result_t)(arg0)))
+	accept = true
 }
 
 //export goCall_native_shortcut_create_with_id_and_accelerator_and_callback_t
