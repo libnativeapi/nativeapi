@@ -19,6 +19,8 @@ class ClipboardData {
     this.rtf,
     this.image,
     this.filePaths = const [],
+    required this.isConcealed,
+    required this.isLocalOnly,
   });
 
   final String? text;
@@ -26,6 +28,8 @@ class ClipboardData {
   final String? rtf;
   final Image? image;
   final List<String> filePaths;
+  final bool isConcealed;
+  final bool isLocalOnly;
 
   @override
   bool operator ==(Object other) =>
@@ -35,15 +39,24 @@ class ClipboardData {
           other.html == html &&
           other.rtf == rtf &&
           other.image == image &&
-          _listEquals(other.filePaths, filePaths));
+          _listEquals(other.filePaths, filePaths) &&
+          other.isConcealed == isConcealed &&
+          other.isLocalOnly == isLocalOnly);
 
   @override
-  int get hashCode =>
-      Object.hash(text, html, rtf, image, Object.hashAll(filePaths));
+  int get hashCode => Object.hash(
+    text,
+    html,
+    rtf,
+    image,
+    Object.hashAll(filePaths),
+    isConcealed,
+    isLocalOnly,
+  );
 
   @override
   String toString() =>
-      'ClipboardData(text: $text, html: $html, rtf: $rtf, image: $image, filePaths: $filePaths)';
+      'ClipboardData(text: $text, html: $html, rtf: $rtf, image: $image, filePaths: $filePaths, isConcealed: $isConcealed, isLocalOnly: $isLocalOnly)';
 
   static bool _listEquals<T>(List<T> a, List<T> b) {
     if (a.length != b.length) return false;

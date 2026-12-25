@@ -17,6 +17,8 @@ public struct native_clipboard_data_t
     public IntPtr rtf;
     public ulong image;
     public native_string_list_t file_paths;
+    public byte is_concealed;
+    public byte is_local_only;
 }
 
 [StructLayout(LayoutKind.Sequential)]

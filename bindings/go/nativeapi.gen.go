@@ -36,20 +36,24 @@ func releaseNativeHandle(h *nativeHandle, free func(uint64)) {
 }
 
 type ClipboardData struct {
-	Text      *string
-	HTML      *string
-	Rtf       *string
-	Image     *Image
-	FilePaths []string
+	Text        *string
+	HTML        *string
+	Rtf         *string
+	Image       *Image
+	FilePaths   []string
+	IsConcealed bool
+	IsLocalOnly bool
 }
 
 func fromCClipboardData(raw C.native_clipboard_data_t) ClipboardData {
 	return ClipboardData{
-		Text:      optionalStringFromC(raw.text),
-		HTML:      optionalStringFromC(raw.html),
-		Rtf:       optionalStringFromC(raw.rtf),
-		Image:     wrapImage(uint64(C.native_handle_retain(raw.image)), false),
-		FilePaths: stringsFromC(raw.file_paths),
+		Text:        optionalStringFromC(raw.text),
+		HTML:        optionalStringFromC(raw.html),
+		Rtf:         optionalStringFromC(raw.rtf),
+		Image:       wrapImage(uint64(C.native_handle_retain(raw.image)), false),
+		FilePaths:   stringsFromC(raw.file_paths),
+		IsConcealed: bool(raw.is_concealed),
+		IsLocalOnly: bool(raw.is_local_only),
 	}
 }
 func toCClipboardData(value ClipboardData) (C.native_clipboard_data_t, func()) {
@@ -77,6 +81,8 @@ func toCClipboardData(value ClipboardData) (C.native_clipboard_data_t, func()) {
 	cField4, cField4Cleanup := stringsToC(value.FilePaths)
 	cleanup = append(cleanup, func() { cField4Cleanup() })
 	raw.file_paths = cField4
+	raw.is_concealed = C.bool(value.IsConcealed)
+	raw.is_local_only = C.bool(value.IsLocalOnly)
 	return raw, func() {
 		for i := len(cleanup) - 1; i >= 0; i-- {
 			cleanup[i]()

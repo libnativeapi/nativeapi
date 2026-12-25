@@ -191,6 +191,10 @@ final class native_clipboard_data_t extends Struct {
   @native_image_t()
   external int image;
   external native_string_list_t file_paths;
+  @Bool()
+  external bool is_concealed;
+  @Bool()
+  external bool is_local_only;
 }
 
 typedef native_clipboard_scope_t = Uint64;
