@@ -128,6 +128,11 @@ from .geometry import (
     Rectangle,
     Size,
 )
+from .haptics import (
+    HapticImpactStyle,
+    HapticNotificationType,
+    Haptics,
+)
 from .image import (
     Image,
 )
@@ -450,6 +455,9 @@ __all__ = [
     "FontMetricsOptions",
     "FrontmostApplication",
     "GradientStop",
+    "HapticImpactStyle",
+    "HapticNotificationType",
+    "Haptics",
     "Image",
     "ImageView",
     "KeyPressedEvent",

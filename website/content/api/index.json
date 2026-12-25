@@ -692,6 +692,57 @@
       ]
     },
     {
+      "id": "haptics",
+      "header": "haptics.h",
+      "items": [
+        {
+          "key": "Haptics",
+          "kind": "singleton",
+          "summary": "Triggers graded semantic haptic feedback and custom linear-actuator vibrations.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "HapticImpactStyle",
+          "kind": "enum",
+          "summary": "Semantic intensity styles for impact haptic feedback.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "HapticNotificationType",
+          "kind": "enum",
+          "summary": "Semantic outcomes for notification haptic feedback.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "system_typography",
       "header": "system_typography.h",
       "items": [

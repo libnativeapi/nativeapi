@@ -1471,6 +1471,17 @@ native_device_info_get_os_version = function("native_device_info_get_os_version"
 native_device_info_get_kernel_version = function("native_device_info_get_kernel_version", c_void_p, [])
 native_device_info_get_architecture = function("native_device_info_get_architecture", c_void_p, [])
 
+# haptics.h
+
+native_haptics_is_supported = function("native_haptics_is_supported", c_bool, [])
+native_haptics_is_custom_vibration_supported = function("native_haptics_is_custom_vibration_supported", c_bool, [])
+native_haptics_prepare = function("native_haptics_prepare", None, [])
+native_haptics_impact = function("native_haptics_impact", c_bool, [c_int])
+native_haptics_notify = function("native_haptics_notify", c_bool, [c_int])
+native_haptics_selection_changed = function("native_haptics_selection_changed", c_bool, [])
+native_haptics_vibrate = function("native_haptics_vibrate", c_bool, [c_longlong, c_double])
+native_haptics_cancel = function("native_haptics_cancel", None, [])
+
 # system_typography.h
 
 native_system_font_info_free = function("native_system_font_info_free", None, [POINTER(native_system_font_info_t)])

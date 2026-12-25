@@ -132,6 +132,9 @@ fn main() {
             for framework in manifest_platform_links(&manifest, "ios", "frameworks") {
                 println!("cargo:rustc-link-lib=framework={framework}");
             }
+            for framework in manifest_platform_links(&manifest, "ios", "weak_frameworks") {
+                println!("cargo:rustc-link-lib=framework={framework}");
+            }
         }
         "linux" => {
             cmake_config.define("CMAKE_SYSTEM_NAME", "Linux");

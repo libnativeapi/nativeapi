@@ -25,6 +25,7 @@ pub mod file_dialog;
 pub mod file_manager;
 pub mod font_manager;
 pub mod geometry;
+pub mod haptics;
 pub mod image;
 pub mod keyboard;
 pub mod keyboard_monitor;
@@ -77,6 +78,7 @@ pub use file_dialog::{FileDialogMode, FileDialogResult, FileDialog, FileDialogRe
 pub use file_manager::{FileWatchId, FileReadTextStatus, FileReadTextResult, FileWatchEvent, FileManager};
 pub use font_manager::{FontFamilyInfo, FontManagerEvent, FontManager};
 pub use geometry::{Point, Size, Rectangle, EdgeInsets};
+pub use haptics::{HapticImpactStyle, HapticNotificationType, Haptics};
 pub use image::{Image, ImageRef};
 pub use keyboard::{ModifierKey, KeyboardAccelerator, KeyboardEvent};
 pub use keyboard_monitor::{KeyboardMonitor, KeyboardMonitorRef};
