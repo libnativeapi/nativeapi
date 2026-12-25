@@ -513,6 +513,15 @@ class UrlOpener {
   UrlOpenResult open(String url) => unsupported();
 }
 
+class InAppReview {
+  const InAppReview._();
+  static const InAppReview instance = InAppReview._();
+  bool isSupported() => unsupported();
+  void requestReview(void Function(bool) callback) => unsupported();
+  void openStoreListing(String appId, void Function(bool) callback) =>
+      unsupported();
+}
+
 class FileReadTextResult {
   const FileReadTextResult({required this.status, required this.content});
 

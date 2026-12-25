@@ -22,6 +22,7 @@ export 'foundation/event_request.dart';
 export 'foundation/geometry.dart';
 export 'foundation/keyboard.dart';
 export 'image.dart';
+export 'in_app_review.dart';
 export 'keyboard_monitor.dart';
 export 'launch_at_login.dart';
 export 'menu.dart';

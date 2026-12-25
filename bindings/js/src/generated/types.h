@@ -16,6 +16,7 @@
 #include "capi/display_c.h"
 #include "capi/display_manager_c.h"
 #include "capi/url_opener_c.h"
+#include "capi/in_app_review_c.h"
 #include "capi/file_manager_c.h"
 #include "capi/protocol_handler_c.h"
 #include "capi/app_info_c.h"

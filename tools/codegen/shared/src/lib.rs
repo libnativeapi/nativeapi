@@ -23,6 +23,7 @@ pub const API_HEADERS: &[&str] = &[
     "display.h",
     "display_manager.h",
     "url_opener.h",
+    "in_app_review.h",
     "file_manager.h",
     "protocol_handler.h",
     "app_info.h",
