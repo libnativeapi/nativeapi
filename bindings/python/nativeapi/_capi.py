@@ -209,6 +209,10 @@ class native_permission_result_t(Structure):
     pass
 
 
+class native_media_save_result_t(Structure):
+    pass
+
+
 class native_capture_source_selection_options_t(Structure):
     pass
 
@@ -622,6 +626,12 @@ native_callback_bool_std_vector_std_string_payload_t = CFUNCTYPE(
     c_uint64,
     c_void_p,
 )
+native_callback_media_save_result_payload_t = CFUNCTYPE(
+    None,
+    POINTER(native_media_save_result_t),
+    c_uint64,
+    c_void_p,
+)
 native_callback_permission_batch_result_payload_t = CFUNCTYPE(
     None,
     c_uint64,
@@ -904,6 +914,11 @@ native_permission_request_item_t._fields_ = [
 native_permission_result_t._fields_ = [
     ("permission", c_int),
     ("status", c_int),
+    ("error_message", c_char_p),
+]
+native_media_save_result_t._fields_ = [
+    ("status", c_int),
+    ("asset_uri", c_char_p),
     ("error_message", c_char_p),
 ]
 native_capture_source_selection_options_t._fields_ = [
@@ -1685,6 +1700,14 @@ native_image_get_size = function("native_image_get_size", native_size_t, [c_uint
 native_image_get_format = function("native_image_get_format", c_void_p, [c_uint64])
 native_image_to_base64 = function("native_image_to_base64", c_void_p, [c_uint64])
 native_image_save_to_file = function("native_image_save_to_file", c_bool, [c_uint64, c_char_p])
+
+# media_library.h
+
+native_media_save_result_free = function("native_media_save_result_free", None, [POINTER(native_media_save_result_t)])
+native_media_library_is_supported = function("native_media_library_is_supported", c_bool, [])
+native_media_library_save_image = function("native_media_library_save_image", None, [c_uint64, c_char_p, native_callback_media_save_result_payload_t, c_void_p, native_release_user_data_t])
+native_media_library_save_image_file = function("native_media_library_save_image_file", None, [c_char_p, c_char_p, native_callback_media_save_result_payload_t, c_void_p, native_release_user_data_t])
+native_media_library_save_video_file = function("native_media_library_save_video_file", None, [c_char_p, c_char_p, native_callback_media_save_result_payload_t, c_void_p, native_release_user_data_t])
 
 # capture_source.h
 

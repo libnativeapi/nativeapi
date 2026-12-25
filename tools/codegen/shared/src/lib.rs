@@ -37,6 +37,7 @@ pub const API_HEADERS: &[&str] = &[
     "notification_manager.h",
     "permission_manager.h",
     "image.h",
+    "media_library.h",
     "capture_source.h",
     "screen_capturer.h",
     "screen_recorder.h",
