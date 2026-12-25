@@ -35,6 +35,7 @@
 #include "capi/screen_recorder_c.h"
 #include "capi/audio_capturer_c.h"
 #include "capi/audio_session_c.h"
+#include "capi/audio_recorder_c.h"
 #include "capi/window_shape_c.h"
 #include "capi/window_shadow_c.h"
 #include "capi/view_c.h"
@@ -111,6 +112,11 @@ inline bool FromJs(napi_env env, napi_value value, native_screen_recording_optio
 inline Value ToValue(const native_screen_recording_event_t& event);
 inline Value ToValue(const native_audio_capture_event_t& event);
 inline Value ToValue(const native_audio_session_event_t& event);
+inline Value ToValue(const native_audio_file_record_options_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_audio_file_record_options_t* out, Arena& arena);
+inline Value ToValue(const native_audio_stream_record_options_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_audio_stream_record_options_t* out, Arena& arena);
+inline Value ToValue(const native_audio_recorder_event_t& event);
 inline Value ToValue(const native_text_range_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_text_range_t* out, Arena& arena);
 inline Value ToValue(const native_text_measure_options_t& value);
@@ -777,6 +783,94 @@ inline Value ToValue(const native_audio_session_event_t& event) {
       result.Set("type", Value::String("routeChanged"));
       result.Set("reason", Value::Number(static_cast<double>(event.data.route_changed.reason)));
       result.Set("currentRoute", Value::Number(static_cast<double>(event.data.route_changed.current_route)));
+      break;
+    default:
+      return Value::Null();
+  }
+  return result;
+}
+
+inline Value ToValue(const native_audio_file_record_options_t& value) {
+  Value result = Value::Object();
+  result.Set("outputPath", Value::String(value.output_path));
+  result.Set("format", Value::Number(static_cast<double>(value.format)));
+  result.Set("sampleRate", Value::Number(static_cast<double>(value.sample_rate)));
+  result.Set("channels", Value::Number(static_cast<double>(value.channels)));
+  result.Set("bitRate", Value::Number(static_cast<double>(value.bit_rate)));
+  result.Set("meterIntervalMs", Value::Number(static_cast<double>(value.meter_interval_ms)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_audio_file_record_options_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "AudioFileRecordOptions")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "outputPath", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->output_path)) return false;
+  if (!GetField(env, value, "format", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->format)) return false;
+  if (!GetField(env, value, "sampleRate", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->sample_rate)) return false;
+  if (!GetField(env, value, "channels", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->channels)) return false;
+  if (!GetField(env, value, "bitRate", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->bit_rate)) return false;
+  if (!GetField(env, value, "meterIntervalMs", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->meter_interval_ms)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_audio_stream_record_options_t& value) {
+  Value result = Value::Object();
+  result.Set("sampleRate", Value::Number(static_cast<double>(value.sample_rate)));
+  result.Set("channels", Value::Number(static_cast<double>(value.channels)));
+  result.Set("frameDurationMs", Value::Number(static_cast<double>(value.frame_duration_ms)));
+  result.Set("meterIntervalMs", Value::Number(static_cast<double>(value.meter_interval_ms)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_audio_stream_record_options_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "AudioStreamRecordOptions")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "sampleRate", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->sample_rate)) return false;
+  if (!GetField(env, value, "channels", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->channels)) return false;
+  if (!GetField(env, value, "frameDurationMs", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->frame_duration_ms)) return false;
+  if (!GetField(env, value, "meterIntervalMs", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->meter_interval_ms)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_audio_recorder_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_AUDIO_RECORDER_EVENT_TYPE_STARTED:
+      result.Set("type", Value::String("started"));
+      break;
+    case NATIVE_AUDIO_RECORDER_EVENT_TYPE_SAMPLES:
+      result.Set("type", Value::String("samples"));
+      result.Set("pcmBase64", Value::String(event.data.samples.pcm_base64));
+      result.Set("sampleRate", Value::Number(static_cast<double>(event.data.samples.sample_rate)));
+      result.Set("channels", Value::Number(static_cast<double>(event.data.samples.channels)));
+      result.Set("frameCount", Value::Number(static_cast<double>(event.data.samples.frame_count)));
+      break;
+    case NATIVE_AUDIO_RECORDER_EVENT_TYPE_METER:
+      result.Set("type", Value::String("meter"));
+      result.Set("peakDecibels", Value::Number(static_cast<double>(event.data.meter.peak_decibels)));
+      result.Set("rmsDecibels", Value::Number(static_cast<double>(event.data.meter.rms_decibels)));
+      break;
+    case NATIVE_AUDIO_RECORDER_EVENT_TYPE_COMPLETED:
+      result.Set("type", Value::String("completed"));
+      result.Set("filePath", Value::String(event.data.completed.file_path));
+      result.Set("duration", Value::Number(static_cast<double>(event.data.completed.duration)));
+      break;
+    case NATIVE_AUDIO_RECORDER_EVENT_TYPE_CANCELLED:
+      result.Set("type", Value::String("cancelled"));
+      break;
+    case NATIVE_AUDIO_RECORDER_EVENT_TYPE_FAILED:
+      result.Set("type", Value::String("failed"));
+      result.Set("message", Value::String(event.data.failed.message));
       break;
     default:
       return Value::Null();

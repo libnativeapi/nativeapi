@@ -847,6 +847,66 @@ enum AudioRouteChangeReason {
   };
 }
 
+/// Audio output container and codec format for file-based microphone recording.
+enum AudioRecordFormat {
+  /// Hardware/OS AAC encoded audio in an `.m4a` container (default for voice messages).
+  aacM4a(0),
+
+  /// Uncompressed 16-bit signed little-endian PCM in a `.wav` container.
+  wavPcm16(1),
+
+  /// Opus encoded audio in an `.ogg` container where supported by the OS codec.
+  opusOgg(2);
+
+  /// Creates a [AudioRecordFormat] with its native integer [value].
+  const AudioRecordFormat(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [AudioRecordFormat] matching [value], falling back to [AudioRecordFormat.aacM4a].
+  static AudioRecordFormat fromValue(int value) => switch (value) {
+    0 => AudioRecordFormat.aacM4a,
+    1 => AudioRecordFormat.wavPcm16,
+    2 => AudioRecordFormat.opusOgg,
+    _ => AudioRecordFormat.aacM4a,
+  };
+}
+
+/// Lifecycle state of an AudioRecorder instance.
+enum AudioRecorderState {
+  /// No recording is in progress and the recorder is ready to start.
+  idle(0),
+
+  /// Actively capturing microphone audio.
+  recording(1),
+
+  /// Capture is temporarily paused and can be resumed, stopped, or cancelled.
+  paused(2),
+
+  /// Finalizing output or cleaning up after a stop or cancel request.
+  stopping(3),
+
+  /// The last recording session terminated due to an error.
+  error(4);
+
+  /// Creates a [AudioRecorderState] with its native integer [value].
+  const AudioRecorderState(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [AudioRecorderState] matching [value], falling back to [AudioRecorderState.idle].
+  static AudioRecorderState fromValue(int value) => switch (value) {
+    0 => AudioRecorderState.idle,
+    1 => AudioRecorderState.recording,
+    2 => AudioRecorderState.paused,
+    3 => AudioRecorderState.stopping,
+    4 => AudioRecorderState.error,
+    _ => AudioRecorderState.idle,
+  };
+}
+
 /// Unique identifier for a view instance. Shared by every View subclass.
 typedef ViewId = int;
 

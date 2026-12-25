@@ -273,6 +273,38 @@ class native_audio_session_event_t(Structure):
     pass
 
 
+class native_audio_file_record_options_t(Structure):
+    pass
+
+
+class native_audio_stream_record_options_t(Structure):
+    pass
+
+
+class native_audio_recorder_event_samples_t(Structure):
+    pass
+
+
+class native_audio_recorder_event_meter_t(Structure):
+    pass
+
+
+class native_audio_recorder_event_completed_t(Structure):
+    pass
+
+
+class native_audio_recorder_event_failed_t(Structure):
+    pass
+
+
+class native_audio_recorder_event_data_t(Union):
+    pass
+
+
+class native_audio_recorder_event_t(Structure):
+    pass
+
+
 class native_text_range_t(Structure):
     pass
 
@@ -604,6 +636,11 @@ native_application_event_callback_t = CFUNCTYPE(
 native_audio_capture_event_callback_t = CFUNCTYPE(
     None,
     POINTER(native_audio_capture_event_t),
+    c_void_p,
+)
+native_audio_recorder_event_callback_t = CFUNCTYPE(
+    None,
+    POINTER(native_audio_recorder_event_t),
     c_void_p,
 )
 native_audio_session_event_callback_t = CFUNCTYPE(
@@ -1004,6 +1041,47 @@ native_audio_session_event_data_t._fields_ = [
 native_audio_session_event_t._fields_ = [
     ("type", c_int),
     ("data", native_audio_session_event_data_t),
+]
+native_audio_file_record_options_t._fields_ = [
+    ("output_path", c_char_p),
+    ("format", c_int),
+    ("sample_rate", c_int),
+    ("channels", c_int),
+    ("bit_rate", c_int),
+    ("meter_interval_ms", c_int),
+]
+native_audio_stream_record_options_t._fields_ = [
+    ("sample_rate", c_int),
+    ("channels", c_int),
+    ("frame_duration_ms", c_int),
+    ("meter_interval_ms", c_int),
+]
+native_audio_recorder_event_samples_t._fields_ = [
+    ("pcm_base64", c_char_p),
+    ("sample_rate", c_int),
+    ("channels", c_int),
+    ("frame_count", c_int),
+]
+native_audio_recorder_event_meter_t._fields_ = [
+    ("peak_decibels", c_double),
+    ("rms_decibels", c_double),
+]
+native_audio_recorder_event_completed_t._fields_ = [
+    ("file_path", c_char_p),
+    ("duration", c_double),
+]
+native_audio_recorder_event_failed_t._fields_ = [
+    ("message", c_char_p),
+]
+native_audio_recorder_event_data_t._fields_ = [
+    ("samples", native_audio_recorder_event_samples_t),
+    ("meter", native_audio_recorder_event_meter_t),
+    ("completed", native_audio_recorder_event_completed_t),
+    ("failed", native_audio_recorder_event_failed_t),
+]
+native_audio_recorder_event_t._fields_ = [
+    ("type", c_int),
+    ("data", native_audio_recorder_event_data_t),
 ]
 native_text_range_t._fields_ = [
     ("start", c_ulong),
@@ -1824,6 +1902,25 @@ native_audio_session_is_speakerphone_on = function("native_audio_session_is_spea
 native_audio_session_get_current_route = function("native_audio_session_get_current_route", c_int, [])
 native_audio_session_add_listener = function("native_audio_session_add_listener", c_uint64, [native_audio_session_event_callback_t, c_void_p, native_release_user_data_t])
 native_audio_session_remove_listener = function("native_audio_session_remove_listener", c_bool, [c_uint64])
+
+# audio_recorder.h
+
+native_audio_file_record_options_free = function("native_audio_file_record_options_free", None, [POINTER(native_audio_file_record_options_t)])
+native_audio_recorder_free = function("native_audio_recorder_free", None, [c_uint64])
+native_audio_recorder_create = function("native_audio_recorder_create", c_uint64, [])
+native_audio_recorder_is_supported = function("native_audio_recorder_is_supported", c_bool, [])
+native_audio_recorder_is_format_supported = function("native_audio_recorder_is_format_supported", c_bool, [c_int])
+native_audio_recorder_start_to_file = function("native_audio_recorder_start_to_file", c_bool, [c_uint64, native_audio_file_record_options_t])
+native_audio_recorder_start_stream = function("native_audio_recorder_start_stream", c_bool, [c_uint64, native_audio_stream_record_options_t])
+native_audio_recorder_pause = function("native_audio_recorder_pause", c_bool, [c_uint64])
+native_audio_recorder_resume = function("native_audio_recorder_resume", c_bool, [c_uint64])
+native_audio_recorder_stop = function("native_audio_recorder_stop", c_bool, [c_uint64])
+native_audio_recorder_cancel = function("native_audio_recorder_cancel", c_bool, [c_uint64])
+native_audio_recorder_get_state = function("native_audio_recorder_get_state", c_int, [c_uint64])
+native_audio_recorder_is_active = function("native_audio_recorder_is_active", c_bool, [c_uint64])
+native_audio_recorder_get_duration = function("native_audio_recorder_get_duration", c_double, [c_uint64])
+native_audio_recorder_add_listener = function("native_audio_recorder_add_listener", c_uint64, [c_uint64, native_audio_recorder_event_callback_t, c_void_p, native_release_user_data_t])
+native_audio_recorder_remove_listener = function("native_audio_recorder_remove_listener", c_bool, [c_uint64, c_uint64])
 
 # window_shape.h
 

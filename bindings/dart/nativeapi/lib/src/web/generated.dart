@@ -1386,6 +1386,155 @@ class AudioSession {
   bool removeListener(ListenerId listenerId) => unsupported();
 }
 
+class AudioFileRecordOptions {
+  const AudioFileRecordOptions({
+    required this.outputPath,
+    required this.format,
+    required this.sampleRate,
+    required this.channels,
+    required this.bitRate,
+    required this.meterIntervalMs,
+  });
+
+  final String? outputPath;
+  final AudioRecordFormat format;
+  final int sampleRate;
+  final int channels;
+  final int bitRate;
+  final int meterIntervalMs;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AudioFileRecordOptions &&
+          other.outputPath == outputPath &&
+          other.format == format &&
+          other.sampleRate == sampleRate &&
+          other.channels == channels &&
+          other.bitRate == bitRate &&
+          other.meterIntervalMs == meterIntervalMs);
+
+  @override
+  int get hashCode => Object.hash(
+    outputPath,
+    format,
+    sampleRate,
+    channels,
+    bitRate,
+    meterIntervalMs,
+  );
+
+  @override
+  String toString() =>
+      'AudioFileRecordOptions(outputPath: $outputPath, format: $format, sampleRate: $sampleRate, channels: $channels, bitRate: $bitRate, meterIntervalMs: $meterIntervalMs)';
+}
+
+class AudioStreamRecordOptions {
+  const AudioStreamRecordOptions({
+    required this.sampleRate,
+    required this.channels,
+    required this.frameDurationMs,
+    required this.meterIntervalMs,
+  });
+
+  final int sampleRate;
+  final int channels;
+  final int frameDurationMs;
+  final int meterIntervalMs;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AudioStreamRecordOptions &&
+          other.sampleRate == sampleRate &&
+          other.channels == channels &&
+          other.frameDurationMs == frameDurationMs &&
+          other.meterIntervalMs == meterIntervalMs);
+
+  @override
+  int get hashCode =>
+      Object.hash(sampleRate, channels, frameDurationMs, meterIntervalMs);
+
+  @override
+  String toString() =>
+      'AudioStreamRecordOptions(sampleRate: $sampleRate, channels: $channels, frameDurationMs: $frameDurationMs, meterIntervalMs: $meterIntervalMs)';
+}
+
+sealed class AudioRecorderEvent {
+  const AudioRecorderEvent();
+}
+
+final class AudioRecorderStartedEvent extends AudioRecorderEvent {
+  const AudioRecorderStartedEvent();
+}
+
+final class AudioRecorderSamplesEvent extends AudioRecorderEvent {
+  const AudioRecorderSamplesEvent({
+    required this.pcmBase64,
+    required this.sampleRate,
+    required this.channels,
+    required this.frameCount,
+  });
+
+  final String? pcmBase64;
+  final int sampleRate;
+  final int channels;
+  final int frameCount;
+}
+
+final class AudioRecorderMeterEvent extends AudioRecorderEvent {
+  const AudioRecorderMeterEvent({
+    required this.peakDecibels,
+    required this.rmsDecibels,
+  });
+
+  final double peakDecibels;
+  final double rmsDecibels;
+}
+
+final class AudioRecorderCompletedEvent extends AudioRecorderEvent {
+  const AudioRecorderCompletedEvent({
+    required this.filePath,
+    required this.duration,
+  });
+
+  final String? filePath;
+  final double duration;
+}
+
+final class AudioRecorderCancelledEvent extends AudioRecorderEvent {
+  const AudioRecorderCancelledEvent();
+}
+
+final class AudioRecorderFailedEvent extends AudioRecorderEvent {
+  const AudioRecorderFailedEvent({required this.message});
+
+  final String? message;
+}
+
+class AudioRecorder {
+  AudioRecorder.fromHandle(this.nativeHandle);
+  AudioRecorder.borrowed(this.nativeHandle);
+  final int nativeHandle;
+  void dispose() => unsupported();
+  static AudioRecorder? create() => unsupported();
+  static bool isSupported() => unsupported();
+  static bool isFormatSupported(AudioRecordFormat format) => unsupported();
+  bool startToFile(AudioFileRecordOptions options) => unsupported();
+  bool startStream(AudioStreamRecordOptions options) => unsupported();
+  bool pause() => unsupported();
+  bool resume() => unsupported();
+  bool stop() => unsupported();
+  bool cancel() => unsupported();
+  AudioRecorderState get state => unsupported();
+  bool get isActive => unsupported();
+  double get duration => unsupported();
+  ListenerId addListener(
+    FutureOr<void> Function(AudioRecorderEvent) callback,
+  ) => unsupported();
+  bool removeListener(ListenerId listenerId) => unsupported();
+}
+
 class WindowShape {
   WindowShape.fromHandle(this.nativeHandle);
   WindowShape.borrowed(this.nativeHandle);
