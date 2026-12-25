@@ -3447,6 +3447,148 @@ func (ac *AudioCapturer) RemoveListener(id ListenerID) error {
 	return nil
 }
 
+type AudioSessionCategory int32
+
+const (
+	AudioSessionCategoryAmbient       AudioSessionCategory = 0
+	AudioSessionCategoryPlayback      AudioSessionCategory = 1
+	AudioSessionCategoryRecord        AudioSessionCategory = 2
+	AudioSessionCategoryPlayAndRecord AudioSessionCategory = 3
+	AudioSessionCategoryVoicePrompt   AudioSessionCategory = 4
+)
+
+type AudioRoute int32
+
+const (
+	AudioRouteUnknown         AudioRoute = 0
+	AudioRouteBuiltInEarpiece AudioRoute = 1
+	AudioRouteBuiltInSpeaker  AudioRoute = 2
+	AudioRouteWiredHeadset    AudioRoute = 3
+	AudioRouteBluetooth       AudioRoute = 4
+	AudioRouteUsb             AudioRoute = 5
+	AudioRouteExternal        AudioRoute = 6
+)
+
+type AudioInterruptionType int32
+
+const (
+	AudioInterruptionTypeEnded AudioInterruptionType = 0
+	AudioInterruptionTypeBegan AudioInterruptionType = 1
+)
+
+type AudioRouteChangeReason int32
+
+const (
+	AudioRouteChangeReasonUnknown              AudioRouteChangeReason = 0
+	AudioRouteChangeReasonNewDeviceAvailable   AudioRouteChangeReason = 1
+	AudioRouteChangeReasonOldDeviceUnavailable AudioRouteChangeReason = 2
+	AudioRouteChangeReasonCategoryChange       AudioRouteChangeReason = 3
+	AudioRouteChangeReasonOverride             AudioRouteChangeReason = 4
+)
+
+// AudioSessionEventType identifies the active event variant.
+type AudioSessionEventType int32
+
+const (
+	AudioSessionEventInterrupted  AudioSessionEventType = 0
+	AudioSessionEventRouteChanged AudioSessionEventType = 1
+)
+
+// AudioSessionEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type AudioSessionEvent struct {
+	Type             AudioSessionEventType
+	InterruptionType AudioInterruptionType
+	ShouldResume     bool
+	Reason           AudioRouteChangeReason
+	CurrentRoute     AudioRoute
+}
+
+func fromCAudioSessionEvent(raw *C.native_audio_session_event_t) AudioSessionEvent {
+	value := AudioSessionEvent{Type: AudioSessionEventType(raw._type)}
+	switch value.Type {
+	case AudioSessionEventInterrupted:
+		value.InterruptionType = AudioInterruptionType(C.go_native_audio_session_event_t_interrupted_InterruptionType(raw))
+		value.ShouldResume = bool(C.go_native_audio_session_event_t_interrupted_ShouldResume(raw))
+	case AudioSessionEventRouteChanged:
+		value.Reason = AudioRouteChangeReason(C.go_native_audio_session_event_t_route_changed_Reason(raw))
+		value.CurrentRoute = AudioRoute(C.go_native_audio_session_event_t_route_changed_CurrentRoute(raw))
+	}
+	return value
+}
+
+//export goEvent_native_audio_session_event_t
+func goEvent_native_audio_session_event_t(handle C.uintptr_t, event *C.native_audio_session_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(AudioSessionEvent))(fromCAudioSessionEvent(event))
+}
+
+type audioSession struct{}
+
+var AudioSession = audioSession{}
+
+func (as audioSession) IsSupported() bool {
+	result := C.native_audio_session_is_supported()
+	return bool(result)
+}
+func (as audioSession) Configure(category AudioSessionCategory, duckOthers bool) error {
+	result := C.native_audio_session_configure(C.native_audio_session_category_t(category), C.bool(duckOthers))
+	if !bool(result) {
+		return nativeError("AudioSession.Configure")
+	}
+	return nil
+}
+func (as audioSession) Category() AudioSessionCategory {
+	result := C.native_audio_session_get_category()
+	return AudioSessionCategory(result)
+}
+func (as audioSession) SetActive(isActive bool) error {
+	result := C.native_audio_session_set_active(C.bool(isActive))
+	if !bool(result) {
+		return nativeError("AudioSession.SetActive")
+	}
+	return nil
+}
+func (as audioSession) IsActive() bool {
+	result := C.native_audio_session_is_active()
+	return bool(result)
+}
+func (as audioSession) SetSpeakerphoneOn(isSpeakerphoneOn bool) error {
+	result := C.native_audio_session_set_speakerphone_on(C.bool(isSpeakerphoneOn))
+	if !bool(result) {
+		return nativeError("AudioSession.SetSpeakerphoneOn")
+	}
+	return nil
+}
+func (as audioSession) IsSpeakerphoneOn() bool {
+	result := C.native_audio_session_is_speakerphone_on()
+	return bool(result)
+}
+func (as audioSession) CurrentRoute() AudioRoute {
+	result := C.native_audio_session_get_current_route()
+	return AudioRoute(result)
+}
+func (as audioSession) AddListener(callback func(AudioSessionEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("AudioSession.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_audio_session_add_listener(C.native_audio_session_event_callback_t(C.go_get_native_audio_session_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("AudioSession.AddListener")
+	}
+	return ListenerID(id), nil
+}
+func (as audioSession) RemoveListener(id ListenerID) error {
+	if !bool(C.native_audio_session_remove_listener(C.native_listener_id_t(id))) {
+		return nativeError("AudioSession.RemoveListener")
+	}
+	return nil
+}
+
 type WindowShape struct{ *nativeHandle }
 
 func wrapWindowShape(value uint64, borrowed bool) *WindowShape {

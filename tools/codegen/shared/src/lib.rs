@@ -40,6 +40,7 @@ pub const API_HEADERS: &[&str] = &[
     "screen_capturer.h",
     "screen_recorder.h",
     "audio_capturer.h",
+    "audio_session.h",
     "window_shape.h",
     "window_shadow.h",
     "view.h",

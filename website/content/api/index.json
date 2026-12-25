@@ -1278,6 +1278,102 @@
       ]
     },
     {
+      "id": "audio_session",
+      "header": "audio_session.h",
+      "items": [
+        {
+          "key": "AudioSession",
+          "kind": "singleton",
+          "summary": "Coordinates process-wide audio session focus, interruption recovery, and output routing.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "AudioSessionCategory",
+          "kind": "enum",
+          "summary": "Audio session usage category controlling focus coordination and mixing behavior.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "AudioRoute",
+          "kind": "enum",
+          "summary": "Active audio output route classification.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "AudioInterruptionType",
+          "kind": "enum",
+          "summary": "Lifecycle phase of an audio session interruption (such as a phone call or alarm).",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "AudioRouteChangeReason",
+          "kind": "enum",
+          "summary": "Reason why the active audio output route changed.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "AudioSessionEvent",
+          "kind": "event",
+          "summary": "Base class for all audio session events.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "window_shape",
       "header": "window_shape.h",
       "items": [

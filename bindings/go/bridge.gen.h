@@ -61,6 +61,13 @@ static inline char* go_native_audio_capture_event_t_stopped_Message(const native
 extern void goEvent_native_audio_capture_event_t(uintptr_t handle, native_audio_capture_event_t* event);
 static inline void go_native_audio_capture_event_callback_t(const native_audio_capture_event_t* event, void* data) { if (!data || !event) return; goEvent_native_audio_capture_event_t(*(uintptr_t*)data, (native_audio_capture_event_t*)event); }
 static inline native_audio_capture_event_callback_t go_get_native_audio_capture_event_callback_t(void) { return go_native_audio_capture_event_callback_t; }
+static inline native_audio_interruption_type_t go_native_audio_session_event_t_interrupted_InterruptionType(const native_audio_session_event_t* event) { return event->data.interrupted.interruption_type; }
+static inline bool go_native_audio_session_event_t_interrupted_ShouldResume(const native_audio_session_event_t* event) { return event->data.interrupted.should_resume; }
+static inline native_audio_route_change_reason_t go_native_audio_session_event_t_route_changed_Reason(const native_audio_session_event_t* event) { return event->data.route_changed.reason; }
+static inline native_audio_route_t go_native_audio_session_event_t_route_changed_CurrentRoute(const native_audio_session_event_t* event) { return event->data.route_changed.current_route; }
+extern void goEvent_native_audio_session_event_t(uintptr_t handle, native_audio_session_event_t* event);
+static inline void go_native_audio_session_event_callback_t(const native_audio_session_event_t* event, void* data) { if (!data || !event) return; goEvent_native_audio_session_event_t(*(uintptr_t*)data, (native_audio_session_event_t*)event); }
+static inline native_audio_session_event_callback_t go_get_native_audio_session_event_callback_t(void) { return go_native_audio_session_event_callback_t; }
 static inline char* go_native_view_event_t_text_field_changed_Text(const native_view_event_t* event) { return event->data.text_field_changed.text; }
 static inline native_size_t go_native_view_event_t_resized_NewSize(const native_view_event_t* event) { return event->data.resized.new_size; }
 static inline native_view_pointer_event_kind_t go_native_view_event_t_pointer_Kind(const native_view_event_t* event) { return event->data.pointer.kind; }

@@ -1214,6 +1214,47 @@ class AudioCapturer {
   bool removeListener(ListenerId listenerId) => unsupported();
 }
 
+sealed class AudioSessionEvent {
+  const AudioSessionEvent();
+}
+
+final class AudioSessionInterruptedEvent extends AudioSessionEvent {
+  const AudioSessionInterruptedEvent({
+    required this.interruptionType,
+    required this.shouldResume,
+  });
+
+  final AudioInterruptionType interruptionType;
+  final bool shouldResume;
+}
+
+final class AudioSessionRouteChangedEvent extends AudioSessionEvent {
+  const AudioSessionRouteChangedEvent({
+    required this.reason,
+    required this.currentRoute,
+  });
+
+  final AudioRouteChangeReason reason;
+  final AudioRoute currentRoute;
+}
+
+class AudioSession {
+  const AudioSession._();
+  static const AudioSession instance = AudioSession._();
+  bool isSupported() => unsupported();
+  bool configure(AudioSessionCategory category, bool duckOthers) =>
+      unsupported();
+  AudioSessionCategory getCategory() => unsupported();
+  bool setActive(bool isActive) => unsupported();
+  bool isActive() => unsupported();
+  bool setSpeakerphoneOn(bool isSpeakerphoneOn) => unsupported();
+  bool isSpeakerphoneOn() => unsupported();
+  AudioRoute getCurrentRoute() => unsupported();
+  ListenerId addListener(FutureOr<void> Function(AudioSessionEvent) callback) =>
+      unsupported();
+  bool removeListener(ListenerId listenerId) => unsupported();
+}
+
 class WindowShape {
   WindowShape.fromHandle(this.nativeHandle);
   WindowShape.borrowed(this.nativeHandle);

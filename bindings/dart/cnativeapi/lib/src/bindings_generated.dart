@@ -1293,6 +1293,147 @@ typedef native_audio_capture_event_callback_t_async =
         )
       >
     >;
+
+enum native_audio_session_category_t {
+  NATIVE_AUDIO_SESSION_CATEGORY_AMBIENT(0),
+  NATIVE_AUDIO_SESSION_CATEGORY_PLAYBACK(1),
+  NATIVE_AUDIO_SESSION_CATEGORY_RECORD(2),
+  NATIVE_AUDIO_SESSION_CATEGORY_PLAY_AND_RECORD(3),
+  NATIVE_AUDIO_SESSION_CATEGORY_VOICE_PROMPT(4);
+
+  final int value;
+  const native_audio_session_category_t(this.value);
+  static native_audio_session_category_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_audio_session_category_t: $value',
+        ),
+      );
+}
+
+enum native_audio_route_t {
+  NATIVE_AUDIO_ROUTE_UNKNOWN(0),
+  NATIVE_AUDIO_ROUTE_BUILT_IN_EARPIECE(1),
+  NATIVE_AUDIO_ROUTE_BUILT_IN_SPEAKER(2),
+  NATIVE_AUDIO_ROUTE_WIRED_HEADSET(3),
+  NATIVE_AUDIO_ROUTE_BLUETOOTH(4),
+  NATIVE_AUDIO_ROUTE_USB(5),
+  NATIVE_AUDIO_ROUTE_EXTERNAL(6);
+
+  final int value;
+  const native_audio_route_t(this.value);
+  static native_audio_route_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () =>
+        throw ArgumentError('Unknown value for native_audio_route_t: $value'),
+  );
+}
+
+enum native_audio_interruption_type_t {
+  NATIVE_AUDIO_INTERRUPTION_TYPE_ENDED(0),
+  NATIVE_AUDIO_INTERRUPTION_TYPE_BEGAN(1);
+
+  final int value;
+  const native_audio_interruption_type_t(this.value);
+  static native_audio_interruption_type_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_audio_interruption_type_t: $value',
+        ),
+      );
+}
+
+enum native_audio_route_change_reason_t {
+  NATIVE_AUDIO_ROUTE_CHANGE_REASON_UNKNOWN(0),
+  NATIVE_AUDIO_ROUTE_CHANGE_REASON_NEW_DEVICE_AVAILABLE(1),
+  NATIVE_AUDIO_ROUTE_CHANGE_REASON_OLD_DEVICE_UNAVAILABLE(2),
+  NATIVE_AUDIO_ROUTE_CHANGE_REASON_CATEGORY_CHANGE(3),
+  NATIVE_AUDIO_ROUTE_CHANGE_REASON_OVERRIDE(4);
+
+  final int value;
+  const native_audio_route_change_reason_t(this.value);
+  static native_audio_route_change_reason_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_audio_route_change_reason_t: $value',
+        ),
+      );
+}
+
+enum native_audio_session_event_type_t {
+  NATIVE_AUDIO_SESSION_EVENT_TYPE_INTERRUPTED(0),
+  NATIVE_AUDIO_SESSION_EVENT_TYPE_ROUTE_CHANGED(1);
+
+  final int value;
+  const native_audio_session_event_type_t(this.value);
+  static native_audio_session_event_type_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_audio_session_event_type_t: $value',
+        ),
+      );
+}
+
+final class native_audio_session_event_t extends Struct {
+  @UnsignedInt()
+  external int typeAsInt;
+  native_audio_session_event_type_t get type =>
+      native_audio_session_event_type_t.fromValue(typeAsInt);
+  set type(native_audio_session_event_type_t value) => typeAsInt = value.value;
+  external _native_audio_session_event_data_t data;
+}
+
+final class _native_audio_session_event_data_t extends Union {
+  external _native_audio_session_event_interrupted_t interrupted;
+  external _native_audio_session_event_route_changed_t route_changed;
+}
+
+final class _native_audio_session_event_interrupted_t extends Struct {
+  @UnsignedInt()
+  external int interruption_typeAsInt;
+  native_audio_interruption_type_t get interruption_type =>
+      native_audio_interruption_type_t.fromValue(interruption_typeAsInt);
+  set interruption_type(native_audio_interruption_type_t value) =>
+      interruption_typeAsInt = value.value;
+  @Bool()
+  external bool should_resume;
+}
+
+final class _native_audio_session_event_route_changed_t extends Struct {
+  @UnsignedInt()
+  external int reasonAsInt;
+  native_audio_route_change_reason_t get reason =>
+      native_audio_route_change_reason_t.fromValue(reasonAsInt);
+  set reason(native_audio_route_change_reason_t value) =>
+      reasonAsInt = value.value;
+  @UnsignedInt()
+  external int current_routeAsInt;
+  native_audio_route_t get current_route =>
+      native_audio_route_t.fromValue(current_routeAsInt);
+  set current_route(native_audio_route_t value) =>
+      current_routeAsInt = value.value;
+}
+
+typedef native_audio_session_event_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(Pointer<native_audio_session_event_t>, Pointer<Void>)
+      >
+    >;
+typedef native_audio_session_event_callback_t_async =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_audio_session_event_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
 typedef native_window_shape_t = Uint64;
 const int NATIVE_INVALID_WINDOW_SHAPE = 0;
 typedef native_window_shadow_t = Uint64;
@@ -4431,6 +4572,62 @@ external bool native_audio_capturer_remove_listener(
   int audio_capturer,
   int listener_id,
 );
+@Native<Bool Function()>()
+external bool native_audio_session_is_supported();
+@Native<Bool Function(UnsignedInt, Bool)>(
+  symbol: 'native_audio_session_configure',
+)
+external bool _native_audio_session_configure(int category, bool duck_others);
+bool native_audio_session_configure(
+  native_audio_session_category_t category,
+  bool duck_others,
+) => _native_audio_session_configure(category.value, duck_others);
+@Native<UnsignedInt Function()>(symbol: 'native_audio_session_get_category')
+external int _native_audio_session_get_category();
+native_audio_session_category_t native_audio_session_get_category() =>
+    native_audio_session_category_t.fromValue(
+      _native_audio_session_get_category(),
+    );
+@Native<Bool Function(Bool)>()
+external bool native_audio_session_set_active(bool is_active);
+@Native<Bool Function()>()
+external bool native_audio_session_is_active();
+@Native<Bool Function(Bool)>()
+external bool native_audio_session_set_speakerphone_on(bool is_speakerphone_on);
+@Native<Bool Function()>()
+external bool native_audio_session_is_speakerphone_on();
+@Native<UnsignedInt Function()>(
+  symbol: 'native_audio_session_get_current_route',
+)
+external int _native_audio_session_get_current_route();
+native_audio_route_t native_audio_session_get_current_route() =>
+    native_audio_route_t.fromValue(_native_audio_session_get_current_route());
+@Native<
+  native_listener_id_t Function(
+    native_audio_session_event_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_audio_session_add_listener(
+  native_audio_session_event_callback_t callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<
+  native_listener_id_t Function(
+    native_audio_session_event_callback_t_async,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_audio_session_add_listener_async(
+  native_audio_session_event_callback_t_async callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<Bool Function(native_listener_id_t)>()
+external bool native_audio_session_remove_listener(int listener_id);
 @Native<native_window_shape_t Function()>()
 external int native_window_shape_create();
 @Native<Bool Function(native_window_shape_t, native_point_t)>()
