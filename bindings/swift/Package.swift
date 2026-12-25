@@ -11,6 +11,8 @@ import PackageDescription
 // `swift build --swift-sdk <wasm-sdk>` targeting single-threaded WASI — works
 // directly from any host without environment workarounds:
 //   * macOS compiles `CNativeAPIPlatformMacOS` and links the Apple frameworks.
+//   * iOS compiles `CNativeAPIPlatformIOS` and links the iOS system frameworks.
+//   * Android compiles `CNativeAPIPlatformAndroid` and links `log` and `android`.
 //   * Linux compiles `CNativeAPIPlatformLinux` with GTK/X11/XI via pkg-config.
 //   * Windows compiles `CNativeAPIPlatformWindows` (plain Win32, without WinUI 3)
 //     and links Win32 libraries; WindowsManifest.c embeds Common Controls v6.
@@ -209,8 +211,42 @@ func sourceStem(_ rel: String) -> (stem: String, kind: String) {
   return (base, "common")
 }
 
+let mobilePresetExcludeModules = [
+  "tray_icon",
+  "tray_manager",
+  "window_taskbar",
+  "launch_at_login",
+  "screen_capturer",
+  "screen_recorder",
+  "audio_capturer",
+]
+
+let mobilePresetEnabled: Bool = {
+  guard let raw = ProcessInfo.processInfo.environment["NATIVEAPI_MOBILE_PRESET"]?
+    .trimmingCharacters(in: .whitespacesAndNewlines)
+    .uppercased()
+  else {
+    return false
+  }
+  return raw == "1" || raw == "ON" || raw == "TRUE" || raw == "YES"
+}()
+
 let includeModules = parseModuleList("NATIVEAPI_INCLUDE_MODULES")
-let excludeModules = parseModuleList("NATIVEAPI_EXCLUDE_MODULES")
+let excludeModules: [String] = {
+  var seen = Set<String>()
+  var result: [String] = []
+  for mod in parseModuleList("NATIVEAPI_EXCLUDE_MODULES") {
+    if seen.insert(mod).inserted {
+      result.append(mod)
+    }
+  }
+  if mobilePresetEnabled {
+    for mod in mobilePresetExcludeModules where seen.insert(mod).inserted {
+      result.append(mod)
+    }
+  }
+  return result
+}()
 let excludeSet = Set(excludeModules)
 
 var sharedCxxSettings: [CXXSetting] = [
@@ -223,6 +259,8 @@ var nativeSwiftSettings: [SwiftSetting] = []
 
 var platformExcludesByName: [String: [String]] = [
   "macos": [],
+  "ios": [],
+  "android": ["core/src/platform/android/java", "core/src/platform/android/README.md"],
   "linux": [],
   "windows": windowsActiveExcludes,
   "wasi": ["core/src/platform/wasi/compat"],
@@ -233,6 +271,7 @@ if !includeModules.isEmpty || !excludeModules.isEmpty {
   let coreSrcDir = coreDirectory.appendingPathComponent("src").resolvingSymlinksInPath()
   let existingCommonExcludes = Set(commonExcludes)
   let existingWindowsExcludes = Set(windowsActiveExcludes)
+  let existingAndroidExcludes = Set(platformExcludesByName["android"] ?? [])
   let baseSources = Set(manifest.base_sources)
 
   func collectSources(in subdirs: [String], skipping: Set<String>) -> [String] {
@@ -284,8 +323,15 @@ if !includeModules.isEmpty || !excludeModules.isEmpty {
 
   let sharedSources = collectSources(in: ["", "foundation", "capi"], skipping: existingCommonExcludes)
   var unionKeptCommon = Set<String>()
-  for plat in ["macos", "linux", "windows", "wasi"] {
-    let platSkip = plat == "windows" ? existingWindowsExcludes : Set<String>()
+  for plat in ["macos", "ios", "android", "linux", "windows", "wasi"] {
+    let platSkip: Set<String>
+    if plat == "windows" {
+      platSkip = existingWindowsExcludes
+    } else if plat == "android" {
+      platSkip = existingAndroidExcludes
+    } else {
+      platSkip = Set<String>()
+    }
     let platSources = collectSources(in: ["platform/\(plat)"], skipping: platSkip)
     let kept = computeKeptSources(platform: plat, allRelSources: sharedSources + platSources)
     unionKeptCommon.formUnion(kept.intersection(sharedSources))
@@ -305,6 +351,13 @@ if !includeModules.isEmpty || !excludeModules.isEmpty {
 
   let swiftSourceDir = packageDirectory.appendingPathComponent("Sources/NativeAPI")
   let alwaysKeepSwift: Set<String> = ["Support.swift", "RunLoopTimer.swift", "NativeAPI+Convenience.swift"]
+  var emittedSwiftExcludes = Set<String>()
+  for mod in excludeModules {
+    let token = "NATIVEAPI_EXCLUDE_\(upperMacroToken(mod))"
+    if emittedSwiftExcludes.insert(token).inserted {
+      nativeSwiftSettings.append(.define(token))
+    }
+  }
   for entry in (try? fm.contentsOfDirectory(atPath: swiftSourceDir.path)) ?? [] {
     guard entry.hasSuffix(".swift"), !alwaysKeepSwift.contains(entry) else { continue }
     let base = String(entry.dropLast(".swift".count))
@@ -312,7 +365,10 @@ if !includeModules.isEmpty || !excludeModules.isEmpty {
     let excludedByInclude = !includeModules.isEmpty && !keptCapiStems.contains(stem)
     if excludedByInclude || excludeSet.contains(stem) {
       swiftExcludes.append(entry)
-      nativeSwiftSettings.append(.define("NATIVEAPI_EXCLUDE_\(upperMacroToken(stem))"))
+      let token = "NATIVEAPI_EXCLUDE_\(upperMacroToken(stem))"
+      if emittedSwiftExcludes.insert(token).inserted {
+        nativeSwiftSettings.append(.define(token))
+      }
     }
   }
 }
@@ -343,6 +399,13 @@ let macOSLinkerSettings: [LinkerSetting] = {
   let frameworks = (links?.frameworks ?? []) + (links?.weak_frameworks ?? []).filter { $0 != "ScreenCaptureKit" }
   return frameworks.map { .linkedFramework($0, .when(platforms: [.macOS])) }
 }()
+let iosLinkerSettings: [LinkerSetting] = {
+  let links = manifest.platform_links["ios"]
+  let frameworks = (links?.frameworks ?? []) + (links?.weak_frameworks ?? [])
+  return frameworks.map { .linkedFramework($0, .when(platforms: [.iOS])) }
+}()
+let androidLinkerSettings: [LinkerSetting] =
+  (manifest.platform_links["android"]?.libs ?? []).map { .linkedLibrary($0, .when(platforms: [.android])) }
 let linuxLinkerSettings: [LinkerSetting] =
   (manifest.platform_links["linux"]?.libs ?? []).map { .linkedLibrary($0, .when(platforms: [.linux])) }
 let windowsLinkerSettings: [LinkerSetting] =
@@ -350,7 +413,7 @@ let windowsLinkerSettings: [LinkerSetting] =
 
 let package = Package(
   name: "NativeAPI",
-  platforms: [.macOS(.v11)],
+  platforms: [.macOS(.v11), .iOS(.v15)],
   products: [
     .library(name: "NativeAPI", targets: ["NativeAPI"]),
     .library(name: "CNativeAPI", targets: ["CNativeAPI"]),
@@ -382,6 +445,24 @@ let package = Package(
       publicHeadersPath: "include",
       cxxSettings: sharedCxxSettings,
       linkerSettings: macOSLinkerSettings
+    ),
+    .target(
+      name: "CNativeAPIPlatformIOS",
+      path: "Sources/CNativeAPIPlatformIOS",
+      exclude: platformExcludesByName["ios"] ?? [],
+      sources: ["core/src/platform/ios"],
+      publicHeadersPath: "include",
+      cxxSettings: sharedCxxSettings,
+      linkerSettings: iosLinkerSettings
+    ),
+    .target(
+      name: "CNativeAPIPlatformAndroid",
+      path: "Sources/CNativeAPIPlatformAndroid",
+      exclude: platformExcludesByName["android"] ?? [],
+      sources: ["core/src/platform/android"],
+      publicHeadersPath: "include",
+      cxxSettings: sharedCxxSettings,
+      linkerSettings: androidLinkerSettings
     ),
     .target(
       name: "CNativeAPIPlatformLinux",
@@ -418,6 +499,8 @@ let package = Package(
       name: "CNativeAPI",
       dependencies: [
         .target(name: "CNativeAPIPlatformMacOS", condition: .when(platforms: [.macOS])),
+        .target(name: "CNativeAPIPlatformIOS", condition: .when(platforms: [.iOS])),
+        .target(name: "CNativeAPIPlatformAndroid", condition: .when(platforms: [.android])),
         .target(name: "CNativeAPIPlatformLinux", condition: .when(platforms: [.linux])),
         .target(name: "CNativeAPIPlatformWindows", condition: .when(platforms: [.windows])),
         .target(name: "CNativeAPIPlatformWASI", condition: .when(platforms: [.wasi])),

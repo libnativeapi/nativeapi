@@ -185,7 +185,7 @@ extension AppInfo {
     #endif
     let base: URL
     let directoryName: String
-    #if os(macOS)
+    #if os(macOS) || os(iOS)
       base =
         nativeBase
         ?? fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
@@ -228,6 +228,10 @@ extension DeviceInfo {
   public var platformDisplayName: String {
     #if os(macOS)
       return "macOS"
+    #elseif os(iOS)
+      return "iOS"
+    #elseif os(Android)
+      return "Android"
     #elseif os(Windows)
       return "Windows"
     #elseif os(Linux)

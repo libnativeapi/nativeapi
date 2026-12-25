@@ -35,14 +35,52 @@ else
   toolchain=(+6.4.2)
 fi
 
+exclude_list="${NATIVEAPI_EXCLUDE_MODULES:-}"
+case "$(printf '%s' "${NATIVEAPI_MOBILE_PRESET:-}" | tr '[:lower:]' '[:upper:]')" in
+  1|ON|TRUE|YES)
+    mobile_excludes="tray_icon,tray_manager,window_taskbar,launch_at_login,screen_capturer,screen_recorder,audio_capturer"
+    exclude_list="${exclude_list:+$exclude_list,}$mobile_excludes"
+    ;;
+esac
+
+exclude_flags=()
+excluded_stems=()
+if [[ -n "$exclude_list" ]]; then
+  IFS=',;' read -r -a raw_excludes <<< "$exclude_list"
+  for raw_mod in "${raw_excludes[@]}"; do
+    mod="$(printf '%s' "$raw_mod" | tr -d '[:space:]')"
+    [[ -z "$mod" ]] && continue
+    excluded_stems+=("$mod")
+    upper="$(printf '%s' "$mod" | tr '[:lower:]' '[:upper:]' | sed 's/[^A-Z0-9_]/_/g')"
+    exclude_flags+=("-D" "NATIVEAPI_EXCLUDE_${upper}")
+  done
+fi
+
+pascal_to_snake() {
+  printf '%s' "$1" | sed -E 's/([A-Z])/_\1/g; s/^_//' | tr '[:upper:]' '[:lower:]'
+}
+
 sources=()
-while IFS= read -r -d '' source; do sources+=("$source"); done \
-  < <(find "$binding/Sources/NativeAPI" -name '*.swift' -print0)
+while IFS= read -r -d '' source; do
+  base="$(basename "$source" .swift)"
+  stem="$(pascal_to_snake "$base")"
+  skip=0
+  for ex in "${excluded_stems[@]+"${excluded_stems[@]}"}"; do
+    if [[ "$stem" == "$ex" ]]; then
+      skip=1
+      break
+    fi
+  done
+  if [[ "$skip" -eq 0 ]]; then
+    sources+=("$source")
+  fi
+done < <(find "$binding/Sources/NativeAPI" -name '*.swift' -print0)
 
 # Swift objects use the musl runtime ABI. The OHOS NDK compiles the C/C++
 # core separately and links it with this object into the UIAbility library.
 "${swiftc[@]}" -target aarch64-swift-linux-musl -sdk "$sdk" -resource-dir "$resources" \
   -static-stdlib -swift-version 5 -parse-as-library -whole-module-optimization -O \
+  "${exclude_flags[@]+"${exclude_flags[@]}"}" \
   -I "$binding/Sources/CNativeAPI/include" -emit-object -emit-module -module-name NativeAPI \
   -emit-module-path "$output/NativeAPI.swiftmodule" -o "$output/NativeAPI.o" \
   "${sources[@]}" ${toolchain[@]+"${toolchain[@]}"}

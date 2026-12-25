@@ -57,6 +57,46 @@ pub fn header_dependencies(header: &Header, origins: &TypeOrigins) -> Vec<String
     deps
 }
 
+/// Optional desktop-only modules commonly excluded on mobile builds via
+/// `NATIVEAPI_EXCLUDE_MODULES`. When a kept module exposes a method referencing
+/// a type owned by one of these modules, generators guard that method behind
+/// `NATIVEAPI_EXCLUDE_<UPPER>` so excluding the module still compiles and links.
+pub const OPTIONAL_EXCLUDABLE_MODULES: &[&str] = &[
+    "tray_icon",
+    "tray_manager",
+    "window_taskbar",
+    "launch_at_login",
+    "screen_capturer",
+    "screen_recorder",
+    "audio_capturer",
+];
+
+/// Returns sorted, unique `NATIVEAPI_EXCLUDE_<UPPER>` macro names for any
+/// optional desktop-only module referenced by `method` outside `current_stem`.
+pub fn method_optional_exclude_guards(
+    method: &Method,
+    current_stem: &str,
+    origins: &TypeOrigins,
+) -> Vec<String> {
+    let mut guards = Vec::new();
+    let types = std::iter::once(&method.return_type)
+        .chain(method.params.iter().map(|param| &param.ty));
+    for ty in types {
+        for name in ty.named_types() {
+            if let Some(stem) = origins.get(name) {
+                if stem != current_stem && OPTIONAL_EXCLUDABLE_MODULES.contains(&stem.as_str()) {
+                    let guard = format!("NATIVEAPI_EXCLUDE_{}", stem.to_ascii_uppercase());
+                    if !guards.contains(&guard) {
+                        guards.push(guard);
+                    }
+                }
+            }
+        }
+    }
+    guards.sort();
+    guards
+}
+
 /// Named types this header references but does not declare itself.
 pub fn foreign_types(header: &Header, origins: &TypeOrigins) -> Vec<String> {
     let mut names: Vec<String> = referenced_types(header)

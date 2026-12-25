@@ -1222,7 +1222,7 @@ fn render_c_source(
             render_c_constructor(&mut out, class, ctor, prefix);
         }
         for method in &class.methods {
-            render_c_method(&mut out, header, class, method, prefix);
+            render_c_method(&mut out, header, origins, class, method, prefix);
         }
         if class.is_instance() {
             render_c_handle_functions(&mut out, class, listed.contains(&class.name), prefix);
@@ -1589,6 +1589,7 @@ fn cpp_lambda_param(ty: &TypeRef) -> String {
 fn render_c_method(
     out: &mut String,
     header: &Header,
+    origins: &TypeOrigins,
     class: &Class,
     method: &Method,
     prefix: &str,
@@ -1598,9 +1599,32 @@ fn render_c_method(
     let ret_ty = c_return_type(&method.return_type, prefix);
     let is_void = matches!(method.return_type, TypeRef::Void);
     let fallback = c_default_expr(header, &method.return_type, prefix);
+    let exclude_guards =
+        codegen_shared::naming::method_optional_exclude_guards(method, &header.stem, origins);
 
     emit!(out, "{ret_ty} {symbol}({}) {{", c_params(method, Some(class), prefix));
     render_user_data_holders(out, &method.params);
+
+    if !exclude_guards.is_empty() {
+        let cond = exclude_guards
+            .iter()
+            .map(|guard| format!("defined({guard})"))
+            .collect::<Vec<_>>()
+            .join(" || ");
+        emit!(out, "#if {cond}");
+        if instance {
+            emit!(out, "  (void){};", c_self_param(class));
+        }
+        for param in &method.params {
+            emit!(out, "  (void){};", param.name.to_snake_case());
+        }
+        if is_void {
+            emit!(out, "  return;");
+        } else {
+            emit!(out, "  return {fallback};");
+        }
+        emit!(out, "#else");
+    }
 
     let mut bindings = String::new();
     let fail = |buf: &mut String, indent: &str| {
@@ -1654,6 +1678,9 @@ fn render_c_method(
             emit!(out, "    return {ret_expr};");
         }
         emit!(out, "  }});");
+    }
+    if !exclude_guards.is_empty() {
+        emit!(out, "#endif");
     }
     emit!(out, "}}\n");
 }

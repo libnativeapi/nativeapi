@@ -69,6 +69,8 @@ fn swift_support_preamble() -> String {
     emit!(out, "import Glibc");
     emit!(out, "#elseif canImport(Musl)");
     emit!(out, "import Musl");
+    emit!(out, "#elseif canImport(Android)");
+    emit!(out, "import Android");
     emit!(out, "#elseif canImport(WASILibc)");
     emit!(out, "import WASILibc");
     emit!(out, "#endif");
@@ -244,7 +246,7 @@ fn generate_swift(api: &Api, header: &Header, origins: &TypeOrigins, prefix: &st
     }
 
     for item in &header.structs {
-        generate_swift_struct(&mut out, api, item, prefix);
+        generate_swift_struct(&mut out, api, header, origins, item, prefix);
     }
 
     for group in &header.events {
@@ -253,11 +255,11 @@ fn generate_swift(api: &Api, header: &Header, origins: &TypeOrigins, prefix: &st
 
     for class in &header.classes {
         if class.is_instance() {
-            generate_swift_handle_class(&mut out, api, class, prefix);
+            generate_swift_handle_class(&mut out, api, header, origins, class, prefix);
         } else if class.is_static() {
             emit!(out, "public enum {} {{", class.name);
             for method in &class.methods {
-                generate_swift_method(&mut out, api, class, method, prefix, "  ", None);
+                generate_swift_method(&mut out, api, header, origins, class, method, prefix, "  ", None);
             }
             emit!(out, "}}");
             emit!(out);
@@ -274,7 +276,7 @@ fn generate_swift(api: &Api, header: &Header, origins: &TypeOrigins, prefix: &st
             emit!(out, "  private init() {{}}");
             emit!(out);
             for method in &class.methods {
-                generate_swift_method(&mut out, api, class, method, prefix, "  ", None);
+                generate_swift_method(&mut out, api, header, origins, class, method, prefix, "  ", None);
             }
             generate_swift_listener(&mut out, api, class, prefix, "  ");
             emit!(out, "}}");
@@ -356,7 +358,14 @@ fn generate_swift_option_set(out: &mut String, item: &Enum, c_ty: &str) {
     emit!(out);
 }
 
-fn generate_swift_struct(out: &mut String, api: &Api, item: &Struct, prefix: &str) {
+fn generate_swift_struct(
+    out: &mut String,
+    api: &Api,
+    header: &Header,
+    origins: &TypeOrigins,
+    item: &Struct,
+    prefix: &str,
+) {
     let c_ty = c_type_name(prefix, &item.name);
     emit!(out, "public struct {} {{", item.name);
     for field in &item.fields {
@@ -440,7 +449,7 @@ fn generate_swift_struct(out: &mut String, api: &Api, item: &Struct, prefix: &st
         emit!(out, "extension {} {{", item.name);
         for method in &item.methods {
             let receiver = (!method.is_static).then(|| "self.toRaw()".to_string());
-            generate_swift_method(out, api, &class, method, prefix, "  ", receiver);
+            generate_swift_method(out, api, header, origins, &class, method, prefix, "  ", receiver);
         }
         for constant in &item.constants {
             let c_name = format!(
@@ -596,7 +605,14 @@ fn generate_swift_callback_box(out: &mut String, arity: usize) {
 // Classes
 // ---------------------------------------------------------------------------
 
-fn generate_swift_handle_class(out: &mut String, api: &Api, class: &Class, prefix: &str) {
+fn generate_swift_handle_class(
+    out: &mut String,
+    api: &Api,
+    header: &Header,
+    origins: &TypeOrigins,
+    class: &Class,
+    prefix: &str,
+) {
     let free = c_free_symbol(prefix, &class.name);
     let superclass = class.base.as_deref().unwrap_or("NativeHandleObject");
     emit!(out, "/// Owned handle to a native `{}`.", class.name);
@@ -610,7 +626,7 @@ fn generate_swift_handle_class(out: &mut String, api: &Api, class: &Class, prefi
     for method in &class.methods {
         let receiver =
             (class.is_instance() && !method.is_static).then(|| "nativeHandle".to_string());
-        generate_swift_method(out, api, class, method, prefix, "  ", receiver);
+        generate_swift_method(out, api, header, origins, class, method, prefix, "  ", receiver);
     }
 
     if class.native_object {
@@ -658,12 +674,16 @@ fn generate_swift_constructor(
 fn generate_swift_method(
     out: &mut String,
     api: &Api,
+    header: &Header,
+    origins: &TypeOrigins,
     class: &Class,
     method: &Method,
     prefix: &str,
     indent: &str,
     receiver: Option<String>,
 ) {
+    let exclude_guards =
+        codegen_shared::naming::method_optional_exclude_guards(method, &header.stem, origins);
     let shape = method_shape(class, method);
     let declaration = method_declaration(class, method, &shape);
     let body_indent = format!("{indent}  ");
@@ -673,6 +693,14 @@ fn generate_swift_method(
         ""
     };
 
+    if !exclude_guards.is_empty() {
+        let cond = exclude_guards
+            .iter()
+            .map(|guard| format!("!{guard}"))
+            .collect::<Vec<_>>()
+            .join(" && ");
+        emit!(out, "{indent}#if {cond}");
+    }
     emit!(out, "{indent}public {override_kw}{declaration} {{");
     if class.name == "Application" && (method.name == "Run" || method.name == "RunWithWindow") {
         emit!(out, "{body_indent}native_swift_install_main_queue()");
@@ -703,6 +731,9 @@ fn generate_swift_method(
     );
 
     emit!(out, "{indent}}}");
+    if !exclude_guards.is_empty() {
+        emit!(out, "{indent}#endif");
+    }
     emit!(out);
 }
 
