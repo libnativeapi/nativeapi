@@ -10,6 +10,17 @@ using CNativeAPI;
 
 namespace NativeAPI;
 
+public enum DeviceFormFactor
+{
+    Unknown = 0,
+    Desktop = 1,
+    Phone = 2,
+    Tablet = 3,
+    Foldable = 4,
+    Wearable = 5,
+    Tv = 6,
+}
+
 public sealed partial class DeviceInfo
 {
     /// <summary>The shared instance backed by the native singleton.</summary>
@@ -25,6 +36,10 @@ public sealed partial class DeviceInfo
     public string? GetOsName() => Interop.ConsumeString(Interop.native_device_info_get_os_name());
 
     public string? GetOsVersion() => Interop.ConsumeString(Interop.native_device_info_get_os_version());
+
+    public int GetOsApiLevel() => Interop.native_device_info_get_os_api_level();
+
+    public DeviceFormFactor GetFormFactor() => (DeviceFormFactor)Interop.native_device_info_get_form_factor();
 
     public string? GetKernelVersion() => Interop.ConsumeString(Interop.native_device_info_get_kernel_version());
 

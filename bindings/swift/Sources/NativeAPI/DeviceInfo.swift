@@ -4,6 +4,33 @@
 
 import CNativeAPI
 
+public enum DeviceFormFactor: CInt {
+  case unknown = 0
+  case desktop = 1
+  case phone = 2
+  case tablet = 3
+  case foldable = 4
+  case wearable = 5
+  case tv = 6
+
+  init(raw: native_device_form_factor_t) {
+    switch raw {
+    case NATIVE_DEVICE_FORM_FACTOR_UNKNOWN: self = .unknown
+    case NATIVE_DEVICE_FORM_FACTOR_DESKTOP: self = .desktop
+    case NATIVE_DEVICE_FORM_FACTOR_PHONE: self = .phone
+    case NATIVE_DEVICE_FORM_FACTOR_TABLET: self = .tablet
+    case NATIVE_DEVICE_FORM_FACTOR_FOLDABLE: self = .foldable
+    case NATIVE_DEVICE_FORM_FACTOR_WEARABLE: self = .wearable
+    case NATIVE_DEVICE_FORM_FACTOR_TV: self = .tv
+    default: self = .unknown
+    }
+  }
+
+  var raw: native_device_form_factor_t {
+    native_device_form_factor_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
 public final class DeviceInfo: Sendable {
   /// The shared instance backed by the native singleton.
   public static let shared = DeviceInfo()
@@ -38,6 +65,14 @@ public final class DeviceInfo: Sendable {
     guard let value = native_device_info_get_os_version() else { return nil }
     defer { free_c_str(value) }
     return String(cString: value)
+  }
+
+  public func getOsApiLevel() -> CInt {
+    return native_device_info_get_os_api_level()
+  }
+
+  public func getFormFactor() -> DeviceFormFactor {
+    return DeviceFormFactor(raw: native_device_info_get_form_factor())
   }
 
   public func getKernelVersion() -> String? {

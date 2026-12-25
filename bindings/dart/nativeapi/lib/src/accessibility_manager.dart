@@ -177,8 +177,8 @@ final class AccessibilityDisplayPreferencesChangedEvent
 /// - macOS: ✅ Requests and queries this process's Accessibility trust.
 /// - Windows: ⚠️ Enable is a no-op; IsEnabled currently reports true.
 /// - Linux: ⚠️ Initializes GTK; queries AT-SPI/environment/Orca heuristics.
-/// - Android: ❌ Legacy local flag only; does not enable a system service.
-/// - iOS: ❌ Legacy local flag only; does not enable a system service.
+/// - Android: ⚠️ Queries AccessibilityManager.isTouchExplorationEnabled(); Enable is a no-op.
+/// - iOS: ⚠️ Queries UIAccessibilityIsVoiceOverRunning(); Enable is a no-op.
 /// - OpenHarmony: ⚠️ Queries enabled system accessibility extensions; Enable is unavailable to normal applications and is a no-op.
 class AccessibilityManager {
   const AccessibilityManager._();
@@ -216,9 +216,9 @@ class AccessibilityManager {
   /// - macOS: ✅ Fully supported - Reads NSWorkspace accessibility display properties and observes NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification
   /// - Windows: ✅ Fully supported - Reads SystemParametersInfo (High Contrast, Client Area Animation) and registry settings (EnableTransparency, TextScaleFactor) with registry change notifications
   /// - Linux: ⚠️ Conditional - Reads and observes GNOME GSettings (high-contrast, enable-animations, text-scaling-factor) with GtkSettings fallback
-  /// - Android: ❌ Not applicable - Always returns false
-  /// - iOS: ❌ Not applicable - Always returns false
-  /// - OpenHarmony: ❌ Not applicable - Always returns false
+  /// - Android: ✅ Supported - Reads Configuration.fontScale, Settings.Global.ANIMATOR_DURATION_SCALE, contrast settings, and observes Configuration changes
+  /// - iOS: ✅ Fully supported - Reads UIAccessibility display preferences and Dynamic Type UIFontMetrics scale, observing system notifications
+  /// - OpenHarmony: ⚠️ Partial - Reads context.config.fontSizeScale and observes onConfigurationUpdate
   bool isDisplayPreferencesSupported() {
     return c.native_accessibility_manager_is_display_preferences_supported();
   }
@@ -243,9 +243,9 @@ class AccessibilityManager {
   /// - macOS: ✅ Fully supported - Uses AppKit NSAccessibilityAnnouncementRequestedNotification
   /// - Windows: ✅ Fully supported - Uses UI Automation UiaRaiseNotificationEvent (Windows 10 1709+)
   /// - Linux: ⚠️ Conditional - Uses gtk_accessible_announce on GTK 4.14+ (or ATK notification signal on GTK 3)
-  /// - Android: ❌ Not applicable - Always returns false
-  /// - iOS: ❌ Not applicable - Always returns false
-  /// - OpenHarmony: ❌ Not applicable - Always returns false
+  /// - Android: ✅ Supported - Uses View.announceForAccessibility / AccessibilityManager.sendAccessibilityEvent
+  /// - iOS: ✅ Fully supported - Uses UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, ...)
+  /// - OpenHarmony: ✅ Supported - Uses @ohos.accessibility sendAccessibilityEvent("announceForAccessibility")
   bool isAnnouncementSupported() {
     return c.native_accessibility_manager_is_announcement_supported();
   }
@@ -265,9 +265,9 @@ class AccessibilityManager {
   /// - macOS: ✅ Fully supported - Posts NSAccessibilityAnnouncementRequestedNotification on the main thread (Normal -&gt; Medium, High -&gt; High) without moving focus
   /// - Windows: ✅ Fully supported - Raises a UI Automation notification event on an existing process window (Normal -&gt; All, High -&gt; ImportantMostRecent); returns false if no process window exists or UIA notifications are unavailable
   /// - Linux: ⚠️ Conditional - Calls gtk_accessible_announce on GTK 4.14+ (Normal -&gt; Medium, High -&gt; High) or emits ATK notification on GTK 3 for an existing top-level window; returns false if unavailable or no window exists
-  /// - Android: ❌ Not applicable - Always returns false
-  /// - iOS: ❌ Not applicable - Always returns false
-  /// - OpenHarmony: ❌ Not applicable - Always returns false
+  /// - Android: ✅ Supported - Dispatches View.announceForAccessibility on the current Activity decorView (or AccessibilityManager.sendAccessibilityEvent)
+  /// - iOS: ✅ Fully supported - Posts UIAccessibilityAnnouncementNotification on the main thread (High sets UIAccessibilitySpeechAttributeQueueAnnouncement = NO)
+  /// - OpenHarmony: ✅ Supported - Calls @ohos.accessibility sendAccessibilityEvent with type "announceForAccessibility"
   bool announce(String message, AccessibilityAnnouncementPriority priority) {
     final messageNative = message.toNativeUtf8().cast<ffi.Char>();
     final result = c.native_accessibility_manager_announce(

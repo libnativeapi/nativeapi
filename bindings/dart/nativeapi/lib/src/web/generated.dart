@@ -607,6 +607,8 @@ class DeviceInfo {
   String? getManufacturer() => unsupported();
   String? getOsName() => unsupported();
   String? getOsVersion() => unsupported();
+  int getOsApiLevel() => unsupported();
+  DeviceFormFactor getFormFactor() => unsupported();
   String? getKernelVersion() => unsupported();
   String? getArchitecture() => unsupported();
 }
@@ -3185,6 +3187,24 @@ final class ApplicationSystemSessionChangedEvent extends ApplicationEvent {
   final int sessionId;
 }
 
+final class ApplicationLifecyclePhaseChangedEvent extends ApplicationEvent {
+  const ApplicationLifecyclePhaseChangedEvent({required this.phase});
+
+  final ApplicationLifecyclePhase phase;
+}
+
+final class ApplicationMemoryWarningEvent extends ApplicationEvent {
+  const ApplicationMemoryWarningEvent({required this.level});
+
+  final MemoryPressureLevel level;
+}
+
+final class ApplicationLocaleChangedEvent extends ApplicationEvent {
+  const ApplicationLocaleChangedEvent({required this.locale});
+
+  final String? locale;
+}
+
 class Application {
   const Application._();
   static const Application instance = Application._();
@@ -3204,12 +3224,15 @@ class Application {
   bool setTerminateAfterLastWindowClosed(bool isEnabled) => unsupported();
   bool shouldTerminateAfterLastWindowClosed() => unsupported();
   bool isActive() => unsupported();
+  ApplicationLifecyclePhase getLifecyclePhase() => unsupported();
   bool deactivate() => unsupported();
   bool setDockIconVisible(bool visible) => unsupported();
   bool setProgressBar(double progress) => unsupported();
   bool setBadgeLabel(String label) => unsupported();
+  String? getBadgeLabel() => unsupported();
   bool setBrightness(Brightness brightness) => unsupported();
   Brightness getSystemBrightness() => unsupported();
+  String? getSystemLocale() => unsupported();
   bool setMenuBar(Menu? menu) => unsupported();
   Window? getPrimaryWindow() => unsupported();
   void setPrimaryWindow(Window? window) => unsupported();

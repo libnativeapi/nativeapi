@@ -140,6 +140,9 @@ static inline bool go_native_application_event_t_reopened_HasVisibleWindows(cons
 static inline native_system_shutdown_reason_t go_native_application_event_t_system_shutdown_ShutdownReason(const native_application_event_t* event) { return event->data.system_shutdown.shutdown_reason; }
 static inline native_system_session_change_reason_t go_native_application_event_t_system_session_changed_SessionChangeReason(const native_application_event_t* event) { return event->data.system_session_changed.session_change_reason; }
 static inline int go_native_application_event_t_system_session_changed_SessionId(const native_application_event_t* event) { return event->data.system_session_changed.session_id; }
+static inline native_application_lifecycle_phase_t go_native_application_event_t_lifecycle_phase_changed_Phase(const native_application_event_t* event) { return event->data.lifecycle_phase_changed.phase; }
+static inline native_memory_pressure_level_t go_native_application_event_t_memory_warning_Level(const native_application_event_t* event) { return event->data.memory_warning.level; }
+static inline char* go_native_application_event_t_locale_changed_Locale(const native_application_event_t* event) { return event->data.locale_changed.locale; }
 extern void goEvent_native_application_event_t(uintptr_t handle, native_application_event_t* event);
 static inline void go_native_application_event_callback_t(const native_application_event_t* event, void* data) { if (!data || !event) return; goEvent_native_application_event_t(*(uintptr_t*)data, (native_application_event_t*)event); }
 static inline native_application_event_callback_t go_get_native_application_event_callback_t(void) { return go_native_application_event_callback_t; }

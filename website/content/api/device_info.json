@@ -54,7 +54,7 @@
             "notes": [
               {
                 "kind": "note",
-                "text": "Platform availability:\n- macOS: the computer name, e.g. \"Jerry's MacBook Pro\"\n- Windows: the computer's DNS host name\n- Linux: the host name\n- Android: unavailable from this native layer (returns an empty string)\n- iOS: the device name from UIDevice\n- OHOS: the current user-assigned Settings device name when an initialized UI host/context is attached and the public SDK read succeeds. Before host attachment, or if that name is unavailable/empty, the product market name is returned instead. Workers marshal the Settings read to the host UI."
+                "text": "Platform availability:\n- macOS: the computer name, e.g. \"Jerry's MacBook Pro\"\n- Windows: the computer's DNS host name\n- Linux: the host name\n- Android: Settings.Global.DEVICE_NAME when initialized, falling back to Build.MODEL\n- iOS: the device name from UIDevice\n- OHOS: the current user-assigned Settings device name when an initialized UI host/context is attached and the public SDK read succeeds. Before host attachment, or if that name is unavailable/empty, the product market name is returned instead. Workers marshal the Settings read to the host UI."
               }
             ]
           },
@@ -265,6 +265,102 @@
           }
         },
         {
+          "key": "DeviceInfo::GetOsApiLevel",
+          "kind": "method",
+          "doc": {
+            "summary": "Get the operating system API level or major version number.",
+            "returns": "The API level or major version number, or 0 if unavailable.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Major OS version (e.g. 14, 15) from NSProcessInfo.operatingSystemVersion\n- Windows: ✅ Major OS version (e.g. 10) from RtlGetVersion\n- Linux: ⚠️ Parsed major number from /etc/os-release VERSION_ID (falling back to kernel major)\n- Android: ✅ Android SDK_INT (e.g. 34, 35)\n- iOS: ✅ Major iOS version (e.g. 17, 18) from NSProcessInfo.operatingSystemVersion\n- OpenHarmony: ✅ SDK API version from OH_GetSdkApiVersion()"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetOsApiLevel",
+              "signature": "int GetOsApiLevel() const"
+            },
+            "csharp": {
+              "name": "GetOsApiLevel",
+              "signature": "public int GetOsApiLevel()"
+            },
+            "dart": {
+              "name": "getOsApiLevel",
+              "signature": "int getOsApiLevel()"
+            },
+            "go": {
+              "name": "OSAPILevel",
+              "signature": "func (di deviceInfo) OSAPILevel() int32"
+            },
+            "js": {
+              "name": "getOsApiLevel",
+              "signature": "static getOsApiLevel(): number"
+            },
+            "python": {
+              "name": "get_os_api_level",
+              "signature": "@staticmethod\ndef get_os_api_level() -> int:"
+            },
+            "rust": {
+              "name": "get_os_api_level",
+              "signature": "pub fn get_os_api_level() -> i32"
+            },
+            "swift": {
+              "name": "getOsApiLevel",
+              "signature": "func getOsApiLevel() -> CInt"
+            }
+          }
+        },
+        {
+          "key": "DeviceInfo::GetFormFactor",
+          "kind": "method",
+          "doc": {
+            "summary": "Get the coarse physical form factor of this device.",
+            "returns": "The detected DeviceFormFactor, or DeviceFormFactor::Unknown if unavailable.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Always DeviceFormFactor::Desktop\n- Windows: ✅ Always DeviceFormFactor::Desktop\n- Linux: ✅ Always DeviceFormFactor::Desktop\n- Android: ✅ Detects Wearable, Tv, Foldable (hinge sensor), Desktop, Tablet (sw>=600dp), Phone\n- iOS: ✅ Maps UIDevice.userInterfaceIdiom to Phone, Tablet, Tv, or Desktop\n- OpenHarmony: ✅ Maps OH_GetDeviceType() and foldable display state"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetFormFactor",
+              "signature": "DeviceFormFactor GetFormFactor() const"
+            },
+            "csharp": {
+              "name": "GetFormFactor",
+              "signature": "public DeviceFormFactor GetFormFactor()"
+            },
+            "dart": {
+              "name": "getFormFactor",
+              "signature": "DeviceFormFactor getFormFactor()"
+            },
+            "go": {
+              "name": "FormFactor",
+              "signature": "func (di deviceInfo) FormFactor() DeviceFormFactor"
+            },
+            "js": {
+              "name": "getFormFactor",
+              "signature": "static getFormFactor(): DeviceFormFactor"
+            },
+            "python": {
+              "name": "get_form_factor",
+              "signature": "@staticmethod\ndef get_form_factor() -> DeviceFormFactor:"
+            },
+            "rust": {
+              "name": "get_form_factor",
+              "signature": "pub fn get_form_factor() -> DeviceFormFactor"
+            },
+            "swift": {
+              "name": "getFormFactor",
+              "signature": "func getFormFactor() -> DeviceFormFactor"
+            }
+          }
+        },
+        {
           "key": "DeviceInfo::GetKernelVersion",
           "kind": "method",
           "doc": {
@@ -353,6 +449,336 @@
             "swift": {
               "name": "getArchitecture",
               "signature": "func getArchitecture() -> String?"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "DeviceFormFactor",
+      "kind": "enum",
+      "doc": {
+        "summary": "Coarse physical form factor of the device."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "DeviceFormFactor",
+          "signature": "enum class DeviceFormFactor"
+        },
+        "csharp": {
+          "name": "DeviceFormFactor",
+          "signature": "public enum DeviceFormFactor"
+        },
+        "dart": {
+          "name": "DeviceFormFactor",
+          "signature": "enum DeviceFormFactor"
+        },
+        "go": {
+          "name": "DeviceFormFactor",
+          "signature": "type DeviceFormFactor int32"
+        },
+        "js": {
+          "name": "DeviceFormFactor",
+          "signature": "export const DeviceFormFactor =\nexport type DeviceFormFactor = (typeof DeviceFormFactor)[keyof typeof DeviceFormFactor]"
+        },
+        "python": {
+          "name": "DeviceFormFactor",
+          "signature": "class DeviceFormFactor(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "DeviceFormFactor",
+          "signature": "pub enum DeviceFormFactor"
+        },
+        "swift": {
+          "name": "DeviceFormFactor",
+          "signature": "enum DeviceFormFactor: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "DeviceFormFactor::Unknown",
+          "kind": "variant",
+          "doc": {
+            "summary": "Form factor cannot be determined."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Unknown",
+              "signature": "Unknown = 0"
+            },
+            "csharp": {
+              "name": "DeviceFormFactor.Unknown",
+              "signature": "Unknown = 0"
+            },
+            "dart": {
+              "name": "DeviceFormFactor.unknown",
+              "signature": "unknown(0)"
+            },
+            "go": {
+              "name": "DeviceFormFactorUnknown",
+              "signature": "const DeviceFormFactorUnknown DeviceFormFactor = 0"
+            },
+            "js": {
+              "name": "DeviceFormFactor.Unknown",
+              "signature": "Unknown: 0"
+            },
+            "python": {
+              "name": "UNKNOWN",
+              "signature": "UNKNOWN = 0"
+            },
+            "rust": {
+              "name": "DeviceFormFactor::Unknown",
+              "signature": "Unknown = 0"
+            },
+            "swift": {
+              "name": "unknown",
+              "signature": "case unknown = 0"
+            }
+          }
+        },
+        {
+          "key": "DeviceFormFactor::Desktop",
+          "kind": "variant",
+          "doc": {
+            "summary": "Desktop, laptop, or 2-in-1 workstation computer."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Desktop",
+              "signature": "Desktop = 1"
+            },
+            "csharp": {
+              "name": "DeviceFormFactor.Desktop",
+              "signature": "Desktop = 1"
+            },
+            "dart": {
+              "name": "DeviceFormFactor.desktop",
+              "signature": "desktop(1)"
+            },
+            "go": {
+              "name": "DeviceFormFactorDesktop",
+              "signature": "const DeviceFormFactorDesktop DeviceFormFactor = 1"
+            },
+            "js": {
+              "name": "DeviceFormFactor.Desktop",
+              "signature": "Desktop: 1"
+            },
+            "python": {
+              "name": "DESKTOP",
+              "signature": "DESKTOP = 1"
+            },
+            "rust": {
+              "name": "DeviceFormFactor::Desktop",
+              "signature": "Desktop = 1"
+            },
+            "swift": {
+              "name": "desktop",
+              "signature": "case desktop = 1"
+            }
+          }
+        },
+        {
+          "key": "DeviceFormFactor::Phone",
+          "kind": "variant",
+          "doc": {
+            "summary": "Handheld smartphone."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Phone",
+              "signature": "Phone = 2"
+            },
+            "csharp": {
+              "name": "DeviceFormFactor.Phone",
+              "signature": "Phone = 2"
+            },
+            "dart": {
+              "name": "DeviceFormFactor.phone",
+              "signature": "phone(2)"
+            },
+            "go": {
+              "name": "DeviceFormFactorPhone",
+              "signature": "const DeviceFormFactorPhone DeviceFormFactor = 2"
+            },
+            "js": {
+              "name": "DeviceFormFactor.Phone",
+              "signature": "Phone: 2"
+            },
+            "python": {
+              "name": "PHONE",
+              "signature": "PHONE = 2"
+            },
+            "rust": {
+              "name": "DeviceFormFactor::Phone",
+              "signature": "Phone = 2"
+            },
+            "swift": {
+              "name": "phone",
+              "signature": "case phone = 2"
+            }
+          }
+        },
+        {
+          "key": "DeviceFormFactor::Tablet",
+          "kind": "variant",
+          "doc": {
+            "summary": "Tablet computer."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Tablet",
+              "signature": "Tablet = 3"
+            },
+            "csharp": {
+              "name": "DeviceFormFactor.Tablet",
+              "signature": "Tablet = 3"
+            },
+            "dart": {
+              "name": "DeviceFormFactor.tablet",
+              "signature": "tablet(3)"
+            },
+            "go": {
+              "name": "DeviceFormFactorTablet",
+              "signature": "const DeviceFormFactorTablet DeviceFormFactor = 3"
+            },
+            "js": {
+              "name": "DeviceFormFactor.Tablet",
+              "signature": "Tablet: 3"
+            },
+            "python": {
+              "name": "TABLET",
+              "signature": "TABLET = 3"
+            },
+            "rust": {
+              "name": "DeviceFormFactor::Tablet",
+              "signature": "Tablet = 3"
+            },
+            "swift": {
+              "name": "tablet",
+              "signature": "case tablet = 3"
+            }
+          }
+        },
+        {
+          "key": "DeviceFormFactor::Foldable",
+          "kind": "variant",
+          "doc": {
+            "summary": "Foldable mobile device with a hinge or folding display."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Foldable",
+              "signature": "Foldable = 4"
+            },
+            "csharp": {
+              "name": "DeviceFormFactor.Foldable",
+              "signature": "Foldable = 4"
+            },
+            "dart": {
+              "name": "DeviceFormFactor.foldable",
+              "signature": "foldable(4)"
+            },
+            "go": {
+              "name": "DeviceFormFactorFoldable",
+              "signature": "const DeviceFormFactorFoldable DeviceFormFactor = 4"
+            },
+            "js": {
+              "name": "DeviceFormFactor.Foldable",
+              "signature": "Foldable: 4"
+            },
+            "python": {
+              "name": "FOLDABLE",
+              "signature": "FOLDABLE = 4"
+            },
+            "rust": {
+              "name": "DeviceFormFactor::Foldable",
+              "signature": "Foldable = 4"
+            },
+            "swift": {
+              "name": "foldable",
+              "signature": "case foldable = 4"
+            }
+          }
+        },
+        {
+          "key": "DeviceFormFactor::Wearable",
+          "kind": "variant",
+          "doc": {
+            "summary": "Wearable device such as a smartwatch."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Wearable",
+              "signature": "Wearable = 5"
+            },
+            "csharp": {
+              "name": "DeviceFormFactor.Wearable",
+              "signature": "Wearable = 5"
+            },
+            "dart": {
+              "name": "DeviceFormFactor.wearable",
+              "signature": "wearable(5)"
+            },
+            "go": {
+              "name": "DeviceFormFactorWearable",
+              "signature": "const DeviceFormFactorWearable DeviceFormFactor = 5"
+            },
+            "js": {
+              "name": "DeviceFormFactor.Wearable",
+              "signature": "Wearable: 5"
+            },
+            "python": {
+              "name": "WEARABLE",
+              "signature": "WEARABLE = 5"
+            },
+            "rust": {
+              "name": "DeviceFormFactor::Wearable",
+              "signature": "Wearable = 5"
+            },
+            "swift": {
+              "name": "wearable",
+              "signature": "case wearable = 5"
+            }
+          }
+        },
+        {
+          "key": "DeviceFormFactor::Tv",
+          "kind": "variant",
+          "doc": {
+            "summary": "Television or set-top box."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Tv",
+              "signature": "Tv = 6"
+            },
+            "csharp": {
+              "name": "DeviceFormFactor.Tv",
+              "signature": "Tv = 6"
+            },
+            "dart": {
+              "name": "DeviceFormFactor.tv",
+              "signature": "tv(6)"
+            },
+            "go": {
+              "name": "DeviceFormFactorTv",
+              "signature": "const DeviceFormFactorTv DeviceFormFactor = 6"
+            },
+            "js": {
+              "name": "DeviceFormFactor.Tv",
+              "signature": "Tv: 6"
+            },
+            "python": {
+              "name": "TV",
+              "signature": "TV = 6"
+            },
+            "rust": {
+              "name": "DeviceFormFactor::Tv",
+              "signature": "Tv = 6"
+            },
+            "swift": {
+              "name": "tv",
+              "signature": "case tv = 6"
             }
           }
         }

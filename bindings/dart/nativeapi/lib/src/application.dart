@@ -37,6 +37,20 @@ extension SystemSessionChangeReasonNativeRaw on SystemSessionChangeReason {
       c.native_system_session_change_reason_t.fromValue(value);
 }
 
+/// Raw C enum conversion for [ApplicationLifecyclePhase].
+extension ApplicationLifecyclePhaseNativeRaw on ApplicationLifecyclePhase {
+  /// The corresponding raw C enum value.
+  c.native_application_lifecycle_phase_t get raw =>
+      c.native_application_lifecycle_phase_t.fromValue(value);
+}
+
+/// Raw C enum conversion for [MemoryPressureLevel].
+extension MemoryPressureLevelNativeRaw on MemoryPressureLevel {
+  /// The corresponding raw C enum value.
+  c.native_memory_pressure_level_t get raw =>
+      c.native_memory_pressure_level_t.fromValue(value);
+}
+
 /// Snapshot of the operating system's currently active (frontmost) application.
 ///
 /// Returned by Application::GetFrontmostApplication(). When the foreground application cannot be determined (for example on Wayland, mobile platforms, or when no window is focused), `process_id` is 0 and `identifier` and `name` are empty strings.
@@ -211,6 +225,37 @@ sealed class ApplicationEvent {
         sessionId: raw.data.system_session_changed.session_id,
       );
     }
+    if (raw.typeAsInt ==
+        c
+            .native_application_event_type_t
+            .NATIVE_APPLICATION_EVENT_TYPE_LIFECYCLE_PHASE_CHANGED
+            .value) {
+      return ApplicationLifecyclePhaseChangedEvent(
+        phase: ApplicationLifecyclePhase.fromValue(
+          raw.data.lifecycle_phase_changed.phaseAsInt,
+        ),
+      );
+    }
+    if (raw.typeAsInt ==
+        c
+            .native_application_event_type_t
+            .NATIVE_APPLICATION_EVENT_TYPE_MEMORY_WARNING
+            .value) {
+      return ApplicationMemoryWarningEvent(
+        level: MemoryPressureLevel.fromValue(
+          raw.data.memory_warning.levelAsInt,
+        ),
+      );
+    }
+    if (raw.typeAsInt ==
+        c
+            .native_application_event_type_t
+            .NATIVE_APPLICATION_EVENT_TYPE_LOCALE_CHANGED
+            .value) {
+      return ApplicationLocaleChangedEvent(
+        locale: NativeFfi.fromCString(raw.data.locale_changed.locale),
+      );
+    }
     return null;
   }
 }
@@ -347,6 +392,65 @@ final class ApplicationSystemSessionChangedEvent extends ApplicationEvent {
   ///
   /// Returns: Session ID reported by the platform, or -1.
   final int sessionId;
+}
+
+/// Event emitted when the application transitions between lifecycle phases.
+///
+/// On mobile platforms (Android, iOS, OpenHarmony), moving the application to the background and returning to the foreground dispatches transitions in `Active -> Inactive -> Background -> Active` order on the main thread.
+///
+/// **Note:** Platform availability:
+/// - macOS: ✅ Supported - Tracks NSApplication activation and hide/unhide notifications
+/// - Windows: ⚠️ Partial - Tracks foreground activation (`Active` / `Inactive`)
+/// - Linux: ⚠️ Partial - Tracks GTK activation (`Active` / `Inactive`)
+/// - Android: ✅ Fully supported - Driven by Activity lifecycle callbacks via NativeApiHost
+/// - iOS: ✅ Fully supported - Driven by UIApplication lifecycle notifications
+/// - OpenHarmony: ✅ Fully supported - Driven by UIAbility lifecycle callbacks
+final class ApplicationLifecyclePhaseChangedEvent extends ApplicationEvent {
+  /// Creates a [ApplicationLifecyclePhaseChangedEvent].
+  const ApplicationLifecyclePhaseChangedEvent({required this.phase});
+
+  /// Gets the new application lifecycle phase.
+  ///
+  /// Returns: The current ApplicationLifecyclePhase.
+  final ApplicationLifecyclePhase phase;
+}
+
+/// Event emitted when the operating system warns of low available memory.
+///
+/// **Note:** Platform availability:
+/// - macOS: ❌ Not implemented - Never emitted
+/// - Windows: ❌ Not implemented - Never emitted
+/// - Linux: ❌ Not implemented - Never emitted
+/// - Android: ✅ Fully supported - Driven by ComponentCallbacks2.onTrimMemory / onLowMemory
+/// - iOS: ✅ Fully supported - Emits Critical on UIApplicationDidReceiveMemoryWarningNotification
+/// - OpenHarmony: ✅ Fully supported - Driven by UIAbility.onMemoryLevel
+final class ApplicationMemoryWarningEvent extends ApplicationEvent {
+  /// Creates a [ApplicationMemoryWarningEvent].
+  const ApplicationMemoryWarningEvent({required this.level});
+
+  /// Gets the reported memory pressure severity.
+  ///
+  /// Returns: MemoryPressureLevel::Moderate, Low, or Critical.
+  final MemoryPressureLevel level;
+}
+
+/// Event emitted when the operating system's active locale changes.
+///
+/// **Note:** Platform availability:
+/// - macOS: ✅ Fully supported - Observed via NSCurrentLocaleDidChangeNotification
+/// - Windows: ✅ Fully supported - Observed via WM_SETTINGCHANGE ("intl")
+/// - Linux: ❌ Not implemented - Never emitted
+/// - Android: ✅ Fully supported - Observed via Configuration changes
+/// - iOS: ✅ Fully supported - Observed via NSCurrentLocaleDidChangeNotification
+/// - OpenHarmony: ✅ Fully supported - Observed via UIAbility.onConfigurationUpdate
+final class ApplicationLocaleChangedEvent extends ApplicationEvent {
+  /// Creates a [ApplicationLocaleChangedEvent].
+  const ApplicationLocaleChangedEvent({required this.locale});
+
+  /// Gets the updated normalized BCP-47 system locale tag (e.g. "zh-Hans-CN", "en-US").
+  ///
+  /// Returns: Normalized BCP-47 locale tag string.
+  final String? locale;
 }
 
 /// Application is a singleton class that manages the application lifecycle
@@ -610,11 +714,27 @@ class Application {
   /// - macOS: ✅ AppKit activation state.
   /// - Windows: ✅ Foreground window belongs to this process.
   /// - Linux: ✅ At least one active GTK top-level window.
-  /// - Android: ❌ Returns false.
-  /// - iOS: ❌ Returns false.
-  /// - OpenHarmony: ❌ Returns false.
+  /// - Android: ✅ Active when the top Activity is resumed.
+  /// - iOS: ✅ Active when UIApplicationState is UIApplicationStateActive.
+  /// - OpenHarmony: ✅ Active when the owning UIAbility is visible in the foreground.
   bool isActive() {
     return c.native_application_is_active();
+  }
+
+  /// Gets the application's current three-state lifecycle phase.
+  ///
+  /// Returns: Current ApplicationLifecyclePhase (`Active`, `Inactive`, or `Background`).
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Active, Inactive, or Background (when hidden)
+  /// - Windows: ⚠️ Partial - Active when foreground, Inactive otherwise
+  /// - Linux: ⚠️ Partial - Active when a GTK window is active, Inactive otherwise
+  /// - Android: ✅ Fully supported - Tracked via Activity lifecycle callbacks
+  /// - iOS: ✅ Fully supported - Mirrors UIApplication.applicationState
+  /// - OpenHarmony: ✅ Fully supported - Tracked via owning UIAbility lifecycle
+  ApplicationLifecyclePhase getLifecyclePhase() {
+    final raw = c.native_application_get_lifecycle_phase();
+    return ApplicationLifecyclePhase.fromValue(raw.value);
   }
 
   /// Relinquishes application activation without hiding windows on the UI thread.
@@ -671,13 +791,23 @@ class Application {
   /// - Windows: ✅ Fully supported - Rendered as a taskbar overlay icon on the primary window (or the first window when no primary window is set); only the first three characters fit.
   /// - Linux: ⚠️ Partial - Sent as a LauncherEntry count, so the label must be an integer; other text returns false. See SetProgressBar() for which desktops honor it.
   /// - Android: ❌ Not applicable - Always returns false
-  /// - iOS: ❌ Not applicable - Always returns false
+  /// - iOS: ⚠️ Numeric count - Uses UNUserNotificationCenter.setBadgeCount on iOS 16+ (or applicationIconBadgeNumber on older iOS). Accepts empty string or nonnegative integer text; other text returns false.
   /// - OpenHarmony: ⚠️ Public notificationManager.setBadgeNumber updates this application's numeric launcher badge. Accepts nonnegative ASCII decimal counts through INT32_MAX and the label "99+" (count 100). Empty or "0" clears the badge; counts above 99 render as "99+". Other text returns false. UI calls report submission; workers wait for SDK success. Notification / badge settings control actual display. No notification is published and notification authorization is not requested automatically.
   bool setBadgeLabel(String label) {
     final labelNative = label.toNativeUtf8().cast<ffi.Char>();
     final result = c.native_application_set_badge_label(labelNative);
     pkg_ffi.calloc.free(labelNative);
     return result;
+  }
+
+  /// Gets the current application badge label text.
+  ///
+  /// Returns: The current badge text, or an empty string when no badge is set or the platform does not support badges.
+  ///
+  /// **See also:** SetBadgeLabel() for platform availability.
+  String? getBadgeLabel() {
+    final resultPointer = c.native_application_get_badge_label();
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Force the light or dark appearance for the whole application.
@@ -690,8 +820,8 @@ class Application {
   /// - macOS: ✅ Fully supported - Sets the NSApplication appearance, which all windows and menus inherit.
   /// - Windows: ⚠️ Partial - Toggles the dark title bar and frame on every window that exists at the time of the call; windows created later are not updated. Application content is unaffected.
   /// - Linux: ✅ Fully supported - Sets the GTK prefer-dark-theme setting; when switching to light while a "-dark" theme variant is active, the light variant of that theme is selected. Brightness::System restores both.
-  /// - Android: ❌ Not applicable - Always returns false
-  /// - iOS: ❌ Not applicable - Always returns false
+  /// - Android: ✅ Supported - Uses UiModeManager.setApplicationNightMode (API 31+) or AppCompatDelegate.setDefaultNightMode when available.
+  /// - iOS: ✅ Supported - Sets overrideUserInterfaceStyle on connected UIWindows (iOS 13+).
   /// - OpenHarmony: ✅ ApplicationContext.setColorMode() updates application resources. System restores the system mode. Requires the owning Ability's window/content to be loaded; a UIAbility-specific override takes precedence. Invalid values, missing initialized context or SDK exceptions return false.
   bool setBrightness(Brightness brightness) {
     return c.native_application_set_brightness(brightness.raw);
@@ -707,12 +837,30 @@ class Application {
   /// - macOS: ✅ Fully supported - Reads AppleInterfaceStyle and observes AppleInterfaceThemeChangedNotification.
   /// - Windows: ✅ Fully supported - Reads HKCU AppsUseLightTheme and observes WM_SETTINGCHANGE (ImmersiveColorSet).
   /// - Linux: ✅ Supported - Reads XDG Desktop Portal org.freedesktop.appearance color-scheme with GtkSettings fallback, and observes portal changes.
-  /// - Android: ❌ Not implemented - Always returns Brightness::System.
-  /// - iOS: ⚠️ Query only - Reads UIScreen.mainScreen.traitCollection on iOS 13+.
-  /// - OpenHarmony: ⚠️ Query only - Reads owning Ability context.config.colorMode.
+  /// - Android: ✅ Fully supported - Reads Configuration.uiMode / UiModeManager and observes Configuration changes.
+  /// - iOS: ✅ Fully supported - Reads UIScreen.mainScreen.traitCollection and observes root-window trait collection changes on iOS 13+.
+  /// - OpenHarmony: ✅ Fully supported - Reads owning Ability context.config.colorMode and observes onConfigurationUpdate.
   Brightness getSystemBrightness() {
     final raw = c.native_application_get_system_brightness();
     return Brightness.fromValue(raw.value);
+  }
+
+  /// Returns normalized BCP-47 system locale tag (e.g. "zh-Hans-CN", "en-US").
+  ///
+  /// Subscribe to ApplicationLocaleChangedEvent to observe runtime changes.
+  ///
+  /// Returns: Normalized BCP-47 locale tag, or an empty string if unavailable.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Reads NSLocale preferred languages / current locale
+  /// - Windows: ✅ Fully supported - Reads GetUserDefaultLocaleName
+  /// - Linux: ✅ Supported - Reads GLib language names / POSIX locale environment variables
+  /// - Android: ✅ Fully supported - Reads Configuration locales / Locale.getDefault()
+  /// - iOS: ✅ Fully supported - Reads NSLocale preferred languages / current locale
+  /// - OpenHarmony: ✅ Fully supported - Reads context.config.language / @ohos.i18n
+  String? getSystemLocale() {
+    final resultPointer = c.native_application_get_system_locale();
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Set the application menu bar

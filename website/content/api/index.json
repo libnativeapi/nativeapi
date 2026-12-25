@@ -688,6 +688,21 @@
             "rust",
             "swift"
           ]
+        },
+        {
+          "key": "DeviceFormFactor",
+          "kind": "enum",
+          "summary": "Coarse physical form factor of the device.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
         }
       ]
     },
@@ -2800,6 +2815,36 @@
           "key": "SystemSessionChangeReason",
           "kind": "enum",
           "summary": "Reason a user session changed state, such as switching accounts or locking/unlocking.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ApplicationLifecyclePhase",
+          "kind": "enum",
+          "summary": "Coarse three-state lifecycle phase of the application.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "MemoryPressureLevel",
+          "kind": "enum",
+          "summary": "Severity level of an operating system memory pressure warning.",
           "languages": [
             "cpp",
             "csharp",

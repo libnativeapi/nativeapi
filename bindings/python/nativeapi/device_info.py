@@ -5,8 +5,20 @@
 
 from __future__ import annotations
 
+import enum
+
 from . import _capi as _C
 from . import _runtime as _rt
+
+
+class DeviceFormFactor(enum.IntEnum):
+    UNKNOWN = 0
+    DESKTOP = 1
+    PHONE = 2
+    TABLET = 3
+    FOLDABLE = 4
+    WEARABLE = 5
+    TV = 6
 
 
 class DeviceInfo:
@@ -39,6 +51,16 @@ class DeviceInfo:
     def get_os_version() -> str:
         raw = _C.native_device_info_get_os_version()
         return _rt.take_str(raw)
+
+    @staticmethod
+    def get_os_api_level() -> int:
+        raw = _C.native_device_info_get_os_api_level()
+        return raw
+
+    @staticmethod
+    def get_form_factor() -> DeviceFormFactor:
+        raw = _C.native_device_info_get_form_factor()
+        return _rt.to_enum(DeviceFormFactor, raw)
 
     @staticmethod
     def get_kernel_version() -> str:

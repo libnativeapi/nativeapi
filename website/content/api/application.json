@@ -819,7 +819,7 @@
             "notes": [
               {
                 "kind": "note",
-                "text": "Platform availability:\n- macOS: ✅ AppKit activation state.\n- Windows: ✅ Foreground window belongs to this process.\n- Linux: ✅ At least one active GTK top-level window.\n- Android: ❌ Returns false.\n- iOS: ❌ Returns false.\n- OpenHarmony: ❌ Returns false."
+                "text": "Platform availability:\n- macOS: ✅ AppKit activation state.\n- Windows: ✅ Foreground window belongs to this process.\n- Linux: ✅ At least one active GTK top-level window.\n- Android: ✅ Active when the top Activity is resumed.\n- iOS: ✅ Active when UIApplicationState is UIApplicationStateActive.\n- OpenHarmony: ✅ Active when the owning UIAbility is visible in the foreground."
               }
             ]
           },
@@ -855,6 +855,54 @@
             "swift": {
               "name": "isActive",
               "signature": "func isActive() -> Bool"
+            }
+          }
+        },
+        {
+          "key": "Application::GetLifecyclePhase",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the application's current three-state lifecycle phase.",
+            "returns": "Current ApplicationLifecyclePhase (`Active`, `Inactive`, or `Background`).",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Active, Inactive, or Background (when hidden)\n- Windows: ⚠️ Partial - Active when foreground, Inactive otherwise\n- Linux: ⚠️ Partial - Active when a GTK window is active, Inactive otherwise\n- Android: ✅ Fully supported - Tracked via Activity lifecycle callbacks\n- iOS: ✅ Fully supported - Mirrors UIApplication.applicationState\n- OpenHarmony: ✅ Fully supported - Tracked via owning UIAbility lifecycle"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetLifecyclePhase",
+              "signature": "ApplicationLifecyclePhase GetLifecyclePhase() const"
+            },
+            "csharp": {
+              "name": "GetLifecyclePhase",
+              "signature": "public ApplicationLifecyclePhase GetLifecyclePhase()"
+            },
+            "dart": {
+              "name": "getLifecyclePhase",
+              "signature": "ApplicationLifecyclePhase getLifecyclePhase()"
+            },
+            "go": {
+              "name": "LifecyclePhase",
+              "signature": "func (a application) LifecyclePhase() ApplicationLifecyclePhase"
+            },
+            "js": {
+              "name": "getLifecyclePhase",
+              "signature": "static getLifecyclePhase(): ApplicationLifecyclePhase"
+            },
+            "python": {
+              "name": "get_lifecycle_phase",
+              "signature": "@staticmethod\ndef get_lifecycle_phase() -> ApplicationLifecyclePhase:"
+            },
+            "rust": {
+              "name": "get_lifecycle_phase",
+              "signature": "pub fn get_lifecycle_phase() -> ApplicationLifecyclePhase"
+            },
+            "swift": {
+              "name": "getLifecyclePhase",
+              "signature": "func getLifecyclePhase() -> ApplicationLifecyclePhase"
             }
           }
         },
@@ -1024,7 +1072,7 @@
             "notes": [
               {
                 "kind": "note",
-                "text": "Platform availability:\n- macOS: ✅ Fully supported - The Dock tile badge; any text is allowed.\n- Windows: ✅ Fully supported - Rendered as a taskbar overlay icon on the primary window (or the first window when no primary window is set); only the first three characters fit.\n- Linux: ⚠️ Partial - Sent as a LauncherEntry count, so the label must be an integer; other text returns false. See SetProgressBar() for which desktops honor it.\n- Android: ❌ Not applicable - Always returns false\n- iOS: ❌ Not applicable - Always returns false\n- OpenHarmony: ⚠️ Public notificationManager.setBadgeNumber updates this application's numeric launcher badge. Accepts nonnegative ASCII decimal counts through INT32_MAX and the label \"99+\" (count 100). Empty or \"0\" clears the badge; counts above 99 render as \"99+\". Other text returns false. UI calls report submission; workers wait for SDK success. Notification / badge settings control actual display. No notification is published and notification authorization is not requested automatically."
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - The Dock tile badge; any text is allowed.\n- Windows: ✅ Fully supported - Rendered as a taskbar overlay icon on the primary window (or the first window when no primary window is set); only the first three characters fit.\n- Linux: ⚠️ Partial - Sent as a LauncherEntry count, so the label must be an integer; other text returns false. See SetProgressBar() for which desktops honor it.\n- Android: ❌ Not applicable - Always returns false\n- iOS: ⚠️ Numeric count - Uses UNUserNotificationCenter.setBadgeCount on iOS 16+ (or applicationIconBadgeNumber on older iOS). Accepts empty string or nonnegative integer text; other text returns false.\n- OpenHarmony: ⚠️ Public notificationManager.setBadgeNumber updates this application's numeric launcher badge. Accepts nonnegative ASCII decimal counts through INT32_MAX and the label \"99+\" (count 100). Empty or \"0\" clears the badge; counts above 99 render as \"99+\". Other text returns false. UI calls report submission; workers wait for SDK success. Notification / badge settings control actual display. No notification is published and notification authorization is not requested automatically."
               }
             ]
           },
@@ -1064,6 +1112,54 @@
           }
         },
         {
+          "key": "Application::GetBadgeLabel",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the current application badge label text.",
+            "returns": "The current badge text, or an empty string when no badge is set or the platform does not support badges.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetBadgeLabel() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetBadgeLabel",
+              "signature": "std::string GetBadgeLabel() const"
+            },
+            "csharp": {
+              "name": "GetBadgeLabel",
+              "signature": "public string? GetBadgeLabel()"
+            },
+            "dart": {
+              "name": "getBadgeLabel",
+              "signature": "String? getBadgeLabel()"
+            },
+            "go": {
+              "name": "BadgeLabel",
+              "signature": "func (a application) BadgeLabel() string"
+            },
+            "js": {
+              "name": "getBadgeLabel",
+              "signature": "static getBadgeLabel(): string"
+            },
+            "python": {
+              "name": "get_badge_label",
+              "signature": "@staticmethod\ndef get_badge_label() -> str:"
+            },
+            "rust": {
+              "name": "get_badge_label",
+              "signature": "pub fn get_badge_label() -> Option<String>"
+            },
+            "swift": {
+              "name": "getBadgeLabel",
+              "signature": "func getBadgeLabel() -> String?"
+            }
+          }
+        },
+        {
           "key": "Application::SetBrightness",
           "kind": "method",
           "doc": {
@@ -1078,7 +1174,7 @@
             "notes": [
               {
                 "kind": "note",
-                "text": "Platform availability:\n- macOS: ✅ Fully supported - Sets the NSApplication appearance, which all windows and menus inherit.\n- Windows: ⚠️ Partial - Toggles the dark title bar and frame on every window that exists at the time of the call; windows created later are not updated. Application content is unaffected.\n- Linux: ✅ Fully supported - Sets the GTK prefer-dark-theme setting; when switching to light while a \"-dark\" theme variant is active, the light variant of that theme is selected. Brightness::System restores both.\n- Android: ❌ Not applicable - Always returns false\n- iOS: ❌ Not applicable - Always returns false\n- OpenHarmony: ✅ ApplicationContext.setColorMode() updates application resources. System restores the system mode. Requires the owning Ability's window/content to be loaded; a UIAbility-specific override takes precedence. Invalid values, missing initialized context or SDK exceptions return false."
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Sets the NSApplication appearance, which all windows and menus inherit.\n- Windows: ⚠️ Partial - Toggles the dark title bar and frame on every window that exists at the time of the call; windows created later are not updated. Application content is unaffected.\n- Linux: ✅ Fully supported - Sets the GTK prefer-dark-theme setting; when switching to light while a \"-dark\" theme variant is active, the light variant of that theme is selected. Brightness::System restores both.\n- Android: ✅ Supported - Uses UiModeManager.setApplicationNightMode (API 31+) or AppCompatDelegate.setDefaultNightMode when available.\n- iOS: ✅ Supported - Sets overrideUserInterfaceStyle on connected UIWindows (iOS 13+).\n- OpenHarmony: ✅ ApplicationContext.setColorMode() updates application resources. System restores the system mode. Requires the owning Ability's window/content to be loaded; a UIAbility-specific override takes precedence. Invalid values, missing initialized context or SDK exceptions return false."
               }
             ]
           },
@@ -1127,7 +1223,7 @@
             "notes": [
               {
                 "kind": "note",
-                "text": "Platform availability:\n- macOS: ✅ Fully supported - Reads AppleInterfaceStyle and observes AppleInterfaceThemeChangedNotification.\n- Windows: ✅ Fully supported - Reads HKCU AppsUseLightTheme and observes WM_SETTINGCHANGE (ImmersiveColorSet).\n- Linux: ✅ Supported - Reads XDG Desktop Portal org.freedesktop.appearance color-scheme with GtkSettings fallback, and observes portal changes.\n- Android: ❌ Not implemented - Always returns Brightness::System.\n- iOS: ⚠️ Query only - Reads UIScreen.mainScreen.traitCollection on iOS 13+.\n- OpenHarmony: ⚠️ Query only - Reads owning Ability context.config.colorMode."
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Reads AppleInterfaceStyle and observes AppleInterfaceThemeChangedNotification.\n- Windows: ✅ Fully supported - Reads HKCU AppsUseLightTheme and observes WM_SETTINGCHANGE (ImmersiveColorSet).\n- Linux: ✅ Supported - Reads XDG Desktop Portal org.freedesktop.appearance color-scheme with GtkSettings fallback, and observes portal changes.\n- Android: ✅ Fully supported - Reads Configuration.uiMode / UiModeManager and observes Configuration changes.\n- iOS: ✅ Fully supported - Reads UIScreen.mainScreen.traitCollection and observes root-window trait collection changes on iOS 13+.\n- OpenHarmony: ✅ Fully supported - Reads owning Ability context.config.colorMode and observes onConfigurationUpdate."
               }
             ]
           },
@@ -1163,6 +1259,55 @@
             "swift": {
               "name": "getSystemBrightness",
               "signature": "func getSystemBrightness() -> Brightness"
+            }
+          }
+        },
+        {
+          "key": "Application::GetSystemLocale",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns normalized BCP-47 system locale tag (e.g. \"zh-Hans-CN\", \"en-US\").",
+            "details": "Subscribe to ApplicationLocaleChangedEvent to observe runtime changes.",
+            "returns": "Normalized BCP-47 locale tag, or an empty string if unavailable.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Reads NSLocale preferred languages / current locale\n- Windows: ✅ Fully supported - Reads GetUserDefaultLocaleName\n- Linux: ✅ Supported - Reads GLib language names / POSIX locale environment variables\n- Android: ✅ Fully supported - Reads Configuration locales / Locale.getDefault()\n- iOS: ✅ Fully supported - Reads NSLocale preferred languages / current locale\n- OpenHarmony: ✅ Fully supported - Reads context.config.language / @ohos.i18n"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetSystemLocale",
+              "signature": "std::string GetSystemLocale() const"
+            },
+            "csharp": {
+              "name": "GetSystemLocale",
+              "signature": "public string? GetSystemLocale()"
+            },
+            "dart": {
+              "name": "getSystemLocale",
+              "signature": "String? getSystemLocale()"
+            },
+            "go": {
+              "name": "SystemLocale",
+              "signature": "func (a application) SystemLocale() string"
+            },
+            "js": {
+              "name": "getSystemLocale",
+              "signature": "static getSystemLocale(): string"
+            },
+            "python": {
+              "name": "get_system_locale",
+              "signature": "@staticmethod\ndef get_system_locale() -> str:"
+            },
+            "rust": {
+              "name": "get_system_locale",
+              "signature": "pub fn get_system_locale() -> Option<String>"
+            },
+            "swift": {
+              "name": "getSystemLocale",
+              "signature": "func getSystemLocale() -> String?"
             }
           }
         },
@@ -2670,6 +2815,339 @@
       ]
     },
     {
+      "key": "ApplicationLifecyclePhase",
+      "kind": "enum",
+      "doc": {
+        "summary": "Coarse three-state lifecycle phase of the application.",
+        "details": "Mirrors mobile scene lifecycle transitions (`Active` -> `Inactive` -> `Background` -> `Active`) while remaining meaningful on desktop platforms."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "ApplicationLifecyclePhase",
+          "signature": "enum class ApplicationLifecyclePhase"
+        },
+        "csharp": {
+          "name": "ApplicationLifecyclePhase",
+          "signature": "public enum ApplicationLifecyclePhase"
+        },
+        "dart": {
+          "name": "ApplicationLifecyclePhase",
+          "signature": "enum ApplicationLifecyclePhase"
+        },
+        "go": {
+          "name": "ApplicationLifecyclePhase",
+          "signature": "type ApplicationLifecyclePhase int32"
+        },
+        "js": {
+          "name": "ApplicationLifecyclePhase",
+          "signature": "export const ApplicationLifecyclePhase =\nexport type ApplicationLifecyclePhase = (typeof ApplicationLifecyclePhase)[keyof typeof ApplicationLifecyclePhase]"
+        },
+        "python": {
+          "name": "ApplicationLifecyclePhase",
+          "signature": "class ApplicationLifecyclePhase(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "ApplicationLifecyclePhase",
+          "signature": "pub enum ApplicationLifecyclePhase"
+        },
+        "swift": {
+          "name": "ApplicationLifecyclePhase",
+          "signature": "enum ApplicationLifecyclePhase: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "ApplicationLifecyclePhase::Active",
+          "kind": "variant",
+          "doc": {
+            "summary": "Application is in the foreground and actively receiving input."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Active",
+              "signature": "Active = 0"
+            },
+            "csharp": {
+              "name": "ApplicationLifecyclePhase.Active",
+              "signature": "Active = 0"
+            },
+            "dart": {
+              "name": "ApplicationLifecyclePhase.active",
+              "signature": "active(0)"
+            },
+            "go": {
+              "name": "ApplicationLifecyclePhaseActive",
+              "signature": "const ApplicationLifecyclePhaseActive ApplicationLifecyclePhase = 0"
+            },
+            "js": {
+              "name": "ApplicationLifecyclePhase.Active",
+              "signature": "Active: 0"
+            },
+            "python": {
+              "name": "ACTIVE",
+              "signature": "ACTIVE = 0"
+            },
+            "rust": {
+              "name": "ApplicationLifecyclePhase::Active",
+              "signature": "Active = 0"
+            },
+            "swift": {
+              "name": "active",
+              "signature": "case active = 0"
+            }
+          }
+        },
+        {
+          "key": "ApplicationLifecyclePhase::Inactive",
+          "kind": "variant",
+          "doc": {
+            "summary": "Application is in the foreground or transitioning, not actively receiving input."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Inactive",
+              "signature": "Inactive = 1"
+            },
+            "csharp": {
+              "name": "ApplicationLifecyclePhase.Inactive",
+              "signature": "Inactive = 1"
+            },
+            "dart": {
+              "name": "ApplicationLifecyclePhase.inactive",
+              "signature": "inactive(1)"
+            },
+            "go": {
+              "name": "ApplicationLifecyclePhaseInactive",
+              "signature": "const ApplicationLifecyclePhaseInactive ApplicationLifecyclePhase = 1"
+            },
+            "js": {
+              "name": "ApplicationLifecyclePhase.Inactive",
+              "signature": "Inactive: 1"
+            },
+            "python": {
+              "name": "INACTIVE",
+              "signature": "INACTIVE = 1"
+            },
+            "rust": {
+              "name": "ApplicationLifecyclePhase::Inactive",
+              "signature": "Inactive = 1"
+            },
+            "swift": {
+              "name": "inactive",
+              "signature": "case inactive = 1"
+            }
+          }
+        },
+        {
+          "key": "ApplicationLifecyclePhase::Background",
+          "kind": "variant",
+          "doc": {
+            "summary": "Application is in the background or hidden from the screen."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Background",
+              "signature": "Background = 2"
+            },
+            "csharp": {
+              "name": "ApplicationLifecyclePhase.Background",
+              "signature": "Background = 2"
+            },
+            "dart": {
+              "name": "ApplicationLifecyclePhase.background",
+              "signature": "background(2)"
+            },
+            "go": {
+              "name": "ApplicationLifecyclePhaseBackground",
+              "signature": "const ApplicationLifecyclePhaseBackground ApplicationLifecyclePhase = 2"
+            },
+            "js": {
+              "name": "ApplicationLifecyclePhase.Background",
+              "signature": "Background: 2"
+            },
+            "python": {
+              "name": "BACKGROUND",
+              "signature": "BACKGROUND = 2"
+            },
+            "rust": {
+              "name": "ApplicationLifecyclePhase::Background",
+              "signature": "Background = 2"
+            },
+            "swift": {
+              "name": "background",
+              "signature": "case background = 2"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "MemoryPressureLevel",
+      "kind": "enum",
+      "doc": {
+        "summary": "Severity level of an operating system memory pressure warning."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "MemoryPressureLevel",
+          "signature": "enum class MemoryPressureLevel"
+        },
+        "csharp": {
+          "name": "MemoryPressureLevel",
+          "signature": "public enum MemoryPressureLevel"
+        },
+        "dart": {
+          "name": "MemoryPressureLevel",
+          "signature": "enum MemoryPressureLevel"
+        },
+        "go": {
+          "name": "MemoryPressureLevel",
+          "signature": "type MemoryPressureLevel int32"
+        },
+        "js": {
+          "name": "MemoryPressureLevel",
+          "signature": "export const MemoryPressureLevel =\nexport type MemoryPressureLevel = (typeof MemoryPressureLevel)[keyof typeof MemoryPressureLevel]"
+        },
+        "python": {
+          "name": "MemoryPressureLevel",
+          "signature": "class MemoryPressureLevel(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "MemoryPressureLevel",
+          "signature": "pub enum MemoryPressureLevel"
+        },
+        "swift": {
+          "name": "MemoryPressureLevel",
+          "signature": "enum MemoryPressureLevel: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "MemoryPressureLevel::Moderate",
+          "kind": "variant",
+          "doc": {
+            "summary": "Moderate memory pressure; release expendable caches."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Moderate",
+              "signature": "Moderate = 0"
+            },
+            "csharp": {
+              "name": "MemoryPressureLevel.Moderate",
+              "signature": "Moderate = 0"
+            },
+            "dart": {
+              "name": "MemoryPressureLevel.moderate",
+              "signature": "moderate(0)"
+            },
+            "go": {
+              "name": "MemoryPressureLevelModerate",
+              "signature": "const MemoryPressureLevelModerate MemoryPressureLevel = 0"
+            },
+            "js": {
+              "name": "MemoryPressureLevel.Moderate",
+              "signature": "Moderate: 0"
+            },
+            "python": {
+              "name": "MODERATE",
+              "signature": "MODERATE = 0"
+            },
+            "rust": {
+              "name": "MemoryPressureLevel::Moderate",
+              "signature": "Moderate = 0"
+            },
+            "swift": {
+              "name": "moderate",
+              "signature": "case moderate = 0"
+            }
+          }
+        },
+        {
+          "key": "MemoryPressureLevel::Low",
+          "kind": "variant",
+          "doc": {
+            "summary": "Low available memory; release non-essential resources aggressively."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Low",
+              "signature": "Low = 1"
+            },
+            "csharp": {
+              "name": "MemoryPressureLevel.Low",
+              "signature": "Low = 1"
+            },
+            "dart": {
+              "name": "MemoryPressureLevel.low",
+              "signature": "low(1)"
+            },
+            "go": {
+              "name": "MemoryPressureLevelLow",
+              "signature": "const MemoryPressureLevelLow MemoryPressureLevel = 1"
+            },
+            "js": {
+              "name": "MemoryPressureLevel.Low",
+              "signature": "Low: 1"
+            },
+            "python": {
+              "name": "LOW",
+              "signature": "LOW = 1"
+            },
+            "rust": {
+              "name": "MemoryPressureLevel::Low",
+              "signature": "Low = 1"
+            },
+            "swift": {
+              "name": "low",
+              "signature": "case low = 1"
+            }
+          }
+        },
+        {
+          "key": "MemoryPressureLevel::Critical",
+          "kind": "variant",
+          "doc": {
+            "summary": "Critical memory pressure; imminent termination unless memory is freed."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Critical",
+              "signature": "Critical = 2"
+            },
+            "csharp": {
+              "name": "MemoryPressureLevel.Critical",
+              "signature": "Critical = 2"
+            },
+            "dart": {
+              "name": "MemoryPressureLevel.critical",
+              "signature": "critical(2)"
+            },
+            "go": {
+              "name": "MemoryPressureLevelCritical",
+              "signature": "const MemoryPressureLevelCritical MemoryPressureLevel = 2"
+            },
+            "js": {
+              "name": "MemoryPressureLevel.Critical",
+              "signature": "Critical: 2"
+            },
+            "python": {
+              "name": "CRITICAL",
+              "signature": "CRITICAL = 2"
+            },
+            "rust": {
+              "name": "MemoryPressureLevel::Critical",
+              "signature": "Critical = 2"
+            },
+            "swift": {
+              "name": "critical",
+              "signature": "case critical = 2"
+            }
+          }
+        }
+      ]
+    },
+    {
       "key": "ApplicationEvent",
       "kind": "event",
       "doc": {
@@ -3515,6 +3993,277 @@
             "swift": {
               "name": "sessionId",
               "signature": "var sessionId: CInt"
+            }
+          }
+        },
+        {
+          "key": "ApplicationLifecyclePhaseChangedEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "Event emitted when the application transitions between lifecycle phases.",
+            "details": "On mobile platforms (Android, iOS, OpenHarmony), moving the application to the background and returning to the foreground dispatches transitions in `Active -> Inactive -> Background -> Active` order on the main thread.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Supported - Tracks NSApplication activation and hide/unhide notifications\n- Windows: ⚠️ Partial - Tracks foreground activation (`Active` / `Inactive`)\n- Linux: ⚠️ Partial - Tracks GTK activation (`Active` / `Inactive`)\n- Android: ✅ Fully supported - Driven by Activity lifecycle callbacks via NativeApiHost\n- iOS: ✅ Fully supported - Driven by UIApplication lifecycle notifications\n- OpenHarmony: ✅ Fully supported - Driven by UIAbility lifecycle callbacks"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ApplicationLifecyclePhaseChangedEvent",
+              "signature": "class ApplicationLifecyclePhaseChangedEvent : public ApplicationEvent"
+            },
+            "csharp": {
+              "name": "ApplicationEvent.LifecyclePhaseChanged",
+              "signature": "public sealed record LifecyclePhaseChanged(ApplicationLifecyclePhase Phase) : ApplicationEvent;"
+            },
+            "dart": {
+              "name": "ApplicationLifecyclePhaseChangedEvent",
+              "signature": "final class ApplicationLifecyclePhaseChangedEvent extends ApplicationEvent"
+            },
+            "go": {
+              "name": "ApplicationEventLifecyclePhaseChanged",
+              "signature": "const ApplicationEventLifecyclePhaseChanged ApplicationEventType = 10"
+            },
+            "js": {
+              "name": "Extract<ApplicationEvent, { type: \"lifecyclePhaseChanged\" }>",
+              "signature": "| { type: \"lifecyclePhaseChanged\"; phase: ApplicationLifecyclePhase }"
+            },
+            "python": {
+              "name": "ApplicationLifecyclePhaseChangedEvent",
+              "signature": "@dataclass(frozen=True)\nclass ApplicationLifecyclePhaseChangedEvent(ApplicationEvent):"
+            },
+            "rust": {
+              "name": "ApplicationEvent::LifecyclePhaseChanged",
+              "signature": "LifecyclePhaseChanged { phase: ApplicationLifecyclePhase }"
+            },
+            "swift": {
+              "name": "lifecyclePhaseChanged",
+              "signature": "case lifecyclePhaseChanged(phase: ApplicationLifecyclePhase)"
+            }
+          }
+        },
+        {
+          "key": "ApplicationLifecyclePhaseChangedEvent::Phase",
+          "kind": "field",
+          "parent": "ApplicationLifecyclePhaseChangedEvent",
+          "doc": {
+            "summary": "Gets the new application lifecycle phase.",
+            "returns": "The current ApplicationLifecyclePhase."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Phase",
+              "signature": "ApplicationLifecyclePhase GetPhase() const"
+            },
+            "csharp": {
+              "name": "Phase",
+              "signature": "ApplicationLifecyclePhase Phase"
+            },
+            "dart": {
+              "name": "phase",
+              "signature": "final ApplicationLifecyclePhase phase"
+            },
+            "go": {
+              "name": "Phase",
+              "signature": "Phase ApplicationLifecyclePhase"
+            },
+            "js": {
+              "name": "phase",
+              "signature": "phase: ApplicationLifecyclePhase"
+            },
+            "python": {
+              "name": "phase",
+              "signature": "phase: ApplicationLifecyclePhase"
+            },
+            "rust": {
+              "name": "phase",
+              "signature": "phase: ApplicationLifecyclePhase"
+            },
+            "swift": {
+              "name": "phase",
+              "signature": "var phase: ApplicationLifecyclePhase"
+            }
+          }
+        },
+        {
+          "key": "ApplicationMemoryWarningEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "Event emitted when the operating system warns of low available memory.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ❌ Not implemented - Never emitted\n- Windows: ❌ Not implemented - Never emitted\n- Linux: ❌ Not implemented - Never emitted\n- Android: ✅ Fully supported - Driven by ComponentCallbacks2.onTrimMemory / onLowMemory\n- iOS: ✅ Fully supported - Emits Critical on UIApplicationDidReceiveMemoryWarningNotification\n- OpenHarmony: ✅ Fully supported - Driven by UIAbility.onMemoryLevel"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ApplicationMemoryWarningEvent",
+              "signature": "class ApplicationMemoryWarningEvent : public ApplicationEvent"
+            },
+            "csharp": {
+              "name": "ApplicationEvent.MemoryWarning",
+              "signature": "public sealed record MemoryWarning(MemoryPressureLevel Level) : ApplicationEvent;"
+            },
+            "dart": {
+              "name": "ApplicationMemoryWarningEvent",
+              "signature": "final class ApplicationMemoryWarningEvent extends ApplicationEvent"
+            },
+            "go": {
+              "name": "ApplicationEventMemoryWarning",
+              "signature": "const ApplicationEventMemoryWarning ApplicationEventType = 11"
+            },
+            "js": {
+              "name": "Extract<ApplicationEvent, { type: \"memoryWarning\" }>",
+              "signature": "| { type: \"memoryWarning\"; level: MemoryPressureLevel }"
+            },
+            "python": {
+              "name": "ApplicationMemoryWarningEvent",
+              "signature": "@dataclass(frozen=True)\nclass ApplicationMemoryWarningEvent(ApplicationEvent):"
+            },
+            "rust": {
+              "name": "ApplicationEvent::MemoryWarning",
+              "signature": "MemoryWarning { level: MemoryPressureLevel }"
+            },
+            "swift": {
+              "name": "memoryWarning",
+              "signature": "case memoryWarning(level: MemoryPressureLevel)"
+            }
+          }
+        },
+        {
+          "key": "ApplicationMemoryWarningEvent::Level",
+          "kind": "field",
+          "parent": "ApplicationMemoryWarningEvent",
+          "doc": {
+            "summary": "Gets the reported memory pressure severity.",
+            "returns": "MemoryPressureLevel::Moderate, Low, or Critical."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Level",
+              "signature": "MemoryPressureLevel GetLevel() const"
+            },
+            "csharp": {
+              "name": "Level",
+              "signature": "MemoryPressureLevel Level"
+            },
+            "dart": {
+              "name": "level",
+              "signature": "final MemoryPressureLevel level"
+            },
+            "go": {
+              "name": "Level",
+              "signature": "Level MemoryPressureLevel"
+            },
+            "js": {
+              "name": "level",
+              "signature": "level: MemoryPressureLevel"
+            },
+            "python": {
+              "name": "level",
+              "signature": "level: MemoryPressureLevel"
+            },
+            "rust": {
+              "name": "level",
+              "signature": "level: MemoryPressureLevel"
+            },
+            "swift": {
+              "name": "level",
+              "signature": "var level: MemoryPressureLevel"
+            }
+          }
+        },
+        {
+          "key": "ApplicationLocaleChangedEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "Event emitted when the operating system's active locale changes.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Observed via NSCurrentLocaleDidChangeNotification\n- Windows: ✅ Fully supported - Observed via WM_SETTINGCHANGE (\"intl\")\n- Linux: ❌ Not implemented - Never emitted\n- Android: ✅ Fully supported - Observed via Configuration changes\n- iOS: ✅ Fully supported - Observed via NSCurrentLocaleDidChangeNotification\n- OpenHarmony: ✅ Fully supported - Observed via UIAbility.onConfigurationUpdate"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ApplicationLocaleChangedEvent",
+              "signature": "class ApplicationLocaleChangedEvent : public ApplicationEvent"
+            },
+            "csharp": {
+              "name": "ApplicationEvent.LocaleChanged",
+              "signature": "public sealed record LocaleChanged(string? Locale) : ApplicationEvent;"
+            },
+            "dart": {
+              "name": "ApplicationLocaleChangedEvent",
+              "signature": "final class ApplicationLocaleChangedEvent extends ApplicationEvent"
+            },
+            "go": {
+              "name": "ApplicationEventLocaleChanged",
+              "signature": "const ApplicationEventLocaleChanged ApplicationEventType = 12"
+            },
+            "js": {
+              "name": "Extract<ApplicationEvent, { type: \"localeChanged\" }>",
+              "signature": "| { type: \"localeChanged\"; locale: string | null }"
+            },
+            "python": {
+              "name": "ApplicationLocaleChangedEvent",
+              "signature": "@dataclass(frozen=True)\nclass ApplicationLocaleChangedEvent(ApplicationEvent):"
+            },
+            "rust": {
+              "name": "ApplicationEvent::LocaleChanged",
+              "signature": "LocaleChanged { locale: Option<String> }"
+            },
+            "swift": {
+              "name": "localeChanged",
+              "signature": "case localeChanged(locale: String?)"
+            }
+          }
+        },
+        {
+          "key": "ApplicationLocaleChangedEvent::Locale",
+          "kind": "field",
+          "parent": "ApplicationLocaleChangedEvent",
+          "doc": {
+            "summary": "Gets the updated normalized BCP-47 system locale tag (e.g. \"zh-Hans-CN\", \"en-US\").",
+            "returns": "Normalized BCP-47 locale tag string."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Locale",
+              "signature": "std::string GetLocale() const"
+            },
+            "csharp": {
+              "name": "Locale",
+              "signature": "string? Locale"
+            },
+            "dart": {
+              "name": "locale",
+              "signature": "final String? locale"
+            },
+            "go": {
+              "name": "Locale",
+              "signature": "Locale string"
+            },
+            "js": {
+              "name": "locale",
+              "signature": "locale: string | null"
+            },
+            "python": {
+              "name": "locale",
+              "signature": "locale: str"
+            },
+            "rust": {
+              "name": "locale",
+              "signature": "locale: Option<String>"
+            },
+            "swift": {
+              "name": "locale",
+              "signature": "var locale: String?"
             }
           }
         }

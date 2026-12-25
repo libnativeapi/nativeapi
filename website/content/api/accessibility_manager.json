@@ -12,7 +12,7 @@
         "notes": [
           {
             "kind": "note",
-            "text": "Platform availability:\n- macOS: ✅ Requests and queries this process's Accessibility trust.\n- Windows: ⚠️ Enable is a no-op; IsEnabled currently reports true.\n- Linux: ⚠️ Initializes GTK; queries AT-SPI/environment/Orca heuristics.\n- Android: ❌ Legacy local flag only; does not enable a system service.\n- iOS: ❌ Legacy local flag only; does not enable a system service.\n- OpenHarmony: ⚠️ Queries enabled system accessibility extensions; Enable is unavailable to normal applications and is a no-op."
+            "text": "Platform availability:\n- macOS: ✅ Requests and queries this process's Accessibility trust.\n- Windows: ⚠️ Enable is a no-op; IsEnabled currently reports true.\n- Linux: ⚠️ Initializes GTK; queries AT-SPI/environment/Orca heuristics.\n- Android: ⚠️ Queries AccessibilityManager.isTouchExplorationEnabled(); Enable is a no-op.\n- iOS: ⚠️ Queries UIAccessibilityIsVoiceOverRunning(); Enable is a no-op.\n- OpenHarmony: ⚠️ Queries enabled system accessibility extensions; Enable is unavailable to normal applications and is a no-op."
           }
         ]
       },
@@ -199,7 +199,7 @@
             "notes": [
               {
                 "kind": "note",
-                "text": "Platform availability:\n- macOS: ✅ Fully supported - Reads NSWorkspace accessibility display properties and observes NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification\n- Windows: ✅ Fully supported - Reads SystemParametersInfo (High Contrast, Client Area Animation) and registry settings (EnableTransparency, TextScaleFactor) with registry change notifications\n- Linux: ⚠️ Conditional - Reads and observes GNOME GSettings (high-contrast, enable-animations, text-scaling-factor) with GtkSettings fallback\n- Android: ❌ Not applicable - Always returns false\n- iOS: ❌ Not applicable - Always returns false\n- OpenHarmony: ❌ Not applicable - Always returns false"
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Reads NSWorkspace accessibility display properties and observes NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification\n- Windows: ✅ Fully supported - Reads SystemParametersInfo (High Contrast, Client Area Animation) and registry settings (EnableTransparency, TextScaleFactor) with registry change notifications\n- Linux: ⚠️ Conditional - Reads and observes GNOME GSettings (high-contrast, enable-animations, text-scaling-factor) with GtkSettings fallback\n- Android: ✅ Supported - Reads Configuration.fontScale, Settings.Global.ANIMATOR_DURATION_SCALE, contrast settings, and observes Configuration changes\n- iOS: ✅ Fully supported - Reads UIAccessibility display preferences and Dynamic Type UIFontMetrics scale, observing system notifications\n- OpenHarmony: ⚠️ Partial - Reads context.config.fontSizeScale and observes onConfigurationUpdate"
               }
             ]
           },
@@ -296,7 +296,7 @@
             "notes": [
               {
                 "kind": "note",
-                "text": "Platform availability:\n- macOS: ✅ Fully supported - Uses AppKit NSAccessibilityAnnouncementRequestedNotification\n- Windows: ✅ Fully supported - Uses UI Automation UiaRaiseNotificationEvent (Windows 10 1709+)\n- Linux: ⚠️ Conditional - Uses gtk_accessible_announce on GTK 4.14+ (or ATK notification signal on GTK 3)\n- Android: ❌ Not applicable - Always returns false\n- iOS: ❌ Not applicable - Always returns false\n- OpenHarmony: ❌ Not applicable - Always returns false"
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Uses AppKit NSAccessibilityAnnouncementRequestedNotification\n- Windows: ✅ Fully supported - Uses UI Automation UiaRaiseNotificationEvent (Windows 10 1709+)\n- Linux: ⚠️ Conditional - Uses gtk_accessible_announce on GTK 4.14+ (or ATK notification signal on GTK 3)\n- Android: ✅ Supported - Uses View.announceForAccessibility / AccessibilityManager.sendAccessibilityEvent\n- iOS: ✅ Fully supported - Uses UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, ...)\n- OpenHarmony: ✅ Supported - Uses @ohos.accessibility sendAccessibilityEvent(\"announceForAccessibility\")"
               }
             ]
           },
@@ -355,7 +355,7 @@
             "notes": [
               {
                 "kind": "note",
-                "text": "Platform availability:\n- macOS: ✅ Fully supported - Posts NSAccessibilityAnnouncementRequestedNotification on the main thread (Normal -> Medium, High -> High) without moving focus\n- Windows: ✅ Fully supported - Raises a UI Automation notification event on an existing process window (Normal -> All, High -> ImportantMostRecent); returns false if no process window exists or UIA notifications are unavailable\n- Linux: ⚠️ Conditional - Calls gtk_accessible_announce on GTK 4.14+ (Normal -> Medium, High -> High) or emits ATK notification on GTK 3 for an existing top-level window; returns false if unavailable or no window exists\n- Android: ❌ Not applicable - Always returns false\n- iOS: ❌ Not applicable - Always returns false\n- OpenHarmony: ❌ Not applicable - Always returns false"
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Posts NSAccessibilityAnnouncementRequestedNotification on the main thread (Normal -> Medium, High -> High) without moving focus\n- Windows: ✅ Fully supported - Raises a UI Automation notification event on an existing process window (Normal -> All, High -> ImportantMostRecent); returns false if no process window exists or UIA notifications are unavailable\n- Linux: ⚠️ Conditional - Calls gtk_accessible_announce on GTK 4.14+ (Normal -> Medium, High -> High) or emits ATK notification on GTK 3 for an existing top-level window; returns false if unavailable or no window exists\n- Android: ✅ Supported - Dispatches View.announceForAccessibility on the current Activity decorView (or AccessibilityManager.sendAccessibilityEvent)\n- iOS: ✅ Fully supported - Posts UIAccessibilityAnnouncementNotification on the main thread (High sets UIAccessibilitySpeechAttributeQueueAnnouncement = NO)\n- OpenHarmony: ✅ Supported - Calls @ohos.accessibility sendAccessibilityEvent with type \"announceForAccessibility\""
               }
             ]
           },

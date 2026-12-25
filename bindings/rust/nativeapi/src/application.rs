@@ -19,6 +19,10 @@ define_enum!(SystemShutdownReason, cnativeapi::native_system_shutdown_reason_t, 
 
 define_enum!(SystemSessionChangeReason, cnativeapi::native_system_session_change_reason_t, Unknown, Unknown => NATIVE_SYSTEM_SESSION_CHANGE_REASON_UNKNOWN = 0, ConsoleConnect => NATIVE_SYSTEM_SESSION_CHANGE_REASON_CONSOLE_CONNECT = 1, ConsoleDisconnect => NATIVE_SYSTEM_SESSION_CHANGE_REASON_CONSOLE_DISCONNECT = 2, RemoteConnect => NATIVE_SYSTEM_SESSION_CHANGE_REASON_REMOTE_CONNECT = 3, RemoteDisconnect => NATIVE_SYSTEM_SESSION_CHANGE_REASON_REMOTE_DISCONNECT = 4, SessionLogon => NATIVE_SYSTEM_SESSION_CHANGE_REASON_SESSION_LOGON = 5, SessionLogoff => NATIVE_SYSTEM_SESSION_CHANGE_REASON_SESSION_LOGOFF = 6, SessionLock => NATIVE_SYSTEM_SESSION_CHANGE_REASON_SESSION_LOCK = 7, SessionUnlock => NATIVE_SYSTEM_SESSION_CHANGE_REASON_SESSION_UNLOCK = 8, RemoteControl => NATIVE_SYSTEM_SESSION_CHANGE_REASON_REMOTE_CONTROL = 9);
 
+define_enum!(ApplicationLifecyclePhase, cnativeapi::native_application_lifecycle_phase_t, Active, Active => NATIVE_APPLICATION_LIFECYCLE_PHASE_ACTIVE = 0, Inactive => NATIVE_APPLICATION_LIFECYCLE_PHASE_INACTIVE = 1, Background => NATIVE_APPLICATION_LIFECYCLE_PHASE_BACKGROUND = 2);
+
+define_enum!(MemoryPressureLevel, cnativeapi::native_memory_pressure_level_t, Moderate, Moderate => NATIVE_MEMORY_PRESSURE_LEVEL_MODERATE = 0, Low => NATIVE_MEMORY_PRESSURE_LEVEL_LOW = 1, Critical => NATIVE_MEMORY_PRESSURE_LEVEL_CRITICAL = 2);
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FrontmostApplication {
     pub process_id: std::os::raw::c_ulong,
@@ -65,6 +69,9 @@ pub enum ApplicationEvent {
     Reopened { has_visible_windows: bool },
     SystemShutdown { shutdown_reason: SystemShutdownReason },
     SystemSessionChanged { session_change_reason: SystemSessionChangeReason, session_id: i32 },
+    LifecyclePhaseChanged { phase: ApplicationLifecyclePhase },
+    MemoryWarning { level: MemoryPressureLevel },
+    LocaleChanged { locale: Option<String> },
 }
 
 impl ApplicationEvent {
@@ -80,6 +87,9 @@ impl ApplicationEvent {
             cnativeapi::NATIVE_APPLICATION_EVENT_TYPE_REOPENED => Self::Reopened { has_visible_windows: raw.data.reopened.has_visible_windows },
             cnativeapi::NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_SHUTDOWN => Self::SystemShutdown { shutdown_reason: SystemShutdownReason::from_raw(raw.data.system_shutdown.shutdown_reason) },
             cnativeapi::NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_SESSION_CHANGED => Self::SystemSessionChanged { session_change_reason: SystemSessionChangeReason::from_raw(raw.data.system_session_changed.session_change_reason), session_id: raw.data.system_session_changed.session_id },
+            cnativeapi::NATIVE_APPLICATION_EVENT_TYPE_LIFECYCLE_PHASE_CHANGED => Self::LifecyclePhaseChanged { phase: ApplicationLifecyclePhase::from_raw(raw.data.lifecycle_phase_changed.phase) },
+            cnativeapi::NATIVE_APPLICATION_EVENT_TYPE_MEMORY_WARNING => Self::MemoryWarning { level: MemoryPressureLevel::from_raw(raw.data.memory_warning.level) },
+            cnativeapi::NATIVE_APPLICATION_EVENT_TYPE_LOCALE_CHANGED => Self::LocaleChanged { locale: if raw.data.locale_changed.locale.is_null() { None } else { Some(CStr::from_ptr(raw.data.locale_changed.locale).to_string_lossy().into_owned()) } },
             _ => return None,
         })
     }
@@ -190,6 +200,12 @@ impl Application {
         }
     }
 
+    pub fn get_lifecycle_phase() -> ApplicationLifecyclePhase {
+        unsafe {
+            ApplicationLifecyclePhase::from_raw(cnativeapi::native_application_get_lifecycle_phase())
+        }
+    }
+
     pub fn deactivate() -> bool {
         unsafe {
             cnativeapi::native_application_deactivate()
@@ -215,6 +231,18 @@ impl Application {
         }
     }
 
+    pub fn get_badge_label() -> Option<String> {
+        unsafe {
+            let ptr = cnativeapi::native_application_get_badge_label();
+            if ptr.is_null() {
+                return None;
+            }
+            let value = CStr::from_ptr(ptr).to_string_lossy().into_owned();
+            cnativeapi::free_c_str(ptr);
+            Some(value)
+        }
+    }
+
     pub fn set_brightness(brightness: Brightness) -> bool {
         unsafe {
             cnativeapi::native_application_set_brightness(brightness.to_raw())
@@ -224,6 +252,18 @@ impl Application {
     pub fn get_system_brightness() -> Brightness {
         unsafe {
             Brightness::from_raw(cnativeapi::native_application_get_system_brightness())
+        }
+    }
+
+    pub fn get_system_locale() -> Option<String> {
+        unsafe {
+            let ptr = cnativeapi::native_application_get_system_locale();
+            if ptr.is_null() {
+                return None;
+            }
+            let value = CStr::from_ptr(ptr).to_string_lossy().into_owned();
+            cnativeapi::free_c_str(ptr);
+            Some(value)
         }
     }
 

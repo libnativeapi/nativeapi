@@ -46,6 +46,18 @@ napi_value Js_native_device_info_get_os_version(napi_env env, napi_callback_info
   return value.ToJs(env);
 }
 
+napi_value Js_native_device_info_get_os_api_level(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  auto result = OnMainThread([&] { return native_device_info_get_os_api_level(); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
+napi_value Js_native_device_info_get_form_factor(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  auto result = OnMainThread([&] { return native_device_info_get_form_factor(); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
 napi_value Js_native_device_info_get_kernel_version(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_device_info_get_kernel_version(); });
@@ -70,6 +82,8 @@ void RegisterDeviceInfo(napi_env env, napi_value exports) {
   Export(env, exports, "native_device_info_get_manufacturer", Js_native_device_info_get_manufacturer);
   Export(env, exports, "native_device_info_get_os_name", Js_native_device_info_get_os_name);
   Export(env, exports, "native_device_info_get_os_version", Js_native_device_info_get_os_version);
+  Export(env, exports, "native_device_info_get_os_api_level", Js_native_device_info_get_os_api_level);
+  Export(env, exports, "native_device_info_get_form_factor", Js_native_device_info_get_form_factor);
   Export(env, exports, "native_device_info_get_kernel_version", Js_native_device_info_get_kernel_version);
   Export(env, exports, "native_device_info_get_architecture", Js_native_device_info_get_architecture);
 }

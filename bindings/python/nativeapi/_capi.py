@@ -509,6 +509,18 @@ class native_application_event_system_session_changed_t(Structure):
     pass
 
 
+class native_application_event_lifecycle_phase_changed_t(Structure):
+    pass
+
+
+class native_application_event_memory_warning_t(Structure):
+    pass
+
+
+class native_application_event_locale_changed_t(Structure):
+    pass
+
+
 class native_application_event_data_t(Union):
     pass
 
@@ -1223,6 +1235,15 @@ native_application_event_system_session_changed_t._fields_ = [
     ("session_change_reason", c_int),
     ("session_id", c_int),
 ]
+native_application_event_lifecycle_phase_changed_t._fields_ = [
+    ("phase", c_int),
+]
+native_application_event_memory_warning_t._fields_ = [
+    ("level", c_int),
+]
+native_application_event_locale_changed_t._fields_ = [
+    ("locale", c_char_p),
+]
 native_application_event_data_t._fields_ = [
     ("exiting", native_application_event_exiting_t),
     ("quit_requested", native_application_event_quit_requested_t),
@@ -1231,6 +1252,9 @@ native_application_event_data_t._fields_ = [
     ("reopened", native_application_event_reopened_t),
     ("system_shutdown", native_application_event_system_shutdown_t),
     ("system_session_changed", native_application_event_system_session_changed_t),
+    ("lifecycle_phase_changed", native_application_event_lifecycle_phase_changed_t),
+    ("memory_warning", native_application_event_memory_warning_t),
+    ("locale_changed", native_application_event_locale_changed_t),
 ]
 native_application_event_t._fields_ = [
     ("type", c_int),
@@ -1468,6 +1492,8 @@ native_device_info_get_model = function("native_device_info_get_model", c_void_p
 native_device_info_get_manufacturer = function("native_device_info_get_manufacturer", c_void_p, [])
 native_device_info_get_os_name = function("native_device_info_get_os_name", c_void_p, [])
 native_device_info_get_os_version = function("native_device_info_get_os_version", c_void_p, [])
+native_device_info_get_os_api_level = function("native_device_info_get_os_api_level", c_int, [])
+native_device_info_get_form_factor = function("native_device_info_get_form_factor", c_int, [])
 native_device_info_get_kernel_version = function("native_device_info_get_kernel_version", c_void_p, [])
 native_device_info_get_architecture = function("native_device_info_get_architecture", c_void_p, [])
 
@@ -2441,12 +2467,15 @@ native_application_set_icon = function("native_application_set_icon", c_bool, [c
 native_application_set_terminate_after_last_window_closed = function("native_application_set_terminate_after_last_window_closed", c_bool, [c_bool])
 native_application_should_terminate_after_last_window_closed = function("native_application_should_terminate_after_last_window_closed", c_bool, [])
 native_application_is_active = function("native_application_is_active", c_bool, [])
+native_application_get_lifecycle_phase = function("native_application_get_lifecycle_phase", c_int, [])
 native_application_deactivate = function("native_application_deactivate", c_bool, [])
 native_application_set_dock_icon_visible = function("native_application_set_dock_icon_visible", c_bool, [c_bool])
 native_application_set_progress_bar = function("native_application_set_progress_bar", c_bool, [c_double])
 native_application_set_badge_label = function("native_application_set_badge_label", c_bool, [c_char_p])
+native_application_get_badge_label = function("native_application_get_badge_label", c_void_p, [])
 native_application_set_brightness = function("native_application_set_brightness", c_bool, [c_int])
 native_application_get_system_brightness = function("native_application_get_system_brightness", c_int, [])
+native_application_get_system_locale = function("native_application_get_system_locale", c_void_p, [])
 native_application_set_menu_bar = function("native_application_set_menu_bar", c_bool, [c_uint64])
 native_application_get_primary_window = function("native_application_get_primary_window", c_uint64, [])
 native_application_set_primary_window = function("native_application_set_primary_window", None, [c_uint64])

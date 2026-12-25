@@ -60,13 +60,13 @@ pub mod window_taskbar;
 // `use nativeapi::display::Display;`.
 pub use accessibility_manager::{AccessibilityPreferenceState, AccessibilityAnnouncementPriority, AccessibilityDisplayPreferences, AccessibilityEvent, AccessibilityManager};
 pub use app_info::{AppInfo};
-pub use application::{LogLevel, SystemShutdownReason, SystemSessionChangeReason, FrontmostApplication, ApplicationEvent, Application};
+pub use application::{LogLevel, SystemShutdownReason, SystemSessionChangeReason, ApplicationLifecyclePhase, MemoryPressureLevel, FrontmostApplication, ApplicationEvent, Application};
 pub use audio_capturer::{AudioCaptureEvent, RunningApplication, RunningApplicationRef, AudioCapturer, AudioCapturerRef};
 pub use canvas_view::{PathCommand, GradientStop, CanvasView, CanvasViewRef};
 pub use capture_source::{CaptureSourceType, CaptureSource, CaptureSourceRef};
 pub use clipboard::{ClipboardData, ClipboardEvent, Clipboard, ClipboardScope, ClipboardScopeRef};
 pub use color::{Color};
-pub use device_info::{DeviceInfo};
+pub use device_info::{DeviceFormFactor, DeviceInfo};
 pub use dialog::{DialogModality};
 pub use display::{DisplayId, DisplayOrientation, DisplayEvent, Display, DisplayRef};
 pub use display_manager::{DisplayManager};
