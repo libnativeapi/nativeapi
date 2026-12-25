@@ -5996,29 +5996,43 @@ const (
 	ResizeEdgeBottomRight ResizeEdge = 7
 )
 
+type WindowOrientation int32
+
+const (
+	WindowOrientationUnspecified       WindowOrientation = 0
+	WindowOrientationPortrait          WindowOrientation = 1
+	WindowOrientationLandscape         WindowOrientation = 2
+	WindowOrientationPortraitInverted  WindowOrientation = 3
+	WindowOrientationLandscapeInverted WindowOrientation = 4
+	WindowOrientationSensor            WindowOrientation = 5
+	WindowOrientationSensorLandscape   WindowOrientation = 6
+	WindowOrientationUserLocked        WindowOrientation = 7
+)
+
 // WindowEventType identifies the active event variant.
 type WindowEventType int32
 
 const (
-	WindowEventFocused            WindowEventType = 0
-	WindowEventBlurred            WindowEventType = 1
-	WindowEventMinimized          WindowEventType = 2
-	WindowEventMaximized          WindowEventType = 3
-	WindowEventRestored           WindowEventType = 4
-	WindowEventMoved              WindowEventType = 5
-	WindowEventResized            WindowEventType = 6
-	WindowEventCreated            WindowEventType = 7
-	WindowEventClosed             WindowEventType = 8
-	WindowEventEnteredFullScreen  WindowEventType = 9
-	WindowEventExitedFullScreen   WindowEventType = 10
-	WindowEventCloseRequested     WindowEventType = 11
-	WindowEventPropertyChanged    WindowEventType = 12
-	WindowEventOcclusionChanged   WindowEventType = 13
-	WindowEventDocked             WindowEventType = 14
-	WindowEventUndocked           WindowEventType = 15
-	WindowEventScaleFactorChanged WindowEventType = 16
-	WindowEventDismissRequested   WindowEventType = 17
-	WindowEventModifiersChanged   WindowEventType = 18
+	WindowEventFocused               WindowEventType = 0
+	WindowEventBlurred               WindowEventType = 1
+	WindowEventMinimized             WindowEventType = 2
+	WindowEventMaximized             WindowEventType = 3
+	WindowEventRestored              WindowEventType = 4
+	WindowEventMoved                 WindowEventType = 5
+	WindowEventResized               WindowEventType = 6
+	WindowEventCreated               WindowEventType = 7
+	WindowEventClosed                WindowEventType = 8
+	WindowEventEnteredFullScreen     WindowEventType = 9
+	WindowEventExitedFullScreen      WindowEventType = 10
+	WindowEventCloseRequested        WindowEventType = 11
+	WindowEventPropertyChanged       WindowEventType = 12
+	WindowEventOcclusionChanged      WindowEventType = 13
+	WindowEventDocked                WindowEventType = 14
+	WindowEventUndocked              WindowEventType = 15
+	WindowEventScaleFactorChanged    WindowEventType = 16
+	WindowEventDismissRequested      WindowEventType = 17
+	WindowEventModifiersChanged      WindowEventType = 18
+	WindowEventSafeAreaInsetsChanged WindowEventType = 19
 )
 
 // WindowEvent copies an event payload. Handle fields are borrowed until the callback returns.
@@ -6034,6 +6048,8 @@ type WindowEvent struct {
 	Side           WindowDockSide
 	ScaleFactor    float64
 	Modifiers      uint32
+	SafeAreaInsets EdgeInsets
+	KeyboardInsets EdgeInsets
 }
 
 func fromCWindowEvent(raw *C.native_window_event_t) WindowEvent {
@@ -6067,6 +6083,9 @@ func fromCWindowEvent(raw *C.native_window_event_t) WindowEvent {
 	case WindowEventDismissRequested:
 	case WindowEventModifiersChanged:
 		value.Modifiers = uint32(C.go_native_window_event_t_modifiers_changed_Modifiers(raw))
+	case WindowEventSafeAreaInsetsChanged:
+		value.SafeAreaInsets = fromCEdgeInsets(C.go_native_window_event_t_safe_area_insets_changed_SafeAreaInsets(raw))
+		value.KeyboardInsets = fromCEdgeInsets(C.go_native_window_event_t_safe_area_insets_changed_KeyboardInsets(raw))
 	}
 	return value
 }
@@ -6784,6 +6803,69 @@ func (w *Window) StartDragging() {
 }
 func (w *Window) StartResizing(edge ResizeEdge) {
 	C.native_window_start_resizing(C.native_window_t(w.nativeHandleValue()), C.native_resize_edge_t(edge))
+}
+func (w *Window) SafeAreaInsets() EdgeInsets {
+	result := C.native_window_get_safe_area_insets(C.native_window_t(w.nativeHandleValue()))
+	return fromCEdgeInsets(result)
+}
+func (w *Window) KeyboardInsets() EdgeInsets {
+	result := C.native_window_get_keyboard_insets(C.native_window_t(w.nativeHandleValue()))
+	return fromCEdgeInsets(result)
+}
+func (w *Window) SetEdgeToEdge(isEdgeToEdge bool) error {
+	result := C.native_window_set_edge_to_edge(C.native_window_t(w.nativeHandleValue()), C.bool(isEdgeToEdge))
+	if !bool(result) {
+		return nativeError("Window.SetEdgeToEdge")
+	}
+	return nil
+}
+func (w *Window) IsEdgeToEdge() bool {
+	result := C.native_window_is_edge_to_edge(C.native_window_t(w.nativeHandleValue()))
+	return bool(result)
+}
+func (w *Window) SetSystemBarContentBrightness(brightness Brightness) error {
+	result := C.native_window_set_system_bar_content_brightness(C.native_window_t(w.nativeHandleValue()), C.native_brightness_t(brightness))
+	if !bool(result) {
+		return nativeError("Window.SetSystemBarContentBrightness")
+	}
+	return nil
+}
+func (w *Window) SystemBarContentBrightness() Brightness {
+	result := C.native_window_get_system_bar_content_brightness(C.native_window_t(w.nativeHandleValue()))
+	return Brightness(result)
+}
+func (w *Window) SetKeepScreenOn(isKeepScreenOn bool) error {
+	result := C.native_window_set_keep_screen_on(C.native_window_t(w.nativeHandleValue()), C.bool(isKeepScreenOn))
+	if !bool(result) {
+		return nativeError("Window.SetKeepScreenOn")
+	}
+	return nil
+}
+func (w *Window) IsKeepScreenOn() bool {
+	result := C.native_window_is_keep_screen_on(C.native_window_t(w.nativeHandleValue()))
+	return bool(result)
+}
+func (w *Window) SetPreferredOrientation(orientation WindowOrientation) error {
+	result := C.native_window_set_preferred_orientation(C.native_window_t(w.nativeHandleValue()), C.native_window_orientation_t(orientation))
+	if !bool(result) {
+		return nativeError("Window.SetPreferredOrientation")
+	}
+	return nil
+}
+func (w *Window) PreferredOrientation() WindowOrientation {
+	result := C.native_window_get_preferred_orientation(C.native_window_t(w.nativeHandleValue()))
+	return WindowOrientation(result)
+}
+func (w *Window) SetScreenLuminance(luminance float64) error {
+	result := C.native_window_set_screen_luminance(C.native_window_t(w.nativeHandleValue()), C.double(luminance))
+	if !bool(result) {
+		return nativeError("Window.SetScreenLuminance")
+	}
+	return nil
+}
+func (w *Window) ScreenLuminance() float64 {
+	result := C.native_window_get_screen_luminance(C.native_window_t(w.nativeHandleValue()))
+	return float64(result)
 }
 func (w *Window) NativeObject() unsafe.Pointer {
 	return C.native_window_get_native_object(C.native_window_t(w.nativeHandleValue()))

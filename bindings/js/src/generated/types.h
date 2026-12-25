@@ -1098,6 +1098,11 @@ inline Value ToValue(const native_window_event_t& event) {
       result.Set("type", Value::String("modifiersChanged"));
       result.Set("modifiers", Value::Number(static_cast<double>(event.data.modifiers_changed.modifiers)));
       break;
+    case NATIVE_WINDOW_EVENT_TYPE_SAFE_AREA_INSETS_CHANGED:
+      result.Set("type", Value::String("safeAreaInsetsChanged"));
+      result.Set("safeAreaInsets", ToValue(event.data.safe_area_insets_changed.safe_area_insets));
+      result.Set("keyboardInsets", ToValue(event.data.safe_area_insets_changed.keyboard_insets));
+      break;
     default:
       return Value::Null();
   }

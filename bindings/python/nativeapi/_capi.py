@@ -365,6 +365,10 @@ class native_window_event_modifiers_changed_t(Structure):
     pass
 
 
+class native_window_event_safe_area_insets_changed_t(Structure):
+    pass
+
+
 class native_window_event_data_t(Union):
     pass
 
@@ -1071,6 +1075,10 @@ native_window_event_scale_factor_changed_t._fields_ = [
 native_window_event_modifiers_changed_t._fields_ = [
     ("modifiers", c_uint),
 ]
+native_window_event_safe_area_insets_changed_t._fields_ = [
+    ("safe_area_insets", native_edge_insets_t),
+    ("keyboard_insets", native_edge_insets_t),
+]
 native_window_event_data_t._fields_ = [
     ("moved", native_window_event_moved_t),
     ("resized", native_window_event_resized_t),
@@ -1080,6 +1088,7 @@ native_window_event_data_t._fields_ = [
     ("docked", native_window_event_docked_t),
     ("scale_factor_changed", native_window_event_scale_factor_changed_t),
     ("modifiers_changed", native_window_event_modifiers_changed_t),
+    ("safe_area_insets_changed", native_window_event_safe_area_insets_changed_t),
 ]
 native_window_event_t._fields_ = [
     ("type", c_int),
@@ -2190,6 +2199,18 @@ native_window_is_maximize_button_bounds_supported = function("native_window_is_m
 native_window_perform_title_bar_double_click = function("native_window_perform_title_bar_double_click", c_bool, [c_uint64])
 native_window_start_dragging = function("native_window_start_dragging", None, [c_uint64])
 native_window_start_resizing = function("native_window_start_resizing", None, [c_uint64, c_int])
+native_window_get_safe_area_insets = function("native_window_get_safe_area_insets", native_edge_insets_t, [c_uint64])
+native_window_get_keyboard_insets = function("native_window_get_keyboard_insets", native_edge_insets_t, [c_uint64])
+native_window_set_edge_to_edge = function("native_window_set_edge_to_edge", c_bool, [c_uint64, c_bool])
+native_window_is_edge_to_edge = function("native_window_is_edge_to_edge", c_bool, [c_uint64])
+native_window_set_system_bar_content_brightness = function("native_window_set_system_bar_content_brightness", c_bool, [c_uint64, c_int])
+native_window_get_system_bar_content_brightness = function("native_window_get_system_bar_content_brightness", c_int, [c_uint64])
+native_window_set_keep_screen_on = function("native_window_set_keep_screen_on", c_bool, [c_uint64, c_bool])
+native_window_is_keep_screen_on = function("native_window_is_keep_screen_on", c_bool, [c_uint64])
+native_window_set_preferred_orientation = function("native_window_set_preferred_orientation", c_bool, [c_uint64, c_int])
+native_window_get_preferred_orientation = function("native_window_get_preferred_orientation", c_int, [c_uint64])
+native_window_set_screen_luminance = function("native_window_set_screen_luminance", c_bool, [c_uint64, c_double])
+native_window_get_screen_luminance = function("native_window_get_screen_luminance", c_double, [c_uint64])
 native_window_add_listener = function("native_window_add_listener", c_uint64, [c_uint64, native_window_event_callback_t, c_void_p, native_release_user_data_t])
 native_window_remove_listener = function("native_window_remove_listener", c_bool, [c_uint64, c_uint64])
 

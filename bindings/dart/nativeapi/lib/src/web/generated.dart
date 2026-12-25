@@ -2294,6 +2294,19 @@ final class WindowModifiersChangedEvent extends WindowEvent {
   final int modifiers;
 }
 
+final class WindowSafeAreaInsetsChangedEvent extends WindowEvent {
+  const WindowSafeAreaInsetsChangedEvent({
+    required this.windowId,
+    required this.safeAreaInsets,
+    required this.keyboardInsets,
+  });
+
+  @override
+  final WindowId windowId;
+  final EdgeInsets safeAreaInsets;
+  final EdgeInsets keyboardInsets;
+}
+
 class Window {
   Window.fromHandle(this.nativeHandle);
   Window.borrowed(this.nativeHandle);
@@ -2449,6 +2462,18 @@ class Window {
   bool performTitleBarDoubleClick() => unsupported();
   void startDragging() => unsupported();
   void startResizing(ResizeEdge edge) => unsupported();
+  EdgeInsets get safeAreaInsets => unsupported();
+  EdgeInsets get keyboardInsets => unsupported();
+  bool setEdgeToEdge(bool isEdgeToEdge) => unsupported();
+  bool get isEdgeToEdge => unsupported();
+  bool setSystemBarContentBrightness(Brightness brightness) => unsupported();
+  Brightness get systemBarContentBrightness => unsupported();
+  bool setKeepScreenOn(bool isKeepScreenOn) => unsupported();
+  bool get isKeepScreenOn => unsupported();
+  bool setPreferredOrientation(WindowOrientation orientation) => unsupported();
+  WindowOrientation get preferredOrientation => unsupported();
+  bool setScreenLuminance(double luminance) => unsupported();
+  double get screenLuminance => unsupported();
   ListenerId addListener(FutureOr<void> Function(WindowEvent) callback) =>
       unsupported();
   bool removeListener(ListenerId listenerId) => unsupported();
