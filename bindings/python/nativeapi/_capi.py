@@ -201,6 +201,14 @@ class native_notification_event_t(Structure):
     pass
 
 
+class native_permission_request_item_t(Structure):
+    pass
+
+
+class native_permission_result_t(Structure):
+    pass
+
+
 class native_capture_source_selection_options_t(Structure):
     pass
 
@@ -533,6 +541,14 @@ class native_control_size_list_t(Structure):
     pass
 
 
+class native_permission_list_t(Structure):
+    pass
+
+
+class native_permission_status_list_t(Structure):
+    pass
+
+
 class native_display_list_t(Structure):
     pass
 
@@ -615,6 +631,18 @@ native_callback_bool_std_vector_std_string_payload_t = CFUNCTYPE(
     None,
     c_bool,
     POINTER(native_string_list_t),
+    c_uint64,
+    c_void_p,
+)
+native_callback_permission_batch_result_payload_t = CFUNCTYPE(
+    None,
+    c_uint64,
+    c_uint64,
+    c_void_p,
+)
+native_callback_permission_result_payload_t = CFUNCTYPE(
+    None,
+    POINTER(native_permission_result_t),
     c_uint64,
     c_void_p,
 )
@@ -881,6 +909,14 @@ native_notification_event_data_t._fields_ = [
 native_notification_event_t._fields_ = [
     ("type", c_int),
     ("data", native_notification_event_data_t),
+]
+native_permission_request_item_t._fields_ = [
+    ("permission", c_int),
+]
+native_permission_result_t._fields_ = [
+    ("permission", c_int),
+    ("status", c_int),
+    ("error_message", c_char_p),
 ]
 native_capture_source_selection_options_t._fields_ = [
     ("allow_displays", c_bool),
@@ -1264,6 +1300,14 @@ native_control_size_list_t._fields_ = [
     ("values", POINTER(c_int)),
     ("count", c_long),
 ]
+native_permission_list_t._fields_ = [
+    ("values", POINTER(c_int)),
+    ("count", c_long),
+]
+native_permission_status_list_t._fields_ = [
+    ("values", POINTER(c_int)),
+    ("count", c_long),
+]
 native_display_list_t._fields_ = [
     ("displays", POINTER(c_uint64)),
     ("count", c_long),
@@ -1637,6 +1681,25 @@ native_notification_manager_remove = function("native_notification_manager_remov
 native_notification_manager_get_last_error = function("native_notification_manager_get_last_error", c_void_p, [])
 native_notification_manager_add_listener = function("native_notification_manager_add_listener", c_uint64, [native_notification_event_callback_t, c_void_p, native_release_user_data_t])
 native_notification_manager_remove_listener = function("native_notification_manager_remove_listener", c_bool, [c_uint64])
+
+# permission_manager.h
+
+native_permission_result_free = function("native_permission_result_free", None, [POINTER(native_permission_result_t)])
+native_permission_list_free = function("native_permission_list_free", None, [POINTER(native_permission_list_t)])
+native_permission_status_list_free = function("native_permission_status_list_free", None, [POINTER(native_permission_status_list_t)])
+native_permission_batch_result_free = function("native_permission_batch_result_free", None, [c_uint64])
+native_permission_batch_result_get_permissions = function("native_permission_batch_result_get_permissions", native_permission_list_t, [c_uint64])
+native_permission_batch_result_get_statuses = function("native_permission_batch_result_get_statuses", native_permission_status_list_t, [c_uint64])
+native_permission_batch_result_get_status_for = function("native_permission_batch_result_get_status_for", c_int, [c_uint64, c_int])
+native_permission_batch_result_is_all_granted = function("native_permission_batch_result_is_all_granted", c_bool, [c_uint64])
+native_permission_batch_result_get_error_message = function("native_permission_batch_result_get_error_message", c_void_p, [c_uint64])
+native_permission_manager_is_supported = function("native_permission_manager_is_supported", c_bool, [])
+native_permission_manager_is_permission_supported = function("native_permission_manager_is_permission_supported", c_bool, [c_int])
+native_permission_manager_get_status = function("native_permission_manager_get_status", c_int, [c_int])
+native_permission_manager_is_rationale_recommended = function("native_permission_manager_is_rationale_recommended", c_bool, [c_int])
+native_permission_manager_request = function("native_permission_manager_request", None, [c_int, native_callback_permission_result_payload_t, c_void_p, native_release_user_data_t])
+native_permission_manager_request_multiple = function("native_permission_manager_request_multiple", None, [POINTER(native_permission_request_item_t), c_size_t, native_callback_permission_batch_result_payload_t, c_void_p, native_release_user_data_t])
+native_permission_manager_open_app_settings_async = function("native_permission_manager_open_app_settings_async", None, [native_bool_callback_t, c_void_p, native_release_user_data_t])
 
 # image.h
 

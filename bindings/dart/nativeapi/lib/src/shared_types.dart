@@ -561,6 +561,130 @@ enum NotificationCloseReason {
   };
 }
 
+/// Runtime OS permission domains managed by PermissionManager.
+enum Permission {
+  /// Sentinel / unrecognized permission value.
+  unknown(0),
+
+  /// Camera / video capture device access.
+  camera(1),
+
+  /// Microphone / audio recording access.
+  microphone(2),
+
+  /// Read access to the user's photo and video library.
+  ///
+  /// **Warning:** On OpenHarmony, ordinary image/video selection MUST use the zero-permission system picker (MediaPicker / PhotoViewPicker). Do NOT declare the restricted ACL permission `ohos.permission.READ_IMAGEVIDEO` in `module.json5` unless your application has explicit store ACL approval.
+  photosRead(3),
+
+  /// Write/add access to save photos or videos into the user's media library.
+  ///
+  /// **Warning:** On OpenHarmony, saving images/videos SHOULD use the zero-permission MediaLibrary / SaveButton flow. Do NOT declare the restricted ACL permission `ohos.permission.WRITE_IMAGEVIDEO` in `module.json5` unless your application has explicit store ACL approval.
+  photosAdd(4),
+
+  /// Read access to audio media files (Android `READ_MEDIA_AUDIO`, OHOS `READ_AUDIO`).
+  audioMediaRead(5),
+
+  /// Precise foreground location access while the application is in use.
+  locationWhenInUse(6),
+
+  /// Background / always-on location access.
+  ///
+  /// **Note:** On Android 11+ (API 30+), `LocationWhenInUse` must be granted before requesting `LocationAlways`.
+  locationAlways(7),
+
+  /// Approximate (coarse) foreground location access.
+  locationCoarse(8),
+
+  /// User-facing local and push notifications permission.
+  notifications(9),
+
+  /// Bluetooth / BLE scanning and peripheral communication permission.
+  bluetooth(10),
+
+  /// Access to the user's contacts address book.
+  ///
+  /// **Warning:** On OpenHarmony, picking a contact MUST use the zero-permission system picker (ContactPicker). Do NOT declare the restricted ACL permission `ohos.permission.READ_CONTACTS` in `module.json5` unless your application has explicit store ACL approval.
+  contacts(11),
+
+  /// Access to the user's calendar events.
+  calendar(12),
+
+  /// Access to the user's reminders / tasks store.
+  reminders(13),
+
+  /// Body / motion & fitness sensors access.
+  sensors(14),
+
+  /// Pasteboard / clipboard read permission (OpenHarmony `READ_PASTEBOARD`).
+  pasteboardRead(15);
+
+  /// Creates a [Permission] with its native integer [value].
+  const Permission(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [Permission] matching [value], falling back to [Permission.unknown].
+  static Permission fromValue(int value) => switch (value) {
+    0 => Permission.unknown,
+    1 => Permission.camera,
+    2 => Permission.microphone,
+    3 => Permission.photosRead,
+    4 => Permission.photosAdd,
+    5 => Permission.audioMediaRead,
+    6 => Permission.locationWhenInUse,
+    7 => Permission.locationAlways,
+    8 => Permission.locationCoarse,
+    9 => Permission.notifications,
+    10 => Permission.bluetooth,
+    11 => Permission.contacts,
+    12 => Permission.calendar,
+    13 => Permission.reminders,
+    14 => Permission.sensors,
+    15 => Permission.pasteboardRead,
+    _ => Permission.unknown,
+  };
+}
+
+/// Normalized cross-platform authorization status for a Permission.
+enum PermissionStatus {
+  /// Never requested yet; system authorization prompt can be presented.
+  notDetermined(0),
+
+  /// Full access granted by the user or not gated on this OS version.
+  granted(1),
+
+  /// Partial user-selected access (iOS 14+ Selected Photos, Android 14+ Visual User Selected).
+  limited(2),
+
+  /// Denied once, where the OS still allows re-prompting (e.g. Android first denial).
+  denied(3),
+
+  /// Permanently denied ("Don't ask again" or iOS/OpenHarmony post-denial); requires OpenAppSettingsAsync().
+  permanentlyDenied(4),
+
+  /// Restricted by MDM, Parental Controls, or missing mandatory host manifest/plist declaration.
+  restricted(5);
+
+  /// Creates a [PermissionStatus] with its native integer [value].
+  const PermissionStatus(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [PermissionStatus] matching [value], falling back to [PermissionStatus.notDetermined].
+  static PermissionStatus fromValue(int value) => switch (value) {
+    0 => PermissionStatus.notDetermined,
+    1 => PermissionStatus.granted,
+    2 => PermissionStatus.limited,
+    3 => PermissionStatus.denied,
+    4 => PermissionStatus.permanentlyDenied,
+    5 => PermissionStatus.restricted,
+    _ => PermissionStatus.notDetermined,
+  };
+}
+
 /// The kind of content bound to a capture source.
 enum CaptureSourceType {
   /// No live target.

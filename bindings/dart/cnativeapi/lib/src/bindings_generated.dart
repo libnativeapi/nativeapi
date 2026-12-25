@@ -1095,6 +1095,111 @@ typedef native_notification_event_callback_t_async =
         )
       >
     >;
+
+enum native_permission_t {
+  NATIVE_PERMISSION_UNKNOWN(0),
+  NATIVE_PERMISSION_CAMERA(1),
+  NATIVE_PERMISSION_MICROPHONE(2),
+  NATIVE_PERMISSION_PHOTOS_READ(3),
+  NATIVE_PERMISSION_PHOTOS_ADD(4),
+  NATIVE_PERMISSION_AUDIO_MEDIA_READ(5),
+  NATIVE_PERMISSION_LOCATION_WHEN_IN_USE(6),
+  NATIVE_PERMISSION_LOCATION_ALWAYS(7),
+  NATIVE_PERMISSION_LOCATION_COARSE(8),
+  NATIVE_PERMISSION_NOTIFICATIONS(9),
+  NATIVE_PERMISSION_BLUETOOTH(10),
+  NATIVE_PERMISSION_CONTACTS(11),
+  NATIVE_PERMISSION_CALENDAR(12),
+  NATIVE_PERMISSION_REMINDERS(13),
+  NATIVE_PERMISSION_SENSORS(14),
+  NATIVE_PERMISSION_PASTEBOARD_READ(15);
+
+  final int value;
+  const native_permission_t(this.value);
+  static native_permission_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () =>
+        throw ArgumentError('Unknown value for native_permission_t: $value'),
+  );
+}
+
+final class native_permission_list_t extends Struct {
+  external Pointer<UnsignedInt> values;
+  @Long()
+  external int count;
+}
+
+enum native_permission_status_t {
+  NATIVE_PERMISSION_STATUS_NOT_DETERMINED(0),
+  NATIVE_PERMISSION_STATUS_GRANTED(1),
+  NATIVE_PERMISSION_STATUS_LIMITED(2),
+  NATIVE_PERMISSION_STATUS_DENIED(3),
+  NATIVE_PERMISSION_STATUS_PERMANENTLY_DENIED(4),
+  NATIVE_PERMISSION_STATUS_RESTRICTED(5);
+
+  final int value;
+  const native_permission_status_t(this.value);
+  static native_permission_status_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_permission_status_t: $value',
+    ),
+  );
+}
+
+final class native_permission_status_list_t extends Struct {
+  external Pointer<UnsignedInt> values;
+  @Long()
+  external int count;
+}
+
+typedef native_permission_manager_request_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_permission_result_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+typedef native_permission_manager_request_multiple_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          native_permission_batch_result_t,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+typedef native_permission_manager_open_app_settings_async_callback_t =
+    Pointer<NativeFunction<Void Function(Bool, Pointer<Void>)>>;
+
+final class native_permission_request_item_t extends Struct {
+  @UnsignedInt()
+  external int permissionAsInt;
+  native_permission_t get permission =>
+      native_permission_t.fromValue(permissionAsInt);
+  set permission(native_permission_t value) => permissionAsInt = value.value;
+}
+
+final class native_permission_result_t extends Struct {
+  @UnsignedInt()
+  external int permissionAsInt;
+  native_permission_t get permission =>
+      native_permission_t.fromValue(permissionAsInt);
+  set permission(native_permission_t value) => permissionAsInt = value.value;
+  @UnsignedInt()
+  external int statusAsInt;
+  native_permission_status_t get status =>
+      native_permission_status_t.fromValue(statusAsInt);
+  set status(native_permission_status_t value) => statusAsInt = value.value;
+  external Pointer<Char> error_message;
+}
+
+typedef native_permission_batch_result_t = Uint64;
+const int NATIVE_INVALID_PERMISSION_BATCH_RESULT = 0;
 typedef native_image_t = Uint64;
 const int NATIVE_INVALID_IMAGE = 0;
 
@@ -4266,6 +4371,138 @@ external int native_notification_manager_add_listener_async(
 );
 @Native<Bool Function(native_listener_id_t)>()
 external bool native_notification_manager_remove_listener(int listener_id);
+@Native<Void Function(Pointer<native_permission_list_t>)>()
+external void native_permission_list_free(
+  Pointer<native_permission_list_t> list,
+);
+@Native<Void Function(Pointer<native_permission_status_list_t>)>()
+external void native_permission_status_list_free(
+  Pointer<native_permission_status_list_t> list,
+);
+@Native<Void Function(Pointer<native_permission_request_item_t>)>()
+external void native_permission_request_item_free(
+  Pointer<native_permission_request_item_t> value,
+);
+@Native<Void Function(Pointer<native_permission_result_t>)>()
+external void native_permission_result_free(
+  Pointer<native_permission_result_t> value,
+);
+@Native<native_permission_list_t Function(native_permission_batch_result_t)>()
+external native_permission_list_t
+native_permission_batch_result_get_permissions(int permission_batch_result);
+@Native<
+  native_permission_status_list_t Function(native_permission_batch_result_t)
+>()
+external native_permission_status_list_t
+native_permission_batch_result_get_statuses(int permission_batch_result);
+@Native<UnsignedInt Function(native_permission_batch_result_t, UnsignedInt)>(
+  symbol: 'native_permission_batch_result_get_status_for',
+)
+external int _native_permission_batch_result_get_status_for(
+  int permission_batch_result,
+  int permission,
+);
+native_permission_status_t native_permission_batch_result_get_status_for(
+  int permission_batch_result,
+  native_permission_t permission,
+) => native_permission_status_t.fromValue(
+  _native_permission_batch_result_get_status_for(
+    permission_batch_result,
+    permission.value,
+  ),
+);
+@Native<Bool Function(native_permission_batch_result_t)>()
+external bool native_permission_batch_result_is_all_granted(
+  int permission_batch_result,
+);
+@Native<Pointer<Char> Function(native_permission_batch_result_t)>()
+external Pointer<Char> native_permission_batch_result_get_error_message(
+  int permission_batch_result,
+);
+@Native<Void Function(native_permission_batch_result_t)>()
+external void native_permission_batch_result_free(int permission_batch_result);
+@Native<Bool Function()>()
+external bool native_permission_manager_is_supported();
+@Native<Bool Function(UnsignedInt)>(
+  symbol: 'native_permission_manager_is_permission_supported',
+)
+external bool _native_permission_manager_is_permission_supported(
+  int permission,
+);
+bool native_permission_manager_is_permission_supported(
+  native_permission_t permission,
+) => _native_permission_manager_is_permission_supported(permission.value);
+@Native<UnsignedInt Function(UnsignedInt)>(
+  symbol: 'native_permission_manager_get_status',
+)
+external int _native_permission_manager_get_status(int permission);
+native_permission_status_t native_permission_manager_get_status(
+  native_permission_t permission,
+) => native_permission_status_t.fromValue(
+  _native_permission_manager_get_status(permission.value),
+);
+@Native<Bool Function(UnsignedInt)>(
+  symbol: 'native_permission_manager_is_rationale_recommended',
+)
+external bool _native_permission_manager_is_rationale_recommended(
+  int permission,
+);
+bool native_permission_manager_is_rationale_recommended(
+  native_permission_t permission,
+) => _native_permission_manager_is_rationale_recommended(permission.value);
+@Native<
+  Void Function(
+    UnsignedInt,
+    native_permission_manager_request_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>(symbol: 'native_permission_manager_request')
+external void _native_permission_manager_request(
+  int permission,
+  native_permission_manager_request_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+void native_permission_manager_request(
+  native_permission_t permission,
+  native_permission_manager_request_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+) => _native_permission_manager_request(
+  permission.value,
+  callback,
+  callback_user_data,
+  callback_release_user_data,
+);
+@Native<
+  Void Function(
+    Pointer<native_permission_request_item_t>,
+    Size,
+    native_permission_manager_request_multiple_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_permission_manager_request_multiple(
+  Pointer<native_permission_request_item_t> items,
+  int items_count,
+  native_permission_manager_request_multiple_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<
+  Void Function(
+    native_permission_manager_open_app_settings_async_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_permission_manager_open_app_settings_async(
+  native_permission_manager_open_app_settings_async_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
 @Native<native_image_t Function(Pointer<Char>)>()
 external int native_image_from_file(Pointer<Char> file_path);
 @Native<native_image_t Function(Pointer<Char>)>()
