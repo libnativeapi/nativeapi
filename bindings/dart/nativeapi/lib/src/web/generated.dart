@@ -813,8 +813,10 @@ class Preferences {
   void dispose() => unsupported();
   static Preferences? create() => unsupported();
   static Preferences? createWithScope(String scope) => unsupported();
+  static bool isSupported() => unsupported();
   bool set(String key, String value) => unsupported();
   String? get(String key, String defaultValue) => unsupported();
+  String? getOptional(String key) => unsupported();
   bool remove(String key) => unsupported();
   bool clear() => unsupported();
   bool contains(String key) => unsupported();

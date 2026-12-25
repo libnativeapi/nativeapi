@@ -885,8 +885,10 @@ unsafe extern "C" {
     pub fn native_font_manager_remove_listener(listener_id: native_listener_id_t) -> bool;
     pub fn native_preferences_create() -> native_preferences_t;
     pub fn native_preferences_create_with_scope(scope: *const c_char) -> native_preferences_t;
+    pub fn native_preferences_is_supported() -> bool;
     pub fn native_preferences_set(preferences: native_preferences_t, key: *const c_char, value: *const c_char) -> bool;
     pub fn native_preferences_get(preferences: native_preferences_t, key: *const c_char, default_value: *const c_char) -> *mut c_char;
+    pub fn native_preferences_get_optional(preferences: native_preferences_t, key: *const c_char) -> *mut c_char;
     pub fn native_preferences_remove(preferences: native_preferences_t, key: *const c_char) -> bool;
     pub fn native_preferences_clear(preferences: native_preferences_t) -> bool;
     pub fn native_preferences_contains(preferences: native_preferences_t, key: *const c_char) -> bool;
