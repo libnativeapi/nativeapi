@@ -85,4 +85,19 @@ public final class UrlOpener: Sendable {
     return result
   }
 
+  public func openAsync(_ url: String, callback: @escaping (UrlOpenResult) -> Void) -> Void {
+    let urlCString = nativeapiStrdup(url)
+    defer { nativeapiFree(urlCString) }
+    let callbackContext = Unmanaged.passRetained(CallbackBox1<UrlOpenResult>(callback)).toOpaque()
+    let callbackTrampoline: @convention(c) (UnsafePointer<native_url_open_result_t>?, native_event_delivery_t, UnsafeMutableRawPointer?) -> Void = { arg0, delivery, userData in
+      nativeapiDeliver(delivery) {
+        guard let userData else { return false }
+        guard let value = arg0 else { return false }
+        Unmanaged<CallbackBox1<UrlOpenResult>>.fromOpaque(userData).takeUnretainedValue().body(UrlOpenResult(raw: value.pointee))
+        return true
+      }
+    }
+    native_url_opener_open_async(urlCString, callbackTrampoline, callbackContext, nativeapiReleaseUserData)
+  }
+
 }

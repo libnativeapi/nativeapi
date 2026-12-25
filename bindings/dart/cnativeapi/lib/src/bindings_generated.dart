@@ -600,6 +600,17 @@ enum native_url_open_error_code_t {
   );
 }
 
+typedef native_url_opener_open_async_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_url_open_result_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+
 final class native_url_open_result_t extends Struct {
   @Bool()
   external bool success;
@@ -3538,6 +3549,20 @@ external bool native_url_opener_is_supported();
 external bool native_url_opener_can_open(Pointer<Char> url);
 @Native<native_url_open_result_t Function(Pointer<Char>)>()
 external native_url_open_result_t native_url_opener_open(Pointer<Char> url);
+@Native<
+  Void Function(
+    Pointer<Char>,
+    native_url_opener_open_async_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_url_opener_open_async(
+  Pointer<Char> url,
+  native_url_opener_open_async_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
 @Native<Void Function(Pointer<native_file_read_text_result_t>)>()
 external void native_file_read_text_result_free(
   Pointer<native_file_read_text_result_t> value,

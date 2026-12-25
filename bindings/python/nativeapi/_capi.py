@@ -606,6 +606,12 @@ native_callback_bool_std_vector_std_string_payload_t = CFUNCTYPE(
     c_uint64,
     c_void_p,
 )
+native_callback_url_open_result_payload_t = CFUNCTYPE(
+    None,
+    POINTER(native_url_open_result_t),
+    c_uint64,
+    c_void_p,
+)
 native_clipboard_event_callback_t = CFUNCTYPE(
     None,
     POINTER(native_clipboard_event_t),
@@ -1429,6 +1435,7 @@ native_url_open_result_free = function("native_url_open_result_free", None, [POI
 native_url_opener_is_supported = function("native_url_opener_is_supported", c_bool, [])
 native_url_opener_can_open = function("native_url_opener_can_open", c_bool, [c_char_p])
 native_url_opener_open = function("native_url_opener_open", native_url_open_result_t, [c_char_p])
+native_url_opener_open_async = function("native_url_opener_open_async", None, [c_char_p, native_callback_url_open_result_payload_t, c_void_p, native_release_user_data_t])
 
 # file_manager.h
 

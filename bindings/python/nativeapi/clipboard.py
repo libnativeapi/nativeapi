@@ -81,7 +81,7 @@ class Clipboard:
                 delivery,
                 lambda: callback(
                     bool(a0),
-                    (ClipboardData._from_c(a1.contents) if a1 else ClipboardData())
+                    ClipboardData._from_c(a1.contents) if a1 else ClipboardData()
                 ),
             ),
         )
@@ -171,7 +171,7 @@ class Clipboard:
                 delivery,
                 lambda: callback(
                     bool(a0),
-                    (_rt.read_str_list(a1.contents) if a1 else [])
+                    _rt.read_str_list(a1.contents) if a1 else []
                 ),
             ),
         )
@@ -410,7 +410,7 @@ class ClipboardScope(_rt.NativeObject):
                 delivery,
                 lambda: callback(
                     bool(a0),
-                    (ClipboardData._from_c(a1.contents) if a1 else ClipboardData())
+                    ClipboardData._from_c(a1.contents) if a1 else ClipboardData()
                 ),
             ),
         )
@@ -510,7 +510,7 @@ class ClipboardScope(_rt.NativeObject):
                 delivery,
                 lambda: callback(
                     bool(a0),
-                    (_rt.read_str_list(a1.contents) if a1 else [])
+                    _rt.read_str_list(a1.contents) if a1 else []
                 ),
             ),
         )

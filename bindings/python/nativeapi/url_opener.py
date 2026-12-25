@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import enum
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from . import _capi as _C
@@ -61,3 +62,21 @@ class UrlOpener:
         value = UrlOpenResult._from_c(raw)
         _C.native_url_open_result_free(_rt.byref(raw))
         return value
+
+    @staticmethod
+    def open_async(url: str, callback: Callable[[UrlOpenResult], None]) -> None:
+        native_callback = _rt.make_callback(
+            _C.native_callback_url_open_result_payload_t,
+            lambda a0, delivery, _user_data: _rt.deliver_callback(
+                delivery,
+                lambda: callback(
+                    UrlOpenResult._from_c(a0.contents) if a0 else UrlOpenResult()
+                ),
+            ),
+        )
+        _C.native_url_opener_open_async(
+            _rt.encode(url),
+            native_callback,
+            _rt.user_data(native_callback),
+            _rt.release_user_data,
+        )

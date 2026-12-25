@@ -511,6 +511,8 @@ class UrlOpener {
   bool isSupported() => unsupported();
   bool canOpen(String url) => unsupported();
   UrlOpenResult open(String url) => unsupported();
+  void openAsync(String url, void Function(UrlOpenResult) callback) =>
+      unsupported();
 }
 
 class FileReadTextResult {

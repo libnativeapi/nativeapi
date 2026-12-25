@@ -1404,6 +1404,19 @@ func (uo urlOpener) Open(url string) URLOpenResult {
 	defer C.native_url_open_result_free(&result)
 	return fromCURLOpenResult(result)
 }
+func (uo urlOpener) OpenAsync(url string, callback func(URLOpenResult)) {
+	cArg0 := C.CString(url)
+	defer C.free(unsafe.Pointer(cArg0))
+	var cArg1Fn C.native_url_opener_open_async_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if callback != nil {
+		cArg1Data = newCallback(callback)
+		cArg1Fn = C.native_url_opener_open_async_callback_t(C.go_get_native_url_opener_open_async_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_url_opener_open_async(cArg0, cArg1Fn, cArg1Data, cArg1Release)
+}
 
 type FileWatchID uint32
 type FileReadTextStatus int32
@@ -9183,6 +9196,25 @@ func goCall_native_slider_set_value_changed_handler_callback_t(handle C.uintptr_
 func goCall_native_toggle_set_changed_handler_callback_t(handle C.uintptr_t, arg0 C.bool) {
 	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
+//export goCall_native_url_opener_open_async_callback_t
+func goCall_native_url_opener_open_async_callback_t(handle C.uintptr_t, arg0 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	if arg0 == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(URLOpenResult))(fromCURLOpenResult(*(*C.native_url_open_result_t)(arg0)))
+	accept = true
 }
 
 //export goCall_native_virtual_list_set_bind_slot_handler_callback_t
