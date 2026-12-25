@@ -1184,6 +1184,91 @@ const int NATIVE_INVALID_PERMISSION_BATCH_RESULT = 0;
 typedef native_image_t = Uint64;
 const int NATIVE_INVALID_IMAGE = 0;
 
+enum native_barcode_format_t {
+  NATIVE_BARCODE_FORMAT_UNKNOWN(0),
+  NATIVE_BARCODE_FORMAT_QR_CODE(1),
+  NATIVE_BARCODE_FORMAT_AZTEC(2),
+  NATIVE_BARCODE_FORMAT_DATA_MATRIX(4),
+  NATIVE_BARCODE_FORMAT_PDF417(8),
+  NATIVE_BARCODE_FORMAT_CODE128(16),
+  NATIVE_BARCODE_FORMAT_CODE39(32),
+  NATIVE_BARCODE_FORMAT_CODE93(64),
+  NATIVE_BARCODE_FORMAT_CODABAR(128),
+  NATIVE_BARCODE_FORMAT_EAN13(256),
+  NATIVE_BARCODE_FORMAT_EAN8(512),
+  NATIVE_BARCODE_FORMAT_ITF(1024),
+  NATIVE_BARCODE_FORMAT_UPC_A(2048),
+  NATIVE_BARCODE_FORMAT_UPC_E(4096);
+
+  final int value;
+  const native_barcode_format_t(this.value);
+  static native_barcode_format_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_barcode_format_t: $value',
+    ),
+  );
+}
+
+enum native_barcode_scan_status_t {
+  NATIVE_BARCODE_SCAN_STATUS_OK(0),
+  NATIVE_BARCODE_SCAN_STATUS_CANCELLED(1),
+  NATIVE_BARCODE_SCAN_STATUS_PERMISSION_DENIED(2),
+  NATIVE_BARCODE_SCAN_STATUS_FAILED(3),
+  NATIVE_BARCODE_SCAN_STATUS_UNSUPPORTED(4);
+
+  final int value;
+  const native_barcode_scan_status_t(this.value);
+  static native_barcode_scan_status_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_barcode_scan_status_t: $value',
+    ),
+  );
+}
+
+typedef native_barcode_scanner_scan_with_system_ui_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          native_barcode_scan_session_t,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+typedef native_barcode_scanner_detect_in_image_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          native_barcode_scan_session_t,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+
+final class native_barcode_scan_options_t extends Struct {
+  @UnsignedInt()
+  external int format_mask;
+  @Bool()
+  external bool allow_gallery_import;
+  @Bool()
+  external bool enable_auto_zoom;
+}
+
+typedef native_barcode_t = Uint64;
+const int NATIVE_INVALID_BARCODE = 0;
+
+final class native_barcode_list_t extends Struct {
+  external Pointer<native_barcode_t> barcodes;
+  @Long()
+  external int count;
+}
+
+typedef native_barcode_scan_session_t = Uint64;
+const int NATIVE_INVALID_BARCODE_SCAN_SESSION = 0;
+
 enum native_capture_source_type_t {
   NATIVE_CAPTURE_SOURCE_TYPE_NONE(0),
   NATIVE_CAPTURE_SOURCE_TYPE_DISPLAY(1),
@@ -4432,6 +4517,95 @@ external bool native_image_save_to_file(int image, Pointer<Char> file_path);
 external Pointer<Void> native_image_get_native_object(int image);
 @Native<Void Function(native_image_t)>()
 external void native_image_free(int image);
+@Native<Void Function(Pointer<native_barcode_scan_options_t>)>()
+external void native_barcode_scan_options_free(
+  Pointer<native_barcode_scan_options_t> value,
+);
+@Native<UnsignedInt Function(native_barcode_t)>(
+  symbol: 'native_barcode_get_format',
+)
+external int _native_barcode_get_format(int barcode);
+native_barcode_format_t native_barcode_get_format(int barcode) =>
+    native_barcode_format_t.fromValue(_native_barcode_get_format(barcode));
+@Native<Pointer<Char> Function(native_barcode_t)>()
+external Pointer<Char> native_barcode_get_text(int barcode);
+@Native<Pointer<Char> Function(native_barcode_t)>()
+external Pointer<Char> native_barcode_get_raw_bytes_base64(int barcode);
+@Native<native_rectangle_t Function(native_barcode_t)>()
+external native_rectangle_t native_barcode_get_bounds(int barcode);
+@Native<Void Function(native_barcode_t)>()
+external void native_barcode_free(int barcode);
+@Native<Void Function(Pointer<native_barcode_list_t>)>()
+external void native_barcode_list_free(Pointer<native_barcode_list_t> list);
+@Native<Void Function(Pointer<native_barcode_list_t>)>()
+external void native_barcode_list_release(Pointer<native_barcode_list_t> list);
+@Native<UnsignedInt Function(native_barcode_scan_session_t)>(
+  symbol: 'native_barcode_scan_session_get_status',
+)
+external int _native_barcode_scan_session_get_status(int barcode_scan_session);
+native_barcode_scan_status_t native_barcode_scan_session_get_status(
+  int barcode_scan_session,
+) => native_barcode_scan_status_t.fromValue(
+  _native_barcode_scan_session_get_status(barcode_scan_session),
+);
+@Native<Pointer<Char> Function(native_barcode_scan_session_t)>()
+external Pointer<Char> native_barcode_scan_session_get_error_message(
+  int barcode_scan_session,
+);
+@Native<native_barcode_list_t Function(native_barcode_scan_session_t)>()
+external native_barcode_list_t native_barcode_scan_session_get_barcodes(
+  int barcode_scan_session,
+);
+@Native<Void Function(native_barcode_scan_session_t)>()
+external void native_barcode_scan_session_free(int barcode_scan_session);
+@Native<Bool Function()>()
+external bool native_barcode_scanner_is_system_scanner_supported();
+@Native<Bool Function()>()
+external bool native_barcode_scanner_is_image_detection_supported();
+@Native<
+  Void Function(
+    native_barcode_scan_options_t,
+    native_barcode_scanner_scan_with_system_ui_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_barcode_scanner_scan_with_system_ui(
+  native_barcode_scan_options_t options,
+  native_barcode_scanner_scan_with_system_ui_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<
+  Void Function(
+    native_image_t,
+    UnsignedInt,
+    native_barcode_scanner_detect_in_image_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_barcode_scanner_detect_in_image(
+  int image,
+  int format_mask,
+  native_barcode_scanner_detect_in_image_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<native_image_t Function(Pointer<Char>, UnsignedInt, native_size_t)>(
+  symbol: 'native_barcode_scanner_generate_barcode',
+)
+external int _native_barcode_scanner_generate_barcode(
+  Pointer<Char> content,
+  int format,
+  native_size_t pixel_size,
+);
+int native_barcode_scanner_generate_barcode(
+  Pointer<Char> content,
+  native_barcode_format_t format,
+  native_size_t pixel_size,
+) =>
+    _native_barcode_scanner_generate_barcode(content, format.value, pixel_size);
 @Native<native_capture_source_t Function(native_display_t)>()
 external int native_capture_source_from_display(int display);
 @Native<native_capture_source_t Function(native_window_t)>()

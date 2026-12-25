@@ -30,6 +30,7 @@
 #include "capi/notification_manager_c.h"
 #include "capi/permission_manager_c.h"
 #include "capi/image_c.h"
+#include "capi/barcode_scanner_c.h"
 #include "capi/capture_source_c.h"
 #include "capi/screen_capturer_c.h"
 #include "capi/screen_recorder_c.h"
@@ -99,6 +100,8 @@ inline Value ToValue(const native_permission_request_item_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_permission_request_item_t* out, Arena& arena);
 inline Value ToValue(const native_permission_result_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_permission_result_t* out, Arena& arena);
+inline Value ToValue(const native_barcode_scan_options_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_barcode_scan_options_t* out, Arena& arena);
 inline Value ToValue(const native_capture_source_selection_options_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_capture_source_selection_options_t* out, Arena& arena);
 inline Value ToValue(const native_screen_capture_options_t& value);
@@ -628,6 +631,26 @@ inline bool FromJs(napi_env env, napi_value value, native_permission_result_t* o
   if (field != nullptr && !GetNumber(env, field, &out->status)) return false;
   if (!GetField(env, value, "errorMessage", &field)) return false;
   if (field != nullptr && !GetString(env, field, arena, &out->error_message)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_barcode_scan_options_t& value) {
+  Value result = Value::Object();
+  result.Set("formatMask", Value::Number(static_cast<double>(value.format_mask)));
+  result.Set("allowGalleryImport", Value::Bool(value.allow_gallery_import));
+  result.Set("enableAutoZoom", Value::Bool(value.enable_auto_zoom));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_barcode_scan_options_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "BarcodeScanOptions")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "formatMask", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->format_mask)) return false;
+  if (!GetField(env, value, "allowGalleryImport", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->allow_gallery_import)) return false;
+  if (!GetField(env, value, "enableAutoZoom", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->enable_auto_zoom)) return false;
   return true;
 }
 

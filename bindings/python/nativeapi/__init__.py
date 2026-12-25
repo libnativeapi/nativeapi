@@ -45,6 +45,14 @@ from .audio_capturer import (
     AudioCaptureStoppedEvent,
     RunningApplication,
 )
+from .barcode_scanner import (
+    Barcode,
+    BarcodeFormat,
+    BarcodeScanner,
+    BarcodeScanOptions,
+    BarcodeScanSession,
+    BarcodeScanStatus,
+)
 from .canvas_view import (
     CanvasView,
     GradientStop,
@@ -398,6 +406,12 @@ __all__ = [
     "AudioCaptureSamplesEvent",
     "AudioCaptureStoppedEvent",
     "AudioCapturer",
+    "Barcode",
+    "BarcodeFormat",
+    "BarcodeScanOptions",
+    "BarcodeScanSession",
+    "BarcodeScanStatus",
+    "BarcodeScanner",
     "Brightness",
     "Button",
     "ButtonClickedEvent",

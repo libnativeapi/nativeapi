@@ -643,6 +643,112 @@ enum PermissionStatus {
   };
 }
 
+/// Single-bit barcode format flags (pass OR-combined mask as uint32_t; 0 = all formats).
+///
+/// No combined constant is declared inside this enum so Swift codegen emits an OptionSet and Python codegen emits an IntFlag.
+enum BarcodeFormat {
+  /// Sentinel / unrecognized barcode format.
+  unknown(0),
+
+  /// QR Code (ISO/IEC 18004) 2D matrix barcode.
+  qrCode(1),
+
+  /// Aztec 2D matrix barcode.
+  aztec(2),
+
+  /// Data Matrix 2D barcode.
+  dataMatrix(4),
+
+  /// PDF417 stacked linear 2D barcode.
+  pdf417(8),
+
+  /// Code 128 linear barcode.
+  code128(16),
+
+  /// Code 39 linear barcode.
+  code39(32),
+
+  /// Code 93 linear barcode.
+  code93(64),
+
+  /// Codabar linear barcode.
+  codabar(128),
+
+  /// EAN-13 linear barcode.
+  ean13(256),
+
+  /// EAN-8 linear barcode.
+  ean8(512),
+
+  /// Interleaved 2 of 5 (ITF) linear barcode.
+  itf(1024),
+
+  /// UPC-A linear barcode.
+  upcA(2048),
+
+  /// UPC-E linear barcode.
+  upcE(4096);
+
+  /// Creates a [BarcodeFormat] with its native integer [value].
+  const BarcodeFormat(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [BarcodeFormat] matching [value], falling back to [BarcodeFormat.unknown].
+  static BarcodeFormat fromValue(int value) => switch (value) {
+    0 => BarcodeFormat.unknown,
+    1 => BarcodeFormat.qrCode,
+    2 => BarcodeFormat.aztec,
+    4 => BarcodeFormat.dataMatrix,
+    8 => BarcodeFormat.pdf417,
+    16 => BarcodeFormat.code128,
+    32 => BarcodeFormat.code39,
+    64 => BarcodeFormat.code93,
+    128 => BarcodeFormat.codabar,
+    256 => BarcodeFormat.ean13,
+    512 => BarcodeFormat.ean8,
+    1024 => BarcodeFormat.itf,
+    2048 => BarcodeFormat.upcA,
+    4096 => BarcodeFormat.upcE,
+    _ => BarcodeFormat.unknown,
+  };
+}
+
+/// Outcome status of a barcode scan or static image detection session.
+enum BarcodeScanStatus {
+  /// Operation succeeded (check GetBarcodes() for detected results).
+  ok(0),
+
+  /// User cancelled the interactive scanner UI before capturing a code.
+  cancelled(1),
+
+  /// Camera permission was denied or required privacy declaration is missing.
+  permissionDenied(2),
+
+  /// Operation failed due to invalid input, runtime error, or decode failure.
+  failed(3),
+
+  /// Operation is not supported on the current platform or device.
+  unsupported(4);
+
+  /// Creates a [BarcodeScanStatus] with its native integer [value].
+  const BarcodeScanStatus(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [BarcodeScanStatus] matching [value], falling back to [BarcodeScanStatus.ok].
+  static BarcodeScanStatus fromValue(int value) => switch (value) {
+    0 => BarcodeScanStatus.ok,
+    1 => BarcodeScanStatus.cancelled,
+    2 => BarcodeScanStatus.permissionDenied,
+    3 => BarcodeScanStatus.failed,
+    4 => BarcodeScanStatus.unsupported,
+    _ => BarcodeScanStatus.ok,
+  };
+}
+
 /// The kind of content bound to a capture source.
 enum CaptureSourceType {
   /// No live target.

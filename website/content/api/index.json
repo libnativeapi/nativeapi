@@ -1170,6 +1170,102 @@
       ]
     },
     {
+      "id": "barcode_scanner",
+      "header": "barcode_scanner.h",
+      "items": [
+        {
+          "key": "Barcode",
+          "kind": "class",
+          "summary": "Single decoded barcode result (IdTypeTag = 49).",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "BarcodeScanSession",
+          "kind": "class",
+          "summary": "Immutable snapshot of a barcode scan or image detection operation (IdTypeTag = 50).",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "BarcodeScanner",
+          "kind": "singleton",
+          "summary": "Unified cross-platform system barcode scanner, static image barcode detector, and local barcode image generator.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "BarcodeScanOptions",
+          "kind": "struct",
+          "summary": "Configuration options for launching the interactive system barcode scanner UI.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "BarcodeFormat",
+          "kind": "enum",
+          "summary": "Single-bit barcode format flags (pass OR-combined mask as uint32_t; 0 = all formats).",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "BarcodeScanStatus",
+          "kind": "enum",
+          "summary": "Outcome status of a barcode scan or static image detection session.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "capture_source",
       "header": "capture_source.h",
       "items": [
