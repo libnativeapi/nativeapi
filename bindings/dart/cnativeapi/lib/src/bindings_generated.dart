@@ -907,6 +907,54 @@ typedef native_font_manager_event_callback_t_async =
     >;
 typedef native_preferences_t = Uint64;
 const int NATIVE_INVALID_PREFERENCES = 0;
+
+enum native_secure_storage_accessibility_t {
+  NATIVE_SECURE_STORAGE_ACCESSIBILITY_AFTER_FIRST_UNLOCK(0),
+  NATIVE_SECURE_STORAGE_ACCESSIBILITY_WHEN_UNLOCKED(1),
+  NATIVE_SECURE_STORAGE_ACCESSIBILITY_AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY(2),
+  NATIVE_SECURE_STORAGE_ACCESSIBILITY_WHEN_UNLOCKED_THIS_DEVICE_ONLY(3);
+
+  final int value;
+  const native_secure_storage_accessibility_t(this.value);
+  static native_secure_storage_accessibility_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_secure_storage_accessibility_t: $value',
+        ),
+      );
+}
+
+enum native_secure_storage_status_t {
+  NATIVE_SECURE_STORAGE_STATUS_OK(0),
+  NATIVE_SECURE_STORAGE_STATUS_NOT_FOUND(1),
+  NATIVE_SECURE_STORAGE_STATUS_ACCESS_DENIED(2),
+  NATIVE_SECURE_STORAGE_STATUS_DEVICE_LOCKED(3),
+  NATIVE_SECURE_STORAGE_STATUS_INVALID_ARGUMENT(4),
+  NATIVE_SECURE_STORAGE_STATUS_TOO_LARGE(5),
+  NATIVE_SECURE_STORAGE_STATUS_IO_ERROR(6),
+  NATIVE_SECURE_STORAGE_STATUS_UNSUPPORTED(7);
+
+  final int value;
+  const native_secure_storage_status_t(this.value);
+  static native_secure_storage_status_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_secure_storage_status_t: $value',
+        ),
+      );
+}
+
+final class native_secure_read_result_t extends Struct {
+  @UnsignedInt()
+  external int statusAsInt;
+  native_secure_storage_status_t get status =>
+      native_secure_storage_status_t.fromValue(statusAsInt);
+  set status(native_secure_storage_status_t value) => statusAsInt = value.value;
+  external Pointer<Char> value;
+}
+
 typedef native_secure_storage_t = Uint64;
 const int NATIVE_INVALID_SECURE_STORAGE = 0;
 typedef native_launch_at_login_t = Uint64;
@@ -3785,10 +3833,41 @@ external native_string_map_t native_preferences_get_all(int preferences);
 external Pointer<Char> native_preferences_get_scope(int preferences);
 @Native<Void Function(native_preferences_t)>()
 external void native_preferences_free(int preferences);
+@Native<Void Function(Pointer<native_secure_read_result_t>)>()
+external void native_secure_read_result_free(
+  Pointer<native_secure_read_result_t> value,
+);
 @Native<native_secure_storage_t Function()>()
 external int native_secure_storage_create();
 @Native<native_secure_storage_t Function(Pointer<Char>)>()
 external int native_secure_storage_create_with_scope(Pointer<Char> scope);
+@Native<Bool Function()>()
+external bool native_secure_storage_is_supported();
+@Native<Bool Function()>()
+external bool native_secure_storage_is_available();
+@Native<Void Function(native_secure_storage_t, UnsignedInt)>(
+  symbol: 'native_secure_storage_set_accessibility',
+)
+external void _native_secure_storage_set_accessibility(
+  int secure_storage,
+  int accessibility,
+);
+void native_secure_storage_set_accessibility(
+  int secure_storage,
+  native_secure_storage_accessibility_t accessibility,
+) => _native_secure_storage_set_accessibility(
+  secure_storage,
+  accessibility.value,
+);
+@Native<UnsignedInt Function(native_secure_storage_t)>(
+  symbol: 'native_secure_storage_get_accessibility',
+)
+external int _native_secure_storage_get_accessibility(int secure_storage);
+native_secure_storage_accessibility_t native_secure_storage_get_accessibility(
+  int secure_storage,
+) => native_secure_storage_accessibility_t.fromValue(
+  _native_secure_storage_get_accessibility(secure_storage),
+);
 @Native<Bool Function(native_secure_storage_t, Pointer<Char>, Pointer<Char>)>()
 external bool native_secure_storage_set(
   int secure_storage,
@@ -3823,10 +3902,33 @@ external native_string_list_t native_secure_storage_get_keys(
 external int native_secure_storage_get_size(int secure_storage);
 @Native<native_string_map_t Function(native_secure_storage_t)>()
 external native_string_map_t native_secure_storage_get_all(int secure_storage);
+@Native<
+  native_secure_read_result_t Function(native_secure_storage_t, Pointer<Char>)
+>()
+external native_secure_read_result_t native_secure_storage_read(
+  int secure_storage,
+  Pointer<Char> key,
+);
+@Native<Bool Function(native_secure_storage_t, Pointer<Char>, Pointer<Char>)>()
+external bool native_secure_storage_write_base64(
+  int secure_storage,
+  Pointer<Char> key,
+  Pointer<Char> base64_data,
+);
+@Native<
+  native_secure_read_result_t Function(native_secure_storage_t, Pointer<Char>)
+>()
+external native_secure_read_result_t native_secure_storage_read_base64(
+  int secure_storage,
+  Pointer<Char> key,
+);
+@Native<native_string_list_t Function(native_secure_storage_t, Pointer<Char>)>()
+external native_string_list_t native_secure_storage_get_keys_with_prefix(
+  int secure_storage,
+  Pointer<Char> prefix,
+);
 @Native<Pointer<Char> Function(native_secure_storage_t)>()
 external Pointer<Char> native_secure_storage_get_scope(int secure_storage);
-@Native<Bool Function()>()
-external bool native_secure_storage_is_available();
 @Native<Void Function(native_secure_storage_t)>()
 external void native_secure_storage_free(int secure_storage);
 @Native<native_launch_at_login_t Function()>()
