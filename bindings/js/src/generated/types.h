@@ -29,6 +29,7 @@
 #include "capi/file_dialog_c.h"
 #include "capi/notification_manager_c.h"
 #include "capi/permission_manager_c.h"
+#include "capi/sensor_manager_c.h"
 #include "capi/image_c.h"
 #include "capi/capture_source_c.h"
 #include "capi/screen_capturer_c.h"
@@ -99,6 +100,7 @@ inline Value ToValue(const native_permission_request_item_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_permission_request_item_t* out, Arena& arena);
 inline Value ToValue(const native_permission_result_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_permission_result_t* out, Arena& arena);
+inline Value ToValue(const native_sensor_event_t& event);
 inline Value ToValue(const native_capture_source_selection_options_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_capture_source_selection_options_t* out, Arena& arena);
 inline Value ToValue(const native_screen_capture_options_t& value);
@@ -629,6 +631,32 @@ inline bool FromJs(napi_env env, napi_value value, native_permission_result_t* o
   if (!GetField(env, value, "errorMessage", &field)) return false;
   if (field != nullptr && !GetString(env, field, arena, &out->error_message)) return false;
   return true;
+}
+
+inline Value ToValue(const native_sensor_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_SENSOR_EVENT_TYPE_VECTOR:
+      result.Set("type", Value::String("vector"));
+      result.Set("x", Value::Number(static_cast<double>(event.data.vector.x)));
+      result.Set("y", Value::Number(static_cast<double>(event.data.vector.y)));
+      result.Set("z", Value::Number(static_cast<double>(event.data.vector.z)));
+      break;
+    case NATIVE_SENSOR_EVENT_TYPE_PROXIMITY:
+      result.Set("type", Value::String("proximity"));
+      result.Set("isNear", Value::Bool(event.data.proximity.is_near));
+      result.Set("distanceCm", Value::Number(static_cast<double>(event.data.proximity.distance_cm)));
+      break;
+    case NATIVE_SENSOR_EVENT_TYPE_SCALAR:
+      result.Set("type", Value::String("scalar"));
+      result.Set("value", Value::Number(static_cast<double>(event.data.scalar.value)));
+      break;
+    default:
+      return Value::Null();
+  }
+  result.Set("sensorType", Value::Number(static_cast<double>(event.sensor_type)));
+  result.Set("sensorTimestampNs", Value::Number(static_cast<double>(event.sensor_timestamp_ns)));
+  return result;
 }
 
 inline Value ToValue(const native_capture_source_selection_options_t& value) {

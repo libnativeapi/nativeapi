@@ -1200,6 +1200,118 @@ final class native_permission_result_t extends Struct {
 
 typedef native_permission_batch_result_t = Uint64;
 const int NATIVE_INVALID_PERMISSION_BATCH_RESULT = 0;
+
+enum native_sensor_type_t {
+  NATIVE_SENSOR_TYPE_UNKNOWN(0),
+  NATIVE_SENSOR_TYPE_ACCELEROMETER(1),
+  NATIVE_SENSOR_TYPE_USER_ACCELEROMETER(2),
+  NATIVE_SENSOR_TYPE_GYROSCOPE(3),
+  NATIVE_SENSOR_TYPE_MAGNETOMETER(4),
+  NATIVE_SENSOR_TYPE_PROXIMITY(5),
+  NATIVE_SENSOR_TYPE_AMBIENT_LIGHT(6),
+  NATIVE_SENSOR_TYPE_BAROMETER(7),
+  NATIVE_SENSOR_TYPE_STEP_COUNTER(8);
+
+  final int value;
+  const native_sensor_type_t(this.value);
+  static native_sensor_type_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () =>
+        throw ArgumentError('Unknown value for native_sensor_type_t: $value'),
+  );
+}
+
+enum native_sensor_sampling_rate_t {
+  NATIVE_SENSOR_SAMPLING_RATE_NORMAL(0),
+  NATIVE_SENSOR_SAMPLING_RATE_UI(1),
+  NATIVE_SENSOR_SAMPLING_RATE_GAME(2),
+  NATIVE_SENSOR_SAMPLING_RATE_FASTEST(3);
+
+  final int value;
+  const native_sensor_sampling_rate_t(this.value);
+  static native_sensor_sampling_rate_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_sensor_sampling_rate_t: $value',
+        ),
+      );
+}
+
+enum native_sensor_event_type_t {
+  NATIVE_SENSOR_EVENT_TYPE_VECTOR(0),
+  NATIVE_SENSOR_EVENT_TYPE_PROXIMITY(1),
+  NATIVE_SENSOR_EVENT_TYPE_SCALAR(2);
+
+  final int value;
+  const native_sensor_event_type_t(this.value);
+  static native_sensor_event_type_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_sensor_event_type_t: $value',
+    ),
+  );
+}
+
+final class native_sensor_event_t extends Struct {
+  @UnsignedInt()
+  external int typeAsInt;
+  native_sensor_event_type_t get type =>
+      native_sensor_event_type_t.fromValue(typeAsInt);
+  set type(native_sensor_event_type_t value) => typeAsInt = value.value;
+  @UnsignedInt()
+  external int sensor_typeAsInt;
+  native_sensor_type_t get sensor_type =>
+      native_sensor_type_t.fromValue(sensor_typeAsInt);
+  set sensor_type(native_sensor_type_t value) => sensor_typeAsInt = value.value;
+  @LongLong()
+  external int sensor_timestamp_ns;
+  external _native_sensor_event_data_t data;
+}
+
+final class _native_sensor_event_data_t extends Union {
+  external _native_sensor_event_vector_t vector;
+  external _native_sensor_event_proximity_t proximity;
+  external _native_sensor_event_scalar_t scalar;
+}
+
+final class _native_sensor_event_vector_t extends Struct {
+  @Double()
+  external double x;
+  @Double()
+  external double y;
+  @Double()
+  external double z;
+}
+
+final class _native_sensor_event_proximity_t extends Struct {
+  @Bool()
+  external bool is_near;
+  @Double()
+  external double distance_cm;
+}
+
+final class _native_sensor_event_scalar_t extends Struct {
+  @Double()
+  external double value;
+}
+
+typedef native_sensor_event_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(Pointer<native_sensor_event_t>, Pointer<Void>)
+      >
+    >;
+typedef native_sensor_event_callback_t_async =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_sensor_event_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
 typedef native_image_t = Uint64;
 const int NATIVE_INVALID_IMAGE = 0;
 
@@ -4503,6 +4615,66 @@ external void native_permission_manager_open_app_settings_async(
   Pointer<Void> callback_user_data,
   native_release_user_data_t callback_release_user_data,
 );
+@Native<Bool Function()>()
+external bool native_sensor_manager_is_supported();
+@Native<Bool Function(UnsignedInt)>(
+  symbol: 'native_sensor_manager_is_sensor_available',
+)
+external bool _native_sensor_manager_is_sensor_available(int type);
+bool native_sensor_manager_is_sensor_available(native_sensor_type_t type) =>
+    _native_sensor_manager_is_sensor_available(type.value);
+@Native<Bool Function(UnsignedInt, UnsignedInt)>(
+  symbol: 'native_sensor_manager_start_sensor',
+)
+external bool _native_sensor_manager_start_sensor(int type, int rate);
+bool native_sensor_manager_start_sensor(
+  native_sensor_type_t type,
+  native_sensor_sampling_rate_t rate,
+) => _native_sensor_manager_start_sensor(type.value, rate.value);
+@Native<Bool Function(UnsignedInt)>(symbol: 'native_sensor_manager_stop_sensor')
+external bool _native_sensor_manager_stop_sensor(int type);
+bool native_sensor_manager_stop_sensor(native_sensor_type_t type) =>
+    _native_sensor_manager_stop_sensor(type.value);
+@Native<Void Function()>()
+external void native_sensor_manager_stop_all_sensors();
+@Native<Bool Function(UnsignedInt)>(
+  symbol: 'native_sensor_manager_is_sensor_active',
+)
+external bool _native_sensor_manager_is_sensor_active(int type);
+bool native_sensor_manager_is_sensor_active(native_sensor_type_t type) =>
+    _native_sensor_manager_is_sensor_active(type.value);
+@Native<Bool Function(Bool)>()
+external bool native_sensor_manager_set_proximity_screen_off_enabled(
+  bool is_enabled,
+);
+@Native<Bool Function()>()
+external bool native_sensor_manager_is_proximity_screen_off_enabled();
+@Native<
+  native_listener_id_t Function(
+    native_sensor_event_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_sensor_manager_add_listener(
+  native_sensor_event_callback_t callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<
+  native_listener_id_t Function(
+    native_sensor_event_callback_t_async,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_sensor_manager_add_listener_async(
+  native_sensor_event_callback_t_async callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<Bool Function(native_listener_id_t)>()
+external bool native_sensor_manager_remove_listener(int listener_id);
 @Native<native_image_t Function(Pointer<Char>)>()
 external int native_image_from_file(Pointer<Char> file_path);
 @Native<native_image_t Function(Pointer<Char>)>()

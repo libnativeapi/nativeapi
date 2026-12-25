@@ -3087,6 +3087,141 @@ func (pm permissionManager) OpenAppSettingsAsync(callback func(bool)) {
 	C.native_permission_manager_open_app_settings_async(cArg0Fn, cArg0Data, cArg0Release)
 }
 
+type SensorType int32
+
+const (
+	SensorTypeUnknown           SensorType = 0
+	SensorTypeAccelerometer     SensorType = 1
+	SensorTypeUserAccelerometer SensorType = 2
+	SensorTypeGyroscope         SensorType = 3
+	SensorTypeMagnetometer      SensorType = 4
+	SensorTypeProximity         SensorType = 5
+	SensorTypeAmbientLight      SensorType = 6
+	SensorTypeBarometer         SensorType = 7
+	SensorTypeStepCounter       SensorType = 8
+)
+
+type SensorSamplingRate int32
+
+const (
+	SensorSamplingRateNormal  SensorSamplingRate = 0
+	SensorSamplingRateUI      SensorSamplingRate = 1
+	SensorSamplingRateGame    SensorSamplingRate = 2
+	SensorSamplingRateFastest SensorSamplingRate = 3
+)
+
+// SensorEventType identifies the active event variant.
+type SensorEventType int32
+
+const (
+	SensorEventVector    SensorEventType = 0
+	SensorEventProximity SensorEventType = 1
+	SensorEventScalar    SensorEventType = 2
+)
+
+// SensorEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type SensorEvent struct {
+	Type              SensorEventType
+	SensorType        SensorType
+	SensorTimestampNs int64
+	X                 float64
+	Y                 float64
+	Z                 float64
+	IsNear            bool
+	DistanceCm        float64
+	Value             float64
+}
+
+func fromCSensorEvent(raw *C.native_sensor_event_t) SensorEvent {
+	value := SensorEvent{Type: SensorEventType(raw._type)}
+	value.SensorType = SensorType(raw.sensor_type)
+	value.SensorTimestampNs = int64(raw.sensor_timestamp_ns)
+	switch value.Type {
+	case SensorEventVector:
+		value.X = float64(C.go_native_sensor_event_t_vector_X(raw))
+		value.Y = float64(C.go_native_sensor_event_t_vector_Y(raw))
+		value.Z = float64(C.go_native_sensor_event_t_vector_Z(raw))
+	case SensorEventProximity:
+		value.IsNear = bool(C.go_native_sensor_event_t_proximity_IsNear(raw))
+		value.DistanceCm = float64(C.go_native_sensor_event_t_proximity_DistanceCm(raw))
+	case SensorEventScalar:
+		value.Value = float64(C.go_native_sensor_event_t_scalar_Value(raw))
+	}
+	return value
+}
+
+//export goEvent_native_sensor_event_t
+func goEvent_native_sensor_event_t(handle C.uintptr_t, event *C.native_sensor_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(SensorEvent))(fromCSensorEvent(event))
+}
+
+type sensorManager struct{}
+
+var SensorManager = sensorManager{}
+
+func (sm sensorManager) IsSupported() bool {
+	result := C.native_sensor_manager_is_supported()
+	return bool(result)
+}
+func (sm sensorManager) IsSensorAvailable(kind SensorType) bool {
+	result := C.native_sensor_manager_is_sensor_available(C.native_sensor_type_t(kind))
+	return bool(result)
+}
+func (sm sensorManager) StartSensor(kind SensorType, rate SensorSamplingRate) error {
+	result := C.native_sensor_manager_start_sensor(C.native_sensor_type_t(kind), C.native_sensor_sampling_rate_t(rate))
+	if !bool(result) {
+		return nativeError("SensorManager.StartSensor")
+	}
+	return nil
+}
+func (sm sensorManager) StopSensor(kind SensorType) error {
+	result := C.native_sensor_manager_stop_sensor(C.native_sensor_type_t(kind))
+	if !bool(result) {
+		return nativeError("SensorManager.StopSensor")
+	}
+	return nil
+}
+func (sm sensorManager) StopAllSensors() {
+	C.native_sensor_manager_stop_all_sensors()
+}
+func (sm sensorManager) IsSensorActive(kind SensorType) bool {
+	result := C.native_sensor_manager_is_sensor_active(C.native_sensor_type_t(kind))
+	return bool(result)
+}
+func (sm sensorManager) SetProximityScreenOffEnabled(isEnabled bool) error {
+	result := C.native_sensor_manager_set_proximity_screen_off_enabled(C.bool(isEnabled))
+	if !bool(result) {
+		return nativeError("SensorManager.SetProximityScreenOffEnabled")
+	}
+	return nil
+}
+func (sm sensorManager) IsProximityScreenOffEnabled() bool {
+	result := C.native_sensor_manager_is_proximity_screen_off_enabled()
+	return bool(result)
+}
+func (sm sensorManager) AddListener(callback func(SensorEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("SensorManager.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_sensor_manager_add_listener(C.native_sensor_event_callback_t(C.go_get_native_sensor_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("SensorManager.AddListener")
+	}
+	return ListenerID(id), nil
+}
+func (sm sensorManager) RemoveListener(id ListenerID) error {
+	if !bool(C.native_sensor_manager_remove_listener(C.native_listener_id_t(id))) {
+		return nativeError("SensorManager.RemoveListener")
+	}
+	return nil
+}
+
 type Image struct{ *nativeHandle }
 
 func wrapImage(value uint64, borrowed bool) *Image {
