@@ -611,6 +611,53 @@ class DeviceInfo {
   String? getArchitecture() => unsupported();
 }
 
+sealed class PowerEvent {
+  const PowerEvent();
+}
+
+final class PowerBatteryChangedEvent extends PowerEvent {
+  const PowerBatteryChangedEvent({
+    required this.batteryLevel,
+    required this.batteryState,
+  });
+
+  final int batteryLevel;
+  final BatteryState batteryState;
+}
+
+final class PowerSaveModeChangedEvent extends PowerEvent {
+  const PowerSaveModeChangedEvent({required this.isPowerSaveMode});
+
+  final bool isPowerSaveMode;
+}
+
+final class PowerThermalStateChangedEvent extends PowerEvent {
+  const PowerThermalStateChangedEvent({required this.thermalState});
+
+  final ThermalState thermalState;
+}
+
+final class SystemSuspendedEvent extends PowerEvent {
+  const SystemSuspendedEvent();
+}
+
+final class SystemResumedEvent extends PowerEvent {
+  const SystemResumedEvent();
+}
+
+class PowerMonitor {
+  const PowerMonitor._();
+  static const PowerMonitor instance = PowerMonitor._();
+  bool isSupported() => unsupported();
+  int getBatteryLevel() => unsupported();
+  BatteryState getBatteryState() => unsupported();
+  bool isPowerSaveMode() => unsupported();
+  ThermalState getThermalState() => unsupported();
+  ListenerId addListener(FutureOr<void> Function(PowerEvent) callback) =>
+      unsupported();
+  bool removeListener(ListenerId listenerId) => unsupported();
+}
+
 class SystemFontInfo {
   const SystemFontInfo({
     required this.familyName,

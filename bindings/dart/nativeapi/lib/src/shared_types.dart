@@ -338,6 +338,74 @@ enum FileReadTextStatus {
   };
 }
 
+/// Charging and presence state of the system battery.
+enum BatteryState {
+  /// Battery state cannot be determined on the current platform or environment.
+  unknown(0),
+
+  /// Device is running on battery power and not currently charging.
+  unplugged(1),
+
+  /// Battery is connected to external power and actively charging.
+  charging(2),
+
+  /// Battery is connected to external power and fully charged.
+  full(3),
+
+  /// System has no installed battery (for example, a desktop workstation).
+  noBattery(4);
+
+  /// Creates a [BatteryState] with its native integer [value].
+  const BatteryState(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [BatteryState] matching [value], falling back to [BatteryState.unknown].
+  static BatteryState fromValue(int value) => switch (value) {
+    0 => BatteryState.unknown,
+    1 => BatteryState.unplugged,
+    2 => BatteryState.charging,
+    3 => BatteryState.full,
+    4 => BatteryState.noBattery,
+    _ => BatteryState.unknown,
+  };
+}
+
+/// System thermal pressure / throttling state.
+enum ThermalState {
+  /// Thermal state cannot be queried on the current platform or OS version.
+  unknown(0),
+
+  /// Thermal state is within normal operating limits.
+  nominal(1),
+
+  /// Thermal state is slightly elevated; consider trimming non-essential work.
+  fair(2),
+
+  /// Thermal state is high; reduce GPU/CPU load and frame rate.
+  serious(3),
+
+  /// Thermal state is critical; minimize workload to avoid throttling or shutdown.
+  critical(4);
+
+  /// Creates a [ThermalState] with its native integer [value].
+  const ThermalState(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [ThermalState] matching [value], falling back to [ThermalState.unknown].
+  static ThermalState fromValue(int value) => switch (value) {
+    0 => ThermalState.unknown,
+    1 => ThermalState.nominal,
+    2 => ThermalState.fair,
+    3 => ThermalState.serious,
+    4 => ThermalState.critical,
+    _ => ThermalState.unknown,
+  };
+}
+
 /// Standard control size tiers for system-aligned UI controls.
 ///
 /// `Regular` is the default neutral tier. Not every operating system defines native metrics for all five tiers; callers can inspect `ControlSizingMetrics::is_native_tier` or `SystemTypography::GetSupportedControlSizes()` to distinguish native OS tiers from scaled fallback tiers.

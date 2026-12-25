@@ -1698,6 +1698,114 @@ func (di deviceInfo) Architecture() string {
 	return C.GoString(result)
 }
 
+type BatteryState int32
+
+const (
+	BatteryStateUnknown   BatteryState = 0
+	BatteryStateUnplugged BatteryState = 1
+	BatteryStateCharging  BatteryState = 2
+	BatteryStateFull      BatteryState = 3
+	BatteryStateNoBattery BatteryState = 4
+)
+
+type ThermalState int32
+
+const (
+	ThermalStateUnknown  ThermalState = 0
+	ThermalStateNominal  ThermalState = 1
+	ThermalStateFair     ThermalState = 2
+	ThermalStateSerious  ThermalState = 3
+	ThermalStateCritical ThermalState = 4
+)
+
+// PowerEventType identifies the active event variant.
+type PowerEventType int32
+
+const (
+	PowerEventBatteryChanged      PowerEventType = 0
+	PowerEventSaveModeChanged     PowerEventType = 1
+	PowerEventThermalStateChanged PowerEventType = 2
+	PowerEventSystemSuspended     PowerEventType = 3
+	PowerEventSystemResumed       PowerEventType = 4
+)
+
+// PowerEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type PowerEvent struct {
+	Type            PowerEventType
+	BatteryLevel    int32
+	BatteryState    BatteryState
+	IsPowerSaveMode bool
+	ThermalState    ThermalState
+}
+
+func fromCPowerEvent(raw *C.native_power_event_t) PowerEvent {
+	value := PowerEvent{Type: PowerEventType(raw._type)}
+	switch value.Type {
+	case PowerEventBatteryChanged:
+		value.BatteryLevel = int32(C.go_native_power_event_t_battery_changed_BatteryLevel(raw))
+		value.BatteryState = BatteryState(C.go_native_power_event_t_battery_changed_BatteryState(raw))
+	case PowerEventSaveModeChanged:
+		value.IsPowerSaveMode = bool(C.go_native_power_event_t_save_mode_changed_IsPowerSaveMode(raw))
+	case PowerEventThermalStateChanged:
+		value.ThermalState = ThermalState(C.go_native_power_event_t_thermal_state_changed_ThermalState(raw))
+	case PowerEventSystemSuspended:
+	case PowerEventSystemResumed:
+	}
+	return value
+}
+
+//export goEvent_native_power_event_t
+func goEvent_native_power_event_t(handle C.uintptr_t, event *C.native_power_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(PowerEvent))(fromCPowerEvent(event))
+}
+
+type powerMonitor struct{}
+
+var PowerMonitor = powerMonitor{}
+
+func (pm powerMonitor) IsSupported() bool {
+	result := C.native_power_monitor_is_supported()
+	return bool(result)
+}
+func (pm powerMonitor) BatteryLevel() int32 {
+	result := C.native_power_monitor_get_battery_level()
+	return int32(result)
+}
+func (pm powerMonitor) BatteryState() BatteryState {
+	result := C.native_power_monitor_get_battery_state()
+	return BatteryState(result)
+}
+func (pm powerMonitor) IsPowerSaveMode() bool {
+	result := C.native_power_monitor_is_power_save_mode()
+	return bool(result)
+}
+func (pm powerMonitor) ThermalState() ThermalState {
+	result := C.native_power_monitor_get_thermal_state()
+	return ThermalState(result)
+}
+func (pm powerMonitor) AddListener(callback func(PowerEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("PowerMonitor.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_power_monitor_add_listener(C.native_power_event_callback_t(C.go_get_native_power_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("PowerMonitor.AddListener")
+	}
+	return ListenerID(id), nil
+}
+func (pm powerMonitor) RemoveListener(id ListenerID) error {
+	if !bool(C.native_power_monitor_remove_listener(C.native_listener_id_t(id))) {
+		return nativeError("PowerMonitor.RemoveListener")
+	}
+	return nil
+}
+
 type ControlSize int32
 
 const (
