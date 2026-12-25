@@ -2856,6 +2856,228 @@ func (nm notificationManager) RemoveListener(id ListenerID) error {
 	return nil
 }
 
+type NfcTnfType int32
+
+const (
+	NfcTnfTypeEmpty       NfcTnfType = 0
+	NfcTnfTypeWellKnown   NfcTnfType = 1
+	NfcTnfTypeMimeMedia   NfcTnfType = 2
+	NfcTnfTypeAbsoluteURI NfcTnfType = 3
+	NfcTnfTypeExternal    NfcTnfType = 4
+	NfcTnfTypeUnknown     NfcTnfType = 5
+	NfcTnfTypeUnchanged   NfcTnfType = 6
+)
+
+type NfcSessionStopReason int32
+
+const (
+	NfcSessionStopReasonUserCancelled NfcSessionStopReason = 0
+	NfcSessionStopReasonCompleted     NfcSessionStopReason = 1
+	NfcSessionStopReasonTimeout       NfcSessionStopReason = 2
+	NfcSessionStopReasonSystemError   NfcSessionStopReason = 3
+	NfcSessionStopReasonUnsupported   NfcSessionStopReason = 4
+)
+
+type NfcNdefRecord struct {
+	Tnf              NfcTnfType
+	TypeBase64       string
+	IDBase64         string
+	PayloadBase64    string
+	DecodedTextOrURI string
+}
+
+func fromCNfcNdefRecord(raw C.native_nfc_ndef_record_t) NfcNdefRecord {
+	return NfcNdefRecord{
+		Tnf:              NfcTnfType(raw.tnf),
+		TypeBase64:       C.GoString(raw.type_base64),
+		IDBase64:         C.GoString(raw.id_base64),
+		PayloadBase64:    C.GoString(raw.payload_base64),
+		DecodedTextOrURI: C.GoString(raw.decoded_text_or_uri),
+	}
+}
+func toCNfcNdefRecord(value NfcNdefRecord) (C.native_nfc_ndef_record_t, func()) {
+	var raw C.native_nfc_ndef_record_t
+	var cleanup []func()
+	raw.tnf = C.native_nfc_tnf_type_t(value.Tnf)
+	cField1 := C.CString(value.TypeBase64)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField1)) })
+	raw.type_base64 = cField1
+	cField2 := C.CString(value.IDBase64)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField2)) })
+	raw.id_base64 = cField2
+	cField3 := C.CString(value.PayloadBase64)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField3)) })
+	raw.payload_base64 = cField3
+	cField4 := C.CString(value.DecodedTextOrURI)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField4)) })
+	raw.decoded_text_or_uri = cField4
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+// NfcEventType identifies the active event variant.
+type NfcEventType int32
+
+const (
+	NfcEventTagDiscovered  NfcEventType = 0
+	NfcEventSessionStopped NfcEventType = 1
+)
+
+// NfcEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type NfcEvent struct {
+	Type    NfcEventType
+	Tag     *NfcTag
+	Reason  NfcSessionStopReason
+	Message string
+}
+
+func fromCNfcEvent(raw *C.native_nfc_event_t) NfcEvent {
+	value := NfcEvent{Type: NfcEventType(raw._type)}
+	switch value.Type {
+	case NfcEventTagDiscovered:
+		value.Tag = wrapNfcTag(uint64(C.go_native_nfc_event_t_tag_discovered_Tag(raw)), true)
+	case NfcEventSessionStopped:
+		value.Reason = NfcSessionStopReason(C.go_native_nfc_event_t_session_stopped_Reason(raw))
+		value.Message = C.GoString(C.go_native_nfc_event_t_session_stopped_Message(raw))
+	}
+	return value
+}
+
+//export goEvent_native_nfc_event_t
+func goEvent_native_nfc_event_t(handle C.uintptr_t, event *C.native_nfc_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(NfcEvent))(fromCNfcEvent(event))
+}
+
+type NfcTag struct{ *nativeHandle }
+
+func wrapNfcTag(value uint64, borrowed bool) *NfcTag {
+	if value == 0 {
+		return nil
+	}
+	return wrapNfcTagState(newNativeHandle(value, borrowed))
+}
+func wrapNfcTagState(state *nativeHandle) *NfcTag {
+	return &NfcTag{state}
+}
+func (nt *NfcTag) nativeHandleValue() uint64 {
+	if nt == nil || nt.nativeHandle == nil {
+		return 0
+	}
+	return nt.nativeHandle.nativeHandleValue()
+}
+func (nt *NfcTag) Release() {
+	if nt.nativeHandleValue() != 0 {
+		releaseNativeHandle(nt.nativeHandle, func(v uint64) { C.native_nfc_tag_free(C.native_nfc_tag_t(v)) })
+	}
+}
+func (nt *NfcTag) IdentifierHex() string {
+	result := C.native_nfc_tag_get_identifier_hex(C.native_nfc_tag_t(nt.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (nt *NfcTag) IsWritable() bool {
+	result := C.native_nfc_tag_is_writable(C.native_nfc_tag_t(nt.nativeHandleValue()))
+	return bool(result)
+}
+func (nt *NfcTag) MaxCapacityBytes() int32 {
+	result := C.native_nfc_tag_get_max_capacity_bytes(C.native_nfc_tag_t(nt.nativeHandleValue()))
+	return int32(result)
+}
+func (nt *NfcTag) RecordCount() uint64 {
+	result := C.native_nfc_tag_get_record_count(C.native_nfc_tag_t(nt.nativeHandleValue()))
+	return uint64(result)
+}
+func (nt *NfcTag) RecordAt(index uint64) NfcNdefRecord {
+	result := C.native_nfc_tag_get_record_at(C.native_nfc_tag_t(nt.nativeHandleValue()), C.ulong(index))
+	defer C.native_nfc_ndef_record_free(&result)
+	return fromCNfcNdefRecord(result)
+}
+func (nt *NfcTag) WriteNdef(records []NfcNdefRecord, callback func(bool)) {
+	var cArg0 *C.native_nfc_ndef_record_t
+	if len(records) > 0 {
+		cArg0 = (*C.native_nfc_ndef_record_t)(C.malloc(C.size_t(len(records)) * C.size_t(unsafe.Sizeof(C.native_nfc_ndef_record_t{}))))
+		defer C.free(unsafe.Pointer(cArg0))
+		cArg0Slice := unsafe.Slice(cArg0, len(records))
+		for i, item := range records {
+			itemC, itemCleanup := toCNfcNdefRecord(item)
+			defer itemCleanup()
+			cArg0Slice[i] = itemC
+		}
+	}
+	var cArg1Fn C.native_nfc_tag_write_ndef_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if callback != nil {
+		cArg1Data = newCallback(callback)
+		cArg1Fn = C.native_nfc_tag_write_ndef_callback_t(C.go_get_native_nfc_tag_write_ndef_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_nfc_tag_write_ndef(C.native_nfc_tag_t(nt.nativeHandleValue()), cArg0, C.size_t(len(records)), cArg1Fn, cArg1Data, cArg1Release)
+}
+
+type nfcManager struct{}
+
+var NfcManager = nfcManager{}
+
+func (nm nfcManager) IsSupported() bool {
+	result := C.native_nfc_manager_is_supported()
+	return bool(result)
+}
+func (nm nfcManager) IsNdefWriteSupported() bool {
+	result := C.native_nfc_manager_is_ndef_write_supported()
+	return bool(result)
+}
+func (nm nfcManager) IsEnabled() bool {
+	result := C.native_nfc_manager_is_enabled()
+	return bool(result)
+}
+func (nm nfcManager) StartTagSession(alertMessage string, invalidateAfterFirstRead bool) error {
+	cArg0 := C.CString(alertMessage)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_nfc_manager_start_tag_session(cArg0, C.bool(invalidateAfterFirstRead))
+	if !bool(result) {
+		return nativeError("NfcManager.StartTagSession")
+	}
+	return nil
+}
+func (nm nfcManager) SetSessionAlertMessage(alertMessage string) {
+	cArg0 := C.CString(alertMessage)
+	defer C.free(unsafe.Pointer(cArg0))
+	C.native_nfc_manager_set_session_alert_message(cArg0)
+}
+func (nm nfcManager) StopTagSession() {
+	C.native_nfc_manager_stop_tag_session()
+}
+func (nm nfcManager) IsSessionActive() bool {
+	result := C.native_nfc_manager_is_session_active()
+	return bool(result)
+}
+func (nm nfcManager) AddListener(callback func(NfcEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("NfcManager.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_nfc_manager_add_listener(C.native_nfc_event_callback_t(C.go_get_native_nfc_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("NfcManager.AddListener")
+	}
+	return ListenerID(id), nil
+}
+func (nm nfcManager) RemoveListener(id ListenerID) error {
+	if !bool(C.native_nfc_manager_remove_listener(C.native_listener_id_t(id))) {
+		return nativeError("NfcManager.RemoveListener")
+	}
+	return nil
+}
+
 type Image struct{ *nativeHandle }
 
 func wrapImage(value uint64, borrowed bool) *Image {
@@ -9101,6 +9323,12 @@ func goCall_native_clipboard_write_text_async_callback_t(handle C.uintptr_t, arg
 
 //export goCall_native_file_dialog_open_async_callback_t
 func goCall_native_file_dialog_open_async_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	defer func() { _ = recover() }()
+	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
+//export goCall_native_nfc_tag_write_ndef_callback_t
+func goCall_native_nfc_tag_write_ndef_callback_t(handle C.uintptr_t, arg0 C.bool) {
 	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
 }

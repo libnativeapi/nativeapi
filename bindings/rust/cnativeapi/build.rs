@@ -132,6 +132,13 @@ fn main() {
             for framework in manifest_platform_links(&manifest, "ios", "frameworks") {
                 println!("cargo:rustc-link-lib=framework={framework}");
             }
+            // CoreNFC is weak-linked via .linker_option in nfc_ios.mm so apps
+            // not using NFC do not acquire a hard framework dependency.
+            for framework in manifest_platform_links(&manifest, "ios", "weak_frameworks") {
+                if framework != "CoreNFC" {
+                    println!("cargo:rustc-link-lib=framework={framework}");
+                }
+            }
         }
         "linux" => {
             cmake_config.define("CMAKE_SYSTEM_NAME", "Linux");

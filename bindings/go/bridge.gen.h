@@ -50,6 +50,12 @@ static inline char* go_native_notification_event_t_failed_Message(const native_n
 extern void goEvent_native_notification_event_t(uintptr_t handle, native_notification_event_t* event);
 static inline void go_native_notification_event_callback_t(const native_notification_event_t* event, void* data) { if (!data || !event) return; goEvent_native_notification_event_t(*(uintptr_t*)data, (native_notification_event_t*)event); }
 static inline native_notification_event_callback_t go_get_native_notification_event_callback_t(void) { return go_native_notification_event_callback_t; }
+static inline native_nfc_tag_t go_native_nfc_event_t_tag_discovered_Tag(const native_nfc_event_t* event) { return event->data.tag_discovered.tag; }
+static inline native_nfc_session_stop_reason_t go_native_nfc_event_t_session_stopped_Reason(const native_nfc_event_t* event) { return event->data.session_stopped.reason; }
+static inline char* go_native_nfc_event_t_session_stopped_Message(const native_nfc_event_t* event) { return event->data.session_stopped.message; }
+extern void goEvent_native_nfc_event_t(uintptr_t handle, native_nfc_event_t* event);
+static inline void go_native_nfc_event_callback_t(const native_nfc_event_t* event, void* data) { if (!data || !event) return; goEvent_native_nfc_event_t(*(uintptr_t*)data, (native_nfc_event_t*)event); }
+static inline native_nfc_event_callback_t go_get_native_nfc_event_callback_t(void) { return go_native_nfc_event_callback_t; }
 static inline char* go_native_screen_recording_event_t_completed_FilePath(const native_screen_recording_event_t* event) { return event->data.completed.file_path; }
 static inline double go_native_screen_recording_event_t_completed_Duration(const native_screen_recording_event_t* event) { return event->data.completed.duration; }
 static inline char* go_native_screen_recording_event_t_failed_Message(const native_screen_recording_event_t* event) { return event->data.failed.message; }
@@ -197,6 +203,9 @@ static inline native_clipboard_write_text_async_callback_t go_get_native_clipboa
 extern void goCall_native_file_dialog_open_async_callback_t(uintptr_t handle, bool arg0);
 static inline void go_native_file_dialog_open_async_callback_t(bool arg0, void* data) { if (!data) return; goCall_native_file_dialog_open_async_callback_t(*(uintptr_t*)data, arg0); }
 static inline native_file_dialog_open_async_callback_t go_get_native_file_dialog_open_async_callback_t(void) { return go_native_file_dialog_open_async_callback_t; }
+extern void goCall_native_nfc_tag_write_ndef_callback_t(uintptr_t handle, bool arg0);
+static inline void go_native_nfc_tag_write_ndef_callback_t(bool arg0, void* data) { if (!data) return; goCall_native_nfc_tag_write_ndef_callback_t(*(uintptr_t*)data, arg0); }
+static inline native_nfc_tag_write_ndef_callback_t go_get_native_nfc_tag_write_ndef_callback_t(void) { return go_native_nfc_tag_write_ndef_callback_t; }
 extern void goCall_native_picker_set_selection_changed_handler_callback_t(uintptr_t handle, int arg0);
 static inline void go_native_picker_set_selection_changed_handler_callback_t(int arg0, void* data) { if (!data) return; goCall_native_picker_set_selection_changed_handler_callback_t(*(uintptr_t*)data, arg0); }
 static inline native_picker_set_selection_changed_handler_callback_t go_get_native_picker_set_selection_changed_handler_callback_t(void) { return go_native_picker_set_selection_changed_handler_callback_t; }

@@ -985,6 +985,87 @@ class NotificationManager {
   bool removeListener(ListenerId listenerId) => unsupported();
 }
 
+class NfcNdefRecord {
+  const NfcNdefRecord({
+    required this.tnf,
+    required this.typeBase64,
+    required this.idBase64,
+    required this.payloadBase64,
+    required this.decodedTextOrUri,
+  });
+
+  final NfcTnfType tnf;
+  final String? typeBase64;
+  final String? idBase64;
+  final String? payloadBase64;
+  final String? decodedTextOrUri;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is NfcNdefRecord &&
+          other.tnf == tnf &&
+          other.typeBase64 == typeBase64 &&
+          other.idBase64 == idBase64 &&
+          other.payloadBase64 == payloadBase64 &&
+          other.decodedTextOrUri == decodedTextOrUri);
+
+  @override
+  int get hashCode =>
+      Object.hash(tnf, typeBase64, idBase64, payloadBase64, decodedTextOrUri);
+
+  @override
+  String toString() =>
+      'NfcNdefRecord(tnf: $tnf, typeBase64: $typeBase64, idBase64: $idBase64, payloadBase64: $payloadBase64, decodedTextOrUri: $decodedTextOrUri)';
+}
+
+sealed class NfcEvent {
+  const NfcEvent();
+}
+
+final class NfcTagDiscoveredEvent extends NfcEvent {
+  const NfcTagDiscoveredEvent({required this.tag});
+
+  final NfcTag tag;
+}
+
+final class NfcSessionStoppedEvent extends NfcEvent {
+  const NfcSessionStoppedEvent({required this.reason, required this.message});
+
+  final NfcSessionStopReason reason;
+  final String? message;
+}
+
+class NfcTag {
+  NfcTag.fromHandle(this.nativeHandle);
+  NfcTag.borrowed(this.nativeHandle);
+  final int nativeHandle;
+  void dispose() => unsupported();
+  String? get identifierHex => unsupported();
+  bool get isWritable => unsupported();
+  int get maxCapacityBytes => unsupported();
+  int get recordCount => unsupported();
+  NfcNdefRecord getRecordAt(int index) => unsupported();
+  void writeNdef(List<NfcNdefRecord> records, void Function(bool) callback) =>
+      unsupported();
+}
+
+class NfcManager {
+  const NfcManager._();
+  static const NfcManager instance = NfcManager._();
+  bool isSupported() => unsupported();
+  bool isNdefWriteSupported() => unsupported();
+  bool isEnabled() => unsupported();
+  bool startTagSession(String alertMessage, bool invalidateAfterFirstRead) =>
+      unsupported();
+  void setSessionAlertMessage(String alertMessage) => unsupported();
+  void stopTagSession() => unsupported();
+  bool isSessionActive() => unsupported();
+  ListenerId addListener(FutureOr<void> Function(NfcEvent) callback) =>
+      unsupported();
+  bool removeListener(ListenerId listenerId) => unsupported();
+}
+
 class Image {
   Image.fromHandle(this.nativeHandle);
   Image.borrowed(this.nativeHandle);

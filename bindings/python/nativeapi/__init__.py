@@ -166,6 +166,16 @@ from .message_dialog import (
     MessageDialog,
     MessageDialogResult,
 )
+from .nfc import (
+    NfcEvent,
+    NfcManager,
+    NfcNdefRecord,
+    NfcSessionStoppedEvent,
+    NfcSessionStopReason,
+    NfcTag,
+    NfcTagDiscoveredEvent,
+    NfcTnfType,
+)
 from .notification_manager import (
     NotificationActivatedEvent,
     NotificationClosedEvent,
@@ -481,6 +491,14 @@ __all__ = [
     "ModifierKeysChangedEvent",
     "NativeApiError",
     "NativeObject",
+    "NfcEvent",
+    "NfcManager",
+    "NfcNdefRecord",
+    "NfcSessionStopReason",
+    "NfcSessionStoppedEvent",
+    "NfcTag",
+    "NfcTagDiscoveredEvent",
+    "NfcTnfType",
     "NotificationActivatedEvent",
     "NotificationCloseReason",
     "NotificationClosedEvent",

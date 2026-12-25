@@ -1076,6 +1076,117 @@ typedef native_notification_event_callback_t_async =
         )
       >
     >;
+
+enum native_nfc_tnf_type_t {
+  NATIVE_NFC_TNF_TYPE_EMPTY(0),
+  NATIVE_NFC_TNF_TYPE_WELL_KNOWN(1),
+  NATIVE_NFC_TNF_TYPE_MIME_MEDIA(2),
+  NATIVE_NFC_TNF_TYPE_ABSOLUTE_URI(3),
+  NATIVE_NFC_TNF_TYPE_EXTERNAL(4),
+  NATIVE_NFC_TNF_TYPE_UNKNOWN(5),
+  NATIVE_NFC_TNF_TYPE_UNCHANGED(6);
+
+  final int value;
+  const native_nfc_tnf_type_t(this.value);
+  static native_nfc_tnf_type_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () =>
+        throw ArgumentError('Unknown value for native_nfc_tnf_type_t: $value'),
+  );
+}
+
+enum native_nfc_session_stop_reason_t {
+  NATIVE_NFC_SESSION_STOP_REASON_USER_CANCELLED(0),
+  NATIVE_NFC_SESSION_STOP_REASON_COMPLETED(1),
+  NATIVE_NFC_SESSION_STOP_REASON_TIMEOUT(2),
+  NATIVE_NFC_SESSION_STOP_REASON_SYSTEM_ERROR(3),
+  NATIVE_NFC_SESSION_STOP_REASON_UNSUPPORTED(4);
+
+  final int value;
+  const native_nfc_session_stop_reason_t(this.value);
+  static native_nfc_session_stop_reason_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_nfc_session_stop_reason_t: $value',
+        ),
+      );
+}
+
+typedef native_nfc_tag_write_ndef_callback_t =
+    Pointer<NativeFunction<Void Function(Bool, Pointer<Void>)>>;
+
+final class native_nfc_ndef_record_t extends Struct {
+  @UnsignedInt()
+  external int tnfAsInt;
+  native_nfc_tnf_type_t get tnf => native_nfc_tnf_type_t.fromValue(tnfAsInt);
+  set tnf(native_nfc_tnf_type_t value) => tnfAsInt = value.value;
+  external Pointer<Char> type_base64;
+  external Pointer<Char> id_base64;
+  external Pointer<Char> payload_base64;
+  external Pointer<Char> decoded_text_or_uri;
+}
+
+typedef native_nfc_tag_t = Uint64;
+const int NATIVE_INVALID_NFC_TAG = 0;
+
+enum native_nfc_event_type_t {
+  NATIVE_NFC_EVENT_TYPE_TAG_DISCOVERED(0),
+  NATIVE_NFC_EVENT_TYPE_SESSION_STOPPED(1);
+
+  final int value;
+  const native_nfc_event_type_t(this.value);
+  static native_nfc_event_type_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_nfc_event_type_t: $value',
+    ),
+  );
+}
+
+final class native_nfc_event_t extends Struct {
+  @UnsignedInt()
+  external int typeAsInt;
+  native_nfc_event_type_t get type =>
+      native_nfc_event_type_t.fromValue(typeAsInt);
+  set type(native_nfc_event_type_t value) => typeAsInt = value.value;
+  external _native_nfc_event_data_t data;
+}
+
+final class _native_nfc_event_data_t extends Union {
+  external _native_nfc_event_tag_discovered_t tag_discovered;
+  external _native_nfc_event_session_stopped_t session_stopped;
+}
+
+final class _native_nfc_event_tag_discovered_t extends Struct {
+  @native_nfc_tag_t()
+  external int tag;
+}
+
+final class _native_nfc_event_session_stopped_t extends Struct {
+  @UnsignedInt()
+  external int reasonAsInt;
+  native_nfc_session_stop_reason_t get reason =>
+      native_nfc_session_stop_reason_t.fromValue(reasonAsInt);
+  set reason(native_nfc_session_stop_reason_t value) =>
+      reasonAsInt = value.value;
+  external Pointer<Char> message;
+}
+
+typedef native_nfc_event_callback_t =
+    Pointer<
+      NativeFunction<Void Function(Pointer<native_nfc_event_t>, Pointer<Void>)>
+    >;
+typedef native_nfc_event_callback_t_async =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_nfc_event_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
 typedef native_image_t = Uint64;
 const int NATIVE_INVALID_IMAGE = 0;
 
@@ -4179,6 +4290,88 @@ external int native_notification_manager_add_listener_async(
 );
 @Native<Bool Function(native_listener_id_t)>()
 external bool native_notification_manager_remove_listener(int listener_id);
+@Native<Void Function(Pointer<native_nfc_ndef_record_t>)>()
+external void native_nfc_ndef_record_free(
+  Pointer<native_nfc_ndef_record_t> value,
+);
+@Native<Pointer<Char> Function(native_nfc_tag_t)>()
+external Pointer<Char> native_nfc_tag_get_identifier_hex(int nfc_tag);
+@Native<Bool Function(native_nfc_tag_t)>()
+external bool native_nfc_tag_is_writable(int nfc_tag);
+@Native<Int Function(native_nfc_tag_t)>()
+external int native_nfc_tag_get_max_capacity_bytes(int nfc_tag);
+@Native<UnsignedLong Function(native_nfc_tag_t)>()
+external int native_nfc_tag_get_record_count(int nfc_tag);
+@Native<native_nfc_ndef_record_t Function(native_nfc_tag_t, UnsignedLong)>()
+external native_nfc_ndef_record_t native_nfc_tag_get_record_at(
+  int nfc_tag,
+  int index,
+);
+@Native<
+  Void Function(
+    native_nfc_tag_t,
+    Pointer<native_nfc_ndef_record_t>,
+    Size,
+    native_nfc_tag_write_ndef_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_nfc_tag_write_ndef(
+  int nfc_tag,
+  Pointer<native_nfc_ndef_record_t> records,
+  int records_count,
+  native_nfc_tag_write_ndef_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<Void Function(native_nfc_tag_t)>()
+external void native_nfc_tag_free(int nfc_tag);
+@Native<Bool Function()>()
+external bool native_nfc_manager_is_supported();
+@Native<Bool Function()>()
+external bool native_nfc_manager_is_ndef_write_supported();
+@Native<Bool Function()>()
+external bool native_nfc_manager_is_enabled();
+@Native<Bool Function(Pointer<Char>, Bool)>()
+external bool native_nfc_manager_start_tag_session(
+  Pointer<Char> alert_message,
+  bool invalidate_after_first_read,
+);
+@Native<Void Function(Pointer<Char>)>()
+external void native_nfc_manager_set_session_alert_message(
+  Pointer<Char> alert_message,
+);
+@Native<Void Function()>()
+external void native_nfc_manager_stop_tag_session();
+@Native<Bool Function()>()
+external bool native_nfc_manager_is_session_active();
+@Native<
+  native_listener_id_t Function(
+    native_nfc_event_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_nfc_manager_add_listener(
+  native_nfc_event_callback_t callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<
+  native_listener_id_t Function(
+    native_nfc_event_callback_t_async,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_nfc_manager_add_listener_async(
+  native_nfc_event_callback_t_async callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<Bool Function(native_listener_id_t)>()
+external bool native_nfc_manager_remove_listener(int listener_id);
 @Native<native_image_t Function(Pointer<Char>)>()
 external int native_image_from_file(Pointer<Char> file_path);
 @Native<native_image_t Function(Pointer<Char>)>()

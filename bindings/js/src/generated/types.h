@@ -28,6 +28,7 @@
 #include "capi/message_dialog_c.h"
 #include "capi/file_dialog_c.h"
 #include "capi/notification_manager_c.h"
+#include "capi/nfc_c.h"
 #include "capi/image_c.h"
 #include "capi/capture_source_c.h"
 #include "capi/screen_capturer_c.h"
@@ -94,6 +95,9 @@ inline Value ToValue(const native_font_family_info_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_font_family_info_t* out, Arena& arena);
 inline Value ToValue(const native_font_manager_event_t& event);
 inline Value ToValue(const native_notification_event_t& event);
+inline Value ToValue(const native_nfc_ndef_record_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_nfc_ndef_record_t* out, Arena& arena);
+inline Value ToValue(const native_nfc_event_t& event);
 inline Value ToValue(const native_capture_source_selection_options_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_capture_source_selection_options_t* out, Arena& arena);
 inline Value ToValue(const native_screen_capture_options_t& value);
@@ -585,6 +589,50 @@ inline Value ToValue(const native_notification_event_t& event) {
       result.Set("type", Value::String("failed"));
       result.Set("tag", Value::String(event.data.failed.tag));
       result.Set("message", Value::String(event.data.failed.message));
+      break;
+    default:
+      return Value::Null();
+  }
+  return result;
+}
+
+inline Value ToValue(const native_nfc_ndef_record_t& value) {
+  Value result = Value::Object();
+  result.Set("tnf", Value::Number(static_cast<double>(value.tnf)));
+  result.Set("typeBase64", Value::String(value.type_base64));
+  result.Set("idBase64", Value::String(value.id_base64));
+  result.Set("payloadBase64", Value::String(value.payload_base64));
+  result.Set("decodedTextOrUri", Value::String(value.decoded_text_or_uri));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_nfc_ndef_record_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "NfcNdefRecord")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "tnf", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->tnf)) return false;
+  if (!GetField(env, value, "typeBase64", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->type_base64)) return false;
+  if (!GetField(env, value, "idBase64", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->id_base64)) return false;
+  if (!GetField(env, value, "payloadBase64", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->payload_base64)) return false;
+  if (!GetField(env, value, "decodedTextOrUri", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->decoded_text_or_uri)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_nfc_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_NFC_EVENT_TYPE_TAG_DISCOVERED:
+      result.Set("type", Value::String("tagDiscovered"));
+      result.Set("tag", Value::BigInt(event.data.tag_discovered.tag));
+      break;
+    case NATIVE_NFC_EVENT_TYPE_SESSION_STOPPED:
+      result.Set("type", Value::String("sessionStopped"));
+      result.Set("reason", Value::Number(static_cast<double>(event.data.session_stopped.reason)));
+      result.Set("message", Value::String(event.data.session_stopped.message));
       break;
     default:
       return Value::Null();

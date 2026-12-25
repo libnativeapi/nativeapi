@@ -519,6 +519,82 @@ enum NotificationCloseReason {
   };
 }
 
+/// NDEF Type Name Format (TNF) as defined by the NFC Forum NDEF specification.
+enum NfcTnfType {
+  /// Empty record (TNF 0x00). Default neutral value when no record is present.
+  empty(0),
+
+  /// NFC Forum well-known type (TNF 0x01), e.g. "T" (Text) or "U" (URI).
+  wellKnown(1),
+
+  /// RFC 2046 media-type / MIME record (TNF 0x02).
+  mimeMedia(2),
+
+  /// RFC 3986 absolute URI record (TNF 0x03).
+  absoluteUri(3),
+
+  /// NFC Forum external type record (TNF 0x04).
+  external(4),
+
+  /// Unknown payload type (TNF 0x05).
+  unknown(5),
+
+  /// Unchanged / chunked record continuation (TNF 0x06).
+  unchanged(6);
+
+  /// Creates a [NfcTnfType] with its native integer [value].
+  const NfcTnfType(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [NfcTnfType] matching [value], falling back to [NfcTnfType.empty].
+  static NfcTnfType fromValue(int value) => switch (value) {
+    0 => NfcTnfType.empty,
+    1 => NfcTnfType.wellKnown,
+    2 => NfcTnfType.mimeMedia,
+    3 => NfcTnfType.absoluteUri,
+    4 => NfcTnfType.external,
+    5 => NfcTnfType.unknown,
+    6 => NfcTnfType.unchanged,
+    _ => NfcTnfType.empty,
+  };
+}
+
+/// Reason why an active NFC tag discovery session stopped.
+enum NfcSessionStopReason {
+  /// The user dismissed or cancelled the system scanning UI.
+  userCancelled(0),
+
+  /// The session finished normally (explicit stop or first-read auto-invalidation).
+  completed(1),
+
+  /// The system scanning session timed out before a tag was processed.
+  timeout(2),
+
+  /// A system or hardware error terminated the session.
+  systemError(3),
+
+  /// NFC hardware or NDEF scanning is unsupported or disabled on this device.
+  unsupported(4);
+
+  /// Creates a [NfcSessionStopReason] with its native integer [value].
+  const NfcSessionStopReason(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [NfcSessionStopReason] matching [value], falling back to [NfcSessionStopReason.userCancelled].
+  static NfcSessionStopReason fromValue(int value) => switch (value) {
+    0 => NfcSessionStopReason.userCancelled,
+    1 => NfcSessionStopReason.completed,
+    2 => NfcSessionStopReason.timeout,
+    3 => NfcSessionStopReason.systemError,
+    4 => NfcSessionStopReason.unsupported,
+    _ => NfcSessionStopReason.userCancelled,
+  };
+}
+
 /// The kind of content bound to a capture source.
 enum CaptureSourceType {
   /// No live target.

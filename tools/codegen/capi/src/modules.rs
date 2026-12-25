@@ -358,7 +358,10 @@ pub fn generate(src_root: &Path) -> GeneratedFile {
     .unwrap();
     out.push_str("  \"platform_links\": {\n");
     out.push_str("    \"android\": {\"libs\": [\"log\", \"android\"]},\n");
-    out.push_str("    \"ios\": {\"frameworks\": [\"UIKit\", \"Foundation\", \"CoreGraphics\"]},\n");
+    out.push_str("    \"ios\": {\n");
+    out.push_str("      \"frameworks\": [\"UIKit\", \"Foundation\", \"CoreGraphics\"],\n");
+    out.push_str("      \"weak_frameworks\": [\"CoreNFC\"]\n");
+    out.push_str("    },\n");
     out.push_str("    \"linux\": {\"libs\": [\"pthread\", \"dl\", \"m\"]},\n");
     out.push_str("    \"macos\": {\n");
     out.push_str("      \"frameworks\": [\"Cocoa\", \"CoreServices\", \"QuartzCore\", \"Carbon\", \"IOKit\", \"CoreGraphics\", \"ApplicationServices\", \"AVFoundation\", \"CoreMedia\", \"CoreVideo\", \"VideoToolbox\"],\n");

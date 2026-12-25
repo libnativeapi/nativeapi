@@ -114,6 +114,9 @@ void main(List<String> args) async {
         flags.addAll(_objectiveCpp);
         flags.addAll(_sizeAndVisibilityFlags);
         flags.addAll(_appleLinkerStripFlags);
+        for (final weak in linkList('weak_frameworks')) {
+          flags.addAll(['-weak_framework', weak]);
+        }
         frameworks = linkList('frameworks');
       case OS.linux:
         final backend = _linuxBackend(input);
