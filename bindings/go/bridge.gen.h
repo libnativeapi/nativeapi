@@ -68,6 +68,11 @@ static inline native_audio_route_t go_native_audio_session_event_t_route_changed
 extern void goEvent_native_audio_session_event_t(uintptr_t handle, native_audio_session_event_t* event);
 static inline void go_native_audio_session_event_callback_t(const native_audio_session_event_t* event, void* data) { if (!data || !event) return; goEvent_native_audio_session_event_t(*(uintptr_t*)data, (native_audio_session_event_t*)event); }
 static inline native_audio_session_event_callback_t go_get_native_audio_session_event_callback_t(void) { return go_native_audio_session_event_callback_t; }
+static inline native_media_remote_command_t go_native_media_session_event_t_media_remote_command_Command(const native_media_session_event_t* event) { return event->data.media_remote_command.command; }
+static inline double go_native_media_session_event_t_media_remote_command_SeekPositionSeconds(const native_media_session_event_t* event) { return event->data.media_remote_command.seek_position_seconds; }
+extern void goEvent_native_media_session_event_t(uintptr_t handle, native_media_session_event_t* event);
+static inline void go_native_media_session_event_callback_t(const native_media_session_event_t* event, void* data) { if (!data || !event) return; goEvent_native_media_session_event_t(*(uintptr_t*)data, (native_media_session_event_t*)event); }
+static inline native_media_session_event_callback_t go_get_native_media_session_event_callback_t(void) { return go_native_media_session_event_callback_t; }
 static inline char* go_native_view_event_t_text_field_changed_Text(const native_view_event_t* event) { return event->data.text_field_changed.text; }
 static inline native_size_t go_native_view_event_t_resized_NewSize(const native_view_event_t* event) { return event->data.resized.new_size; }
 static inline native_view_pointer_event_kind_t go_native_view_event_t_pointer_Kind(const native_view_event_t* event) { return event->data.pointer.kind; }

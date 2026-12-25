@@ -25,6 +25,7 @@ export 'foundation/keyboard.dart';
 export 'image.dart';
 export 'keyboard_monitor.dart';
 export 'launch_at_login.dart';
+export 'media_session.dart';
 export 'menu.dart';
 export 'message_dialog.dart';
 export 'notification_manager.dart';

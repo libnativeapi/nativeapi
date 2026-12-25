@@ -3589,6 +3589,168 @@ func (as audioSession) RemoveListener(id ListenerID) error {
 	return nil
 }
 
+type MediaPlaybackState int32
+
+const (
+	MediaPlaybackStateNone      MediaPlaybackState = 0
+	MediaPlaybackStateStopped   MediaPlaybackState = 1
+	MediaPlaybackStatePaused    MediaPlaybackState = 2
+	MediaPlaybackStatePlaying   MediaPlaybackState = 3
+	MediaPlaybackStateBuffering MediaPlaybackState = 4
+)
+
+type MediaRemoteCommand int32
+
+const (
+	MediaRemoteCommandNone            MediaRemoteCommand = 0
+	MediaRemoteCommandPlay            MediaRemoteCommand = 1
+	MediaRemoteCommandPause           MediaRemoteCommand = 2
+	MediaRemoteCommandTogglePlayPause MediaRemoteCommand = 3
+	MediaRemoteCommandStop            MediaRemoteCommand = 4
+	MediaRemoteCommandNextTrack       MediaRemoteCommand = 5
+	MediaRemoteCommandPreviousTrack   MediaRemoteCommand = 6
+	MediaRemoteCommandSeekForward     MediaRemoteCommand = 7
+	MediaRemoteCommandSeekBackward    MediaRemoteCommand = 8
+	MediaRemoteCommandSeekTo          MediaRemoteCommand = 9
+)
+
+type NowPlayingMetadata struct {
+	Title           string
+	Artist          string
+	Album           string
+	DurationSeconds float64
+	ElapsedSeconds  float64
+	PlaybackRate    float64
+	Artwork         *Image
+}
+
+func fromCNowPlayingMetadata(raw C.native_now_playing_metadata_t) NowPlayingMetadata {
+	return NowPlayingMetadata{
+		Title:           C.GoString(raw.title),
+		Artist:          C.GoString(raw.artist),
+		Album:           C.GoString(raw.album),
+		DurationSeconds: float64(raw.duration_seconds),
+		ElapsedSeconds:  float64(raw.elapsed_seconds),
+		PlaybackRate:    float64(raw.playback_rate),
+		Artwork:         wrapImage(uint64(C.native_handle_retain(raw.artwork)), false),
+	}
+}
+func toCNowPlayingMetadata(value NowPlayingMetadata) (C.native_now_playing_metadata_t, func()) {
+	var raw C.native_now_playing_metadata_t
+	var cleanup []func()
+	cField0 := C.CString(value.Title)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField0)) })
+	raw.title = cField0
+	cField1 := C.CString(value.Artist)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField1)) })
+	raw.artist = cField1
+	cField2 := C.CString(value.Album)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField2)) })
+	raw.album = cField2
+	raw.duration_seconds = C.double(value.DurationSeconds)
+	raw.elapsed_seconds = C.double(value.ElapsedSeconds)
+	raw.playback_rate = C.double(value.PlaybackRate)
+	raw.artwork = C.native_image_t(value.Artwork.nativeHandleValue())
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+// MediaSessionEventType identifies the active event variant.
+type MediaSessionEventType int32
+
+const (
+	MediaSessionEventMediaRemoteCommand MediaSessionEventType = 0
+)
+
+// MediaSessionEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type MediaSessionEvent struct {
+	Type                MediaSessionEventType
+	Command             MediaRemoteCommand
+	SeekPositionSeconds float64
+}
+
+func fromCMediaSessionEvent(raw *C.native_media_session_event_t) MediaSessionEvent {
+	value := MediaSessionEvent{Type: MediaSessionEventType(raw._type)}
+	switch value.Type {
+	case MediaSessionEventMediaRemoteCommand:
+		value.Command = MediaRemoteCommand(C.go_native_media_session_event_t_media_remote_command_Command(raw))
+		value.SeekPositionSeconds = float64(C.go_native_media_session_event_t_media_remote_command_SeekPositionSeconds(raw))
+	}
+	return value
+}
+
+//export goEvent_native_media_session_event_t
+func goEvent_native_media_session_event_t(handle C.uintptr_t, event *C.native_media_session_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(MediaSessionEvent))(fromCMediaSessionEvent(event))
+}
+
+type mediaSession struct{}
+
+var MediaSession = mediaSession{}
+
+func (ms mediaSession) IsSupported() bool {
+	result := C.native_media_session_is_supported()
+	return bool(result)
+}
+func (ms mediaSession) SetMetadata(metadata NowPlayingMetadata) {
+	cArg0, cArg0Cleanup := toCNowPlayingMetadata(metadata)
+	defer cArg0Cleanup()
+	C.native_media_session_set_metadata(cArg0)
+}
+func (ms mediaSession) SetPlaybackState(state MediaPlaybackState) {
+	C.native_media_session_set_playback_state(C.native_media_playback_state_t(state))
+}
+func (ms mediaSession) PlaybackState() MediaPlaybackState {
+	result := C.native_media_session_get_playback_state()
+	return MediaPlaybackState(result)
+}
+func (ms mediaSession) SetCommandEnabled(command MediaRemoteCommand, isEnabled bool) {
+	C.native_media_session_set_command_enabled(C.native_media_remote_command_t(command), C.bool(isEnabled))
+}
+func (ms mediaSession) IsCommandEnabled(command MediaRemoteCommand) bool {
+	result := C.native_media_session_is_command_enabled(C.native_media_remote_command_t(command))
+	return bool(result)
+}
+func (ms mediaSession) SetActive(isActive bool) error {
+	result := C.native_media_session_set_active(C.bool(isActive))
+	if !bool(result) {
+		return nativeError("MediaSession.SetActive")
+	}
+	return nil
+}
+func (ms mediaSession) IsActive() bool {
+	result := C.native_media_session_is_active()
+	return bool(result)
+}
+func (ms mediaSession) Clear() {
+	C.native_media_session_clear()
+}
+func (ms mediaSession) AddListener(callback func(MediaSessionEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("MediaSession.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_media_session_add_listener(C.native_media_session_event_callback_t(C.go_get_native_media_session_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("MediaSession.AddListener")
+	}
+	return ListenerID(id), nil
+}
+func (ms mediaSession) RemoveListener(id ListenerID) error {
+	if !bool(C.native_media_session_remove_listener(C.native_listener_id_t(id))) {
+		return nativeError("MediaSession.RemoveListener")
+	}
+	return nil
+}
+
 type WindowShape struct{ *nativeHandle }
 
 func wrapWindowShape(value uint64, borrowed bool) *WindowShape {

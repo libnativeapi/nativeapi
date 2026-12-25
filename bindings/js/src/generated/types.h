@@ -34,6 +34,7 @@
 #include "capi/screen_recorder_c.h"
 #include "capi/audio_capturer_c.h"
 #include "capi/audio_session_c.h"
+#include "capi/media_session_c.h"
 #include "capi/window_shape_c.h"
 #include "capi/window_shadow_c.h"
 #include "capi/view_c.h"
@@ -104,6 +105,9 @@ inline bool FromJs(napi_env env, napi_value value, native_screen_recording_optio
 inline Value ToValue(const native_screen_recording_event_t& event);
 inline Value ToValue(const native_audio_capture_event_t& event);
 inline Value ToValue(const native_audio_session_event_t& event);
+inline Value ToValue(const native_now_playing_metadata_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_now_playing_metadata_t* out, Arena& arena);
+inline Value ToValue(const native_media_session_event_t& event);
 inline Value ToValue(const native_text_range_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_text_range_t* out, Arena& arena);
 inline Value ToValue(const native_text_measure_options_t& value);
@@ -710,6 +714,52 @@ inline Value ToValue(const native_audio_session_event_t& event) {
       result.Set("type", Value::String("routeChanged"));
       result.Set("reason", Value::Number(static_cast<double>(event.data.route_changed.reason)));
       result.Set("currentRoute", Value::Number(static_cast<double>(event.data.route_changed.current_route)));
+      break;
+    default:
+      return Value::Null();
+  }
+  return result;
+}
+
+inline Value ToValue(const native_now_playing_metadata_t& value) {
+  Value result = Value::Object();
+  result.Set("title", Value::String(value.title));
+  result.Set("artist", Value::String(value.artist));
+  result.Set("album", Value::String(value.album));
+  result.Set("durationSeconds", Value::Number(static_cast<double>(value.duration_seconds)));
+  result.Set("elapsedSeconds", Value::Number(static_cast<double>(value.elapsed_seconds)));
+  result.Set("playbackRate", Value::Number(static_cast<double>(value.playback_rate)));
+  result.Set("artwork", Value::BigInt(value.artwork));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_now_playing_metadata_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "NowPlayingMetadata")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "title", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->title)) return false;
+  if (!GetField(env, value, "artist", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->artist)) return false;
+  if (!GetField(env, value, "album", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->album)) return false;
+  if (!GetField(env, value, "durationSeconds", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->duration_seconds)) return false;
+  if (!GetField(env, value, "elapsedSeconds", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->elapsed_seconds)) return false;
+  if (!GetField(env, value, "playbackRate", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->playback_rate)) return false;
+  if (!GetOptionalField(env, value, "artwork", &field)) return false;
+  if (field != nullptr && !GetHandle(env, field, &out->artwork)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_media_session_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_MEDIA_SESSION_EVENT_TYPE_MEDIA_REMOTE_COMMAND:
+      result.Set("type", Value::String("mediaRemoteCommand"));
+      result.Set("command", Value::Number(static_cast<double>(event.data.media_remote_command.command)));
+      result.Set("seekPositionSeconds", Value::Number(static_cast<double>(event.data.media_remote_command.seek_position_seconds)));
       break;
     default:
       return Value::Null();
