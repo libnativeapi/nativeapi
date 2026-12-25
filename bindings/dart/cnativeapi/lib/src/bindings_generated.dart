@@ -1181,6 +1181,192 @@ final class native_permission_result_t extends Struct {
 
 typedef native_permission_batch_result_t = Uint64;
 const int NATIVE_INVALID_PERMISSION_BATCH_RESULT = 0;
+typedef native_location_request_id_t = UnsignedLongLong;
+
+enum native_location_accuracy_t {
+  NATIVE_LOCATION_ACCURACY_REDUCED(0),
+  NATIVE_LOCATION_ACCURACY_HUNDRED_METERS(1),
+  NATIVE_LOCATION_ACCURACY_TEN_METERS(2),
+  NATIVE_LOCATION_ACCURACY_BEST(3),
+  NATIVE_LOCATION_ACCURACY_BEST_FOR_NAVIGATION(4);
+
+  final int value;
+  const native_location_accuracy_t(this.value);
+  static native_location_accuracy_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_location_accuracy_t: $value',
+    ),
+  );
+}
+
+enum native_location_status_t {
+  NATIVE_LOCATION_STATUS_OK(0),
+  NATIVE_LOCATION_STATUS_CANCELLED(1),
+  NATIVE_LOCATION_STATUS_PERMISSION_DENIED(2),
+  NATIVE_LOCATION_STATUS_SERVICE_DISABLED(3),
+  NATIVE_LOCATION_STATUS_TIMEOUT(4),
+  NATIVE_LOCATION_STATUS_NETWORK_ERROR(5),
+  NATIVE_LOCATION_STATUS_FAILED(6),
+  NATIVE_LOCATION_STATUS_UNSUPPORTED(7);
+
+  final int value;
+  const native_location_status_t(this.value);
+  static native_location_status_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_location_status_t: $value',
+    ),
+  );
+}
+
+typedef native_location_manager_request_single_location_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_location_query_result_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+typedef native_location_manager_reverse_geocode_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          native_geocode_session_t,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+typedef native_location_manager_geocode_address_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          native_geocode_session_t,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+
+final class native_location_options_t extends Struct {
+  @UnsignedInt()
+  external int accuracyAsInt;
+  native_location_accuracy_t get accuracy =>
+      native_location_accuracy_t.fromValue(accuracyAsInt);
+  set accuracy(native_location_accuracy_t value) => accuracyAsInt = value.value;
+  @Double()
+  external double distance_filter_meters;
+  @LongLong()
+  external int interval_ms;
+  @LongLong()
+  external int timeout_ms;
+  @Bool()
+  external bool allow_background;
+}
+
+final class native_location_t extends Struct {
+  @Double()
+  external double latitude;
+  @Double()
+  external double longitude;
+  @Double()
+  external double altitude;
+  @Double()
+  external double horizontal_accuracy;
+  @Double()
+  external double vertical_accuracy;
+  @Double()
+  external double speed_mps;
+  @Double()
+  external double course_degrees;
+  @LongLong()
+  external int timestamp_ms;
+  @Bool()
+  external bool is_mock;
+}
+
+final class native_location_query_result_t extends Struct {
+  @UnsignedInt()
+  external int statusAsInt;
+  native_location_status_t get status =>
+      native_location_status_t.fromValue(statusAsInt);
+  set status(native_location_status_t value) => statusAsInt = value.value;
+  external native_location_t location;
+  external Pointer<Char> error_message;
+}
+
+typedef native_geo_place_t = Uint64;
+const int NATIVE_INVALID_GEO_PLACE = 0;
+
+final class native_geo_place_list_t extends Struct {
+  external Pointer<native_geo_place_t> geo_places;
+  @Long()
+  external int count;
+}
+
+typedef native_geocode_session_t = Uint64;
+const int NATIVE_INVALID_GEOCODE_SESSION = 0;
+
+enum native_location_event_type_t {
+  NATIVE_LOCATION_EVENT_TYPE_UPDATED(0),
+  NATIVE_LOCATION_EVENT_TYPE_FAILED(1);
+
+  final int value;
+  const native_location_event_type_t(this.value);
+  static native_location_event_type_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_location_event_type_t: $value',
+    ),
+  );
+}
+
+final class native_location_event_t extends Struct {
+  @UnsignedInt()
+  external int typeAsInt;
+  native_location_event_type_t get type =>
+      native_location_event_type_t.fromValue(typeAsInt);
+  set type(native_location_event_type_t value) => typeAsInt = value.value;
+  external _native_location_event_data_t data;
+}
+
+final class _native_location_event_data_t extends Union {
+  external _native_location_event_updated_t updated;
+  external _native_location_event_failed_t failed;
+}
+
+final class _native_location_event_updated_t extends Struct {
+  external native_location_t location;
+}
+
+final class _native_location_event_failed_t extends Struct {
+  @UnsignedInt()
+  external int statusAsInt;
+  native_location_status_t get status =>
+      native_location_status_t.fromValue(statusAsInt);
+  set status(native_location_status_t value) => statusAsInt = value.value;
+  external Pointer<Char> message;
+}
+
+typedef native_location_event_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(Pointer<native_location_event_t>, Pointer<Void>)
+      >
+    >;
+typedef native_location_event_callback_t_async =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_location_event_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
 typedef native_image_t = Uint64;
 const int NATIVE_INVALID_IMAGE = 0;
 
@@ -4416,6 +4602,159 @@ external void native_permission_manager_open_app_settings_async(
   Pointer<Void> callback_user_data,
   native_release_user_data_t callback_release_user_data,
 );
+@Native<Void Function(Pointer<native_location_options_t>)>()
+external void native_location_options_free(
+  Pointer<native_location_options_t> value,
+);
+@Native<Void Function(Pointer<native_location_t>)>()
+external void native_location_free(Pointer<native_location_t> value);
+@Native<Void Function(Pointer<native_location_query_result_t>)>()
+external void native_location_query_result_free(
+  Pointer<native_location_query_result_t> value,
+);
+@Native<Pointer<Char> Function(native_geo_place_t)>()
+external Pointer<Char> native_geo_place_get_name(int geo_place);
+@Native<Pointer<Char> Function(native_geo_place_t)>()
+external Pointer<Char> native_geo_place_get_formatted_address(int geo_place);
+@Native<Pointer<Char> Function(native_geo_place_t)>()
+external Pointer<Char> native_geo_place_get_country(int geo_place);
+@Native<Pointer<Char> Function(native_geo_place_t)>()
+external Pointer<Char> native_geo_place_get_country_code(int geo_place);
+@Native<Pointer<Char> Function(native_geo_place_t)>()
+external Pointer<Char> native_geo_place_get_administrative_area(int geo_place);
+@Native<Pointer<Char> Function(native_geo_place_t)>()
+external Pointer<Char> native_geo_place_get_locality(int geo_place);
+@Native<Pointer<Char> Function(native_geo_place_t)>()
+external Pointer<Char> native_geo_place_get_sub_locality(int geo_place);
+@Native<Pointer<Char> Function(native_geo_place_t)>()
+external Pointer<Char> native_geo_place_get_thoroughfare(int geo_place);
+@Native<Pointer<Char> Function(native_geo_place_t)>()
+external Pointer<Char> native_geo_place_get_postal_code(int geo_place);
+@Native<Double Function(native_geo_place_t)>()
+external double native_geo_place_get_latitude(int geo_place);
+@Native<Double Function(native_geo_place_t)>()
+external double native_geo_place_get_longitude(int geo_place);
+@Native<Void Function(native_geo_place_t)>()
+external void native_geo_place_free(int geo_place);
+@Native<Void Function(Pointer<native_geo_place_list_t>)>()
+external void native_geo_place_list_free(Pointer<native_geo_place_list_t> list);
+@Native<Void Function(Pointer<native_geo_place_list_t>)>()
+external void native_geo_place_list_release(
+  Pointer<native_geo_place_list_t> list,
+);
+@Native<UnsignedInt Function(native_geocode_session_t)>(
+  symbol: 'native_geocode_session_get_status',
+)
+external int _native_geocode_session_get_status(int geocode_session);
+native_location_status_t native_geocode_session_get_status(
+  int geocode_session,
+) => native_location_status_t.fromValue(
+  _native_geocode_session_get_status(geocode_session),
+);
+@Native<Pointer<Char> Function(native_geocode_session_t)>()
+external Pointer<Char> native_geocode_session_get_error_message(
+  int geocode_session,
+);
+@Native<native_geo_place_list_t Function(native_geocode_session_t)>()
+external native_geo_place_list_t native_geocode_session_get_places(
+  int geocode_session,
+);
+@Native<Void Function(native_geocode_session_t)>()
+external void native_geocode_session_free(int geocode_session);
+@Native<Bool Function()>()
+external bool native_location_manager_is_supported();
+@Native<Bool Function()>()
+external bool native_location_manager_is_geocoding_supported();
+@Native<Bool Function()>()
+external bool native_location_manager_is_location_service_enabled();
+@Native<
+  native_location_request_id_t Function(
+    native_location_options_t,
+    native_location_manager_request_single_location_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_location_manager_request_single_location(
+  native_location_options_t options,
+  native_location_manager_request_single_location_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<Bool Function(native_location_request_id_t)>()
+external bool native_location_manager_cancel_single_location(int request_id);
+@Native<Bool Function(native_location_request_id_t)>()
+external bool native_location_manager_is_single_location_pending(
+  int request_id,
+);
+@Native<Bool Function(native_location_options_t)>()
+external bool native_location_manager_start_updating(
+  native_location_options_t options,
+);
+@Native<Void Function()>()
+external void native_location_manager_stop_updating();
+@Native<Bool Function()>()
+external bool native_location_manager_is_updating();
+@Native<
+  Void Function(
+    Double,
+    Double,
+    Pointer<Char>,
+    native_location_manager_reverse_geocode_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_location_manager_reverse_geocode(
+  double latitude,
+  double longitude,
+  Pointer<Char> locale,
+  native_location_manager_reverse_geocode_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<
+  Void Function(
+    Pointer<Char>,
+    Pointer<Char>,
+    native_location_manager_geocode_address_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_location_manager_geocode_address(
+  Pointer<Char> address,
+  Pointer<Char> locale,
+  native_location_manager_geocode_address_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<
+  native_listener_id_t Function(
+    native_location_event_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_location_manager_add_listener(
+  native_location_event_callback_t callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<
+  native_listener_id_t Function(
+    native_location_event_callback_t_async,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_location_manager_add_listener_async(
+  native_location_event_callback_t_async callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<Bool Function(native_listener_id_t)>()
+external bool native_location_manager_remove_listener(int listener_id);
 @Native<native_image_t Function(Pointer<Char>)>()
 external int native_image_from_file(Pointer<Char> file_path);
 @Native<native_image_t Function(Pointer<Char>)>()

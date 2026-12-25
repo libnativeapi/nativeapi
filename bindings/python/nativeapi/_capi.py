@@ -209,6 +209,34 @@ class native_permission_result_t(Structure):
     pass
 
 
+class native_location_options_t(Structure):
+    pass
+
+
+class native_location_t(Structure):
+    pass
+
+
+class native_location_query_result_t(Structure):
+    pass
+
+
+class native_location_event_updated_t(Structure):
+    pass
+
+
+class native_location_event_failed_t(Structure):
+    pass
+
+
+class native_location_event_data_t(Union):
+    pass
+
+
+class native_location_event_t(Structure):
+    pass
+
+
 class native_capture_source_selection_options_t(Structure):
     pass
 
@@ -541,6 +569,10 @@ class native_display_list_t(Structure):
     pass
 
 
+class native_geo_place_list_t(Structure):
+    pass
+
+
 class native_menu_item_list_t(Structure):
     pass
 
@@ -622,6 +654,18 @@ native_callback_bool_std_vector_std_string_payload_t = CFUNCTYPE(
     c_uint64,
     c_void_p,
 )
+native_callback_geocode_session_payload_t = CFUNCTYPE(
+    None,
+    c_uint64,
+    c_uint64,
+    c_void_p,
+)
+native_callback_location_query_result_payload_t = CFUNCTYPE(
+    None,
+    POINTER(native_location_query_result_t),
+    c_uint64,
+    c_void_p,
+)
 native_callback_permission_batch_result_payload_t = CFUNCTYPE(
     None,
     c_uint64,
@@ -670,6 +714,11 @@ native_int_callback_t = CFUNCTYPE(None, c_int, c_void_p)
 native_keyboard_event_callback_t = CFUNCTYPE(
     None,
     POINTER(native_keyboard_event_t),
+    c_void_p,
+)
+native_location_event_callback_t = CFUNCTYPE(
+    None,
+    POINTER(native_location_event_t),
     c_void_p,
 )
 native_longlong_callback_t = CFUNCTYPE(None, c_longlong, c_void_p)
@@ -905,6 +954,44 @@ native_permission_result_t._fields_ = [
     ("permission", c_int),
     ("status", c_int),
     ("error_message", c_char_p),
+]
+native_location_options_t._fields_ = [
+    ("accuracy", c_int),
+    ("distance_filter_meters", c_double),
+    ("interval_ms", c_longlong),
+    ("timeout_ms", c_longlong),
+    ("allow_background", c_bool),
+]
+native_location_t._fields_ = [
+    ("latitude", c_double),
+    ("longitude", c_double),
+    ("altitude", c_double),
+    ("horizontal_accuracy", c_double),
+    ("vertical_accuracy", c_double),
+    ("speed_mps", c_double),
+    ("course_degrees", c_double),
+    ("timestamp_ms", c_longlong),
+    ("is_mock", c_bool),
+]
+native_location_query_result_t._fields_ = [
+    ("status", c_int),
+    ("location", native_location_t),
+    ("error_message", c_char_p),
+]
+native_location_event_updated_t._fields_ = [
+    ("location", native_location_t),
+]
+native_location_event_failed_t._fields_ = [
+    ("status", c_int),
+    ("message", c_char_p),
+]
+native_location_event_data_t._fields_ = [
+    ("updated", native_location_event_updated_t),
+    ("failed", native_location_event_failed_t),
+]
+native_location_event_t._fields_ = [
+    ("type", c_int),
+    ("data", native_location_event_data_t),
 ]
 native_capture_source_selection_options_t._fields_ = [
     ("allow_displays", c_bool),
@@ -1286,6 +1373,10 @@ native_permission_status_list_t._fields_ = [
 ]
 native_display_list_t._fields_ = [
     ("displays", POINTER(c_uint64)),
+    ("count", c_long),
+]
+native_geo_place_list_t._fields_ = [
+    ("geo_places", POINTER(c_uint64)),
     ("count", c_long),
 ]
 native_menu_item_list_t._fields_ = [
@@ -1674,6 +1765,41 @@ native_permission_manager_is_rationale_recommended = function("native_permission
 native_permission_manager_request = function("native_permission_manager_request", None, [c_int, native_callback_permission_result_payload_t, c_void_p, native_release_user_data_t])
 native_permission_manager_request_multiple = function("native_permission_manager_request_multiple", None, [POINTER(native_permission_request_item_t), c_size_t, native_callback_permission_batch_result_payload_t, c_void_p, native_release_user_data_t])
 native_permission_manager_open_app_settings_async = function("native_permission_manager_open_app_settings_async", None, [native_bool_callback_t, c_void_p, native_release_user_data_t])
+
+# location_manager.h
+
+native_location_query_result_free = function("native_location_query_result_free", None, [POINTER(native_location_query_result_t)])
+native_geo_place_list_free = function("native_geo_place_list_free", None, [POINTER(native_geo_place_list_t)])
+native_geo_place_list_release = function("native_geo_place_list_release", None, [POINTER(native_geo_place_list_t)])
+native_geo_place_free = function("native_geo_place_free", None, [c_uint64])
+native_geo_place_get_name = function("native_geo_place_get_name", c_void_p, [c_uint64])
+native_geo_place_get_formatted_address = function("native_geo_place_get_formatted_address", c_void_p, [c_uint64])
+native_geo_place_get_country = function("native_geo_place_get_country", c_void_p, [c_uint64])
+native_geo_place_get_country_code = function("native_geo_place_get_country_code", c_void_p, [c_uint64])
+native_geo_place_get_administrative_area = function("native_geo_place_get_administrative_area", c_void_p, [c_uint64])
+native_geo_place_get_locality = function("native_geo_place_get_locality", c_void_p, [c_uint64])
+native_geo_place_get_sub_locality = function("native_geo_place_get_sub_locality", c_void_p, [c_uint64])
+native_geo_place_get_thoroughfare = function("native_geo_place_get_thoroughfare", c_void_p, [c_uint64])
+native_geo_place_get_postal_code = function("native_geo_place_get_postal_code", c_void_p, [c_uint64])
+native_geo_place_get_latitude = function("native_geo_place_get_latitude", c_double, [c_uint64])
+native_geo_place_get_longitude = function("native_geo_place_get_longitude", c_double, [c_uint64])
+native_geocode_session_free = function("native_geocode_session_free", None, [c_uint64])
+native_geocode_session_get_status = function("native_geocode_session_get_status", c_int, [c_uint64])
+native_geocode_session_get_error_message = function("native_geocode_session_get_error_message", c_void_p, [c_uint64])
+native_geocode_session_get_places = function("native_geocode_session_get_places", native_geo_place_list_t, [c_uint64])
+native_location_manager_is_supported = function("native_location_manager_is_supported", c_bool, [])
+native_location_manager_is_geocoding_supported = function("native_location_manager_is_geocoding_supported", c_bool, [])
+native_location_manager_is_location_service_enabled = function("native_location_manager_is_location_service_enabled", c_bool, [])
+native_location_manager_request_single_location = function("native_location_manager_request_single_location", c_uint64, [native_location_options_t, native_callback_location_query_result_payload_t, c_void_p, native_release_user_data_t])
+native_location_manager_cancel_single_location = function("native_location_manager_cancel_single_location", c_bool, [c_uint64])
+native_location_manager_is_single_location_pending = function("native_location_manager_is_single_location_pending", c_bool, [c_uint64])
+native_location_manager_start_updating = function("native_location_manager_start_updating", c_bool, [native_location_options_t])
+native_location_manager_stop_updating = function("native_location_manager_stop_updating", None, [])
+native_location_manager_is_updating = function("native_location_manager_is_updating", c_bool, [])
+native_location_manager_reverse_geocode = function("native_location_manager_reverse_geocode", None, [c_double, c_double, c_char_p, native_callback_geocode_session_payload_t, c_void_p, native_release_user_data_t])
+native_location_manager_geocode_address = function("native_location_manager_geocode_address", None, [c_char_p, c_char_p, native_callback_geocode_session_payload_t, c_void_p, native_release_user_data_t])
+native_location_manager_add_listener = function("native_location_manager_add_listener", c_uint64, [native_location_event_callback_t, c_void_p, native_release_user_data_t])
+native_location_manager_remove_listener = function("native_location_manager_remove_listener", c_bool, [c_uint64])
 
 # image.h
 

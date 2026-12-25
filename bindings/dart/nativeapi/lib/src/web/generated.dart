@@ -1059,6 +1059,203 @@ class PermissionManager {
   void openAppSettingsAsync(void Function(bool) callback) => unsupported();
 }
 
+class LocationOptions {
+  const LocationOptions({
+    required this.accuracy,
+    required this.distanceFilterMeters,
+    required this.intervalMs,
+    required this.timeoutMs,
+    required this.allowBackground,
+  });
+
+  final LocationAccuracy accuracy;
+  final double distanceFilterMeters;
+  final int intervalMs;
+  final int timeoutMs;
+  final bool allowBackground;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LocationOptions &&
+          other.accuracy == accuracy &&
+          other.distanceFilterMeters == distanceFilterMeters &&
+          other.intervalMs == intervalMs &&
+          other.timeoutMs == timeoutMs &&
+          other.allowBackground == allowBackground);
+
+  @override
+  int get hashCode => Object.hash(
+    accuracy,
+    distanceFilterMeters,
+    intervalMs,
+    timeoutMs,
+    allowBackground,
+  );
+
+  @override
+  String toString() =>
+      'LocationOptions(accuracy: $accuracy, distanceFilterMeters: $distanceFilterMeters, intervalMs: $intervalMs, timeoutMs: $timeoutMs, allowBackground: $allowBackground)';
+}
+
+class Location {
+  const Location({
+    required this.latitude,
+    required this.longitude,
+    required this.altitude,
+    required this.horizontalAccuracy,
+    required this.verticalAccuracy,
+    required this.speedMps,
+    required this.courseDegrees,
+    required this.timestampMs,
+    required this.isMock,
+  });
+
+  final double latitude;
+  final double longitude;
+  final double altitude;
+  final double horizontalAccuracy;
+  final double verticalAccuracy;
+  final double speedMps;
+  final double courseDegrees;
+  final int timestampMs;
+  final bool isMock;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Location &&
+          other.latitude == latitude &&
+          other.longitude == longitude &&
+          other.altitude == altitude &&
+          other.horizontalAccuracy == horizontalAccuracy &&
+          other.verticalAccuracy == verticalAccuracy &&
+          other.speedMps == speedMps &&
+          other.courseDegrees == courseDegrees &&
+          other.timestampMs == timestampMs &&
+          other.isMock == isMock);
+
+  @override
+  int get hashCode => Object.hash(
+    latitude,
+    longitude,
+    altitude,
+    horizontalAccuracy,
+    verticalAccuracy,
+    speedMps,
+    courseDegrees,
+    timestampMs,
+    isMock,
+  );
+
+  @override
+  String toString() =>
+      'Location(latitude: $latitude, longitude: $longitude, altitude: $altitude, horizontalAccuracy: $horizontalAccuracy, verticalAccuracy: $verticalAccuracy, speedMps: $speedMps, courseDegrees: $courseDegrees, timestampMs: $timestampMs, isMock: $isMock)';
+}
+
+class LocationQueryResult {
+  const LocationQueryResult({
+    required this.status,
+    required this.location,
+    required this.errorMessage,
+  });
+
+  final LocationStatus status;
+  final Location location;
+  final String? errorMessage;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LocationQueryResult &&
+          other.status == status &&
+          other.location == location &&
+          other.errorMessage == errorMessage);
+
+  @override
+  int get hashCode => Object.hash(status, location, errorMessage);
+
+  @override
+  String toString() =>
+      'LocationQueryResult(status: $status, location: $location, errorMessage: $errorMessage)';
+}
+
+sealed class LocationEvent {
+  const LocationEvent();
+}
+
+final class LocationUpdatedEvent extends LocationEvent {
+  const LocationUpdatedEvent({required this.location});
+
+  final Location location;
+}
+
+final class LocationFailedEvent extends LocationEvent {
+  const LocationFailedEvent({required this.status, required this.message});
+
+  final LocationStatus status;
+  final String? message;
+}
+
+class GeoPlace {
+  GeoPlace.fromHandle(this.nativeHandle);
+  GeoPlace.borrowed(this.nativeHandle);
+  final int nativeHandle;
+  void dispose() => unsupported();
+  String? get name => unsupported();
+  String? get formattedAddress => unsupported();
+  String? get country => unsupported();
+  String? get countryCode => unsupported();
+  String? get administrativeArea => unsupported();
+  String? get locality => unsupported();
+  String? get subLocality => unsupported();
+  String? get thoroughfare => unsupported();
+  String? get postalCode => unsupported();
+  double get latitude => unsupported();
+  double get longitude => unsupported();
+}
+
+class GeocodeSession {
+  GeocodeSession.fromHandle(this.nativeHandle);
+  GeocodeSession.borrowed(this.nativeHandle);
+  final int nativeHandle;
+  void dispose() => unsupported();
+  LocationStatus get status => unsupported();
+  String? get errorMessage => unsupported();
+  List<GeoPlace> get places => unsupported();
+}
+
+class LocationManager {
+  const LocationManager._();
+  static const LocationManager instance = LocationManager._();
+  bool isSupported() => unsupported();
+  bool isGeocodingSupported() => unsupported();
+  bool isLocationServiceEnabled() => unsupported();
+  LocationRequestId requestSingleLocation(
+    LocationOptions options,
+    void Function(LocationQueryResult) callback,
+  ) => unsupported();
+  bool cancelSingleLocation(LocationRequestId requestId) => unsupported();
+  bool isSingleLocationPending(LocationRequestId requestId) => unsupported();
+  bool startUpdating(LocationOptions options) => unsupported();
+  void stopUpdating() => unsupported();
+  bool isUpdating() => unsupported();
+  void reverseGeocode(
+    double latitude,
+    double longitude,
+    String locale,
+    void Function(GeocodeSession?) callback,
+  ) => unsupported();
+  void geocodeAddress(
+    String address,
+    String locale,
+    void Function(GeocodeSession?) callback,
+  ) => unsupported();
+  ListenerId addListener(FutureOr<void> Function(LocationEvent) callback) =>
+      unsupported();
+  bool removeListener(ListenerId listenerId) => unsupported();
+}
+
 class Image {
   Image.fromHandle(this.nativeHandle);
   Image.borrowed(this.nativeHandle);

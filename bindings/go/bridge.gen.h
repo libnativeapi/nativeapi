@@ -50,6 +50,12 @@ static inline char* go_native_notification_event_t_failed_Message(const native_n
 extern void goEvent_native_notification_event_t(uintptr_t handle, native_notification_event_t* event);
 static inline void go_native_notification_event_callback_t(const native_notification_event_t* event, void* data) { if (!data || !event) return; goEvent_native_notification_event_t(*(uintptr_t*)data, (native_notification_event_t*)event); }
 static inline native_notification_event_callback_t go_get_native_notification_event_callback_t(void) { return go_native_notification_event_callback_t; }
+static inline native_location_t go_native_location_event_t_updated_Location(const native_location_event_t* event) { return event->data.updated.location; }
+static inline native_location_status_t go_native_location_event_t_failed_Status(const native_location_event_t* event) { return event->data.failed.status; }
+static inline char* go_native_location_event_t_failed_Message(const native_location_event_t* event) { return event->data.failed.message; }
+extern void goEvent_native_location_event_t(uintptr_t handle, native_location_event_t* event);
+static inline void go_native_location_event_callback_t(const native_location_event_t* event, void* data) { if (!data || !event) return; goEvent_native_location_event_t(*(uintptr_t*)data, (native_location_event_t*)event); }
+static inline native_location_event_callback_t go_get_native_location_event_callback_t(void) { return go_native_location_event_callback_t; }
 static inline char* go_native_screen_recording_event_t_completed_FilePath(const native_screen_recording_event_t* event) { return event->data.completed.file_path; }
 static inline double go_native_screen_recording_event_t_completed_Duration(const native_screen_recording_event_t* event) { return event->data.completed.duration; }
 static inline char* go_native_screen_recording_event_t_failed_Message(const native_screen_recording_event_t* event) { return event->data.failed.message; }
@@ -197,6 +203,15 @@ static inline native_clipboard_write_text_async_callback_t go_get_native_clipboa
 extern void goCall_native_file_dialog_open_async_callback_t(uintptr_t handle, bool arg0);
 static inline void go_native_file_dialog_open_async_callback_t(bool arg0, void* data) { if (!data) return; goCall_native_file_dialog_open_async_callback_t(*(uintptr_t*)data, arg0); }
 static inline native_file_dialog_open_async_callback_t go_get_native_file_dialog_open_async_callback_t(void) { return go_native_file_dialog_open_async_callback_t; }
+extern void goCall_native_location_manager_geocode_address_callback_t(uintptr_t handle, native_geocode_session_t arg0, native_event_delivery_t delivery);
+static inline void go_native_location_manager_geocode_address_callback_t(native_geocode_session_t arg0, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_location_manager_geocode_address_callback_t(*(uintptr_t*)data, arg0, delivery); }
+static inline native_location_manager_geocode_address_callback_t go_get_native_location_manager_geocode_address_callback_t(void) { return go_native_location_manager_geocode_address_callback_t; }
+extern void goCall_native_location_manager_request_single_location_callback_t(uintptr_t handle, void* arg0, native_event_delivery_t delivery);
+static inline void go_native_location_manager_request_single_location_callback_t(const native_location_query_result_t* arg0, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_location_manager_request_single_location_callback_t(*(uintptr_t*)data, (void*)arg0, delivery); }
+static inline native_location_manager_request_single_location_callback_t go_get_native_location_manager_request_single_location_callback_t(void) { return go_native_location_manager_request_single_location_callback_t; }
+extern void goCall_native_location_manager_reverse_geocode_callback_t(uintptr_t handle, native_geocode_session_t arg0, native_event_delivery_t delivery);
+static inline void go_native_location_manager_reverse_geocode_callback_t(native_geocode_session_t arg0, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_location_manager_reverse_geocode_callback_t(*(uintptr_t*)data, arg0, delivery); }
+static inline native_location_manager_reverse_geocode_callback_t go_get_native_location_manager_reverse_geocode_callback_t(void) { return go_native_location_manager_reverse_geocode_callback_t; }
 extern void goCall_native_permission_manager_open_app_settings_async_callback_t(uintptr_t handle, bool arg0);
 static inline void go_native_permission_manager_open_app_settings_async_callback_t(bool arg0, void* data) { if (!data) return; goCall_native_permission_manager_open_app_settings_async_callback_t(*(uintptr_t*)data, arg0); }
 static inline native_permission_manager_open_app_settings_async_callback_t go_get_native_permission_manager_open_app_settings_async_callback_t(void) { return go_native_permission_manager_open_app_settings_async_callback_t; }
