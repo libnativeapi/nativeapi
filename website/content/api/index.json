@@ -491,7 +491,7 @@
         {
           "key": "UrlOpener",
           "kind": "singleton",
-          "summary": "Opens HTTP/HTTPS links with the system's registered handler.",
+          "summary": "Opens URLs (`http:`, `https:`, `mailto:`, `tel:`, `sms:`, custom schemes) with the system's registered handler.",
           "languages": [
             "cpp",
             "csharp",
@@ -620,7 +620,7 @@
         {
           "key": "ProtocolHandler",
           "kind": "singleton",
-          "summary": "Receives URLs of the application's custom schemes (deep links).",
+          "summary": "Receives inbound custom-scheme URLs (`myapp://...`) and associated-domain HTTPS links (Android App Links, iOS Universal Links, OpenHarmony App Linking).",
           "languages": [
             "cpp",
             "csharp",
@@ -635,7 +635,7 @@
         {
           "key": "ProtocolHandlerEvent",
           "kind": "event",
-          "summary": "Base class for incoming custom protocol (deep link) notifications.",
+          "summary": "Base class for incoming custom protocol and associated-domain link notifications.",
           "languages": [
             "cpp",
             "csharp",

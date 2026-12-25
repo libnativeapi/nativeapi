@@ -120,6 +120,7 @@ pub const NATIVE_URL_OPEN_ERROR_CODE_INVALID_URL_MISSING_SCHEME: native_url_open
 pub const NATIVE_URL_OPEN_ERROR_CODE_INVALID_URL_UNSUPPORTED_SCHEME: native_url_open_error_code_t = 3;
 pub const NATIVE_URL_OPEN_ERROR_CODE_UNSUPPORTED_PLATFORM: native_url_open_error_code_t = 4;
 pub const NATIVE_URL_OPEN_ERROR_CODE_INVOCATION_FAILED: native_url_open_error_code_t = 5;
+pub type native_url_opener_open_async_callback_t = Option<unsafe extern "C" fn(arg0: *const native_url_open_result_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_url_open_result_t { pub success: bool, pub error_code: native_url_open_error_code_t, pub error_message: *mut c_char }
 pub type native_file_watch_id_t = c_uint;
 pub type native_file_read_text_status_t = c_int;
@@ -829,6 +830,7 @@ unsafe extern "C" {
     pub fn native_url_opener_is_supported() -> bool;
     pub fn native_url_opener_can_open(url: *const c_char) -> bool;
     pub fn native_url_opener_open(url: *const c_char) -> native_url_open_result_t;
+    pub fn native_url_opener_open_async(url: *const c_char, callback: native_url_opener_open_async_callback_t, callback_user_data: *mut c_void, callback_release_user_data: native_release_user_data_t);
     pub fn native_file_read_text_result_free(value: *mut native_file_read_text_result_t);
     pub fn native_file_manager_is_supported() -> bool;
     pub fn native_file_manager_is_directory_watching_supported() -> bool;

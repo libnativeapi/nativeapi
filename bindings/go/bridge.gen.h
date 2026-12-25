@@ -227,6 +227,9 @@ static inline native_slider_set_value_changed_handler_callback_t go_get_native_s
 extern void goCall_native_toggle_set_changed_handler_callback_t(uintptr_t handle, bool arg0);
 static inline void go_native_toggle_set_changed_handler_callback_t(bool arg0, void* data) { if (!data) return; goCall_native_toggle_set_changed_handler_callback_t(*(uintptr_t*)data, arg0); }
 static inline native_toggle_set_changed_handler_callback_t go_get_native_toggle_set_changed_handler_callback_t(void) { return go_native_toggle_set_changed_handler_callback_t; }
+extern void goCall_native_url_opener_open_async_callback_t(uintptr_t handle, void* arg0, native_event_delivery_t delivery);
+static inline void go_native_url_opener_open_async_callback_t(const native_url_open_result_t* arg0, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_url_opener_open_async_callback_t(*(uintptr_t*)data, (void*)arg0, delivery); }
+static inline native_url_opener_open_async_callback_t go_get_native_url_opener_open_async_callback_t(void) { return go_native_url_opener_open_async_callback_t; }
 extern void goCall_native_virtual_list_set_bind_slot_handler_callback_t(uintptr_t handle, long long arg0, int arg1);
 static inline void go_native_virtual_list_set_bind_slot_handler_callback_t(long long arg0, int arg1, void* data) { if (!data) return; goCall_native_virtual_list_set_bind_slot_handler_callback_t(*(uintptr_t*)data, arg0, arg1); }
 static inline native_virtual_list_set_bind_slot_handler_callback_t go_get_native_virtual_list_set_bind_slot_handler_callback_t(void) { return go_native_virtual_list_set_bind_slot_handler_callback_t; }

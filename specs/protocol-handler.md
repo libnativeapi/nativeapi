@@ -64,9 +64,10 @@ iOS 的 application / scene delegate 都由 Flutter 弱引用；插件须调用
 |---|---|---|---|
 | macOS | true | 检查 `CFBundleURLTypes` 是否声明；声明了就 `LSRegisterURL` 并返回 true，不改用户的默认处理程序 | `kAEGetURL` Apple event |
 | Windows | true | 写 `HKCU\Software\Classes\<scheme>`（`URL Protocol`、`DefaultIcon`、`shell\open\command = "<exe>" "%1"`），`SHChangeNotify`；MSIX 包内返回 false，由清单的 `uap:Protocol` 声明 | 命令行中第一个 scheme 至少两个字符的参数（排除 `C:\…` 路径）；`WM_COPYDATA` |
-| Android | 宿主接入后 true | `PackageManager.queryIntentActivities` 查本包是否有该 scheme 的 VIEW 过滤器 | 宿主转发的 VIEW intent |
-| iOS | 宿主接入后 true | 检查 `CFBundleURLTypes` | 宿主转发的 app / scene delegate 回调 |
-| Linux、OpenHarmony、WASM | false | false | 无 |
+| Android | 宿主接入或 `android_runtime` 初始化后 true | `PackageManager.queryIntentActivities` 查本包是否有该 scheme 的 VIEW 过滤器 | `android::AddNewIntentHandler` 自动捕获的 VIEW intent（含自定义 Scheme 与 HTTPS App Links）及外部宿主桥接（幂等去重） |
+| iOS | 宿主接入后 true | 检查 `CFBundleURLTypes`（Universal Links 由 Associated Domains 声明） | `ios::HandleOpenUrl`、`ios::HandleContinueUserActivity`（`NSUserActivityTypeBrowsingWeb` Universal Links）及 `UIApplicationDidFinishLaunchingNotification` / 宿主桥接 |
+| OpenHarmony | 宿主接入或 `ohos_runtime` 初始化后 true | 查询 `bundleManager.getBundleInfoForSelfSync` 校验 `skills[].uris` 声明 | `ohos::AddWantHandler` 捕获冷启动 `onCreate(want)` 与热唤醒 `onNewWant(want)` 的 `want.uri`（自定义 Scheme 与 `domainVerify: true` HTTPS App Linking） |
+| Linux、WASM | false | false | 无 |
 
 Android 的 Context 优先取桥接类给的，其次取 NativeActivity 宿主 `android::Initialize` 的。
 

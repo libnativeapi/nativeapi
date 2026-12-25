@@ -73,15 +73,26 @@ class UrlOpenResult {
   }
 }
 
-/// Opens HTTP/HTTPS links with the system's registered handler.
+/// Opens URLs (`http:`, `https:`, `mailto:`, `tel:`, `sms:`, custom schemes) with the system's registered handler.
+///
+/// Prefer OpenAsync() from UI event handlers and cross-platform code: it is safe to call from the UI main thread or any worker thread on every platform and delivers the UrlOpenResult once on the main UI thread without blocking.
+///
+/// ```cpp
+/// UrlOpener::GetInstance().OpenAsync("https://example.com",
+///     [](const UrlOpenResult& result) {
+///       if (!result.success) {
+///         // Inspect result.error_code and result.error_message.
+///       }
+///     });
+/// ```
 ///
 /// **Note:** Platform availability:
-/// - macOS: ✅ NSWorkspace URL dispatch.
-/// - Windows: ✅ ShellExecute URL dispatch.
-/// - Linux: ✅ GIO desktop URI dispatch.
-/// - Android: ❌ Not implemented in this native layer.
-/// - iOS: ✅ UIApplication URL dispatch.
-/// - OpenHarmony: ✅ Public UIAbilityContext dispatch after host/context attachment.
+/// - macOS: ✅ Fully supported - NSWorkspace URL dispatch
+/// - Windows: ✅ Fully supported - ShellExecute URL dispatch
+/// - Linux: ✅ Fully supported - GIO desktop URI dispatch
+/// - Android: ✅ Fully supported - Intent.ACTION_VIEW dispatch via android_runtime (adds FLAG_ACTIVITY_NEW_TASK when no foreground Activity is attached)
+/// - iOS: ✅ Fully supported - UIApplication openURL:options:completionHandler:
+/// - OpenHarmony: ✅ Fully supported - UIAbilityContext.openLink (with startAbility fallback for non-http/https schemes such as mailto:/tel:) after host/context attachment
 class UrlOpener {
   const UrlOpener._();
 
@@ -92,7 +103,19 @@ class UrlOpener {
     return c.native_url_opener_is_supported();
   }
 
-  /// Checks the link's scheme and platform handler. OpenHarmony queries the public bundle manager; declare http/https in the host module's querySchemes. A missing declaration, invalid link or unavailable handler returns false.
+  /// Checks whether a URL has a valid scheme and an available system handler.
+  ///
+  /// - `url`: The URL to probe.
+  ///
+  /// Returns: true if the URL is valid and the platform reports a handler; false for an invalid URL, unavailable handler, or missing manifest visibility.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ⚠️ Validation check - checks RFC 3986 scheme syntax
+  /// - Windows: ⚠️ Validation check - checks RFC 3986 scheme syntax
+  /// - Linux: ⚠️ Validation check - checks RFC 3986 scheme syntax
+  /// - Android: ✅ Fully supported - queries PackageManager.queryIntentActivities; on Android 11+ (API 30+), target schemes/intents must be declared in the app manifest `<queries>` element for package visibility
+  /// - iOS: ✅ Fully supported - queries UIApplication.canOpenURL (custom schemes require Info.plist `LSApplicationQueriesSchemes`)
+  /// - OpenHarmony: ✅ Fully supported - queries bundleManager.canOpenLink (declare target schemes in the host module's `querySchemes` in `module.json5`)
   bool canOpen(String url) {
     final urlNative = url.toNativeUtf8().cast<ffi.Char>();
     final result = c.native_url_opener_can_open(urlNative);
@@ -100,7 +123,13 @@ class UrlOpener {
     return result;
   }
 
-  /// Requests system URL dispatch. OpenHarmony requires a worker while the ArkTS UI thread processes the actual SDK completion callback. UI-thread calls fail explicitly. SDK foreground/permission rules apply; launch failure is returned as kInvocationFailed with its SDK diagnostic. Success acknowledges system dispatch, not network loading of the destination page.
+  /// Synchronously requests system URL dispatch.
+  ///
+  /// OpenHarmony requires a worker thread while the ArkTS UI thread processes the SDK completion callback; UI-thread calls fail explicitly. Prefer OpenAsync() when calling from the UI main thread.
+  ///
+  /// - `url`: The URL to open.
+  ///
+  /// Returns: UrlOpenResult describing dispatch success or failure. Success acknowledges system dispatch, not network loading of the destination.
   UrlOpenResult open(String url) {
     final urlNative = url.toNativeUtf8().cast<ffi.Char>();
     final raw = c.native_url_opener_open(urlNative);
@@ -111,5 +140,56 @@ class UrlOpener {
     c.native_url_open_result_free(rawPointer);
     pkg_ffi.calloc.free(rawPointer);
     return result;
+  }
+
+  /// Non-blocking URL dispatch safe to invoke from the UI main thread or any worker thread.
+  ///
+  /// Supports http/https links as well as system schemes declared by the host (mailto:, tel:, sms:, custom schemes). Invokes `callback` (if non-null) exactly once on the main UI thread with the dispatch outcome.
+  ///
+  /// - `url`: The URL to open.
+  /// - `callback`: Completion callback invoked once on the main UI thread with the UrlOpenResult.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - NSWorkspace dispatch with async RunOnMainThread callback
+  /// - Windows: ✅ Fully supported - ShellExecute dispatch with async RunOnMainThread callback
+  /// - Linux: ✅ Fully supported - GIO URI dispatch with async RunOnMainThread callback
+  /// - Android: ✅ Fully supported - Intent.ACTION_VIEW dispatch on the main Looper (adds FLAG_ACTIVITY_NEW_TASK when no foreground Activity is attached)
+  /// - iOS: ✅ Fully supported - -\[UIApplication openURL:options:completionHandler:\] on the main queue with zero blocking or nested run loops
+  /// - OpenHarmony: ✅ Fully supported - UIAbilityContext.openLink (mailto:/tel:/sms: fall back to startAbility) via non-blocking Promise callbacks on the ArkTS UI thread; safe to call directly from the UI main thread
+  void openAsync(String url, void Function(UrlOpenResult) callback) {
+    final urlNative = url.toNativeUtf8().cast<ffi.Char>();
+    final callbackCallable =
+        ffi.NativeCallable<
+          ffi.Void Function(
+            ffi.Pointer<ffi.Void>,
+            ffi.Uint64,
+            ffi.Pointer<ffi.Void>,
+          )
+        >.listener((
+          ffi.Pointer<ffi.Void> arg0,
+          int delivery,
+          ffi.Pointer<ffi.Void> _,
+        ) {
+          var accept = false;
+          try {
+            if (!c.native_event_delivery_is_active(delivery)) return;
+            if (arg0 == ffi.nullptr) return;
+            callback(
+              UrlOpenResult.fromNative(
+                arg0.cast<c.native_url_open_result_t>().ref,
+              ),
+            );
+            accept = true;
+          } finally {
+            c.native_event_delivery_complete(delivery, accept);
+          }
+        });
+    c.native_url_opener_open_async(
+      urlNative,
+      callbackCallable.nativeFunction.cast(),
+      NativeCallbacks.userData(callbackCallable),
+      NativeCallbacks.release,
+    );
+    pkg_ffi.calloc.free(urlNative);
   }
 }

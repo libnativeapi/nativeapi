@@ -72,5 +72,11 @@ public sealed partial class UrlOpener
         return result;
     }
 
+    public void OpenAsync(string url, Action<UrlOpenResult> callback)
+    {
+        UrlOpenerOpenAsyncCallbackNativeCallback nativeCallback = (arg0, delivery, userData) => { var accept = false; try { if (!Interop.native_event_delivery_is_active(delivery)) return; if (arg0 == IntPtr.Zero) return; var raw0 = Marshal.PtrToStructure<native_url_open_result_t>(arg0); callback(UrlOpenResult.FromRaw(in raw0)); accept = true; } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, accept); } };
+        Interop.native_url_opener_open_async(url, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
+    }
+
 }
 
