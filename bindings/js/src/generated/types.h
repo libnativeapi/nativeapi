@@ -29,6 +29,7 @@
 #include "capi/file_dialog_c.h"
 #include "capi/notification_manager_c.h"
 #include "capi/permission_manager_c.h"
+#include "capi/location_manager_c.h"
 #include "capi/image_c.h"
 #include "capi/capture_source_c.h"
 #include "capi/screen_capturer_c.h"
@@ -99,6 +100,13 @@ inline Value ToValue(const native_permission_request_item_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_permission_request_item_t* out, Arena& arena);
 inline Value ToValue(const native_permission_result_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_permission_result_t* out, Arena& arena);
+inline Value ToValue(const native_location_options_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_location_options_t* out, Arena& arena);
+inline Value ToValue(const native_location_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_location_t* out, Arena& arena);
+inline Value ToValue(const native_location_query_result_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_location_query_result_t* out, Arena& arena);
+inline Value ToValue(const native_location_event_t& event);
 inline Value ToValue(const native_capture_source_selection_options_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_capture_source_selection_options_t* out, Arena& arena);
 inline Value ToValue(const native_screen_capture_options_t& value);
@@ -629,6 +637,108 @@ inline bool FromJs(napi_env env, napi_value value, native_permission_result_t* o
   if (!GetField(env, value, "errorMessage", &field)) return false;
   if (field != nullptr && !GetString(env, field, arena, &out->error_message)) return false;
   return true;
+}
+
+inline Value ToValue(const native_location_options_t& value) {
+  Value result = Value::Object();
+  result.Set("accuracy", Value::Number(static_cast<double>(value.accuracy)));
+  result.Set("distanceFilterMeters", Value::Number(static_cast<double>(value.distance_filter_meters)));
+  result.Set("intervalMs", Value::Number(static_cast<double>(value.interval_ms)));
+  result.Set("timeoutMs", Value::Number(static_cast<double>(value.timeout_ms)));
+  result.Set("allowBackground", Value::Bool(value.allow_background));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_location_options_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "LocationOptions")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "accuracy", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->accuracy)) return false;
+  if (!GetField(env, value, "distanceFilterMeters", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->distance_filter_meters)) return false;
+  if (!GetField(env, value, "intervalMs", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->interval_ms)) return false;
+  if (!GetField(env, value, "timeoutMs", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->timeout_ms)) return false;
+  if (!GetField(env, value, "allowBackground", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->allow_background)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_location_t& value) {
+  Value result = Value::Object();
+  result.Set("latitude", Value::Number(static_cast<double>(value.latitude)));
+  result.Set("longitude", Value::Number(static_cast<double>(value.longitude)));
+  result.Set("altitude", Value::Number(static_cast<double>(value.altitude)));
+  result.Set("horizontalAccuracy", Value::Number(static_cast<double>(value.horizontal_accuracy)));
+  result.Set("verticalAccuracy", Value::Number(static_cast<double>(value.vertical_accuracy)));
+  result.Set("speedMps", Value::Number(static_cast<double>(value.speed_mps)));
+  result.Set("courseDegrees", Value::Number(static_cast<double>(value.course_degrees)));
+  result.Set("timestampMs", Value::Number(static_cast<double>(value.timestamp_ms)));
+  result.Set("isMock", Value::Bool(value.is_mock));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_location_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "Location")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "latitude", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->latitude)) return false;
+  if (!GetField(env, value, "longitude", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->longitude)) return false;
+  if (!GetField(env, value, "altitude", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->altitude)) return false;
+  if (!GetField(env, value, "horizontalAccuracy", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->horizontal_accuracy)) return false;
+  if (!GetField(env, value, "verticalAccuracy", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->vertical_accuracy)) return false;
+  if (!GetField(env, value, "speedMps", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->speed_mps)) return false;
+  if (!GetField(env, value, "courseDegrees", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->course_degrees)) return false;
+  if (!GetField(env, value, "timestampMs", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->timestamp_ms)) return false;
+  if (!GetField(env, value, "isMock", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_mock)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_location_query_result_t& value) {
+  Value result = Value::Object();
+  result.Set("status", Value::Number(static_cast<double>(value.status)));
+  result.Set("location", ToValue(value.location));
+  result.Set("errorMessage", Value::String(value.error_message));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_location_query_result_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "LocationQueryResult")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "status", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->status)) return false;
+  if (!GetField(env, value, "location", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->location, arena)) return false;
+  if (!GetField(env, value, "errorMessage", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->error_message)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_location_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_LOCATION_EVENT_TYPE_UPDATED:
+      result.Set("type", Value::String("updated"));
+      result.Set("location", ToValue(event.data.updated.location));
+      break;
+    case NATIVE_LOCATION_EVENT_TYPE_FAILED:
+      result.Set("type", Value::String("failed"));
+      result.Set("status", Value::Number(static_cast<double>(event.data.failed.status)));
+      result.Set("message", Value::String(event.data.failed.message));
+      break;
+    default:
+      return Value::Null();
+  }
+  return result;
 }
 
 inline Value ToValue(const native_capture_source_selection_options_t& value) {

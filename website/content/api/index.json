@@ -1149,6 +1149,161 @@
       ]
     },
     {
+      "id": "location_manager",
+      "header": "location_manager.h",
+      "items": [
+        {
+          "key": "GeoPlace",
+          "kind": "class",
+          "summary": "Geocoded structured address (IdTypeTag = 53).",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "GeocodeSession",
+          "kind": "class",
+          "summary": "Immutable snapshot of a forward or reverse geocode query (IdTypeTag = 54).",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "LocationManager",
+          "kind": "singleton",
+          "summary": "Unified cross-platform single-shot/continuous location and geocoding manager.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "LocationOptions",
+          "kind": "struct",
+          "summary": "Configuration options for single-shot and continuous location requests.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "Location",
+          "kind": "struct",
+          "summary": "Pure POD WGS-84 coordinate fix safe to embed inside Event subclasses.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "LocationQueryResult",
+          "kind": "struct",
+          "summary": "Result payload delivered to RequestSingleLocation() callbacks.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "LocationAccuracy",
+          "kind": "enum",
+          "summary": "Desired horizontal accuracy tier for location fixes.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "LocationStatus",
+          "kind": "enum",
+          "summary": "Normalized cross-platform status code for location and geocoding operations.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "LocationEvent",
+          "kind": "event",
+          "summary": "Base event for continuous location updates and errors.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "LocationRequestId",
+          "kind": "alias",
+          "summary": "Opaque identifier for a single-shot location request.",
+          "languages": [
+            "cpp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "image",
       "header": "image.h",
       "items": [

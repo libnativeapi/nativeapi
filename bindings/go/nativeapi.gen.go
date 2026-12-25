@@ -3067,6 +3067,390 @@ func (pm permissionManager) OpenAppSettingsAsync(callback func(bool)) {
 	C.native_permission_manager_open_app_settings_async(cArg0Fn, cArg0Data, cArg0Release)
 }
 
+type LocationRequestID uint64
+type LocationAccuracy int32
+
+const (
+	LocationAccuracyReduced           LocationAccuracy = 0
+	LocationAccuracyHundredMeters     LocationAccuracy = 1
+	LocationAccuracyTenMeters         LocationAccuracy = 2
+	LocationAccuracyBest              LocationAccuracy = 3
+	LocationAccuracyBestForNavigation LocationAccuracy = 4
+)
+
+type LocationStatus int32
+
+const (
+	LocationStatusOk               LocationStatus = 0
+	LocationStatusCancelled        LocationStatus = 1
+	LocationStatusPermissionDenied LocationStatus = 2
+	LocationStatusServiceDisabled  LocationStatus = 3
+	LocationStatusTimeout          LocationStatus = 4
+	LocationStatusNetworkError     LocationStatus = 5
+	LocationStatusFailed           LocationStatus = 6
+	LocationStatusUnsupported      LocationStatus = 7
+)
+
+type LocationOptions struct {
+	Accuracy             LocationAccuracy
+	DistanceFilterMeters float64
+	IntervalMs           int64
+	TimeoutMs            int64
+	AllowBackground      bool
+}
+
+func fromCLocationOptions(raw C.native_location_options_t) LocationOptions {
+	return LocationOptions{
+		Accuracy:             LocationAccuracy(raw.accuracy),
+		DistanceFilterMeters: float64(raw.distance_filter_meters),
+		IntervalMs:           int64(raw.interval_ms),
+		TimeoutMs:            int64(raw.timeout_ms),
+		AllowBackground:      bool(raw.allow_background),
+	}
+}
+func toCLocationOptions(value LocationOptions) (C.native_location_options_t, func()) {
+	var raw C.native_location_options_t
+	var cleanup []func()
+	raw.accuracy = C.native_location_accuracy_t(value.Accuracy)
+	raw.distance_filter_meters = C.double(value.DistanceFilterMeters)
+	raw.interval_ms = C.longlong(value.IntervalMs)
+	raw.timeout_ms = C.longlong(value.TimeoutMs)
+	raw.allow_background = C.bool(value.AllowBackground)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type Location struct {
+	Latitude           float64
+	Longitude          float64
+	Altitude           float64
+	HorizontalAccuracy float64
+	VerticalAccuracy   float64
+	SpeedMps           float64
+	CourseDegrees      float64
+	TimestampMs        int64
+	IsMock             bool
+}
+
+func fromCLocation(raw C.native_location_t) Location {
+	return Location{
+		Latitude:           float64(raw.latitude),
+		Longitude:          float64(raw.longitude),
+		Altitude:           float64(raw.altitude),
+		HorizontalAccuracy: float64(raw.horizontal_accuracy),
+		VerticalAccuracy:   float64(raw.vertical_accuracy),
+		SpeedMps:           float64(raw.speed_mps),
+		CourseDegrees:      float64(raw.course_degrees),
+		TimestampMs:        int64(raw.timestamp_ms),
+		IsMock:             bool(raw.is_mock),
+	}
+}
+func toCLocation(value Location) (C.native_location_t, func()) {
+	var raw C.native_location_t
+	var cleanup []func()
+	raw.latitude = C.double(value.Latitude)
+	raw.longitude = C.double(value.Longitude)
+	raw.altitude = C.double(value.Altitude)
+	raw.horizontal_accuracy = C.double(value.HorizontalAccuracy)
+	raw.vertical_accuracy = C.double(value.VerticalAccuracy)
+	raw.speed_mps = C.double(value.SpeedMps)
+	raw.course_degrees = C.double(value.CourseDegrees)
+	raw.timestamp_ms = C.longlong(value.TimestampMs)
+	raw.is_mock = C.bool(value.IsMock)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type LocationQueryResult struct {
+	Status       LocationStatus
+	Location     Location
+	ErrorMessage string
+}
+
+func fromCLocationQueryResult(raw C.native_location_query_result_t) LocationQueryResult {
+	return LocationQueryResult{
+		Status:       LocationStatus(raw.status),
+		Location:     fromCLocation(raw.location),
+		ErrorMessage: C.GoString(raw.error_message),
+	}
+}
+func toCLocationQueryResult(value LocationQueryResult) (C.native_location_query_result_t, func()) {
+	var raw C.native_location_query_result_t
+	var cleanup []func()
+	raw.status = C.native_location_status_t(value.Status)
+	cField1, cField1Cleanup := toCLocation(value.Location)
+	cleanup = append(cleanup, func() { cField1Cleanup() })
+	raw.location = cField1
+	cField2 := C.CString(value.ErrorMessage)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField2)) })
+	raw.error_message = cField2
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+// LocationEventType identifies the active event variant.
+type LocationEventType int32
+
+const (
+	LocationEventUpdated LocationEventType = 0
+	LocationEventFailed  LocationEventType = 1
+)
+
+// LocationEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type LocationEvent struct {
+	Type     LocationEventType
+	Location Location
+	Status   LocationStatus
+	Message  string
+}
+
+func fromCLocationEvent(raw *C.native_location_event_t) LocationEvent {
+	value := LocationEvent{Type: LocationEventType(raw._type)}
+	switch value.Type {
+	case LocationEventUpdated:
+		value.Location = fromCLocation(C.go_native_location_event_t_updated_Location(raw))
+	case LocationEventFailed:
+		value.Status = LocationStatus(C.go_native_location_event_t_failed_Status(raw))
+		value.Message = C.GoString(C.go_native_location_event_t_failed_Message(raw))
+	}
+	return value
+}
+
+//export goEvent_native_location_event_t
+func goEvent_native_location_event_t(handle C.uintptr_t, event *C.native_location_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(LocationEvent))(fromCLocationEvent(event))
+}
+
+type GeoPlace struct{ *nativeHandle }
+
+func wrapGeoPlace(value uint64, borrowed bool) *GeoPlace {
+	if value == 0 {
+		return nil
+	}
+	return wrapGeoPlaceState(newNativeHandle(value, borrowed))
+}
+func wrapGeoPlaceState(state *nativeHandle) *GeoPlace {
+	return &GeoPlace{state}
+}
+func (gp *GeoPlace) nativeHandleValue() uint64 {
+	if gp == nil || gp.nativeHandle == nil {
+		return 0
+	}
+	return gp.nativeHandle.nativeHandleValue()
+}
+func (gp *GeoPlace) Release() {
+	if gp.nativeHandleValue() != 0 {
+		releaseNativeHandle(gp.nativeHandle, func(v uint64) { C.native_geo_place_free(C.native_geo_place_t(v)) })
+	}
+}
+func (gp *GeoPlace) Name() string {
+	result := C.native_geo_place_get_name(C.native_geo_place_t(gp.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (gp *GeoPlace) FormattedAddress() string {
+	result := C.native_geo_place_get_formatted_address(C.native_geo_place_t(gp.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (gp *GeoPlace) Country() string {
+	result := C.native_geo_place_get_country(C.native_geo_place_t(gp.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (gp *GeoPlace) CountryCode() string {
+	result := C.native_geo_place_get_country_code(C.native_geo_place_t(gp.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (gp *GeoPlace) AdministrativeArea() string {
+	result := C.native_geo_place_get_administrative_area(C.native_geo_place_t(gp.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (gp *GeoPlace) Locality() string {
+	result := C.native_geo_place_get_locality(C.native_geo_place_t(gp.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (gp *GeoPlace) SubLocality() string {
+	result := C.native_geo_place_get_sub_locality(C.native_geo_place_t(gp.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (gp *GeoPlace) Thoroughfare() string {
+	result := C.native_geo_place_get_thoroughfare(C.native_geo_place_t(gp.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (gp *GeoPlace) PostalCode() string {
+	result := C.native_geo_place_get_postal_code(C.native_geo_place_t(gp.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (gp *GeoPlace) Latitude() float64 {
+	result := C.native_geo_place_get_latitude(C.native_geo_place_t(gp.nativeHandleValue()))
+	return float64(result)
+}
+func (gp *GeoPlace) Longitude() float64 {
+	result := C.native_geo_place_get_longitude(C.native_geo_place_t(gp.nativeHandleValue()))
+	return float64(result)
+}
+
+type GeocodeSession struct{ *nativeHandle }
+
+func wrapGeocodeSession(value uint64, borrowed bool) *GeocodeSession {
+	if value == 0 {
+		return nil
+	}
+	return wrapGeocodeSessionState(newNativeHandle(value, borrowed))
+}
+func wrapGeocodeSessionState(state *nativeHandle) *GeocodeSession {
+	return &GeocodeSession{state}
+}
+func (gs *GeocodeSession) nativeHandleValue() uint64 {
+	if gs == nil || gs.nativeHandle == nil {
+		return 0
+	}
+	return gs.nativeHandle.nativeHandleValue()
+}
+func (gs *GeocodeSession) Release() {
+	if gs.nativeHandleValue() != 0 {
+		releaseNativeHandle(gs.nativeHandle, func(v uint64) { C.native_geocode_session_free(C.native_geocode_session_t(v)) })
+	}
+}
+func (gs *GeocodeSession) Status() LocationStatus {
+	result := C.native_geocode_session_get_status(C.native_geocode_session_t(gs.nativeHandleValue()))
+	return LocationStatus(result)
+}
+func (gs *GeocodeSession) ErrorMessage() string {
+	result := C.native_geocode_session_get_error_message(C.native_geocode_session_t(gs.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (gs *GeocodeSession) Places() []*GeoPlace {
+	result := C.native_geocode_session_get_places(C.native_geocode_session_t(gs.nativeHandleValue()))
+	defer C.native_geo_place_list_release(&result)
+	return listGeoPlaceFromC(result, false)
+}
+
+type locationManager struct{}
+
+var LocationManager = locationManager{}
+
+func (lm locationManager) IsSupported() bool {
+	result := C.native_location_manager_is_supported()
+	return bool(result)
+}
+func (lm locationManager) IsGeocodingSupported() bool {
+	result := C.native_location_manager_is_geocoding_supported()
+	return bool(result)
+}
+func (lm locationManager) IsLocationServiceEnabled() bool {
+	result := C.native_location_manager_is_location_service_enabled()
+	return bool(result)
+}
+func (lm locationManager) RequestSingleLocation(options LocationOptions, callback func(LocationQueryResult)) LocationRequestID {
+	cArg0, cArg0Cleanup := toCLocationOptions(options)
+	defer cArg0Cleanup()
+	var cArg1Fn C.native_location_manager_request_single_location_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if callback != nil {
+		cArg1Data = newCallback(callback)
+		cArg1Fn = C.native_location_manager_request_single_location_callback_t(C.go_get_native_location_manager_request_single_location_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	result := C.native_location_manager_request_single_location(cArg0, cArg1Fn, cArg1Data, cArg1Release)
+	return LocationRequestID(result)
+}
+func (lm locationManager) CancelSingleLocation(requestID LocationRequestID) error {
+	result := C.native_location_manager_cancel_single_location(C.native_location_request_id_t(requestID))
+	if !bool(result) {
+		return nativeError("LocationManager.CancelSingleLocation")
+	}
+	return nil
+}
+func (lm locationManager) IsSingleLocationPending(requestID LocationRequestID) bool {
+	result := C.native_location_manager_is_single_location_pending(C.native_location_request_id_t(requestID))
+	return bool(result)
+}
+func (lm locationManager) StartUpdating(options LocationOptions) error {
+	cArg0, cArg0Cleanup := toCLocationOptions(options)
+	defer cArg0Cleanup()
+	result := C.native_location_manager_start_updating(cArg0)
+	if !bool(result) {
+		return nativeError("LocationManager.StartUpdating")
+	}
+	return nil
+}
+func (lm locationManager) StopUpdating() {
+	C.native_location_manager_stop_updating()
+}
+func (lm locationManager) IsUpdating() bool {
+	result := C.native_location_manager_is_updating()
+	return bool(result)
+}
+func (lm locationManager) ReverseGeocode(latitude, longitude float64, locale string, callback func(*GeocodeSession)) {
+	cArg2 := C.CString(locale)
+	defer C.free(unsafe.Pointer(cArg2))
+	var cArg3Fn C.native_location_manager_reverse_geocode_callback_t
+	var cArg3Data unsafe.Pointer
+	var cArg3Release C.native_release_user_data_t
+	if callback != nil {
+		cArg3Data = newCallback(callback)
+		cArg3Fn = C.native_location_manager_reverse_geocode_callback_t(C.go_get_native_location_manager_reverse_geocode_callback_t())
+		cArg3Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_location_manager_reverse_geocode(C.double(latitude), C.double(longitude), cArg2, cArg3Fn, cArg3Data, cArg3Release)
+}
+func (lm locationManager) GeocodeAddress(address, locale string, callback func(*GeocodeSession)) {
+	cArg0 := C.CString(address)
+	defer C.free(unsafe.Pointer(cArg0))
+	cArg1 := C.CString(locale)
+	defer C.free(unsafe.Pointer(cArg1))
+	var cArg2Fn C.native_location_manager_geocode_address_callback_t
+	var cArg2Data unsafe.Pointer
+	var cArg2Release C.native_release_user_data_t
+	if callback != nil {
+		cArg2Data = newCallback(callback)
+		cArg2Fn = C.native_location_manager_geocode_address_callback_t(C.go_get_native_location_manager_geocode_address_callback_t())
+		cArg2Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_location_manager_geocode_address(cArg0, cArg1, cArg2Fn, cArg2Data, cArg2Release)
+}
+func (lm locationManager) AddListener(callback func(LocationEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("LocationManager.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_location_manager_add_listener(C.native_location_event_callback_t(C.go_get_native_location_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("LocationManager.AddListener")
+	}
+	return ListenerID(id), nil
+}
+func (lm locationManager) RemoveListener(id ListenerID) error {
+	if !bool(C.native_location_manager_remove_listener(C.native_listener_id_t(id))) {
+		return nativeError("LocationManager.RemoveListener")
+	}
+	return nil
+}
+
 type Image struct{ *nativeHandle }
 
 func wrapImage(value uint64, borrowed bool) *Image {
@@ -9006,6 +9390,13 @@ func listDisplayFromC(raw C.native_display_list_t, borrowed bool) []*Display {
 	}
 	return result
 }
+func listGeoPlaceFromC(raw C.native_geo_place_list_t, borrowed bool) []*GeoPlace {
+	result := make([]*GeoPlace, int(raw.count))
+	for i, handle := range unsafe.Slice(raw.geo_places, int(raw.count)) {
+		result[i] = wrapGeoPlace(uint64(handle), borrowed)
+	}
+	return result
+}
 func listMenuItemFromC(raw C.native_menu_item_list_t, borrowed bool) []*MenuItem {
 	result := make([]*MenuItem, int(raw.count))
 	for i, handle := range unsafe.Slice(raw.menu_items, int(raw.count)) {
@@ -9314,6 +9705,57 @@ func goCall_native_clipboard_write_text_async_callback_t(handle C.uintptr_t, arg
 func goCall_native_file_dialog_open_async_callback_t(handle C.uintptr_t, arg0 C.bool) {
 	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
+//export goCall_native_location_manager_geocode_address_callback_t
+func goCall_native_location_manager_geocode_address_callback_t(handle C.uintptr_t, arg0 C.native_geocode_session_t, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	cgo.Handle(handle).Value().(func(*GeocodeSession))(wrapGeocodeSession(uint64(C.native_handle_retain(arg0)), false))
+	accept = true
+}
+
+//export goCall_native_location_manager_request_single_location_callback_t
+func goCall_native_location_manager_request_single_location_callback_t(handle C.uintptr_t, arg0 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	if arg0 == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(LocationQueryResult))(fromCLocationQueryResult(*(*C.native_location_query_result_t)(arg0)))
+	accept = true
+}
+
+//export goCall_native_location_manager_reverse_geocode_callback_t
+func goCall_native_location_manager_reverse_geocode_callback_t(handle C.uintptr_t, arg0 C.native_geocode_session_t, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	cgo.Handle(handle).Value().(func(*GeocodeSession))(wrapGeocodeSession(uint64(C.native_handle_retain(arg0)), false))
+	accept = true
 }
 
 //export goCall_native_permission_manager_open_app_settings_async_callback_t

@@ -643,6 +643,91 @@ enum PermissionStatus {
   };
 }
 
+/// Opaque identifier for a single-shot location request.
+///
+/// A value of 0 indicates that no pending request was scheduled (for example, when the platform does not support location services).
+typedef LocationRequestId = int;
+
+/// Desired horizontal accuracy tier for location fixes.
+enum LocationAccuracy {
+  /// Coarse / approximate city-level accuracy (~3-5 km), lowest power usage.
+  reduced(0),
+
+  /// Approximate accuracy within roughly 100 meters.
+  hundredMeters(1),
+
+  /// High accuracy within roughly 10 meters.
+  tenMeters(2),
+
+  /// Highest general-purpose accuracy available from platform providers.
+  best(3),
+
+  /// Highest accuracy tuned for turn-by-turn navigation, highest power usage.
+  bestForNavigation(4);
+
+  /// Creates a [LocationAccuracy] with its native integer [value].
+  const LocationAccuracy(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [LocationAccuracy] matching [value], falling back to [LocationAccuracy.reduced].
+  static LocationAccuracy fromValue(int value) => switch (value) {
+    0 => LocationAccuracy.reduced,
+    1 => LocationAccuracy.hundredMeters,
+    2 => LocationAccuracy.tenMeters,
+    3 => LocationAccuracy.best,
+    4 => LocationAccuracy.bestForNavigation,
+    _ => LocationAccuracy.reduced,
+  };
+}
+
+/// Normalized cross-platform status code for location and geocoding operations.
+enum LocationStatus {
+  /// Operation succeeded.
+  ok(0),
+
+  /// Operation was explicitly cancelled by the caller.
+  cancelled(1),
+
+  /// Location permission was denied or restricted by the user or OS policy.
+  permissionDenied(2),
+
+  /// System-wide location services are disabled or unavailable.
+  serviceDisabled(3),
+
+  /// Request timed out before a valid fix could be obtained.
+  timeout(4),
+
+  /// A network error prevented obtaining a fix or completing geocoding.
+  networkError(5),
+
+  /// Operation failed due to a platform or invalid-input error.
+  failed(6),
+
+  /// Location or geocoding is not supported on the current platform or device.
+  unsupported(7);
+
+  /// Creates a [LocationStatus] with its native integer [value].
+  const LocationStatus(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [LocationStatus] matching [value], falling back to [LocationStatus.ok].
+  static LocationStatus fromValue(int value) => switch (value) {
+    0 => LocationStatus.ok,
+    1 => LocationStatus.cancelled,
+    2 => LocationStatus.permissionDenied,
+    3 => LocationStatus.serviceDisabled,
+    4 => LocationStatus.timeout,
+    5 => LocationStatus.networkError,
+    6 => LocationStatus.failed,
+    7 => LocationStatus.unsupported,
+    _ => LocationStatus.ok,
+  };
+}
+
 /// The kind of content bound to a capture source.
 enum CaptureSourceType {
   /// No live target.
