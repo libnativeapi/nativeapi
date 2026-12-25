@@ -692,6 +692,102 @@
       ]
     },
     {
+      "id": "network_monitor",
+      "header": "network_monitor.h",
+      "items": [
+        {
+          "key": "NetworkMonitor",
+          "kind": "singleton",
+          "summary": "Monitors system network connectivity, transport media, metered/low-data state, and delivers deduplicated change notifications on the platform main thread.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NetworkState",
+          "kind": "struct",
+          "summary": "Pure POD snapshot of current network state (zero heap ownership across Event C ABI).",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NetworkConnectivity",
+          "kind": "enum",
+          "summary": "Overall network connectivity level reported by the operating system.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NetworkTransport",
+          "kind": "enum",
+          "summary": "Underlying network transport medium.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "CellularGeneration",
+          "kind": "enum",
+          "summary": "Active cellular radio access generation.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NetworkEvent",
+          "kind": "event",
+          "summary": "Base class for network monitoring events.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "system_typography",
       "header": "system_typography.h",
       "items": [

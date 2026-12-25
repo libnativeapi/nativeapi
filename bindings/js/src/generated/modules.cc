@@ -20,6 +20,7 @@ void RegisterFileManager(napi_env env, napi_value exports);
 void RegisterProtocolHandler(napi_env env, napi_value exports);
 void RegisterAppInfo(napi_env env, napi_value exports);
 void RegisterDeviceInfo(napi_env env, napi_value exports);
+void RegisterNetworkMonitor(napi_env env, napi_value exports);
 void RegisterSystemTypography(napi_env env, napi_value exports);
 void RegisterFontManager(napi_env env, napi_value exports);
 void RegisterPreferences(napi_env env, napi_value exports);
@@ -71,6 +72,7 @@ void RegisterGenerated(napi_env env, napi_value exports) {
   RegisterProtocolHandler(env, exports);
   RegisterAppInfo(env, exports);
   RegisterDeviceInfo(env, exports);
+  RegisterNetworkMonitor(env, exports);
   RegisterSystemTypography(env, exports);
   RegisterFontManager(env, exports);
   RegisterPreferences(env, exports);

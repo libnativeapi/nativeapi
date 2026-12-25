@@ -137,6 +137,22 @@ class native_protocol_handler_event_t(Structure):
     pass
 
 
+class native_network_state_t(Structure):
+    pass
+
+
+class native_network_event_changed_t(Structure):
+    pass
+
+
+class native_network_event_data_t(Union):
+    pass
+
+
+class native_network_event_t(Structure):
+    pass
+
+
 class native_system_font_info_t(Structure):
     pass
 
@@ -521,6 +537,10 @@ class native_control_size_list_t(Structure):
     pass
 
 
+class native_network_transport_list_t(Structure):
+    pass
+
+
 class native_display_list_t(Structure):
     pass
 
@@ -647,6 +667,11 @@ native_keyboard_event_callback_t = CFUNCTYPE(
 native_longlong_callback_t = CFUNCTYPE(None, c_longlong, c_void_p)
 native_longlong_int_callback_t = CFUNCTYPE(None, c_longlong, c_int, c_void_p)
 native_menu_event_callback_t = CFUNCTYPE(None, POINTER(native_menu_event_t), c_void_p)
+native_network_event_callback_t = CFUNCTYPE(
+    None,
+    POINTER(native_network_event_t),
+    c_void_p,
+)
 native_notification_event_callback_t = CFUNCTYPE(
     None,
     POINTER(native_notification_event_t),
@@ -797,6 +822,25 @@ native_protocol_handler_event_data_t._fields_ = [
 native_protocol_handler_event_t._fields_ = [
     ("type", c_int),
     ("data", native_protocol_handler_event_data_t),
+]
+native_network_state_t._fields_ = [
+    ("connectivity", c_int),
+    ("primary_transport", c_int),
+    ("cellular_generation", c_int),
+    ("is_online", c_bool),
+    ("is_metered", c_bool),
+    ("is_constrained", c_bool),
+    ("is_vpn_active", c_bool),
+]
+native_network_event_changed_t._fields_ = [
+    ("state", native_network_state_t),
+]
+native_network_event_data_t._fields_ = [
+    ("changed", native_network_event_changed_t),
+]
+native_network_event_t._fields_ = [
+    ("type", c_int),
+    ("data", native_network_event_data_t),
 ]
 native_system_font_info_t._fields_ = [
     ("family_name", c_char_p),
@@ -1240,6 +1284,10 @@ native_control_size_list_t._fields_ = [
     ("values", POINTER(c_int)),
     ("count", c_long),
 ]
+native_network_transport_list_t._fields_ = [
+    ("values", POINTER(c_int)),
+    ("count", c_long),
+]
 native_display_list_t._fields_ = [
     ("displays", POINTER(c_uint64)),
     ("count", c_long),
@@ -1470,6 +1518,18 @@ native_device_info_get_os_name = function("native_device_info_get_os_name", c_vo
 native_device_info_get_os_version = function("native_device_info_get_os_version", c_void_p, [])
 native_device_info_get_kernel_version = function("native_device_info_get_kernel_version", c_void_p, [])
 native_device_info_get_architecture = function("native_device_info_get_architecture", c_void_p, [])
+
+# network_monitor.h
+
+native_network_transport_list_free = function("native_network_transport_list_free", None, [POINTER(native_network_transport_list_t)])
+native_network_monitor_is_supported = function("native_network_monitor_is_supported", c_bool, [])
+native_network_monitor_get_state = function("native_network_monitor_get_state", native_network_state_t, [])
+native_network_monitor_get_active_transports = function("native_network_monitor_get_active_transports", native_network_transport_list_t, [])
+native_network_monitor_is_online = function("native_network_monitor_is_online", c_bool, [])
+native_network_monitor_is_metered = function("native_network_monitor_is_metered", c_bool, [])
+native_network_monitor_is_constrained = function("native_network_monitor_is_constrained", c_bool, [])
+native_network_monitor_add_listener = function("native_network_monitor_add_listener", c_uint64, [native_network_event_callback_t, c_void_p, native_release_user_data_t])
+native_network_monitor_remove_listener = function("native_network_monitor_remove_listener", c_bool, [c_uint64])
 
 # system_typography.h
 

@@ -166,6 +166,15 @@ from .message_dialog import (
     MessageDialog,
     MessageDialogResult,
 )
+from .network_monitor import (
+    CellularGeneration,
+    NetworkChangedEvent,
+    NetworkConnectivity,
+    NetworkEvent,
+    NetworkMonitor,
+    NetworkState,
+    NetworkTransport,
+)
 from .notification_manager import (
     NotificationActivatedEvent,
     NotificationClosedEvent,
@@ -397,6 +406,7 @@ __all__ = [
     "CaptureSource",
     "CaptureSourceSelectionOptions",
     "CaptureSourceType",
+    "CellularGeneration",
     "Checkbox",
     "Clipboard",
     "ClipboardChangedEvent",
@@ -481,6 +491,12 @@ __all__ = [
     "ModifierKeysChangedEvent",
     "NativeApiError",
     "NativeObject",
+    "NetworkChangedEvent",
+    "NetworkConnectivity",
+    "NetworkEvent",
+    "NetworkMonitor",
+    "NetworkState",
+    "NetworkTransport",
     "NotificationActivatedEvent",
     "NotificationCloseReason",
     "NotificationClosedEvent",

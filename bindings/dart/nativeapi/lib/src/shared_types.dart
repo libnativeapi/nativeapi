@@ -338,6 +338,116 @@ enum FileReadTextStatus {
   };
 }
 
+/// Overall network connectivity level reported by the operating system.
+enum NetworkConnectivity {
+  /// Connectivity state cannot be determined (unsupported platform or missing permission).
+  unknown(0),
+
+  /// Disconnected or Airplane Mode; no active network route.
+  none(1),
+
+  /// Connected to local link/router or behind a captive portal without verified internet.
+  local(2),
+
+  /// Internet reachability verified by the OS connectivity probe.
+  validated(3);
+
+  /// Creates a [NetworkConnectivity] with its native integer [value].
+  const NetworkConnectivity(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [NetworkConnectivity] matching [value], falling back to [NetworkConnectivity.unknown].
+  static NetworkConnectivity fromValue(int value) => switch (value) {
+    0 => NetworkConnectivity.unknown,
+    1 => NetworkConnectivity.none,
+    2 => NetworkConnectivity.local,
+    3 => NetworkConnectivity.validated,
+    _ => NetworkConnectivity.unknown,
+  };
+}
+
+/// Underlying network transport medium.
+enum NetworkTransport {
+  /// No active network transport.
+  none(0),
+
+  /// Wi-Fi wireless transport.
+  wifi(1),
+
+  /// Cellular / mobile data transport.
+  cellular(2),
+
+  /// Wired Ethernet transport.
+  ethernet(3),
+
+  /// Virtual Private Network (VPN) tunnel transport.
+  vpn(4),
+
+  /// Bluetooth PAN / tethering transport.
+  bluetooth(5),
+
+  /// Local loopback interface.
+  loopback(6),
+
+  /// Another active transport not represented by the values above.
+  other(7);
+
+  /// Creates a [NetworkTransport] with its native integer [value].
+  const NetworkTransport(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [NetworkTransport] matching [value], falling back to [NetworkTransport.none].
+  static NetworkTransport fromValue(int value) => switch (value) {
+    0 => NetworkTransport.none,
+    1 => NetworkTransport.wifi,
+    2 => NetworkTransport.cellular,
+    3 => NetworkTransport.ethernet,
+    4 => NetworkTransport.vpn,
+    5 => NetworkTransport.bluetooth,
+    6 => NetworkTransport.loopback,
+    7 => NetworkTransport.other,
+    _ => NetworkTransport.none,
+  };
+}
+
+/// Active cellular radio access generation.
+enum CellularGeneration {
+  /// Cellular generation is unknown, unavailable, or not on a cellular link.
+  unknown(0),
+
+  /// 2G (GPRS, EDGE, CDMA 1x, iDEN, GSM).
+  gen2G(1),
+
+  /// 3G (UMTS, EV-DO, HSDPA, HSUPA, HSPA, HSPA+, TD-SCDMA).
+  gen3G(2),
+
+  /// 4G (LTE, LTE-A, IWLAN).
+  gen4G(3),
+
+  /// 5G (NR SA / NSA).
+  gen5G(4);
+
+  /// Creates a [CellularGeneration] with its native integer [value].
+  const CellularGeneration(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [CellularGeneration] matching [value], falling back to [CellularGeneration.unknown].
+  static CellularGeneration fromValue(int value) => switch (value) {
+    0 => CellularGeneration.unknown,
+    1 => CellularGeneration.gen2G,
+    2 => CellularGeneration.gen3G,
+    3 => CellularGeneration.gen4G,
+    4 => CellularGeneration.gen5G,
+    _ => CellularGeneration.unknown,
+  };
+}
+
 /// Standard control size tiers for system-aligned UI controls.
 ///
 /// `Regular` is the default neutral tier. Not every operating system defines native metrics for all five tiers; callers can inspect `ControlSizingMetrics::is_native_tier` or `SystemTypography::GetSupportedControlSizes()` to distinguish native OS tiers from scaled fallback tiers.

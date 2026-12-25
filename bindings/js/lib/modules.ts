@@ -16,6 +16,7 @@ export * from "./file_manager.ts";
 export * from "./protocol_handler.ts";
 export * from "./app_info.ts";
 export * from "./device_info.ts";
+export * from "./network_monitor.ts";
 export * from "./system_typography.ts";
 export * from "./font_manager.ts";
 export * from "./preferences.ts";
