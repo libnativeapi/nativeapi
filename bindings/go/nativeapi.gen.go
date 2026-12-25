@@ -1698,6 +1698,71 @@ func (di deviceInfo) Architecture() string {
 	return C.GoString(result)
 }
 
+type HapticImpactStyle int32
+
+const (
+	HapticImpactStyleMedium HapticImpactStyle = 0
+	HapticImpactStyleLight  HapticImpactStyle = 1
+	HapticImpactStyleHeavy  HapticImpactStyle = 2
+	HapticImpactStyleSoft   HapticImpactStyle = 3
+	HapticImpactStyleRigid  HapticImpactStyle = 4
+)
+
+type HapticNotificationType int32
+
+const (
+	HapticNotificationTypeSuccess HapticNotificationType = 0
+	HapticNotificationTypeWarning HapticNotificationType = 1
+	HapticNotificationTypeError   HapticNotificationType = 2
+)
+
+type haptics struct{}
+
+var Haptics = haptics{}
+
+func (h haptics) IsSupported() bool {
+	result := C.native_haptics_is_supported()
+	return bool(result)
+}
+func (h haptics) IsCustomVibrationSupported() bool {
+	result := C.native_haptics_is_custom_vibration_supported()
+	return bool(result)
+}
+func (h haptics) Prepare() {
+	C.native_haptics_prepare()
+}
+func (h haptics) Impact(style HapticImpactStyle) error {
+	result := C.native_haptics_impact(C.native_haptic_impact_style_t(style))
+	if !bool(result) {
+		return nativeError("Haptics.Impact")
+	}
+	return nil
+}
+func (h haptics) Notify(kind HapticNotificationType) error {
+	result := C.native_haptics_notify(C.native_haptic_notification_type_t(kind))
+	if !bool(result) {
+		return nativeError("Haptics.Notify")
+	}
+	return nil
+}
+func (h haptics) SelectionChanged() error {
+	result := C.native_haptics_selection_changed()
+	if !bool(result) {
+		return nativeError("Haptics.SelectionChanged")
+	}
+	return nil
+}
+func (h haptics) Vibrate(durationMs int64, intensity float64) error {
+	result := C.native_haptics_vibrate(C.longlong(durationMs), C.double(intensity))
+	if !bool(result) {
+		return nativeError("Haptics.Vibrate")
+	}
+	return nil
+}
+func (h haptics) Cancel() {
+	C.native_haptics_cancel()
+}
+
 type ControlSize int32
 
 const (

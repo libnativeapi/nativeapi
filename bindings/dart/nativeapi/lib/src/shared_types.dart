@@ -338,6 +338,66 @@ enum FileReadTextStatus {
   };
 }
 
+/// Semantic intensity styles for impact haptic feedback.
+enum HapticImpactStyle {
+  /// Balanced default impact suitable for standard UI collisions and snaps.
+  medium(0),
+
+  /// Light, subtle tap suitable for small controls and delicate interactions.
+  light(1),
+
+  /// Strong, pronounced impact suitable for heavy objects or decisive actions.
+  heavy(2),
+
+  /// Cushioned, lower-sharpness impact suitable for flexible or soft surfaces.
+  soft(3),
+
+  /// Crisp, high-sharpness impact suitable for rigid or mechanical detents.
+  rigid(4);
+
+  /// Creates a [HapticImpactStyle] with its native integer [value].
+  const HapticImpactStyle(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [HapticImpactStyle] matching [value], falling back to [HapticImpactStyle.medium].
+  static HapticImpactStyle fromValue(int value) => switch (value) {
+    0 => HapticImpactStyle.medium,
+    1 => HapticImpactStyle.light,
+    2 => HapticImpactStyle.heavy,
+    3 => HapticImpactStyle.soft,
+    4 => HapticImpactStyle.rigid,
+    _ => HapticImpactStyle.medium,
+  };
+}
+
+/// Semantic outcomes for notification haptic feedback.
+enum HapticNotificationType {
+  /// Indicates that a task or operation succeeded.
+  success(0),
+
+  /// Indicates a cautionary state or attention-worthy event.
+  warning(1),
+
+  /// Indicates that a task or operation failed.
+  error(2);
+
+  /// Creates a [HapticNotificationType] with its native integer [value].
+  const HapticNotificationType(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [HapticNotificationType] matching [value], falling back to [HapticNotificationType.success].
+  static HapticNotificationType fromValue(int value) => switch (value) {
+    0 => HapticNotificationType.success,
+    1 => HapticNotificationType.warning,
+    2 => HapticNotificationType.error,
+    _ => HapticNotificationType.success,
+  };
+}
+
 /// Standard control size tiers for system-aligned UI controls.
 ///
 /// `Regular` is the default neutral tier. Not every operating system defines native metrics for all five tiers; callers can inspect `ControlSizingMetrics::is_native_tier` or `SystemTypography::GetSupportedControlSizes()` to distinguish native OS tiers from scaled fallback tiers.

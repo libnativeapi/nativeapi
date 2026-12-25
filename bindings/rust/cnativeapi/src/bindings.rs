@@ -145,6 +145,16 @@ pub const NATIVE_PROTOCOL_HANDLER_EVENT_TYPE_PROTOCOL_URL_RECEIVED: native_proto
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_protocol_handler_event_protocol_url_received_t { pub url: *mut c_char }
 pub type native_protocol_handler_event_callback_t = Option<unsafe extern "C" fn(event: *const native_protocol_handler_event_t, user_data: *mut c_void)>;
 pub type native_protocol_handler_event_callback_t_async = Option<unsafe extern "C" fn(event: *const native_protocol_handler_event_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
+pub type native_haptic_impact_style_t = c_int;
+pub const NATIVE_HAPTIC_IMPACT_STYLE_MEDIUM: native_haptic_impact_style_t = 0;
+pub const NATIVE_HAPTIC_IMPACT_STYLE_LIGHT: native_haptic_impact_style_t = 1;
+pub const NATIVE_HAPTIC_IMPACT_STYLE_HEAVY: native_haptic_impact_style_t = 2;
+pub const NATIVE_HAPTIC_IMPACT_STYLE_SOFT: native_haptic_impact_style_t = 3;
+pub const NATIVE_HAPTIC_IMPACT_STYLE_RIGID: native_haptic_impact_style_t = 4;
+pub type native_haptic_notification_type_t = c_int;
+pub const NATIVE_HAPTIC_NOTIFICATION_TYPE_SUCCESS: native_haptic_notification_type_t = 0;
+pub const NATIVE_HAPTIC_NOTIFICATION_TYPE_WARNING: native_haptic_notification_type_t = 1;
+pub const NATIVE_HAPTIC_NOTIFICATION_TYPE_ERROR: native_haptic_notification_type_t = 2;
 pub type native_control_size_t = c_int;
 pub const NATIVE_CONTROL_SIZE_REGULAR: native_control_size_t = 0;
 pub const NATIVE_CONTROL_SIZE_MINI: native_control_size_t = 1;
@@ -860,6 +870,14 @@ unsafe extern "C" {
     pub fn native_device_info_get_os_version() -> *mut c_char;
     pub fn native_device_info_get_kernel_version() -> *mut c_char;
     pub fn native_device_info_get_architecture() -> *mut c_char;
+    pub fn native_haptics_is_supported() -> bool;
+    pub fn native_haptics_is_custom_vibration_supported() -> bool;
+    pub fn native_haptics_prepare();
+    pub fn native_haptics_impact(style: native_haptic_impact_style_t) -> bool;
+    pub fn native_haptics_notify(type_: native_haptic_notification_type_t) -> bool;
+    pub fn native_haptics_selection_changed() -> bool;
+    pub fn native_haptics_vibrate(duration_ms: c_longlong, intensity: f64) -> bool;
+    pub fn native_haptics_cancel();
     pub fn native_control_size_list_free(list: *mut native_control_size_list_t);
     pub fn native_system_font_info_free(value: *mut native_system_font_info_t);
     pub fn native_control_sizing_metrics_free(value: *mut native_control_sizing_metrics_t);

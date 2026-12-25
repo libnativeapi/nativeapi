@@ -21,6 +21,7 @@ export 'foundation/color.dart';
 export 'foundation/event_request.dart';
 export 'foundation/geometry.dart';
 export 'foundation/keyboard.dart';
+export 'haptics.dart';
 export 'image.dart';
 export 'keyboard_monitor.dart';
 export 'launch_at_login.dart';

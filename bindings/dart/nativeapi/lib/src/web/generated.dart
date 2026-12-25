@@ -611,6 +611,19 @@ class DeviceInfo {
   String? getArchitecture() => unsupported();
 }
 
+class Haptics {
+  const Haptics._();
+  static const Haptics instance = Haptics._();
+  bool isSupported() => unsupported();
+  bool isCustomVibrationSupported() => unsupported();
+  void prepare() => unsupported();
+  bool impact(HapticImpactStyle style) => unsupported();
+  bool notify(HapticNotificationType type) => unsupported();
+  bool selectionChanged() => unsupported();
+  bool vibrate(int durationMs, double intensity) => unsupported();
+  void cancel() => unsupported();
+}
+
 class SystemFontInfo {
   const SystemFontInfo({
     required this.familyName,

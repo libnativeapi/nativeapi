@@ -20,6 +20,7 @@
 #include "capi/protocol_handler_c.h"
 #include "capi/app_info_c.h"
 #include "capi/device_info_c.h"
+#include "capi/haptics_c.h"
 #include "capi/system_typography_c.h"
 #include "capi/font_manager_c.h"
 #include "capi/preferences_c.h"

@@ -738,6 +738,39 @@ typedef native_protocol_handler_event_callback_t_async =
       >
     >;
 
+enum native_haptic_impact_style_t {
+  NATIVE_HAPTIC_IMPACT_STYLE_MEDIUM(0),
+  NATIVE_HAPTIC_IMPACT_STYLE_LIGHT(1),
+  NATIVE_HAPTIC_IMPACT_STYLE_HEAVY(2),
+  NATIVE_HAPTIC_IMPACT_STYLE_SOFT(3),
+  NATIVE_HAPTIC_IMPACT_STYLE_RIGID(4);
+
+  final int value;
+  const native_haptic_impact_style_t(this.value);
+  static native_haptic_impact_style_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_haptic_impact_style_t: $value',
+    ),
+  );
+}
+
+enum native_haptic_notification_type_t {
+  NATIVE_HAPTIC_NOTIFICATION_TYPE_SUCCESS(0),
+  NATIVE_HAPTIC_NOTIFICATION_TYPE_WARNING(1),
+  NATIVE_HAPTIC_NOTIFICATION_TYPE_ERROR(2);
+
+  final int value;
+  const native_haptic_notification_type_t(this.value);
+  static native_haptic_notification_type_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_haptic_notification_type_t: $value',
+        ),
+      );
+}
+
 enum native_control_size_t {
   NATIVE_CONTROL_SIZE_REGULAR(0),
   NATIVE_CONTROL_SIZE_MINI(1),
@@ -3645,6 +3678,26 @@ external Pointer<Char> native_device_info_get_os_version();
 external Pointer<Char> native_device_info_get_kernel_version();
 @Native<Pointer<Char> Function()>()
 external Pointer<Char> native_device_info_get_architecture();
+@Native<Bool Function()>()
+external bool native_haptics_is_supported();
+@Native<Bool Function()>()
+external bool native_haptics_is_custom_vibration_supported();
+@Native<Void Function()>()
+external void native_haptics_prepare();
+@Native<Bool Function(UnsignedInt)>(symbol: 'native_haptics_impact')
+external bool _native_haptics_impact(int style);
+bool native_haptics_impact(native_haptic_impact_style_t style) =>
+    _native_haptics_impact(style.value);
+@Native<Bool Function(UnsignedInt)>(symbol: 'native_haptics_notify')
+external bool _native_haptics_notify(int type);
+bool native_haptics_notify(native_haptic_notification_type_t type) =>
+    _native_haptics_notify(type.value);
+@Native<Bool Function()>()
+external bool native_haptics_selection_changed();
+@Native<Bool Function(LongLong, Double)>()
+external bool native_haptics_vibrate(int duration_ms, double intensity);
+@Native<Void Function()>()
+external void native_haptics_cancel();
 @Native<Void Function(Pointer<native_control_size_list_t>)>()
 external void native_control_size_list_free(
   Pointer<native_control_size_list_t> list,
