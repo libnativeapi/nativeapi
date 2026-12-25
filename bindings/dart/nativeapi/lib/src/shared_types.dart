@@ -723,6 +723,94 @@ enum AudioRouteChangeReason {
   };
 }
 
+/// Playback state advertised to system media controls (lock screen, Dynamic Island, Live Window, notification shade, and desktop media applets).
+enum MediaPlaybackState {
+  /// No active playback session or state has been cleared.
+  none(0),
+
+  /// Playback is stopped.
+  stopped(1),
+
+  /// Playback is paused at the current position.
+  paused(2),
+
+  /// Media is actively playing.
+  playing(3),
+
+  /// Media is loading or buffering before resuming playback.
+  buffering(4);
+
+  /// Creates a [MediaPlaybackState] with its native integer [value].
+  const MediaPlaybackState(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [MediaPlaybackState] matching [value], falling back to [MediaPlaybackState.none].
+  static MediaPlaybackState fromValue(int value) => switch (value) {
+    0 => MediaPlaybackState.none,
+    1 => MediaPlaybackState.stopped,
+    2 => MediaPlaybackState.paused,
+    3 => MediaPlaybackState.playing,
+    4 => MediaPlaybackState.buffering,
+    _ => MediaPlaybackState.none,
+  };
+}
+
+/// Remote media control commands triggered by lock screen controls, headsets, car stereos, or desktop media controllers.
+enum MediaRemoteCommand {
+  /// Sentinel / unknown command.
+  none(0),
+
+  /// Start or resume playback.
+  play(1),
+
+  /// Pause playback.
+  pause(2),
+
+  /// Toggle between playing and paused states (e.g., single-click headset button).
+  togglePlayPause(3),
+
+  /// Stop playback.
+  stop(4),
+
+  /// Skip to the next track.
+  nextTrack(5),
+
+  /// Return to the previous track.
+  previousTrack(6),
+
+  /// Skip or scrub forward.
+  seekForward(7),
+
+  /// Skip or scrub backward.
+  seekBackward(8),
+
+  /// Seek to an absolute playback position in seconds.
+  seekTo(9);
+
+  /// Creates a [MediaRemoteCommand] with its native integer [value].
+  const MediaRemoteCommand(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [MediaRemoteCommand] matching [value], falling back to [MediaRemoteCommand.none].
+  static MediaRemoteCommand fromValue(int value) => switch (value) {
+    0 => MediaRemoteCommand.none,
+    1 => MediaRemoteCommand.play,
+    2 => MediaRemoteCommand.pause,
+    3 => MediaRemoteCommand.togglePlayPause,
+    4 => MediaRemoteCommand.stop,
+    5 => MediaRemoteCommand.nextTrack,
+    6 => MediaRemoteCommand.previousTrack,
+    7 => MediaRemoteCommand.seekForward,
+    8 => MediaRemoteCommand.seekBackward,
+    9 => MediaRemoteCommand.seekTo,
+    _ => MediaRemoteCommand.none,
+  };
+}
+
 /// Unique identifier for a view instance. Shared by every View subclass.
 typedef ViewId = int;
 

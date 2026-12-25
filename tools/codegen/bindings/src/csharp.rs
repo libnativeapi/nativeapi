@@ -659,12 +659,14 @@ fn generate_event(ctx: &mut Ctx, group: &EventGroup, prefix: &str) {
         let mut values: Vec<String> = Vec::new();
         for field in &group.common {
             values.push(cs_event_field_expr(
+                group,
                 &field.ty,
                 &format!("raw.{}", field.name.to_snake_case()),
             ));
         }
         for field in &variant.fields {
             values.push(cs_event_field_expr(
+                group,
                 &field.ty,
                 &format!("raw.data.{payload}.{}", field.name.to_snake_case()),
             ));
@@ -678,9 +680,19 @@ fn generate_event(ctx: &mut Ctx, group: &EventGroup, prefix: &str) {
     emit!(out);
 }
 
+/// Qualifies a top-level NativeAPI type name when a nested variant record in
+/// the same event group shares its identifier (e.g. `MediaRemoteCommand`).
+fn qualify_event_type(group: &EventGroup, name: &str) -> String {
+    if group.variants.iter().any(|v| pascal(&v.discriminant) == name) {
+        format!("NativeAPI.{name}")
+    } else {
+        name.to_string()
+    }
+}
+
 /// Event payload handles are borrowed: the C side releases them when the
 /// callback returns, so wrappers are built with `ownsHandle: false`.
-fn cs_event_field_expr(ty: &TypeRef, access: &str) -> String {
+fn cs_event_field_expr(group: &EventGroup, ty: &TypeRef, access: &str) -> String {
     match ty.unwrap_optional() {
         TypeRef::Bool => format!("{access} != 0"),
         TypeRef::String | TypeRef::CString => format!("Marshal.PtrToStringUTF8({access})"),
@@ -688,17 +700,19 @@ fn cs_event_field_expr(ty: &TypeRef, access: &str) -> String {
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
             format!("Interop.ReadStringList(in {access})")
         }
-        TypeRef::Enum { name, .. } => format!("({name}){access}"),
-        TypeRef::Struct { name, .. } => format!("{name}.FromRaw(in {access})"),
-        TypeRef::Object { name, .. } => format!("new {name}({access}, ownsHandle: false)"),
+        TypeRef::Enum { name, .. } => format!("({}){access}", qualify_event_type(group, name)),
+        TypeRef::Struct { name, .. } => format!("{}.FromRaw(in {access})", qualify_event_type(group, name)),
+        TypeRef::Object { name, .. } => format!("new {}({access}, ownsHandle: false)", qualify_event_type(group, name)),
         TypeRef::Int { name } if int_needs_conv(name) => int_from_raw(name, access),
         _ => access.to_string(),
     }
 }
 
-fn cs_event_field_type(ty: &TypeRef) -> String {
+fn cs_event_field_type(group: &EventGroup, ty: &TypeRef) -> String {
     match ty.unwrap_optional() {
-        TypeRef::Object { name, .. } => name.clone(),
+        TypeRef::Object { name, .. } => qualify_event_type(group, name),
+        TypeRef::Enum { name, .. } => qualify_event_type(group, name),
+        TypeRef::Struct { name, .. } => qualify_event_type(group, name),
         TypeRef::String | TypeRef::CString => "string?".to_string(),
         other => cs_public_type(other),
     }
@@ -2127,8 +2141,8 @@ fn event_group_decl(group: &EventGroup) -> String {
 }
 
 /// A positional parameter of an event variant record.
-fn event_field_decl(field: &codegen_shared::ir::Field) -> String {
-    format!("{} {}", cs_event_field_type(&field.ty), pascal(&field.name))
+fn event_field_decl(group: &EventGroup, field: &codegen_shared::ir::Field) -> String {
+    format!("{} {}", cs_event_field_type(group, &field.ty), pascal(&field.name))
 }
 
 fn event_variant_decl(group: &EventGroup, variant: &codegen_shared::ir::EventVariant) -> String {
@@ -2136,7 +2150,7 @@ fn event_variant_decl(group: &EventGroup, variant: &codegen_shared::ir::EventVar
         .common
         .iter()
         .chain(variant.fields.iter())
-        .map(event_field_decl)
+        .map(|f| event_field_decl(group, f))
         .collect();
     if fields.is_empty() {
         format!(
@@ -2339,7 +2353,7 @@ pub fn reference(
             field: &Field,
         ) -> Option<(String, String)> {
             // Common fields are positional parameters of every variant record.
-            (!group.variants.is_empty()).then(|| (pascal(&field.name), event_field_decl(field)))
+            (!group.variants.is_empty()).then(|| (pascal(&field.name), event_field_decl(group, field)))
         }
         fn event_variant_head(
             &mut self,
@@ -2354,11 +2368,11 @@ pub fn reference(
         }
         fn event_variant_field(
             &mut self,
-            _group: &EventGroup,
+            group: &EventGroup,
             _variant: &EventVariant,
             field: &Field,
         ) -> Option<(String, String)> {
-            Some((pascal(&field.name), event_field_decl(field)))
+            Some((pascal(&field.name), event_field_decl(group, field)))
         }
         fn class_head(&mut self, class: &Class) -> Option<(String, String)> {
             Some((class.name.clone(), class_decl(self.api, class)))
