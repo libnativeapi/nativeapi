@@ -76,6 +76,46 @@ func optionalStringFromC(value *C.char) *string {
 	return &result
 }
 
+func bytesFromC(raw C.native_bytes_t) []byte {
+	if raw.data == nil || raw.length == 0 {
+		return make([]byte, 0)
+	}
+	result := make([]byte, int(raw.length))
+	copy(result, unsafe.Slice((*byte)(unsafe.Pointer(raw.data)), int(raw.length)))
+	return result
+}
+
+func bytesViewFromC(raw C.native_bytes_view_t) []byte {
+	if raw.data == nil || raw.length == 0 {
+		return make([]byte, 0)
+	}
+	result := make([]byte, int(raw.length))
+	copy(result, unsafe.Slice((*byte)(unsafe.Pointer(raw.data)), int(raw.length)))
+	return result
+}
+
+func bytesViewToC(value []byte) (C.native_bytes_view_t, func()) {
+	var raw C.native_bytes_view_t
+	if len(value) == 0 {
+		return raw, func() {}
+	}
+	buf := C.CBytes(value)
+	raw.data = (*C.uint8_t)(buf)
+	raw.length = C.size_t(len(value))
+	return raw, func() { C.free(buf) }
+}
+
+func bytesToC(value []byte) (C.native_bytes_t, func()) {
+	var raw C.native_bytes_t
+	if len(value) == 0 {
+		return raw, func() {}
+	}
+	buf := C.CBytes(value)
+	raw.data = (*C.uint8_t)(buf)
+	raw.length = C.size_t(len(value))
+	return raw, func() { C.free(buf) }
+}
+
 func stringsFromC(raw C.native_string_list_t) []string {
 	if raw.items == nil || raw.count <= 0 {
 		return make([]string, 0)

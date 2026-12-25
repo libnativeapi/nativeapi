@@ -17,9 +17,9 @@ use codegen_shared::naming::{
     cpp_argument_expr, cpp_event_converter, cpp_event_releaser, cpp_to_c_fn, ctor_member_name,
     emitted_group, foreign_types, header_dependencies, header_enum_lists, is_callback,
     is_flags_enum, listed_classes, relative_include, struct_vector_element, CallbackDecl,
-    TypeOrigins, COMMON_HEADER, LISTENER_ID_TYPE, RELEASE_USER_DATA_TYPE, STRING_DUP_FN,
-    STRING_FREE_FN, STRING_LIST_DUP_FN, STRING_LIST_FREE_FN, STRING_LIST_TYPE, STRING_MAP_DUP_FN,
-    STRING_MAP_TYPE, USER_DATA_HEADER,
+    TypeOrigins, BYTES_DUP_FN, BYTES_FREE_FN, BYTES_TYPE, BYTES_VIEW_TYPE, COMMON_HEADER,
+    LISTENER_ID_TYPE, RELEASE_USER_DATA_TYPE, STRING_DUP_FN, STRING_FREE_FN, STRING_LIST_DUP_FN,
+    STRING_LIST_FREE_FN, STRING_LIST_TYPE, STRING_MAP_DUP_FN, STRING_MAP_TYPE, USER_DATA_HEADER,
 };
 use codegen_shared::{emit, GeneratedFile};
 
@@ -58,6 +58,7 @@ pub fn generate_common(capi_out: &Path, prefix: &str) -> GeneratedFile {
 #pragma once
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #if _WIN32
@@ -122,7 +123,48 @@ FFI_PLUGIN_EXPORT void {prefix}handle_finalize_box(void* boxed_handle);
 /// A binding must not pass a revoked value again.
 FFI_PLUGIN_EXPORT void {prefix}user_data_revoke(void* user_data);
 
+/// Borrowed read-only binary buffer passed into the C ABI or callbacks.
+/// `data` may be NULL when `length == 0`.
+typedef struct {{
+  const uint8_t* data;
+  size_t length;
+}} {BYTES_VIEW_TYPE};
+
+/// Owned heap-allocated binary buffer returned by the C ABI or stored in structs.
+/// Free with {BYTES_FREE_FN}(). `data` may be NULL when `length == 0`.
+typedef struct {{
+  uint8_t* data;
+  size_t length;
+}} {BYTES_TYPE};
+
+/// Frees a buffer returned by the C ABI. Safe when `bytes.data` is NULL.
+FFI_PLUGIN_EXPORT void {BYTES_FREE_FN}({BYTES_TYPE} bytes);
+
 #ifdef __cplusplus
+}}
+
+#include <vector>
+
+/// Copies a C++ byte vector into an owning `{BYTES_TYPE}` buffer.
+/// Caller must free the result with `{BYTES_FREE_FN}()`.
+{BYTES_TYPE} {BYTES_DUP_FN}(const std::vector<uint8_t>& value);
+
+/// Copies a borrowed `{BYTES_VIEW_TYPE}` into a C++ byte vector.
+/// Returns false when `length > 0` and `data == nullptr`.
+inline bool try_to_cpp_bytes({BYTES_VIEW_TYPE} view, std::vector<uint8_t>& out) {{
+  if (view.length > 0 && !view.data) return false;
+  if (view.length == 0) {{
+    out.clear();
+  }} else {{
+    out.assign(view.data, view.data + view.length);
+  }}
+  return true;
+}}
+
+/// Copies a `{BYTES_TYPE}` buffer into a C++ byte vector.
+/// Returns false when `length > 0` and `data == nullptr`.
+inline bool try_to_cpp_bytes({BYTES_TYPE} bytes, std::vector<uint8_t>& out) {{
+  return try_to_cpp_bytes({BYTES_VIEW_TYPE}{{bytes.data, bytes.length}}, out);
 }}
 #endif
 "#
@@ -140,6 +182,7 @@ pub fn generate_common_source(capi_out: &Path, prefix: &str) -> GeneratedFile {
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 #include "common_c.h"
+#include <cstring>
 #include <new>
 #include "event_delivery.h"
 #include "../foundation/dispatcher.h"
@@ -191,6 +234,20 @@ void {prefix}handle_finalize_box(void* boxed_handle) {{
 
 void {prefix}user_data_revoke(void* user_data) {{
   nativeapi::capi::RevokedUserData::Revoke(user_data);
+}}
+
+{BYTES_TYPE} {BYTES_DUP_FN}(const std::vector<uint8_t>& value) {{
+  {BYTES_TYPE} result = {{nullptr, 0}};
+  if (value.empty()) return result;
+  result.data = new (std::nothrow) uint8_t[value.size()];
+  if (!result.data) return result;
+  std::memcpy(result.data, value.data(), value.size());
+  result.length = value.size();
+  return result;
+}}
+
+void {BYTES_FREE_FN}({BYTES_TYPE} bytes) {{
+  delete[] bytes.data;
 }}
 "#
     );
@@ -814,6 +871,10 @@ fn write_ownership_note(out: &mut String, ty: &TypeRef, prefix: &str) {
             out,
             "/// Caller owns the returned string; free it with {STRING_FREE_FN}()."
         ),
+        TypeRef::Bytes => emit!(
+            out,
+            "/// Caller owns the returned bytes; free them with {BYTES_FREE_FN}()."
+        ),
         TypeRef::Object { name, .. } => emit!(
             out,
             "/// Caller owns the returned handle; release it with {}().",
@@ -1310,6 +1371,9 @@ fn render_c_struct_converter(out: &mut String, item: &Struct, prefix: &str) {
             TypeRef::String => {
                 emit!(out, "  result.{c_name} = {STRING_DUP_FN}(value.{});", field.name);
             }
+            TypeRef::Bytes => {
+                emit!(out, "  result.{c_name} = {BYTES_DUP_FN}(value.{});", field.name);
+            }
             TypeRef::Enum { name, .. } => {
                 emit!(out, "  result.{c_name} = {}(value.{});", cpp_to_c_fn(name), field.name);
             }
@@ -1346,6 +1410,9 @@ fn render_cpp_struct_converter(out: &mut String, item: &Struct, prefix: &str) {
         match &field.ty {
             TypeRef::String => {
                 emit!(out, "  result.{} = value.{c_name} ? value.{c_name} : \"\";", field.name);
+            }
+            TypeRef::Bytes => {
+                emit!(out, "  if (!try_to_cpp_bytes(value.{c_name}, result.{})) return false;", field.name);
             }
             TypeRef::Enum { name, .. } => {
                 emit!(out, "  result.{} = {}(value.{c_name});", field.name, c_to_cpp_fn(name));
@@ -1433,6 +1500,12 @@ fn render_param_bindings(
             } => {
                 emit!(out, "{indent}{qualified_name} {name}_cpp = {{}};");
                 emit!(out, "{indent}if (!try_{}({name}, {name}_cpp)) {{", c_to_cpp_fn(type_name));
+                fail_return(out, &format!("{indent}  "));
+                emit!(out, "{indent}}}");
+            }
+            TypeRef::Bytes => {
+                emit!(out, "{indent}std::vector<uint8_t> {name}_cpp;");
+                emit!(out, "{indent}if (!try_to_cpp_bytes({name}, {name}_cpp)) {{");
                 fail_return(out, &format!("{indent}  "));
                 emit!(out, "{indent}}}");
             }
@@ -1663,6 +1736,7 @@ fn c_return_expr(ty: &TypeRef, call: &str, prefix: &str) -> String {
     match ty {
         TypeRef::Void => call.to_string(),
         TypeRef::String => format!("{STRING_DUP_FN}({call})"),
+        TypeRef::Bytes => format!("{BYTES_DUP_FN}({call})"),
         TypeRef::Struct { name, .. } | TypeRef::Enum { name, .. } => {
             format!("{}({call})", cpp_to_c_fn(name))
         }
@@ -1722,6 +1796,7 @@ fn c_default_expr(header: &Header, ty: &TypeRef, prefix: &str) -> String {
             format!("static_cast<{}>({fallback})", c_type_name(prefix, name))
         }
         TypeRef::Struct { name, .. } => format!("{}{{}}", c_type_name(prefix, name)),
+        TypeRef::Bytes => format!("{BYTES_TYPE}{{}}"),
         TypeRef::Vector { element } => {
             let list_type = match element.as_ref() {
                 TypeRef::Object { name, .. } | TypeRef::Enum { name, .. } => {
@@ -2033,6 +2108,9 @@ fn render_event_field_assign(
         TypeRef::String => {
             emit!(out, "{indent}{target}{name} = {STRING_DUP_FN}({getter});");
         }
+        TypeRef::Bytes => {
+            emit!(out, "{indent}{target}{name} = {BYTES_DUP_FN}({getter});");
+        }
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
             emit!(out, "{indent}{target}{name} = {STRING_LIST_DUP_FN}({getter});");
         }
@@ -2071,6 +2149,10 @@ fn render_event_field_release(out: &mut String, target: &str, field: &Field, ind
             emit!(out, "{indent}{STRING_FREE_FN}({target}{name});");
             emit!(out, "{indent}{target}{name} = nullptr;");
         }
+        TypeRef::Bytes => {
+            emit!(out, "{indent}{BYTES_FREE_FN}({target}{name});");
+            emit!(out, "{indent}{target}{name} = {{nullptr, 0}};");
+        }
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
             emit!(out, "{indent}{STRING_LIST_FREE_FN}(&{target}{name});");
         }
@@ -2084,7 +2166,7 @@ fn render_event_field_release(out: &mut String, target: &str, field: &Field, ind
 
 fn event_field_owns(field: &Field) -> bool {
     match &field.ty {
-        TypeRef::String | TypeRef::Object { .. } => true,
+        TypeRef::String | TypeRef::Bytes | TypeRef::Object { .. } => true,
         TypeRef::Vector { element } => matches!(element.as_ref(), TypeRef::String),
         _ => false,
     }
@@ -2448,6 +2530,540 @@ mod tests {
         assert!(cpp.contains("try_to_cpp_text_run(runs[i], runs_cpp.back())"));
         assert!(cpp.contains("return self->SetTextRuns(runs_cpp);"));
     }
+
+    #[test]
+    fn bytes_c_abi_generates_and_roundtrips_embedded_nul_and_empty_buffers() {
+        use codegen_shared::ir::{ClassKind, Constructor, EventVariant};
+        use std::path::PathBuf;
+
+        let packet = Struct {
+            name: "BinaryPacket".into(),
+            qualified_name: "nativeapi::BinaryPacket".into(),
+            fields: vec![
+                Field {
+                    name: "label".into(),
+                    ty: TypeRef::String,
+                },
+                Field {
+                    name: "payload".into(),
+                    ty: TypeRef::Bytes,
+                },
+            ],
+            methods: vec![],
+            constants: vec![],
+        };
+        let event_group = EventGroup {
+            name: "BinaryEvent".into(),
+            qualified_name: "nativeapi::BinaryEvent".into(),
+            common: vec![Field {
+                name: "Header".into(),
+                ty: TypeRef::Bytes,
+            }],
+            variants: vec![EventVariant {
+                name: "BinaryChunkEvent".into(),
+                qualified_name: "nativeapi::BinaryChunkEvent".into(),
+                discriminant: "Chunk".into(),
+                fields: vec![Field {
+                    name: "Chunk".into(),
+                    ty: TypeRef::Bytes,
+                }],
+            }],
+        };
+        let class = Class {
+            name: "BinaryBridge".into(),
+            qualified_name: "nativeapi::BinaryBridge".into(),
+            kind: ClassKind::Instance,
+            native_object: false,
+            base: None,
+            constructors: vec![Constructor {
+                params: vec![Param {
+                    name: "seed".into(),
+                    ty: TypeRef::Bytes,
+                    has_default: false,
+                }],
+            }],
+            methods: vec![
+                Method {
+                    name: "Write".into(),
+                    return_type: TypeRef::Bool,
+                    params: vec![Param {
+                        name: "data".into(),
+                        ty: TypeRef::Bytes,
+                        has_default: false,
+                    }],
+                    is_const: false,
+                    is_static: false,
+                },
+                Method {
+                    name: "Read".into(),
+                    return_type: TypeRef::Bytes,
+                    params: vec![],
+                    is_const: true,
+                    is_static: false,
+                },
+                Method {
+                    name: "EchoPacket".into(),
+                    return_type: TypeRef::Struct {
+                        name: "BinaryPacket".into(),
+                        qualified_name: "nativeapi::BinaryPacket".into(),
+                    },
+                    params: vec![Param {
+                        name: "packet".into(),
+                        ty: TypeRef::Struct {
+                            name: "BinaryPacket".into(),
+                            qualified_name: "nativeapi::BinaryPacket".into(),
+                        },
+                        has_default: false,
+                    }],
+                    is_const: true,
+                    is_static: false,
+                },
+                Method {
+                    name: "ReadAsync".into(),
+                    return_type: TypeRef::Void,
+                    params: vec![Param {
+                        name: "callback".into(),
+                        ty: TypeRef::Callback {
+                            params: vec![TypeRef::Bool, TypeRef::Bytes],
+                        },
+                        has_default: false,
+                    }],
+                    is_const: false,
+                    is_static: false,
+                },
+            ],
+            event: Some("BinaryEvent".into()),
+        };
+        let header = Header {
+            path: PathBuf::from("src/binary_bridge.h"),
+            stem: "binary_bridge".into(),
+            namespace: "nativeapi".into(),
+            aliases: vec![],
+            enums: vec![],
+            structs: vec![packet],
+            classes: vec![class],
+            events: vec![event_group],
+        };
+        let api = Api {
+            headers: vec![header.clone()],
+            diagnostics: vec![],
+            docs: Default::default(),
+        };
+        let origins = codegen_shared::naming::type_origins(&api);
+        let common_h = generate_common(Path::new("src/capi"), "native_");
+        let common_cpp = generate_common_source(Path::new("src/capi"), "native_");
+        let helpers_h = generate_helpers(Path::new("src/capi"), "native_");
+        let files = generate(&api, &header, &origins, Path::new("src/capi"), "native_");
+        let h = &files[0].contents;
+        let cpp = &files[1].contents;
+
+        // Verify common C ABI definitions.
+        assert!(common_h.contents.contains("const uint8_t* data;\n  size_t length;\n} native_bytes_view_t;"));
+        assert!(common_h.contents.contains("uint8_t* data;\n  size_t length;\n} native_bytes_t;"));
+        assert!(common_h.contents.contains("FFI_PLUGIN_EXPORT void free_native_bytes(native_bytes_t bytes);"));
+        assert!(common_h.contents.contains("native_bytes_t to_c_bytes(const std::vector<uint8_t>& value);"));
+        assert!(common_h.contents.contains("inline bool try_to_cpp_bytes(native_bytes_view_t view, std::vector<uint8_t>& out)"));
+        assert!(common_cpp.contents.contains("void free_native_bytes(native_bytes_t bytes)"));
+
+        // Verify generated module header & implementation.
+        assert!(h.contains("typedef void (*native_binary_bridge_read_async_callback_t)(bool arg0, native_bytes_view_t arg1, native_event_delivery_t delivery, void* user_data);"));
+        assert!(h.contains("native_bytes_t payload;"));
+        assert!(h.contains("native_bytes_t header;"));
+        assert!(h.contains("native_bytes_t chunk;"));
+        assert!(h.contains("native_binary_bridge_t native_binary_bridge_create(native_bytes_view_t seed);"));
+        assert!(h.contains("bool native_binary_bridge_write(native_binary_bridge_t binary_bridge, native_bytes_view_t data);"));
+        assert!(h.contains("native_bytes_t native_binary_bridge_read(native_binary_bridge_t binary_bridge);"));
+        assert!(h.contains("result.payload = to_c_bytes(value.payload);"));
+        assert!(h.contains("if (!try_to_cpp_bytes(value.payload, result.payload)) return false;"));
+
+        assert!(cpp.contains("free_native_bytes(value->payload);"));
+        assert!(cpp.contains("if (!try_to_cpp_bytes(data, data_cpp))"));
+        assert!(cpp.contains("return to_c_bytes(self->Read());"));
+        assert!(cpp.contains("out->header = to_c_bytes(event.GetHeader());"));
+        assert!(cpp.contains("out->data.chunk.chunk = to_c_bytes(typed->GetChunk());"));
+        assert!(cpp.contains("free_native_bytes(value->header);"));
+        assert!(cpp.contains("free_native_bytes(value->data.chunk.chunk);"));
+        assert!(cpp.contains("native_bytes_view_t{payload->arg1.data, payload->arg1.length}"));
+
+        // Compile and run an end-to-end C++17 C ABI round-trip test verifying embedded
+        // 0x00 bytes, 0-length empty buffers, invalid null+nonzero rejection, struct,
+        // event, and callback delivery paths.
+        if cfg!(unix) {
+            let dir = std::env::temp_dir().join(format!(
+                "nativeapi_capi_bytes_roundtrip_{}",
+                std::process::id()
+            ));
+            let _ = std::fs::remove_dir_all(&dir);
+            let src_dir = dir.join("src");
+            let capi_dir = src_dir.join("capi");
+            let foundation_dir = src_dir.join("foundation");
+            std::fs::create_dir_all(&capi_dir).unwrap();
+            std::fs::create_dir_all(&foundation_dir).unwrap();
+
+            // Write generated C ABI files.
+            std::fs::write(capi_dir.join("common_c.h"), &common_h.contents).unwrap();
+            std::fs::write(capi_dir.join("common_c.cpp"), &common_cpp.contents).unwrap();
+            std::fs::write(capi_dir.join("capi_helpers.h"), &helpers_h.contents).unwrap();
+            std::fs::write(capi_dir.join("binary_bridge_c.h"), h).unwrap();
+            std::fs::write(capi_dir.join("binary_bridge_c.cpp"), cpp).unwrap();
+
+            // Minimal runtime stubs for compiling the generated C ABI standalone.
+            std::fs::write(
+                capi_dir.join("string_utils_c.h"),
+                r#"#pragma once
+#include <cstring>
+#include <new>
+#include <string>
+inline char* to_c_str(const std::string& s) {
+  if (s.empty()) return nullptr;
+  char* p = new (std::nothrow) char[s.size() + 1];
+  if (p) std::memcpy(p, s.c_str(), s.size() + 1);
+  return p;
+}
+inline void free_c_str(char* p) { delete[] p; }
+"#,
+            )
+            .unwrap();
+            std::fs::write(
+                capi_dir.join("user_data.h"),
+                r#"#pragma once
+#include <atomic>
+#include <memory>
+#include "common_c.h"
+namespace nativeapi::capi {
+struct RevokedUserData { static void Revoke(void*) {} };
+struct UserData {
+  void* ptr;
+  native_release_user_data_t release;
+  static std::shared_ptr<UserData> Make(void* p, native_release_user_data_t r) {
+    return std::shared_ptr<UserData>(new UserData{p, r});
+  }
+  ~UserData() { if (release) release(ptr); }
+  void* get() const { return ptr; }
+  bool revoked() const { return false; }
+};
+}
+"#,
+            )
+            .unwrap();
+            std::fs::write(
+                foundation_dir.join("dispatcher.h"),
+                r#"#pragma once
+#include <functional>
+namespace nativeapi {
+inline bool RunOnMainThread(const std::function<void()>& fn) { fn(); return true; }
+inline bool IsMainThreadDispatchSupported() { return true; }
+}
+"#,
+            )
+            .unwrap();
+            std::fs::write(
+                foundation_dir.join("log.h"),
+                "#pragma once\n#include <sstream>\n#define NATIVEAPI_LOG_ERROR(tag, msg) do { std::ostringstream _s; _s << tag << msg; } while (0)\n",
+            )
+            .unwrap();
+            std::fs::write(
+                foundation_dir.join("event_request.h"),
+                r#"#pragma once
+#include <memory>
+namespace nativeapi {
+struct EventDecision { void Accept() {} void Cancel() {} };
+struct EventRequest {
+  bool IsCancelable() const { return false; }
+  std::shared_ptr<EventDecision> Defer() { return nullptr; }
+  void Cancel() {}
+};
+}
+"#,
+            )
+            .unwrap();
+            std::fs::write(
+                foundation_dir.join("event_listener_dispatch.h"),
+                r#"#pragma once
+#include <atomic>
+#include <functional>
+#include <memory>
+namespace nativeapi::detail {
+struct EventListenerDispatch {
+  template <typename EventT, typename EmitterT, typename Fn>
+  static size_t AddListener(EmitterT& emitter, Fn&& fn, std::shared_ptr<std::atomic<bool>>) {
+    return emitter.template AddListener<EventT>(std::forward<Fn>(fn));
+  }
+};
+}
+"#,
+            )
+            .unwrap();
+            std::fs::write(
+                foundation_dir.join("handle_table.h"),
+                r#"#pragma once
+#include <cstdint>
+#include <memory>
+#include <unordered_map>
+namespace nativeapi {
+using HandleValue = uint64_t;
+class HandleTable {
+ public:
+  static HandleTable& GetInstance() { static HandleTable t; return t; }
+  template <typename T>
+  uint64_t Insert(std::shared_ptr<T> ptr) {
+    if (!ptr) return 0;
+    uint64_t id = ++next_;
+    slots_[id] = std::move(ptr);
+    return id;
+  }
+  template <typename T>
+  std::shared_ptr<T> Resolve(uint64_t id) {
+    auto it = slots_.find(id);
+    if (it == slots_.end()) return nullptr;
+    return std::static_pointer_cast<T>(it->second);
+  }
+  uint64_t Retain(uint64_t id) {
+    auto it = slots_.find(id);
+    if (it == slots_.end()) return 0;
+    uint64_t copy = ++next_;
+    slots_[copy] = it->second;
+    return copy;
+  }
+  void Release(uint64_t id) { slots_.erase(id); }
+ private:
+  uint64_t next_ = 0;
+  std::unordered_map<uint64_t, std::shared_ptr<void>> slots_;
+};
+}
+"#,
+            )
+            .unwrap();
+            std::fs::write(
+                capi_dir.join("event_delivery.h"),
+                r#"#pragma once
+#include <atomic>
+#include <memory>
+#include "user_data.h"
+#include "../foundation/event_listener_dispatch.h"
+#include "../foundation/event_request.h"
+namespace nativeapi::capi {
+struct EventDeliveryContext {
+  explicit EventDeliveryContext(std::shared_ptr<UserData> v) : holder(std::move(v)) {}
+  std::shared_ptr<std::atomic<bool>> active = std::make_shared<std::atomic<bool>>(true);
+  std::shared_ptr<UserData> holder;
+};
+struct EventDeliveryRegistration {
+  explicit EventDeliveryRegistration(std::shared_ptr<UserData> h)
+      : context(std::make_shared<EventDeliveryContext>(std::move(h))) {}
+  ~EventDeliveryRegistration() { context->active->store(false); }
+  std::shared_ptr<EventDeliveryContext> context;
+};
+class EventDelivery {
+ public:
+  EventDelivery(std::shared_ptr<EventDeliveryContext> c, std::shared_ptr<void> p,
+                std::shared_ptr<EventDecision>)
+      : context_(std::move(c)), payload_(std::move(p)) {}
+  ~EventDelivery() { Complete(false); }
+  bool IsActive() const { return !completed_ && context_->active->load(); }
+  bool Complete(bool) {
+    if (completed_) return false;
+    completed_ = true;
+    payload_.reset();
+    return true;
+  }
+ private:
+  bool completed_ = false;
+  std::shared_ptr<EventDeliveryContext> context_;
+  std::shared_ptr<void> payload_;
+};
+}
+"#,
+            )
+            .unwrap();
+            std::fs::write(
+                src_dir.join("binary_bridge.h"),
+                r#"#pragma once
+#include <cstdint>
+#include <functional>
+#include <string>
+#include <vector>
+namespace nativeapi {
+struct BinaryPacket {
+  std::string label;
+  std::vector<uint8_t> payload;
+};
+class BinaryEvent {
+ public:
+  explicit BinaryEvent(std::vector<uint8_t> header) : header_(std::move(header)) {}
+  virtual ~BinaryEvent() = default;
+  std::vector<uint8_t> GetHeader() const { return header_; }
+ private:
+  std::vector<uint8_t> header_;
+};
+class BinaryChunkEvent : public BinaryEvent {
+ public:
+  BinaryChunkEvent(std::vector<uint8_t> header, std::vector<uint8_t> chunk)
+      : BinaryEvent(std::move(header)), chunk_(std::move(chunk)) {}
+  std::vector<uint8_t> GetChunk() const { return chunk_; }
+ private:
+  std::vector<uint8_t> chunk_;
+};
+class BinaryBridge {
+ public:
+  explicit BinaryBridge(const std::vector<uint8_t>& seed) : data_(seed) {}
+  bool Write(const std::vector<uint8_t>& data) {
+    data_ = data;
+    if (listener_) {
+      BinaryChunkEvent ev(data_, data_);
+      listener_(ev);
+    }
+    return true;
+  }
+  std::vector<uint8_t> Read() const { return data_; }
+  BinaryPacket EchoPacket(const BinaryPacket& packet) const { return packet; }
+  void ReadAsync(std::function<void(bool, const std::vector<uint8_t>&)> cb) {
+    if (cb) cb(true, data_);
+  }
+  template <typename EventT>
+  size_t AddListener(std::function<void(const EventT&)> fn) {
+    listener_ = std::move(fn);
+    return 1;
+  }
+  bool RemoveListener(size_t) { listener_ = nullptr; return true; }
+ private:
+  std::vector<uint8_t> data_;
+  std::function<void(const BinaryEvent&)> listener_;
+};
+}
+"#,
+            )
+            .unwrap();
+            std::fs::write(
+                dir.join("test_main.cpp"),
+                r#"#include <cassert>
+#include <cstring>
+#include <vector>
+#include "src/capi/binary_bridge_c.h"
+
+struct Capture {
+  std::vector<uint8_t> event_header;
+  std::vector<uint8_t> event_chunk;
+  std::vector<uint8_t> cb_bytes;
+  int cb_calls = 0;
+  int event_calls = 0;
+};
+
+static void on_event(const native_binary_event_t* ev, void* ud) {
+  auto* cap = static_cast<Capture*>(ud);
+  assert(ev->type == NATIVE_BINARY_EVENT_TYPE_CHUNK);
+  cap->event_header.assign(ev->header.data, ev->header.data + ev->header.length);
+  cap->event_chunk.assign(ev->data.chunk.chunk.data,
+                          ev->data.chunk.chunk.data + ev->data.chunk.chunk.length);
+  cap->event_calls++;
+}
+
+static void on_async(bool ok, native_bytes_view_t view, native_event_delivery_t delivery, void* ud) {
+  auto* cap = static_cast<Capture*>(ud);
+  assert(ok);
+  assert(native_event_delivery_is_active(delivery));
+  cap->cb_bytes.assign(view.data, view.data + view.length);
+  cap->cb_calls++;
+  assert(native_event_delivery_complete(delivery, true));
+}
+
+int main() {
+  const uint8_t embedded_nul[] = {0x00, 0x01, 0x00, 0xFF, 0x00, 0x42, 0x00};
+  const size_t embedded_len = sizeof(embedded_nul);
+
+  // 1. Constructor + Read with embedded 0x00 bytes
+  native_bytes_view_t seed{embedded_nul, embedded_len};
+  native_binary_bridge_t h = native_binary_bridge_create(seed);
+  assert(h != NATIVE_INVALID_BINARY_BRIDGE);
+  native_bytes_t got = native_binary_bridge_read(h);
+  assert(got.length == embedded_len);
+  assert(got.data != nullptr);
+  assert(std::memcmp(got.data, embedded_nul, embedded_len) == 0);
+  free_native_bytes(got);
+
+  // 2. Invalid view (null data with non-zero length) must fail safely
+  assert(!native_binary_bridge_write(h, native_bytes_view_t{nullptr, 5}));
+
+  // 3. Listener + Write with embedded 0x00 bytes
+  Capture cap;
+  native_listener_id_t lid = native_binary_bridge_add_listener(h, on_event, &cap, nullptr);
+  assert(lid != NATIVE_INVALID_LISTENER_ID);
+  assert(native_binary_bridge_write(h, seed));
+  assert(cap.event_calls == 1);
+  assert(cap.event_header.size() == embedded_len);
+  assert(std::memcmp(cap.event_header.data(), embedded_nul, embedded_len) == 0);
+  assert(cap.event_chunk == cap.event_header);
+
+  // 4. Async callback with embedded 0x00 bytes
+  native_binary_bridge_read_async(h, on_async, &cap, nullptr);
+  assert(cap.cb_calls == 1);
+  assert(cap.cb_bytes.size() == embedded_len);
+  assert(std::memcmp(cap.cb_bytes.data(), embedded_nul, embedded_len) == 0);
+
+  // 5. 0-length empty buffer round-trip across Write/Read/Event/Callback
+  assert(native_binary_bridge_write(h, native_bytes_view_t{nullptr, 0}));
+  native_bytes_t empty_got = native_binary_bridge_read(h);
+  assert(empty_got.length == 0);
+  assert(empty_got.data == nullptr);
+  free_native_bytes(empty_got);
+  assert(cap.event_calls == 2);
+  assert(cap.event_header.empty());
+  assert(cap.event_chunk.empty());
+  native_binary_bridge_read_async(h, on_async, &cap, nullptr);
+  assert(cap.cb_calls == 2);
+  assert(cap.cb_bytes.empty());
+
+  // 6. Struct EchoPacket with embedded 0x00 and empty bytes
+  native_binary_packet_t pkt{};
+  pkt.label = const_cast<char*>("pkt");
+  pkt.payload = native_bytes_t{const_cast<uint8_t*>(embedded_nul), embedded_len};
+  native_binary_packet_t echoed = native_binary_bridge_echo_packet(h, pkt);
+  assert(echoed.payload.length == embedded_len);
+  assert(std::memcmp(echoed.payload.data, embedded_nul, embedded_len) == 0);
+  native_binary_packet_free(&echoed);
+
+  pkt.payload = native_bytes_t{nullptr, 0};
+  native_binary_packet_t empty_echoed = native_binary_bridge_echo_packet(h, pkt);
+  assert(empty_echoed.payload.length == 0);
+  assert(empty_echoed.payload.data == nullptr);
+  native_binary_packet_free(&empty_echoed);
+
+  native_binary_bridge_remove_listener(h, lid);
+  native_binary_bridge_free(h);
+  return 0;
+}
+"#,
+            )
+            .unwrap();
+
+            let exe = dir.join("test_bytes");
+            let compile = std::process::Command::new("c++")
+                .args(["-std=c++17", "-Wall", "-Wextra", "-Werror"])
+                .arg(dir.join("test_main.cpp"))
+                .arg(capi_dir.join("common_c.cpp"))
+                .arg(capi_dir.join("binary_bridge_c.cpp"))
+                .arg("-o")
+                .arg(&exe)
+                .output()
+                .expect("failed to invoke c++ compiler");
+            assert!(
+                compile.status.success(),
+                "generated C ABI failed to compile:\nstdout: {}\nstderr: {}",
+                String::from_utf8_lossy(&compile.stdout),
+                String::from_utf8_lossy(&compile.stderr)
+            );
+            let run = std::process::Command::new(&exe)
+                .output()
+                .expect("failed to run C ABI round-trip binary");
+            let _ = std::fs::remove_dir_all(&dir);
+            assert!(
+                run.status.success(),
+                "C ABI round-trip test failed:\nstdout: {}\nstderr: {}",
+                String::from_utf8_lossy(&run.stdout),
+                String::from_utf8_lossy(&run.stderr)
+            );
+        }
+    }
 }
 
 fn release_value(out: &mut String, ty: &TypeRef, value: &str, indent: &str, prefix: &str) {
@@ -2455,6 +3071,10 @@ fn release_value(out: &mut String, ty: &TypeRef, value: &str, indent: &str, pref
         TypeRef::String => {
             emit!(out, "{indent}{STRING_FREE_FN}({value});");
             emit!(out, "{indent}{value} = nullptr;");
+        }
+        TypeRef::Bytes => {
+            emit!(out, "{indent}{BYTES_FREE_FN}({value});");
+            emit!(out, "{indent}{value} = {{nullptr, 0}};");
         }
         TypeRef::Optional { inner } => release_value(out, inner, value, indent, prefix),
         TypeRef::Object { .. } => {
@@ -2486,6 +3106,7 @@ fn assign_value(
             "{value} ? ({value}->empty() ? new char[1]{{0}} : {STRING_DUP_FN}(*{value})) : nullptr"
         ),
         TypeRef::String => format!("{STRING_DUP_FN}({value})"),
+        TypeRef::Bytes => format!("{BYTES_DUP_FN}({value})"),
         TypeRef::Struct { name, .. } | TypeRef::Enum { name, .. } => {
             format!("{}({value})", cpp_to_c_fn(name))
         }
@@ -2540,7 +3161,9 @@ fn render_payload_callback(out: &mut String, name: &str, params: &[TypeRef], ind
         .iter()
         .enumerate()
         .map(|(i, ty)| {
-            if matches!(
+            if matches!(ty, TypeRef::Bytes) {
+                format!("{BYTES_VIEW_TYPE}{{payload->arg{i}.data, payload->arg{i}.length}}")
+            } else if matches!(
                 ty,
                 TypeRef::Struct { .. } | TypeRef::Vector { .. } | TypeRef::Map { .. }
             ) {

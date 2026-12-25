@@ -3,6 +3,11 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import CNativeAPI
+#if canImport(FoundationEssentials) && !canImport(Darwin)
+import FoundationEssentials
+#else
+import Foundation
+#endif
 #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
 import Darwin
 #elseif canImport(ucrt)
@@ -107,6 +112,32 @@ func nativeapiStringMap(_ raw: native_string_map_t) -> [String: String] {
     result[String(cString: key)] = values[index].map { String(cString: $0) } ?? ""
   }
   return result
+}
+
+/// Copies a `native_bytes_t` buffer into `Data`.
+func nativeapiBytes(_ raw: native_bytes_t) -> Data {
+  guard let data = raw.data, raw.length > 0 else { return Data() }
+  return Data(bytes: data, count: Int(raw.length))
+}
+
+/// Copies a borrowed `native_bytes_view_t` buffer into `Data`.
+func nativeapiBytesView(_ raw: native_bytes_view_t) -> Data {
+  guard let data = raw.data, raw.length > 0 else { return Data() }
+  return Data(bytes: data, count: Int(raw.length))
+}
+
+/// Allocates a mutable copy of `value` for a struct's `native_bytes_t` field.
+func nativeapiAllocBytes(_ value: Data) -> native_bytes_t {
+  guard !value.isEmpty else { return native_bytes_t(data: nil, length: 0) }
+  let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: value.count)
+  value.copyBytes(to: buffer, count: value.count)
+  return native_bytes_t(data: buffer, length: numericCast(value.count))
+}
+
+/// Releases a buffer allocated by `nativeapiAllocBytes`.
+func nativeapiReleaseBytes(_ raw: inout native_bytes_t) {
+  raw.data?.deallocate()
+  raw = native_bytes_t(data: nil, length: 0)
 }
 
 final class CallbackBox0 {

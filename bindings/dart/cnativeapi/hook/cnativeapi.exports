@@ -2,6 +2,7 @@
   global:
     native_*;
     free_c_*;
+    free_native_bytes;
     cnativeapi_*;
     nativeapi_protocol_handler_host_*;
     Java_dev_libnativeapi_nativeapi_ProtocolHandlerBridge_*;

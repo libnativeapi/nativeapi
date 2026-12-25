@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:ffi' as ffi;
+import 'dart:typed_data';
 
 import 'package:cnativeapi/cnativeapi.dart' as c;
 import 'package:ffi/ffi.dart' as pkg_ffi;
@@ -153,6 +154,40 @@ void main() {
       expect(board.write(ClipboardData(text: '\u0000')), isFalse);
       expect(board.write(ClipboardData(rtf: '{\\rtf1 \u0000}')), isFalse);
       expect(board.writeFilePaths(const ['/tmp/a\u0000b']), isFalse);
+    });
+  });
+
+  group('NativeFfi bytes', () {
+    test('roundtrips embedded NUL bytes and empty buffers', () {
+      final payload = Uint8List.fromList([0x00, 0x01, 0x00, 0xFF, 0x42, 0x00]);
+      final buffer = NativeFfi.allocBytesBuffer(payload);
+      final raw = pkg_ffi.calloc<c.native_bytes_t>();
+      final view = pkg_ffi.calloc<c.native_bytes_view_t>();
+      try {
+        raw.ref.data = buffer;
+        raw.ref.length = payload.length;
+        expect(NativeFfi.readBytes(raw.ref), equals(payload));
+
+        view.ref.data = buffer;
+        view.ref.length = payload.length;
+        expect(NativeFfi.readBytesView(view.ref), equals(payload));
+
+        final emptyBuf = NativeFfi.allocBytesBuffer(Uint8List(0));
+        expect(emptyBuf, equals(ffi.nullptr));
+        raw.ref.data = ffi.nullptr;
+        raw.ref.length = 0;
+        expect(NativeFfi.readBytes(raw.ref), isEmpty);
+        view.ref.data = ffi.nullptr;
+        view.ref.length = 0;
+        expect(NativeFfi.readBytesView(view.ref), isEmpty);
+        c.free_native_bytes(raw.ref);
+      } finally {
+        if (buffer != ffi.nullptr) {
+          pkg_ffi.calloc.free(buffer);
+        }
+        pkg_ffi.calloc.free(raw);
+        pkg_ffi.calloc.free(view);
+      }
     });
   });
 }

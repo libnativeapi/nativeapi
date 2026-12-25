@@ -4,6 +4,7 @@
 // ignore_for_file: unused_import, unnecessary_import
 
 import 'dart:async';
+import 'dart:typed_data';
 
 import '../shared_types.dart';
 import '../support.dart';

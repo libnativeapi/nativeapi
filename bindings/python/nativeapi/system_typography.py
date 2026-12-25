@@ -94,12 +94,20 @@ class SystemTypographySnapshot:
 
     def _to_c(self) -> _C.native_system_typography_snapshot_t:
         raw = _C.native_system_typography_snapshot_t()
+        kept: list[object] = []
         raw.valid = self.valid
-        raw.body_font = self.body_font._to_c()
-        raw.label_font = self.label_font._to_c()
-        raw.monospace_font = self.monospace_font._to_c()
+        _body_font_buf = self.body_font._to_c()
+        kept.append(_body_font_buf)
+        raw.body_font = _body_font_buf
+        _label_font_buf = self.label_font._to_c()
+        kept.append(_label_font_buf)
+        raw.label_font = _label_font_buf
+        _monospace_font_buf = self.monospace_font._to_c()
+        kept.append(_monospace_font_buf)
+        raw.monospace_font = _monospace_font_buf
         raw.text_scale_factor = self.text_scale_factor
         raw.display_scale_factor = self.display_scale_factor
+        raw._keep = kept
         return raw
 
 

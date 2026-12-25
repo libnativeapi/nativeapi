@@ -16,7 +16,8 @@ use codegen_shared::naming::{
     c_event_variant_field, c_free_symbol, c_list_field, c_list_free_symbol, c_list_release_symbol,
     c_method_symbol, c_native_object_symbol, c_release_user_data_param, c_remove_listener_symbol,
     c_type_name, c_user_data_param, constructor_suffix, emitted_group, foreign_types,
-    is_binding_accessor, is_callback, struct_has_owned_fields, swift_method_name, TypeOrigins,
+    header_uses_bytes, is_binding_accessor, is_callback, struct_has_owned_fields,
+    swift_method_name, TypeOrigins,
 };
 use codegen_shared::{emit, GeneratedFile};
 
@@ -95,6 +96,7 @@ pub fn generate_callbacks(dart_out: &Path) -> GeneratedFile {
         r#"import 'dart:async';
 import 'dart:ffi' as ffi;
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:cnativeapi/cnativeapi.dart' as c;
 import 'package:ffi/ffi.dart' as pkg_ffi;
@@ -172,6 +174,29 @@ abstract final class NativeFfi {
     final result = ptr.cast<pkg_ffi.Utf8>().toDartString();
     c.free_c_str(ptr);
     return result;
+  }
+
+  static Uint8List readBytes(c.native_bytes_t raw) {
+    if (raw.data == ffi.nullptr || raw.length == 0) return Uint8List(0);
+    return Uint8List.fromList(raw.data.asTypedList(raw.length));
+  }
+
+  static Uint8List readBytesView(c.native_bytes_view_t raw) {
+    if (raw.data == ffi.nullptr || raw.length == 0) return Uint8List(0);
+    return Uint8List.fromList(raw.data.asTypedList(raw.length));
+  }
+
+  static Uint8List consumeBytes(c.native_bytes_t raw) {
+    final result = readBytes(raw);
+    c.free_native_bytes(raw);
+    return result;
+  }
+
+  static ffi.Pointer<ffi.Uint8> allocBytesBuffer(Uint8List bytes) {
+    if (bytes.isEmpty) return ffi.nullptr;
+    final ptr = pkg_ffi.calloc<ffi.Uint8>(bytes.length);
+    ptr.asTypedList(bytes.length).setAll(0, bytes);
+    return ptr;
   }
 
   static List<String> readStringList(c.native_string_list_t list) {
@@ -413,6 +438,7 @@ pub fn generate_web_bundle(api: &Api, dart_out: &Path, prefix: &str) -> Generate
         r#"// ignore_for_file: unused_import, unnecessary_import
 
 import 'dart:async';
+import 'dart:typed_data';
 
 import '../shared_types.dart';
 import '../support.dart';
@@ -523,6 +549,9 @@ fn generate_dart(api: &Api, header: &Header, origins: &TypeOrigins, prefix: &str
         emit!(out, "import 'dart:async';");
     }
     emit!(out, "import 'dart:ffi' as ffi;");
+    if header_uses_bytes(header) {
+        emit!(out, "import 'dart:typed_data';");
+    }
     emit!(out);
     emit!(out, "import 'package:cnativeapi/cnativeapi.dart' as {C};");
     emit!(out, "import 'package:ffi/ffi.dart' as pkg_ffi;");
@@ -683,7 +712,7 @@ fn render_dart_value_members(out: &mut String, item: &Struct) {
         .collect();
     let uses_list = fields
         .iter()
-        .any(|(_, ty)| matches!(ty, TypeRef::Vector { .. }));
+        .any(|(_, ty)| matches!(ty, TypeRef::Vector { .. } | TypeRef::Bytes));
     let uses_map = fields
         .iter()
         .any(|(_, ty)| matches!(ty, TypeRef::Map { .. }));
@@ -698,7 +727,7 @@ fn render_dart_value_members(out: &mut String, item: &Struct) {
     .unwrap();
     for (name, ty) in &fields {
         match ty {
-            TypeRef::Vector { .. } => {
+            TypeRef::Vector { .. } | TypeRef::Bytes => {
                 write!(out, " &&\n          _listEquals(other.{name}, {name})")
             }
             TypeRef::Map { .. } => write!(out, " &&\n          _mapEquals(other.{name}, {name})"),
@@ -712,7 +741,7 @@ fn render_dart_value_members(out: &mut String, item: &Struct) {
     let hashes: Vec<String> = fields
         .iter()
         .map(|(name, ty)| match ty {
-            TypeRef::Vector { .. } => format!("Object.hashAll({name})"),
+            TypeRef::Vector { .. } | TypeRef::Bytes => format!("Object.hashAll({name})"),
             TypeRef::Map { .. } => format!(
                 "Object.hashAllUnordered({name}.entries.map((e) => Object.hash(e.key, e.value)))"
             ),
@@ -838,6 +867,10 @@ fn render_dart_struct(out: &mut String, api: &Api, item: &Struct, prefix: &str, 
             TypeRef::String | TypeRef::CString => {
                 emit!(out, "    pointer.ref.{raw} = {name} == null\n        ? ffi.nullptr\n        : {name}!.toNativeUtf8().cast<ffi.Char>();");
             }
+            TypeRef::Bytes => {
+                emit!(out, "    pointer.ref.{raw}.data = NativeFfi.allocBytesBuffer({name});");
+                emit!(out, "    pointer.ref.{raw}.length = {name}.length;");
+            }
             TypeRef::Optional { inner } if matches!(inner.as_ref(), TypeRef::String) => {
                 emit!(out, "    pointer.ref.{raw} = {name}?.toNativeUtf8().cast<ffi.Char>() ?? ffi.nullptr;");
             }
@@ -886,6 +919,12 @@ fn render_dart_struct(out: &mut String, api: &Api, item: &Struct, prefix: &str, 
                 let raw = field.name.to_snake_case();
                 emit!(out, "    if (pointer.ref.{raw} != ffi.nullptr) {{");
                 emit!(out, "      pkg_ffi.calloc.free(pointer.ref.{raw});");
+                emit!(out, "    }}");
+            }
+            if matches!(field.ty.unwrap_optional(), TypeRef::Bytes) {
+                let raw = field.name.to_snake_case();
+                emit!(out, "    if (pointer.ref.{raw}.data != ffi.nullptr) {{");
+                emit!(out, "      pkg_ffi.calloc.free(pointer.ref.{raw}.data);");
                 emit!(out, "    }}");
             }
             if let TypeRef::Vector { element } = &field.ty {
@@ -1405,6 +1444,12 @@ fn render_param_bindings(out: &mut String, params: &[Param], prefix: &str, inden
             TypeRef::String | TypeRef::CString => {
                 emit!(out, "{indent}final {name}Native = {name}.toNativeUtf8().cast<ffi.Char>();");
             }
+            TypeRef::Bytes => {
+                emit!(out, "{indent}final {name}Buffer = NativeFfi.allocBytesBuffer({name});");
+                emit!(out, "{indent}final {name}View = pkg_ffi.calloc<{C}.native_bytes_view_t>();");
+                emit!(out, "{indent}{name}View.ref.data = {name}Buffer;");
+                emit!(out, "{indent}{name}View.ref.length = {name}.length;");
+            }
             TypeRef::Struct {
                 name: type_name, ..
             } => match host_type(type_name) {
@@ -1544,6 +1589,10 @@ fn render_param_cleanup(out: &mut String, params: &[Param], indent: &str) {
             TypeRef::String | TypeRef::CString => {
                 emit!(out, "{indent}pkg_ffi.calloc.free({name}Native);");
             }
+            TypeRef::Bytes => {
+                emit!(out, "{indent}if ({name}Buffer != ffi.nullptr) pkg_ffi.calloc.free({name}Buffer);");
+                emit!(out, "{indent}pkg_ffi.calloc.free({name}View);");
+            }
             TypeRef::Struct {
                 name: type_name, ..
             } => {
@@ -1612,6 +1661,7 @@ fn call_args(params: &[Param], receiver: Option<String>) -> String {
         let name = param.name.to_lower_camel_case();
         match &param.ty {
             TypeRef::String | TypeRef::CString => args.push(format!("{name}Native")),
+            TypeRef::Bytes => args.push(format!("{name}View.ref")),
             TypeRef::Object { shared: true, .. } => args.push(format!("{name}?.nativeHandle ?? 0")),
             TypeRef::Object { .. } => args.push(format!("{name}.nativeHandle")),
             TypeRef::Struct { .. } => args.push(format!("{name}Pointer.ref")),
@@ -1657,6 +1707,7 @@ fn render_return(
             param.ty.unwrap_optional(),
             TypeRef::String
                 | TypeRef::CString
+                | TypeRef::Bytes
                 | TypeRef::Struct { .. }
                 | TypeRef::Vector { .. }
                 | TypeRef::Map { .. }
@@ -1676,6 +1727,13 @@ fn render_return(
                 render_param_cleanup(out, params, "    ");
             }
             emit!(out, "    return NativeFfi.consumeCString(resultPointer);");
+        }
+        TypeRef::Bytes => {
+            emit!(out, "    final raw = {call};");
+            if needs_cleanup {
+                render_param_cleanup(out, params, "    ");
+            }
+            emit!(out, "    return NativeFfi.consumeBytes(raw);");
         }
         TypeRef::Struct { name, .. } => {
             emit!(out, "    final raw = {call};");
@@ -1806,6 +1864,7 @@ fn dart_field_type(ty: &TypeRef) -> String {
         TypeRef::Int { .. } => "int".to_string(),
         TypeRef::Float { .. } => "double".to_string(),
         TypeRef::String | TypeRef::CString => "String?".to_string(),
+        TypeRef::Bytes => "Uint8List".to_string(),
         TypeRef::Alias { name, .. } => name.clone(),
         TypeRef::Enum { name, .. } => name.clone(),
         TypeRef::Struct { name, .. } => match host_type(name) {
@@ -1867,6 +1926,7 @@ fn dart_from_native(ty: &TypeRef, access: &str) -> String {
         TypeRef::Optional { inner } => dart_from_native(inner, access),
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Enum { .. }) => format!("{access}.values == ffi.nullptr ? <{}>[] : [for (var i = 0; i < {access}.count; ++i) {}.fromValue({access}.values[i]) ]", element.named_type().unwrap(), element.named_type().unwrap()),
         TypeRef::String | TypeRef::CString => format!("NativeFfi.fromCString({access})"),
+        TypeRef::Bytes => format!("NativeFfi.readBytes({access})"),
         // Copied out: the C side frees the list when the callback returns.
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
             format!("NativeFfi.readStringList({access})")
@@ -1962,6 +2022,7 @@ fn render_dart_payload_callback(
             TypeRef::Optional { .. } | TypeRef::String | TypeRef::CString => {
                 "ffi.Pointer<ffi.Char>".into()
             }
+            TypeRef::Bytes => format!("{C}.native_bytes_view_t"),
             TypeRef::Object { .. } => "ffi.Uint64".into(),
             // Struct payloads cross as `Pointer<Void>`, as in
             // `render_dart_listener` (dart-lang/sdk#50540).
@@ -1972,6 +2033,7 @@ fn render_dart_payload_callback(
         };
         let dart = match ty {
             TypeRef::Bool => "bool".into(),
+            TypeRef::Bytes => format!("{C}.native_bytes_view_t"),
             TypeRef::Object { .. } | TypeRef::Int { .. } | TypeRef::Enum { .. } => "int".into(),
             _ => native.clone(),
         };
@@ -1986,7 +2048,12 @@ fn render_dart_payload_callback(
         } else {
             format!("arg{i}")
         };
-        values.push(dart_owned_from_native(ty, &access));
+        let converted = if matches!(ty, TypeRef::Bytes) {
+            format!("NativeFfi.readBytesView({access})")
+        } else {
+            dart_owned_from_native(ty, &access)
+        };
+        values.push(converted);
     }
     native_args.extend(["ffi.Uint64".into(), "ffi.Pointer<ffi.Void>".into()]);
     args.extend(["int delivery".into(), "ffi.Pointer<ffi.Void> _".into()]);

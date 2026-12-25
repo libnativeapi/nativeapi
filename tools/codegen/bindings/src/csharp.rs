@@ -14,8 +14,8 @@ use codegen_shared::naming::{
     c_free_symbol, c_list_field, c_list_free_symbol, c_list_release_symbol, c_list_type_name,
     c_method_symbol, c_native_object_symbol, c_remove_listener_symbol, c_type_name,
     constructor_suffix, emitted_group, is_binding_accessor, listed_classes, listed_enums,
-    struct_has_owned_fields, struct_owns_memory, with_overload_suffix, TypeOrigins, STRING_FREE_FN,
-    STRING_LIST_FREE_FN, STRING_MAP_FREE_FN,
+    struct_has_owned_fields, struct_owns_memory, with_overload_suffix, TypeOrigins, BYTES_FREE_FN,
+    STRING_FREE_FN, STRING_LIST_FREE_FN, STRING_MAP_FREE_FN,
 };
 use codegen_shared::{emit, GeneratedFile};
 
@@ -180,6 +180,20 @@ public static class CallbackKeeper
 }}
 
 [StructLayout(LayoutKind.Sequential)]
+public struct native_bytes_view_t
+{{
+    public IntPtr data;
+    public nuint length;
+}}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct native_bytes_t
+{{
+    public IntPtr data;
+    public nuint length;
+}}
+
+[StructLayout(LayoutKind.Sequential)]
 public struct native_string_list_t
 {{
     public IntPtr items;
@@ -196,6 +210,9 @@ public struct native_string_map_t
 
 public static partial class Interop
 {{
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void {BYTES_FREE_FN}(native_bytes_t bytes);
+
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void {STRING_FREE_FN}(IntPtr str);
 
@@ -220,6 +237,57 @@ public static partial class Interop
         {{
             {STRING_FREE_FN}(value);
         }}
+    }}
+
+    /// <summary>Copies a borrowed C byte buffer into a managed byte array.</summary>
+    public static byte[] ReadBytes(in native_bytes_t bytes)
+    {{
+        if (bytes.data == IntPtr.Zero || bytes.length == 0)
+        {{
+            return Array.Empty<byte>();
+        }}
+        var length = checked((int)bytes.length);
+        var result = new byte[length];
+        Marshal.Copy(bytes.data, result, 0, length);
+        return result;
+    }}
+
+    /// <summary>Copies a borrowed C byte view into a managed byte array.</summary>
+    public static byte[] ReadBytesView(in native_bytes_view_t bytes)
+    {{
+        if (bytes.data == IntPtr.Zero || bytes.length == 0)
+        {{
+            return Array.Empty<byte>();
+        }}
+        var length = checked((int)bytes.length);
+        var result = new byte[length];
+        Marshal.Copy(bytes.data, result, 0, length);
+        return result;
+    }}
+
+    /// <summary>Reads an owned C byte buffer and frees it.</summary>
+    public static byte[] ConsumeBytes(native_bytes_t bytes)
+    {{
+        try
+        {{
+            return ReadBytes(in bytes);
+        }}
+        finally
+        {{
+            {BYTES_FREE_FN}(bytes);
+        }}
+    }}
+
+    /// <summary>Copies managed bytes into unmanaged memory; returns IntPtr.Zero for null/empty.</summary>
+    public static IntPtr AllocBytes(byte[]? values)
+    {{
+        if (values is null || values.Length == 0)
+        {{
+            return IntPtr.Zero;
+        }}
+        var ptr = Marshal.AllocCoTaskMem(values.Length);
+        Marshal.Copy(values, 0, ptr, values.Length);
+        return ptr;
     }}
 
     /// <summary>Reads an owned C string list and frees it.</summary>
@@ -491,6 +559,7 @@ fn generate_struct(ctx: &mut Ctx, item: &Struct, prefix: &str) {
         let value = match field.ty.unwrap_optional() {
             TypeRef::Bool => format!("{raw} != 0"),
             TypeRef::String | TypeRef::CString => format!("Marshal.PtrToStringUTF8({raw})"),
+            TypeRef::Bytes => format!("Interop.ReadBytes(in {raw})"),
             TypeRef::Enum { name, .. } => format!("({name}){raw}"),
             TypeRef::Struct { name, .. } => format!("{name}.FromRaw(in {raw})"),
             TypeRef::Callback { .. } => "null".to_string(),
@@ -522,6 +591,10 @@ fn generate_struct(ctx: &mut Ctx, item: &Struct, prefix: &str) {
             }
             TypeRef::String | TypeRef::CString => {
                 emit!(out, "        raw.{raw} = Marshal.StringToCoTaskMemUTF8({name});");
+            }
+            TypeRef::Bytes => {
+                emit!(out, "        raw.{raw}.data = Interop.AllocBytes({name});");
+                emit!(out, "        raw.{raw}.length = (nuint)({name}?.Length ?? 0);");
             }
             TypeRef::Object { .. } => {
                 emit!(out, "        raw.{raw} = {name}?.NativeHandle ?? 0;");
@@ -570,6 +643,11 @@ fn generate_struct(ctx: &mut Ctx, item: &Struct, prefix: &str) {
                 let raw = field.name.to_snake_case();
                 emit!(out, "        Marshal.FreeCoTaskMem(raw.{raw});");
                 emit!(out, "        raw.{raw} = IntPtr.Zero;");
+            }
+            if matches!(field.ty.unwrap_optional(), TypeRef::Bytes) {
+                let raw = field.name.to_snake_case();
+                emit!(out, "        if (raw.{raw}.data != IntPtr.Zero) Marshal.FreeCoTaskMem(raw.{raw}.data);");
+                emit!(out, "        raw.{raw} = default;");
             }
             if let TypeRef::Vector { element } = &field.ty {
                 if matches!(element.as_ref(), TypeRef::String) {
@@ -684,6 +762,7 @@ fn cs_event_field_expr(ty: &TypeRef, access: &str) -> String {
     match ty.unwrap_optional() {
         TypeRef::Bool => format!("{access} != 0"),
         TypeRef::String | TypeRef::CString => format!("Marshal.PtrToStringUTF8({access})"),
+        TypeRef::Bytes => format!("Interop.ReadBytes(in {access})"),
         // Copied out: the C side frees the list when the callback returns.
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
             format!("Interop.ReadStringList(in {access})")
@@ -1232,6 +1311,7 @@ fn cs_callback_c_type(ty: &TypeRef, prefix: &str) -> String {
     match ty {
         TypeRef::Bool => "[MarshalAs(UnmanagedType.I1)] bool".to_string(),
         TypeRef::String | TypeRef::CString => "IntPtr".to_string(),
+        TypeRef::Bytes => "native_bytes_view_t".to_string(),
         TypeRef::Struct { name, .. } => c_type_name(prefix, name),
         TypeRef::Object { .. } => "ulong".to_string(),
         TypeRef::Alias { underlying, .. } => cs_callback_c_type(underlying, prefix),
@@ -1296,6 +1376,7 @@ fn trampoline_lambda(args: &[TypeRef], body: &str) -> String {
 fn cs_callback_arg_expr(ty: &TypeRef, access: &str) -> String {
     match ty {
         TypeRef::String | TypeRef::CString => format!("Marshal.PtrToStringUTF8({access})"),
+        TypeRef::Bytes => format!("Interop.ReadBytesView(in {access})"),
         // Copied out: the C side frees the list when the callback returns.
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
             format!("Interop.ReadStringList(in {access})")
@@ -1330,6 +1411,7 @@ fn extern_decl(
             TypeRef::String | TypeRef::CString => parts.push(format!(
                 "[MarshalAs(UnmanagedType.LPUTF8Str)] string? {name}"
             )),
+            TypeRef::Bytes => parts.push(format!("native_bytes_view_t {name}")),
             TypeRef::Bool => parts.push(format!("[MarshalAs(UnmanagedType.I1)] bool {name}")),
             TypeRef::Int { name: int } => parts.push(format!("{} {name}", cs_raw_int(int))),
             TypeRef::Float { name: float } => parts.push(format!("{} {name}", cs_float(float))),
@@ -1391,6 +1473,7 @@ fn extern_return(ty: &TypeRef, prefix: &str) -> (String, String) {
             "bool".to_string(),
         ),
         TypeRef::String | TypeRef::CString => (String::new(), "IntPtr".to_string()),
+        TypeRef::Bytes => (String::new(), "native_bytes_t".to_string()),
         TypeRef::Int { name } => (String::new(), cs_raw_int(name).to_string()),
         TypeRef::Float { name } => (String::new(), cs_float(name).to_string()),
         TypeRef::Enum { .. } => (String::new(), "int".to_string()),
@@ -1425,6 +1508,7 @@ fn cs_raw_type_of(ty: &TypeRef, prefix: &str) -> String {
 /// What a bound parameter left behind that the call and cleanup lines use.
 enum Binding {
     None,
+    Bytes,
     StructRaw,
     StructPtr,
     StructList,
@@ -1444,6 +1528,7 @@ fn cs_params(params: &[Param]) -> String {
 fn cs_param_type(ty: &TypeRef) -> String {
     match ty {
         TypeRef::String | TypeRef::CString => "string".to_string(),
+        TypeRef::Bytes => "byte[]".to_string(),
         TypeRef::Object {
             name, shared: true, ..
         } => format!("{name}?"),
@@ -1496,7 +1581,8 @@ fn bindings_need_cleanup(api: &Api, params: &[Param], bindings: &[Binding]) -> b
             p.ty.unwrap_optional(),
             TypeRef::Struct { name, .. } if struct_owns_memory(api, name)
         ),
-        Binding::StructPtr
+        Binding::Bytes
+        | Binding::StructPtr
         | Binding::StructList
         | Binding::StringList
         | Binding::StringMap => true,
@@ -1508,6 +1594,9 @@ fn render_param_decls(out: &mut String, api: &Api, params: &[Param], prefix: &st
     for param in params {
         let local = param.name.to_snake_case().to_upper_camel_case();
         match &param.ty {
+            TypeRef::Bytes => {
+                emit!(out, "{indent}var ptr{local} = IntPtr.Zero;");
+            }
             TypeRef::Struct { name, .. } if struct_owns_memory(api, name) => {
                 emit!(out, "{indent}{} raw{local} = default;", c_type_name(prefix, name));
                 emit!(out, "{indent}var hasRaw{local} = false;");
@@ -1558,6 +1647,11 @@ fn render_param_bindings_inner(
         let name = cs_ident(&param.name);
         let local = param.name.to_snake_case().to_upper_camel_case();
         let binding = match &param.ty {
+            TypeRef::Bytes => {
+                emit!(out, "{indent}{decl_kw}ptr{local} = Interop.AllocBytes({name});");
+                emit!(out, "{indent}var view{local} = new native_bytes_view_t {{ data = ptr{local}, length = (nuint)({name}?.Length ?? 0) }};");
+                Binding::Bytes
+            }
             TypeRef::Struct { name: type_name, .. } => {
                 let owns = struct_owns_memory(api, type_name);
                 let kw = if predeclared && owns { "" } else { "var " };
@@ -1659,6 +1753,9 @@ fn render_param_cleanup(
     for (param, binding) in params.iter().zip(bindings.iter()) {
         let local = param.name.to_snake_case().to_upper_camel_case();
         match binding {
+            Binding::Bytes => {
+                emit!(out, "{indent}if (ptr{local} != IntPtr.Zero) Marshal.FreeCoTaskMem(ptr{local});");
+            }
             Binding::StructRaw => {
                 if let TypeRef::Struct { name, .. } = param.ty.unwrap_optional() {
                     if struct_owns_memory(api, name) {
@@ -1716,6 +1813,7 @@ fn call_args(params: &[Param], receiver: Option<String>) -> String {
         let name = cs_ident(&param.name);
         let local = param.name.to_snake_case().to_upper_camel_case();
         match &param.ty {
+            TypeRef::Bytes => args.push(format!("view{local}")),
             TypeRef::Object { shared: true, .. } => args.push(format!("{name}?.NativeHandle ?? 0")),
             TypeRef::Object { .. } => args.push(format!("{name}.NativeHandle")),
             TypeRef::Struct { .. } => args.push(format!("raw{local}")),
@@ -1759,6 +1857,7 @@ fn render_return_expr(api: &Api, ty: &TypeRef, call: &str) -> Option<String> {
     match ty {
         TypeRef::Void => Some(call.to_string()),
         TypeRef::String | TypeRef::CString => Some(format!("Interop.ConsumeString({call})")),
+        TypeRef::Bytes => Some(format!("Interop.ConsumeBytes({call})")),
         TypeRef::Struct { name, .. } if !struct_owns_memory(api, name) => {
             Some(format!("{name}.FromRaw({call})"))
         }
@@ -1783,6 +1882,9 @@ fn render_return(out: &mut String, api: &Api, ty: &TypeRef, prefix: &str, indent
         TypeRef::Void => {}
         TypeRef::String | TypeRef::CString => {
             emit!(out, "{indent}return Interop.ConsumeString(rawResult);");
+        }
+        TypeRef::Bytes => {
+            emit!(out, "{indent}return Interop.ConsumeBytes(rawResult);");
         }
         TypeRef::Struct { name, .. } => {
             if struct_owns_memory(api, name) {
@@ -1850,6 +1952,7 @@ fn cs_return_type(ty: &TypeRef) -> String {
     match ty {
         TypeRef::Void => "void".to_string(),
         TypeRef::String | TypeRef::CString => "string?".to_string(),
+        TypeRef::Bytes => "byte[]".to_string(),
         TypeRef::Object { name, .. } => format!("{name}?"),
         TypeRef::Vector { element } => match element.as_ref() {
             TypeRef::Object { name, .. } => format!("{name}[]"),
@@ -1876,6 +1979,7 @@ fn cs_public_type(ty: &TypeRef) -> String {
         TypeRef::Int { name } => cs_public_int(name).to_string(),
         TypeRef::Float { name } => cs_float(name).to_string(),
         TypeRef::String | TypeRef::CString => "string?".to_string(),
+        TypeRef::Bytes => "byte[]".to_string(),
         TypeRef::Alias { underlying, .. } => cs_public_type(underlying),
         TypeRef::Enum { name, .. } | TypeRef::Struct { name, .. } => name.clone(),
         TypeRef::Object { name, .. } => format!("{name}?"),
@@ -1913,6 +2017,7 @@ fn cs_raw_field_type(ty: &TypeRef, prefix: &str) -> String {
         TypeRef::Int { name } => cs_raw_int(name).to_string(),
         TypeRef::Float { name } => cs_float(name).to_string(),
         TypeRef::String | TypeRef::CString => "IntPtr".to_string(),
+        TypeRef::Bytes => "native_bytes_t".to_string(),
         TypeRef::Enum { .. } => "int".to_string(),
         TypeRef::Struct { name, .. } => c_type_name(prefix, name),
         TypeRef::Object { .. } => "ulong".to_string(),
