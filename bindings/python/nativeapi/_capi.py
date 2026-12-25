@@ -245,6 +245,22 @@ class native_audio_capture_event_t(Structure):
     pass
 
 
+class native_audio_session_event_interrupted_t(Structure):
+    pass
+
+
+class native_audio_session_event_route_changed_t(Structure):
+    pass
+
+
+class native_audio_session_event_data_t(Union):
+    pass
+
+
+class native_audio_session_event_t(Structure):
+    pass
+
+
 class native_text_range_t(Structure):
     pass
 
@@ -568,6 +584,11 @@ native_application_event_callback_t = CFUNCTYPE(
 native_audio_capture_event_callback_t = CFUNCTYPE(
     None,
     POINTER(native_audio_capture_event_t),
+    c_void_p,
+)
+native_audio_session_event_callback_t = CFUNCTYPE(
+    None,
+    POINTER(native_audio_session_event_t),
     c_void_p,
 )
 native_bool_callback_t = CFUNCTYPE(None, c_bool, c_void_p)
@@ -914,6 +935,22 @@ native_audio_capture_event_data_t._fields_ = [
 native_audio_capture_event_t._fields_ = [
     ("type", c_int),
     ("data", native_audio_capture_event_data_t),
+]
+native_audio_session_event_interrupted_t._fields_ = [
+    ("interruption_type", c_int),
+    ("should_resume", c_bool),
+]
+native_audio_session_event_route_changed_t._fields_ = [
+    ("reason", c_int),
+    ("current_route", c_int),
+]
+native_audio_session_event_data_t._fields_ = [
+    ("interrupted", native_audio_session_event_interrupted_t),
+    ("route_changed", native_audio_session_event_route_changed_t),
+]
+native_audio_session_event_t._fields_ = [
+    ("type", c_int),
+    ("data", native_audio_session_event_data_t),
 ]
 native_text_range_t._fields_ = [
     ("start", c_ulong),
@@ -1684,6 +1721,19 @@ native_audio_capturer_is_active = function("native_audio_capturer_is_active", c_
 native_audio_capturer_is_paused = function("native_audio_capturer_is_paused", c_bool, [c_uint64])
 native_audio_capturer_add_listener = function("native_audio_capturer_add_listener", c_uint64, [c_uint64, native_audio_capture_event_callback_t, c_void_p, native_release_user_data_t])
 native_audio_capturer_remove_listener = function("native_audio_capturer_remove_listener", c_bool, [c_uint64, c_uint64])
+
+# audio_session.h
+
+native_audio_session_is_supported = function("native_audio_session_is_supported", c_bool, [])
+native_audio_session_configure = function("native_audio_session_configure", c_bool, [c_int, c_bool])
+native_audio_session_get_category = function("native_audio_session_get_category", c_int, [])
+native_audio_session_set_active = function("native_audio_session_set_active", c_bool, [c_bool])
+native_audio_session_is_active = function("native_audio_session_is_active", c_bool, [])
+native_audio_session_set_speakerphone_on = function("native_audio_session_set_speakerphone_on", c_bool, [c_bool])
+native_audio_session_is_speakerphone_on = function("native_audio_session_is_speakerphone_on", c_bool, [])
+native_audio_session_get_current_route = function("native_audio_session_get_current_route", c_int, [])
+native_audio_session_add_listener = function("native_audio_session_add_listener", c_uint64, [native_audio_session_event_callback_t, c_void_p, native_release_user_data_t])
+native_audio_session_remove_listener = function("native_audio_session_remove_listener", c_bool, [c_uint64])
 
 # window_shape.h
 
