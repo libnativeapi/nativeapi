@@ -214,6 +214,12 @@ from .scroll_view import (
 from .secure_storage import (
     SecureStorage,
 )
+from .share_manager import (
+    ShareContent,
+    ShareManager,
+    ShareResult,
+    ShareStatus,
+)
 from .shortcut import (
     Shortcut,
     ShortcutActivatedEvent,
@@ -520,6 +526,10 @@ __all__ = [
     "SecureStorage",
     "Separator",
     "SeparatorOrientation",
+    "ShareContent",
+    "ShareManager",
+    "ShareResult",
+    "ShareStatus",
     "Shortcut",
     "ShortcutActivatedEvent",
     "ShortcutEvent",

@@ -2326,6 +2326,72 @@
       ]
     },
     {
+      "id": "share_manager",
+      "header": "share_manager.h",
+      "items": [
+        {
+          "key": "ShareManager",
+          "kind": "singleton",
+          "summary": "Presents the operating system's native share sheet for text, links, images, and files.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ShareContent",
+          "kind": "struct",
+          "summary": "Payload to present in the operating system's native share sheet.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ShareResult",
+          "kind": "struct",
+          "summary": "Completion payload delivered by ShareManager::Share() and ShareManager::ShareAnchored().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ShareStatus",
+          "kind": "enum",
+          "summary": "Outcome status reported when a system share sheet session settles.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "positioning_strategy",
       "header": "positioning_strategy.h",
       "items": [

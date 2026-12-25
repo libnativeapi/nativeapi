@@ -53,6 +53,7 @@ pub const API_HEADERS: &[&str] = &[
     "window_drag_session.h",
     "drag_source.h",
     "drop_target.h",
+    "share_manager.h",
     "positioning_strategy.h",
     "menu.h",
     "tray_icon.h",

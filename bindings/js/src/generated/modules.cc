@@ -46,6 +46,7 @@ void RegisterWindowManager(napi_env env, napi_value exports);
 void RegisterWindowDragSession(napi_env env, napi_value exports);
 void RegisterDragSource(napi_env env, napi_value exports);
 void RegisterDropTarget(napi_env env, napi_value exports);
+void RegisterShareManager(napi_env env, napi_value exports);
 void RegisterPositioningStrategy(napi_env env, napi_value exports);
 void RegisterMenu(napi_env env, napi_value exports);
 void RegisterTrayIcon(napi_env env, napi_value exports);
@@ -97,6 +98,7 @@ void RegisterGenerated(napi_env env, napi_value exports) {
   RegisterWindowDragSession(env, exports);
   RegisterDragSource(env, exports);
   RegisterDropTarget(env, exports);
+  RegisterShareManager(env, exports);
   RegisterPositioningStrategy(env, exports);
   RegisterMenu(env, exports);
   RegisterTrayIcon(env, exports);

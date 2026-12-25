@@ -224,6 +224,12 @@ static inline native_screen_capturer_select_source_callback_t go_get_native_scre
 extern void goCall_native_scroll_view_set_scrolled_handler_callback_t(uintptr_t handle, double arg0, double arg1);
 static inline void go_native_scroll_view_set_scrolled_handler_callback_t(double arg0, double arg1, void* data) { if (!data) return; goCall_native_scroll_view_set_scrolled_handler_callback_t(*(uintptr_t*)data, arg0, arg1); }
 static inline native_scroll_view_set_scrolled_handler_callback_t go_get_native_scroll_view_set_scrolled_handler_callback_t(void) { return go_native_scroll_view_set_scrolled_handler_callback_t; }
+extern void goCall_native_share_manager_share_anchored_callback_t(uintptr_t handle, void* arg0, native_event_delivery_t delivery);
+static inline void go_native_share_manager_share_anchored_callback_t(const native_share_result_t* arg0, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_share_manager_share_anchored_callback_t(*(uintptr_t*)data, (void*)arg0, delivery); }
+static inline native_share_manager_share_anchored_callback_t go_get_native_share_manager_share_anchored_callback_t(void) { return go_native_share_manager_share_anchored_callback_t; }
+extern void goCall_native_share_manager_share_callback_t(uintptr_t handle, void* arg0, native_event_delivery_t delivery);
+static inline void go_native_share_manager_share_callback_t(const native_share_result_t* arg0, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_share_manager_share_callback_t(*(uintptr_t*)data, (void*)arg0, delivery); }
+static inline native_share_manager_share_callback_t go_get_native_share_manager_share_callback_t(void) { return go_native_share_manager_share_callback_t; }
 extern void goCall_native_shortcut_create_with_id_and_accelerator_and_callback_t(uintptr_t handle);
 static inline void go_native_shortcut_create_with_id_and_accelerator_and_callback_t(void* data) { if (!data) return; goCall_native_shortcut_create_with_id_and_accelerator_and_callback_t(*(uintptr_t*)data); }
 static inline native_shortcut_create_with_id_and_accelerator_and_callback_t go_get_native_shortcut_create_with_id_and_accelerator_and_callback_t(void) { return go_native_shortcut_create_with_id_and_accelerator_and_callback_t; }

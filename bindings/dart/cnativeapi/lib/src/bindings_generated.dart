@@ -2338,6 +2338,65 @@ typedef native_drop_target_event_callback_t_async =
       >
     >;
 
+enum native_share_status_t {
+  NATIVE_SHARE_STATUS_NONE(0),
+  NATIVE_SHARE_STATUS_COMPLETED(1),
+  NATIVE_SHARE_STATUS_CANCELED(2),
+  NATIVE_SHARE_STATUS_FAILED(3),
+  NATIVE_SHARE_STATUS_UNSUPPORTED(4);
+
+  final int value;
+  const native_share_status_t(this.value);
+  static native_share_status_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () =>
+        throw ArgumentError('Unknown value for native_share_status_t: $value'),
+  );
+}
+
+typedef native_share_manager_share_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_share_result_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+typedef native_share_manager_share_anchored_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_share_result_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+
+final class native_share_content_t extends Struct {
+  external Pointer<Char> text;
+  external Pointer<Char> url;
+  external Pointer<Char> title;
+  @native_image_t()
+  external int image;
+  external native_string_list_t file_paths;
+  external Pointer<Char> mime_type;
+  @native_window_t()
+  external int parent_window;
+}
+
+final class native_share_result_t extends Struct {
+  @UnsignedInt()
+  external int statusAsInt;
+  native_share_status_t get status =>
+      native_share_status_t.fromValue(statusAsInt);
+  set status(native_share_status_t value) => statusAsInt = value.value;
+  external Pointer<Char> chosen_target;
+  external Pointer<Char> error_message;
+}
+
 enum native_positioning_strategy_type_t {
   NATIVE_POSITIONING_STRATEGY_TYPE_ABSOLUTE(0),
   NATIVE_POSITIONING_STRATEGY_TYPE_CURSOR_POSITION(1),
@@ -6596,6 +6655,42 @@ external int native_drop_target_add_listener_async(
 external bool native_drop_target_remove_listener(
   int drop_target,
   int listener_id,
+);
+@Native<Void Function(Pointer<native_share_content_t>)>()
+external void native_share_content_free(Pointer<native_share_content_t> value);
+@Native<Void Function(Pointer<native_share_result_t>)>()
+external void native_share_result_free(Pointer<native_share_result_t> value);
+@Native<Bool Function()>()
+external bool native_share_manager_is_supported();
+@Native<
+  Void Function(
+    native_share_content_t,
+    native_share_manager_share_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_share_manager_share(
+  native_share_content_t content,
+  native_share_manager_share_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<
+  Void Function(
+    native_share_content_t,
+    native_rectangle_t,
+    native_share_manager_share_anchored_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_share_manager_share_anchored(
+  native_share_content_t content,
+  native_rectangle_t anchor_rect,
+  native_share_manager_share_anchored_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
 );
 @Native<Void Function(Pointer<native_popup_layout_result_t>)>()
 external void native_popup_layout_result_free(

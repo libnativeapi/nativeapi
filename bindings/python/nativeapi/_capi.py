@@ -409,6 +409,14 @@ class native_drop_target_event_t(Structure):
     pass
 
 
+class native_share_content_t(Structure):
+    pass
+
+
+class native_share_result_t(Structure):
+    pass
+
+
 class native_popup_layout_result_t(Structure):
     pass
 
@@ -613,6 +621,12 @@ native_callback_bool_std_vector_std_string_payload_t = CFUNCTYPE(
 native_callback_file_import_result_payload_t = CFUNCTYPE(
     None,
     POINTER(native_file_import_result_t),
+    c_uint64,
+    c_void_p,
+)
+native_callback_share_result_payload_t = CFUNCTYPE(
+    None,
+    POINTER(native_share_result_t),
     c_uint64,
     c_void_p,
 )
@@ -1136,6 +1150,20 @@ native_drop_target_event_t._fields_ = [
     ("window_id", c_uint),
     ("position", native_point_t),
     ("data", native_drop_target_event_data_t),
+]
+native_share_content_t._fields_ = [
+    ("text", c_char_p),
+    ("url", c_char_p),
+    ("title", c_char_p),
+    ("image", c_uint64),
+    ("file_paths", native_string_list_t),
+    ("mime_type", c_char_p),
+    ("parent_window", c_uint64),
+]
+native_share_result_t._fields_ = [
+    ("status", c_int),
+    ("chosen_target", c_char_p),
+    ("error_message", c_char_p),
 ]
 native_popup_layout_result_t._fields_ = [
     ("bounds", native_rectangle_t),
@@ -2282,6 +2310,14 @@ native_drop_target_is_enabled = function("native_drop_target_is_enabled", c_bool
 native_drop_target_is_active = function("native_drop_target_is_active", c_bool, [c_uint64])
 native_drop_target_add_listener = function("native_drop_target_add_listener", c_uint64, [c_uint64, native_drop_target_event_callback_t, c_void_p, native_release_user_data_t])
 native_drop_target_remove_listener = function("native_drop_target_remove_listener", c_bool, [c_uint64, c_uint64])
+
+# share_manager.h
+
+native_share_content_free = function("native_share_content_free", None, [POINTER(native_share_content_t)])
+native_share_result_free = function("native_share_result_free", None, [POINTER(native_share_result_t)])
+native_share_manager_is_supported = function("native_share_manager_is_supported", c_bool, [])
+native_share_manager_share = function("native_share_manager_share", None, [native_share_content_t, native_callback_share_result_payload_t, c_void_p, native_release_user_data_t])
+native_share_manager_share_anchored = function("native_share_manager_share_anchored", None, [native_share_content_t, native_rectangle_t, native_callback_share_result_payload_t, c_void_p, native_release_user_data_t])
 
 # positioning_strategy.h
 
