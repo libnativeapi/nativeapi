@@ -611,6 +611,77 @@ class DeviceInfo {
   String? getArchitecture() => unsupported();
 }
 
+class NetworkState {
+  const NetworkState({
+    required this.connectivity,
+    required this.primaryTransport,
+    required this.cellularGeneration,
+    required this.isOnline,
+    required this.isMetered,
+    required this.isConstrained,
+    required this.isVpnActive,
+  });
+
+  final NetworkConnectivity connectivity;
+  final NetworkTransport primaryTransport;
+  final CellularGeneration cellularGeneration;
+  final bool isOnline;
+  final bool isMetered;
+  final bool isConstrained;
+  final bool isVpnActive;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is NetworkState &&
+          other.connectivity == connectivity &&
+          other.primaryTransport == primaryTransport &&
+          other.cellularGeneration == cellularGeneration &&
+          other.isOnline == isOnline &&
+          other.isMetered == isMetered &&
+          other.isConstrained == isConstrained &&
+          other.isVpnActive == isVpnActive);
+
+  @override
+  int get hashCode => Object.hash(
+    connectivity,
+    primaryTransport,
+    cellularGeneration,
+    isOnline,
+    isMetered,
+    isConstrained,
+    isVpnActive,
+  );
+
+  @override
+  String toString() =>
+      'NetworkState(connectivity: $connectivity, primaryTransport: $primaryTransport, cellularGeneration: $cellularGeneration, isOnline: $isOnline, isMetered: $isMetered, isConstrained: $isConstrained, isVpnActive: $isVpnActive)';
+}
+
+sealed class NetworkEvent {
+  const NetworkEvent();
+}
+
+final class NetworkChangedEvent extends NetworkEvent {
+  const NetworkChangedEvent({required this.state});
+
+  final NetworkState state;
+}
+
+class NetworkMonitor {
+  const NetworkMonitor._();
+  static const NetworkMonitor instance = NetworkMonitor._();
+  bool isSupported() => unsupported();
+  NetworkState getState() => unsupported();
+  List<NetworkTransport> getActiveTransports() => unsupported();
+  bool isOnline() => unsupported();
+  bool isMetered() => unsupported();
+  bool isConstrained() => unsupported();
+  ListenerId addListener(FutureOr<void> Function(NetworkEvent) callback) =>
+      unsupported();
+  bool removeListener(ListenerId listenerId) => unsupported();
+}
+
 class SystemFontInfo {
   const SystemFontInfo({
     required this.familyName,

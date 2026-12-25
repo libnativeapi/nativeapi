@@ -27,6 +27,7 @@ pub const API_HEADERS: &[&str] = &[
     "protocol_handler.h",
     "app_info.h",
     "device_info.h",
+    "network_monitor.h",
     "system_typography.h",
     "font_manager.h",
     "preferences.h",

@@ -20,6 +20,7 @@
 #include "capi/protocol_handler_c.h"
 #include "capi/app_info_c.h"
 #include "capi/device_info_c.h"
+#include "capi/network_monitor_c.h"
 #include "capi/system_typography_c.h"
 #include "capi/font_manager_c.h"
 #include "capi/preferences_c.h"
@@ -83,6 +84,9 @@ inline Value ToValue(const native_file_read_text_result_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_file_read_text_result_t* out, Arena& arena);
 inline Value ToValue(const native_file_watch_event_t& event);
 inline Value ToValue(const native_protocol_handler_event_t& event);
+inline Value ToValue(const native_network_state_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_network_state_t* out, Arena& arena);
+inline Value ToValue(const native_network_event_t& event);
 inline Value ToValue(const native_system_font_info_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_system_font_info_t* out, Arena& arena);
 inline Value ToValue(const native_control_sizing_metrics_t& value);
@@ -430,6 +434,51 @@ inline Value ToValue(const native_protocol_handler_event_t& event) {
     case NATIVE_PROTOCOL_HANDLER_EVENT_TYPE_PROTOCOL_URL_RECEIVED:
       result.Set("type", Value::String("protocolUrlReceived"));
       result.Set("url", Value::String(event.data.protocol_url_received.url));
+      break;
+    default:
+      return Value::Null();
+  }
+  return result;
+}
+
+inline Value ToValue(const native_network_state_t& value) {
+  Value result = Value::Object();
+  result.Set("connectivity", Value::Number(static_cast<double>(value.connectivity)));
+  result.Set("primaryTransport", Value::Number(static_cast<double>(value.primary_transport)));
+  result.Set("cellularGeneration", Value::Number(static_cast<double>(value.cellular_generation)));
+  result.Set("isOnline", Value::Bool(value.is_online));
+  result.Set("isMetered", Value::Bool(value.is_metered));
+  result.Set("isConstrained", Value::Bool(value.is_constrained));
+  result.Set("isVpnActive", Value::Bool(value.is_vpn_active));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_network_state_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "NetworkState")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "connectivity", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->connectivity)) return false;
+  if (!GetField(env, value, "primaryTransport", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->primary_transport)) return false;
+  if (!GetField(env, value, "cellularGeneration", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->cellular_generation)) return false;
+  if (!GetField(env, value, "isOnline", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_online)) return false;
+  if (!GetField(env, value, "isMetered", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_metered)) return false;
+  if (!GetField(env, value, "isConstrained", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_constrained)) return false;
+  if (!GetField(env, value, "isVpnActive", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_vpn_active)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_network_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_NETWORK_EVENT_TYPE_CHANGED:
+      result.Set("type", Value::String("changed"));
+      result.Set("state", ToValue(event.data.changed.state));
       break;
     default:
       return Value::Null();

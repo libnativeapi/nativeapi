@@ -1698,6 +1698,165 @@ func (di deviceInfo) Architecture() string {
 	return C.GoString(result)
 }
 
+type NetworkConnectivity int32
+
+const (
+	NetworkConnectivityUnknown   NetworkConnectivity = 0
+	NetworkConnectivityNone      NetworkConnectivity = 1
+	NetworkConnectivityLocal     NetworkConnectivity = 2
+	NetworkConnectivityValidated NetworkConnectivity = 3
+)
+
+type NetworkTransport int32
+
+const (
+	NetworkTransportNone      NetworkTransport = 0
+	NetworkTransportWifi      NetworkTransport = 1
+	NetworkTransportCellular  NetworkTransport = 2
+	NetworkTransportEthernet  NetworkTransport = 3
+	NetworkTransportVpn       NetworkTransport = 4
+	NetworkTransportBluetooth NetworkTransport = 5
+	NetworkTransportLoopback  NetworkTransport = 6
+	NetworkTransportOther     NetworkTransport = 7
+)
+
+type CellularGeneration int32
+
+const (
+	CellularGenerationUnknown CellularGeneration = 0
+	CellularGenerationGen2G   CellularGeneration = 1
+	CellularGenerationGen3G   CellularGeneration = 2
+	CellularGenerationGen4G   CellularGeneration = 3
+	CellularGenerationGen5G   CellularGeneration = 4
+)
+
+type NetworkState struct {
+	Connectivity       NetworkConnectivity
+	PrimaryTransport   NetworkTransport
+	CellularGeneration CellularGeneration
+	IsOnline           bool
+	IsMetered          bool
+	IsConstrained      bool
+	IsVpnActive        bool
+}
+
+func fromCNetworkState(raw C.native_network_state_t) NetworkState {
+	return NetworkState{
+		Connectivity:       NetworkConnectivity(raw.connectivity),
+		PrimaryTransport:   NetworkTransport(raw.primary_transport),
+		CellularGeneration: CellularGeneration(raw.cellular_generation),
+		IsOnline:           bool(raw.is_online),
+		IsMetered:          bool(raw.is_metered),
+		IsConstrained:      bool(raw.is_constrained),
+		IsVpnActive:        bool(raw.is_vpn_active),
+	}
+}
+func toCNetworkState(value NetworkState) (C.native_network_state_t, func()) {
+	var raw C.native_network_state_t
+	var cleanup []func()
+	raw.connectivity = C.native_network_connectivity_t(value.Connectivity)
+	raw.primary_transport = C.native_network_transport_t(value.PrimaryTransport)
+	raw.cellular_generation = C.native_cellular_generation_t(value.CellularGeneration)
+	raw.is_online = C.bool(value.IsOnline)
+	raw.is_metered = C.bool(value.IsMetered)
+	raw.is_constrained = C.bool(value.IsConstrained)
+	raw.is_vpn_active = C.bool(value.IsVpnActive)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+// NetworkEventType identifies the active event variant.
+type NetworkEventType int32
+
+const (
+	NetworkEventChanged NetworkEventType = 0
+)
+
+// NetworkEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type NetworkEvent struct {
+	Type  NetworkEventType
+	State NetworkState
+}
+
+func fromCNetworkEvent(raw *C.native_network_event_t) NetworkEvent {
+	value := NetworkEvent{Type: NetworkEventType(raw._type)}
+	switch value.Type {
+	case NetworkEventChanged:
+		value.State = fromCNetworkState(C.go_native_network_event_t_changed_State(raw))
+	}
+	return value
+}
+
+//export goEvent_native_network_event_t
+func goEvent_native_network_event_t(handle C.uintptr_t, event *C.native_network_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(NetworkEvent))(fromCNetworkEvent(event))
+}
+
+type networkMonitor struct{}
+
+var NetworkMonitor = networkMonitor{}
+
+func (nm networkMonitor) IsSupported() bool {
+	result := C.native_network_monitor_is_supported()
+	return bool(result)
+}
+func (nm networkMonitor) State() NetworkState {
+	result := C.native_network_monitor_get_state()
+	return fromCNetworkState(result)
+}
+func (nm networkMonitor) ActiveTransports() []NetworkTransport {
+	result := C.native_network_monitor_get_active_transports()
+	defer C.native_network_transport_list_free(&result)
+	return func() []NetworkTransport {
+		if (result).values == nil || (result).count <= 0 {
+			return make([]NetworkTransport, 0)
+		}
+		values := unsafe.Slice((result).values, int((result).count))
+		result := make([]NetworkTransport, len(values))
+		for i, v := range values {
+			result[i] = NetworkTransport(v)
+		}
+		return result
+	}()
+}
+func (nm networkMonitor) IsOnline() bool {
+	result := C.native_network_monitor_is_online()
+	return bool(result)
+}
+func (nm networkMonitor) IsMetered() bool {
+	result := C.native_network_monitor_is_metered()
+	return bool(result)
+}
+func (nm networkMonitor) IsConstrained() bool {
+	result := C.native_network_monitor_is_constrained()
+	return bool(result)
+}
+func (nm networkMonitor) AddListener(callback func(NetworkEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("NetworkMonitor.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_network_monitor_add_listener(C.native_network_event_callback_t(C.go_get_native_network_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("NetworkMonitor.AddListener")
+	}
+	return ListenerID(id), nil
+}
+func (nm networkMonitor) RemoveListener(id ListenerID) error {
+	if !bool(C.native_network_monitor_remove_listener(C.native_listener_id_t(id))) {
+		return nativeError("NetworkMonitor.RemoveListener")
+	}
+	return nil
+}
+
 type ControlSize int32
 
 const (

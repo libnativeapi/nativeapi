@@ -32,6 +32,10 @@ static inline char* go_native_protocol_handler_event_t_protocol_url_received_Url
 extern void goEvent_native_protocol_handler_event_t(uintptr_t handle, native_protocol_handler_event_t* event);
 static inline void go_native_protocol_handler_event_callback_t(const native_protocol_handler_event_t* event, void* data) { if (!data || !event) return; goEvent_native_protocol_handler_event_t(*(uintptr_t*)data, (native_protocol_handler_event_t*)event); }
 static inline native_protocol_handler_event_callback_t go_get_native_protocol_handler_event_callback_t(void) { return go_native_protocol_handler_event_callback_t; }
+static inline native_network_state_t go_native_network_event_t_changed_State(const native_network_event_t* event) { return event->data.changed.state; }
+extern void goEvent_native_network_event_t(uintptr_t handle, native_network_event_t* event);
+static inline void go_native_network_event_callback_t(const native_network_event_t* event, void* data) { if (!data || !event) return; goEvent_native_network_event_t(*(uintptr_t*)data, (native_network_event_t*)event); }
+static inline native_network_event_callback_t go_get_native_network_event_callback_t(void) { return go_native_network_event_callback_t; }
 static inline native_system_typography_snapshot_t go_native_system_typography_event_t_changed_Snapshot(const native_system_typography_event_t* event) { return event->data.changed.snapshot; }
 extern void goEvent_native_system_typography_event_t(uintptr_t handle, native_system_typography_event_t* event);
 static inline void go_native_system_typography_event_callback_t(const native_system_typography_event_t* event, void* data) { if (!data || !event) return; goEvent_native_system_typography_event_t(*(uintptr_t*)data, (native_system_typography_event_t*)event); }

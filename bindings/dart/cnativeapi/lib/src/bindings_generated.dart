@@ -738,6 +738,142 @@ typedef native_protocol_handler_event_callback_t_async =
       >
     >;
 
+enum native_network_connectivity_t {
+  NATIVE_NETWORK_CONNECTIVITY_UNKNOWN(0),
+  NATIVE_NETWORK_CONNECTIVITY_NONE(1),
+  NATIVE_NETWORK_CONNECTIVITY_LOCAL(2),
+  NATIVE_NETWORK_CONNECTIVITY_VALIDATED(3);
+
+  final int value;
+  const native_network_connectivity_t(this.value);
+  static native_network_connectivity_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_network_connectivity_t: $value',
+        ),
+      );
+}
+
+enum native_network_transport_t {
+  NATIVE_NETWORK_TRANSPORT_NONE(0),
+  NATIVE_NETWORK_TRANSPORT_WIFI(1),
+  NATIVE_NETWORK_TRANSPORT_CELLULAR(2),
+  NATIVE_NETWORK_TRANSPORT_ETHERNET(3),
+  NATIVE_NETWORK_TRANSPORT_VPN(4),
+  NATIVE_NETWORK_TRANSPORT_BLUETOOTH(5),
+  NATIVE_NETWORK_TRANSPORT_LOOPBACK(6),
+  NATIVE_NETWORK_TRANSPORT_OTHER(7);
+
+  final int value;
+  const native_network_transport_t(this.value);
+  static native_network_transport_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_network_transport_t: $value',
+    ),
+  );
+}
+
+final class native_network_transport_list_t extends Struct {
+  external Pointer<UnsignedInt> values;
+  @Long()
+  external int count;
+}
+
+enum native_cellular_generation_t {
+  NATIVE_CELLULAR_GENERATION_UNKNOWN(0),
+  NATIVE_CELLULAR_GENERATION_GEN2_G(1),
+  NATIVE_CELLULAR_GENERATION_GEN3_G(2),
+  NATIVE_CELLULAR_GENERATION_GEN4_G(3),
+  NATIVE_CELLULAR_GENERATION_GEN5_G(4);
+
+  final int value;
+  const native_cellular_generation_t(this.value);
+  static native_cellular_generation_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_cellular_generation_t: $value',
+    ),
+  );
+}
+
+final class native_network_state_t extends Struct {
+  @UnsignedInt()
+  external int connectivityAsInt;
+  native_network_connectivity_t get connectivity =>
+      native_network_connectivity_t.fromValue(connectivityAsInt);
+  set connectivity(native_network_connectivity_t value) =>
+      connectivityAsInt = value.value;
+  @UnsignedInt()
+  external int primary_transportAsInt;
+  native_network_transport_t get primary_transport =>
+      native_network_transport_t.fromValue(primary_transportAsInt);
+  set primary_transport(native_network_transport_t value) =>
+      primary_transportAsInt = value.value;
+  @UnsignedInt()
+  external int cellular_generationAsInt;
+  native_cellular_generation_t get cellular_generation =>
+      native_cellular_generation_t.fromValue(cellular_generationAsInt);
+  set cellular_generation(native_cellular_generation_t value) =>
+      cellular_generationAsInt = value.value;
+  @Bool()
+  external bool is_online;
+  @Bool()
+  external bool is_metered;
+  @Bool()
+  external bool is_constrained;
+  @Bool()
+  external bool is_vpn_active;
+}
+
+enum native_network_event_type_t {
+  NATIVE_NETWORK_EVENT_TYPE_CHANGED(0);
+
+  final int value;
+  const native_network_event_type_t(this.value);
+  static native_network_event_type_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_network_event_type_t: $value',
+    ),
+  );
+}
+
+final class native_network_event_t extends Struct {
+  @UnsignedInt()
+  external int typeAsInt;
+  native_network_event_type_t get type =>
+      native_network_event_type_t.fromValue(typeAsInt);
+  set type(native_network_event_type_t value) => typeAsInt = value.value;
+  external _native_network_event_data_t data;
+}
+
+final class _native_network_event_data_t extends Union {
+  external _native_network_event_changed_t changed;
+}
+
+final class _native_network_event_changed_t extends Struct {
+  external native_network_state_t state;
+}
+
+typedef native_network_event_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(Pointer<native_network_event_t>, Pointer<Void>)
+      >
+    >;
+typedef native_network_event_callback_t_async =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_network_event_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+
 enum native_control_size_t {
   NATIVE_CONTROL_SIZE_REGULAR(0),
   NATIVE_CONTROL_SIZE_MINI(1),
@@ -3645,6 +3781,51 @@ external Pointer<Char> native_device_info_get_os_version();
 external Pointer<Char> native_device_info_get_kernel_version();
 @Native<Pointer<Char> Function()>()
 external Pointer<Char> native_device_info_get_architecture();
+@Native<Void Function(Pointer<native_network_transport_list_t>)>()
+external void native_network_transport_list_free(
+  Pointer<native_network_transport_list_t> list,
+);
+@Native<Void Function(Pointer<native_network_state_t>)>()
+external void native_network_state_free(Pointer<native_network_state_t> value);
+@Native<Bool Function()>()
+external bool native_network_monitor_is_supported();
+@Native<native_network_state_t Function()>()
+external native_network_state_t native_network_monitor_get_state();
+@Native<native_network_transport_list_t Function()>()
+external native_network_transport_list_t
+native_network_monitor_get_active_transports();
+@Native<Bool Function()>()
+external bool native_network_monitor_is_online();
+@Native<Bool Function()>()
+external bool native_network_monitor_is_metered();
+@Native<Bool Function()>()
+external bool native_network_monitor_is_constrained();
+@Native<
+  native_listener_id_t Function(
+    native_network_event_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_network_monitor_add_listener(
+  native_network_event_callback_t callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<
+  native_listener_id_t Function(
+    native_network_event_callback_t_async,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_network_monitor_add_listener_async(
+  native_network_event_callback_t_async callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<Bool Function(native_listener_id_t)>()
+external bool native_network_monitor_remove_listener(int listener_id);
 @Native<Void Function(Pointer<native_control_size_list_t>)>()
 external void native_control_size_list_free(
   Pointer<native_control_size_list_t> list,
