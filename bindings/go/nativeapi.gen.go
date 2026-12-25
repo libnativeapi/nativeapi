@@ -3134,6 +3134,184 @@ func (i *Image) NativeObject() unsafe.Pointer {
 	return C.native_image_get_native_object(C.native_image_t(i.nativeHandleValue()))
 }
 
+type BarcodeFormat int32
+
+const (
+	BarcodeFormatUnknown    BarcodeFormat = 0
+	BarcodeFormatQrCode     BarcodeFormat = 1
+	BarcodeFormatAztec      BarcodeFormat = 2
+	BarcodeFormatDataMatrix BarcodeFormat = 4
+	BarcodeFormatPdf417     BarcodeFormat = 8
+	BarcodeFormatCode128    BarcodeFormat = 16
+	BarcodeFormatCode39     BarcodeFormat = 32
+	BarcodeFormatCode93     BarcodeFormat = 64
+	BarcodeFormatCodabar    BarcodeFormat = 128
+	BarcodeFormatEan13      BarcodeFormat = 256
+	BarcodeFormatEan8       BarcodeFormat = 512
+	BarcodeFormatItf        BarcodeFormat = 1024
+	BarcodeFormatUpcA       BarcodeFormat = 2048
+	BarcodeFormatUpcE       BarcodeFormat = 4096
+)
+
+type BarcodeScanStatus int32
+
+const (
+	BarcodeScanStatusOk               BarcodeScanStatus = 0
+	BarcodeScanStatusCancelled        BarcodeScanStatus = 1
+	BarcodeScanStatusPermissionDenied BarcodeScanStatus = 2
+	BarcodeScanStatusFailed           BarcodeScanStatus = 3
+	BarcodeScanStatusUnsupported      BarcodeScanStatus = 4
+)
+
+type BarcodeScanOptions struct {
+	FormatMask         uint32
+	AllowGalleryImport bool
+	EnableAutoZoom     bool
+}
+
+func fromCBarcodeScanOptions(raw C.native_barcode_scan_options_t) BarcodeScanOptions {
+	return BarcodeScanOptions{
+		FormatMask:         uint32(raw.format_mask),
+		AllowGalleryImport: bool(raw.allow_gallery_import),
+		EnableAutoZoom:     bool(raw.enable_auto_zoom),
+	}
+}
+func toCBarcodeScanOptions(value BarcodeScanOptions) (C.native_barcode_scan_options_t, func()) {
+	var raw C.native_barcode_scan_options_t
+	var cleanup []func()
+	raw.format_mask = C.uint(value.FormatMask)
+	raw.allow_gallery_import = C.bool(value.AllowGalleryImport)
+	raw.enable_auto_zoom = C.bool(value.EnableAutoZoom)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type Barcode struct{ *nativeHandle }
+
+func wrapBarcode(value uint64, borrowed bool) *Barcode {
+	if value == 0 {
+		return nil
+	}
+	return wrapBarcodeState(newNativeHandle(value, borrowed))
+}
+func wrapBarcodeState(state *nativeHandle) *Barcode {
+	return &Barcode{state}
+}
+func (b *Barcode) nativeHandleValue() uint64 {
+	if b == nil || b.nativeHandle == nil {
+		return 0
+	}
+	return b.nativeHandle.nativeHandleValue()
+}
+func (b *Barcode) Release() {
+	if b.nativeHandleValue() != 0 {
+		releaseNativeHandle(b.nativeHandle, func(v uint64) { C.native_barcode_free(C.native_barcode_t(v)) })
+	}
+}
+func (b *Barcode) Format() BarcodeFormat {
+	result := C.native_barcode_get_format(C.native_barcode_t(b.nativeHandleValue()))
+	return BarcodeFormat(result)
+}
+func (b *Barcode) Text() string {
+	result := C.native_barcode_get_text(C.native_barcode_t(b.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (b *Barcode) RawBytesBase64() string {
+	result := C.native_barcode_get_raw_bytes_base64(C.native_barcode_t(b.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (b *Barcode) Bounds() Rectangle {
+	result := C.native_barcode_get_bounds(C.native_barcode_t(b.nativeHandleValue()))
+	return fromCRectangle(result)
+}
+
+type BarcodeScanSession struct{ *nativeHandle }
+
+func wrapBarcodeScanSession(value uint64, borrowed bool) *BarcodeScanSession {
+	if value == 0 {
+		return nil
+	}
+	return wrapBarcodeScanSessionState(newNativeHandle(value, borrowed))
+}
+func wrapBarcodeScanSessionState(state *nativeHandle) *BarcodeScanSession {
+	return &BarcodeScanSession{state}
+}
+func (bss *BarcodeScanSession) nativeHandleValue() uint64 {
+	if bss == nil || bss.nativeHandle == nil {
+		return 0
+	}
+	return bss.nativeHandle.nativeHandleValue()
+}
+func (bss *BarcodeScanSession) Release() {
+	if bss.nativeHandleValue() != 0 {
+		releaseNativeHandle(bss.nativeHandle, func(v uint64) { C.native_barcode_scan_session_free(C.native_barcode_scan_session_t(v)) })
+	}
+}
+func (bss *BarcodeScanSession) Status() BarcodeScanStatus {
+	result := C.native_barcode_scan_session_get_status(C.native_barcode_scan_session_t(bss.nativeHandleValue()))
+	return BarcodeScanStatus(result)
+}
+func (bss *BarcodeScanSession) ErrorMessage() string {
+	result := C.native_barcode_scan_session_get_error_message(C.native_barcode_scan_session_t(bss.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (bss *BarcodeScanSession) Barcodes() []*Barcode {
+	result := C.native_barcode_scan_session_get_barcodes(C.native_barcode_scan_session_t(bss.nativeHandleValue()))
+	defer C.native_barcode_list_release(&result)
+	return listBarcodeFromC(result, false)
+}
+
+type barcodeScanner struct{}
+
+var BarcodeScanner = barcodeScanner{}
+
+func (bs barcodeScanner) IsSystemScannerSupported() bool {
+	result := C.native_barcode_scanner_is_system_scanner_supported()
+	return bool(result)
+}
+func (bs barcodeScanner) IsImageDetectionSupported() bool {
+	result := C.native_barcode_scanner_is_image_detection_supported()
+	return bool(result)
+}
+func (bs barcodeScanner) ScanWithSystemUI(options BarcodeScanOptions, callback func(*BarcodeScanSession)) {
+	cArg0, cArg0Cleanup := toCBarcodeScanOptions(options)
+	defer cArg0Cleanup()
+	var cArg1Fn C.native_barcode_scanner_scan_with_system_ui_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if callback != nil {
+		cArg1Data = newCallback(callback)
+		cArg1Fn = C.native_barcode_scanner_scan_with_system_ui_callback_t(C.go_get_native_barcode_scanner_scan_with_system_ui_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_barcode_scanner_scan_with_system_ui(cArg0, cArg1Fn, cArg1Data, cArg1Release)
+}
+func (bs barcodeScanner) DetectInImage(image *Image, formatMask uint32, callback func(*BarcodeScanSession)) {
+	var cArg2Fn C.native_barcode_scanner_detect_in_image_callback_t
+	var cArg2Data unsafe.Pointer
+	var cArg2Release C.native_release_user_data_t
+	if callback != nil {
+		cArg2Data = newCallback(callback)
+		cArg2Fn = C.native_barcode_scanner_detect_in_image_callback_t(C.go_get_native_barcode_scanner_detect_in_image_callback_t())
+		cArg2Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_barcode_scanner_detect_in_image(C.native_image_t(image.nativeHandleValue()), C.uint(formatMask), cArg2Fn, cArg2Data, cArg2Release)
+}
+func (bs barcodeScanner) GenerateBarcode(content string, format BarcodeFormat, pixelSize Size) *Image {
+	cArg0 := C.CString(content)
+	defer C.free(unsafe.Pointer(cArg0))
+	cArg2, cArg2Cleanup := toCSize(pixelSize)
+	defer cArg2Cleanup()
+	result := C.native_barcode_scanner_generate_barcode(cArg0, C.native_barcode_format_t(format), cArg2)
+	return wrapImage(uint64(result), false)
+}
+
 type CaptureSourceType int32
 
 const (
@@ -8999,6 +9177,13 @@ func (a application) RemoveListener(id ListenerID) error {
 	}
 	return nil
 }
+func listBarcodeFromC(raw C.native_barcode_list_t, borrowed bool) []*Barcode {
+	result := make([]*Barcode, int(raw.count))
+	for i, handle := range unsafe.Slice(raw.barcodes, int(raw.count)) {
+		result[i] = wrapBarcode(uint64(handle), borrowed)
+	}
+	return result
+}
 func listDisplayFromC(raw C.native_display_list_t, borrowed bool) []*Display {
 	result := make([]*Display, int(raw.count))
 	for i, handle := range unsafe.Slice(raw.displays, int(raw.count)) {
@@ -9054,6 +9239,38 @@ func listWindowFromC(raw C.native_window_list_t, borrowed bool) []*Window {
 		result[i] = wrapWindow(uint64(handle), borrowed)
 	}
 	return result
+}
+
+//export goCall_native_barcode_scanner_detect_in_image_callback_t
+func goCall_native_barcode_scanner_detect_in_image_callback_t(handle C.uintptr_t, arg0 C.native_barcode_scan_session_t, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	cgo.Handle(handle).Value().(func(*BarcodeScanSession))(wrapBarcodeScanSession(uint64(C.native_handle_retain(arg0)), false))
+	accept = true
+}
+
+//export goCall_native_barcode_scanner_scan_with_system_ui_callback_t
+func goCall_native_barcode_scanner_scan_with_system_ui_callback_t(handle C.uintptr_t, arg0 C.native_barcode_scan_session_t, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	cgo.Handle(handle).Value().(func(*BarcodeScanSession))(wrapBarcodeScanSession(uint64(C.native_handle_retain(arg0)), false))
+	accept = true
 }
 
 //export goCall_native_checkbox_set_changed_handler_callback_t

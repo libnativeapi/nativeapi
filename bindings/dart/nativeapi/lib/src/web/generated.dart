@@ -1072,6 +1072,76 @@ class Image {
   bool saveToFile(String filePath) => unsupported();
 }
 
+class BarcodeScanOptions {
+  const BarcodeScanOptions({
+    required this.formatMask,
+    required this.allowGalleryImport,
+    required this.enableAutoZoom,
+  });
+
+  final int formatMask;
+  final bool allowGalleryImport;
+  final bool enableAutoZoom;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BarcodeScanOptions &&
+          other.formatMask == formatMask &&
+          other.allowGalleryImport == allowGalleryImport &&
+          other.enableAutoZoom == enableAutoZoom);
+
+  @override
+  int get hashCode =>
+      Object.hash(formatMask, allowGalleryImport, enableAutoZoom);
+
+  @override
+  String toString() =>
+      'BarcodeScanOptions(formatMask: $formatMask, allowGalleryImport: $allowGalleryImport, enableAutoZoom: $enableAutoZoom)';
+}
+
+class Barcode {
+  Barcode.fromHandle(this.nativeHandle);
+  Barcode.borrowed(this.nativeHandle);
+  final int nativeHandle;
+  void dispose() => unsupported();
+  BarcodeFormat get format => unsupported();
+  String? get text => unsupported();
+  String? get rawBytesBase64 => unsupported();
+  Rectangle get bounds => unsupported();
+}
+
+class BarcodeScanSession {
+  BarcodeScanSession.fromHandle(this.nativeHandle);
+  BarcodeScanSession.borrowed(this.nativeHandle);
+  final int nativeHandle;
+  void dispose() => unsupported();
+  BarcodeScanStatus get status => unsupported();
+  String? get errorMessage => unsupported();
+  List<Barcode> get barcodes => unsupported();
+}
+
+class BarcodeScanner {
+  const BarcodeScanner._();
+  static const BarcodeScanner instance = BarcodeScanner._();
+  bool isSystemScannerSupported() => unsupported();
+  bool isImageDetectionSupported() => unsupported();
+  void scanWithSystemUi(
+    BarcodeScanOptions options,
+    void Function(BarcodeScanSession?) callback,
+  ) => unsupported();
+  void detectInImage(
+    Image? image,
+    int formatMask,
+    void Function(BarcodeScanSession?) callback,
+  ) => unsupported();
+  Image? generateBarcode(
+    String content,
+    BarcodeFormat format,
+    Size pixelSize,
+  ) => unsupported();
+}
+
 class CaptureSource {
   CaptureSource.fromHandle(this.nativeHandle);
   CaptureSource.borrowed(this.nativeHandle);

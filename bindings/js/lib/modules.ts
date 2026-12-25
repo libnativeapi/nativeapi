@@ -26,6 +26,7 @@ export * from "./file_dialog.ts";
 export * from "./notification_manager.ts";
 export * from "./permission_manager.ts";
 export * from "./image.ts";
+export * from "./barcode_scanner.ts";
 export * from "./capture_source.ts";
 export * from "./screen_capturer.ts";
 export * from "./screen_recorder.ts";

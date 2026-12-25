@@ -291,7 +291,7 @@ fn generate_swift(api: &Api, header: &Header, origins: &TypeOrigins, prefix: &st
 
 fn generate_swift_enum(out: &mut String, item: &Enum, prefix: &str) {
     let c_ty = c_type_name(prefix, &item.name);
-    if is_option_set(&item.name) {
+    if is_option_set(item) {
         generate_swift_option_set(out, item, &c_ty);
         return;
     }
@@ -321,11 +321,11 @@ fn generate_swift_enum(out: &mut String, item: &Enum, prefix: &str) {
     emit!(out);
 }
 
-/// C++ declares `ModifierKey` as a bitmask with `operator|`; the IR keeps only
-/// the named bits, so Swift represents it as an `OptionSet` and keeps the same
-/// `init(raw:)` / `raw` conversion the other enums use.
-fn is_option_set(name: &str) -> bool {
-    name == "ModifierKey"
+/// C++ declares bitmask enums (such as `ModifierKey` and `BarcodeFormat`) with
+/// 0 and power-of-two values; Swift represents them as `OptionSet` and keeps
+/// the same `init(raw:)` / `raw` conversion the other enums use.
+fn is_option_set(item: &Enum) -> bool {
+    codegen_shared::naming::is_flags_enum(item)
 }
 
 fn generate_swift_option_set(out: &mut String, item: &Enum, c_ty: &str) {
@@ -1686,7 +1686,7 @@ pub fn reference(
             })
         }
         fn enum_head(&mut self, item: &Enum) -> Option<(String, String)> {
-            let decl = if is_option_set(&item.name) {
+            let decl = if is_option_set(item) {
                 format!("struct {}: OptionSet", item.name)
             } else {
                 format!("enum {}: CInt", item.name)
@@ -1694,7 +1694,7 @@ pub fn reference(
             Some((item.name.clone(), decl))
         }
         fn enum_variant(&mut self, item: &Enum, variant: &EnumVariant) -> Option<(String, String)> {
-            if is_option_set(&item.name) {
+            if is_option_set(item) {
                 if variant.value == 0 {
                     return None;
                 }
@@ -1885,8 +1885,37 @@ mod tests {
     }
 
     #[test]
-    fn modifier_key_is_an_option_set() {
-        assert!(is_option_set("ModifierKey"));
-        assert!(!is_option_set("TitleBarStyle"));
+    fn flags_enums_are_option_sets() {
+        let mk = Enum {
+            name: "ModifierKey".to_string(),
+            qualified_name: "nativeapi::ModifierKey".to_string(),
+            variants: vec![
+                EnumVariant { name: "None".to_string(), value: 0 },
+                EnumVariant { name: "Shift".to_string(), value: 1 },
+                EnumVariant { name: "Ctrl".to_string(), value: 2 },
+                EnumVariant { name: "Alt".to_string(), value: 4 },
+            ],
+        };
+        let bf = Enum {
+            name: "BarcodeFormat".to_string(),
+            qualified_name: "nativeapi::BarcodeFormat".to_string(),
+            variants: vec![
+                EnumVariant { name: "Unknown".to_string(), value: 0 },
+                EnumVariant { name: "QrCode".to_string(), value: 1 },
+                EnumVariant { name: "Aztec".to_string(), value: 2 },
+                EnumVariant { name: "DataMatrix".to_string(), value: 4 },
+            ],
+        };
+        let normal = Enum {
+            name: "TitleBarStyle".to_string(),
+            qualified_name: "nativeapi::TitleBarStyle".to_string(),
+            variants: vec![
+                EnumVariant { name: "Normal".to_string(), value: 0 },
+                EnumVariant { name: "Hidden".to_string(), value: 1 },
+            ],
+        };
+        assert!(is_option_set(&mk));
+        assert!(is_option_set(&bf));
+        assert!(!is_option_set(&normal));
     }
 }

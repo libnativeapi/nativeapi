@@ -209,6 +209,10 @@ class native_permission_result_t(Structure):
     pass
 
 
+class native_barcode_scan_options_t(Structure):
+    pass
+
+
 class native_capture_source_selection_options_t(Structure):
     pass
 
@@ -537,6 +541,10 @@ class native_permission_status_list_t(Structure):
     pass
 
 
+class native_barcode_list_t(Structure):
+    pass
+
+
 class native_display_list_t(Structure):
     pass
 
@@ -587,6 +595,12 @@ native_audio_capture_event_callback_t = CFUNCTYPE(
     c_void_p,
 )
 native_bool_callback_t = CFUNCTYPE(None, c_bool, c_void_p)
+native_callback_barcode_scan_session_payload_t = CFUNCTYPE(
+    None,
+    c_uint64,
+    c_uint64,
+    c_void_p,
+)
 native_callback_bool_capture_source_payload_t = CFUNCTYPE(
     None,
     c_bool,
@@ -905,6 +919,11 @@ native_permission_result_t._fields_ = [
     ("permission", c_int),
     ("status", c_int),
     ("error_message", c_char_p),
+]
+native_barcode_scan_options_t._fields_ = [
+    ("format_mask", c_uint),
+    ("allow_gallery_import", c_bool),
+    ("enable_auto_zoom", c_bool),
 ]
 native_capture_source_selection_options_t._fields_ = [
     ("allow_displays", c_bool),
@@ -1282,6 +1301,10 @@ native_permission_list_t._fields_ = [
 ]
 native_permission_status_list_t._fields_ = [
     ("values", POINTER(c_int)),
+    ("count", c_long),
+]
+native_barcode_list_t._fields_ = [
+    ("barcodes", POINTER(c_uint64)),
     ("count", c_long),
 ]
 native_display_list_t._fields_ = [
@@ -1685,6 +1708,25 @@ native_image_get_size = function("native_image_get_size", native_size_t, [c_uint
 native_image_get_format = function("native_image_get_format", c_void_p, [c_uint64])
 native_image_to_base64 = function("native_image_to_base64", c_void_p, [c_uint64])
 native_image_save_to_file = function("native_image_save_to_file", c_bool, [c_uint64, c_char_p])
+
+# barcode_scanner.h
+
+native_barcode_list_free = function("native_barcode_list_free", None, [POINTER(native_barcode_list_t)])
+native_barcode_list_release = function("native_barcode_list_release", None, [POINTER(native_barcode_list_t)])
+native_barcode_free = function("native_barcode_free", None, [c_uint64])
+native_barcode_get_format = function("native_barcode_get_format", c_int, [c_uint64])
+native_barcode_get_text = function("native_barcode_get_text", c_void_p, [c_uint64])
+native_barcode_get_raw_bytes_base64 = function("native_barcode_get_raw_bytes_base64", c_void_p, [c_uint64])
+native_barcode_get_bounds = function("native_barcode_get_bounds", native_rectangle_t, [c_uint64])
+native_barcode_scan_session_free = function("native_barcode_scan_session_free", None, [c_uint64])
+native_barcode_scan_session_get_status = function("native_barcode_scan_session_get_status", c_int, [c_uint64])
+native_barcode_scan_session_get_error_message = function("native_barcode_scan_session_get_error_message", c_void_p, [c_uint64])
+native_barcode_scan_session_get_barcodes = function("native_barcode_scan_session_get_barcodes", native_barcode_list_t, [c_uint64])
+native_barcode_scanner_is_system_scanner_supported = function("native_barcode_scanner_is_system_scanner_supported", c_bool, [])
+native_barcode_scanner_is_image_detection_supported = function("native_barcode_scanner_is_image_detection_supported", c_bool, [])
+native_barcode_scanner_scan_with_system_ui = function("native_barcode_scanner_scan_with_system_ui", None, [native_barcode_scan_options_t, native_callback_barcode_scan_session_payload_t, c_void_p, native_release_user_data_t])
+native_barcode_scanner_detect_in_image = function("native_barcode_scanner_detect_in_image", None, [c_uint64, c_uint, native_callback_barcode_scan_session_payload_t, c_void_p, native_release_user_data_t])
+native_barcode_scanner_generate_barcode = function("native_barcode_scanner_generate_barcode", c_uint64, [c_char_p, c_int, native_size_t])
 
 # capture_source.h
 
