@@ -361,7 +361,7 @@ pub fn generate(src_root: &Path) -> GeneratedFile {
     out.push_str("    \"ios\": {\"frameworks\": [\"UIKit\", \"Foundation\", \"CoreGraphics\", \"UserNotifications\"]},\n");
     out.push_str("    \"linux\": {\"libs\": [\"pthread\", \"dl\", \"m\"]},\n");
     out.push_str("    \"macos\": {\n");
-    out.push_str("      \"frameworks\": [\"Cocoa\", \"CoreServices\", \"QuartzCore\", \"Carbon\", \"IOKit\", \"CoreGraphics\", \"ApplicationServices\", \"AVFoundation\", \"CoreMedia\", \"CoreVideo\", \"VideoToolbox\"],\n");
+    out.push_str("      \"frameworks\": [\"Cocoa\", \"CoreServices\", \"QuartzCore\", \"Carbon\", \"IOKit\", \"CoreGraphics\", \"ApplicationServices\", \"AVFoundation\", \"CoreMedia\", \"CoreVideo\", \"VideoToolbox\", \"CoreBluetooth\"],\n");
     out.push_str("      \"weak_frameworks\": [\"ServiceManagement\", \"ScreenCaptureKit\", \"UniformTypeIdentifiers\"]\n");
     out.push_str("    },\n");
     out.push_str("    \"windows\": {\"libs\": [\"user32\", \"shell32\", \"ole32\", \"oleaut32\", \"uuid\", \"comctl32\", \"dwmapi\", \"gdi32\", \"gdiplus\", \"crypt32\", \"advapi32\", \"version\", \"psapi\", \"shlwapi\", \"d3d11\", \"dxgi\", \"windowsapp\", \"runtimeobject\", \"mfplat\", \"mfreadwrite\", \"mfuuid\", \"windowscodecs\"]}\n");

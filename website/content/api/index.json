@@ -1149,6 +1149,102 @@
       ]
     },
     {
+      "id": "bluetooth_le",
+      "header": "bluetooth_le.h",
+      "items": [
+        {
+          "key": "BlePeripheral",
+          "kind": "class",
+          "summary": "Remote BLE GATT peripheral handle (IdTypeTag = 58).",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "BleCentralManager",
+          "kind": "singleton",
+          "summary": "Process-wide Bluetooth LE Central manager for adapter monitoring and scanning.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "BleAdapterState",
+          "kind": "enum",
+          "summary": "Power and authorization state of the local Bluetooth LE adapter.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "BleConnectionState",
+          "kind": "enum",
+          "summary": "Connection lifecycle state of a remote BlePeripheral.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "BlePeripheralEvent",
+          "kind": "event",
+          "summary": "Base class for events emitted by a BlePeripheral.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "BleEvent",
+          "kind": "event",
+          "summary": "Base class for events emitted by BleCentralManager.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "image",
       "header": "image.h",
       "items": [

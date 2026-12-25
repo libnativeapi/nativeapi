@@ -3067,6 +3067,309 @@ func (pm permissionManager) OpenAppSettingsAsync(callback func(bool)) {
 	C.native_permission_manager_open_app_settings_async(cArg0Fn, cArg0Data, cArg0Release)
 }
 
+type BleAdapterState int32
+
+const (
+	BleAdapterStateUnknown      BleAdapterState = 0
+	BleAdapterStateUnsupported  BleAdapterState = 1
+	BleAdapterStateUnauthorized BleAdapterState = 2
+	BleAdapterStatePoweredOff   BleAdapterState = 3
+	BleAdapterStatePoweredOn    BleAdapterState = 4
+)
+
+type BleConnectionState int32
+
+const (
+	BleConnectionStateDisconnected  BleConnectionState = 0
+	BleConnectionStateConnecting    BleConnectionState = 1
+	BleConnectionStateConnected     BleConnectionState = 2
+	BleConnectionStateDisconnecting BleConnectionState = 3
+)
+
+// BlePeripheralEventType identifies the active event variant.
+type BlePeripheralEventType int32
+
+const (
+	BlePeripheralEventBleConnectionStateChanged BlePeripheralEventType = 0
+	BlePeripheralEventBleCharacteristicChanged  BlePeripheralEventType = 1
+)
+
+// BlePeripheralEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type BlePeripheralEvent struct {
+	Type               BlePeripheralEventType
+	State              BleConnectionState
+	ServiceUUID        string
+	CharacteristicUUID string
+	ValueBase64        string
+}
+
+func fromCBlePeripheralEvent(raw *C.native_ble_peripheral_event_t) BlePeripheralEvent {
+	value := BlePeripheralEvent{Type: BlePeripheralEventType(raw._type)}
+	switch value.Type {
+	case BlePeripheralEventBleConnectionStateChanged:
+		value.State = BleConnectionState(C.go_native_ble_peripheral_event_t_ble_connection_state_changed_State(raw))
+	case BlePeripheralEventBleCharacteristicChanged:
+		value.ServiceUUID = C.GoString(C.go_native_ble_peripheral_event_t_ble_characteristic_changed_ServiceUuid(raw))
+		value.CharacteristicUUID = C.GoString(C.go_native_ble_peripheral_event_t_ble_characteristic_changed_CharacteristicUuid(raw))
+		value.ValueBase64 = C.GoString(C.go_native_ble_peripheral_event_t_ble_characteristic_changed_ValueBase64(raw))
+	}
+	return value
+}
+
+//export goEvent_native_ble_peripheral_event_t
+func goEvent_native_ble_peripheral_event_t(handle C.uintptr_t, event *C.native_ble_peripheral_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(BlePeripheralEvent))(fromCBlePeripheralEvent(event))
+}
+
+// BleEventType identifies the active event variant.
+type BleEventType int32
+
+const (
+	BleEventStateChanged         BleEventType = 0
+	BleEventPeripheralDiscovered BleEventType = 1
+)
+
+// BleEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type BleEvent struct {
+	Type         BleEventType
+	State        BleAdapterState
+	Peripheral   *BlePeripheral
+	Rssi         int32
+	ServiceUuids []string
+}
+
+func fromCBleEvent(raw *C.native_ble_event_t) BleEvent {
+	value := BleEvent{Type: BleEventType(raw._type)}
+	switch value.Type {
+	case BleEventStateChanged:
+		value.State = BleAdapterState(C.go_native_ble_event_t_state_changed_State(raw))
+	case BleEventPeripheralDiscovered:
+		value.Peripheral = wrapBlePeripheral(uint64(C.go_native_ble_event_t_peripheral_discovered_Peripheral(raw)), true)
+		value.Rssi = int32(C.go_native_ble_event_t_peripheral_discovered_Rssi(raw))
+		value.ServiceUuids = stringsFromC(C.go_native_ble_event_t_peripheral_discovered_ServiceUuids(raw))
+	}
+	return value
+}
+
+//export goEvent_native_ble_event_t
+func goEvent_native_ble_event_t(handle C.uintptr_t, event *C.native_ble_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(BleEvent))(fromCBleEvent(event))
+}
+
+type BlePeripheral struct{ *nativeHandle }
+
+func wrapBlePeripheral(value uint64, borrowed bool) *BlePeripheral {
+	if value == 0 {
+		return nil
+	}
+	return wrapBlePeripheralState(newNativeHandle(value, borrowed))
+}
+func wrapBlePeripheralState(state *nativeHandle) *BlePeripheral {
+	return &BlePeripheral{state}
+}
+func (bp *BlePeripheral) nativeHandleValue() uint64 {
+	if bp == nil || bp.nativeHandle == nil {
+		return 0
+	}
+	return bp.nativeHandle.nativeHandleValue()
+}
+func (bp *BlePeripheral) Release() {
+	if bp.nativeHandleValue() != 0 {
+		releaseNativeHandle(bp.nativeHandle, func(v uint64) { C.native_ble_peripheral_free(C.native_ble_peripheral_t(v)) })
+	}
+}
+func (bp *BlePeripheral) Identifier() string {
+	result := C.native_ble_peripheral_get_identifier(C.native_ble_peripheral_t(bp.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (bp *BlePeripheral) Name() string {
+	result := C.native_ble_peripheral_get_name(C.native_ble_peripheral_t(bp.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (bp *BlePeripheral) Rssi() int32 {
+	result := C.native_ble_peripheral_get_rssi(C.native_ble_peripheral_t(bp.nativeHandleValue()))
+	return int32(result)
+}
+func (bp *BlePeripheral) ConnectionState() BleConnectionState {
+	result := C.native_ble_peripheral_get_connection_state(C.native_ble_peripheral_t(bp.nativeHandleValue()))
+	return BleConnectionState(result)
+}
+func (bp *BlePeripheral) Mtu() int32 {
+	result := C.native_ble_peripheral_get_mtu(C.native_ble_peripheral_t(bp.nativeHandleValue()))
+	return int32(result)
+}
+func (bp *BlePeripheral) Connect(callback func(bool)) {
+	var cArg0Fn C.native_ble_peripheral_connect_callback_t
+	var cArg0Data unsafe.Pointer
+	var cArg0Release C.native_release_user_data_t
+	if callback != nil {
+		cArg0Data = newCallback(callback)
+		cArg0Fn = C.native_ble_peripheral_connect_callback_t(C.go_get_native_ble_peripheral_connect_callback_t())
+		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_ble_peripheral_connect(C.native_ble_peripheral_t(bp.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
+}
+func (bp *BlePeripheral) Disconnect() {
+	C.native_ble_peripheral_disconnect(C.native_ble_peripheral_t(bp.nativeHandleValue()))
+}
+func (bp *BlePeripheral) DiscoverServices(callback func(bool, []string)) {
+	var cArg0Fn C.native_ble_peripheral_discover_services_callback_t
+	var cArg0Data unsafe.Pointer
+	var cArg0Release C.native_release_user_data_t
+	if callback != nil {
+		cArg0Data = newCallback(callback)
+		cArg0Fn = C.native_ble_peripheral_discover_services_callback_t(C.go_get_native_ble_peripheral_discover_services_callback_t())
+		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_ble_peripheral_discover_services(C.native_ble_peripheral_t(bp.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
+}
+func (bp *BlePeripheral) DiscoverCharacteristics(serviceUUID string, callback func(bool, []string)) {
+	cArg0 := C.CString(serviceUUID)
+	defer C.free(unsafe.Pointer(cArg0))
+	var cArg1Fn C.native_ble_peripheral_discover_characteristics_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if callback != nil {
+		cArg1Data = newCallback(callback)
+		cArg1Fn = C.native_ble_peripheral_discover_characteristics_callback_t(C.go_get_native_ble_peripheral_discover_characteristics_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_ble_peripheral_discover_characteristics(C.native_ble_peripheral_t(bp.nativeHandleValue()), cArg0, cArg1Fn, cArg1Data, cArg1Release)
+}
+func (bp *BlePeripheral) ReadCharacteristicBase64(serviceUUID, characteristicUUID string, callback func(bool, string)) {
+	cArg0 := C.CString(serviceUUID)
+	defer C.free(unsafe.Pointer(cArg0))
+	cArg1 := C.CString(characteristicUUID)
+	defer C.free(unsafe.Pointer(cArg1))
+	var cArg2Fn C.native_ble_peripheral_read_characteristic_base64_callback_t
+	var cArg2Data unsafe.Pointer
+	var cArg2Release C.native_release_user_data_t
+	if callback != nil {
+		cArg2Data = newCallback(callback)
+		cArg2Fn = C.native_ble_peripheral_read_characteristic_base64_callback_t(C.go_get_native_ble_peripheral_read_characteristic_base64_callback_t())
+		cArg2Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_ble_peripheral_read_characteristic_base64(C.native_ble_peripheral_t(bp.nativeHandleValue()), cArg0, cArg1, cArg2Fn, cArg2Data, cArg2Release)
+}
+func (bp *BlePeripheral) WriteCharacteristicBase64(serviceUUID, characteristicUUID, valueBase64 string, withResponse bool, callback func(bool)) {
+	cArg0 := C.CString(serviceUUID)
+	defer C.free(unsafe.Pointer(cArg0))
+	cArg1 := C.CString(characteristicUUID)
+	defer C.free(unsafe.Pointer(cArg1))
+	cArg2 := C.CString(valueBase64)
+	defer C.free(unsafe.Pointer(cArg2))
+	var cArg4Fn C.native_ble_peripheral_write_characteristic_base64_callback_t
+	var cArg4Data unsafe.Pointer
+	var cArg4Release C.native_release_user_data_t
+	if callback != nil {
+		cArg4Data = newCallback(callback)
+		cArg4Fn = C.native_ble_peripheral_write_characteristic_base64_callback_t(C.go_get_native_ble_peripheral_write_characteristic_base64_callback_t())
+		cArg4Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_ble_peripheral_write_characteristic_base64(C.native_ble_peripheral_t(bp.nativeHandleValue()), cArg0, cArg1, cArg2, C.bool(withResponse), cArg4Fn, cArg4Data, cArg4Release)
+}
+func (bp *BlePeripheral) SetCharacteristicNotification(serviceUUID, characteristicUUID string, enabled bool, callback func(bool)) {
+	cArg0 := C.CString(serviceUUID)
+	defer C.free(unsafe.Pointer(cArg0))
+	cArg1 := C.CString(characteristicUUID)
+	defer C.free(unsafe.Pointer(cArg1))
+	var cArg3Fn C.native_ble_peripheral_set_characteristic_notification_callback_t
+	var cArg3Data unsafe.Pointer
+	var cArg3Release C.native_release_user_data_t
+	if callback != nil {
+		cArg3Data = newCallback(callback)
+		cArg3Fn = C.native_ble_peripheral_set_characteristic_notification_callback_t(C.go_get_native_ble_peripheral_set_characteristic_notification_callback_t())
+		cArg3Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_ble_peripheral_set_characteristic_notification(C.native_ble_peripheral_t(bp.nativeHandleValue()), cArg0, cArg1, C.bool(enabled), cArg3Fn, cArg3Data, cArg3Release)
+}
+func (bp *BlePeripheral) AddListener(callback func(BlePeripheralEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("BlePeripheral.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_ble_peripheral_add_listener(C.native_ble_peripheral_t(bp.nativeHandleValue()), C.native_ble_peripheral_event_callback_t(C.go_get_native_ble_peripheral_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("BlePeripheral.AddListener")
+	}
+	return ListenerID(id), nil
+}
+func (bp *BlePeripheral) RemoveListener(id ListenerID) error {
+	if !bool(C.native_ble_peripheral_remove_listener(C.native_ble_peripheral_t(bp.nativeHandleValue()), C.native_listener_id_t(id))) {
+		return nativeError("BlePeripheral.RemoveListener")
+	}
+	return nil
+}
+
+type bleCentralManager struct{}
+
+var BleCentralManager = bleCentralManager{}
+
+func (bcm bleCentralManager) IsSupported() bool {
+	result := C.native_ble_central_manager_is_supported()
+	return bool(result)
+}
+func (bcm bleCentralManager) State() BleAdapterState {
+	result := C.native_ble_central_manager_get_state()
+	return BleAdapterState(result)
+}
+func (bcm bleCentralManager) StartScan(serviceUuids []string) error {
+	cArg0, cArg0Cleanup := stringsToC(serviceUuids)
+	defer cArg0Cleanup()
+	result := C.native_ble_central_manager_start_scan(cArg0)
+	if !bool(result) {
+		return nativeError("BleCentralManager.StartScan")
+	}
+	return nil
+}
+func (bcm bleCentralManager) StopScan() {
+	C.native_ble_central_manager_stop_scan()
+}
+func (bcm bleCentralManager) IsScanning() bool {
+	result := C.native_ble_central_manager_is_scanning()
+	return bool(result)
+}
+func (bcm bleCentralManager) Peripheral(identifier string) *BlePeripheral {
+	cArg0 := C.CString(identifier)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_ble_central_manager_get_peripheral(cArg0)
+	return wrapBlePeripheral(uint64(result), false)
+}
+func (bcm bleCentralManager) ConnectedPeripherals() []*BlePeripheral {
+	result := C.native_ble_central_manager_get_connected_peripherals()
+	defer C.native_ble_peripheral_list_release(&result)
+	return listBlePeripheralFromC(result, false)
+}
+func (bcm bleCentralManager) AddListener(callback func(BleEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("BleCentralManager.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_ble_central_manager_add_listener(C.native_ble_event_callback_t(C.go_get_native_ble_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("BleCentralManager.AddListener")
+	}
+	return ListenerID(id), nil
+}
+func (bcm bleCentralManager) RemoveListener(id ListenerID) error {
+	if !bool(C.native_ble_central_manager_remove_listener(C.native_listener_id_t(id))) {
+		return nativeError("BleCentralManager.RemoveListener")
+	}
+	return nil
+}
+
 type Image struct{ *nativeHandle }
 
 func wrapImage(value uint64, borrowed bool) *Image {
@@ -8999,6 +9302,13 @@ func (a application) RemoveListener(id ListenerID) error {
 	}
 	return nil
 }
+func listBlePeripheralFromC(raw C.native_ble_peripheral_list_t, borrowed bool) []*BlePeripheral {
+	result := make([]*BlePeripheral, int(raw.count))
+	for i, handle := range unsafe.Slice(raw.ble_peripherals, int(raw.count)) {
+		result[i] = wrapBlePeripheral(uint64(handle), borrowed)
+	}
+	return result
+}
 func listDisplayFromC(raw C.native_display_list_t, borrowed bool) []*Display {
 	result := make([]*Display, int(raw.count))
 	for i, handle := range unsafe.Slice(raw.displays, int(raw.count)) {
@@ -9054,6 +9364,78 @@ func listWindowFromC(raw C.native_window_list_t, borrowed bool) []*Window {
 		result[i] = wrapWindow(uint64(handle), borrowed)
 	}
 	return result
+}
+
+//export goCall_native_ble_peripheral_connect_callback_t
+func goCall_native_ble_peripheral_connect_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	defer func() { _ = recover() }()
+	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
+//export goCall_native_ble_peripheral_discover_characteristics_callback_t
+func goCall_native_ble_peripheral_discover_characteristics_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	if arg1 == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(bool, []string))(bool(arg0), stringsFromC(*(*C.native_string_list_t)(arg1)))
+	accept = true
+}
+
+//export goCall_native_ble_peripheral_discover_services_callback_t
+func goCall_native_ble_peripheral_discover_services_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	if arg1 == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(bool, []string))(bool(arg0), stringsFromC(*(*C.native_string_list_t)(arg1)))
+	accept = true
+}
+
+//export goCall_native_ble_peripheral_read_characteristic_base64_callback_t
+func goCall_native_ble_peripheral_read_characteristic_base64_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	cgo.Handle(handle).Value().(func(bool, string))(bool(arg0), C.GoString((*C.char)(arg1)))
+	accept = true
+}
+
+//export goCall_native_ble_peripheral_set_characteristic_notification_callback_t
+func goCall_native_ble_peripheral_set_characteristic_notification_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	defer func() { _ = recover() }()
+	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
+//export goCall_native_ble_peripheral_write_characteristic_base64_callback_t
+func goCall_native_ble_peripheral_write_characteristic_base64_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	defer func() { _ = recover() }()
+	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
 }
 
 //export goCall_native_checkbox_set_changed_handler_callback_t

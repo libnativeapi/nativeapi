@@ -29,6 +29,7 @@
 #include "capi/file_dialog_c.h"
 #include "capi/notification_manager_c.h"
 #include "capi/permission_manager_c.h"
+#include "capi/bluetooth_le_c.h"
 #include "capi/image_c.h"
 #include "capi/capture_source_c.h"
 #include "capi/screen_capturer_c.h"
@@ -99,6 +100,8 @@ inline Value ToValue(const native_permission_request_item_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_permission_request_item_t* out, Arena& arena);
 inline Value ToValue(const native_permission_result_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_permission_result_t* out, Arena& arena);
+inline Value ToValue(const native_ble_peripheral_event_t& event);
+inline Value ToValue(const native_ble_event_t& event);
 inline Value ToValue(const native_capture_source_selection_options_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_capture_source_selection_options_t* out, Arena& arena);
 inline Value ToValue(const native_screen_capture_options_t& value);
@@ -629,6 +632,44 @@ inline bool FromJs(napi_env env, napi_value value, native_permission_result_t* o
   if (!GetField(env, value, "errorMessage", &field)) return false;
   if (field != nullptr && !GetString(env, field, arena, &out->error_message)) return false;
   return true;
+}
+
+inline Value ToValue(const native_ble_peripheral_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_BLE_PERIPHERAL_EVENT_TYPE_BLE_CONNECTION_STATE_CHANGED:
+      result.Set("type", Value::String("bleConnectionStateChanged"));
+      result.Set("state", Value::Number(static_cast<double>(event.data.ble_connection_state_changed.state)));
+      break;
+    case NATIVE_BLE_PERIPHERAL_EVENT_TYPE_BLE_CHARACTERISTIC_CHANGED:
+      result.Set("type", Value::String("bleCharacteristicChanged"));
+      result.Set("serviceUuid", Value::String(event.data.ble_characteristic_changed.service_uuid));
+      result.Set("characteristicUuid", Value::String(event.data.ble_characteristic_changed.characteristic_uuid));
+      result.Set("valueBase64", Value::String(event.data.ble_characteristic_changed.value_base64));
+      break;
+    default:
+      return Value::Null();
+  }
+  return result;
+}
+
+inline Value ToValue(const native_ble_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_BLE_EVENT_TYPE_STATE_CHANGED:
+      result.Set("type", Value::String("stateChanged"));
+      result.Set("state", Value::Number(static_cast<double>(event.data.state_changed.state)));
+      break;
+    case NATIVE_BLE_EVENT_TYPE_PERIPHERAL_DISCOVERED:
+      result.Set("type", Value::String("peripheralDiscovered"));
+      result.Set("peripheral", Value::BigInt(event.data.peripheral_discovered.peripheral));
+      result.Set("rssi", Value::Number(static_cast<double>(event.data.peripheral_discovered.rssi)));
+      result.Set("serviceUuids", CopyStringList(event.data.peripheral_discovered.service_uuids));
+      break;
+    default:
+      return Value::Null();
+  }
+  return result;
 }
 
 inline Value ToValue(const native_capture_source_selection_options_t& value) {

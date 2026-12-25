@@ -209,6 +209,38 @@ class native_permission_result_t(Structure):
     pass
 
 
+class native_ble_peripheral_event_ble_connection_state_changed_t(Structure):
+    pass
+
+
+class native_ble_peripheral_event_ble_characteristic_changed_t(Structure):
+    pass
+
+
+class native_ble_peripheral_event_data_t(Union):
+    pass
+
+
+class native_ble_peripheral_event_t(Structure):
+    pass
+
+
+class native_ble_event_state_changed_t(Structure):
+    pass
+
+
+class native_ble_event_peripheral_discovered_t(Structure):
+    pass
+
+
+class native_ble_event_data_t(Union):
+    pass
+
+
+class native_ble_event_t(Structure):
+    pass
+
+
 class native_capture_source_selection_options_t(Structure):
     pass
 
@@ -537,6 +569,10 @@ class native_permission_status_list_t(Structure):
     pass
 
 
+class native_ble_peripheral_list_t(Structure):
+    pass
+
+
 class native_display_list_t(Structure):
     pass
 
@@ -586,6 +622,12 @@ native_audio_capture_event_callback_t = CFUNCTYPE(
     POINTER(native_audio_capture_event_t),
     c_void_p,
 )
+native_ble_event_callback_t = CFUNCTYPE(None, POINTER(native_ble_event_t), c_void_p)
+native_ble_peripheral_event_callback_t = CFUNCTYPE(
+    None,
+    POINTER(native_ble_peripheral_event_t),
+    c_void_p,
+)
 native_bool_callback_t = CFUNCTYPE(None, c_bool, c_void_p)
 native_callback_bool_capture_source_payload_t = CFUNCTYPE(
     None,
@@ -609,6 +651,13 @@ native_callback_bool_image_payload_t = CFUNCTYPE(
     c_void_p,
 )
 native_callback_bool_std_optional_std_string_payload_t = CFUNCTYPE(
+    None,
+    c_bool,
+    c_char_p,
+    c_uint64,
+    c_void_p,
+)
+native_callback_bool_std_string_payload_t = CFUNCTYPE(
     None,
     c_bool,
     c_char_p,
@@ -905,6 +954,44 @@ native_permission_result_t._fields_ = [
     ("permission", c_int),
     ("status", c_int),
     ("error_message", c_char_p),
+]
+native_ble_peripheral_event_ble_connection_state_changed_t._fields_ = [
+    ("state", c_int),
+]
+native_ble_peripheral_event_ble_characteristic_changed_t._fields_ = [
+    ("service_uuid", c_char_p),
+    ("characteristic_uuid", c_char_p),
+    ("value_base64", c_char_p),
+]
+native_ble_peripheral_event_data_t._fields_ = [
+    (
+        "ble_connection_state_changed",
+        native_ble_peripheral_event_ble_connection_state_changed_t,
+    ),
+    (
+        "ble_characteristic_changed",
+        native_ble_peripheral_event_ble_characteristic_changed_t,
+    ),
+]
+native_ble_peripheral_event_t._fields_ = [
+    ("type", c_int),
+    ("data", native_ble_peripheral_event_data_t),
+]
+native_ble_event_state_changed_t._fields_ = [
+    ("state", c_int),
+]
+native_ble_event_peripheral_discovered_t._fields_ = [
+    ("peripheral", c_uint64),
+    ("rssi", c_int),
+    ("service_uuids", native_string_list_t),
+]
+native_ble_event_data_t._fields_ = [
+    ("state_changed", native_ble_event_state_changed_t),
+    ("peripheral_discovered", native_ble_event_peripheral_discovered_t),
+]
+native_ble_event_t._fields_ = [
+    ("type", c_int),
+    ("data", native_ble_event_data_t),
 ]
 native_capture_source_selection_options_t._fields_ = [
     ("allow_displays", c_bool),
@@ -1282,6 +1369,10 @@ native_permission_list_t._fields_ = [
 ]
 native_permission_status_list_t._fields_ = [
     ("values", POINTER(c_int)),
+    ("count", c_long),
+]
+native_ble_peripheral_list_t._fields_ = [
+    ("ble_peripherals", POINTER(c_uint64)),
     ("count", c_long),
 ]
 native_display_list_t._fields_ = [
@@ -1674,6 +1765,35 @@ native_permission_manager_is_rationale_recommended = function("native_permission
 native_permission_manager_request = function("native_permission_manager_request", None, [c_int, native_callback_permission_result_payload_t, c_void_p, native_release_user_data_t])
 native_permission_manager_request_multiple = function("native_permission_manager_request_multiple", None, [POINTER(native_permission_request_item_t), c_size_t, native_callback_permission_batch_result_payload_t, c_void_p, native_release_user_data_t])
 native_permission_manager_open_app_settings_async = function("native_permission_manager_open_app_settings_async", None, [native_bool_callback_t, c_void_p, native_release_user_data_t])
+
+# bluetooth_le.h
+
+native_ble_peripheral_list_free = function("native_ble_peripheral_list_free", None, [POINTER(native_ble_peripheral_list_t)])
+native_ble_peripheral_list_release = function("native_ble_peripheral_list_release", None, [POINTER(native_ble_peripheral_list_t)])
+native_ble_peripheral_free = function("native_ble_peripheral_free", None, [c_uint64])
+native_ble_peripheral_get_identifier = function("native_ble_peripheral_get_identifier", c_void_p, [c_uint64])
+native_ble_peripheral_get_name = function("native_ble_peripheral_get_name", c_void_p, [c_uint64])
+native_ble_peripheral_get_rssi = function("native_ble_peripheral_get_rssi", c_int, [c_uint64])
+native_ble_peripheral_get_connection_state = function("native_ble_peripheral_get_connection_state", c_int, [c_uint64])
+native_ble_peripheral_get_mtu = function("native_ble_peripheral_get_mtu", c_int, [c_uint64])
+native_ble_peripheral_connect = function("native_ble_peripheral_connect", None, [c_uint64, native_bool_callback_t, c_void_p, native_release_user_data_t])
+native_ble_peripheral_disconnect = function("native_ble_peripheral_disconnect", None, [c_uint64])
+native_ble_peripheral_discover_services = function("native_ble_peripheral_discover_services", None, [c_uint64, native_callback_bool_std_vector_std_string_payload_t, c_void_p, native_release_user_data_t])
+native_ble_peripheral_discover_characteristics = function("native_ble_peripheral_discover_characteristics", None, [c_uint64, c_char_p, native_callback_bool_std_vector_std_string_payload_t, c_void_p, native_release_user_data_t])
+native_ble_peripheral_read_characteristic_base64 = function("native_ble_peripheral_read_characteristic_base64", None, [c_uint64, c_char_p, c_char_p, native_callback_bool_std_string_payload_t, c_void_p, native_release_user_data_t])
+native_ble_peripheral_write_characteristic_base64 = function("native_ble_peripheral_write_characteristic_base64", None, [c_uint64, c_char_p, c_char_p, c_char_p, c_bool, native_bool_callback_t, c_void_p, native_release_user_data_t])
+native_ble_peripheral_set_characteristic_notification = function("native_ble_peripheral_set_characteristic_notification", None, [c_uint64, c_char_p, c_char_p, c_bool, native_bool_callback_t, c_void_p, native_release_user_data_t])
+native_ble_peripheral_add_listener = function("native_ble_peripheral_add_listener", c_uint64, [c_uint64, native_ble_peripheral_event_callback_t, c_void_p, native_release_user_data_t])
+native_ble_peripheral_remove_listener = function("native_ble_peripheral_remove_listener", c_bool, [c_uint64, c_uint64])
+native_ble_central_manager_is_supported = function("native_ble_central_manager_is_supported", c_bool, [])
+native_ble_central_manager_get_state = function("native_ble_central_manager_get_state", c_int, [])
+native_ble_central_manager_start_scan = function("native_ble_central_manager_start_scan", c_bool, [native_string_list_t])
+native_ble_central_manager_stop_scan = function("native_ble_central_manager_stop_scan", None, [])
+native_ble_central_manager_is_scanning = function("native_ble_central_manager_is_scanning", c_bool, [])
+native_ble_central_manager_get_peripheral = function("native_ble_central_manager_get_peripheral", c_uint64, [c_char_p])
+native_ble_central_manager_get_connected_peripherals = function("native_ble_central_manager_get_connected_peripherals", native_ble_peripheral_list_t, [])
+native_ble_central_manager_add_listener = function("native_ble_central_manager_add_listener", c_uint64, [native_ble_event_callback_t, c_void_p, native_release_user_data_t])
+native_ble_central_manager_remove_listener = function("native_ble_central_manager_remove_listener", c_bool, [c_uint64])
 
 # image.h
 
