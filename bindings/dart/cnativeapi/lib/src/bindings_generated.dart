@@ -972,6 +972,44 @@ typedef native_file_dialog_open_async_callback_t =
 typedef native_file_dialog_t = Uint64;
 const int NATIVE_INVALID_FILE_DIALOG = 0;
 
+enum native_contact_pick_status_t {
+  NATIVE_CONTACT_PICK_STATUS_OK(0),
+  NATIVE_CONTACT_PICK_STATUS_CANCELLED(1),
+  NATIVE_CONTACT_PICK_STATUS_FAILED(2),
+  NATIVE_CONTACT_PICK_STATUS_UNSUPPORTED(3);
+
+  final int value;
+  const native_contact_pick_status_t(this.value);
+  static native_contact_pick_status_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_contact_pick_status_t: $value',
+    ),
+  );
+}
+
+typedef native_contact_picker_pick_contacts_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          native_contact_pick_session_t,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+typedef native_picked_contact_t = Uint64;
+const int NATIVE_INVALID_PICKED_CONTACT = 0;
+
+final class native_picked_contact_list_t extends Struct {
+  external Pointer<native_picked_contact_t> picked_contacts;
+  @Long()
+  external int count;
+}
+
+typedef native_contact_pick_session_t = Uint64;
+const int NATIVE_INVALID_CONTACT_PICK_SESSION = 0;
+
 enum native_notification_shortcut_policy_t {
   NATIVE_NOTIFICATION_SHORTCUT_POLICY_REQUIRE_CREATE(0),
   NATIVE_NOTIFICATION_SHORTCUT_POLICY_REQUIRE_NO_CREATE(1),
@@ -4102,6 +4140,65 @@ external void native_file_dialog_clear_selected_files(int file_dialog);
 external Pointer<Char> native_file_dialog_get_last_error(int file_dialog);
 @Native<Void Function(native_file_dialog_t)>()
 external void native_file_dialog_free(int file_dialog);
+@Native<Pointer<Char> Function(native_picked_contact_t)>()
+external Pointer<Char> native_picked_contact_get_identifier(int picked_contact);
+@Native<Pointer<Char> Function(native_picked_contact_t)>()
+external Pointer<Char> native_picked_contact_get_display_name(
+  int picked_contact,
+);
+@Native<native_string_list_t Function(native_picked_contact_t)>()
+external native_string_list_t native_picked_contact_get_phone_numbers(
+  int picked_contact,
+);
+@Native<native_string_list_t Function(native_picked_contact_t)>()
+external native_string_list_t native_picked_contact_get_emails(
+  int picked_contact,
+);
+@Native<Void Function(native_picked_contact_t)>()
+external void native_picked_contact_free(int picked_contact);
+@Native<Void Function(Pointer<native_picked_contact_list_t>)>()
+external void native_picked_contact_list_free(
+  Pointer<native_picked_contact_list_t> list,
+);
+@Native<Void Function(Pointer<native_picked_contact_list_t>)>()
+external void native_picked_contact_list_release(
+  Pointer<native_picked_contact_list_t> list,
+);
+@Native<UnsignedInt Function(native_contact_pick_session_t)>(
+  symbol: 'native_contact_pick_session_get_status',
+)
+external int _native_contact_pick_session_get_status(int contact_pick_session);
+native_contact_pick_status_t native_contact_pick_session_get_status(
+  int contact_pick_session,
+) => native_contact_pick_status_t.fromValue(
+  _native_contact_pick_session_get_status(contact_pick_session),
+);
+@Native<Pointer<Char> Function(native_contact_pick_session_t)>()
+external Pointer<Char> native_contact_pick_session_get_error_message(
+  int contact_pick_session,
+);
+@Native<native_picked_contact_list_t Function(native_contact_pick_session_t)>()
+external native_picked_contact_list_t native_contact_pick_session_get_contacts(
+  int contact_pick_session,
+);
+@Native<Void Function(native_contact_pick_session_t)>()
+external void native_contact_pick_session_free(int contact_pick_session);
+@Native<Bool Function()>()
+external bool native_contact_picker_is_supported();
+@Native<
+  Void Function(
+    Bool,
+    native_contact_picker_pick_contacts_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_contact_picker_pick_contacts(
+  bool allow_multiple,
+  native_contact_picker_pick_contacts_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
 @Native<Bool Function()>()
 external bool native_notification_manager_is_supported();
 @Native<Bool Function()>()

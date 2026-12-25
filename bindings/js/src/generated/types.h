@@ -27,6 +27,7 @@
 #include "capi/launch_at_login_c.h"
 #include "capi/message_dialog_c.h"
 #include "capi/file_dialog_c.h"
+#include "capi/contact_picker_c.h"
 #include "capi/notification_manager_c.h"
 #include "capi/image_c.h"
 #include "capi/capture_source_c.h"

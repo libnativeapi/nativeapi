@@ -987,6 +987,72 @@
       ]
     },
     {
+      "id": "contact_picker",
+      "header": "contact_picker.h",
+      "items": [
+        {
+          "key": "PickedContact",
+          "kind": "class",
+          "summary": "Immutable user-selected contact entry returned by ContactPicker.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ContactPickSession",
+          "kind": "class",
+          "summary": "Immutable snapshot of a completed system contact picker session.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ContactPicker",
+          "kind": "singleton",
+          "summary": "Zero-permission system contact picker singleton.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ContactPickStatus",
+          "kind": "enum",
+          "summary": "Completion status of a system contact picker session.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "notification_manager",
       "header": "notification_manager.h",
       "items": [

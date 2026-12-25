@@ -928,6 +928,37 @@ class FileDialog {
   String? get lastError => unsupported();
 }
 
+class PickedContact {
+  PickedContact.fromHandle(this.nativeHandle);
+  PickedContact.borrowed(this.nativeHandle);
+  final int nativeHandle;
+  void dispose() => unsupported();
+  String? get identifier => unsupported();
+  String? get displayName => unsupported();
+  List<String> get phoneNumbers => unsupported();
+  List<String> get emails => unsupported();
+}
+
+class ContactPickSession {
+  ContactPickSession.fromHandle(this.nativeHandle);
+  ContactPickSession.borrowed(this.nativeHandle);
+  final int nativeHandle;
+  void dispose() => unsupported();
+  ContactPickStatus get status => unsupported();
+  String? get errorMessage => unsupported();
+  List<PickedContact> get contacts => unsupported();
+}
+
+class ContactPicker {
+  const ContactPicker._();
+  static const ContactPicker instance = ContactPicker._();
+  bool isSupported() => unsupported();
+  void pickContacts(
+    bool allowMultiple,
+    void Function(ContactPickSession?) callback,
+  ) => unsupported();
+}
+
 sealed class NotificationEvent {
   const NotificationEvent();
 }

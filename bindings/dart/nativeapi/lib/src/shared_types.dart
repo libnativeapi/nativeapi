@@ -467,6 +467,36 @@ enum FileDialogResult {
   };
 }
 
+/// Completion status of a system contact picker session.
+enum ContactPickStatus {
+  /// The user selected one or more contacts.
+  ok(0),
+
+  /// The user dismissed or cancelled the picker without selecting any contact.
+  cancelled(1),
+
+  /// The picker could not be presented or failed to read the selection.
+  failed(2),
+
+  /// System contact picking is not supported on this platform.
+  unsupported(3);
+
+  /// Creates a [ContactPickStatus] with its native integer [value].
+  const ContactPickStatus(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [ContactPickStatus] matching [value], falling back to [ContactPickStatus.ok].
+  static ContactPickStatus fromValue(int value) => switch (value) {
+    0 => ContactPickStatus.ok,
+    1 => ContactPickStatus.cancelled,
+    2 => ContactPickStatus.failed,
+    3 => ContactPickStatus.unsupported,
+    _ => ContactPickStatus.ok,
+  };
+}
+
 /// Start menu shortcut handling for unpackaged Windows apps.
 enum NotificationShortcutPolicy {
   /// Create a missing shortcut or update its application ID.

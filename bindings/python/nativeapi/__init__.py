@@ -64,6 +64,12 @@ from .clipboard import (
 from .color import (
     Color,
 )
+from .contact_picker import (
+    ContactPicker,
+    ContactPickSession,
+    ContactPickStatus,
+    PickedContact,
+)
 from .device_info import (
     DeviceInfo,
 )
@@ -404,6 +410,9 @@ __all__ = [
     "ClipboardEvent",
     "ClipboardScope",
     "Color",
+    "ContactPickSession",
+    "ContactPickStatus",
+    "ContactPicker",
     "ContextMenuTrigger",
     "ControlSize",
     "ControlSizingMetrics",
@@ -490,6 +499,7 @@ __all__ = [
     "NotificationShortcutPolicy",
     "NotificationShownEvent",
     "PathCommand",
+    "PickedContact",
     "Picker",
     "Placement",
     "Point",

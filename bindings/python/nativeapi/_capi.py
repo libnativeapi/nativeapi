@@ -529,6 +529,10 @@ class native_menu_item_list_t(Structure):
     pass
 
 
+class native_picked_contact_list_t(Structure):
+    pass
+
+
 class native_running_application_list_t(Structure):
     pass
 
@@ -603,6 +607,12 @@ native_callback_bool_std_vector_std_string_payload_t = CFUNCTYPE(
     None,
     c_bool,
     POINTER(native_string_list_t),
+    c_uint64,
+    c_void_p,
+)
+native_callback_contact_pick_session_payload_t = CFUNCTYPE(
+    None,
+    c_uint64,
     c_uint64,
     c_void_p,
 )
@@ -1248,6 +1258,10 @@ native_menu_item_list_t._fields_ = [
     ("menu_items", POINTER(c_uint64)),
     ("count", c_long),
 ]
+native_picked_contact_list_t._fields_ = [
+    ("picked_contacts", POINTER(c_uint64)),
+    ("count", c_long),
+]
 native_running_application_list_t._fields_ = [
     ("running_applications", POINTER(c_uint64)),
     ("count", c_long),
@@ -1598,6 +1612,22 @@ native_file_dialog_get_selected_file_mime_type = function("native_file_dialog_ge
 native_file_dialog_get_selected_file_data_base64 = function("native_file_dialog_get_selected_file_data_base64", c_void_p, [c_uint64, c_ulong])
 native_file_dialog_clear_selected_files = function("native_file_dialog_clear_selected_files", None, [c_uint64])
 native_file_dialog_get_last_error = function("native_file_dialog_get_last_error", c_void_p, [c_uint64])
+
+# contact_picker.h
+
+native_picked_contact_list_free = function("native_picked_contact_list_free", None, [POINTER(native_picked_contact_list_t)])
+native_picked_contact_list_release = function("native_picked_contact_list_release", None, [POINTER(native_picked_contact_list_t)])
+native_picked_contact_free = function("native_picked_contact_free", None, [c_uint64])
+native_picked_contact_get_identifier = function("native_picked_contact_get_identifier", c_void_p, [c_uint64])
+native_picked_contact_get_display_name = function("native_picked_contact_get_display_name", c_void_p, [c_uint64])
+native_picked_contact_get_phone_numbers = function("native_picked_contact_get_phone_numbers", native_string_list_t, [c_uint64])
+native_picked_contact_get_emails = function("native_picked_contact_get_emails", native_string_list_t, [c_uint64])
+native_contact_pick_session_free = function("native_contact_pick_session_free", None, [c_uint64])
+native_contact_pick_session_get_status = function("native_contact_pick_session_get_status", c_int, [c_uint64])
+native_contact_pick_session_get_error_message = function("native_contact_pick_session_get_error_message", c_void_p, [c_uint64])
+native_contact_pick_session_get_contacts = function("native_contact_pick_session_get_contacts", native_picked_contact_list_t, [c_uint64])
+native_contact_picker_is_supported = function("native_contact_picker_is_supported", c_bool, [])
+native_contact_picker_pick_contacts = function("native_contact_picker_pick_contacts", None, [c_bool, native_callback_contact_pick_session_payload_t, c_void_p, native_release_user_data_t])
 
 # notification_manager.h
 

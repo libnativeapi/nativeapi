@@ -194,6 +194,9 @@ static inline native_clipboard_write_async_callback_t go_get_native_clipboard_wr
 extern void goCall_native_clipboard_write_text_async_callback_t(uintptr_t handle, bool arg0);
 static inline void go_native_clipboard_write_text_async_callback_t(bool arg0, void* data) { if (!data) return; goCall_native_clipboard_write_text_async_callback_t(*(uintptr_t*)data, arg0); }
 static inline native_clipboard_write_text_async_callback_t go_get_native_clipboard_write_text_async_callback_t(void) { return go_native_clipboard_write_text_async_callback_t; }
+extern void goCall_native_contact_picker_pick_contacts_callback_t(uintptr_t handle, native_contact_pick_session_t arg0, native_event_delivery_t delivery);
+static inline void go_native_contact_picker_pick_contacts_callback_t(native_contact_pick_session_t arg0, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_contact_picker_pick_contacts_callback_t(*(uintptr_t*)data, arg0, delivery); }
+static inline native_contact_picker_pick_contacts_callback_t go_get_native_contact_picker_pick_contacts_callback_t(void) { return go_native_contact_picker_pick_contacts_callback_t; }
 extern void goCall_native_file_dialog_open_async_callback_t(uintptr_t handle, bool arg0);
 static inline void go_native_file_dialog_open_async_callback_t(bool arg0, void* data) { if (!data) return; goCall_native_file_dialog_open_async_callback_t(*(uintptr_t*)data, arg0); }
 static inline native_file_dialog_open_async_callback_t go_get_native_file_dialog_open_async_callback_t(void) { return go_native_file_dialog_open_async_callback_t; }
