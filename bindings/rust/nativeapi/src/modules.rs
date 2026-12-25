@@ -10,6 +10,7 @@ pub mod accessibility_manager;
 pub mod app_info;
 pub mod application;
 pub mod audio_capturer;
+pub mod audio_recorder;
 pub mod audio_session;
 pub mod canvas_view;
 pub mod capture_source;
@@ -64,6 +65,7 @@ pub use accessibility_manager::{AccessibilityPreferenceState, AccessibilityAnnou
 pub use app_info::{AppInfo};
 pub use application::{LogLevel, SystemShutdownReason, SystemSessionChangeReason, FrontmostApplication, ApplicationEvent, Application};
 pub use audio_capturer::{AudioCaptureEvent, RunningApplication, RunningApplicationRef, AudioCapturer, AudioCapturerRef};
+pub use audio_recorder::{AudioRecordFormat, AudioRecorderState, AudioFileRecordOptions, AudioStreamRecordOptions, AudioRecorderEvent, AudioRecorder, AudioRecorderRef};
 pub use audio_session::{AudioSessionCategory, AudioRoute, AudioInterruptionType, AudioRouteChangeReason, AudioSessionEvent, AudioSession};
 pub use canvas_view::{PathCommand, GradientStop, CanvasView, CanvasViewRef};
 pub use capture_source::{CaptureSourceType, CaptureSource, CaptureSourceRef};

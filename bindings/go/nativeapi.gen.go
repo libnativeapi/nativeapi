@@ -3922,6 +3922,261 @@ func (as audioSession) RemoveListener(id ListenerID) error {
 	return nil
 }
 
+type AudioRecordFormat int32
+
+const (
+	AudioRecordFormatAacM4a   AudioRecordFormat = 0
+	AudioRecordFormatWavPcm16 AudioRecordFormat = 1
+	AudioRecordFormatOpusOgg  AudioRecordFormat = 2
+)
+
+type AudioRecorderState int32
+
+const (
+	AudioRecorderStateIdle      AudioRecorderState = 0
+	AudioRecorderStateRecording AudioRecorderState = 1
+	AudioRecorderStatePaused    AudioRecorderState = 2
+	AudioRecorderStateStopping  AudioRecorderState = 3
+	AudioRecorderStateError     AudioRecorderState = 4
+)
+
+type AudioFileRecordOptions struct {
+	OutputPath      string
+	Format          AudioRecordFormat
+	SampleRate      int32
+	Channels        int32
+	BitRate         int32
+	MeterIntervalMs int32
+}
+
+func fromCAudioFileRecordOptions(raw C.native_audio_file_record_options_t) AudioFileRecordOptions {
+	return AudioFileRecordOptions{
+		OutputPath:      C.GoString(raw.output_path),
+		Format:          AudioRecordFormat(raw.format),
+		SampleRate:      int32(raw.sample_rate),
+		Channels:        int32(raw.channels),
+		BitRate:         int32(raw.bit_rate),
+		MeterIntervalMs: int32(raw.meter_interval_ms),
+	}
+}
+func toCAudioFileRecordOptions(value AudioFileRecordOptions) (C.native_audio_file_record_options_t, func()) {
+	var raw C.native_audio_file_record_options_t
+	var cleanup []func()
+	cField0 := C.CString(value.OutputPath)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField0)) })
+	raw.output_path = cField0
+	raw.format = C.native_audio_record_format_t(value.Format)
+	raw.sample_rate = C.int(value.SampleRate)
+	raw.channels = C.int(value.Channels)
+	raw.bit_rate = C.int(value.BitRate)
+	raw.meter_interval_ms = C.int(value.MeterIntervalMs)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type AudioStreamRecordOptions struct {
+	SampleRate      int32
+	Channels        int32
+	FrameDurationMs int32
+	MeterIntervalMs int32
+}
+
+func fromCAudioStreamRecordOptions(raw C.native_audio_stream_record_options_t) AudioStreamRecordOptions {
+	return AudioStreamRecordOptions{
+		SampleRate:      int32(raw.sample_rate),
+		Channels:        int32(raw.channels),
+		FrameDurationMs: int32(raw.frame_duration_ms),
+		MeterIntervalMs: int32(raw.meter_interval_ms),
+	}
+}
+func toCAudioStreamRecordOptions(value AudioStreamRecordOptions) (C.native_audio_stream_record_options_t, func()) {
+	var raw C.native_audio_stream_record_options_t
+	var cleanup []func()
+	raw.sample_rate = C.int(value.SampleRate)
+	raw.channels = C.int(value.Channels)
+	raw.frame_duration_ms = C.int(value.FrameDurationMs)
+	raw.meter_interval_ms = C.int(value.MeterIntervalMs)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+// AudioRecorderEventType identifies the active event variant.
+type AudioRecorderEventType int32
+
+const (
+	AudioRecorderEventStarted   AudioRecorderEventType = 0
+	AudioRecorderEventSamples   AudioRecorderEventType = 1
+	AudioRecorderEventMeter     AudioRecorderEventType = 2
+	AudioRecorderEventCompleted AudioRecorderEventType = 3
+	AudioRecorderEventCancelled AudioRecorderEventType = 4
+	AudioRecorderEventFailed    AudioRecorderEventType = 5
+)
+
+// AudioRecorderEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type AudioRecorderEvent struct {
+	Type         AudioRecorderEventType
+	PcmBase64    string
+	SampleRate   int32
+	Channels     int32
+	FrameCount   int32
+	PeakDecibels float64
+	RmsDecibels  float64
+	FilePath     string
+	Duration     float64
+	Message      string
+}
+
+func fromCAudioRecorderEvent(raw *C.native_audio_recorder_event_t) AudioRecorderEvent {
+	value := AudioRecorderEvent{Type: AudioRecorderEventType(raw._type)}
+	switch value.Type {
+	case AudioRecorderEventStarted:
+	case AudioRecorderEventSamples:
+		value.PcmBase64 = C.GoString(C.go_native_audio_recorder_event_t_samples_PcmBase64(raw))
+		value.SampleRate = int32(C.go_native_audio_recorder_event_t_samples_SampleRate(raw))
+		value.Channels = int32(C.go_native_audio_recorder_event_t_samples_Channels(raw))
+		value.FrameCount = int32(C.go_native_audio_recorder_event_t_samples_FrameCount(raw))
+	case AudioRecorderEventMeter:
+		value.PeakDecibels = float64(C.go_native_audio_recorder_event_t_meter_PeakDecibels(raw))
+		value.RmsDecibels = float64(C.go_native_audio_recorder_event_t_meter_RmsDecibels(raw))
+	case AudioRecorderEventCompleted:
+		value.FilePath = C.GoString(C.go_native_audio_recorder_event_t_completed_FilePath(raw))
+		value.Duration = float64(C.go_native_audio_recorder_event_t_completed_Duration(raw))
+	case AudioRecorderEventCancelled:
+	case AudioRecorderEventFailed:
+		value.Message = C.GoString(C.go_native_audio_recorder_event_t_failed_Message(raw))
+	}
+	return value
+}
+
+//export goEvent_native_audio_recorder_event_t
+func goEvent_native_audio_recorder_event_t(handle C.uintptr_t, event *C.native_audio_recorder_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(AudioRecorderEvent))(fromCAudioRecorderEvent(event))
+}
+
+type AudioRecorder struct{ *nativeHandle }
+
+func wrapAudioRecorder(value uint64, borrowed bool) *AudioRecorder {
+	if value == 0 {
+		return nil
+	}
+	return wrapAudioRecorderState(newNativeHandle(value, borrowed))
+}
+func wrapAudioRecorderState(state *nativeHandle) *AudioRecorder {
+	return &AudioRecorder{state}
+}
+func (ar *AudioRecorder) nativeHandleValue() uint64 {
+	if ar == nil || ar.nativeHandle == nil {
+		return 0
+	}
+	return ar.nativeHandle.nativeHandleValue()
+}
+func (ar *AudioRecorder) Release() {
+	if ar.nativeHandleValue() != 0 {
+		releaseNativeHandle(ar.nativeHandle, func(v uint64) { C.native_audio_recorder_free(C.native_audio_recorder_t(v)) })
+	}
+}
+func NewAudioRecorder() (*AudioRecorder, error) {
+	result := C.native_audio_recorder_create()
+	if result == 0 {
+		return nil, nativeError("NewAudioRecorder")
+	}
+	return wrapAudioRecorder(uint64(result), false), nil
+}
+func AudioRecorderIsSupported() bool {
+	result := C.native_audio_recorder_is_supported()
+	return bool(result)
+}
+func AudioRecorderIsFormatSupported(format AudioRecordFormat) bool {
+	result := C.native_audio_recorder_is_format_supported(C.native_audio_record_format_t(format))
+	return bool(result)
+}
+func (ar *AudioRecorder) StartToFile(options AudioFileRecordOptions) error {
+	cArg0, cArg0Cleanup := toCAudioFileRecordOptions(options)
+	defer cArg0Cleanup()
+	result := C.native_audio_recorder_start_to_file(C.native_audio_recorder_t(ar.nativeHandleValue()), cArg0)
+	if !bool(result) {
+		return nativeError("AudioRecorder.StartToFile")
+	}
+	return nil
+}
+func (ar *AudioRecorder) StartStream(options AudioStreamRecordOptions) error {
+	cArg0, cArg0Cleanup := toCAudioStreamRecordOptions(options)
+	defer cArg0Cleanup()
+	result := C.native_audio_recorder_start_stream(C.native_audio_recorder_t(ar.nativeHandleValue()), cArg0)
+	if !bool(result) {
+		return nativeError("AudioRecorder.StartStream")
+	}
+	return nil
+}
+func (ar *AudioRecorder) Pause() error {
+	result := C.native_audio_recorder_pause(C.native_audio_recorder_t(ar.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("AudioRecorder.Pause")
+	}
+	return nil
+}
+func (ar *AudioRecorder) Resume() error {
+	result := C.native_audio_recorder_resume(C.native_audio_recorder_t(ar.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("AudioRecorder.Resume")
+	}
+	return nil
+}
+func (ar *AudioRecorder) Stop() error {
+	result := C.native_audio_recorder_stop(C.native_audio_recorder_t(ar.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("AudioRecorder.Stop")
+	}
+	return nil
+}
+func (ar *AudioRecorder) Cancel() error {
+	result := C.native_audio_recorder_cancel(C.native_audio_recorder_t(ar.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("AudioRecorder.Cancel")
+	}
+	return nil
+}
+func (ar *AudioRecorder) State() AudioRecorderState {
+	result := C.native_audio_recorder_get_state(C.native_audio_recorder_t(ar.nativeHandleValue()))
+	return AudioRecorderState(result)
+}
+func (ar *AudioRecorder) IsActive() bool {
+	result := C.native_audio_recorder_is_active(C.native_audio_recorder_t(ar.nativeHandleValue()))
+	return bool(result)
+}
+func (ar *AudioRecorder) Duration() float64 {
+	result := C.native_audio_recorder_get_duration(C.native_audio_recorder_t(ar.nativeHandleValue()))
+	return float64(result)
+}
+func (ar *AudioRecorder) AddListener(callback func(AudioRecorderEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("AudioRecorder.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_audio_recorder_add_listener(C.native_audio_recorder_t(ar.nativeHandleValue()), C.native_audio_recorder_event_callback_t(C.go_get_native_audio_recorder_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("AudioRecorder.AddListener")
+	}
+	return ListenerID(id), nil
+}
+func (ar *AudioRecorder) RemoveListener(id ListenerID) error {
+	if !bool(C.native_audio_recorder_remove_listener(C.native_audio_recorder_t(ar.nativeHandleValue()), C.native_listener_id_t(id))) {
+		return nativeError("AudioRecorder.RemoveListener")
+	}
+	return nil
+}
+
 type WindowShape struct{ *nativeHandle }
 
 func wrapWindowShape(value uint64, borrowed bool) *WindowShape {

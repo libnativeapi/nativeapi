@@ -68,6 +68,18 @@ static inline native_audio_route_t go_native_audio_session_event_t_route_changed
 extern void goEvent_native_audio_session_event_t(uintptr_t handle, native_audio_session_event_t* event);
 static inline void go_native_audio_session_event_callback_t(const native_audio_session_event_t* event, void* data) { if (!data || !event) return; goEvent_native_audio_session_event_t(*(uintptr_t*)data, (native_audio_session_event_t*)event); }
 static inline native_audio_session_event_callback_t go_get_native_audio_session_event_callback_t(void) { return go_native_audio_session_event_callback_t; }
+static inline char* go_native_audio_recorder_event_t_samples_PcmBase64(const native_audio_recorder_event_t* event) { return event->data.samples.pcm_base64; }
+static inline int go_native_audio_recorder_event_t_samples_SampleRate(const native_audio_recorder_event_t* event) { return event->data.samples.sample_rate; }
+static inline int go_native_audio_recorder_event_t_samples_Channels(const native_audio_recorder_event_t* event) { return event->data.samples.channels; }
+static inline int go_native_audio_recorder_event_t_samples_FrameCount(const native_audio_recorder_event_t* event) { return event->data.samples.frame_count; }
+static inline double go_native_audio_recorder_event_t_meter_PeakDecibels(const native_audio_recorder_event_t* event) { return event->data.meter.peak_decibels; }
+static inline double go_native_audio_recorder_event_t_meter_RmsDecibels(const native_audio_recorder_event_t* event) { return event->data.meter.rms_decibels; }
+static inline char* go_native_audio_recorder_event_t_completed_FilePath(const native_audio_recorder_event_t* event) { return event->data.completed.file_path; }
+static inline double go_native_audio_recorder_event_t_completed_Duration(const native_audio_recorder_event_t* event) { return event->data.completed.duration; }
+static inline char* go_native_audio_recorder_event_t_failed_Message(const native_audio_recorder_event_t* event) { return event->data.failed.message; }
+extern void goEvent_native_audio_recorder_event_t(uintptr_t handle, native_audio_recorder_event_t* event);
+static inline void go_native_audio_recorder_event_callback_t(const native_audio_recorder_event_t* event, void* data) { if (!data || !event) return; goEvent_native_audio_recorder_event_t(*(uintptr_t*)data, (native_audio_recorder_event_t*)event); }
+static inline native_audio_recorder_event_callback_t go_get_native_audio_recorder_event_callback_t(void) { return go_native_audio_recorder_event_callback_t; }
 static inline char* go_native_view_event_t_text_field_changed_Text(const native_view_event_t* event) { return event->data.text_field_changed.text; }
 static inline native_size_t go_native_view_event_t_resized_NewSize(const native_view_event_t* event) { return event->data.resized.new_size; }
 static inline native_view_pointer_event_kind_t go_native_view_event_t_pointer_Kind(const native_view_event_t* event) { return event->data.pointer.kind; }

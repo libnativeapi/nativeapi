@@ -1571,6 +1571,149 @@ typedef native_audio_session_event_callback_t_async =
         )
       >
     >;
+
+enum native_audio_record_format_t {
+  NATIVE_AUDIO_RECORD_FORMAT_AAC_M4A(0),
+  NATIVE_AUDIO_RECORD_FORMAT_WAV_PCM16(1),
+  NATIVE_AUDIO_RECORD_FORMAT_OPUS_OGG(2);
+
+  final int value;
+  const native_audio_record_format_t(this.value);
+  static native_audio_record_format_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_audio_record_format_t: $value',
+    ),
+  );
+}
+
+enum native_audio_recorder_state_t {
+  NATIVE_AUDIO_RECORDER_STATE_IDLE(0),
+  NATIVE_AUDIO_RECORDER_STATE_RECORDING(1),
+  NATIVE_AUDIO_RECORDER_STATE_PAUSED(2),
+  NATIVE_AUDIO_RECORDER_STATE_STOPPING(3),
+  NATIVE_AUDIO_RECORDER_STATE_ERROR(4);
+
+  final int value;
+  const native_audio_recorder_state_t(this.value);
+  static native_audio_recorder_state_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_audio_recorder_state_t: $value',
+        ),
+      );
+}
+
+final class native_audio_file_record_options_t extends Struct {
+  external Pointer<Char> output_path;
+  @UnsignedInt()
+  external int formatAsInt;
+  native_audio_record_format_t get format =>
+      native_audio_record_format_t.fromValue(formatAsInt);
+  set format(native_audio_record_format_t value) => formatAsInt = value.value;
+  @Int()
+  external int sample_rate;
+  @Int()
+  external int channels;
+  @Int()
+  external int bit_rate;
+  @Int()
+  external int meter_interval_ms;
+}
+
+final class native_audio_stream_record_options_t extends Struct {
+  @Int()
+  external int sample_rate;
+  @Int()
+  external int channels;
+  @Int()
+  external int frame_duration_ms;
+  @Int()
+  external int meter_interval_ms;
+}
+
+typedef native_audio_recorder_t = Uint64;
+const int NATIVE_INVALID_AUDIO_RECORDER = 0;
+
+enum native_audio_recorder_event_type_t {
+  NATIVE_AUDIO_RECORDER_EVENT_TYPE_STARTED(0),
+  NATIVE_AUDIO_RECORDER_EVENT_TYPE_SAMPLES(1),
+  NATIVE_AUDIO_RECORDER_EVENT_TYPE_METER(2),
+  NATIVE_AUDIO_RECORDER_EVENT_TYPE_COMPLETED(3),
+  NATIVE_AUDIO_RECORDER_EVENT_TYPE_CANCELLED(4),
+  NATIVE_AUDIO_RECORDER_EVENT_TYPE_FAILED(5);
+
+  final int value;
+  const native_audio_recorder_event_type_t(this.value);
+  static native_audio_recorder_event_type_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_audio_recorder_event_type_t: $value',
+        ),
+      );
+}
+
+final class native_audio_recorder_event_t extends Struct {
+  @UnsignedInt()
+  external int typeAsInt;
+  native_audio_recorder_event_type_t get type =>
+      native_audio_recorder_event_type_t.fromValue(typeAsInt);
+  set type(native_audio_recorder_event_type_t value) => typeAsInt = value.value;
+  external _native_audio_recorder_event_data_t data;
+}
+
+final class _native_audio_recorder_event_data_t extends Union {
+  external _native_audio_recorder_event_samples_t samples;
+  external _native_audio_recorder_event_meter_t meter;
+  external _native_audio_recorder_event_completed_t completed;
+  external _native_audio_recorder_event_failed_t failed;
+}
+
+final class _native_audio_recorder_event_samples_t extends Struct {
+  external Pointer<Char> pcm_base64;
+  @Int()
+  external int sample_rate;
+  @Int()
+  external int channels;
+  @Int()
+  external int frame_count;
+}
+
+final class _native_audio_recorder_event_meter_t extends Struct {
+  @Double()
+  external double peak_decibels;
+  @Double()
+  external double rms_decibels;
+}
+
+final class _native_audio_recorder_event_completed_t extends Struct {
+  external Pointer<Char> file_path;
+  @Double()
+  external double duration;
+}
+
+final class _native_audio_recorder_event_failed_t extends Struct {
+  external Pointer<Char> message;
+}
+
+typedef native_audio_recorder_event_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(Pointer<native_audio_recorder_event_t>, Pointer<Void>)
+      >
+    >;
+typedef native_audio_recorder_event_callback_t_async =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_audio_recorder_event_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
 typedef native_window_shape_t = Uint64;
 const int NATIVE_INVALID_WINDOW_SHAPE = 0;
 typedef native_window_shadow_t = Uint64;
@@ -4990,6 +5133,95 @@ external int native_audio_session_add_listener_async(
 );
 @Native<Bool Function(native_listener_id_t)>()
 external bool native_audio_session_remove_listener(int listener_id);
+@Native<Void Function(Pointer<native_audio_file_record_options_t>)>()
+external void native_audio_file_record_options_free(
+  Pointer<native_audio_file_record_options_t> value,
+);
+@Native<Void Function(Pointer<native_audio_stream_record_options_t>)>()
+external void native_audio_stream_record_options_free(
+  Pointer<native_audio_stream_record_options_t> value,
+);
+@Native<native_audio_recorder_t Function()>()
+external int native_audio_recorder_create();
+@Native<Bool Function()>()
+external bool native_audio_recorder_is_supported();
+@Native<Bool Function(UnsignedInt)>(
+  symbol: 'native_audio_recorder_is_format_supported',
+)
+external bool _native_audio_recorder_is_format_supported(int format);
+bool native_audio_recorder_is_format_supported(
+  native_audio_record_format_t format,
+) => _native_audio_recorder_is_format_supported(format.value);
+@Native<
+  Bool Function(native_audio_recorder_t, native_audio_file_record_options_t)
+>()
+external bool native_audio_recorder_start_to_file(
+  int audio_recorder,
+  native_audio_file_record_options_t options,
+);
+@Native<
+  Bool Function(native_audio_recorder_t, native_audio_stream_record_options_t)
+>()
+external bool native_audio_recorder_start_stream(
+  int audio_recorder,
+  native_audio_stream_record_options_t options,
+);
+@Native<Bool Function(native_audio_recorder_t)>()
+external bool native_audio_recorder_pause(int audio_recorder);
+@Native<Bool Function(native_audio_recorder_t)>()
+external bool native_audio_recorder_resume(int audio_recorder);
+@Native<Bool Function(native_audio_recorder_t)>()
+external bool native_audio_recorder_stop(int audio_recorder);
+@Native<Bool Function(native_audio_recorder_t)>()
+external bool native_audio_recorder_cancel(int audio_recorder);
+@Native<UnsignedInt Function(native_audio_recorder_t)>(
+  symbol: 'native_audio_recorder_get_state',
+)
+external int _native_audio_recorder_get_state(int audio_recorder);
+native_audio_recorder_state_t native_audio_recorder_get_state(
+  int audio_recorder,
+) => native_audio_recorder_state_t.fromValue(
+  _native_audio_recorder_get_state(audio_recorder),
+);
+@Native<Bool Function(native_audio_recorder_t)>()
+external bool native_audio_recorder_is_active(int audio_recorder);
+@Native<Double Function(native_audio_recorder_t)>()
+external double native_audio_recorder_get_duration(int audio_recorder);
+@Native<Void Function(native_audio_recorder_t)>()
+external void native_audio_recorder_free(int audio_recorder);
+@Native<
+  native_listener_id_t Function(
+    native_audio_recorder_t,
+    native_audio_recorder_event_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_audio_recorder_add_listener(
+  int audio_recorder,
+  native_audio_recorder_event_callback_t callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<
+  native_listener_id_t Function(
+    native_audio_recorder_t,
+    native_audio_recorder_event_callback_t_async,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_audio_recorder_add_listener_async(
+  int audio_recorder,
+  native_audio_recorder_event_callback_t_async callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<Bool Function(native_audio_recorder_t, native_listener_id_t)>()
+external bool native_audio_recorder_remove_listener(
+  int audio_recorder,
+  int listener_id,
+);
 @Native<native_window_shape_t Function()>()
 external int native_window_shape_create();
 @Native<Bool Function(native_window_shape_t, native_point_t)>()

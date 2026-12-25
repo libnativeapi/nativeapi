@@ -1485,6 +1485,102 @@
       ]
     },
     {
+      "id": "audio_recorder",
+      "header": "audio_recorder.h",
+      "items": [
+        {
+          "key": "AudioRecorder",
+          "kind": "class",
+          "summary": "Multi-instance cross-platform microphone recorder supporting compressed file recording and low-latency PCM16 streaming capture.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "AudioFileRecordOptions",
+          "kind": "struct",
+          "summary": "Configuration for file-based microphone recording.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "AudioStreamRecordOptions",
+          "kind": "struct",
+          "summary": "Configuration for low-latency PCM16 streaming microphone capture.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "AudioRecordFormat",
+          "kind": "enum",
+          "summary": "Audio output container and codec format for file-based microphone recording.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "AudioRecorderState",
+          "kind": "enum",
+          "summary": "Lifecycle state of an AudioRecorder instance.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "AudioRecorderEvent",
+          "kind": "event",
+          "summary": "Base class for all microphone recorder events, delivered on the host UI thread.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "window_shape",
       "header": "window_shape.h",
       "items": [
