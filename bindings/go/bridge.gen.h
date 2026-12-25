@@ -197,6 +197,12 @@ static inline native_clipboard_write_text_async_callback_t go_get_native_clipboa
 extern void goCall_native_file_dialog_open_async_callback_t(uintptr_t handle, bool arg0);
 static inline void go_native_file_dialog_open_async_callback_t(bool arg0, void* data) { if (!data) return; goCall_native_file_dialog_open_async_callback_t(*(uintptr_t*)data, arg0); }
 static inline native_file_dialog_open_async_callback_t go_get_native_file_dialog_open_async_callback_t(void) { return go_native_file_dialog_open_async_callback_t; }
+extern void goCall_native_in_app_review_open_store_listing_callback_t(uintptr_t handle, bool arg0);
+static inline void go_native_in_app_review_open_store_listing_callback_t(bool arg0, void* data) { if (!data) return; goCall_native_in_app_review_open_store_listing_callback_t(*(uintptr_t*)data, arg0); }
+static inline native_in_app_review_open_store_listing_callback_t go_get_native_in_app_review_open_store_listing_callback_t(void) { return go_native_in_app_review_open_store_listing_callback_t; }
+extern void goCall_native_in_app_review_request_review_callback_t(uintptr_t handle, bool arg0);
+static inline void go_native_in_app_review_request_review_callback_t(bool arg0, void* data) { if (!data) return; goCall_native_in_app_review_request_review_callback_t(*(uintptr_t*)data, arg0); }
+static inline native_in_app_review_request_review_callback_t go_get_native_in_app_review_request_review_callback_t(void) { return go_native_in_app_review_request_review_callback_t; }
 extern void goCall_native_picker_set_selection_changed_handler_callback_t(uintptr_t handle, int arg0);
 static inline void go_native_picker_set_selection_changed_handler_callback_t(int arg0, void* data) { if (!data) return; goCall_native_picker_set_selection_changed_handler_callback_t(*(uintptr_t*)data, arg0); }
 static inline native_picker_set_selection_changed_handler_callback_t go_get_native_picker_set_selection_changed_handler_callback_t(void) { return go_native_picker_set_selection_changed_handler_callback_t; }

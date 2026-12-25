@@ -534,6 +534,27 @@
       ]
     },
     {
+      "id": "in_app_review",
+      "header": "in_app_review.h",
+      "items": [
+        {
+          "key": "InAppReview",
+          "kind": "singleton",
+          "summary": "Requests native in-app review prompts and opens platform app store listing pages.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "file_manager",
       "header": "file_manager.h",
       "items": [

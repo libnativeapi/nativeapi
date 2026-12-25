@@ -1405,6 +1405,39 @@ func (uo urlOpener) Open(url string) URLOpenResult {
 	return fromCURLOpenResult(result)
 }
 
+type inAppReview struct{}
+
+var InAppReview = inAppReview{}
+
+func (iar inAppReview) IsSupported() bool {
+	result := C.native_in_app_review_is_supported()
+	return bool(result)
+}
+func (iar inAppReview) RequestReview(callback func(bool)) {
+	var cArg0Fn C.native_in_app_review_request_review_callback_t
+	var cArg0Data unsafe.Pointer
+	var cArg0Release C.native_release_user_data_t
+	if callback != nil {
+		cArg0Data = newCallback(callback)
+		cArg0Fn = C.native_in_app_review_request_review_callback_t(C.go_get_native_in_app_review_request_review_callback_t())
+		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_in_app_review_request_review(cArg0Fn, cArg0Data, cArg0Release)
+}
+func (iar inAppReview) OpenStoreListing(appID string, callback func(bool)) {
+	cArg0 := C.CString(appID)
+	defer C.free(unsafe.Pointer(cArg0))
+	var cArg1Fn C.native_in_app_review_open_store_listing_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if callback != nil {
+		cArg1Data = newCallback(callback)
+		cArg1Fn = C.native_in_app_review_open_store_listing_callback_t(C.go_get_native_in_app_review_open_store_listing_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_in_app_review_open_store_listing(cArg0, cArg1Fn, cArg1Data, cArg1Release)
+}
+
 type FileWatchID uint32
 type FileReadTextStatus int32
 
@@ -9101,6 +9134,18 @@ func goCall_native_clipboard_write_text_async_callback_t(handle C.uintptr_t, arg
 
 //export goCall_native_file_dialog_open_async_callback_t
 func goCall_native_file_dialog_open_async_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	defer func() { _ = recover() }()
+	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
+//export goCall_native_in_app_review_open_store_listing_callback_t
+func goCall_native_in_app_review_open_store_listing_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	defer func() { _ = recover() }()
+	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
+//export goCall_native_in_app_review_request_review_callback_t
+func goCall_native_in_app_review_request_review_callback_t(handle C.uintptr_t, arg0 C.bool) {
 	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
 }

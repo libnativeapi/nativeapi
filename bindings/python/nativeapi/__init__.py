@@ -131,6 +131,9 @@ from .geometry import (
 from .image import (
     Image,
 )
+from .in_app_review import (
+    InAppReview,
+)
 from .keyboard import (
     KeyboardAccelerator,
     KeyboardEvent,
@@ -452,6 +455,7 @@ __all__ = [
     "GradientStop",
     "Image",
     "ImageView",
+    "InAppReview",
     "KeyPressedEvent",
     "KeyReleasedEvent",
     "KeyboardAccelerator",

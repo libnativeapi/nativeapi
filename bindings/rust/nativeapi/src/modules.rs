@@ -26,6 +26,7 @@ pub mod file_manager;
 pub mod font_manager;
 pub mod geometry;
 pub mod image;
+pub mod in_app_review;
 pub mod keyboard;
 pub mod keyboard_monitor;
 pub mod launch_at_login;
@@ -78,6 +79,7 @@ pub use file_manager::{FileWatchId, FileReadTextStatus, FileReadTextResult, File
 pub use font_manager::{FontFamilyInfo, FontManagerEvent, FontManager};
 pub use geometry::{Point, Size, Rectangle, EdgeInsets};
 pub use image::{Image, ImageRef};
+pub use in_app_review::{InAppReview};
 pub use keyboard::{ModifierKey, KeyboardAccelerator, KeyboardEvent};
 pub use keyboard_monitor::{KeyboardMonitor, KeyboardMonitorRef};
 pub use launch_at_login::{LaunchAtLogin, LaunchAtLoginRef};

@@ -16,6 +16,7 @@ void RegisterAccessibilityManager(napi_env env, napi_value exports);
 void RegisterDisplay(napi_env env, napi_value exports);
 void RegisterDisplayManager(napi_env env, napi_value exports);
 void RegisterUrlOpener(napi_env env, napi_value exports);
+void RegisterInAppReview(napi_env env, napi_value exports);
 void RegisterFileManager(napi_env env, napi_value exports);
 void RegisterProtocolHandler(napi_env env, napi_value exports);
 void RegisterAppInfo(napi_env env, napi_value exports);
@@ -67,6 +68,7 @@ void RegisterGenerated(napi_env env, napi_value exports) {
   RegisterDisplay(env, exports);
   RegisterDisplayManager(env, exports);
   RegisterUrlOpener(env, exports);
+  RegisterInAppReview(env, exports);
   RegisterFileManager(env, exports);
   RegisterProtocolHandler(env, exports);
   RegisterAppInfo(env, exports);

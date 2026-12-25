@@ -612,6 +612,10 @@ final class native_url_open_result_t extends Struct {
   external Pointer<Char> error_message;
 }
 
+typedef native_in_app_review_request_review_callback_t =
+    Pointer<NativeFunction<Void Function(Bool, Pointer<Void>)>>;
+typedef native_in_app_review_open_store_listing_callback_t =
+    Pointer<NativeFunction<Void Function(Bool, Pointer<Void>)>>;
 typedef native_file_watch_id_t = UnsignedInt;
 
 enum native_file_read_text_status_t {
@@ -3538,6 +3542,34 @@ external bool native_url_opener_is_supported();
 external bool native_url_opener_can_open(Pointer<Char> url);
 @Native<native_url_open_result_t Function(Pointer<Char>)>()
 external native_url_open_result_t native_url_opener_open(Pointer<Char> url);
+@Native<Bool Function()>()
+external bool native_in_app_review_is_supported();
+@Native<
+  Void Function(
+    native_in_app_review_request_review_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_in_app_review_request_review(
+  native_in_app_review_request_review_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<
+  Void Function(
+    Pointer<Char>,
+    native_in_app_review_open_store_listing_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_in_app_review_open_store_listing(
+  Pointer<Char> app_id,
+  native_in_app_review_open_store_listing_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
 @Native<Void Function(Pointer<native_file_read_text_result_t>)>()
 external void native_file_read_text_result_free(
   Pointer<native_file_read_text_result_t> value,

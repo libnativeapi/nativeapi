@@ -1430,6 +1430,12 @@ native_url_opener_is_supported = function("native_url_opener_is_supported", c_bo
 native_url_opener_can_open = function("native_url_opener_can_open", c_bool, [c_char_p])
 native_url_opener_open = function("native_url_opener_open", native_url_open_result_t, [c_char_p])
 
+# in_app_review.h
+
+native_in_app_review_is_supported = function("native_in_app_review_is_supported", c_bool, [])
+native_in_app_review_request_review = function("native_in_app_review_request_review", None, [native_bool_callback_t, c_void_p, native_release_user_data_t])
+native_in_app_review_open_store_listing = function("native_in_app_review_open_store_listing", None, [c_char_p, native_bool_callback_t, c_void_p, native_release_user_data_t])
+
 # file_manager.h
 
 native_file_read_text_result_free = function("native_file_read_text_result_free", None, [POINTER(native_file_read_text_result_t)])
