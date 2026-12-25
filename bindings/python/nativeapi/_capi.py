@@ -201,6 +201,26 @@ class native_notification_event_t(Structure):
     pass
 
 
+class native_nfc_ndef_record_t(Structure):
+    pass
+
+
+class native_nfc_event_tag_discovered_t(Structure):
+    pass
+
+
+class native_nfc_event_session_stopped_t(Structure):
+    pass
+
+
+class native_nfc_event_data_t(Union):
+    pass
+
+
+class native_nfc_event_t(Structure):
+    pass
+
+
 class native_capture_source_selection_options_t(Structure):
     pass
 
@@ -647,6 +667,7 @@ native_keyboard_event_callback_t = CFUNCTYPE(
 native_longlong_callback_t = CFUNCTYPE(None, c_longlong, c_void_p)
 native_longlong_int_callback_t = CFUNCTYPE(None, c_longlong, c_int, c_void_p)
 native_menu_event_callback_t = CFUNCTYPE(None, POINTER(native_menu_event_t), c_void_p)
+native_nfc_event_callback_t = CFUNCTYPE(None, POINTER(native_nfc_event_t), c_void_p)
 native_notification_event_callback_t = CFUNCTYPE(
     None,
     POINTER(native_notification_event_t),
@@ -869,6 +890,28 @@ native_notification_event_data_t._fields_ = [
 native_notification_event_t._fields_ = [
     ("type", c_int),
     ("data", native_notification_event_data_t),
+]
+native_nfc_ndef_record_t._fields_ = [
+    ("tnf", c_int),
+    ("type_base64", c_char_p),
+    ("id_base64", c_char_p),
+    ("payload_base64", c_char_p),
+    ("decoded_text_or_uri", c_char_p),
+]
+native_nfc_event_tag_discovered_t._fields_ = [
+    ("tag", c_uint64),
+]
+native_nfc_event_session_stopped_t._fields_ = [
+    ("reason", c_int),
+    ("message", c_char_p),
+]
+native_nfc_event_data_t._fields_ = [
+    ("tag_discovered", native_nfc_event_tag_discovered_t),
+    ("session_stopped", native_nfc_event_session_stopped_t),
+]
+native_nfc_event_t._fields_ = [
+    ("type", c_int),
+    ("data", native_nfc_event_data_t),
 ]
 native_capture_source_selection_options_t._fields_ = [
     ("allow_displays", c_bool),
@@ -1611,6 +1654,26 @@ native_notification_manager_remove = function("native_notification_manager_remov
 native_notification_manager_get_last_error = function("native_notification_manager_get_last_error", c_void_p, [])
 native_notification_manager_add_listener = function("native_notification_manager_add_listener", c_uint64, [native_notification_event_callback_t, c_void_p, native_release_user_data_t])
 native_notification_manager_remove_listener = function("native_notification_manager_remove_listener", c_bool, [c_uint64])
+
+# nfc.h
+
+native_nfc_ndef_record_free = function("native_nfc_ndef_record_free", None, [POINTER(native_nfc_ndef_record_t)])
+native_nfc_tag_free = function("native_nfc_tag_free", None, [c_uint64])
+native_nfc_tag_get_identifier_hex = function("native_nfc_tag_get_identifier_hex", c_void_p, [c_uint64])
+native_nfc_tag_is_writable = function("native_nfc_tag_is_writable", c_bool, [c_uint64])
+native_nfc_tag_get_max_capacity_bytes = function("native_nfc_tag_get_max_capacity_bytes", c_int, [c_uint64])
+native_nfc_tag_get_record_count = function("native_nfc_tag_get_record_count", c_ulong, [c_uint64])
+native_nfc_tag_get_record_at = function("native_nfc_tag_get_record_at", native_nfc_ndef_record_t, [c_uint64, c_ulong])
+native_nfc_tag_write_ndef = function("native_nfc_tag_write_ndef", None, [c_uint64, POINTER(native_nfc_ndef_record_t), c_size_t, native_bool_callback_t, c_void_p, native_release_user_data_t])
+native_nfc_manager_is_supported = function("native_nfc_manager_is_supported", c_bool, [])
+native_nfc_manager_is_ndef_write_supported = function("native_nfc_manager_is_ndef_write_supported", c_bool, [])
+native_nfc_manager_is_enabled = function("native_nfc_manager_is_enabled", c_bool, [])
+native_nfc_manager_start_tag_session = function("native_nfc_manager_start_tag_session", c_bool, [c_char_p, c_bool])
+native_nfc_manager_set_session_alert_message = function("native_nfc_manager_set_session_alert_message", None, [c_char_p])
+native_nfc_manager_stop_tag_session = function("native_nfc_manager_stop_tag_session", None, [])
+native_nfc_manager_is_session_active = function("native_nfc_manager_is_session_active", c_bool, [])
+native_nfc_manager_add_listener = function("native_nfc_manager_add_listener", c_uint64, [native_nfc_event_callback_t, c_void_p, native_release_user_data_t])
+native_nfc_manager_remove_listener = function("native_nfc_manager_remove_listener", c_bool, [c_uint64])
 
 # image.h
 

@@ -1053,6 +1053,102 @@
       ]
     },
     {
+      "id": "nfc",
+      "header": "nfc.h",
+      "items": [
+        {
+          "key": "NfcTag",
+          "kind": "class",
+          "summary": "Handle to a discovered NFC NDEF tag (IdTypeTag = 57).",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NfcManager",
+          "kind": "singleton",
+          "summary": "Singleton manager for cross-mobile NFC NDEF tag reading and writing sessions.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NfcNdefRecord",
+          "kind": "struct",
+          "summary": "A single NDEF record read from or written to an NFC tag.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NfcTnfType",
+          "kind": "enum",
+          "summary": "NDEF Type Name Format (TNF) as defined by the NFC Forum NDEF specification.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NfcSessionStopReason",
+          "kind": "enum",
+          "summary": "Reason why an active NFC tag discovery session stopped.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NfcEvent",
+          "kind": "event",
+          "summary": "Base class for all NFC session events emitted by NfcManager.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "image",
       "header": "image.h",
       "items": [

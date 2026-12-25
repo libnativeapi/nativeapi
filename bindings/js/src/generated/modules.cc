@@ -28,6 +28,7 @@ void RegisterLaunchAtLogin(napi_env env, napi_value exports);
 void RegisterMessageDialog(napi_env env, napi_value exports);
 void RegisterFileDialog(napi_env env, napi_value exports);
 void RegisterNotificationManager(napi_env env, napi_value exports);
+void RegisterNfc(napi_env env, napi_value exports);
 void RegisterImage(napi_env env, napi_value exports);
 void RegisterCaptureSource(napi_env env, napi_value exports);
 void RegisterScreenCapturer(napi_env env, napi_value exports);
@@ -79,6 +80,7 @@ void RegisterGenerated(napi_env env, napi_value exports) {
   RegisterMessageDialog(env, exports);
   RegisterFileDialog(env, exports);
   RegisterNotificationManager(env, exports);
+  RegisterNfc(env, exports);
   RegisterImage(env, exports);
   RegisterCaptureSource(env, exports);
   RegisterScreenCapturer(env, exports);

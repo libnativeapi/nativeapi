@@ -26,6 +26,7 @@ export 'keyboard_monitor.dart';
 export 'launch_at_login.dart';
 export 'menu.dart';
 export 'message_dialog.dart';
+export 'nfc.dart';
 export 'notification_manager.dart';
 export 'placement.dart';
 export 'positioning_strategy.dart';
