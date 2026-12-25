@@ -6,6 +6,15 @@ endif()
 
 get_filename_component(NATIVEAPI_CORE "${CMAKE_CURRENT_LIST_DIR}/../../../core" ABSOLUTE)
 get_filename_component(NATIVEAPI_SWIFT_BINDING "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
+
+# Optional mobile pruning preset for OHOS builds (can also be overridden via
+# NATIVEAPI_EXCLUDE_MODULES directly).
+option(NATIVEAPI_MOBILE_PRESET
+  "Exclude desktop-only modules for leaner OHOS mobile builds" OFF)
+set(NATIVEAPI_MOBILE_EXCLUDE_MODULES
+  "tray_icon,tray_manager,window_taskbar,launch_at_login,screen_capturer,screen_recorder,audio_capturer"
+  CACHE STRING "Desktop-only module stems excluded when NATIVEAPI_MOBILE_PRESET is enabled")
+
 if(NOT TARGET nativeapi)
   add_subdirectory("${NATIVEAPI_CORE}/src" nativeapi-core)
 endif()
@@ -23,6 +32,7 @@ target_include_directories(nativeapi_swift_ohos PUBLIC
 )
 target_link_libraries(nativeapi_swift_ohos PUBLIC
   nativeapi
+  huks_ndk.z
   libace_napi.z.so
   c++_shared
   uv

@@ -842,11 +842,13 @@ public class Window: NativeHandleObject {
     return native_window_is_visible_in_taskbar(nativeHandle)
   }
 
+  #if !NATIVEAPI_EXCLUDE_WINDOW_TASKBAR
   public var taskbar: WindowTaskbar? {
     let handle = native_window_get_taskbar(nativeHandle)
     guard handle != NATIVE_INVALID_WINDOW_TASKBAR else { return nil }
     return WindowTaskbar(nativeHandle: handle)
   }
+  #endif
 
   public func setIgnoreMouseEvents(_ isIgnoreMouseEvents: Bool, forward: Bool) -> Bool {
     return native_window_set_ignore_mouse_events(nativeHandle, isIgnoreMouseEvents, forward)

@@ -5,6 +5,7 @@
 #if defined(__APPLE__)
 
 #include <CoreFoundation/CoreFoundation.h>
+#include <TargetConditionals.h>
 
 typedef struct NativeSwiftTimerBox {
   void (*callback)(void*);
@@ -30,7 +31,7 @@ static void NativeSwiftTimerCallout(CFRunLoopTimerRef timer, void* info) {
 }
 
 void native_swift_install_main_queue(void) {
-  // AppKit's main CFRunLoop already services DispatchQueue.main.
+  // AppKit/UIKit's main CFRunLoop already services DispatchQueue.main.
 }
 
 uintptr_t native_swift_timer_start(uint32_t milliseconds,
@@ -62,7 +63,11 @@ uintptr_t native_swift_timer_start(uint32_t milliseconds,
 
   CFRunLoopRef main_loop = CFRunLoopGetMain();
   CFRunLoopAddTimer(main_loop, timer, kCFRunLoopCommonModes);
+#if defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
+  CFRunLoopAddTimer(main_loop, timer, CFSTR("UITrackingRunLoopMode"));
+#else
   CFRunLoopAddTimer(main_loop, timer, CFSTR("NSEventTrackingRunLoopMode"));
+#endif
   return (uintptr_t)timer;
 }
 
@@ -349,7 +354,7 @@ void native_swift_timer_stop(uintptr_t timer_id) {
   }
 }
 
-#elif defined(__linux__) && !defined(__OHOS__)
+#elif defined(__linux__) && !defined(__OHOS__) && !defined(__ANDROID__)
 
 #include <dlfcn.h>
 #include <errno.h>
@@ -507,6 +512,310 @@ void native_swift_frame_stop(uintptr_t identifier) {
     // A Swift object's last reference may be released off the UI thread.
     g_idle_add_full(G_PRIORITY_HIGH, StopGtkFrame, handle, NULL);
   }
+}
+
+#elif defined(__ANDROID__)
+
+#include <android/looper.h>
+#include <dlfcn.h>
+#include <errno.h>
+#include <pthread.h>
+#include <sys/timerfd.h>
+#include <unistd.h>
+
+typedef int (*AndroidDispatchMainPortFn)(void);
+typedef void (*AndroidDispatchMainDrainFn)(void*);
+
+static pthread_mutex_t g_android_main_queue_mutex = PTHREAD_MUTEX_INITIALIZER;
+static int g_android_main_queue_installed = 0;
+static ALooper* g_android_main_looper = NULL;
+static AndroidDispatchMainDrainFn g_android_drain_main_queue = NULL;
+
+static void* LookupAndroidDispatchSymbol(const char* name) {
+  void* sym = dlsym(RTLD_DEFAULT, name);
+  if (sym) return sym;
+  void* handle = dlopen("libdispatch.so", RTLD_LAZY | RTLD_NOLOAD);
+  if (!handle) {
+    handle = dlopen("libdispatch.so", RTLD_LAZY);
+  }
+  if (!handle) return NULL;
+  return dlsym(handle, name);
+}
+
+static int OnAndroidMainQueueReady(int fd, int events, void* data) {
+  (void)data;
+  if ((events & ALOOPER_EVENT_INPUT) != 0) {
+    uint64_t wakeup = 0;
+    ssize_t count = 0;
+    do {
+      count = read(fd, &wakeup, sizeof(wakeup));
+    } while (count < 0 && errno == EINTR);
+    AndroidDispatchMainDrainFn drain = g_android_drain_main_queue;
+    if (drain) {
+      drain(NULL);
+    }
+  }
+  return 1;
+}
+
+void native_swift_install_main_queue(void) {
+  AndroidDispatchMainDrainFn drain_now = NULL;
+  pthread_mutex_lock(&g_android_main_queue_mutex);
+  if (g_android_main_queue_installed) {
+    if (g_android_main_looper && ALooper_forThread() == g_android_main_looper) {
+      drain_now = g_android_drain_main_queue;
+    }
+    pthread_mutex_unlock(&g_android_main_queue_mutex);
+    if (drain_now) {
+      drain_now(NULL);
+    }
+    return;
+  }
+
+  ALooper* looper = ALooper_forThread();
+  if (!looper) {
+    pthread_mutex_unlock(&g_android_main_queue_mutex);
+    return;
+  }
+
+  AndroidDispatchMainPortFn get_port =
+      (AndroidDispatchMainPortFn)LookupAndroidDispatchSymbol("_dispatch_get_main_queue_port_4CF");
+  AndroidDispatchMainDrainFn drain =
+      (AndroidDispatchMainDrainFn)LookupAndroidDispatchSymbol("_dispatch_main_queue_callback_4CF");
+  if (!get_port || !drain) {
+    pthread_mutex_unlock(&g_android_main_queue_mutex);
+    return;
+  }
+
+  int fd = get_port();
+  if (fd < 0) {
+    pthread_mutex_unlock(&g_android_main_queue_mutex);
+    return;
+  }
+
+  g_android_drain_main_queue = drain;
+  if (ALooper_addFd(looper, fd, ALOOPER_POLL_CALLBACK, ALOOPER_EVENT_INPUT,
+                    OnAndroidMainQueueReady, NULL) != 1) {
+    g_android_drain_main_queue = NULL;
+    pthread_mutex_unlock(&g_android_main_queue_mutex);
+    return;
+  }
+
+  ALooper_acquire(looper);
+  g_android_main_looper = looper;
+  g_android_main_queue_installed = 1;
+  drain_now = drain;
+  pthread_mutex_unlock(&g_android_main_queue_mutex);
+
+  if (drain_now) {
+    drain_now(NULL);
+  }
+}
+
+typedef struct AndroidTimerEntry {
+  uintptr_t id;
+  ALooper* looper;
+  int fd;
+  void (*callback)(void*);
+  void* user_data;
+  void (*release_user_data)(void*);
+  int in_callback;
+  int stopped;
+  struct AndroidTimerEntry* next;
+} AndroidTimerEntry;
+
+static pthread_mutex_t g_android_timer_mutex = PTHREAD_MUTEX_INITIALIZER;
+static uintptr_t g_android_next_timer_id = 0;
+static AndroidTimerEntry* g_android_timers = NULL;
+
+static AndroidTimerEntry* FindAndroidTimerLocked(uintptr_t id) {
+  for (AndroidTimerEntry* entry = g_android_timers; entry != NULL; entry = entry->next) {
+    if (entry->id == id) {
+      return entry;
+    }
+  }
+  return NULL;
+}
+
+static void UnlinkAndroidTimerLocked(AndroidTimerEntry* target) {
+  AndroidTimerEntry** prev = &g_android_timers;
+  while (*prev) {
+    if (*prev == target) {
+      *prev = target->next;
+      target->next = NULL;
+      return;
+    }
+    prev = &(*prev)->next;
+  }
+}
+
+static void DestroyAndroidTimerUnlocked(AndroidTimerEntry* entry, int remove_from_looper) {
+  if (!entry) return;
+  if (remove_from_looper && entry->looper && entry->fd >= 0) {
+    ALooper_removeFd(entry->looper, entry->fd);
+  }
+  if (entry->fd >= 0) {
+    close(entry->fd);
+    entry->fd = -1;
+  }
+  if (entry->looper) {
+    ALooper_release(entry->looper);
+    entry->looper = NULL;
+  }
+  if (entry->release_user_data) {
+    entry->release_user_data(entry->user_data);
+  }
+  free(entry);
+}
+
+static int OnAndroidTimerTick(int fd, int events, void* data) {
+  const uintptr_t id = (uintptr_t)data;
+  pthread_mutex_lock(&g_android_timer_mutex);
+  AndroidTimerEntry* entry = FindAndroidTimerLocked(id);
+  if (!entry || entry->stopped) {
+    pthread_mutex_unlock(&g_android_timer_mutex);
+    return 0;
+  }
+
+  if ((events & ALOOPER_EVENT_INPUT) == 0) {
+    if ((events & (ALOOPER_EVENT_ERROR | ALOOPER_EVENT_HANGUP)) != 0) {
+      entry->stopped = 1;
+      UnlinkAndroidTimerLocked(entry);
+      pthread_mutex_unlock(&g_android_timer_mutex);
+      DestroyAndroidTimerUnlocked(entry, 1);
+      return 0;
+    }
+    pthread_mutex_unlock(&g_android_timer_mutex);
+    return 1;
+  }
+
+  uint64_t expirations = 0;
+  ssize_t count = 0;
+  do {
+    count = read(fd, &expirations, sizeof(expirations));
+  } while (count < 0 && errno == EINTR);
+  if (count < 0) {
+    pthread_mutex_unlock(&g_android_timer_mutex);
+    return 1;
+  }
+
+  void (*callback)(void*) = entry->callback;
+  void* user_data = entry->user_data;
+  entry->in_callback = 1;
+  pthread_mutex_unlock(&g_android_timer_mutex);
+
+  if (callback) {
+    callback(user_data);
+  }
+
+  pthread_mutex_lock(&g_android_timer_mutex);
+  entry->in_callback = 0;
+  if (entry->stopped) {
+    UnlinkAndroidTimerLocked(entry);
+    pthread_mutex_unlock(&g_android_timer_mutex);
+    DestroyAndroidTimerUnlocked(entry, 1);
+    return 0;
+  }
+  pthread_mutex_unlock(&g_android_timer_mutex);
+  return 1;
+}
+
+uintptr_t native_swift_timer_start(uint32_t milliseconds,
+                                   void (*callback)(void* user_data),
+                                   void* user_data,
+                                   void (*release_user_data)(void* user_data)) {
+  if (!callback) {
+    if (release_user_data) release_user_data(user_data);
+    return 0;
+  }
+
+  ALooper* looper = ALooper_forThread();
+  if (!looper) {
+    if (release_user_data) release_user_data(user_data);
+    return 0;
+  }
+
+  int fd = timerfd_create(CLOCK_MONOTONIC, TFD_NONBLOCK | TFD_CLOEXEC);
+  if (fd < 0) {
+    if (release_user_data) release_user_data(user_data);
+    return 0;
+  }
+
+  const uint32_t effective_ms = milliseconds > 0 ? milliseconds : 1u;
+  struct itimerspec spec;
+  spec.it_interval.tv_sec = (time_t)(effective_ms / 1000u);
+  spec.it_interval.tv_nsec = (long)((effective_ms % 1000u) * 1000000u);
+  spec.it_value = spec.it_interval;
+  if (timerfd_settime(fd, 0, &spec, NULL) != 0) {
+    close(fd);
+    if (release_user_data) release_user_data(user_data);
+    return 0;
+  }
+
+  AndroidTimerEntry* entry = (AndroidTimerEntry*)calloc(1, sizeof(AndroidTimerEntry));
+  if (!entry) {
+    close(fd);
+    if (release_user_data) release_user_data(user_data);
+    return 0;
+  }
+
+  ALooper_acquire(looper);
+  entry->looper = looper;
+  entry->fd = fd;
+  entry->callback = callback;
+  entry->user_data = user_data;
+  entry->release_user_data = release_user_data;
+
+  pthread_mutex_lock(&g_android_timer_mutex);
+  uintptr_t id = ++g_android_next_timer_id;
+  if (id == 0) {
+    id = ++g_android_next_timer_id;
+  }
+  entry->id = id;
+  entry->next = g_android_timers;
+  g_android_timers = entry;
+  pthread_mutex_unlock(&g_android_timer_mutex);
+
+  if (ALooper_addFd(looper, fd, ALOOPER_POLL_CALLBACK, ALOOPER_EVENT_INPUT,
+                    OnAndroidTimerTick, (void*)id) != 1) {
+    pthread_mutex_lock(&g_android_timer_mutex);
+    UnlinkAndroidTimerLocked(entry);
+    pthread_mutex_unlock(&g_android_timer_mutex);
+    DestroyAndroidTimerUnlocked(entry, 0);
+    return 0;
+  }
+
+  return id;
+}
+
+void native_swift_timer_stop(uintptr_t timer_id) {
+  if (timer_id == 0) return;
+
+  pthread_mutex_lock(&g_android_timer_mutex);
+  AndroidTimerEntry* entry = FindAndroidTimerLocked(timer_id);
+  if (!entry || entry->stopped) {
+    pthread_mutex_unlock(&g_android_timer_mutex);
+    return;
+  }
+
+  entry->stopped = 1;
+  if (entry->fd >= 0) {
+    struct itimerspec disarm;
+    disarm.it_interval.tv_sec = 0;
+    disarm.it_interval.tv_nsec = 0;
+    disarm.it_value.tv_sec = 0;
+    disarm.it_value.tv_nsec = 0;
+    (void)timerfd_settime(entry->fd, 0, &disarm, NULL);
+  }
+
+  if (entry->in_callback) {
+    pthread_mutex_unlock(&g_android_timer_mutex);
+    return;
+  }
+
+  UnlinkAndroidTimerLocked(entry);
+  pthread_mutex_unlock(&g_android_timer_mutex);
+  DestroyAndroidTimerUnlocked(entry, 1);
 }
 
 #else

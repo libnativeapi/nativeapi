@@ -14,12 +14,15 @@ public final class TrayManager: Sendable {
     return native_tray_manager_is_supported()
   }
 
+  #if !NATIVEAPI_EXCLUDE_TRAY_ICON
   public func get(_ id: TrayIconId) -> TrayIcon? {
     let handle = native_tray_manager_get(id)
     guard handle != NATIVE_INVALID_TRAY_ICON else { return nil }
     return TrayIcon(nativeHandle: handle)
   }
+  #endif
 
+  #if !NATIVEAPI_EXCLUDE_TRAY_ICON
   public func getAll() -> [TrayIcon] {
     var list = native_tray_manager_get_all()
     var items: [TrayIcon] = []
@@ -35,5 +38,6 @@ public final class TrayManager: Sendable {
     native_tray_icon_list_release(&list)
     return items
   }
+  #endif
 
 }
