@@ -143,6 +143,9 @@ static inline int go_native_application_event_t_system_session_changed_SessionId
 extern void goEvent_native_application_event_t(uintptr_t handle, native_application_event_t* event);
 static inline void go_native_application_event_callback_t(const native_application_event_t* event, void* data) { if (!data || !event) return; goEvent_native_application_event_t(*(uintptr_t*)data, (native_application_event_t*)event); }
 static inline native_application_event_callback_t go_get_native_application_event_callback_t(void) { return go_native_application_event_callback_t; }
+extern void goCall_native_background_task_manager_begin_task_callback_t(uintptr_t handle);
+static inline void go_native_background_task_manager_begin_task_callback_t(void* data) { if (!data) return; goCall_native_background_task_manager_begin_task_callback_t(*(uintptr_t*)data); }
+static inline native_background_task_manager_begin_task_callback_t go_get_native_background_task_manager_begin_task_callback_t(void) { return go_native_background_task_manager_begin_task_callback_t; }
 extern void goCall_native_checkbox_set_changed_handler_callback_t(uintptr_t handle, bool arg0);
 static inline void go_native_checkbox_set_changed_handler_callback_t(bool arg0, void* data) { if (!data) return; goCall_native_checkbox_set_changed_handler_callback_t(*(uintptr_t*)data, arg0); }
 static inline native_checkbox_set_changed_handler_callback_t go_get_native_checkbox_set_changed_handler_callback_t(void) { return go_native_checkbox_set_changed_handler_callback_t; }

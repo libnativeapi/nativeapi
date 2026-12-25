@@ -902,6 +902,41 @@
       ]
     },
     {
+      "id": "background_task",
+      "header": "background_task.h",
+      "items": [
+        {
+          "key": "BackgroundTaskManager",
+          "kind": "singleton",
+          "summary": "Manages short-lived process suspension-deferral leases when an application transitions to the background or performs critical flush work.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "BackgroundTaskId",
+          "kind": "alias",
+          "summary": "Opaque identifier for an active transient background task lease.",
+          "languages": [
+            "cpp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "message_dialog",
       "header": "message_dialog.h",
       "items": [

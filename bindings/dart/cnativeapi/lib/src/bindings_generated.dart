@@ -911,6 +911,9 @@ typedef native_secure_storage_t = Uint64;
 const int NATIVE_INVALID_SECURE_STORAGE = 0;
 typedef native_launch_at_login_t = Uint64;
 const int NATIVE_INVALID_LAUNCH_AT_LOGIN = 0;
+typedef native_background_task_id_t = UnsignedLongLong;
+typedef native_background_task_manager_begin_task_callback_t =
+    Pointer<NativeFunction<Void Function(Pointer<Void>)>>;
 
 enum native_message_dialog_result_t {
   NATIVE_MESSAGE_DIALOG_RESULT_NONE(0),
@@ -3875,6 +3878,26 @@ external bool native_launch_at_login_disable(int launch_at_login);
 external bool native_launch_at_login_is_enabled(int launch_at_login);
 @Native<Void Function(native_launch_at_login_t)>()
 external void native_launch_at_login_free(int launch_at_login);
+@Native<Bool Function()>()
+external bool native_background_task_manager_is_supported();
+@Native<
+  native_background_task_id_t Function(
+    Pointer<Char>,
+    native_background_task_manager_begin_task_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_background_task_manager_begin_task(
+  Pointer<Char> reason,
+  native_background_task_manager_begin_task_callback_t on_expiration,
+  Pointer<Void> on_expiration_user_data,
+  native_release_user_data_t on_expiration_release_user_data,
+);
+@Native<Bool Function(native_background_task_id_t)>()
+external bool native_background_task_manager_end_task(int task_id);
+@Native<LongLong Function(native_background_task_id_t)>()
+external int native_background_task_manager_get_remaining_time_ms(int task_id);
 @Native<native_message_dialog_t Function(Pointer<Char>, Pointer<Char>)>()
 external int native_message_dialog_create(
   Pointer<Char> title,

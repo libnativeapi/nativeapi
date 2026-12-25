@@ -25,6 +25,7 @@
 #include "capi/preferences_c.h"
 #include "capi/secure_storage_c.h"
 #include "capi/launch_at_login_c.h"
+#include "capi/background_task_c.h"
 #include "capi/message_dialog_c.h"
 #include "capi/file_dialog_c.h"
 #include "capi/notification_manager_c.h"

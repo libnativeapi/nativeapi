@@ -2345,6 +2345,41 @@ func (lal *LaunchAtLogin) IsEnabled() bool {
 	return bool(result)
 }
 
+type BackgroundTaskID uint64
+type backgroundTaskManager struct{}
+
+var BackgroundTaskManager = backgroundTaskManager{}
+
+func (btm backgroundTaskManager) IsSupported() bool {
+	result := C.native_background_task_manager_is_supported()
+	return bool(result)
+}
+func (btm backgroundTaskManager) BeginTask(reason string, onExpiration func()) BackgroundTaskID {
+	cArg0 := C.CString(reason)
+	defer C.free(unsafe.Pointer(cArg0))
+	var cArg1Fn C.native_background_task_manager_begin_task_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if onExpiration != nil {
+		cArg1Data = newCallback(onExpiration)
+		cArg1Fn = C.native_background_task_manager_begin_task_callback_t(C.go_get_native_background_task_manager_begin_task_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	result := C.native_background_task_manager_begin_task(cArg0, cArg1Fn, cArg1Data, cArg1Release)
+	return BackgroundTaskID(result)
+}
+func (btm backgroundTaskManager) EndTask(taskID BackgroundTaskID) error {
+	result := C.native_background_task_manager_end_task(C.native_background_task_id_t(taskID))
+	if !bool(result) {
+		return nativeError("BackgroundTaskManager.EndTask")
+	}
+	return nil
+}
+func (btm backgroundTaskManager) RemainingTimeMs(taskID BackgroundTaskID) int64 {
+	result := C.native_background_task_manager_get_remaining_time_ms(C.native_background_task_id_t(taskID))
+	return int64(result)
+}
+
 type MessageDialogResult int32
 
 const (
@@ -8843,6 +8878,12 @@ func listWindowFromC(raw C.native_window_list_t, borrowed bool) []*Window {
 		result[i] = wrapWindow(uint64(handle), borrowed)
 	}
 	return result
+}
+
+//export goCall_native_background_task_manager_begin_task_callback_t
+func goCall_native_background_task_manager_begin_task_callback_t(handle C.uintptr_t) {
+	defer func() { _ = recover() }()
+	cgo.Handle(handle).Value().(func())()
 }
 
 //export goCall_native_checkbox_set_changed_handler_callback_t

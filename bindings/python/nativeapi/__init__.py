@@ -45,6 +45,10 @@ from .audio_capturer import (
     AudioCaptureStoppedEvent,
     RunningApplication,
 )
+from .background_task import (
+    BackgroundTaskId,
+    BackgroundTaskManager,
+)
 from .canvas_view import (
     CanvasView,
     GradientStop,
@@ -390,6 +394,8 @@ __all__ = [
     "AudioCaptureSamplesEvent",
     "AudioCaptureStoppedEvent",
     "AudioCapturer",
+    "BackgroundTaskId",
+    "BackgroundTaskManager",
     "Brightness",
     "Button",
     "ButtonClickedEvent",
