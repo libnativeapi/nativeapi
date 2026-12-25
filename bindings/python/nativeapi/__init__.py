@@ -45,6 +45,14 @@ from .audio_capturer import (
     AudioCaptureStoppedEvent,
     RunningApplication,
 )
+from .audio_player import (
+    AudioPlayer,
+    AudioPlayerCompletedEvent,
+    AudioPlayerEvent,
+    AudioPlayerFailedEvent,
+    AudioPlayerState,
+    AudioPlayerStateChangedEvent,
+)
 from .audio_session import (
     AudioInterruptionType,
     AudioRoute,
@@ -401,6 +409,12 @@ __all__ = [
     "AudioCaptureStoppedEvent",
     "AudioCapturer",
     "AudioInterruptionType",
+    "AudioPlayer",
+    "AudioPlayerCompletedEvent",
+    "AudioPlayerEvent",
+    "AudioPlayerFailedEvent",
+    "AudioPlayerState",
+    "AudioPlayerStateChangedEvent",
     "AudioRoute",
     "AudioRouteChangeReason",
     "AudioSession",

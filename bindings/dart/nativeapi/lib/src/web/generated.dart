@@ -1255,6 +1255,54 @@ class AudioSession {
   bool removeListener(ListenerId listenerId) => unsupported();
 }
 
+sealed class AudioPlayerEvent {
+  const AudioPlayerEvent();
+}
+
+final class AudioPlayerStateChangedEvent extends AudioPlayerEvent {
+  const AudioPlayerStateChangedEvent({required this.state});
+
+  final AudioPlayerState state;
+}
+
+final class AudioPlayerCompletedEvent extends AudioPlayerEvent {
+  const AudioPlayerCompletedEvent();
+}
+
+final class AudioPlayerFailedEvent extends AudioPlayerEvent {
+  const AudioPlayerFailedEvent({required this.message});
+
+  final String? message;
+}
+
+class AudioPlayer {
+  AudioPlayer.fromHandle(this.nativeHandle);
+  AudioPlayer.borrowed(this.nativeHandle);
+  final int nativeHandle;
+  void dispose() => unsupported();
+  static AudioPlayer? create() => unsupported();
+  static bool isSupported() => unsupported();
+  bool setSourceFile(String filePath) => unsupported();
+  bool setSourceUrl(String url) => unsupported();
+  bool play() => unsupported();
+  bool pause() => unsupported();
+  bool stop() => unsupported();
+  bool seek(double positionSeconds) => unsupported();
+  set volume(double value) => unsupported();
+  double get volume => unsupported();
+  bool setPlaybackRate(double rate) => unsupported();
+  double get playbackRate => unsupported();
+  set isLooping(bool value) => unsupported();
+  bool get isLooping => unsupported();
+  double get duration => unsupported();
+  double get position => unsupported();
+  AudioPlayerState get state => unsupported();
+  bool get isPlaying => unsupported();
+  ListenerId addListener(FutureOr<void> Function(AudioPlayerEvent) callback) =>
+      unsupported();
+  bool removeListener(ListenerId listenerId) => unsupported();
+}
+
 class WindowShape {
   WindowShape.fromHandle(this.nativeHandle);
   WindowShape.borrowed(this.nativeHandle);

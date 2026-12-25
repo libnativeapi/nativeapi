@@ -3589,6 +3589,194 @@ func (as audioSession) RemoveListener(id ListenerID) error {
 	return nil
 }
 
+type AudioPlayerState int32
+
+const (
+	AudioPlayerStateIdle      AudioPlayerState = 0
+	AudioPlayerStateLoading   AudioPlayerState = 1
+	AudioPlayerStateReady     AudioPlayerState = 2
+	AudioPlayerStatePlaying   AudioPlayerState = 3
+	AudioPlayerStatePaused    AudioPlayerState = 4
+	AudioPlayerStateCompleted AudioPlayerState = 5
+	AudioPlayerStateError     AudioPlayerState = 6
+)
+
+// AudioPlayerEventType identifies the active event variant.
+type AudioPlayerEventType int32
+
+const (
+	AudioPlayerEventStateChanged AudioPlayerEventType = 0
+	AudioPlayerEventCompleted    AudioPlayerEventType = 1
+	AudioPlayerEventFailed       AudioPlayerEventType = 2
+)
+
+// AudioPlayerEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type AudioPlayerEvent struct {
+	Type    AudioPlayerEventType
+	State   AudioPlayerState
+	Message string
+}
+
+func fromCAudioPlayerEvent(raw *C.native_audio_player_event_t) AudioPlayerEvent {
+	value := AudioPlayerEvent{Type: AudioPlayerEventType(raw._type)}
+	switch value.Type {
+	case AudioPlayerEventStateChanged:
+		value.State = AudioPlayerState(C.go_native_audio_player_event_t_state_changed_State(raw))
+	case AudioPlayerEventCompleted:
+	case AudioPlayerEventFailed:
+		value.Message = C.GoString(C.go_native_audio_player_event_t_failed_Message(raw))
+	}
+	return value
+}
+
+//export goEvent_native_audio_player_event_t
+func goEvent_native_audio_player_event_t(handle C.uintptr_t, event *C.native_audio_player_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(AudioPlayerEvent))(fromCAudioPlayerEvent(event))
+}
+
+type AudioPlayer struct{ *nativeHandle }
+
+func wrapAudioPlayer(value uint64, borrowed bool) *AudioPlayer {
+	if value == 0 {
+		return nil
+	}
+	return wrapAudioPlayerState(newNativeHandle(value, borrowed))
+}
+func wrapAudioPlayerState(state *nativeHandle) *AudioPlayer {
+	return &AudioPlayer{state}
+}
+func (ap *AudioPlayer) nativeHandleValue() uint64 {
+	if ap == nil || ap.nativeHandle == nil {
+		return 0
+	}
+	return ap.nativeHandle.nativeHandleValue()
+}
+func (ap *AudioPlayer) Release() {
+	if ap.nativeHandleValue() != 0 {
+		releaseNativeHandle(ap.nativeHandle, func(v uint64) { C.native_audio_player_free(C.native_audio_player_t(v)) })
+	}
+}
+func NewAudioPlayer() (*AudioPlayer, error) {
+	result := C.native_audio_player_create()
+	if result == 0 {
+		return nil, nativeError("NewAudioPlayer")
+	}
+	return wrapAudioPlayer(uint64(result), false), nil
+}
+func AudioPlayerIsSupported() bool {
+	result := C.native_audio_player_is_supported()
+	return bool(result)
+}
+func (ap *AudioPlayer) SetSourceFile(filePath string) error {
+	cArg0 := C.CString(filePath)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_audio_player_set_source_file(C.native_audio_player_t(ap.nativeHandleValue()), cArg0)
+	if !bool(result) {
+		return nativeError("AudioPlayer.SetSourceFile")
+	}
+	return nil
+}
+func (ap *AudioPlayer) SetSourceURL(url string) error {
+	cArg0 := C.CString(url)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_audio_player_set_source_url(C.native_audio_player_t(ap.nativeHandleValue()), cArg0)
+	if !bool(result) {
+		return nativeError("AudioPlayer.SetSourceURL")
+	}
+	return nil
+}
+func (ap *AudioPlayer) Play() error {
+	result := C.native_audio_player_play(C.native_audio_player_t(ap.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("AudioPlayer.Play")
+	}
+	return nil
+}
+func (ap *AudioPlayer) Pause() error {
+	result := C.native_audio_player_pause(C.native_audio_player_t(ap.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("AudioPlayer.Pause")
+	}
+	return nil
+}
+func (ap *AudioPlayer) Stop() error {
+	result := C.native_audio_player_stop(C.native_audio_player_t(ap.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("AudioPlayer.Stop")
+	}
+	return nil
+}
+func (ap *AudioPlayer) Seek(positionSeconds float64) error {
+	result := C.native_audio_player_seek(C.native_audio_player_t(ap.nativeHandleValue()), C.double(positionSeconds))
+	if !bool(result) {
+		return nativeError("AudioPlayer.Seek")
+	}
+	return nil
+}
+func (ap *AudioPlayer) SetVolume(volume float64) {
+	C.native_audio_player_set_volume(C.native_audio_player_t(ap.nativeHandleValue()), C.double(volume))
+}
+func (ap *AudioPlayer) Volume() float64 {
+	result := C.native_audio_player_get_volume(C.native_audio_player_t(ap.nativeHandleValue()))
+	return float64(result)
+}
+func (ap *AudioPlayer) SetPlaybackRate(rate float64) error {
+	result := C.native_audio_player_set_playback_rate(C.native_audio_player_t(ap.nativeHandleValue()), C.double(rate))
+	if !bool(result) {
+		return nativeError("AudioPlayer.SetPlaybackRate")
+	}
+	return nil
+}
+func (ap *AudioPlayer) PlaybackRate() float64 {
+	result := C.native_audio_player_get_playback_rate(C.native_audio_player_t(ap.nativeHandleValue()))
+	return float64(result)
+}
+func (ap *AudioPlayer) SetLooping(isLooping bool) {
+	C.native_audio_player_set_looping(C.native_audio_player_t(ap.nativeHandleValue()), C.bool(isLooping))
+}
+func (ap *AudioPlayer) IsLooping() bool {
+	result := C.native_audio_player_is_looping(C.native_audio_player_t(ap.nativeHandleValue()))
+	return bool(result)
+}
+func (ap *AudioPlayer) Duration() float64 {
+	result := C.native_audio_player_get_duration(C.native_audio_player_t(ap.nativeHandleValue()))
+	return float64(result)
+}
+func (ap *AudioPlayer) Position() float64 {
+	result := C.native_audio_player_get_position(C.native_audio_player_t(ap.nativeHandleValue()))
+	return float64(result)
+}
+func (ap *AudioPlayer) State() AudioPlayerState {
+	result := C.native_audio_player_get_state(C.native_audio_player_t(ap.nativeHandleValue()))
+	return AudioPlayerState(result)
+}
+func (ap *AudioPlayer) IsPlaying() bool {
+	result := C.native_audio_player_is_playing(C.native_audio_player_t(ap.nativeHandleValue()))
+	return bool(result)
+}
+func (ap *AudioPlayer) AddListener(callback func(AudioPlayerEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("AudioPlayer.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_audio_player_add_listener(C.native_audio_player_t(ap.nativeHandleValue()), C.native_audio_player_event_callback_t(C.go_get_native_audio_player_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("AudioPlayer.AddListener")
+	}
+	return ListenerID(id), nil
+}
+func (ap *AudioPlayer) RemoveListener(id ListenerID) error {
+	if !bool(C.native_audio_player_remove_listener(C.native_audio_player_t(ap.nativeHandleValue()), C.native_listener_id_t(id))) {
+		return nativeError("AudioPlayer.RemoveListener")
+	}
+	return nil
+}
+
 type WindowShape struct{ *nativeHandle }
 
 func wrapWindowShape(value uint64, borrowed bool) *WindowShape {

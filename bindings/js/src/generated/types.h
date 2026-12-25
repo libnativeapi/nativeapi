@@ -34,6 +34,7 @@
 #include "capi/screen_recorder_c.h"
 #include "capi/audio_capturer_c.h"
 #include "capi/audio_session_c.h"
+#include "capi/audio_player_c.h"
 #include "capi/window_shape_c.h"
 #include "capi/window_shadow_c.h"
 #include "capi/view_c.h"
@@ -104,6 +105,7 @@ inline bool FromJs(napi_env env, napi_value value, native_screen_recording_optio
 inline Value ToValue(const native_screen_recording_event_t& event);
 inline Value ToValue(const native_audio_capture_event_t& event);
 inline Value ToValue(const native_audio_session_event_t& event);
+inline Value ToValue(const native_audio_player_event_t& event);
 inline Value ToValue(const native_text_range_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_text_range_t* out, Arena& arena);
 inline Value ToValue(const native_text_measure_options_t& value);
@@ -710,6 +712,26 @@ inline Value ToValue(const native_audio_session_event_t& event) {
       result.Set("type", Value::String("routeChanged"));
       result.Set("reason", Value::Number(static_cast<double>(event.data.route_changed.reason)));
       result.Set("currentRoute", Value::Number(static_cast<double>(event.data.route_changed.current_route)));
+      break;
+    default:
+      return Value::Null();
+  }
+  return result;
+}
+
+inline Value ToValue(const native_audio_player_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_AUDIO_PLAYER_EVENT_TYPE_STATE_CHANGED:
+      result.Set("type", Value::String("stateChanged"));
+      result.Set("state", Value::Number(static_cast<double>(event.data.state_changed.state)));
+      break;
+    case NATIVE_AUDIO_PLAYER_EVENT_TYPE_COMPLETED:
+      result.Set("type", Value::String("completed"));
+      break;
+    case NATIVE_AUDIO_PLAYER_EVENT_TYPE_FAILED:
+      result.Set("type", Value::String("failed"));
+      result.Set("message", Value::String(event.data.failed.message));
       break;
     default:
       return Value::Null();
