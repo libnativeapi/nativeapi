@@ -533,6 +533,40 @@ class FileReadTextResult {
   String toString() => 'FileReadTextResult(status: $status, content: $content)';
 }
 
+class FileImportResult {
+  const FileImportResult({
+    required this.status,
+    required this.localPath,
+    required this.displayName,
+    required this.mimeType,
+    required this.byteSize,
+  });
+
+  final FileReadTextStatus status;
+  final String? localPath;
+  final String? displayName;
+  final String? mimeType;
+  final int byteSize;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FileImportResult &&
+          other.status == status &&
+          other.localPath == localPath &&
+          other.displayName == displayName &&
+          other.mimeType == mimeType &&
+          other.byteSize == byteSize);
+
+  @override
+  int get hashCode =>
+      Object.hash(status, localPath, displayName, mimeType, byteSize);
+
+  @override
+  String toString() =>
+      'FileImportResult(status: $status, localPath: $localPath, displayName: $displayName, mimeType: $mimeType, byteSize: $byteSize)';
+}
+
 sealed class FileWatchEvent {
   const FileWatchEvent();
 
@@ -563,6 +597,18 @@ class FileManager {
       unsupported();
   String? getUserConfigDirectory() => unsupported();
   String? getUserStateDirectory() => unsupported();
+  String? getDocumentsDirectory() => unsupported();
+  String? getCacheDirectory() => unsupported();
+  String? getTempDirectory() => unsupported();
+  void importUriToCacheAsync(
+    String uri,
+    void Function(FileImportResult) callback,
+  ) => unsupported();
+  void exportFileToUriAsync(
+    String sourcePath,
+    String destinationUri,
+    void Function(bool) callback,
+  ) => unsupported();
   ListenerId addListener(FutureOr<void> Function(FileWatchEvent) callback) =>
       unsupported();
   bool removeListener(ListenerId listenerId) => unsupported();
@@ -893,6 +939,7 @@ class MessageDialog {
   DialogModality get modality => unsupported();
   set modality(DialogModality value) => unsupported();
   bool open() => unsupported();
+  void openAsync(void Function(bool) callback) => unsupported();
   bool close() => unsupported();
 }
 
@@ -924,6 +971,16 @@ class FileDialog {
   String? getSelectedFileName(int index) => unsupported();
   String? getSelectedFileMimeType(int index) => unsupported();
   String? getSelectedFileDataBase64(int index) => unsupported();
+  int getSelectedFileSize(int index) => unsupported();
+  void copySelectedFileToPathAsync(
+    int index,
+    String destinationPath,
+    void Function(bool) callback,
+  ) => unsupported();
+  void writeSavedFileFromPathAsync(
+    String sourcePath,
+    void Function(bool) callback,
+  ) => unsupported();
   void clearSelectedFiles() => unsupported();
   String? get lastError => unsupported();
 }

@@ -83,6 +83,49 @@ napi_value Js_native_file_manager_get_user_state_directory(napi_env env, napi_ca
   return value.ToJs(env);
 }
 
+napi_value Js_native_file_manager_get_documents_directory(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  auto result = OnMainThread([&] { return native_file_manager_get_documents_directory(); });
+  Value value = Value::String(result ? result : "");
+  free_c_str(result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_file_manager_get_cache_directory(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  auto result = OnMainThread([&] { return native_file_manager_get_cache_directory(); });
+  Value value = Value::String(result ? result : "");
+  free_c_str(result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_file_manager_get_temp_directory(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  auto result = OnMainThread([&] { return native_file_manager_get_temp_directory(); });
+  Value value = Value::String(result ? result : "");
+  free_c_str(result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_file_manager_import_uri_to_cache_async(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  Arena arena;
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[0], arena, &p0));
+  Callback* p1 = nullptr; NATIVEAPI_CHECK(GetCallback(env, args[1], false, &p1));
+  OnMainThread([&] { return native_file_manager_import_uri_to_cache_async(p0, +[](const native_file_import_result_t* arg0, native_event_delivery_t delivery, void* user_data) { if (arg0 == nullptr) { native_event_delivery_complete(delivery, false); return; } Callback::DispatchEvent(user_data, {ToValue((*arg0))}, delivery); }, p1, &Callback::ReleaseUserData); });
+  return Undefined(env);
+}
+
+napi_value Js_native_file_manager_export_file_to_uri_async(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  Arena arena;
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[0], arena, &p0));
+  const char* p1 = {}; NATIVEAPI_CHECK(GetString(env, args[1], arena, &p1));
+  Callback* p2 = nullptr; NATIVEAPI_CHECK(GetCallback(env, args[2], false, &p2));
+  OnMainThread([&] { return native_file_manager_export_file_to_uri_async(p0, p1, +[](bool arg0, void* user_data) { Callback::Dispatch(user_data, {Value::Bool(arg0)}); }, p2, &Callback::ReleaseUserData); });
+  return Undefined(env);
+}
+
 napi_value Js_native_file_manager_add_listener(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   uint64_t self = 0; (void)self;
@@ -111,6 +154,11 @@ void RegisterFileManager(napi_env env, napi_value exports) {
   Export(env, exports, "native_file_manager_read_utf8_text_file", Js_native_file_manager_read_utf8_text_file);
   Export(env, exports, "native_file_manager_get_user_config_directory", Js_native_file_manager_get_user_config_directory);
   Export(env, exports, "native_file_manager_get_user_state_directory", Js_native_file_manager_get_user_state_directory);
+  Export(env, exports, "native_file_manager_get_documents_directory", Js_native_file_manager_get_documents_directory);
+  Export(env, exports, "native_file_manager_get_cache_directory", Js_native_file_manager_get_cache_directory);
+  Export(env, exports, "native_file_manager_get_temp_directory", Js_native_file_manager_get_temp_directory);
+  Export(env, exports, "native_file_manager_import_uri_to_cache_async", Js_native_file_manager_import_uri_to_cache_async);
+  Export(env, exports, "native_file_manager_export_file_to_uri_async", Js_native_file_manager_export_file_to_uri_async);
   Export(env, exports, "native_file_manager_add_listener", Js_native_file_manager_add_listener);
   Export(env, exports, "native_file_manager_remove_listener", Js_native_file_manager_remove_listener);
 }

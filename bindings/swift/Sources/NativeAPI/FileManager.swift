@@ -65,6 +65,47 @@ extension FileReadTextResult {
   }
 }
 
+public struct FileImportResult {
+  public var status: FileReadTextStatus
+  public var localPath: String?
+  public var displayName: String?
+  public var mimeType: String?
+  public var byteSize: Int64
+
+  public init(status: FileReadTextStatus, localPath: String? = nil, displayName: String? = nil, mimeType: String? = nil, byteSize: Int64) {
+    self.status = status
+    self.localPath = localPath
+    self.displayName = displayName
+    self.mimeType = mimeType
+    self.byteSize = byteSize
+  }
+}
+
+extension FileImportResult {
+  init(raw: native_file_import_result_t) {
+    self.init(status: FileReadTextStatus(raw: raw.status), localPath: raw.local_path.map { String(cString: $0) }, displayName: raw.display_name.map { String(cString: $0) }, mimeType: raw.mime_type.map { String(cString: $0) }, byteSize: raw.byte_size)
+  }
+
+  func toRaw() -> native_file_import_result_t {
+    var raw = native_file_import_result_t()
+    raw.status = self.status.raw
+    raw.local_path = self.localPath.flatMap { nativeapiStrdup($0) }
+    raw.display_name = self.displayName.flatMap { nativeapiStrdup($0) }
+    raw.mime_type = self.mimeType.flatMap { nativeapiStrdup($0) }
+    raw.byte_size = self.byteSize
+    return raw
+  }
+
+  static func releaseRaw(_ raw: inout native_file_import_result_t) {
+    nativeapiFree(raw.local_path)
+    raw.local_path = nil
+    nativeapiFree(raw.display_name)
+    raw.display_name = nil
+    nativeapiFree(raw.mime_type)
+    raw.mime_type = nil
+  }
+}
+
 /// One `FileWatchEvent`, in its concrete form.
 public enum FileWatchEvent {
   case changed(watchId: FileWatchId, path: String?)
@@ -136,6 +177,52 @@ public final class FileManager: Sendable {
     guard let value = native_file_manager_get_user_state_directory() else { return nil }
     defer { free_c_str(value) }
     return String(cString: value)
+  }
+
+  public func getDocumentsDirectory() -> String? {
+    guard let value = native_file_manager_get_documents_directory() else { return nil }
+    defer { free_c_str(value) }
+    return String(cString: value)
+  }
+
+  public func getCacheDirectory() -> String? {
+    guard let value = native_file_manager_get_cache_directory() else { return nil }
+    defer { free_c_str(value) }
+    return String(cString: value)
+  }
+
+  public func getTempDirectory() -> String? {
+    guard let value = native_file_manager_get_temp_directory() else { return nil }
+    defer { free_c_str(value) }
+    return String(cString: value)
+  }
+
+  public func importUriToCacheAsync(_ uri: String, callback: @escaping (FileImportResult) -> Void) -> Void {
+    let uriCString = nativeapiStrdup(uri)
+    defer { nativeapiFree(uriCString) }
+    let callbackContext = Unmanaged.passRetained(CallbackBox1<FileImportResult>(callback)).toOpaque()
+    let callbackTrampoline: @convention(c) (UnsafePointer<native_file_import_result_t>?, native_event_delivery_t, UnsafeMutableRawPointer?) -> Void = { arg0, delivery, userData in
+      nativeapiDeliver(delivery) {
+        guard let userData else { return false }
+        guard let value = arg0 else { return false }
+        Unmanaged<CallbackBox1<FileImportResult>>.fromOpaque(userData).takeUnretainedValue().body(FileImportResult(raw: value.pointee))
+        return true
+      }
+    }
+    native_file_manager_import_uri_to_cache_async(uriCString, callbackTrampoline, callbackContext, nativeapiReleaseUserData)
+  }
+
+  public func exportFileToUriAsync(_ sourcePath: String, destinationUri: String, callback: @escaping (Bool) -> Void) -> Void {
+    let sourcePathCString = nativeapiStrdup(sourcePath)
+    defer { nativeapiFree(sourcePathCString) }
+    let destinationUriCString = nativeapiStrdup(destinationUri)
+    defer { nativeapiFree(destinationUriCString) }
+    let callbackContext = Unmanaged.passRetained(CallbackBox1<Bool>(callback)).toOpaque()
+    let callbackTrampoline: @convention(c) (Bool, UnsafeMutableRawPointer?) -> Void = { arg0, userData in
+      guard let userData else { return }
+      Unmanaged<CallbackBox1<Bool>>.fromOpaque(userData).takeUnretainedValue().body(arg0)
+    }
+    native_file_manager_export_file_to_uri_async(sourcePathCString, destinationUriCString, callbackTrampoline, callbackContext, nativeapiReleaseUserData)
   }
 
   /// Registers `callback` for every `FileWatchEvent` this `FileManager` emits.

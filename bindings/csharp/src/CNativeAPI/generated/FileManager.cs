@@ -17,12 +17,28 @@ public struct native_file_read_text_result_t
 }
 
 [StructLayout(LayoutKind.Sequential)]
+public struct native_file_import_result_t
+{
+    public int status;
+    public IntPtr local_path;
+    public IntPtr display_name;
+    public IntPtr mime_type;
+    public long byte_size;
+}
+
+[StructLayout(LayoutKind.Sequential)]
 public struct native_file_watch_event_t
 {
     public int type;
     public uint watch_id;
     public IntPtr path;
 }
+
+[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+public delegate void FileManagerExportFileToUriAsyncCallbackNativeCallback([MarshalAs(UnmanagedType.I1)] bool arg0, IntPtr userData);
+
+[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+public delegate void FileManagerImportUriToCacheAsyncCallbackNativeCallback(IntPtr arg0, ulong delivery, IntPtr userData);
 
 [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 public delegate void FileWatchEventNativeCallback(IntPtr evt, IntPtr userData);
@@ -58,6 +74,15 @@ public static partial class Interop
     public static extern bool native_file_manager_unwatch_directory(uint watchId);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr native_file_manager_get_cache_directory();
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr native_file_manager_get_documents_directory();
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr native_file_manager_get_temp_directory();
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern IntPtr native_file_manager_get_user_config_directory();
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
@@ -71,6 +96,15 @@ public static partial class Interop
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern ulong native_file_manager_add_listener(FileWatchEventNativeCallback callback, IntPtr userData, ReleaseUserDataNativeCallback releaseUserData);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_file_import_result_free(ref native_file_import_result_t value);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_file_manager_export_file_to_uri_async([MarshalAs(UnmanagedType.LPUTF8Str)] string? sourcePath, [MarshalAs(UnmanagedType.LPUTF8Str)] string? destinationUri, FileManagerExportFileToUriAsyncCallbackNativeCallback callback, IntPtr callback_user_data, ReleaseUserDataNativeCallback callback_release_user_data);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_file_manager_import_uri_to_cache_async([MarshalAs(UnmanagedType.LPUTF8Str)] string? uri, FileManagerImportUriToCacheAsyncCallbackNativeCallback callback, IntPtr callback_user_data, ReleaseUserDataNativeCallback callback_release_user_data);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void native_file_read_text_result_free(ref native_file_read_text_result_t value);

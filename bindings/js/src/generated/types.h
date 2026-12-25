@@ -81,6 +81,8 @@ inline Value ToValue(const native_url_open_result_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_url_open_result_t* out, Arena& arena);
 inline Value ToValue(const native_file_read_text_result_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_file_read_text_result_t* out, Arena& arena);
+inline Value ToValue(const native_file_import_result_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_file_import_result_t* out, Arena& arena);
 inline Value ToValue(const native_file_watch_event_t& event);
 inline Value ToValue(const native_protocol_handler_event_t& event);
 inline Value ToValue(const native_system_font_info_t& value);
@@ -407,6 +409,32 @@ inline bool FromJs(napi_env env, napi_value value, native_file_read_text_result_
   if (field != nullptr && !GetNumber(env, field, &out->status)) return false;
   if (!GetField(env, value, "content", &field)) return false;
   if (field != nullptr && !GetString(env, field, arena, &out->content)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_file_import_result_t& value) {
+  Value result = Value::Object();
+  result.Set("status", Value::Number(static_cast<double>(value.status)));
+  result.Set("localPath", Value::String(value.local_path));
+  result.Set("displayName", Value::String(value.display_name));
+  result.Set("mimeType", Value::String(value.mime_type));
+  result.Set("byteSize", Value::Number(static_cast<double>(value.byte_size)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_file_import_result_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "FileImportResult")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "status", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->status)) return false;
+  if (!GetField(env, value, "localPath", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->local_path)) return false;
+  if (!GetField(env, value, "displayName", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->display_name)) return false;
+  if (!GetField(env, value, "mimeType", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->mime_type)) return false;
+  if (!GetField(env, value, "byteSize", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->byte_size)) return false;
   return true;
 }
 

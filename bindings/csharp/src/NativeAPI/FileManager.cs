@@ -54,6 +54,50 @@ public struct FileReadTextResult
     }
 }
 
+public struct FileImportResult
+{
+    public FileReadTextStatus Status;
+    public string? LocalPath;
+    public string? DisplayName;
+    public string? MimeType;
+    public long ByteSize;
+
+    public FileImportResult(FileReadTextStatus status, string? localPath, string? displayName, string? mimeType, long byteSize)
+    {
+        Status = status;
+        LocalPath = localPath;
+        DisplayName = displayName;
+        MimeType = mimeType;
+        ByteSize = byteSize;
+    }
+
+    internal static FileImportResult FromRaw(in native_file_import_result_t raw)
+    {
+        return new FileImportResult((FileReadTextStatus)raw.status, Marshal.PtrToStringUTF8(raw.local_path), Marshal.PtrToStringUTF8(raw.display_name), Marshal.PtrToStringUTF8(raw.mime_type), raw.byte_size);
+    }
+
+    internal native_file_import_result_t ToRaw()
+    {
+        var raw = new native_file_import_result_t();
+        raw.status = (int)Status;
+        raw.local_path = Marshal.StringToCoTaskMemUTF8(LocalPath);
+        raw.display_name = Marshal.StringToCoTaskMemUTF8(DisplayName);
+        raw.mime_type = Marshal.StringToCoTaskMemUTF8(MimeType);
+        raw.byte_size = ByteSize;
+        return raw;
+    }
+
+    internal static void ReleaseRaw(ref native_file_import_result_t raw)
+    {
+        Marshal.FreeCoTaskMem(raw.local_path);
+        raw.local_path = IntPtr.Zero;
+        Marshal.FreeCoTaskMem(raw.display_name);
+        raw.display_name = IntPtr.Zero;
+        Marshal.FreeCoTaskMem(raw.mime_type);
+        raw.mime_type = IntPtr.Zero;
+    }
+}
+
 /// <summary>One FileWatchEvent, in its concrete form.</summary>
 public abstract record FileWatchEvent
 {
@@ -102,6 +146,24 @@ public sealed partial class FileManager
     public string? GetUserConfigDirectory() => Interop.ConsumeString(Interop.native_file_manager_get_user_config_directory());
 
     public string? GetUserStateDirectory() => Interop.ConsumeString(Interop.native_file_manager_get_user_state_directory());
+
+    public string? GetDocumentsDirectory() => Interop.ConsumeString(Interop.native_file_manager_get_documents_directory());
+
+    public string? GetCacheDirectory() => Interop.ConsumeString(Interop.native_file_manager_get_cache_directory());
+
+    public string? GetTempDirectory() => Interop.ConsumeString(Interop.native_file_manager_get_temp_directory());
+
+    public void ImportUriToCacheAsync(string uri, Action<FileImportResult> callback)
+    {
+        FileManagerImportUriToCacheAsyncCallbackNativeCallback nativeCallback = (arg0, delivery, userData) => { var accept = false; try { if (!Interop.native_event_delivery_is_active(delivery)) return; if (arg0 == IntPtr.Zero) return; var raw0 = Marshal.PtrToStructure<native_file_import_result_t>(arg0); callback(FileImportResult.FromRaw(in raw0)); accept = true; } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, accept); } };
+        Interop.native_file_manager_import_uri_to_cache_async(uri, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
+    }
+
+    public void ExportFileToUriAsync(string sourcePath, string destinationUri, Action<bool> callback)
+    {
+        FileManagerExportFileToUriAsyncCallbackNativeCallback nativeCallback = (arg0, userData) => { try { callback(arg0); } catch (Exception) { } };
+        Interop.native_file_manager_export_file_to_uri_async(sourcePath, destinationUri, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
+    }
 
     /// <summary>Registers <paramref name="callback"/> for every FileWatchEvent this FileManager emits.</summary>
     /// <remarks>

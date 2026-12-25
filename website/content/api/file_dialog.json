@@ -11,7 +11,7 @@
         "notes": [
           {
             "kind": "note",
-            "text": "Platform availability:\n- macOS: ✅ NSOpenPanel / NSSavePanel; attaches as a window sheet when a parent window is set, and runs application-modal otherwise. Both sandboxed (Powerbox) and non-sandboxed apps receive access to user-selected paths.\n- Windows: ✅ WinRT picker with WinUI3 enabled, IFileDialog otherwise.\n- Linux: ✅ GtkFileChooserNative (GTK 3, portal when selected) or GtkFileDialog (GTK 4), local files only.\n- Android: ❌ Not implemented.\n- iOS: ❌ Not implemented.\n- OpenHarmony: ✅ Public DocumentViewPicker after host/context initialization; attached visible parent required, current window used when unset. Results are authorized document URIs; programmatic Close is unavailable in the public SDK.\n- WASI: ⚠️ Browser host attachment required - Plain WASI reports IsSupported() == false. When a browser file-picker host is attached via the opt-in WASI web adapter, IsSupported() returns true and OpenAsync() supports OpenFile and OpenFiles with extension filters via SetFileTypes(). Selected files are exposed by name, MIME type, and Base64 data (GetSelectedFileCount()/Name/MimeType/DataBase64) without fabricating local paths; GetPaths() stays empty. SaveFile and SelectFolder report Unsupported."
+            "text": "Platform availability:\n- macOS: ✅ NSOpenPanel / NSSavePanel; attaches as a window sheet when a parent window is set, and runs application-modal otherwise. Both sandboxed (Powerbox) and non-sandboxed apps receive access to user-selected paths.\n- Windows: ✅ WinRT picker with WinUI3 enabled, IFileDialog otherwise.\n- Linux: ✅ GtkFileChooserNative (GTK 3, portal when selected) or GtkFileDialog (GTK 4), local files only.\n- Android: ✅ Storage Access Framework (ACTION_OPEN_DOCUMENT / ACTION_CREATE_DOCUMENT / ACTION_OPEN_DOCUMENT_TREE) via android_runtime V2 StartActivityForResult. Returns content:// URIs; use CopySelectedFileToPathAsync() / WriteSavedFileFromPathAsync() for streaming I/O without loading entire files into memory.\n- iOS: ✅ UIDocumentPickerViewController presented from the active top view controller with security-scoped resource access managed automatically.\n- OpenHarmony: ✅ Public DocumentViewPicker after host/context initialization; OpenAsync() works directly on the ArkTS UI thread without blocking. Results are authorized document URIs; use CopySelectedFileToPathAsync() / WriteSavedFileFromPathAsync() for 64 KB chunked streaming I/O via @ohos.file.fs. Programmatic Close is unavailable in the public SDK.\n- WASI: ⚠️ Browser host attachment required - Plain WASI reports IsSupported() == false. When a browser file-picker host is attached via the opt-in WASI web adapter, IsSupported() returns true and OpenAsync() supports OpenFile and OpenFiles with extension filters via SetFileTypes(). Selected files are exposed by name, MIME type, and Base64 data (GetSelectedFileCount()/Name/MimeType/DataBase64) without fabricating local paths; GetPaths() stays empty. SaveFile and SelectFolder report Unsupported."
           }
         ]
       },
@@ -142,7 +142,7 @@
             "notes": [
               {
                 "kind": "note",
-                "text": "Platform availability:\n- macOS: ✅ Fully supported for all modes via NSOpenPanel / NSSavePanel.\n- Windows: ✅ Fully supported for all modes (SelectFolders uses IFileOpenDialog with FOS_PICKFOLDERS | FOS_ALLOWMULTISELECT).\n- Linux: ✅ Fully supported for all modes via GtkFileChooserNative (GTK 3) or GtkFileDialog (GTK 4).\n- Android: ❌ Not implemented - Always returns false.\n- iOS: ❌ Not implemented - Always returns false.\n- OpenHarmony: ✅ Supported for all modes when DocumentViewPicker is available.\n- WebAssembly: ❌ Not implemented - Always returns false."
+                "text": "Platform availability:\n- macOS: ✅ Fully supported for all modes via NSOpenPanel / NSSavePanel.\n- Windows: ✅ Fully supported for all modes (SelectFolders uses IFileOpenDialog with FOS_PICKFOLDERS | FOS_ALLOWMULTISELECT).\n- Linux: ✅ Fully supported for all modes via GtkFileChooserNative (GTK 3) or GtkFileDialog (GTK 4).\n- Android: ✅ Supported for OpenFile, OpenFiles, SaveFile, and SelectFolder via SAF (SelectFolders returns false).\n- iOS: ✅ Fully supported for all modes via UIDocumentPickerViewController.\n- OpenHarmony: ✅ Supported for all modes when DocumentViewPicker is available.\n- WebAssembly: ⚠️ OpenFile and OpenFiles when a browser host is attached; false otherwise."
               }
             ]
           },
@@ -311,7 +311,7 @@
             "notes": [
               {
                 "kind": "note",
-                "text": "Platform availability:\n- macOS: ✅ Sets NSSavePanel/NSOpenPanel prompt.\n- Windows: ✅ Sets IFileDialog OK button label or WinRT CommitButtonText.\n- Linux: ✅ Sets GtkFileChooserNative / GtkFileDialog accept label.\n- Android: ❌ Not implemented.\n- iOS: ❌ Not implemented.\n- OpenHarmony: ⚠️ Stored and returned by GetPrompt(), but ignored by DocumentViewPicker."
+                "text": "Platform availability:\n- macOS: ✅ Sets NSSavePanel/NSOpenPanel prompt.\n- Windows: ✅ Sets IFileDialog OK button label or WinRT CommitButtonText.\n- Linux: ✅ Sets GtkFileChooserNative / GtkFileDialog accept label.\n- Android: ⚠️ Stored and returned by GetPrompt(), but ignored by Android SAF pickers.\n- iOS: ⚠️ Stored and returned by GetPrompt(), but ignored by UIDocumentPickerViewController.\n- OpenHarmony: ⚠️ Stored and returned by GetPrompt(), but ignored by DocumentViewPicker."
               }
             ]
           },
@@ -404,7 +404,7 @@
             "notes": [
               {
                 "kind": "note",
-                "text": "Platform availability:\n- macOS: ✅ Sets NSSavePanel/NSOpenPanel message.\n- Windows: ⚠️ Stored and returned by GetMessage(), but ignored; native pickers have no message field.\n- Linux: ⚠️ Stored and returned by GetMessage(), but ignored; GTK file choosers have no message field.\n- Android: ❌ Not implemented.\n- iOS: ❌ Not implemented.\n- OpenHarmony: ⚠️ Stored and returned by GetMessage(), but ignored by DocumentViewPicker."
+                "text": "Platform availability:\n- macOS: ✅ Sets NSSavePanel/NSOpenPanel message.\n- Windows: ⚠️ Stored and returned by GetMessage(), but ignored; native pickers have no message field.\n- Linux: ⚠️ Stored and returned by GetMessage(), but ignored; GTK file choosers have no message field.\n- Android: ⚠️ Stored and returned by GetMessage(), but ignored by Android SAF pickers.\n- iOS: ⚠️ Stored and returned by GetMessage(), but ignored by UIDocumentPickerViewController.\n- OpenHarmony: ⚠️ Stored and returned by GetMessage(), but ignored by DocumentViewPicker."
               }
             ]
           },
@@ -497,7 +497,7 @@
             "notes": [
               {
                 "kind": "note",
-                "text": "Platform availability:\n- macOS: ✅ Sets NSSavePanel/NSOpenPanel canCreateDirectories.\n- Windows: ⚠️ Stored and returned by GetCanCreateDirectories(), but ignored; Windows Explorer pickers always allow folder creation.\n- Linux: ⚠️ Sets gtk_file_chooser_set_create_folders on GTK 3 for SaveFile and SelectFolder; GTK 4 GtkFileDialog and portals manage folder creation natively.\n- Android: ❌ Not implemented.\n- iOS: ❌ Not implemented.\n- OpenHarmony: ⚠️ Stored and returned by GetCanCreateDirectories(), but ignored by DocumentViewPicker."
+                "text": "Platform availability:\n- macOS: ✅ Sets NSSavePanel/NSOpenPanel canCreateDirectories.\n- Windows: ⚠️ Stored and returned by GetCanCreateDirectories(), but ignored; Windows Explorer pickers always allow folder creation.\n- Linux: ⚠️ Sets gtk_file_chooser_set_create_folders on GTK 3 for SaveFile and SelectFolder; GTK 4 GtkFileDialog and portals manage folder creation natively.\n- Android: ⚠️ Stored and returned by GetCanCreateDirectories(), but ignored; Android SAF manages folder creation natively.\n- iOS: ⚠️ Stored and returned by GetCanCreateDirectories(), but ignored; iOS Files picker manages folder creation natively.\n- OpenHarmony: ⚠️ Stored and returned by GetCanCreateDirectories(), but ignored by DocumentViewPicker."
               }
             ]
           },
@@ -710,12 +710,18 @@
           "key": "FileDialog::OpenAsync",
           "kind": "method",
           "doc": {
-            "summary": "Asynchronously opens the file picker and reports completion once.",
-            "details": "Initiates the picker synchronously so browser hosts preserve transient user activation from a click or key gesture, then invokes `callback` exactly once with true when the user accepted a selection or false otherwise. Inspect GetResult() inside `callback` to distinguish Accepted, Cancelled, PermissionDenied, Unsupported, and Failed. On desktop and mobile platforms this delegates to Open() when supported, or sets Result::Unsupported when IsSupported() is false.",
+            "summary": "Asynchronously opens the file picker without blocking the UI thread.",
+            "details": "Initiates the native picker asynchronously and invokes `callback` exactly once with true when the user accepted a selection or false otherwise. Inspect GetResult() inside `callback` to distinguish Accepted, Cancelled, PermissionDenied, Unsupported, and Failed.",
             "params": [
               {
                 "name": "callback",
                 "text": "Completion receiving true iff GetResult() == Accepted, or empty to ignore."
+              }
+            ],
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Non-blocking NSOpenPanel / NSSavePanel sheet or modeless completion handler.\n- Windows: ✅ Fully supported - Asynchronous WinRT picker when WinUI3 is enabled, or COM picker dispatch.\n- Linux: ✅ Fully supported - Non-blocking GtkFileDialog (GTK 4) or GtkFileChooserNative response signal (GTK 3).\n- Android: ✅ Fully supported - Non-blocking SAF Intent via android_runtime V2 StartActivityForResult.\n- iOS: ✅ Fully supported - Non-blocking UIDocumentPickerViewController on the top presenting view controller.\n- OpenHarmony: ✅ Fully supported - Non-blocking UI-thread DocumentViewPicker via Promise/callback bridge.\n- WebAssembly: ⚠️ Browser host attachment required - Supports OpenFile and OpenFiles."
               }
             ]
           },
@@ -1061,6 +1067,163 @@
             "swift": {
               "name": "getSelectedFileDataBase64",
               "signature": "func getSelectedFileDataBase64(_ index: CUnsignedLong) -> String?"
+            }
+          }
+        },
+        {
+          "key": "FileDialog::GetSelectedFileSize",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns the OS-reported byte size of the selected file at `index`.",
+            "details": "Queries file size metadata without loading file contents into memory.",
+            "params": [
+              {
+                "name": "index",
+                "text": "Zero-based index less than GetSelectedFileCount()."
+              }
+            ],
+            "returns": "Byte size of the selected file, or -1 if unknown, if the entry is a directory, or if `index` is out of range."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetSelectedFileSize",
+              "signature": "long long GetSelectedFileSize(unsigned long index) const"
+            },
+            "csharp": {
+              "name": "GetSelectedFileSize",
+              "signature": "public long GetSelectedFileSize(ulong index)"
+            },
+            "dart": {
+              "name": "getSelectedFileSize",
+              "signature": "int getSelectedFileSize(int index)"
+            },
+            "go": {
+              "name": "SelectedFileSize",
+              "signature": "func (fd *FileDialog) SelectedFileSize(index uint64) int64"
+            },
+            "js": {
+              "name": "getSelectedFileSize",
+              "signature": "getSelectedFileSize(index: number): number"
+            },
+            "python": {
+              "name": "get_selected_file_size",
+              "signature": "def get_selected_file_size(self, index: int) -> int:"
+            },
+            "rust": {
+              "name": "get_selected_file_size",
+              "signature": "pub fn get_selected_file_size(&self, index: std::os::raw::c_ulong) -> i64"
+            },
+            "swift": {
+              "name": "getSelectedFileSize",
+              "signature": "func getSelectedFileSize(_ index: CUnsignedLong) -> Int64"
+            }
+          }
+        },
+        {
+          "key": "FileDialog::CopySelectedFileToPathAsync",
+          "kind": "method",
+          "doc": {
+            "summary": "Streams a selected input file or virtual URI to a local writable path.",
+            "details": "Reads the selected file at `index` in 64 KB chunks on a worker thread and writes it to `destination_path` without loading the entire file into memory. Invokes `callback` on the main thread when main-thread dispatch is available.",
+            "params": [
+              {
+                "name": "index",
+                "text": "Zero-based index less than GetSelectedFileCount()."
+              },
+              {
+                "name": "destination_path",
+                "text": "Local writable destination file path."
+              },
+              {
+                "name": "callback",
+                "text": "Completion receiving true on success or false on failure."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "CopySelectedFileToPathAsync",
+              "signature": "void CopySelectedFileToPathAsync(unsigned long index, std::string destination_path, std::function<void(bool)> callback) const"
+            },
+            "csharp": {
+              "name": "CopySelectedFileToPathAsync",
+              "signature": "public void CopySelectedFileToPathAsync(ulong index, string destinationPath, Action<bool> callback)"
+            },
+            "dart": {
+              "name": "copySelectedFileToPathAsync",
+              "signature": "void copySelectedFileToPathAsync(int index, String destinationPath, void Function(bool) callback)"
+            },
+            "go": {
+              "name": "CopySelectedFileToPathAsync",
+              "signature": "func (fd *FileDialog) CopySelectedFileToPathAsync(index uint64, destinationPath string, callback func(bool))"
+            },
+            "js": {
+              "name": "copySelectedFileToPathAsync",
+              "signature": "copySelectedFileToPathAsync(index: number, destinationPath: string, callback: (arg0: boolean) => void): void"
+            },
+            "python": {
+              "name": "copy_selected_file_to_path_async",
+              "signature": "def copy_selected_file_to_path_async(\n    self,\n    index: int,\n    destination_path: str,\n    callback: Callable[[bool], None],\n) -> None:"
+            },
+            "rust": {
+              "name": "copy_selected_file_to_path_async",
+              "signature": "pub fn copy_selected_file_to_path_async(&self, index: std::os::raw::c_ulong, destination_path: &str, callback: impl Fn(bool) + Send + Sync + 'static)"
+            },
+            "swift": {
+              "name": "copySelectedFileToPathAsync",
+              "signature": "func copySelectedFileToPathAsync(_ index: CUnsignedLong, destinationPath: String, callback: @escaping (Bool) -> Void) -> Void"
+            }
+          }
+        },
+        {
+          "key": "FileDialog::WriteSavedFileFromPathAsync",
+          "kind": "method",
+          "doc": {
+            "summary": "Streams a local file into the user-selected save destination asynchronously.",
+            "details": "For FileDialogMode::SaveFile after acceptance, reads `source_path` in 64 KB chunks on a worker thread and writes it to the selected destination path or virtual URI, invoking `callback` on the main thread when available.",
+            "params": [
+              {
+                "name": "source_path",
+                "text": "Local readable source file path."
+              },
+              {
+                "name": "callback",
+                "text": "Completion receiving true on success or false on failure."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "WriteSavedFileFromPathAsync",
+              "signature": "void WriteSavedFileFromPathAsync(std::string source_path, std::function<void(bool)> callback) const"
+            },
+            "csharp": {
+              "name": "WriteSavedFileFromPathAsync",
+              "signature": "public void WriteSavedFileFromPathAsync(string sourcePath, Action<bool> callback)"
+            },
+            "dart": {
+              "name": "writeSavedFileFromPathAsync",
+              "signature": "void writeSavedFileFromPathAsync(String sourcePath, void Function(bool) callback)"
+            },
+            "go": {
+              "name": "WriteSavedFileFromPathAsync",
+              "signature": "func (fd *FileDialog) WriteSavedFileFromPathAsync(sourcePath string, callback func(bool))"
+            },
+            "js": {
+              "name": "writeSavedFileFromPathAsync",
+              "signature": "writeSavedFileFromPathAsync(sourcePath: string, callback: (arg0: boolean) => void): void"
+            },
+            "python": {
+              "name": "write_saved_file_from_path_async",
+              "signature": "def write_saved_file_from_path_async(\n    self,\n    source_path: str,\n    callback: Callable[[bool], None],\n) -> None:"
+            },
+            "rust": {
+              "name": "write_saved_file_from_path_async",
+              "signature": "pub fn write_saved_file_from_path_async(&self, source_path: &str, callback: impl Fn(bool) + Send + Sync + 'static)"
+            },
+            "swift": {
+              "name": "writeSavedFileFromPathAsync",
+              "signature": "func writeSavedFileFromPathAsync(_ sourcePath: String, callback: @escaping (Bool) -> Void) -> Void"
             }
           }
         },

@@ -9,6 +9,9 @@ using System.Threading;
 
 namespace CNativeAPI;
 
+[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+public delegate void MessageDialogOpenAsyncCallbackNativeCallback([MarshalAs(UnmanagedType.I1)] bool arg0, IntPtr userData);
+
 public static partial class Interop
 {
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
@@ -79,6 +82,9 @@ public static partial class Interop
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void native_message_dialog_free(ulong handle);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_message_dialog_open_async(ulong self, MessageDialogOpenAsyncCallbackNativeCallback callback, IntPtr callback_user_data, ReleaseUserDataNativeCallback callback_release_user_data);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void native_message_dialog_set_message(ulong self, [MarshalAs(UnmanagedType.LPUTF8Str)] string? message);

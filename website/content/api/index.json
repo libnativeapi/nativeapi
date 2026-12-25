@@ -540,7 +540,7 @@
         {
           "key": "FileManager",
           "kind": "singleton",
-          "summary": "Interacts with the operating system's file manager and default path handlers.",
+          "summary": "Interacts with the operating system's file manager, sandbox directories, and streaming URI I/O.",
           "languages": [
             "cpp",
             "csharp",
@@ -556,6 +556,21 @@
           "key": "FileReadTextResult",
           "kind": "struct",
           "summary": "Result of reading a small UTF-8 text file via FileManager::ReadUtf8TextFile().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "FileImportResult",
+          "kind": "struct",
+          "summary": "Result of importing a file or virtual URI into the app cache directory.",
           "languages": [
             "cpp",
             "csharp",

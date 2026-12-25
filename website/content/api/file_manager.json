@@ -7,11 +7,11 @@
       "key": "FileManager",
       "kind": "singleton",
       "doc": {
-        "summary": "Interacts with the operating system's file manager and default path handlers.",
+        "summary": "Interacts with the operating system's file manager, sandbox directories, and streaming URI I/O.",
         "notes": [
           {
             "kind": "note",
-            "text": "Platform availability:\n- macOS: ✅ NSWorkspace Finder reveal/launch and FSEvents directory watching.\n- Windows: ✅ Shell32 Explorer selection/launch and ReadDirectoryChangesW directory watching.\n- Linux: ✅ freedesktop FileManager1/GIO launch and inotify directory watching.\n- Android: ❌ Not implemented in this native layer.\n- iOS: ❌ Not implemented in this native layer.\n- OpenHarmony: ❌ Not implemented in this native layer.\n- WebAssembly: ❌ Not implemented in this native layer."
+            "text": "Platform availability:\n- macOS: ✅ NSWorkspace Finder reveal/launch, FSEvents watching, standard directories, UTF-8 text read, and streaming URI copy.\n- Windows: ✅ Shell32 Explorer reveal/launch, ReadDirectoryChangesW watching, KnownFolders directories, UTF-8 text read, and streaming URI copy.\n- Linux: ✅ freedesktop FileManager1/GIO launch, inotify watching, XDG directories, UTF-8 text read, and streaming URI copy.\n- Android: ✅ Standard sandbox directories, local UTF-8 text read, and ContentResolver streaming URI import/export (Reveal/OpenPath/WatchDirectory unsupported).\n- iOS: ✅ Standard sandbox directories, local UTF-8 text read, and security-scoped NSFileCoordinator streaming URI import/export (Reveal/OpenPath/WatchDirectory unsupported).\n- OpenHarmony: ✅ Standard sandbox directories, local UTF-8 text read, and @ohos.file.fs streaming URI import/export (Reveal/OpenPath/WatchDirectory unsupported).\n- WebAssembly: ❌ Not implemented in this native layer."
           }
         ]
       },
@@ -443,7 +443,7 @@
             "notes": [
               {
                 "kind": "note",
-                "text": "Platform availability:\n- macOS: ✅ Fully supported - Bounded POSIX file read with strict UTF-8 validation.\n- Windows: ✅ Fully supported - Bounded Win32 CreateFileW/ReadFile with strict UTF-8 validation.\n- Linux: ✅ Fully supported - Bounded POSIX file read with strict UTF-8 validation.\n- Android: ❌ Not applicable - Returns FileReadTextStatus::Unsupported; host supplies file contents.\n- iOS: ❌ Not applicable - Returns FileReadTextStatus::Unsupported; host supplies file contents.\n- OpenHarmony: ❌ Not applicable - Returns FileReadTextStatus::Unsupported; host supplies file contents.\n- WebAssembly: ❌ Not applicable - Returns FileReadTextStatus::Unsupported."
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Bounded POSIX file read with strict UTF-8 validation.\n- Windows: ✅ Fully supported - Bounded Win32 CreateFileW/ReadFile with strict UTF-8 validation.\n- Linux: ✅ Fully supported - Bounded POSIX file read with strict UTF-8 validation.\n- Android: ✅ Fully supported - Bounded POSIX file read on app-accessible local sandbox paths.\n- iOS: ✅ Fully supported - Bounded POSIX file read on app-accessible local sandbox paths.\n- OpenHarmony: ✅ Fully supported - Bounded POSIX file read on app-accessible local sandbox paths.\n- WebAssembly: ❌ Not applicable - Returns FileReadTextStatus::Unsupported."
               }
             ]
           },
@@ -492,7 +492,7 @@
             "notes": [
               {
                 "kind": "note",
-                "text": "Platform availability:\n- macOS: ✅ Fully supported - Returns NSApplicationSupportDirectory (typically ~/Library/Application Support).\n- Windows: ✅ Fully supported - Returns FOLDERID_RoamingAppData (%APPDATA%) via SHGetKnownFolderPath with KF_FLAG_DONT_VERIFY.\n- Linux: ✅ Fully supported - Returns $XDG_CONFIG_HOME when set to an absolute path, otherwise $HOME/.config.\n- Android: ❌ Not applicable - Returns empty string; host provides app storage paths.\n- iOS: ❌ Not applicable - Returns empty string; host provides app container paths.\n- OpenHarmony: ❌ Not applicable - Returns empty string; host provides context paths.\n- WebAssembly: ❌ Not applicable - Returns empty string."
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Returns NSApplicationSupportDirectory (typically ~/Library/Application Support).\n- Windows: ✅ Fully supported - Returns FOLDERID_RoamingAppData (%APPDATA%) via SHGetKnownFolderPath with KF_FLAG_DONT_VERIFY.\n- Linux: ✅ Fully supported - Returns $XDG_CONFIG_HOME when set to an absolute path, otherwise $HOME/.config.\n- Android: ✅ Fully supported - Returns Context.getFilesDir() from the initialized ApplicationContext.\n- iOS: ✅ Fully supported - Returns NSApplicationSupportDirectory inside the app container.\n- OpenHarmony: ✅ Fully supported - Returns context.preferencesDir (falling back to context.filesDir) from the attached AbilityContext.\n- WebAssembly: ❌ Not applicable - Returns empty string."
               }
             ]
           },
@@ -541,7 +541,7 @@
             "notes": [
               {
                 "kind": "note",
-                "text": "Platform availability:\n- macOS: ✅ Fully supported - Returns NSApplicationSupportDirectory (typically ~/Library/Application Support).\n- Windows: ✅ Fully supported - Returns FOLDERID_LocalAppData (%LOCALAPPDATA%) via SHGetKnownFolderPath with KF_FLAG_DONT_VERIFY.\n- Linux: ✅ Fully supported - Returns $XDG_STATE_HOME when set to an absolute path, otherwise $HOME/.local/state.\n- Android: ❌ Not applicable - Returns empty string; host provides app storage paths.\n- iOS: ❌ Not applicable - Returns empty string; host provides app container paths.\n- OpenHarmony: ❌ Not applicable - Returns empty string; host provides context paths.\n- WebAssembly: ❌ Not applicable - Returns empty string."
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Returns NSApplicationSupportDirectory (typically ~/Library/Application Support).\n- Windows: ✅ Fully supported - Returns FOLDERID_LocalAppData (%LOCALAPPDATA%) via SHGetKnownFolderPath with KF_FLAG_DONT_VERIFY.\n- Linux: ✅ Fully supported - Returns $XDG_STATE_HOME when set to an absolute path, otherwise $HOME/.local/state.\n- Android: ✅ Fully supported - Returns Context.getNoBackupFilesDir() (falling back to getFilesDir()).\n- iOS: ✅ Fully supported - Returns NSApplicationSupportDirectory inside the app container.\n- OpenHarmony: ✅ Fully supported - Returns context.filesDir from the attached AbilityContext.\n- WebAssembly: ❌ Not applicable - Returns empty string."
               }
             ]
           },
@@ -577,6 +577,270 @@
             "swift": {
               "name": "getUserStateDirectory",
               "signature": "func getUserStateDirectory() -> String?"
+            }
+          }
+        },
+        {
+          "key": "FileManager::GetDocumentsDirectory",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns the user or app-sandbox documents directory without creating it.",
+            "returns": "Absolute path to the documents directory, or an empty string if unavailable on this platform or in the current environment.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Returns NSDocumentDirectory (typically ~/Documents).\n- Windows: ✅ Fully supported - Returns FOLDERID_Documents via SHGetKnownFolderPath with KF_FLAG_DONT_VERIFY.\n- Linux: ✅ Fully supported - Returns $XDG_DOCUMENTS_DIR, GLib G_USER_DIRECTORY_DOCUMENTS, or $HOME/Documents.\n- Android: ✅ Fully supported - Returns Context.getFilesDir() from the initialized ApplicationContext.\n- iOS: ✅ Fully supported - Returns NSDocumentDirectory inside the app container.\n- OpenHarmony: ✅ Fully supported - Returns context.filesDir from the attached AbilityContext.\n- WebAssembly: ❌ Not applicable - Returns empty string."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetDocumentsDirectory",
+              "signature": "std::string GetDocumentsDirectory() const"
+            },
+            "csharp": {
+              "name": "GetDocumentsDirectory",
+              "signature": "public string? GetDocumentsDirectory()"
+            },
+            "dart": {
+              "name": "getDocumentsDirectory",
+              "signature": "String? getDocumentsDirectory()"
+            },
+            "go": {
+              "name": "DocumentsDirectory",
+              "signature": "func (fm fileManager) DocumentsDirectory() string"
+            },
+            "js": {
+              "name": "getDocumentsDirectory",
+              "signature": "static getDocumentsDirectory(): string"
+            },
+            "python": {
+              "name": "get_documents_directory",
+              "signature": "@staticmethod\ndef get_documents_directory() -> str:"
+            },
+            "rust": {
+              "name": "get_documents_directory",
+              "signature": "pub fn get_documents_directory() -> Option<String>"
+            },
+            "swift": {
+              "name": "getDocumentsDirectory",
+              "signature": "func getDocumentsDirectory() -> String?"
+            }
+          }
+        },
+        {
+          "key": "FileManager::GetCacheDirectory",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns the user or app-sandbox cache directory without creating it.",
+            "returns": "Absolute path to the cache directory, or an empty string if unavailable on this platform or in the current environment.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Returns NSCachesDirectory (typically ~/Library/Caches).\n- Windows: ✅ Fully supported - Returns FOLDERID_LocalAppData via SHGetKnownFolderPath with KF_FLAG_DONT_VERIFY.\n- Linux: ✅ Fully supported - Returns $XDG_CACHE_HOME when set to an absolute path, otherwise $HOME/.cache.\n- Android: ✅ Fully supported - Returns Context.getCacheDir() from the initialized ApplicationContext.\n- iOS: ✅ Fully supported - Returns NSCachesDirectory inside the app container.\n- OpenHarmony: ✅ Fully supported - Returns context.cacheDir from the attached AbilityContext.\n- WebAssembly: ❌ Not applicable - Returns empty string."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetCacheDirectory",
+              "signature": "std::string GetCacheDirectory() const"
+            },
+            "csharp": {
+              "name": "GetCacheDirectory",
+              "signature": "public string? GetCacheDirectory()"
+            },
+            "dart": {
+              "name": "getCacheDirectory",
+              "signature": "String? getCacheDirectory()"
+            },
+            "go": {
+              "name": "CacheDirectory",
+              "signature": "func (fm fileManager) CacheDirectory() string"
+            },
+            "js": {
+              "name": "getCacheDirectory",
+              "signature": "static getCacheDirectory(): string"
+            },
+            "python": {
+              "name": "get_cache_directory",
+              "signature": "@staticmethod\ndef get_cache_directory() -> str:"
+            },
+            "rust": {
+              "name": "get_cache_directory",
+              "signature": "pub fn get_cache_directory() -> Option<String>"
+            },
+            "swift": {
+              "name": "getCacheDirectory",
+              "signature": "func getCacheDirectory() -> String?"
+            }
+          }
+        },
+        {
+          "key": "FileManager::GetTempDirectory",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns the system or app-sandbox temporary directory without creating it.",
+            "returns": "Absolute path to the temporary directory, or an empty string if unavailable on this platform or in the current environment.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Returns NSTemporaryDirectory().\n- Windows: ✅ Fully supported - Returns GetTempPathW().\n- Linux: ✅ Fully supported - Returns $TMPDIR when set to an absolute path, otherwise GLib g_get_tmp_dir() / \"/tmp\".\n- Android: ✅ Fully supported - Returns java.io.tmpdir or Context.getCacheDir().\n- iOS: ✅ Fully supported - Returns NSTemporaryDirectory() inside the app container.\n- OpenHarmony: ✅ Fully supported - Returns context.tempDir (falling back to context.cacheDir).\n- WebAssembly: ❌ Not applicable - Returns empty string."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetTempDirectory",
+              "signature": "std::string GetTempDirectory() const"
+            },
+            "csharp": {
+              "name": "GetTempDirectory",
+              "signature": "public string? GetTempDirectory()"
+            },
+            "dart": {
+              "name": "getTempDirectory",
+              "signature": "String? getTempDirectory()"
+            },
+            "go": {
+              "name": "TempDirectory",
+              "signature": "func (fm fileManager) TempDirectory() string"
+            },
+            "js": {
+              "name": "getTempDirectory",
+              "signature": "static getTempDirectory(): string"
+            },
+            "python": {
+              "name": "get_temp_directory",
+              "signature": "@staticmethod\ndef get_temp_directory() -> str:"
+            },
+            "rust": {
+              "name": "get_temp_directory",
+              "signature": "pub fn get_temp_directory() -> Option<String>"
+            },
+            "swift": {
+              "name": "getTempDirectory",
+              "signature": "func getTempDirectory() -> String?"
+            }
+          }
+        },
+        {
+          "key": "FileManager::ImportUriToCacheAsync",
+          "kind": "method",
+          "doc": {
+            "summary": "Asynchronously streams a file path or virtual URI into a local cache file.",
+            "details": "Reads `uri` in 64 KB chunks on a worker thread and writes a local copy inside GetCacheDirectory() without loading the entire file into memory. Invokes `callback` on the main thread when main-thread dispatch is available.",
+            "params": [
+              {
+                "name": "uri",
+                "text": "Local file path, file:// URL, Android SAF content:// URI, OpenHarmony document URI, or iOS security-scoped file URL."
+              },
+              {
+                "name": "callback",
+                "text": "Completion receiving a FileImportResult describing the outcome."
+              }
+            ],
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - 64 KB chunked POSIX stream copy into cache directory.\n- Windows: ✅ Fully supported - 64 KB chunked Win32 stream copy into cache directory.\n- Linux: ✅ Fully supported - 64 KB chunked POSIX stream copy into cache directory.\n- Android: ✅ Fully supported - ContentResolver 64 KB chunked stream copy for content:// URIs or POSIX copy for local paths.\n- iOS: ✅ Fully supported - Security-scoped NSFileCoordinator 64 KB chunked stream copy into app Caches.\n- OpenHarmony: ✅ Fully supported - @ohos.file.fs descriptor 64 KB chunked stream copy into app cacheDir.\n- WebAssembly: ❌ Not applicable - Invokes callback with FileReadTextStatus::Unsupported."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ImportUriToCacheAsync",
+              "signature": "void ImportUriToCacheAsync(std::string uri, std::function<void(FileImportResult)> callback) const"
+            },
+            "csharp": {
+              "name": "ImportUriToCacheAsync",
+              "signature": "public void ImportUriToCacheAsync(string uri, Action<FileImportResult> callback)"
+            },
+            "dart": {
+              "name": "importUriToCacheAsync",
+              "signature": "void importUriToCacheAsync(String uri, void Function(FileImportResult) callback)"
+            },
+            "go": {
+              "name": "ImportURIToCacheAsync",
+              "signature": "func (fm fileManager) ImportURIToCacheAsync(uri string, callback func(FileImportResult))"
+            },
+            "js": {
+              "name": "importUriToCacheAsync",
+              "signature": "static importUriToCacheAsync(uri: string, callback: (arg0: FileImportResult) => void): void"
+            },
+            "python": {
+              "name": "import_uri_to_cache_async",
+              "signature": "@staticmethod\ndef import_uri_to_cache_async(\n    uri: str,\n    callback: Callable[[FileImportResult], None],\n) -> None:"
+            },
+            "rust": {
+              "name": "import_uri_to_cache_async",
+              "signature": "pub fn import_uri_to_cache_async(uri: &str, callback: impl Fn(FileImportResult) + Send + Sync + 'static)"
+            },
+            "swift": {
+              "name": "importUriToCacheAsync",
+              "signature": "func importUriToCacheAsync(_ uri: String, callback: @escaping (FileImportResult) -> Void) -> Void"
+            }
+          }
+        },
+        {
+          "key": "FileManager::ExportFileToUriAsync",
+          "kind": "method",
+          "doc": {
+            "summary": "Asynchronously streams a local source file to a destination path or virtual URI.",
+            "details": "Reads `source_path` in 64 KB chunks on a worker thread and writes it to `destination_uri` without loading the entire file into memory. Invokes `callback` on the main thread when main-thread dispatch is available.",
+            "params": [
+              {
+                "name": "source_path",
+                "text": "Local readable file path."
+              },
+              {
+                "name": "destination_uri",
+                "text": "Local file path, file:// URL, Android SAF content:// URI, or OpenHarmony document URI."
+              },
+              {
+                "name": "callback",
+                "text": "Completion receiving true on success or false on failure."
+              }
+            ],
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - 64 KB chunked POSIX stream copy.\n- Windows: ✅ Fully supported - 64 KB chunked Win32 stream copy.\n- Linux: ✅ Fully supported - 64 KB chunked POSIX stream copy.\n- Android: ✅ Fully supported - ContentResolver OutputStream 64 KB chunked copy for content:// URIs or POSIX copy for local paths.\n- iOS: ✅ Fully supported - Security-scoped NSFileCoordinator 64 KB chunked stream copy.\n- OpenHarmony: ✅ Fully supported - @ohos.file.fs descriptor 64 KB chunked stream copy.\n- WebAssembly: ❌ Not applicable - Invokes callback with false."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ExportFileToUriAsync",
+              "signature": "void ExportFileToUriAsync(std::string source_path, std::string destination_uri, std::function<void(bool)> callback) const"
+            },
+            "csharp": {
+              "name": "ExportFileToUriAsync",
+              "signature": "public void ExportFileToUriAsync(string sourcePath, string destinationUri, Action<bool> callback)"
+            },
+            "dart": {
+              "name": "exportFileToUriAsync",
+              "signature": "void exportFileToUriAsync(String sourcePath, String destinationUri, void Function(bool) callback)"
+            },
+            "go": {
+              "name": "ExportFileToURIAsync",
+              "signature": "func (fm fileManager) ExportFileToURIAsync(sourcePath, destinationURI string, callback func(bool))"
+            },
+            "js": {
+              "name": "exportFileToUriAsync",
+              "signature": "static exportFileToUriAsync(sourcePath: string, destinationUri: string, callback: (arg0: boolean) => void): void"
+            },
+            "python": {
+              "name": "export_file_to_uri_async",
+              "signature": "@staticmethod\ndef export_file_to_uri_async(\n    source_path: str,\n    destination_uri: str,\n    callback: Callable[[bool], None],\n) -> None:"
+            },
+            "rust": {
+              "name": "export_file_to_uri_async",
+              "signature": "pub fn export_file_to_uri_async(source_path: &str, destination_uri: &str, callback: impl Fn(bool) + Send + Sync + 'static)"
+            },
+            "swift": {
+              "name": "exportFileToUriAsync",
+              "signature": "func exportFileToUriAsync(_ sourcePath: String, destinationUri: String, callback: @escaping (Bool) -> Void) -> Void"
             }
           }
         }
@@ -702,6 +966,254 @@
             "swift": {
               "name": "content",
               "signature": "var content: String?"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "FileImportResult",
+      "kind": "struct",
+      "doc": {
+        "summary": "Result of importing a file or virtual URI into the app cache directory."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "FileImportResult",
+          "signature": "struct FileImportResult"
+        },
+        "csharp": {
+          "name": "FileImportResult",
+          "signature": "public struct FileImportResult"
+        },
+        "dart": {
+          "name": "FileImportResult",
+          "signature": "class FileImportResult"
+        },
+        "go": {
+          "name": "FileImportResult",
+          "signature": "type FileImportResult struct"
+        },
+        "js": {
+          "name": "FileImportResult",
+          "signature": "export interface FileImportResult"
+        },
+        "python": {
+          "name": "FileImportResult",
+          "signature": "@dataclass\nclass FileImportResult:"
+        },
+        "rust": {
+          "name": "FileImportResult",
+          "signature": "pub struct FileImportResult"
+        },
+        "swift": {
+          "name": "FileImportResult",
+          "signature": "struct FileImportResult"
+        }
+      },
+      "members": [
+        {
+          "key": "FileImportResult::status",
+          "kind": "field",
+          "doc": {
+            "summary": "Outcome of the import operation."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "status",
+              "signature": "FileReadTextStatus status"
+            },
+            "csharp": {
+              "name": "Status",
+              "signature": "public FileReadTextStatus Status;"
+            },
+            "dart": {
+              "name": "status",
+              "signature": "final FileReadTextStatus status"
+            },
+            "go": {
+              "name": "Status",
+              "signature": "Status FileReadTextStatus"
+            },
+            "js": {
+              "name": "status",
+              "signature": "status: FileReadTextStatus"
+            },
+            "python": {
+              "name": "status",
+              "signature": "status: FileReadTextStatus = field(default_factory=lambda: FileReadTextStatus.OK)"
+            },
+            "rust": {
+              "name": "status",
+              "signature": "pub status: FileReadTextStatus"
+            },
+            "swift": {
+              "name": "status",
+              "signature": "var status: FileReadTextStatus"
+            }
+          }
+        },
+        {
+          "key": "FileImportResult::local_path",
+          "kind": "field",
+          "doc": {
+            "summary": "Local readable file path inside the cache directory when status is Ok; empty otherwise."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "local_path",
+              "signature": "std::string local_path"
+            },
+            "csharp": {
+              "name": "LocalPath",
+              "signature": "public string? LocalPath;"
+            },
+            "dart": {
+              "name": "localPath",
+              "signature": "final String? localPath"
+            },
+            "go": {
+              "name": "LocalPath",
+              "signature": "LocalPath string"
+            },
+            "js": {
+              "name": "localPath",
+              "signature": "localPath: string"
+            },
+            "python": {
+              "name": "local_path",
+              "signature": "local_path: str = \"\""
+            },
+            "rust": {
+              "name": "local_path",
+              "signature": "pub local_path: Option<String>"
+            },
+            "swift": {
+              "name": "localPath",
+              "signature": "var localPath: String?"
+            }
+          }
+        },
+        {
+          "key": "FileImportResult::display_name",
+          "kind": "field",
+          "doc": {
+            "summary": "Display file name reported by the OS or derived from the source path or URI."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "display_name",
+              "signature": "std::string display_name"
+            },
+            "csharp": {
+              "name": "DisplayName",
+              "signature": "public string? DisplayName;"
+            },
+            "dart": {
+              "name": "displayName",
+              "signature": "final String? displayName"
+            },
+            "go": {
+              "name": "DisplayName",
+              "signature": "DisplayName string"
+            },
+            "js": {
+              "name": "displayName",
+              "signature": "displayName: string"
+            },
+            "python": {
+              "name": "display_name",
+              "signature": "display_name: str = \"\""
+            },
+            "rust": {
+              "name": "display_name",
+              "signature": "pub display_name: Option<String>"
+            },
+            "swift": {
+              "name": "displayName",
+              "signature": "var displayName: String?"
+            }
+          }
+        },
+        {
+          "key": "FileImportResult::mime_type",
+          "kind": "field",
+          "doc": {
+            "summary": "MIME type reported by the OS or inferred from the file extension, if available."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "mime_type",
+              "signature": "std::string mime_type"
+            },
+            "csharp": {
+              "name": "MimeType",
+              "signature": "public string? MimeType;"
+            },
+            "dart": {
+              "name": "mimeType",
+              "signature": "final String? mimeType"
+            },
+            "go": {
+              "name": "MimeType",
+              "signature": "MimeType string"
+            },
+            "js": {
+              "name": "mimeType",
+              "signature": "mimeType: string"
+            },
+            "python": {
+              "name": "mime_type",
+              "signature": "mime_type: str = \"\""
+            },
+            "rust": {
+              "name": "mime_type",
+              "signature": "pub mime_type: Option<String>"
+            },
+            "swift": {
+              "name": "mimeType",
+              "signature": "var mimeType: String?"
+            }
+          }
+        },
+        {
+          "key": "FileImportResult::byte_size",
+          "kind": "field",
+          "doc": {
+            "summary": "Byte size of the imported file, or -1 if unknown or failed."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "byte_size",
+              "signature": "long long byte_size"
+            },
+            "csharp": {
+              "name": "ByteSize",
+              "signature": "public long ByteSize;"
+            },
+            "dart": {
+              "name": "byteSize",
+              "signature": "final int byteSize"
+            },
+            "go": {
+              "name": "ByteSize",
+              "signature": "ByteSize int64"
+            },
+            "js": {
+              "name": "byteSize",
+              "signature": "byteSize: number"
+            },
+            "python": {
+              "name": "byte_size",
+              "signature": "byte_size: int = 0"
+            },
+            "rust": {
+              "name": "byte_size",
+              "signature": "pub byte_size: i64"
+            },
+            "swift": {
+              "name": "byteSize",
+              "signature": "var byteSize: Int64"
             }
           }
         }

@@ -43,6 +43,34 @@ class FileReadTextResult:
         return raw
 
 
+@dataclass
+class FileImportResult:
+    status: FileReadTextStatus = field(default_factory=lambda: FileReadTextStatus.OK)
+    local_path: str = ""
+    display_name: str = ""
+    mime_type: str = ""
+    byte_size: int = 0
+
+    @classmethod
+    def _from_c(cls, raw: _C.native_file_import_result_t) -> FileImportResult:
+        return cls(
+            _rt.to_enum(FileReadTextStatus, raw.status),
+            _rt.decode(raw.local_path),
+            _rt.decode(raw.display_name),
+            _rt.decode(raw.mime_type),
+            raw.byte_size,
+        )
+
+    def _to_c(self) -> _C.native_file_import_result_t:
+        raw = _C.native_file_import_result_t()
+        raw.status = int(self.status)
+        raw.local_path = _rt.encode(self.local_path)
+        raw.display_name = _rt.encode(self.display_name)
+        raw.mime_type = _rt.encode(self.mime_type)
+        raw.byte_size = self.byte_size
+        return raw
+
+
 @dataclass(frozen=True)
 class FileWatchEvent:
     """Base of every FileWatchEvent; listeners receive one of its subclasses."""
@@ -119,6 +147,57 @@ class FileManager:
     def get_user_state_directory() -> str:
         raw = _C.native_file_manager_get_user_state_directory()
         return _rt.take_str(raw)
+
+    @staticmethod
+    def get_documents_directory() -> str:
+        raw = _C.native_file_manager_get_documents_directory()
+        return _rt.take_str(raw)
+
+    @staticmethod
+    def get_cache_directory() -> str:
+        raw = _C.native_file_manager_get_cache_directory()
+        return _rt.take_str(raw)
+
+    @staticmethod
+    def get_temp_directory() -> str:
+        raw = _C.native_file_manager_get_temp_directory()
+        return _rt.take_str(raw)
+
+    @staticmethod
+    def import_uri_to_cache_async(
+        uri: str,
+        callback: Callable[[FileImportResult], None],
+    ) -> None:
+        native_callback = _rt.make_callback(
+            _C.native_callback_file_import_result_payload_t,
+            lambda a0, delivery, _user_data: _rt.deliver_callback(
+                delivery,
+                lambda: callback(
+                    FileImportResult._from_c(a0.contents) if a0 else FileImportResult()
+                ),
+            ),
+        )
+        _C.native_file_manager_import_uri_to_cache_async(
+            _rt.encode(uri),
+            native_callback,
+            _rt.user_data(native_callback),
+            _rt.release_user_data,
+        )
+
+    @staticmethod
+    def export_file_to_uri_async(
+        source_path: str,
+        destination_uri: str,
+        callback: Callable[[bool], None],
+    ) -> None:
+        native_callback = _rt.make_callback(_C.native_bool_callback_t, lambda a0, _user_data: callback(bool(a0)))
+        _C.native_file_manager_export_file_to_uri_async(
+            _rt.encode(source_path),
+            _rt.encode(destination_uri),
+            native_callback,
+            _rt.user_data(native_callback),
+            _rt.release_user_data,
+        )
 
     @staticmethod
     def add_listener(callback: Callable[[FileWatchEvent], None]) -> int:

@@ -129,6 +129,34 @@ public sealed partial class FileDialog : IDisposable
 
     public string? GetSelectedFileDataBase64(ulong index) => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_file_dialog_get_selected_file_data_base64(__h, new CULong(checked((nuint)index)))));
 
+    public long GetSelectedFileSize(ulong index) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_file_dialog_get_selected_file_size(__h, new CULong(checked((nuint)index))));
+
+    public void CopySelectedFileToPathAsync(ulong index, string destinationPath, Action<bool> callback)
+    {
+        try
+        {
+            FileDialogCopySelectedFileToPathAsyncCallbackNativeCallback nativeCallback = (arg0, userData) => { try { callback(arg0); } catch (Exception) { } };
+            Interop.native_file_dialog_copy_selected_file_to_path_async(NativeHandle, new CULong(checked((nuint)index)), destinationPath, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
+    }
+
+    public void WriteSavedFileFromPathAsync(string sourcePath, Action<bool> callback)
+    {
+        try
+        {
+            FileDialogWriteSavedFileFromPathAsyncCallbackNativeCallback nativeCallback = (arg0, userData) => { try { callback(arg0); } catch (Exception) { } };
+            Interop.native_file_dialog_write_saved_file_from_path_async(NativeHandle, sourcePath, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
+    }
+
     public void ClearSelectedFiles() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_file_dialog_clear_selected_files(__h));
 
     public string? LastError => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_file_dialog_get_last_error(__h)));

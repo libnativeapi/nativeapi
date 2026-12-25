@@ -74,7 +74,7 @@ pub use drag_source::{DragOperation, DragSourceEvent, DragSource, DragSourceRef}
 pub use drop_target::{DropTargetEvent, DropTarget, DropTargetRef};
 pub use event_request::{EventDecision, EventDecisionRef, EventRequest, EventRequestRef};
 pub use file_dialog::{FileDialogMode, FileDialogResult, FileDialog, FileDialogRef};
-pub use file_manager::{FileWatchId, FileReadTextStatus, FileReadTextResult, FileWatchEvent, FileManager};
+pub use file_manager::{FileWatchId, FileReadTextStatus, FileReadTextResult, FileImportResult, FileWatchEvent, FileManager};
 pub use font_manager::{FontFamilyInfo, FontManagerEvent, FontManager};
 pub use geometry::{Point, Size, Rectangle, EdgeInsets};
 pub use image::{Image, ImageRef};

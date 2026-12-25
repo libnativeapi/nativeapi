@@ -184,6 +184,32 @@ public class FileDialog: NativeHandleObject {
     return String(cString: value)
   }
 
+  public func getSelectedFileSize(_ index: CUnsignedLong) -> Int64 {
+    return native_file_dialog_get_selected_file_size(nativeHandle, index)
+  }
+
+  public func copySelectedFileToPathAsync(_ index: CUnsignedLong, destinationPath: String, callback: @escaping (Bool) -> Void) -> Void {
+    let destinationPathCString = nativeapiStrdup(destinationPath)
+    defer { nativeapiFree(destinationPathCString) }
+    let callbackContext = Unmanaged.passRetained(CallbackBox1<Bool>(callback)).toOpaque()
+    let callbackTrampoline: @convention(c) (Bool, UnsafeMutableRawPointer?) -> Void = { arg0, userData in
+      guard let userData else { return }
+      Unmanaged<CallbackBox1<Bool>>.fromOpaque(userData).takeUnretainedValue().body(arg0)
+    }
+    native_file_dialog_copy_selected_file_to_path_async(nativeHandle, index, destinationPathCString, callbackTrampoline, callbackContext, nativeapiReleaseUserData)
+  }
+
+  public func writeSavedFileFromPathAsync(_ sourcePath: String, callback: @escaping (Bool) -> Void) -> Void {
+    let sourcePathCString = nativeapiStrdup(sourcePath)
+    defer { nativeapiFree(sourcePathCString) }
+    let callbackContext = Unmanaged.passRetained(CallbackBox1<Bool>(callback)).toOpaque()
+    let callbackTrampoline: @convention(c) (Bool, UnsafeMutableRawPointer?) -> Void = { arg0, userData in
+      guard let userData else { return }
+      Unmanaged<CallbackBox1<Bool>>.fromOpaque(userData).takeUnretainedValue().body(arg0)
+    }
+    native_file_dialog_write_saved_file_from_path_async(nativeHandle, sourcePathCString, callbackTrampoline, callbackContext, nativeapiReleaseUserData)
+  }
+
   public func clearSelectedFiles() -> Void {
     native_file_dialog_clear_selected_files(nativeHandle)
   }

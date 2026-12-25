@@ -213,6 +213,38 @@ impl FileDialog {
         }
     }
 
+    pub fn get_selected_file_size(&self, index: std::os::raw::c_ulong) -> i64 {
+        unsafe {
+            cnativeapi::native_file_dialog_get_selected_file_size(self.handle, index)
+        }
+    }
+
+    pub fn copy_selected_file_to_path_async(&self, index: std::os::raw::c_ulong, destination_path: &str, callback: impl Fn(bool) + Send + Sync + 'static) {
+        let destination_path_native = CString::new(destination_path).expect("string argument contains interior nul byte");
+        unsafe extern "C" fn trampoline(arg0: bool, user_data: *mut std::ffi::c_void) {
+            if user_data.is_null() { return; }
+            let cb = &*(user_data as *const std::sync::Arc<dyn Fn(bool) + Send + Sync>);
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| cb(arg0)));
+        }
+        let callback_user_data = crate::support::box_user_data::<std::sync::Arc<dyn Fn(bool) + Send + Sync>>(std::sync::Arc::new(callback));
+        unsafe {
+            cnativeapi::native_file_dialog_copy_selected_file_to_path_async(self.handle, index, destination_path_native.as_ptr(), Some(trampoline), callback_user_data, Some(crate::support::release_user_data::<std::sync::Arc<dyn Fn(bool) + Send + Sync>>));
+        }
+    }
+
+    pub fn write_saved_file_from_path_async(&self, source_path: &str, callback: impl Fn(bool) + Send + Sync + 'static) {
+        let source_path_native = CString::new(source_path).expect("string argument contains interior nul byte");
+        unsafe extern "C" fn trampoline(arg0: bool, user_data: *mut std::ffi::c_void) {
+            if user_data.is_null() { return; }
+            let cb = &*(user_data as *const std::sync::Arc<dyn Fn(bool) + Send + Sync>);
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| cb(arg0)));
+        }
+        let callback_user_data = crate::support::box_user_data::<std::sync::Arc<dyn Fn(bool) + Send + Sync>>(std::sync::Arc::new(callback));
+        unsafe {
+            cnativeapi::native_file_dialog_write_saved_file_from_path_async(self.handle, source_path_native.as_ptr(), Some(trampoline), callback_user_data, Some(crate::support::release_user_data::<std::sync::Arc<dyn Fn(bool) + Send + Sync>>));
+        }
+    }
+
     pub fn clear_selected_files(&self) {
         unsafe {
             cnativeapi::native_file_dialog_clear_selected_files(self.handle);
