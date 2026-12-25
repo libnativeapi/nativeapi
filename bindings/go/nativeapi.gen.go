@@ -3256,6 +3256,287 @@ func (i *Image) NativeObject() unsafe.Pointer {
 	return C.native_image_get_native_object(C.native_image_t(i.nativeHandleValue()))
 }
 
+type MediaType int32
+
+const (
+	MediaTypeUnknown   MediaType = 0
+	MediaTypeImage     MediaType = 1
+	MediaTypeVideo     MediaType = 2
+	MediaTypeLivePhoto MediaType = 3
+)
+
+type MediaFilter int32
+
+const (
+	MediaFilterImages          MediaFilter = 0
+	MediaFilterVideos          MediaFilter = 1
+	MediaFilterImagesAndVideos MediaFilter = 2
+)
+
+type CameraDevice int32
+
+const (
+	CameraDeviceRear  CameraDevice = 0
+	CameraDeviceFront CameraDevice = 1
+)
+
+type MediaPickStatus int32
+
+const (
+	MediaPickStatusOk               MediaPickStatus = 0
+	MediaPickStatusCancelled        MediaPickStatus = 1
+	MediaPickStatusPermissionDenied MediaPickStatus = 2
+	MediaPickStatusFailed           MediaPickStatus = 3
+	MediaPickStatusUnsupported      MediaPickStatus = 4
+)
+
+type MediaPickOptions struct {
+	Filter           MediaFilter
+	MaxSelection     int32
+	IncludeLivePhoto bool
+	MaxDimensionPx   int32
+	ImageQuality     float64
+}
+
+func fromCMediaPickOptions(raw C.native_media_pick_options_t) MediaPickOptions {
+	return MediaPickOptions{
+		Filter:           MediaFilter(raw.filter),
+		MaxSelection:     int32(raw.max_selection),
+		IncludeLivePhoto: bool(raw.include_live_photo),
+		MaxDimensionPx:   int32(raw.max_dimension_px),
+		ImageQuality:     float64(raw.image_quality),
+	}
+}
+func toCMediaPickOptions(value MediaPickOptions) (C.native_media_pick_options_t, func()) {
+	var raw C.native_media_pick_options_t
+	var cleanup []func()
+	raw.filter = C.native_media_filter_t(value.Filter)
+	raw.max_selection = C.int(value.MaxSelection)
+	raw.include_live_photo = C.bool(value.IncludeLivePhoto)
+	raw.max_dimension_px = C.int(value.MaxDimensionPx)
+	raw.image_quality = C.double(value.ImageQuality)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type CameraCaptureOptions struct {
+	CaptureType             MediaType
+	PreferredCamera         CameraDevice
+	MaxVideoDurationSeconds float64
+	ImageQuality            float64
+}
+
+func fromCCameraCaptureOptions(raw C.native_camera_capture_options_t) CameraCaptureOptions {
+	return CameraCaptureOptions{
+		CaptureType:             MediaType(raw.capture_type),
+		PreferredCamera:         CameraDevice(raw.preferred_camera),
+		MaxVideoDurationSeconds: float64(raw.max_video_duration_seconds),
+		ImageQuality:            float64(raw.image_quality),
+	}
+}
+func toCCameraCaptureOptions(value CameraCaptureOptions) (C.native_camera_capture_options_t, func()) {
+	var raw C.native_camera_capture_options_t
+	var cleanup []func()
+	raw.capture_type = C.native_media_type_t(value.CaptureType)
+	raw.preferred_camera = C.native_camera_device_t(value.PreferredCamera)
+	raw.max_video_duration_seconds = C.double(value.MaxVideoDurationSeconds)
+	raw.image_quality = C.double(value.ImageQuality)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type CameraCaptureResult struct {
+	Status       MediaPickStatus
+	Asset        *MediaAsset
+	ErrorMessage string
+}
+
+func fromCCameraCaptureResult(raw C.native_camera_capture_result_t) CameraCaptureResult {
+	return CameraCaptureResult{
+		Status:       MediaPickStatus(raw.status),
+		Asset:        wrapMediaAsset(uint64(C.native_handle_retain(raw.asset)), false),
+		ErrorMessage: C.GoString(raw.error_message),
+	}
+}
+func toCCameraCaptureResult(value CameraCaptureResult) (C.native_camera_capture_result_t, func()) {
+	var raw C.native_camera_capture_result_t
+	var cleanup []func()
+	raw.status = C.native_media_pick_status_t(value.Status)
+	raw.asset = C.native_media_asset_t(value.Asset.nativeHandleValue())
+	cField2 := C.CString(value.ErrorMessage)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField2)) })
+	raw.error_message = cField2
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type MediaAsset struct{ *nativeHandle }
+
+func wrapMediaAsset(value uint64, borrowed bool) *MediaAsset {
+	if value == 0 {
+		return nil
+	}
+	return wrapMediaAssetState(newNativeHandle(value, borrowed))
+}
+func wrapMediaAssetState(state *nativeHandle) *MediaAsset {
+	return &MediaAsset{state}
+}
+func (ma *MediaAsset) nativeHandleValue() uint64 {
+	if ma == nil || ma.nativeHandle == nil {
+		return 0
+	}
+	return ma.nativeHandle.nativeHandleValue()
+}
+func (ma *MediaAsset) Release() {
+	if ma.nativeHandleValue() != 0 {
+		releaseNativeHandle(ma.nativeHandle, func(v uint64) { C.native_media_asset_free(C.native_media_asset_t(v)) })
+	}
+}
+func (ma *MediaAsset) MediaType() MediaType {
+	result := C.native_media_asset_get_media_type(C.native_media_asset_t(ma.nativeHandleValue()))
+	return MediaType(result)
+}
+func (ma *MediaAsset) SourceURI() string {
+	result := C.native_media_asset_get_source_uri(C.native_media_asset_t(ma.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (ma *MediaAsset) LocalPath() string {
+	result := C.native_media_asset_get_local_path(C.native_media_asset_t(ma.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (ma *MediaAsset) FileName() string {
+	result := C.native_media_asset_get_file_name(C.native_media_asset_t(ma.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (ma *MediaAsset) MimeType() string {
+	result := C.native_media_asset_get_mime_type(C.native_media_asset_t(ma.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (ma *MediaAsset) ByteSize() int64 {
+	result := C.native_media_asset_get_byte_size(C.native_media_asset_t(ma.nativeHandleValue()))
+	return int64(result)
+}
+func (ma *MediaAsset) PixelSize() Size {
+	result := C.native_media_asset_get_pixel_size(C.native_media_asset_t(ma.nativeHandleValue()))
+	return fromCSize(result)
+}
+func (ma *MediaAsset) Duration() float64 {
+	result := C.native_media_asset_get_duration(C.native_media_asset_t(ma.nativeHandleValue()))
+	return float64(result)
+}
+func (ma *MediaAsset) PairedVideoLocalPath() *string {
+	result := C.native_media_asset_get_paired_video_local_path(C.native_media_asset_t(ma.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return optionalStringFromC(result)
+}
+func (ma *MediaAsset) LoadThumbnail(maxDimensionPx int32, callback func(bool, *Image)) {
+	var cArg1Fn C.native_media_asset_load_thumbnail_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if callback != nil {
+		cArg1Data = newCallback(callback)
+		cArg1Fn = C.native_media_asset_load_thumbnail_callback_t(C.go_get_native_media_asset_load_thumbnail_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_media_asset_load_thumbnail(C.native_media_asset_t(ma.nativeHandleValue()), C.int(maxDimensionPx), cArg1Fn, cArg1Data, cArg1Release)
+}
+func (ma *MediaAsset) ReleaseLocalCopy() error {
+	result := C.native_media_asset_release_local_copy(C.native_media_asset_t(ma.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("MediaAsset.ReleaseLocalCopy")
+	}
+	return nil
+}
+
+type MediaPickSession struct{ *nativeHandle }
+
+func wrapMediaPickSession(value uint64, borrowed bool) *MediaPickSession {
+	if value == 0 {
+		return nil
+	}
+	return wrapMediaPickSessionState(newNativeHandle(value, borrowed))
+}
+func wrapMediaPickSessionState(state *nativeHandle) *MediaPickSession {
+	return &MediaPickSession{state}
+}
+func (mps *MediaPickSession) nativeHandleValue() uint64 {
+	if mps == nil || mps.nativeHandle == nil {
+		return 0
+	}
+	return mps.nativeHandle.nativeHandleValue()
+}
+func (mps *MediaPickSession) Release() {
+	if mps.nativeHandleValue() != 0 {
+		releaseNativeHandle(mps.nativeHandle, func(v uint64) { C.native_media_pick_session_free(C.native_media_pick_session_t(v)) })
+	}
+}
+func (mps *MediaPickSession) Status() MediaPickStatus {
+	result := C.native_media_pick_session_get_status(C.native_media_pick_session_t(mps.nativeHandleValue()))
+	return MediaPickStatus(result)
+}
+func (mps *MediaPickSession) ErrorMessage() string {
+	result := C.native_media_pick_session_get_error_message(C.native_media_pick_session_t(mps.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (mps *MediaPickSession) Assets() []*MediaAsset {
+	result := C.native_media_pick_session_get_assets(C.native_media_pick_session_t(mps.nativeHandleValue()))
+	defer C.native_media_asset_list_release(&result)
+	return listMediaAssetFromC(result, false)
+}
+
+type mediaPicker struct{}
+
+var MediaPicker = mediaPicker{}
+
+func (mp mediaPicker) IsSupported() bool {
+	result := C.native_media_picker_is_supported()
+	return bool(result)
+}
+func (mp mediaPicker) IsCameraSupported() bool {
+	result := C.native_media_picker_is_camera_supported()
+	return bool(result)
+}
+func (mp mediaPicker) PickMedia(options MediaPickOptions, callback func(*MediaPickSession)) {
+	cArg0, cArg0Cleanup := toCMediaPickOptions(options)
+	defer cArg0Cleanup()
+	var cArg1Fn C.native_media_picker_pick_media_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if callback != nil {
+		cArg1Data = newCallback(callback)
+		cArg1Fn = C.native_media_picker_pick_media_callback_t(C.go_get_native_media_picker_pick_media_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_media_picker_pick_media(cArg0, cArg1Fn, cArg1Data, cArg1Release)
+}
+func (mp mediaPicker) CaptureFromCamera(options CameraCaptureOptions, callback func(CameraCaptureResult)) {
+	cArg0, cArg0Cleanup := toCCameraCaptureOptions(options)
+	defer cArg0Cleanup()
+	var cArg1Fn C.native_media_picker_capture_from_camera_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if callback != nil {
+		cArg1Data = newCallback(callback)
+		cArg1Fn = C.native_media_picker_capture_from_camera_callback_t(C.go_get_native_media_picker_capture_from_camera_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_media_picker_capture_from_camera(cArg0, cArg1Fn, cArg1Data, cArg1Release)
+}
+
 type CaptureSourceType int32
 
 const (
@@ -9270,6 +9551,13 @@ func listDisplayFromC(raw C.native_display_list_t, borrowed bool) []*Display {
 	}
 	return result
 }
+func listMediaAssetFromC(raw C.native_media_asset_list_t, borrowed bool) []*MediaAsset {
+	result := make([]*MediaAsset, int(raw.count))
+	for i, handle := range unsafe.Slice(raw.media_assets, int(raw.count)) {
+		result[i] = wrapMediaAsset(uint64(handle), borrowed)
+	}
+	return result
+}
 func listMenuItemFromC(raw C.native_menu_item_list_t, borrowed bool) []*MenuItem {
 	result := make([]*MenuItem, int(raw.count))
 	for i, handle := range unsafe.Slice(raw.menu_items, int(raw.count)) {
@@ -9614,6 +9902,57 @@ func goCall_native_file_manager_import_uri_to_cache_async_callback_t(handle C.ui
 		return
 	}
 	cgo.Handle(handle).Value().(func(FileImportResult))(fromCFileImportResult(*(*C.native_file_import_result_t)(arg0)))
+	accept = true
+}
+
+//export goCall_native_media_asset_load_thumbnail_callback_t
+func goCall_native_media_asset_load_thumbnail_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 C.native_image_t, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	cgo.Handle(handle).Value().(func(bool, *Image))(bool(arg0), wrapImage(uint64(C.native_handle_retain(arg1)), false))
+	accept = true
+}
+
+//export goCall_native_media_picker_capture_from_camera_callback_t
+func goCall_native_media_picker_capture_from_camera_callback_t(handle C.uintptr_t, arg0 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	if arg0 == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(CameraCaptureResult))(fromCCameraCaptureResult(*(*C.native_camera_capture_result_t)(arg0)))
+	accept = true
+}
+
+//export goCall_native_media_picker_pick_media_callback_t
+func goCall_native_media_picker_pick_media_callback_t(handle C.uintptr_t, arg0 C.native_media_pick_session_t, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	cgo.Handle(handle).Value().(func(*MediaPickSession))(wrapMediaPickSession(uint64(C.native_handle_retain(arg0)), false))
 	accept = true
 }
 

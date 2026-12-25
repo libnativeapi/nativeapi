@@ -658,7 +658,7 @@ fn render_c_header(
         let name = c_type_name(prefix, &item.name);
         emit!(out, "typedef struct {name} {name};");
     }
-    let callback_handles: BTreeSet<String> = collect_callbacks(header, prefix)
+    let mut early_handles: BTreeSet<String> = collect_callbacks(header, prefix)
         .iter()
         .flat_map(|callback| &callback.params)
         .filter_map(|ty| match ty.unwrap_optional() {
@@ -670,10 +670,25 @@ fn render_c_header(
             _ => None,
         })
         .collect();
+    for item in &header.structs {
+        for field in &item.fields {
+            match field.ty.unwrap_optional() {
+                TypeRef::Object { name, .. } => {
+                    early_handles.insert(name.clone());
+                }
+                TypeRef::Vector { element } => {
+                    if let TypeRef::Object { name, .. } = element.as_ref() {
+                        early_handles.insert(name.clone());
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
     for class in header
         .classes
         .iter()
-        .filter(|class| class.is_instance() && callback_handles.contains(&class.name))
+        .filter(|class| class.is_instance() && early_handles.contains(&class.name))
     {
         render_c_handle_types(&mut out, class, listed.contains(&class.name), prefix);
     }
@@ -697,7 +712,7 @@ fn render_c_header(
     for class in header
         .classes
         .iter()
-        .filter(|class| class.is_instance() && !callback_handles.contains(&class.name))
+        .filter(|class| class.is_instance() && !early_handles.contains(&class.name))
     {
         render_c_handle_types(&mut out, class, listed.contains(&class.name), prefix);
     }

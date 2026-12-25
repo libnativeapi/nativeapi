@@ -30,6 +30,7 @@
 #include "capi/notification_manager_c.h"
 #include "capi/permission_manager_c.h"
 #include "capi/image_c.h"
+#include "capi/media_picker_c.h"
 #include "capi/capture_source_c.h"
 #include "capi/screen_capturer_c.h"
 #include "capi/screen_recorder_c.h"
@@ -102,6 +103,12 @@ inline Value ToValue(const native_permission_request_item_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_permission_request_item_t* out, Arena& arena);
 inline Value ToValue(const native_permission_result_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_permission_result_t* out, Arena& arena);
+inline Value ToValue(const native_media_pick_options_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_media_pick_options_t* out, Arena& arena);
+inline Value ToValue(const native_camera_capture_options_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_camera_capture_options_t* out, Arena& arena);
+inline Value ToValue(const native_camera_capture_result_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_camera_capture_result_t* out, Arena& arena);
 inline Value ToValue(const native_capture_source_selection_options_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_capture_source_selection_options_t* out, Arena& arena);
 inline Value ToValue(const native_screen_capture_options_t& value);
@@ -656,6 +663,75 @@ inline bool FromJs(napi_env env, napi_value value, native_permission_result_t* o
   if (field != nullptr && !GetNumber(env, field, &out->permission)) return false;
   if (!GetField(env, value, "status", &field)) return false;
   if (field != nullptr && !GetNumber(env, field, &out->status)) return false;
+  if (!GetField(env, value, "errorMessage", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->error_message)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_media_pick_options_t& value) {
+  Value result = Value::Object();
+  result.Set("filter", Value::Number(static_cast<double>(value.filter)));
+  result.Set("maxSelection", Value::Number(static_cast<double>(value.max_selection)));
+  result.Set("includeLivePhoto", Value::Bool(value.include_live_photo));
+  result.Set("maxDimensionPx", Value::Number(static_cast<double>(value.max_dimension_px)));
+  result.Set("imageQuality", Value::Number(static_cast<double>(value.image_quality)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_media_pick_options_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "MediaPickOptions")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "filter", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->filter)) return false;
+  if (!GetField(env, value, "maxSelection", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->max_selection)) return false;
+  if (!GetField(env, value, "includeLivePhoto", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->include_live_photo)) return false;
+  if (!GetField(env, value, "maxDimensionPx", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->max_dimension_px)) return false;
+  if (!GetField(env, value, "imageQuality", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->image_quality)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_camera_capture_options_t& value) {
+  Value result = Value::Object();
+  result.Set("captureType", Value::Number(static_cast<double>(value.capture_type)));
+  result.Set("preferredCamera", Value::Number(static_cast<double>(value.preferred_camera)));
+  result.Set("maxVideoDurationSeconds", Value::Number(static_cast<double>(value.max_video_duration_seconds)));
+  result.Set("imageQuality", Value::Number(static_cast<double>(value.image_quality)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_camera_capture_options_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "CameraCaptureOptions")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "captureType", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->capture_type)) return false;
+  if (!GetField(env, value, "preferredCamera", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->preferred_camera)) return false;
+  if (!GetField(env, value, "maxVideoDurationSeconds", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->max_video_duration_seconds)) return false;
+  if (!GetField(env, value, "imageQuality", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->image_quality)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_camera_capture_result_t& value) {
+  Value result = Value::Object();
+  result.Set("status", Value::Number(static_cast<double>(value.status)));
+  result.Set("asset", Value::BigInt(value.asset));
+  result.Set("errorMessage", Value::String(value.error_message));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_camera_capture_result_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "CameraCaptureResult")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "status", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->status)) return false;
+  if (!GetOptionalField(env, value, "asset", &field)) return false;
+  if (field != nullptr && !GetHandle(env, field, &out->asset)) return false;
   if (!GetField(env, value, "errorMessage", &field)) return false;
   if (field != nullptr && !GetString(env, field, arena, &out->error_message)) return false;
   return true;

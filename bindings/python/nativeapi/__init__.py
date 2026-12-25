@@ -156,6 +156,18 @@ from .keyboard_monitor import (
 from .launch_at_login import (
     LaunchAtLogin,
 )
+from .media_picker import (
+    CameraCaptureOptions,
+    CameraCaptureResult,
+    CameraDevice,
+    MediaAsset,
+    MediaFilter,
+    MediaPicker,
+    MediaPickOptions,
+    MediaPickSession,
+    MediaPickStatus,
+    MediaType,
+)
 from .menu import (
     Menu,
     MenuBackend,
@@ -420,6 +432,9 @@ __all__ = [
     "Brightness",
     "Button",
     "ButtonClickedEvent",
+    "CameraCaptureOptions",
+    "CameraCaptureResult",
+    "CameraDevice",
     "CanvasView",
     "CaptureSource",
     "CaptureSourceSelectionOptions",
@@ -488,6 +503,13 @@ __all__ = [
     "Label",
     "LaunchAtLogin",
     "LogLevel",
+    "MediaAsset",
+    "MediaFilter",
+    "MediaPickOptions",
+    "MediaPickSession",
+    "MediaPickStatus",
+    "MediaPicker",
+    "MediaType",
     "Menu",
     "MenuBackend",
     "MenuClosedEvent",
