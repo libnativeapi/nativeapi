@@ -2233,6 +2233,178 @@ func SecureStorageIsAvailable() bool {
 	return bool(result)
 }
 
+type BiometricAuthRequestID uint64
+type BiometricType int32
+
+const (
+	BiometricTypeNone        BiometricType = 0
+	BiometricTypeFingerprint BiometricType = 1
+	BiometricTypeFace        BiometricType = 2
+	BiometricTypeIris        BiometricType = 3
+	BiometricTypeOptic       BiometricType = 4
+)
+
+type BiometricAvailability int32
+
+const (
+	BiometricAvailabilityUnknown                BiometricAvailability = 0
+	BiometricAvailabilityAvailable              BiometricAvailability = 1
+	BiometricAvailabilityNoHardware             BiometricAvailability = 2
+	BiometricAvailabilityHardwareUnavailable    BiometricAvailability = 3
+	BiometricAvailabilityNotEnrolled            BiometricAvailability = 4
+	BiometricAvailabilityPasscodeNotSet         BiometricAvailability = 5
+	BiometricAvailabilitySecurityUpdateRequired BiometricAvailability = 6
+)
+
+type BiometricAuthStatus int32
+
+const (
+	BiometricAuthStatusAuthenticated     BiometricAuthStatus = 0
+	BiometricAuthStatusUserCanceled      BiometricAuthStatus = 1
+	BiometricAuthStatusSystemCanceled    BiometricAuthStatus = 2
+	BiometricAuthStatusFallbackRequested BiometricAuthStatus = 3
+	BiometricAuthStatusNotAvailable      BiometricAuthStatus = 4
+	BiometricAuthStatusNotEnrolled       BiometricAuthStatus = 5
+	BiometricAuthStatusPasscodeNotSet    BiometricAuthStatus = 6
+	BiometricAuthStatusLockout           BiometricAuthStatus = 7
+	BiometricAuthStatusLockoutPermanent  BiometricAuthStatus = 8
+	BiometricAuthStatusFailed            BiometricAuthStatus = 9
+)
+
+type BiometricAuthOptions struct {
+	Title                  *string
+	Subtitle               *string
+	FallbackButtonTitle    *string
+	AllowDeviceCredential  bool
+	IsConfirmationRequired bool
+}
+
+func fromCBiometricAuthOptions(raw C.native_biometric_auth_options_t) BiometricAuthOptions {
+	return BiometricAuthOptions{
+		Title:                  optionalStringFromC(raw.title),
+		Subtitle:               optionalStringFromC(raw.subtitle),
+		FallbackButtonTitle:    optionalStringFromC(raw.fallback_button_title),
+		AllowDeviceCredential:  bool(raw.allow_device_credential),
+		IsConfirmationRequired: bool(raw.is_confirmation_required),
+	}
+}
+func toCBiometricAuthOptions(value BiometricAuthOptions) (C.native_biometric_auth_options_t, func()) {
+	var raw C.native_biometric_auth_options_t
+	var cleanup []func()
+	var cField0 *C.char
+	if value.Title != nil {
+		cField0 = C.CString(*value.Title)
+		cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField0)) })
+	}
+	raw.title = cField0
+	var cField1 *C.char
+	if value.Subtitle != nil {
+		cField1 = C.CString(*value.Subtitle)
+		cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField1)) })
+	}
+	raw.subtitle = cField1
+	var cField2 *C.char
+	if value.FallbackButtonTitle != nil {
+		cField2 = C.CString(*value.FallbackButtonTitle)
+		cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField2)) })
+	}
+	raw.fallback_button_title = cField2
+	raw.allow_device_credential = C.bool(value.AllowDeviceCredential)
+	raw.is_confirmation_required = C.bool(value.IsConfirmationRequired)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type BiometricAuthResult struct {
+	Status          BiometricAuthStatus
+	IsAuthenticated bool
+	ErrorMessage    string
+}
+
+func fromCBiometricAuthResult(raw C.native_biometric_auth_result_t) BiometricAuthResult {
+	return BiometricAuthResult{
+		Status:          BiometricAuthStatus(raw.status),
+		IsAuthenticated: bool(raw.is_authenticated),
+		ErrorMessage:    C.GoString(raw.error_message),
+	}
+}
+func toCBiometricAuthResult(value BiometricAuthResult) (C.native_biometric_auth_result_t, func()) {
+	var raw C.native_biometric_auth_result_t
+	var cleanup []func()
+	raw.status = C.native_biometric_auth_status_t(value.Status)
+	raw.is_authenticated = C.bool(value.IsAuthenticated)
+	cField2 := C.CString(value.ErrorMessage)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField2)) })
+	raw.error_message = cField2
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type biometricAuth struct{}
+
+var BiometricAuth = biometricAuth{}
+
+func (ba biometricAuth) IsSupported() bool {
+	result := C.native_biometric_auth_is_supported()
+	return bool(result)
+}
+func (ba biometricAuth) Availability() BiometricAvailability {
+	result := C.native_biometric_auth_get_availability()
+	return BiometricAvailability(result)
+}
+func (ba biometricAuth) IsDeviceCredentialAvailable() bool {
+	result := C.native_biometric_auth_is_device_credential_available()
+	return bool(result)
+}
+func (ba biometricAuth) AvailableTypes() []BiometricType {
+	result := C.native_biometric_auth_get_available_types()
+	defer C.native_biometric_type_list_free(&result)
+	return func() []BiometricType {
+		if (result).values == nil || (result).count <= 0 {
+			return make([]BiometricType, 0)
+		}
+		values := unsafe.Slice((result).values, int((result).count))
+		result := make([]BiometricType, len(values))
+		for i, v := range values {
+			result[i] = BiometricType(v)
+		}
+		return result
+	}()
+}
+func (ba biometricAuth) Authenticate(reason string, options BiometricAuthOptions, callback func(BiometricAuthResult)) BiometricAuthRequestID {
+	cArg0 := C.CString(reason)
+	defer C.free(unsafe.Pointer(cArg0))
+	cArg1, cArg1Cleanup := toCBiometricAuthOptions(options)
+	defer cArg1Cleanup()
+	var cArg2Fn C.native_biometric_auth_authenticate_callback_t
+	var cArg2Data unsafe.Pointer
+	var cArg2Release C.native_release_user_data_t
+	if callback != nil {
+		cArg2Data = newCallback(callback)
+		cArg2Fn = C.native_biometric_auth_authenticate_callback_t(C.go_get_native_biometric_auth_authenticate_callback_t())
+		cArg2Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	result := C.native_biometric_auth_authenticate(cArg0, cArg1, cArg2Fn, cArg2Data, cArg2Release)
+	return BiometricAuthRequestID(result)
+}
+func (ba biometricAuth) CancelAuthentication(requestID BiometricAuthRequestID) error {
+	result := C.native_biometric_auth_cancel_authentication(C.native_biometric_auth_request_id_t(requestID))
+	if !bool(result) {
+		return nativeError("BiometricAuth.CancelAuthentication")
+	}
+	return nil
+}
+func (ba biometricAuth) IsAuthenticationPending(requestID BiometricAuthRequestID) bool {
+	result := C.native_biometric_auth_is_authentication_pending(C.native_biometric_auth_request_id_t(requestID))
+	return bool(result)
+}
+
 type LaunchAtLogin struct{ *nativeHandle }
 
 func wrapLaunchAtLogin(value uint64, borrowed bool) *LaunchAtLogin {
@@ -8843,6 +9015,25 @@ func listWindowFromC(raw C.native_window_list_t, borrowed bool) []*Window {
 		result[i] = wrapWindow(uint64(handle), borrowed)
 	}
 	return result
+}
+
+//export goCall_native_biometric_auth_authenticate_callback_t
+func goCall_native_biometric_auth_authenticate_callback_t(handle C.uintptr_t, arg0 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	if arg0 == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(BiometricAuthResult))(fromCBiometricAuthResult(*(*C.native_biometric_auth_result_t)(arg0)))
+	accept = true
 }
 
 //export goCall_native_checkbox_set_changed_handler_callback_t

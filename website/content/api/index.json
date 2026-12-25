@@ -881,6 +881,116 @@
       ]
     },
     {
+      "id": "biometric_auth",
+      "header": "biometric_auth.h",
+      "items": [
+        {
+          "key": "BiometricAuth",
+          "kind": "singleton",
+          "summary": "Cross-platform biometric and device-credential user authentication.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "BiometricAuthOptions",
+          "kind": "struct",
+          "summary": "Configuration options for a biometric authentication prompt.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "BiometricAuthResult",
+          "kind": "struct",
+          "summary": "Outcome payload delivered when an authentication request settles.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "BiometricType",
+          "kind": "enum",
+          "summary": "Biometric hardware modality supported by the device.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "BiometricAvailability",
+          "kind": "enum",
+          "summary": "Readiness state of biometric authentication on the current device.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "BiometricAuthStatus",
+          "kind": "enum",
+          "summary": "Final outcome of a biometric or device-credential authentication request.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "BiometricAuthRequestId",
+          "kind": "alias",
+          "summary": "Opaque identifier for an in-flight biometric authentication request.",
+          "languages": [
+            "cpp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "launch_at_login",
       "header": "launch_at_login.h",
       "items": [

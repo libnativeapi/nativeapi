@@ -20,6 +20,7 @@ export * from "./system_typography.ts";
 export * from "./font_manager.ts";
 export * from "./preferences.ts";
 export * from "./secure_storage.ts";
+export * from "./biometric_auth.ts";
 export * from "./launch_at_login.ts";
 export * from "./message_dialog.ts";
 export * from "./file_dialog.ts";
