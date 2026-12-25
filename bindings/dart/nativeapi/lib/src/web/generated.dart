@@ -928,14 +928,184 @@ class FileDialog {
   String? get lastError => unsupported();
 }
 
+class NotificationPermissionOptions {
+  const NotificationPermissionOptions({
+    required this.allowAlert,
+    required this.allowSound,
+    required this.allowBadge,
+    required this.allowProvisional,
+  });
+
+  final bool allowAlert;
+  final bool allowSound;
+  final bool allowBadge;
+  final bool allowProvisional;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is NotificationPermissionOptions &&
+          other.allowAlert == allowAlert &&
+          other.allowSound == allowSound &&
+          other.allowBadge == allowBadge &&
+          other.allowProvisional == allowProvisional);
+
+  @override
+  int get hashCode =>
+      Object.hash(allowAlert, allowSound, allowBadge, allowProvisional);
+
+  @override
+  String toString() =>
+      'NotificationPermissionOptions(allowAlert: $allowAlert, allowSound: $allowSound, allowBadge: $allowBadge, allowProvisional: $allowProvisional)';
+}
+
+class NotificationPermissionResult {
+  const NotificationPermissionResult({required this.status});
+
+  final NotificationPermissionStatus status;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is NotificationPermissionResult && other.status == status);
+
+  @override
+  int get hashCode => status.hashCode;
+
+  @override
+  String toString() => 'NotificationPermissionResult(status: $status)';
+}
+
+class NotificationChannel {
+  const NotificationChannel({
+    required this.id,
+    required this.name,
+    required this.description,
+    required this.importance,
+    required this.enableSound,
+    required this.enableVibration,
+    required this.showBadge,
+  });
+
+  final String? id;
+  final String? name;
+  final String? description;
+  final NotificationImportance importance;
+  final bool enableSound;
+  final bool enableVibration;
+  final bool showBadge;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is NotificationChannel &&
+          other.id == id &&
+          other.name == name &&
+          other.description == description &&
+          other.importance == importance &&
+          other.enableSound == enableSound &&
+          other.enableVibration == enableVibration &&
+          other.showBadge == showBadge);
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    description,
+    importance,
+    enableSound,
+    enableVibration,
+    showBadge,
+  );
+
+  @override
+  String toString() =>
+      'NotificationChannel(id: $id, name: $name, description: $description, importance: $importance, enableSound: $enableSound, enableVibration: $enableVibration, showBadge: $showBadge)';
+}
+
+class NotificationRequest {
+  const NotificationRequest({
+    required this.tag,
+    required this.title,
+    required this.subtitle,
+    required this.body,
+    required this.channelId,
+    required this.payload,
+    this.actions = const [],
+    required this.isSilent,
+    required this.badgeNumber,
+    required this.delayMs,
+  });
+
+  final String? tag;
+  final String? title;
+  final String? subtitle;
+  final String? body;
+  final String? channelId;
+  final String? payload;
+  final List<String> actions;
+  final bool isSilent;
+  final int badgeNumber;
+  final int delayMs;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is NotificationRequest &&
+          other.tag == tag &&
+          other.title == title &&
+          other.subtitle == subtitle &&
+          other.body == body &&
+          other.channelId == channelId &&
+          other.payload == payload &&
+          _listEquals(other.actions, actions) &&
+          other.isSilent == isSilent &&
+          other.badgeNumber == badgeNumber &&
+          other.delayMs == delayMs);
+
+  @override
+  int get hashCode => Object.hash(
+    tag,
+    title,
+    subtitle,
+    body,
+    channelId,
+    payload,
+    Object.hashAll(actions),
+    isSilent,
+    badgeNumber,
+    delayMs,
+  );
+
+  @override
+  String toString() =>
+      'NotificationRequest(tag: $tag, title: $title, subtitle: $subtitle, body: $body, channelId: $channelId, payload: $payload, actions: $actions, isSilent: $isSilent, badgeNumber: $badgeNumber, delayMs: $delayMs)';
+
+  static bool _listEquals<T>(List<T> a, List<T> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+}
+
 sealed class NotificationEvent {
   const NotificationEvent();
 }
 
 final class NotificationActivatedEvent extends NotificationEvent {
-  const NotificationActivatedEvent({required this.argument});
+  const NotificationActivatedEvent({
+    required this.argument,
+    required this.tag,
+    required this.actionIndex,
+    required this.payload,
+  });
 
   final String? argument;
+  final String? tag;
+  final int actionIndex;
+  final String? payload;
 }
 
 final class NotificationShownEvent extends NotificationEvent {
@@ -968,6 +1138,16 @@ class NotificationManager {
     NotificationShortcutPolicy shortcutPolicy,
   ) => unsupported();
   void shutdown() => unsupported();
+  void getPermissionStatusAsync(
+    void Function(NotificationPermissionResult) callback,
+  ) => unsupported();
+  void requestPermissionAsync(
+    NotificationPermissionOptions options,
+    void Function(NotificationPermissionResult) callback,
+  ) => unsupported();
+  bool registerChannel(NotificationChannel channel) => unsupported();
+  void postAsync(NotificationRequest request, void Function(bool) callback) =>
+      unsupported();
   bool show(String title, String message, String tag, String buttonLabel) =>
       unsupported();
   bool showLocal(
@@ -979,6 +1159,7 @@ class NotificationManager {
     List<String> actions,
   ) => unsupported();
   bool remove(String tag) => unsupported();
+  bool removeAll() => unsupported();
   String? getLastError() => unsupported();
   ListenerId addListener(FutureOr<void> Function(NotificationEvent) callback) =>
       unsupported();

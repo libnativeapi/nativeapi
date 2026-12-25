@@ -993,7 +993,67 @@
         {
           "key": "NotificationManager",
           "kind": "singleton",
-          "summary": "Posts system notifications. Subscribe before initialization for activation events. Desktop calls belong on the UI thread. Events use the main dispatcher.",
+          "summary": "Posts system notifications across desktop and mobile platforms. Subscribe before initialization to receive cold-launch activation events. Desktop calls belong on the UI thread. Events and async callbacks use the main dispatcher.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NotificationPermissionOptions",
+          "kind": "struct",
+          "summary": "Options for requesting notification authorization.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NotificationPermissionResult",
+          "kind": "struct",
+          "summary": "Result of a notification permission query or request. Value wrapper required by codegen (avoids bare scalar Enum callback C++ type mismatch).",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NotificationChannel",
+          "kind": "struct",
+          "summary": "Configuration for a notification channel (Android) or slot (OpenHarmony).",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NotificationRequest",
+          "kind": "struct",
+          "summary": "Structured local notification request.",
           "languages": [
             "cpp",
             "csharp",
@@ -1024,6 +1084,36 @@
           "key": "NotificationCloseReason",
           "kind": "enum",
           "summary": "Reason reported by the desktop notification service.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NotificationPermissionStatus",
+          "kind": "enum",
+          "summary": "Authorization state for system notifications.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NotificationImportance",
+          "kind": "enum",
+          "summary": "Importance level for a notification channel or slot.",
           "languages": [
             "cpp",
             "csharp",

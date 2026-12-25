@@ -1783,21 +1783,30 @@ fn callback_trampoline(module: &mut Module, params: &[TypeRef], target: &str) ->
         let names = (0..params.len())
             .map(|i| format!("a{i}"))
             .collect::<Vec<_>>();
+        let single_arg = params.len() == 1;
+        let wrap = |expr: String| {
+            // Avoid ruff UP034 extraneous parentheses on single-argument calls.
+            if single_arg {
+                expr
+            } else {
+                format!("({expr})")
+            }
+        };
         let values = params
             .iter()
             .zip(&names)
             .map(|(ty, name)| match ty {
                 TypeRef::Struct { name: ty_name, .. } => {
                     let converted = owned_value(module, ty, &format!("{name}.contents"));
-                    format!("({converted} if {name} else {}())", module.qual(ty_name))
+                    wrap(format!("{converted} if {name} else {}()", module.qual(ty_name)))
                 }
                 TypeRef::Vector { .. } => {
                     let converted = owned_value(module, ty, &format!("{name}.contents"));
-                    format!("({converted} if {name} else [])")
+                    wrap(format!("{converted} if {name} else []"))
                 }
                 TypeRef::Map { .. } => {
                     let converted = owned_value(module, ty, &format!("{name}.contents"));
-                    format!("({converted} if {name} else {{}})")
+                    wrap(format!("{converted} if {name} else {{}}"))
                 }
                 _ => owned_value(module, ty, name),
             })

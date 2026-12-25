@@ -10,6 +10,48 @@ using System.Threading;
 namespace CNativeAPI;
 
 [StructLayout(LayoutKind.Sequential)]
+public struct native_notification_permission_options_t
+{
+    public byte allow_alert;
+    public byte allow_sound;
+    public byte allow_badge;
+    public byte allow_provisional;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct native_notification_permission_result_t
+{
+    public int status;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct native_notification_channel_t
+{
+    public IntPtr id;
+    public IntPtr name;
+    public IntPtr description;
+    public int importance;
+    public byte enable_sound;
+    public byte enable_vibration;
+    public byte show_badge;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct native_notification_request_t
+{
+    public IntPtr tag;
+    public IntPtr title;
+    public IntPtr subtitle;
+    public IntPtr body;
+    public IntPtr channel_id;
+    public IntPtr payload;
+    public native_string_list_t actions;
+    public byte is_silent;
+    public int badge_number;
+    public long delay_ms;
+}
+
+[StructLayout(LayoutKind.Sequential)]
 public struct native_notification_event_t
 {
     public int type;
@@ -28,6 +70,9 @@ public struct native_notification_event_t
     public struct ActivatedData
     {
         public IntPtr argument;
+        public IntPtr tag;
+        public int action_index;
+        public IntPtr payload;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -54,6 +99,15 @@ public struct native_notification_event_t
 [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 public delegate void NotificationEventNativeCallback(IntPtr evt, IntPtr userData);
 
+[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+public delegate void NotificationManagerGetPermissionStatusAsyncCallbackNativeCallback(IntPtr arg0, ulong delivery, IntPtr userData);
+
+[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+public delegate void NotificationManagerPostAsyncCallbackNativeCallback([MarshalAs(UnmanagedType.I1)] bool arg0, IntPtr userData);
+
+[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+public delegate void NotificationManagerRequestPermissionAsyncCallbackNativeCallback(IntPtr arg0, ulong delivery, IntPtr userData);
+
 public static partial class Interop
 {
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
@@ -70,7 +124,15 @@ public static partial class Interop
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool native_notification_manager_register_channel(native_notification_channel_t channel);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
     public static extern bool native_notification_manager_remove([MarshalAs(UnmanagedType.LPUTF8Str)] string? tag);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool native_notification_manager_remove_all();
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
@@ -91,6 +153,21 @@ public static partial class Interop
     public static extern ulong native_notification_manager_add_listener(NotificationEventNativeCallback callback, IntPtr userData, ReleaseUserDataNativeCallback releaseUserData);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_notification_channel_free(ref native_notification_channel_t value);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_notification_manager_get_permission_status_async(NotificationManagerGetPermissionStatusAsyncCallbackNativeCallback callback, IntPtr callback_user_data, ReleaseUserDataNativeCallback callback_release_user_data);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_notification_manager_post_async(native_notification_request_t request, NotificationManagerPostAsyncCallbackNativeCallback callback, IntPtr callback_user_data, ReleaseUserDataNativeCallback callback_release_user_data);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_notification_manager_request_permission_async(native_notification_permission_options_t options, NotificationManagerRequestPermissionAsyncCallbackNativeCallback callback, IntPtr callback_user_data, ReleaseUserDataNativeCallback callback_release_user_data);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void native_notification_manager_shutdown();
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_notification_request_free(ref native_notification_request_t value);
 }
 
