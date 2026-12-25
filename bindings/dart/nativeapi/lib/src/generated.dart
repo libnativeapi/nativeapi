@@ -36,6 +36,7 @@ export 'screen_capturer.dart';
 export 'screen_recorder.dart';
 export 'scroll_view.dart';
 export 'secure_storage.dart';
+export 'sensor_manager.dart';
 export 'shared_types.dart';
 export 'shortcut.dart';
 export 'shortcut_manager.dart';

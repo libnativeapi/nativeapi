@@ -29,6 +29,7 @@ void RegisterMessageDialog(napi_env env, napi_value exports);
 void RegisterFileDialog(napi_env env, napi_value exports);
 void RegisterNotificationManager(napi_env env, napi_value exports);
 void RegisterPermissionManager(napi_env env, napi_value exports);
+void RegisterSensorManager(napi_env env, napi_value exports);
 void RegisterImage(napi_env env, napi_value exports);
 void RegisterCaptureSource(napi_env env, napi_value exports);
 void RegisterScreenCapturer(napi_env env, napi_value exports);
@@ -81,6 +82,7 @@ void RegisterGenerated(napi_env env, napi_value exports) {
   RegisterFileDialog(env, exports);
   RegisterNotificationManager(env, exports);
   RegisterPermissionManager(env, exports);
+  RegisterSensorManager(env, exports);
   RegisterImage(env, exports);
   RegisterCaptureSource(env, exports);
   RegisterScreenCapturer(env, exports);

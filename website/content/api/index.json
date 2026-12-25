@@ -1164,6 +1164,72 @@
       ]
     },
     {
+      "id": "sensor_manager",
+      "header": "sensor_manager.h",
+      "items": [
+        {
+          "key": "SensorManager",
+          "kind": "singleton",
+          "summary": "Unified cross-platform hardware sensor manager and ear-proximity screen-off controller.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "SensorType",
+          "kind": "enum",
+          "summary": "Hardware sensor categories exposed by SensorManager.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "SensorSamplingRate",
+          "kind": "enum",
+          "summary": "Requested sampling rate tier for continuous sensors.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "SensorEvent",
+          "kind": "event",
+          "summary": "Base class for all hardware sensor reading events emitted by SensorManager.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "image",
       "header": "image.h",
       "items": [

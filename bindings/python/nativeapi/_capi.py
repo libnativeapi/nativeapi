@@ -209,6 +209,26 @@ class native_permission_result_t(Structure):
     pass
 
 
+class native_sensor_event_vector_t(Structure):
+    pass
+
+
+class native_sensor_event_proximity_t(Structure):
+    pass
+
+
+class native_sensor_event_scalar_t(Structure):
+    pass
+
+
+class native_sensor_event_data_t(Union):
+    pass
+
+
+class native_sensor_event_t(Structure):
+    pass
+
+
 class native_capture_source_selection_options_t(Structure):
     pass
 
@@ -703,6 +723,11 @@ native_screen_recording_event_callback_t = CFUNCTYPE(
     POINTER(native_screen_recording_event_t),
     c_void_p,
 )
+native_sensor_event_callback_t = CFUNCTYPE(
+    None,
+    POINTER(native_sensor_event_t),
+    c_void_p,
+)
 native_shortcut_event_callback_t = CFUNCTYPE(
     None,
     POINTER(native_shortcut_event_t),
@@ -917,6 +942,29 @@ native_permission_result_t._fields_ = [
     ("permission", c_int),
     ("status", c_int),
     ("error_message", c_char_p),
+]
+native_sensor_event_vector_t._fields_ = [
+    ("x", c_double),
+    ("y", c_double),
+    ("z", c_double),
+]
+native_sensor_event_proximity_t._fields_ = [
+    ("is_near", c_bool),
+    ("distance_cm", c_double),
+]
+native_sensor_event_scalar_t._fields_ = [
+    ("value", c_double),
+]
+native_sensor_event_data_t._fields_ = [
+    ("vector", native_sensor_event_vector_t),
+    ("proximity", native_sensor_event_proximity_t),
+    ("scalar", native_sensor_event_scalar_t),
+]
+native_sensor_event_t._fields_ = [
+    ("type", c_int),
+    ("sensor_type", c_int),
+    ("sensor_timestamp_ns", c_longlong),
+    ("data", native_sensor_event_data_t),
 ]
 native_capture_source_selection_options_t._fields_ = [
     ("allow_displays", c_bool),
@@ -1700,6 +1748,19 @@ native_permission_manager_is_rationale_recommended = function("native_permission
 native_permission_manager_request = function("native_permission_manager_request", None, [c_int, native_callback_permission_result_payload_t, c_void_p, native_release_user_data_t])
 native_permission_manager_request_multiple = function("native_permission_manager_request_multiple", None, [POINTER(native_permission_request_item_t), c_size_t, native_callback_permission_batch_result_payload_t, c_void_p, native_release_user_data_t])
 native_permission_manager_open_app_settings_async = function("native_permission_manager_open_app_settings_async", None, [native_bool_callback_t, c_void_p, native_release_user_data_t])
+
+# sensor_manager.h
+
+native_sensor_manager_is_supported = function("native_sensor_manager_is_supported", c_bool, [])
+native_sensor_manager_is_sensor_available = function("native_sensor_manager_is_sensor_available", c_bool, [c_int])
+native_sensor_manager_start_sensor = function("native_sensor_manager_start_sensor", c_bool, [c_int, c_int])
+native_sensor_manager_stop_sensor = function("native_sensor_manager_stop_sensor", c_bool, [c_int])
+native_sensor_manager_stop_all_sensors = function("native_sensor_manager_stop_all_sensors", None, [])
+native_sensor_manager_is_sensor_active = function("native_sensor_manager_is_sensor_active", c_bool, [c_int])
+native_sensor_manager_set_proximity_screen_off_enabled = function("native_sensor_manager_set_proximity_screen_off_enabled", c_bool, [c_bool])
+native_sensor_manager_is_proximity_screen_off_enabled = function("native_sensor_manager_is_proximity_screen_off_enabled", c_bool, [])
+native_sensor_manager_add_listener = function("native_sensor_manager_add_listener", c_uint64, [native_sensor_event_callback_t, c_void_p, native_release_user_data_t])
+native_sensor_manager_remove_listener = function("native_sensor_manager_remove_listener", c_bool, [c_uint64])
 
 # image.h
 

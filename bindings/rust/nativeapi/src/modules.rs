@@ -41,6 +41,7 @@ pub mod screen_capturer;
 pub mod screen_recorder;
 pub mod scroll_view;
 pub mod secure_storage;
+pub mod sensor_manager;
 pub mod shortcut;
 pub mod shortcut_manager;
 pub mod system_typography;
@@ -94,6 +95,7 @@ pub use screen_capturer::{CaptureSourceSelectionOptions, ScreenCaptureOptions, S
 pub use screen_recorder::{ScreenRecordingState, ScreenRecordingOptions, ScreenRecordingEvent, ScreenRecorder, ScreenRecorderRef};
 pub use scroll_view::{ScrollView, ScrollViewRef};
 pub use secure_storage::{SecureStorage, SecureStorageRef};
+pub use sensor_manager::{SensorType, SensorSamplingRate, SensorEvent, SensorManager};
 pub use shortcut::{ShortcutId, ShortcutScope, ShortcutOptions, ShortcutEvent, Shortcut, ShortcutRef};
 pub use shortcut_manager::{ShortcutManager};
 pub use system_typography::{ControlSize, SystemFontInfo, ControlSizingMetrics, SystemTypographySnapshot, SystemTypographyEvent, SystemTypography};

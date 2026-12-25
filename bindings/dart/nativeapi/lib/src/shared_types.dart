@@ -685,6 +685,88 @@ enum PermissionStatus {
   };
 }
 
+/// Hardware sensor categories exposed by SensorManager.
+enum SensorType {
+  /// Neutral default / unrecognized sensor type.
+  unknown(0),
+
+  /// 3-axis accelerometer including gravity, normalized to m/s^2.
+  accelerometer(1),
+
+  /// 3-axis linear acceleration excluding gravity, normalized to m/s^2.
+  userAccelerometer(2),
+
+  /// 3-axis gyroscope measuring angular velocity in rad/s.
+  gyroscope(3),
+
+  /// 3-axis magnetometer measuring geomagnetic field in microtesla (uT).
+  magnetometer(4),
+
+  /// Ear/object proximity sensor reporting near/far state and optional distance in cm.
+  proximity(5),
+
+  /// Ambient light sensor measuring illuminance in lux (unsupported on iOS).
+  ambientLight(6),
+
+  /// Barometric pressure sensor measuring atmospheric pressure in hPa.
+  barometer(7),
+
+  /// Cumulative step counter since boot/session (may require Permission::Sensors).
+  stepCounter(8);
+
+  /// Creates a [SensorType] with its native integer [value].
+  const SensorType(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [SensorType] matching [value], falling back to [SensorType.unknown].
+  static SensorType fromValue(int value) => switch (value) {
+    0 => SensorType.unknown,
+    1 => SensorType.accelerometer,
+    2 => SensorType.userAccelerometer,
+    3 => SensorType.gyroscope,
+    4 => SensorType.magnetometer,
+    5 => SensorType.proximity,
+    6 => SensorType.ambientLight,
+    7 => SensorType.barometer,
+    8 => SensorType.stepCounter,
+    _ => SensorType.unknown,
+  };
+}
+
+/// Requested sampling rate tier for continuous sensors.
+///
+/// The C++ sampling layer enforces a hard 100 Hz (10 ms minimum interval) cap even for SensorSamplingRate::Fastest to avoid Android 12+ `HIGH_SAMPLING_RATE_SENSORS` security exceptions and prevent cross-FFI main-thread queue flooding.
+enum SensorSamplingRate {
+  /// Low-rate sampling (~5 Hz / 200 ms interval).
+  normal(0),
+
+  /// UI-oriented sampling (~16 Hz / 60 ms interval).
+  ui(1),
+
+  /// Game-oriented sampling (~50 Hz / 20 ms interval).
+  game(2),
+
+  /// Fastest permitted sampling, hard-capped at 100 Hz (10 ms interval) in C++.
+  fastest(3);
+
+  /// Creates a [SensorSamplingRate] with its native integer [value].
+  const SensorSamplingRate(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [SensorSamplingRate] matching [value], falling back to [SensorSamplingRate.normal].
+  static SensorSamplingRate fromValue(int value) => switch (value) {
+    0 => SensorSamplingRate.normal,
+    1 => SensorSamplingRate.ui,
+    2 => SensorSamplingRate.game,
+    3 => SensorSamplingRate.fastest,
+    _ => SensorSamplingRate.normal,
+  };
+}
+
 /// The kind of content bound to a capture source.
 enum CaptureSourceType {
   /// No live target.

@@ -227,6 +227,15 @@ from .scroll_view import (
 from .secure_storage import (
     SecureStorage,
 )
+from .sensor_manager import (
+    SensorEvent,
+    SensorManager,
+    SensorProximityEvent,
+    SensorSamplingRate,
+    SensorScalarEvent,
+    SensorType,
+    SensorVectorEvent,
+)
 from .shortcut import (
     Shortcut,
     ShortcutActivatedEvent,
@@ -542,6 +551,13 @@ __all__ = [
     "ScreenRecordingState",
     "ScrollView",
     "SecureStorage",
+    "SensorEvent",
+    "SensorManager",
+    "SensorProximityEvent",
+    "SensorSamplingRate",
+    "SensorScalarEvent",
+    "SensorType",
+    "SensorVectorEvent",
     "Separator",
     "SeparatorOrientation",
     "Shortcut",
