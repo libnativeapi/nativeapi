@@ -1457,7 +1457,6 @@ name = "nativeapi"
 version = "0.6.3"
 dependencies = [
  "cnativeapi",
- "thiserror 2.0.21",
 ]
 
 [[package]]
