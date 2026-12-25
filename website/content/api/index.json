@@ -1374,6 +1374,57 @@
       ]
     },
     {
+      "id": "audio_player",
+      "header": "audio_player.h",
+      "items": [
+        {
+          "key": "AudioPlayer",
+          "kind": "class",
+          "summary": "Lightweight multi-instance audio player for local files and streaming URLs.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "AudioPlayerState",
+          "kind": "enum",
+          "summary": "Lifecycle and playback state of an AudioPlayer instance.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "AudioPlayerEvent",
+          "kind": "event",
+          "summary": "Base class for all audio player events.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "window_shape",
       "header": "window_shape.h",
       "items": [

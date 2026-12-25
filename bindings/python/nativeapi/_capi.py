@@ -261,6 +261,22 @@ class native_audio_session_event_t(Structure):
     pass
 
 
+class native_audio_player_event_state_changed_t(Structure):
+    pass
+
+
+class native_audio_player_event_failed_t(Structure):
+    pass
+
+
+class native_audio_player_event_data_t(Union):
+    pass
+
+
+class native_audio_player_event_t(Structure):
+    pass
+
+
 class native_text_range_t(Structure):
     pass
 
@@ -584,6 +600,11 @@ native_application_event_callback_t = CFUNCTYPE(
 native_audio_capture_event_callback_t = CFUNCTYPE(
     None,
     POINTER(native_audio_capture_event_t),
+    c_void_p,
+)
+native_audio_player_event_callback_t = CFUNCTYPE(
+    None,
+    POINTER(native_audio_player_event_t),
     c_void_p,
 )
 native_audio_session_event_callback_t = CFUNCTYPE(
@@ -951,6 +972,20 @@ native_audio_session_event_data_t._fields_ = [
 native_audio_session_event_t._fields_ = [
     ("type", c_int),
     ("data", native_audio_session_event_data_t),
+]
+native_audio_player_event_state_changed_t._fields_ = [
+    ("state", c_int),
+]
+native_audio_player_event_failed_t._fields_ = [
+    ("message", c_char_p),
+]
+native_audio_player_event_data_t._fields_ = [
+    ("state_changed", native_audio_player_event_state_changed_t),
+    ("failed", native_audio_player_event_failed_t),
+]
+native_audio_player_event_t._fields_ = [
+    ("type", c_int),
+    ("data", native_audio_player_event_data_t),
 ]
 native_text_range_t._fields_ = [
     ("start", c_ulong),
@@ -1734,6 +1769,30 @@ native_audio_session_is_speakerphone_on = function("native_audio_session_is_spea
 native_audio_session_get_current_route = function("native_audio_session_get_current_route", c_int, [])
 native_audio_session_add_listener = function("native_audio_session_add_listener", c_uint64, [native_audio_session_event_callback_t, c_void_p, native_release_user_data_t])
 native_audio_session_remove_listener = function("native_audio_session_remove_listener", c_bool, [c_uint64])
+
+# audio_player.h
+
+native_audio_player_free = function("native_audio_player_free", None, [c_uint64])
+native_audio_player_create = function("native_audio_player_create", c_uint64, [])
+native_audio_player_is_supported = function("native_audio_player_is_supported", c_bool, [])
+native_audio_player_set_source_file = function("native_audio_player_set_source_file", c_bool, [c_uint64, c_char_p])
+native_audio_player_set_source_url = function("native_audio_player_set_source_url", c_bool, [c_uint64, c_char_p])
+native_audio_player_play = function("native_audio_player_play", c_bool, [c_uint64])
+native_audio_player_pause = function("native_audio_player_pause", c_bool, [c_uint64])
+native_audio_player_stop = function("native_audio_player_stop", c_bool, [c_uint64])
+native_audio_player_seek = function("native_audio_player_seek", c_bool, [c_uint64, c_double])
+native_audio_player_set_volume = function("native_audio_player_set_volume", None, [c_uint64, c_double])
+native_audio_player_get_volume = function("native_audio_player_get_volume", c_double, [c_uint64])
+native_audio_player_set_playback_rate = function("native_audio_player_set_playback_rate", c_bool, [c_uint64, c_double])
+native_audio_player_get_playback_rate = function("native_audio_player_get_playback_rate", c_double, [c_uint64])
+native_audio_player_set_looping = function("native_audio_player_set_looping", None, [c_uint64, c_bool])
+native_audio_player_is_looping = function("native_audio_player_is_looping", c_bool, [c_uint64])
+native_audio_player_get_duration = function("native_audio_player_get_duration", c_double, [c_uint64])
+native_audio_player_get_position = function("native_audio_player_get_position", c_double, [c_uint64])
+native_audio_player_get_state = function("native_audio_player_get_state", c_int, [c_uint64])
+native_audio_player_is_playing = function("native_audio_player_is_playing", c_bool, [c_uint64])
+native_audio_player_add_listener = function("native_audio_player_add_listener", c_uint64, [c_uint64, native_audio_player_event_callback_t, c_void_p, native_release_user_data_t])
+native_audio_player_remove_listener = function("native_audio_player_remove_listener", c_bool, [c_uint64, c_uint64])
 
 # window_shape.h
 

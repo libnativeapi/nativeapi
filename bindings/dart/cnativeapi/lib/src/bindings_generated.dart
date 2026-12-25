@@ -1434,6 +1434,87 @@ typedef native_audio_session_event_callback_t_async =
         )
       >
     >;
+
+enum native_audio_player_state_t {
+  NATIVE_AUDIO_PLAYER_STATE_IDLE(0),
+  NATIVE_AUDIO_PLAYER_STATE_LOADING(1),
+  NATIVE_AUDIO_PLAYER_STATE_READY(2),
+  NATIVE_AUDIO_PLAYER_STATE_PLAYING(3),
+  NATIVE_AUDIO_PLAYER_STATE_PAUSED(4),
+  NATIVE_AUDIO_PLAYER_STATE_COMPLETED(5),
+  NATIVE_AUDIO_PLAYER_STATE_ERROR(6);
+
+  final int value;
+  const native_audio_player_state_t(this.value);
+  static native_audio_player_state_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_audio_player_state_t: $value',
+    ),
+  );
+}
+
+typedef native_audio_player_t = Uint64;
+const int NATIVE_INVALID_AUDIO_PLAYER = 0;
+
+enum native_audio_player_event_type_t {
+  NATIVE_AUDIO_PLAYER_EVENT_TYPE_STATE_CHANGED(0),
+  NATIVE_AUDIO_PLAYER_EVENT_TYPE_COMPLETED(1),
+  NATIVE_AUDIO_PLAYER_EVENT_TYPE_FAILED(2);
+
+  final int value;
+  const native_audio_player_event_type_t(this.value);
+  static native_audio_player_event_type_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_audio_player_event_type_t: $value',
+        ),
+      );
+}
+
+final class native_audio_player_event_t extends Struct {
+  @UnsignedInt()
+  external int typeAsInt;
+  native_audio_player_event_type_t get type =>
+      native_audio_player_event_type_t.fromValue(typeAsInt);
+  set type(native_audio_player_event_type_t value) => typeAsInt = value.value;
+  external _native_audio_player_event_data_t data;
+}
+
+final class _native_audio_player_event_data_t extends Union {
+  external _native_audio_player_event_state_changed_t state_changed;
+  external _native_audio_player_event_failed_t failed;
+}
+
+final class _native_audio_player_event_state_changed_t extends Struct {
+  @UnsignedInt()
+  external int stateAsInt;
+  native_audio_player_state_t get state =>
+      native_audio_player_state_t.fromValue(stateAsInt);
+  set state(native_audio_player_state_t value) => stateAsInt = value.value;
+}
+
+final class _native_audio_player_event_failed_t extends Struct {
+  external Pointer<Char> message;
+}
+
+typedef native_audio_player_event_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(Pointer<native_audio_player_event_t>, Pointer<Void>)
+      >
+    >;
+typedef native_audio_player_event_callback_t_async =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_audio_player_event_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
 typedef native_window_shape_t = Uint64;
 const int NATIVE_INVALID_WINDOW_SHAPE = 0;
 typedef native_window_shadow_t = Uint64;
@@ -4628,6 +4709,98 @@ external int native_audio_session_add_listener_async(
 );
 @Native<Bool Function(native_listener_id_t)>()
 external bool native_audio_session_remove_listener(int listener_id);
+@Native<native_audio_player_t Function()>()
+external int native_audio_player_create();
+@Native<Bool Function()>()
+external bool native_audio_player_is_supported();
+@Native<Bool Function(native_audio_player_t, Pointer<Char>)>()
+external bool native_audio_player_set_source_file(
+  int audio_player,
+  Pointer<Char> file_path,
+);
+@Native<Bool Function(native_audio_player_t, Pointer<Char>)>()
+external bool native_audio_player_set_source_url(
+  int audio_player,
+  Pointer<Char> url,
+);
+@Native<Bool Function(native_audio_player_t)>()
+external bool native_audio_player_play(int audio_player);
+@Native<Bool Function(native_audio_player_t)>()
+external bool native_audio_player_pause(int audio_player);
+@Native<Bool Function(native_audio_player_t)>()
+external bool native_audio_player_stop(int audio_player);
+@Native<Bool Function(native_audio_player_t, Double)>()
+external bool native_audio_player_seek(
+  int audio_player,
+  double position_seconds,
+);
+@Native<Void Function(native_audio_player_t, Double)>()
+external void native_audio_player_set_volume(int audio_player, double volume);
+@Native<Double Function(native_audio_player_t)>()
+external double native_audio_player_get_volume(int audio_player);
+@Native<Bool Function(native_audio_player_t, Double)>()
+external bool native_audio_player_set_playback_rate(
+  int audio_player,
+  double rate,
+);
+@Native<Double Function(native_audio_player_t)>()
+external double native_audio_player_get_playback_rate(int audio_player);
+@Native<Void Function(native_audio_player_t, Bool)>()
+external void native_audio_player_set_looping(
+  int audio_player,
+  bool is_looping,
+);
+@Native<Bool Function(native_audio_player_t)>()
+external bool native_audio_player_is_looping(int audio_player);
+@Native<Double Function(native_audio_player_t)>()
+external double native_audio_player_get_duration(int audio_player);
+@Native<Double Function(native_audio_player_t)>()
+external double native_audio_player_get_position(int audio_player);
+@Native<UnsignedInt Function(native_audio_player_t)>(
+  symbol: 'native_audio_player_get_state',
+)
+external int _native_audio_player_get_state(int audio_player);
+native_audio_player_state_t native_audio_player_get_state(int audio_player) =>
+    native_audio_player_state_t.fromValue(
+      _native_audio_player_get_state(audio_player),
+    );
+@Native<Bool Function(native_audio_player_t)>()
+external bool native_audio_player_is_playing(int audio_player);
+@Native<Void Function(native_audio_player_t)>()
+external void native_audio_player_free(int audio_player);
+@Native<
+  native_listener_id_t Function(
+    native_audio_player_t,
+    native_audio_player_event_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_audio_player_add_listener(
+  int audio_player,
+  native_audio_player_event_callback_t callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<
+  native_listener_id_t Function(
+    native_audio_player_t,
+    native_audio_player_event_callback_t_async,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_audio_player_add_listener_async(
+  int audio_player,
+  native_audio_player_event_callback_t_async callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<Bool Function(native_audio_player_t, native_listener_id_t)>()
+external bool native_audio_player_remove_listener(
+  int audio_player,
+  int listener_id,
+);
 @Native<native_window_shape_t Function()>()
 external int native_window_shape_create();
 @Native<Bool Function(native_window_shape_t, native_point_t)>()

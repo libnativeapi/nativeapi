@@ -723,6 +723,48 @@ enum AudioRouteChangeReason {
   };
 }
 
+/// Lifecycle and playback state of an AudioPlayer instance.
+enum AudioPlayerState {
+  /// No media source is loaded or playback has been reset.
+  idle(0),
+
+  /// Media source metadata or initial stream buffers are loading asynchronously.
+  loading(1),
+
+  /// Media source is prepared and ready to start playback.
+  ready(2),
+
+  /// Audio is actively playing.
+  playing(3),
+
+  /// Playback is paused and can resume from the current position.
+  paused(4),
+
+  /// Playback reached the end of the media source (when not looping).
+  completed(5),
+
+  /// An unrecoverable source or decoder error occurred.
+  error(6);
+
+  /// Creates a [AudioPlayerState] with its native integer [value].
+  const AudioPlayerState(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [AudioPlayerState] matching [value], falling back to [AudioPlayerState.idle].
+  static AudioPlayerState fromValue(int value) => switch (value) {
+    0 => AudioPlayerState.idle,
+    1 => AudioPlayerState.loading,
+    2 => AudioPlayerState.ready,
+    3 => AudioPlayerState.playing,
+    4 => AudioPlayerState.paused,
+    5 => AudioPlayerState.completed,
+    6 => AudioPlayerState.error,
+    _ => AudioPlayerState.idle,
+  };
+}
+
 /// Unique identifier for a view instance. Shared by every View subclass.
 typedef ViewId = int;
 
