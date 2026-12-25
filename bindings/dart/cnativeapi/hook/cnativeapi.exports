@@ -7,6 +7,7 @@
     nativeapi_android_*;
     nativeapi_protocol_handler_host_*;
     Java_dev_nativeapi_NativeApiHost_*;
+    Java_dev_nativeapi_NativeApiWebAuthManagementActivity_*;
     Java_dev_libnativeapi_nativeapi_ProtocolHandlerBridge_*;
   local:
     *;

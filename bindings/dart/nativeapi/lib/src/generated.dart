@@ -46,6 +46,7 @@ export 'url_opener.dart';
 export 'view.dart';
 export 'view_controls.dart';
 export 'virtual_list.dart';
+export 'web_auth_session.dart';
 export 'window.dart';
 export 'window_drag_session.dart';
 export 'window_manager.dart';

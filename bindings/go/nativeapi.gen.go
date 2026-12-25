@@ -6819,6 +6819,153 @@ func (w *Window) RemoveListener(id ListenerID) error {
 	return nil
 }
 
+type WebAuthStatus int32
+
+const (
+	WebAuthStatusCompleted                  WebAuthStatus = 0
+	WebAuthStatusUserCanceled               WebAuthStatus = 1
+	WebAuthStatusInvalidURL                 WebAuthStatus = 2
+	WebAuthStatusPresentationContextMissing WebAuthStatus = 3
+	WebAuthStatusSessionAlreadyActive       WebAuthStatus = 4
+	WebAuthStatusBrowserUnavailable         WebAuthStatus = 5
+	WebAuthStatusFailed                     WebAuthStatus = 6
+)
+
+type WebAuthResult struct {
+	Status       WebAuthStatus
+	CallbackURL  string
+	ErrorMessage string
+}
+
+func fromCWebAuthResult(raw C.native_web_auth_result_t) WebAuthResult {
+	return WebAuthResult{
+		Status:       WebAuthStatus(raw.status),
+		CallbackURL:  C.GoString(raw.callback_url),
+		ErrorMessage: C.GoString(raw.error_message),
+	}
+}
+func toCWebAuthResult(value WebAuthResult) (C.native_web_auth_result_t, func()) {
+	var raw C.native_web_auth_result_t
+	var cleanup []func()
+	raw.status = C.native_web_auth_status_t(value.Status)
+	cField1 := C.CString(value.CallbackURL)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField1)) })
+	raw.callback_url = cField1
+	cField2 := C.CString(value.ErrorMessage)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField2)) })
+	raw.error_message = cField2
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type WebAuthSession struct{ *nativeHandle }
+
+func wrapWebAuthSession(value uint64, borrowed bool) *WebAuthSession {
+	if value == 0 {
+		return nil
+	}
+	return wrapWebAuthSessionState(newNativeHandle(value, borrowed))
+}
+func wrapWebAuthSessionState(state *nativeHandle) *WebAuthSession {
+	return &WebAuthSession{state}
+}
+func (was *WebAuthSession) nativeHandleValue() uint64 {
+	if was == nil || was.nativeHandle == nil {
+		return 0
+	}
+	return was.nativeHandle.nativeHandleValue()
+}
+func (was *WebAuthSession) Release() {
+	if was.nativeHandleValue() != 0 {
+		releaseNativeHandle(was.nativeHandle, func(v uint64) { C.native_web_auth_session_free(C.native_web_auth_session_t(v)) })
+	}
+}
+func NewWebAuthSession(authURL, callbackScheme string) (*WebAuthSession, error) {
+	cArg0 := C.CString(authURL)
+	defer C.free(unsafe.Pointer(cArg0))
+	cArg1 := C.CString(callbackScheme)
+	defer C.free(unsafe.Pointer(cArg1))
+	result := C.native_web_auth_session_create(cArg0, cArg1)
+	if result == 0 {
+		return nil, nativeError("NewWebAuthSession")
+	}
+	return wrapWebAuthSession(uint64(result), false), nil
+}
+func WebAuthSessionIsSupported() bool {
+	result := C.native_web_auth_session_is_supported()
+	return bool(result)
+}
+func WebAuthSessionIsEphemeralSupported() bool {
+	result := C.native_web_auth_session_is_ephemeral_supported()
+	return bool(result)
+}
+func (was *WebAuthSession) AuthURL() string {
+	result := C.native_web_auth_session_get_auth_url(C.native_web_auth_session_t(was.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (was *WebAuthSession) CallbackScheme() string {
+	result := C.native_web_auth_session_get_callback_scheme(C.native_web_auth_session_t(was.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (was *WebAuthSession) SetCallbackHTTPSTarget(host, path string) {
+	cArg0 := C.CString(host)
+	defer C.free(unsafe.Pointer(cArg0))
+	cArg1 := C.CString(path)
+	defer C.free(unsafe.Pointer(cArg1))
+	C.native_web_auth_session_set_callback_https_target(C.native_web_auth_session_t(was.nativeHandleValue()), cArg0, cArg1)
+}
+func (was *WebAuthSession) CallbackHTTPSHost() string {
+	result := C.native_web_auth_session_get_callback_https_host(C.native_web_auth_session_t(was.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (was *WebAuthSession) CallbackHTTPSPath() string {
+	result := C.native_web_auth_session_get_callback_https_path(C.native_web_auth_session_t(was.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (was *WebAuthSession) SetPrefersEphemeral(isEphemeral bool) {
+	C.native_web_auth_session_set_prefers_ephemeral(C.native_web_auth_session_t(was.nativeHandleValue()), C.bool(isEphemeral))
+}
+func (was *WebAuthSession) IsPrefersEphemeral() bool {
+	result := C.native_web_auth_session_is_prefers_ephemeral(C.native_web_auth_session_t(was.nativeHandleValue()))
+	return bool(result)
+}
+func (was *WebAuthSession) SetParentWindow(window *Window) {
+	C.native_web_auth_session_set_parent_window(C.native_web_auth_session_t(was.nativeHandleValue()), C.native_window_t(window.nativeHandleValue()))
+}
+func (was *WebAuthSession) ParentWindow() *Window {
+	result := C.native_web_auth_session_get_parent_window(C.native_web_auth_session_t(was.nativeHandleValue()))
+	return wrapWindow(uint64(result), false)
+}
+func (was *WebAuthSession) IsActive() bool {
+	result := C.native_web_auth_session_is_active(C.native_web_auth_session_t(was.nativeHandleValue()))
+	return bool(result)
+}
+func (was *WebAuthSession) Start(callback func(WebAuthResult)) error {
+	var cArg0Fn C.native_web_auth_session_start_callback_t
+	var cArg0Data unsafe.Pointer
+	var cArg0Release C.native_release_user_data_t
+	if callback != nil {
+		cArg0Data = newCallback(callback)
+		cArg0Fn = C.native_web_auth_session_start_callback_t(C.go_get_native_web_auth_session_start_callback_t())
+		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	result := C.native_web_auth_session_start(C.native_web_auth_session_t(was.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
+	if !bool(result) {
+		return nativeError("WebAuthSession.Start")
+	}
+	return nil
+}
+func (was *WebAuthSession) Cancel() {
+	C.native_web_auth_session_cancel(C.native_web_auth_session_t(was.nativeHandleValue()))
+}
+
 type windowManager struct{}
 
 var WindowManager = windowManager{}
@@ -9239,6 +9386,25 @@ func goCall_native_virtual_list_set_scrolled_handler_callback_t(handle C.uintptr
 func goCall_native_virtual_list_set_teardown_slot_handler_callback_t(handle C.uintptr_t, arg0 C.longlong) {
 	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func(int64))(int64(arg0))
+}
+
+//export goCall_native_web_auth_session_start_callback_t
+func goCall_native_web_auth_session_start_callback_t(handle C.uintptr_t, arg0 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	if arg0 == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(WebAuthResult))(fromCWebAuthResult(*(*C.native_web_auth_result_t)(arg0)))
+	accept = true
 }
 
 //export goCall_native_window_manager_set_will_hide_hook_callback_t

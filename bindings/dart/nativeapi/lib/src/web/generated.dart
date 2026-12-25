@@ -2456,6 +2456,56 @@ class Window {
   bool removeListener(ListenerId listenerId) => unsupported();
 }
 
+class WebAuthResult {
+  const WebAuthResult({
+    required this.status,
+    required this.callbackUrl,
+    required this.errorMessage,
+  });
+
+  final WebAuthStatus status;
+  final String? callbackUrl;
+  final String? errorMessage;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is WebAuthResult &&
+          other.status == status &&
+          other.callbackUrl == callbackUrl &&
+          other.errorMessage == errorMessage);
+
+  @override
+  int get hashCode => Object.hash(status, callbackUrl, errorMessage);
+
+  @override
+  String toString() =>
+      'WebAuthResult(status: $status, callbackUrl: $callbackUrl, errorMessage: $errorMessage)';
+}
+
+class WebAuthSession {
+  WebAuthSession.fromHandle(this.nativeHandle);
+  WebAuthSession.borrowed(this.nativeHandle);
+  final int nativeHandle;
+  void dispose() => unsupported();
+  static WebAuthSession? create(String authUrl, String callbackScheme) =>
+      unsupported();
+  static bool isSupported() => unsupported();
+  static bool isEphemeralSupported() => unsupported();
+  String? get authUrl => unsupported();
+  String? get callbackScheme => unsupported();
+  void setCallbackHttpsTarget(String host, String path) => unsupported();
+  String? get callbackHttpsHost => unsupported();
+  String? get callbackHttpsPath => unsupported();
+  set isPrefersEphemeral(bool value) => unsupported();
+  bool get isPrefersEphemeral => unsupported();
+  set parentWindow(Window? value) => unsupported();
+  Window? get parentWindow => unsupported();
+  bool get isActive => unsupported();
+  bool start(void Function(WebAuthResult) callback) => unsupported();
+  void cancel() => unsupported();
+}
+
 class WindowManager {
   const WindowManager._();
   static const WindowManager instance = WindowManager._();

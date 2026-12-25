@@ -42,6 +42,7 @@ void RegisterVirtualList(napi_env env, napi_value exports);
 void RegisterCanvasView(napi_env env, napi_value exports);
 void RegisterWindowTaskbar(napi_env env, napi_value exports);
 void RegisterWindow(napi_env env, napi_value exports);
+void RegisterWebAuthSession(napi_env env, napi_value exports);
 void RegisterWindowManager(napi_env env, napi_value exports);
 void RegisterWindowDragSession(napi_env env, napi_value exports);
 void RegisterDragSource(napi_env env, napi_value exports);
@@ -93,6 +94,7 @@ void RegisterGenerated(napi_env env, napi_value exports) {
   RegisterCanvasView(env, exports);
   RegisterWindowTaskbar(env, exports);
   RegisterWindow(env, exports);
+  RegisterWebAuthSession(env, exports);
   RegisterWindowManager(env, exports);
   RegisterWindowDragSession(env, exports);
   RegisterDragSource(env, exports);
