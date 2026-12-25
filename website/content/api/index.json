@@ -692,6 +692,72 @@
       ]
     },
     {
+      "id": "power_monitor",
+      "header": "power_monitor.h",
+      "items": [
+        {
+          "key": "PowerMonitor",
+          "kind": "singleton",
+          "summary": "Singleton monitor for system battery, power-save mode, thermal state, and suspend/resume transitions.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "BatteryState",
+          "kind": "enum",
+          "summary": "Charging and presence state of the system battery.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ThermalState",
+          "kind": "enum",
+          "summary": "System thermal pressure / throttling state.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "PowerEvent",
+          "kind": "event",
+          "summary": "Base class for power, battery, thermal, and system sleep/wake events.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "system_typography",
       "header": "system_typography.h",
       "items": [

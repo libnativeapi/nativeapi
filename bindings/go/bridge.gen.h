@@ -32,6 +32,13 @@ static inline char* go_native_protocol_handler_event_t_protocol_url_received_Url
 extern void goEvent_native_protocol_handler_event_t(uintptr_t handle, native_protocol_handler_event_t* event);
 static inline void go_native_protocol_handler_event_callback_t(const native_protocol_handler_event_t* event, void* data) { if (!data || !event) return; goEvent_native_protocol_handler_event_t(*(uintptr_t*)data, (native_protocol_handler_event_t*)event); }
 static inline native_protocol_handler_event_callback_t go_get_native_protocol_handler_event_callback_t(void) { return go_native_protocol_handler_event_callback_t; }
+static inline int go_native_power_event_t_battery_changed_BatteryLevel(const native_power_event_t* event) { return event->data.battery_changed.battery_level; }
+static inline native_battery_state_t go_native_power_event_t_battery_changed_BatteryState(const native_power_event_t* event) { return event->data.battery_changed.battery_state; }
+static inline bool go_native_power_event_t_save_mode_changed_IsPowerSaveMode(const native_power_event_t* event) { return event->data.save_mode_changed.is_power_save_mode; }
+static inline native_thermal_state_t go_native_power_event_t_thermal_state_changed_ThermalState(const native_power_event_t* event) { return event->data.thermal_state_changed.thermal_state; }
+extern void goEvent_native_power_event_t(uintptr_t handle, native_power_event_t* event);
+static inline void go_native_power_event_callback_t(const native_power_event_t* event, void* data) { if (!data || !event) return; goEvent_native_power_event_t(*(uintptr_t*)data, (native_power_event_t*)event); }
+static inline native_power_event_callback_t go_get_native_power_event_callback_t(void) { return go_native_power_event_callback_t; }
 static inline native_system_typography_snapshot_t go_native_system_typography_event_t_changed_Snapshot(const native_system_typography_event_t* event) { return event->data.changed.snapshot; }
 extern void goEvent_native_system_typography_event_t(uintptr_t handle, native_system_typography_event_t* event);
 static inline void go_native_system_typography_event_callback_t(const native_system_typography_event_t* event, void* data) { if (!data || !event) return; goEvent_native_system_typography_event_t(*(uintptr_t*)data, (native_system_typography_event_t*)event); }

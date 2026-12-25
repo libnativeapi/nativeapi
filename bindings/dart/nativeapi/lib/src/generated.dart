@@ -29,6 +29,7 @@ export 'message_dialog.dart';
 export 'notification_manager.dart';
 export 'placement.dart';
 export 'positioning_strategy.dart';
+export 'power_monitor.dart';
 export 'preferences.dart';
 export 'protocol_handler.dart';
 export 'screen_capturer.dart';

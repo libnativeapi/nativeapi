@@ -137,6 +137,26 @@ class native_protocol_handler_event_t(Structure):
     pass
 
 
+class native_power_event_battery_changed_t(Structure):
+    pass
+
+
+class native_power_event_save_mode_changed_t(Structure):
+    pass
+
+
+class native_power_event_thermal_state_changed_t(Structure):
+    pass
+
+
+class native_power_event_data_t(Union):
+    pass
+
+
+class native_power_event_t(Structure):
+    pass
+
+
 class native_system_font_info_t(Structure):
     pass
 
@@ -652,6 +672,7 @@ native_notification_event_callback_t = CFUNCTYPE(
     POINTER(native_notification_event_t),
     c_void_p,
 )
+native_power_event_callback_t = CFUNCTYPE(None, POINTER(native_power_event_t), c_void_p)
 native_protocol_handler_event_callback_t = CFUNCTYPE(
     None,
     POINTER(native_protocol_handler_event_t),
@@ -797,6 +818,25 @@ native_protocol_handler_event_data_t._fields_ = [
 native_protocol_handler_event_t._fields_ = [
     ("type", c_int),
     ("data", native_protocol_handler_event_data_t),
+]
+native_power_event_battery_changed_t._fields_ = [
+    ("battery_level", c_int),
+    ("battery_state", c_int),
+]
+native_power_event_save_mode_changed_t._fields_ = [
+    ("is_power_save_mode", c_bool),
+]
+native_power_event_thermal_state_changed_t._fields_ = [
+    ("thermal_state", c_int),
+]
+native_power_event_data_t._fields_ = [
+    ("battery_changed", native_power_event_battery_changed_t),
+    ("save_mode_changed", native_power_event_save_mode_changed_t),
+    ("thermal_state_changed", native_power_event_thermal_state_changed_t),
+]
+native_power_event_t._fields_ = [
+    ("type", c_int),
+    ("data", native_power_event_data_t),
 ]
 native_system_font_info_t._fields_ = [
     ("family_name", c_char_p),
@@ -1470,6 +1510,16 @@ native_device_info_get_os_name = function("native_device_info_get_os_name", c_vo
 native_device_info_get_os_version = function("native_device_info_get_os_version", c_void_p, [])
 native_device_info_get_kernel_version = function("native_device_info_get_kernel_version", c_void_p, [])
 native_device_info_get_architecture = function("native_device_info_get_architecture", c_void_p, [])
+
+# power_monitor.h
+
+native_power_monitor_is_supported = function("native_power_monitor_is_supported", c_bool, [])
+native_power_monitor_get_battery_level = function("native_power_monitor_get_battery_level", c_int, [])
+native_power_monitor_get_battery_state = function("native_power_monitor_get_battery_state", c_int, [])
+native_power_monitor_is_power_save_mode = function("native_power_monitor_is_power_save_mode", c_bool, [])
+native_power_monitor_get_thermal_state = function("native_power_monitor_get_thermal_state", c_int, [])
+native_power_monitor_add_listener = function("native_power_monitor_add_listener", c_uint64, [native_power_event_callback_t, c_void_p, native_release_user_data_t])
+native_power_monitor_remove_listener = function("native_power_monitor_remove_listener", c_bool, [c_uint64])
 
 # system_typography.h
 

@@ -20,6 +20,7 @@
 #include "capi/protocol_handler_c.h"
 #include "capi/app_info_c.h"
 #include "capi/device_info_c.h"
+#include "capi/power_monitor_c.h"
 #include "capi/system_typography_c.h"
 #include "capi/font_manager_c.h"
 #include "capi/preferences_c.h"
@@ -83,6 +84,7 @@ inline Value ToValue(const native_file_read_text_result_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_file_read_text_result_t* out, Arena& arena);
 inline Value ToValue(const native_file_watch_event_t& event);
 inline Value ToValue(const native_protocol_handler_event_t& event);
+inline Value ToValue(const native_power_event_t& event);
 inline Value ToValue(const native_system_font_info_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_system_font_info_t* out, Arena& arena);
 inline Value ToValue(const native_control_sizing_metrics_t& value);
@@ -430,6 +432,34 @@ inline Value ToValue(const native_protocol_handler_event_t& event) {
     case NATIVE_PROTOCOL_HANDLER_EVENT_TYPE_PROTOCOL_URL_RECEIVED:
       result.Set("type", Value::String("protocolUrlReceived"));
       result.Set("url", Value::String(event.data.protocol_url_received.url));
+      break;
+    default:
+      return Value::Null();
+  }
+  return result;
+}
+
+inline Value ToValue(const native_power_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_POWER_EVENT_TYPE_BATTERY_CHANGED:
+      result.Set("type", Value::String("batteryChanged"));
+      result.Set("batteryLevel", Value::Number(static_cast<double>(event.data.battery_changed.battery_level)));
+      result.Set("batteryState", Value::Number(static_cast<double>(event.data.battery_changed.battery_state)));
+      break;
+    case NATIVE_POWER_EVENT_TYPE_SAVE_MODE_CHANGED:
+      result.Set("type", Value::String("saveModeChanged"));
+      result.Set("isPowerSaveMode", Value::Bool(event.data.save_mode_changed.is_power_save_mode));
+      break;
+    case NATIVE_POWER_EVENT_TYPE_THERMAL_STATE_CHANGED:
+      result.Set("type", Value::String("thermalStateChanged"));
+      result.Set("thermalState", Value::Number(static_cast<double>(event.data.thermal_state_changed.thermal_state)));
+      break;
+    case NATIVE_POWER_EVENT_TYPE_SYSTEM_SUSPENDED:
+      result.Set("type", Value::String("systemSuspended"));
+      break;
+    case NATIVE_POWER_EVENT_TYPE_SYSTEM_RESUMED:
+      result.Set("type", Value::String("systemResumed"));
       break;
     default:
       return Value::Null();

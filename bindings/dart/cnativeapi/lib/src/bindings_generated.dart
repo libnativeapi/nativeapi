@@ -738,6 +738,112 @@ typedef native_protocol_handler_event_callback_t_async =
       >
     >;
 
+enum native_battery_state_t {
+  NATIVE_BATTERY_STATE_UNKNOWN(0),
+  NATIVE_BATTERY_STATE_UNPLUGGED(1),
+  NATIVE_BATTERY_STATE_CHARGING(2),
+  NATIVE_BATTERY_STATE_FULL(3),
+  NATIVE_BATTERY_STATE_NO_BATTERY(4);
+
+  final int value;
+  const native_battery_state_t(this.value);
+  static native_battery_state_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () =>
+        throw ArgumentError('Unknown value for native_battery_state_t: $value'),
+  );
+}
+
+enum native_thermal_state_t {
+  NATIVE_THERMAL_STATE_UNKNOWN(0),
+  NATIVE_THERMAL_STATE_NOMINAL(1),
+  NATIVE_THERMAL_STATE_FAIR(2),
+  NATIVE_THERMAL_STATE_SERIOUS(3),
+  NATIVE_THERMAL_STATE_CRITICAL(4);
+
+  final int value;
+  const native_thermal_state_t(this.value);
+  static native_thermal_state_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () =>
+        throw ArgumentError('Unknown value for native_thermal_state_t: $value'),
+  );
+}
+
+enum native_power_event_type_t {
+  NATIVE_POWER_EVENT_TYPE_BATTERY_CHANGED(0),
+  NATIVE_POWER_EVENT_TYPE_SAVE_MODE_CHANGED(1),
+  NATIVE_POWER_EVENT_TYPE_THERMAL_STATE_CHANGED(2),
+  NATIVE_POWER_EVENT_TYPE_SYSTEM_SUSPENDED(3),
+  NATIVE_POWER_EVENT_TYPE_SYSTEM_RESUMED(4);
+
+  final int value;
+  const native_power_event_type_t(this.value);
+  static native_power_event_type_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_power_event_type_t: $value',
+    ),
+  );
+}
+
+final class native_power_event_t extends Struct {
+  @UnsignedInt()
+  external int typeAsInt;
+  native_power_event_type_t get type =>
+      native_power_event_type_t.fromValue(typeAsInt);
+  set type(native_power_event_type_t value) => typeAsInt = value.value;
+  external _native_power_event_data_t data;
+}
+
+final class _native_power_event_data_t extends Union {
+  external _native_power_event_battery_changed_t battery_changed;
+  external _native_power_event_save_mode_changed_t save_mode_changed;
+  external _native_power_event_thermal_state_changed_t thermal_state_changed;
+}
+
+final class _native_power_event_battery_changed_t extends Struct {
+  @Int()
+  external int battery_level;
+  @UnsignedInt()
+  external int battery_stateAsInt;
+  native_battery_state_t get battery_state =>
+      native_battery_state_t.fromValue(battery_stateAsInt);
+  set battery_state(native_battery_state_t value) =>
+      battery_stateAsInt = value.value;
+}
+
+final class _native_power_event_save_mode_changed_t extends Struct {
+  @Bool()
+  external bool is_power_save_mode;
+}
+
+final class _native_power_event_thermal_state_changed_t extends Struct {
+  @UnsignedInt()
+  external int thermal_stateAsInt;
+  native_thermal_state_t get thermal_state =>
+      native_thermal_state_t.fromValue(thermal_stateAsInt);
+  set thermal_state(native_thermal_state_t value) =>
+      thermal_stateAsInt = value.value;
+}
+
+typedef native_power_event_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(Pointer<native_power_event_t>, Pointer<Void>)
+      >
+    >;
+typedef native_power_event_callback_t_async =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_power_event_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+
 enum native_control_size_t {
   NATIVE_CONTROL_SIZE_REGULAR(0),
   NATIVE_CONTROL_SIZE_MINI(1),
@@ -3645,6 +3751,50 @@ external Pointer<Char> native_device_info_get_os_version();
 external Pointer<Char> native_device_info_get_kernel_version();
 @Native<Pointer<Char> Function()>()
 external Pointer<Char> native_device_info_get_architecture();
+@Native<Bool Function()>()
+external bool native_power_monitor_is_supported();
+@Native<Int Function()>()
+external int native_power_monitor_get_battery_level();
+@Native<UnsignedInt Function()>(
+  symbol: 'native_power_monitor_get_battery_state',
+)
+external int _native_power_monitor_get_battery_state();
+native_battery_state_t native_power_monitor_get_battery_state() =>
+    native_battery_state_t.fromValue(_native_power_monitor_get_battery_state());
+@Native<Bool Function()>()
+external bool native_power_monitor_is_power_save_mode();
+@Native<UnsignedInt Function()>(
+  symbol: 'native_power_monitor_get_thermal_state',
+)
+external int _native_power_monitor_get_thermal_state();
+native_thermal_state_t native_power_monitor_get_thermal_state() =>
+    native_thermal_state_t.fromValue(_native_power_monitor_get_thermal_state());
+@Native<
+  native_listener_id_t Function(
+    native_power_event_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_power_monitor_add_listener(
+  native_power_event_callback_t callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<
+  native_listener_id_t Function(
+    native_power_event_callback_t_async,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_power_monitor_add_listener_async(
+  native_power_event_callback_t_async callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<Bool Function(native_listener_id_t)>()
+external bool native_power_monitor_remove_listener(int listener_id);
 @Native<Void Function(Pointer<native_control_size_list_t>)>()
 external void native_control_size_list_free(
   Pointer<native_control_size_list_t> list,
