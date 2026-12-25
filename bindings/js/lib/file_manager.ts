@@ -23,6 +23,14 @@ export interface FileReadTextResult {
   content: string;
 }
 
+export interface FileImportResult {
+  status: FileReadTextStatus;
+  localPath: string;
+  displayName: string;
+  mimeType: string;
+  byteSize: number;
+}
+
 export type FileWatchEvent =
   | { type: "changed"; watchId: FileWatchId; path: string | null };
 
@@ -67,6 +75,26 @@ export class FileManager {
 
   static getUserStateDirectory(): string {
     return native.native_file_manager_get_user_state_directory();
+  }
+
+  static getDocumentsDirectory(): string {
+    return native.native_file_manager_get_documents_directory();
+  }
+
+  static getCacheDirectory(): string {
+    return native.native_file_manager_get_cache_directory();
+  }
+
+  static getTempDirectory(): string {
+    return native.native_file_manager_get_temp_directory();
+  }
+
+  static importUriToCacheAsync(uri: string, callback: (arg0: FileImportResult) => void): void {
+    native.native_file_manager_import_uri_to_cache_async(uri, (arg0: any, delivery: bigint) => deliverEvent(delivery, () => [arg0] as const, (values) => callback(...values)));
+  }
+
+  static exportFileToUriAsync(sourcePath: string, destinationUri: string, callback: (arg0: boolean) => void): void {
+    native.native_file_manager_export_file_to_uri_async(sourcePath, destinationUri, callback);
   }
 
   /** Receives events on the JS thread. Borrowed objects stay valid until the returned Promise settles. */

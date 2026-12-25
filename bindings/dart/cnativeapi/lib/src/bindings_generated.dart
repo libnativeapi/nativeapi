@@ -636,6 +636,19 @@ enum native_file_read_text_status_t {
       );
 }
 
+typedef native_file_manager_import_uri_to_cache_async_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_file_import_result_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+typedef native_file_manager_export_file_to_uri_async_callback_t =
+    Pointer<NativeFunction<Void Function(Bool, Pointer<Void>)>>;
+
 final class native_file_read_text_result_t extends Struct {
   @UnsignedInt()
   external int statusAsInt;
@@ -643,6 +656,19 @@ final class native_file_read_text_result_t extends Struct {
       native_file_read_text_status_t.fromValue(statusAsInt);
   set status(native_file_read_text_status_t value) => statusAsInt = value.value;
   external Pointer<Char> content;
+}
+
+final class native_file_import_result_t extends Struct {
+  @UnsignedInt()
+  external int statusAsInt;
+  native_file_read_text_status_t get status =>
+      native_file_read_text_status_t.fromValue(statusAsInt);
+  set status(native_file_read_text_status_t value) => statusAsInt = value.value;
+  external Pointer<Char> local_path;
+  external Pointer<Char> display_name;
+  external Pointer<Char> mime_type;
+  @LongLong()
+  external int byte_size;
 }
 
 enum native_file_watch_event_type_t {
@@ -929,6 +955,8 @@ enum native_message_dialog_result_t {
       );
 }
 
+typedef native_message_dialog_open_async_callback_t =
+    Pointer<NativeFunction<Void Function(Bool, Pointer<Void>)>>;
 typedef native_message_dialog_t = Uint64;
 const int NATIVE_INVALID_MESSAGE_DIALOG = 0;
 
@@ -968,6 +996,10 @@ enum native_file_dialog_result_t {
 }
 
 typedef native_file_dialog_open_async_callback_t =
+    Pointer<NativeFunction<Void Function(Bool, Pointer<Void>)>>;
+typedef native_file_dialog_copy_selected_file_to_path_async_callback_t =
+    Pointer<NativeFunction<Void Function(Bool, Pointer<Void>)>>;
+typedef native_file_dialog_write_saved_file_from_path_async_callback_t =
     Pointer<NativeFunction<Void Function(Bool, Pointer<Void>)>>;
 typedef native_file_dialog_t = Uint64;
 const int NATIVE_INVALID_FILE_DIALOG = 0;
@@ -3542,6 +3574,10 @@ external native_url_open_result_t native_url_opener_open(Pointer<Char> url);
 external void native_file_read_text_result_free(
   Pointer<native_file_read_text_result_t> value,
 );
+@Native<Void Function(Pointer<native_file_import_result_t>)>()
+external void native_file_import_result_free(
+  Pointer<native_file_import_result_t> value,
+);
 @Native<Bool Function()>()
 external bool native_file_manager_is_supported();
 @Native<Bool Function()>()
@@ -3565,6 +3601,42 @@ external native_file_read_text_result_t native_file_manager_read_utf8_text_file(
 external Pointer<Char> native_file_manager_get_user_config_directory();
 @Native<Pointer<Char> Function()>()
 external Pointer<Char> native_file_manager_get_user_state_directory();
+@Native<Pointer<Char> Function()>()
+external Pointer<Char> native_file_manager_get_documents_directory();
+@Native<Pointer<Char> Function()>()
+external Pointer<Char> native_file_manager_get_cache_directory();
+@Native<Pointer<Char> Function()>()
+external Pointer<Char> native_file_manager_get_temp_directory();
+@Native<
+  Void Function(
+    Pointer<Char>,
+    native_file_manager_import_uri_to_cache_async_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_file_manager_import_uri_to_cache_async(
+  Pointer<Char> uri,
+  native_file_manager_import_uri_to_cache_async_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<
+  Void Function(
+    Pointer<Char>,
+    Pointer<Char>,
+    native_file_manager_export_file_to_uri_async_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_file_manager_export_file_to_uri_async(
+  Pointer<Char> source_path,
+  Pointer<Char> destination_uri,
+  native_file_manager_export_file_to_uri_async_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
 @Native<
   native_listener_id_t Function(
     native_file_watch_event_callback_t,
@@ -3984,6 +4056,20 @@ void native_message_dialog_set_modality(
 ) => _native_message_dialog_set_modality(message_dialog, modality.value);
 @Native<Bool Function(native_message_dialog_t)>()
 external bool native_message_dialog_open(int message_dialog);
+@Native<
+  Void Function(
+    native_message_dialog_t,
+    native_message_dialog_open_async_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_message_dialog_open_async(
+  int message_dialog,
+  native_message_dialog_open_async_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
 @Native<Bool Function(native_message_dialog_t)>()
 external bool native_message_dialog_close(int message_dialog);
 @Native<Void Function(native_message_dialog_t)>()
@@ -4095,6 +4181,45 @@ external Pointer<Char> native_file_dialog_get_selected_file_mime_type(
 external Pointer<Char> native_file_dialog_get_selected_file_data_base64(
   int file_dialog,
   int index,
+);
+@Native<LongLong Function(native_file_dialog_t, UnsignedLong)>()
+external int native_file_dialog_get_selected_file_size(
+  int file_dialog,
+  int index,
+);
+@Native<
+  Void Function(
+    native_file_dialog_t,
+    UnsignedLong,
+    Pointer<Char>,
+    native_file_dialog_copy_selected_file_to_path_async_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_file_dialog_copy_selected_file_to_path_async(
+  int file_dialog,
+  int index,
+  Pointer<Char> destination_path,
+  native_file_dialog_copy_selected_file_to_path_async_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<
+  Void Function(
+    native_file_dialog_t,
+    Pointer<Char>,
+    native_file_dialog_write_saved_file_from_path_async_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_file_dialog_write_saved_file_from_path_async(
+  int file_dialog,
+  Pointer<Char> source_path,
+  native_file_dialog_write_saved_file_from_path_async_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
 );
 @Native<Void Function(native_file_dialog_t)>()
 external void native_file_dialog_clear_selected_files(int file_dialog);

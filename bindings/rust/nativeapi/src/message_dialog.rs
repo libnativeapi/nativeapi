@@ -162,6 +162,18 @@ impl MessageDialog {
         }
     }
 
+    pub fn open_async(&self, callback: impl Fn(bool) + Send + Sync + 'static) {
+        unsafe extern "C" fn trampoline(arg0: bool, user_data: *mut std::ffi::c_void) {
+            if user_data.is_null() { return; }
+            let cb = &*(user_data as *const std::sync::Arc<dyn Fn(bool) + Send + Sync>);
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| cb(arg0)));
+        }
+        let callback_user_data = crate::support::box_user_data::<std::sync::Arc<dyn Fn(bool) + Send + Sync>>(std::sync::Arc::new(callback));
+        unsafe {
+            cnativeapi::native_message_dialog_open_async(self.handle, Some(trampoline), callback_user_data, Some(crate::support::release_user_data::<std::sync::Arc<dyn Fn(bool) + Send + Sync>>));
+        }
+    }
+
     pub fn close(&self) -> bool {
         unsafe {
             cnativeapi::native_message_dialog_close(self.handle)

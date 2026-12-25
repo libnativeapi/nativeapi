@@ -1445,6 +1445,44 @@ func toCFileReadTextResult(value FileReadTextResult) (C.native_file_read_text_re
 	}
 }
 
+type FileImportResult struct {
+	Status      FileReadTextStatus
+	LocalPath   string
+	DisplayName string
+	MimeType    string
+	ByteSize    int64
+}
+
+func fromCFileImportResult(raw C.native_file_import_result_t) FileImportResult {
+	return FileImportResult{
+		Status:      FileReadTextStatus(raw.status),
+		LocalPath:   C.GoString(raw.local_path),
+		DisplayName: C.GoString(raw.display_name),
+		MimeType:    C.GoString(raw.mime_type),
+		ByteSize:    int64(raw.byte_size),
+	}
+}
+func toCFileImportResult(value FileImportResult) (C.native_file_import_result_t, func()) {
+	var raw C.native_file_import_result_t
+	var cleanup []func()
+	raw.status = C.native_file_read_text_status_t(value.Status)
+	cField1 := C.CString(value.LocalPath)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField1)) })
+	raw.local_path = cField1
+	cField2 := C.CString(value.DisplayName)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField2)) })
+	raw.display_name = cField2
+	cField3 := C.CString(value.MimeType)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField3)) })
+	raw.mime_type = cField3
+	raw.byte_size = C.longlong(value.ByteSize)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
 // FileWatchEventType identifies the active event variant.
 type FileWatchEventType int32
 
@@ -1542,6 +1580,49 @@ func (fm fileManager) UserStateDirectory() string {
 	result := C.native_file_manager_get_user_state_directory()
 	defer C.free_c_str(result)
 	return C.GoString(result)
+}
+func (fm fileManager) DocumentsDirectory() string {
+	result := C.native_file_manager_get_documents_directory()
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (fm fileManager) CacheDirectory() string {
+	result := C.native_file_manager_get_cache_directory()
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (fm fileManager) TempDirectory() string {
+	result := C.native_file_manager_get_temp_directory()
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (fm fileManager) ImportURIToCacheAsync(uri string, callback func(FileImportResult)) {
+	cArg0 := C.CString(uri)
+	defer C.free(unsafe.Pointer(cArg0))
+	var cArg1Fn C.native_file_manager_import_uri_to_cache_async_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if callback != nil {
+		cArg1Data = newCallback(callback)
+		cArg1Fn = C.native_file_manager_import_uri_to_cache_async_callback_t(C.go_get_native_file_manager_import_uri_to_cache_async_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_file_manager_import_uri_to_cache_async(cArg0, cArg1Fn, cArg1Data, cArg1Release)
+}
+func (fm fileManager) ExportFileToURIAsync(sourcePath, destinationURI string, callback func(bool)) {
+	cArg0 := C.CString(sourcePath)
+	defer C.free(unsafe.Pointer(cArg0))
+	cArg1 := C.CString(destinationURI)
+	defer C.free(unsafe.Pointer(cArg1))
+	var cArg2Fn C.native_file_manager_export_file_to_uri_async_callback_t
+	var cArg2Data unsafe.Pointer
+	var cArg2Release C.native_release_user_data_t
+	if callback != nil {
+		cArg2Data = newCallback(callback)
+		cArg2Fn = C.native_file_manager_export_file_to_uri_async_callback_t(C.go_get_native_file_manager_export_file_to_uri_async_callback_t())
+		cArg2Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_file_manager_export_file_to_uri_async(cArg0, cArg1, cArg2Fn, cArg2Data, cArg2Release)
 }
 func (fm fileManager) AddListener(callback func(FileWatchEvent)) (ListenerID, error) {
 	if callback == nil {
@@ -2501,6 +2582,17 @@ func (md *MessageDialog) Open() error {
 	}
 	return nil
 }
+func (md *MessageDialog) OpenAsync(callback func(bool)) {
+	var cArg0Fn C.native_message_dialog_open_async_callback_t
+	var cArg0Data unsafe.Pointer
+	var cArg0Release C.native_release_user_data_t
+	if callback != nil {
+		cArg0Data = newCallback(callback)
+		cArg0Fn = C.native_message_dialog_open_async_callback_t(C.go_get_native_message_dialog_open_async_callback_t())
+		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_message_dialog_open_async(C.native_message_dialog_t(md.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
+}
 func (md *MessageDialog) Close() error {
 	result := C.native_message_dialog_close(C.native_message_dialog_t(md.nativeHandleValue()))
 	if !bool(result) {
@@ -2693,6 +2785,36 @@ func (fd *FileDialog) SelectedFileDataBase64(index uint64) string {
 	result := C.native_file_dialog_get_selected_file_data_base64(C.native_file_dialog_t(fd.nativeHandleValue()), C.ulong(index))
 	defer C.free_c_str(result)
 	return C.GoString(result)
+}
+func (fd *FileDialog) SelectedFileSize(index uint64) int64 {
+	result := C.native_file_dialog_get_selected_file_size(C.native_file_dialog_t(fd.nativeHandleValue()), C.ulong(index))
+	return int64(result)
+}
+func (fd *FileDialog) CopySelectedFileToPathAsync(index uint64, destinationPath string, callback func(bool)) {
+	cArg1 := C.CString(destinationPath)
+	defer C.free(unsafe.Pointer(cArg1))
+	var cArg2Fn C.native_file_dialog_copy_selected_file_to_path_async_callback_t
+	var cArg2Data unsafe.Pointer
+	var cArg2Release C.native_release_user_data_t
+	if callback != nil {
+		cArg2Data = newCallback(callback)
+		cArg2Fn = C.native_file_dialog_copy_selected_file_to_path_async_callback_t(C.go_get_native_file_dialog_copy_selected_file_to_path_async_callback_t())
+		cArg2Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_file_dialog_copy_selected_file_to_path_async(C.native_file_dialog_t(fd.nativeHandleValue()), C.ulong(index), cArg1, cArg2Fn, cArg2Data, cArg2Release)
+}
+func (fd *FileDialog) WriteSavedFileFromPathAsync(sourcePath string, callback func(bool)) {
+	cArg0 := C.CString(sourcePath)
+	defer C.free(unsafe.Pointer(cArg0))
+	var cArg1Fn C.native_file_dialog_write_saved_file_from_path_async_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if callback != nil {
+		cArg1Data = newCallback(callback)
+		cArg1Fn = C.native_file_dialog_write_saved_file_from_path_async_callback_t(C.go_get_native_file_dialog_write_saved_file_from_path_async_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_file_dialog_write_saved_file_from_path_async(C.native_file_dialog_t(fd.nativeHandleValue()), cArg0, cArg1Fn, cArg1Data, cArg1Release)
 }
 func (fd *FileDialog) ClearSelectedFiles() {
 	C.native_file_dialog_clear_selected_files(C.native_file_dialog_t(fd.nativeHandleValue()))
@@ -9099,8 +9221,51 @@ func goCall_native_clipboard_write_text_async_callback_t(handle C.uintptr_t, arg
 	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
 }
 
+//export goCall_native_file_dialog_copy_selected_file_to_path_async_callback_t
+func goCall_native_file_dialog_copy_selected_file_to_path_async_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	defer func() { _ = recover() }()
+	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
 //export goCall_native_file_dialog_open_async_callback_t
 func goCall_native_file_dialog_open_async_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	defer func() { _ = recover() }()
+	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
+//export goCall_native_file_dialog_write_saved_file_from_path_async_callback_t
+func goCall_native_file_dialog_write_saved_file_from_path_async_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	defer func() { _ = recover() }()
+	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
+//export goCall_native_file_manager_export_file_to_uri_async_callback_t
+func goCall_native_file_manager_export_file_to_uri_async_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	defer func() { _ = recover() }()
+	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
+//export goCall_native_file_manager_import_uri_to_cache_async_callback_t
+func goCall_native_file_manager_import_uri_to_cache_async_callback_t(handle C.uintptr_t, arg0 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	if arg0 == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(FileImportResult))(fromCFileImportResult(*(*C.native_file_import_result_t)(arg0)))
+	accept = true
+}
+
+//export goCall_native_message_dialog_open_async_callback_t
+func goCall_native_message_dialog_open_async_callback_t(handle C.uintptr_t, arg0 C.bool) {
 	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
 }

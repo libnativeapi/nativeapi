@@ -109,6 +109,7 @@ from .file_dialog import (
     FileDialogResult,
 )
 from .file_manager import (
+    FileImportResult,
     FileManager,
     FileReadTextResult,
     FileReadTextStatus,
@@ -436,6 +437,7 @@ __all__ = [
     "FileDialog",
     "FileDialogMode",
     "FileDialogResult",
+    "FileImportResult",
     "FileManager",
     "FileReadTextResult",
     "FileReadTextStatus",

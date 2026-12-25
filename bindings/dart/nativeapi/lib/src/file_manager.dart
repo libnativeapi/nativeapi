@@ -72,6 +72,92 @@ class FileReadTextResult {
   }
 }
 
+/// Result of importing a file or virtual URI into the app cache directory.
+class FileImportResult {
+  /// Creates a [FileImportResult] value.
+  const FileImportResult({
+    required this.status,
+    required this.localPath,
+    required this.displayName,
+    required this.mimeType,
+    required this.byteSize,
+  });
+
+  /// Outcome of the import operation.
+  final FileReadTextStatus status;
+
+  /// Local readable file path inside the cache directory when status is Ok; empty otherwise.
+  final String? localPath;
+
+  /// Display file name reported by the OS or derived from the source path or URI.
+  final String? displayName;
+
+  /// MIME type reported by the OS or inferred from the file extension, if available.
+  final String? mimeType;
+
+  /// Byte size of the imported file, or -1 if unknown or failed.
+  final int byteSize;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FileImportResult &&
+          other.status == status &&
+          other.localPath == localPath &&
+          other.displayName == displayName &&
+          other.mimeType == mimeType &&
+          other.byteSize == byteSize);
+
+  @override
+  int get hashCode =>
+      Object.hash(status, localPath, displayName, mimeType, byteSize);
+
+  @override
+  String toString() =>
+      'FileImportResult(status: $status, localPath: $localPath, displayName: $displayName, mimeType: $mimeType, byteSize: $byteSize)';
+
+  /// Reads a [FileImportResult] from its native C form.
+  factory FileImportResult.fromNative(c.native_file_import_result_t raw) =>
+      FileImportResult(
+        status: FileReadTextStatus.fromValue(raw.statusAsInt),
+        localPath: NativeFfi.fromCString(raw.local_path),
+        displayName: NativeFfi.fromCString(raw.display_name),
+        mimeType: NativeFfi.fromCString(raw.mime_type),
+        byteSize: raw.byte_size,
+      );
+
+  /// Allocates the C form; free it with [freeNative].
+  ffi.Pointer<c.native_file_import_result_t> allocNative() {
+    final pointer = pkg_ffi.calloc<c.native_file_import_result_t>();
+    pointer.ref.statusAsInt = status.value;
+    pointer.ref.local_path = localPath == null
+        ? ffi.nullptr
+        : localPath!.toNativeUtf8().cast<ffi.Char>();
+    pointer.ref.display_name = displayName == null
+        ? ffi.nullptr
+        : displayName!.toNativeUtf8().cast<ffi.Char>();
+    pointer.ref.mime_type = mimeType == null
+        ? ffi.nullptr
+        : mimeType!.toNativeUtf8().cast<ffi.Char>();
+    pointer.ref.byte_size = byteSize;
+    return pointer;
+  }
+
+  /// Frees a native C struct previously allocated by [allocNative].
+  static void freeNative(ffi.Pointer<c.native_file_import_result_t> pointer) {
+    if (pointer.ref.local_path != ffi.nullptr) {
+      pkg_ffi.calloc.free(pointer.ref.local_path);
+    }
+    if (pointer.ref.display_name != ffi.nullptr) {
+      pkg_ffi.calloc.free(pointer.ref.display_name);
+    }
+    if (pointer.ref.mime_type != ffi.nullptr) {
+      pkg_ffi.calloc.free(pointer.ref.mime_type);
+    }
+    pkg_ffi.calloc.free(pointer);
+  }
+}
+
 /// Base class for file manager directory watch notifications.
 sealed class FileWatchEvent {
   /// Creates a [FileWatchEvent].
@@ -113,15 +199,15 @@ final class FileWatchChangedEvent extends FileWatchEvent {
   final String? path;
 }
 
-/// Interacts with the operating system's file manager and default path handlers.
+/// Interacts with the operating system's file manager, sandbox directories, and streaming URI I/O.
 ///
 /// **Note:** Platform availability:
-/// - macOS: ✅ NSWorkspace Finder reveal/launch and FSEvents directory watching.
-/// - Windows: ✅ Shell32 Explorer selection/launch and ReadDirectoryChangesW directory watching.
-/// - Linux: ✅ freedesktop FileManager1/GIO launch and inotify directory watching.
-/// - Android: ❌ Not implemented in this native layer.
-/// - iOS: ❌ Not implemented in this native layer.
-/// - OpenHarmony: ❌ Not implemented in this native layer.
+/// - macOS: ✅ NSWorkspace Finder reveal/launch, FSEvents watching, standard directories, UTF-8 text read, and streaming URI copy.
+/// - Windows: ✅ Shell32 Explorer reveal/launch, ReadDirectoryChangesW watching, KnownFolders directories, UTF-8 text read, and streaming URI copy.
+/// - Linux: ✅ freedesktop FileManager1/GIO launch, inotify watching, XDG directories, UTF-8 text read, and streaming URI copy.
+/// - Android: ✅ Standard sandbox directories, local UTF-8 text read, and ContentResolver streaming URI import/export (Reveal/OpenPath/WatchDirectory unsupported).
+/// - iOS: ✅ Standard sandbox directories, local UTF-8 text read, and security-scoped NSFileCoordinator streaming URI import/export (Reveal/OpenPath/WatchDirectory unsupported).
+/// - OpenHarmony: ✅ Standard sandbox directories, local UTF-8 text read, and @ohos.file.fs streaming URI import/export (Reveal/OpenPath/WatchDirectory unsupported).
 /// - WebAssembly: ❌ Not implemented in this native layer.
 class FileManager {
   const FileManager._();
@@ -230,9 +316,9 @@ class FileManager {
   /// - macOS: ✅ Fully supported - Bounded POSIX file read with strict UTF-8 validation.
   /// - Windows: ✅ Fully supported - Bounded Win32 CreateFileW/ReadFile with strict UTF-8 validation.
   /// - Linux: ✅ Fully supported - Bounded POSIX file read with strict UTF-8 validation.
-  /// - Android: ❌ Not applicable - Returns FileReadTextStatus::Unsupported; host supplies file contents.
-  /// - iOS: ❌ Not applicable - Returns FileReadTextStatus::Unsupported; host supplies file contents.
-  /// - OpenHarmony: ❌ Not applicable - Returns FileReadTextStatus::Unsupported; host supplies file contents.
+  /// - Android: ✅ Fully supported - Bounded POSIX file read on app-accessible local sandbox paths.
+  /// - iOS: ✅ Fully supported - Bounded POSIX file read on app-accessible local sandbox paths.
+  /// - OpenHarmony: ✅ Fully supported - Bounded POSIX file read on app-accessible local sandbox paths.
   /// - WebAssembly: ❌ Not applicable - Returns FileReadTextStatus::Unsupported.
   FileReadTextResult readUtf8TextFile(String path, int maxBytes) {
     final pathNative = path.toNativeUtf8().cast<ffi.Char>();
@@ -256,9 +342,9 @@ class FileManager {
   /// - macOS: ✅ Fully supported - Returns NSApplicationSupportDirectory (typically ~/Library/Application Support).
   /// - Windows: ✅ Fully supported - Returns FOLDERID_RoamingAppData (%APPDATA%) via SHGetKnownFolderPath with KF_FLAG_DONT_VERIFY.
   /// - Linux: ✅ Fully supported - Returns $XDG_CONFIG_HOME when set to an absolute path, otherwise $HOME/.config.
-  /// - Android: ❌ Not applicable - Returns empty string; host provides app storage paths.
-  /// - iOS: ❌ Not applicable - Returns empty string; host provides app container paths.
-  /// - OpenHarmony: ❌ Not applicable - Returns empty string; host provides context paths.
+  /// - Android: ✅ Fully supported - Returns Context.getFilesDir() from the initialized ApplicationContext.
+  /// - iOS: ✅ Fully supported - Returns NSApplicationSupportDirectory inside the app container.
+  /// - OpenHarmony: ✅ Fully supported - Returns context.preferencesDir (falling back to context.filesDir) from the attached AbilityContext.
   /// - WebAssembly: ❌ Not applicable - Returns empty string.
   String? getUserConfigDirectory() {
     final resultPointer = c.native_file_manager_get_user_config_directory();
@@ -275,13 +361,159 @@ class FileManager {
   /// - macOS: ✅ Fully supported - Returns NSApplicationSupportDirectory (typically ~/Library/Application Support).
   /// - Windows: ✅ Fully supported - Returns FOLDERID_LocalAppData (%LOCALAPPDATA%) via SHGetKnownFolderPath with KF_FLAG_DONT_VERIFY.
   /// - Linux: ✅ Fully supported - Returns $XDG_STATE_HOME when set to an absolute path, otherwise $HOME/.local/state.
-  /// - Android: ❌ Not applicable - Returns empty string; host provides app storage paths.
-  /// - iOS: ❌ Not applicable - Returns empty string; host provides app container paths.
-  /// - OpenHarmony: ❌ Not applicable - Returns empty string; host provides context paths.
+  /// - Android: ✅ Fully supported - Returns Context.getNoBackupFilesDir() (falling back to getFilesDir()).
+  /// - iOS: ✅ Fully supported - Returns NSApplicationSupportDirectory inside the app container.
+  /// - OpenHarmony: ✅ Fully supported - Returns context.filesDir from the attached AbilityContext.
   /// - WebAssembly: ❌ Not applicable - Returns empty string.
   String? getUserStateDirectory() {
     final resultPointer = c.native_file_manager_get_user_state_directory();
     return NativeFfi.consumeCString(resultPointer);
+  }
+
+  /// Returns the user or app-sandbox documents directory without creating it.
+  ///
+  /// Returns: Absolute path to the documents directory, or an empty string if unavailable on this platform or in the current environment.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Returns NSDocumentDirectory (typically ~/Documents).
+  /// - Windows: ✅ Fully supported - Returns FOLDERID_Documents via SHGetKnownFolderPath with KF_FLAG_DONT_VERIFY.
+  /// - Linux: ✅ Fully supported - Returns $XDG_DOCUMENTS_DIR, GLib G_USER_DIRECTORY_DOCUMENTS, or $HOME/Documents.
+  /// - Android: ✅ Fully supported - Returns Context.getFilesDir() from the initialized ApplicationContext.
+  /// - iOS: ✅ Fully supported - Returns NSDocumentDirectory inside the app container.
+  /// - OpenHarmony: ✅ Fully supported - Returns context.filesDir from the attached AbilityContext.
+  /// - WebAssembly: ❌ Not applicable - Returns empty string.
+  String? getDocumentsDirectory() {
+    final resultPointer = c.native_file_manager_get_documents_directory();
+    return NativeFfi.consumeCString(resultPointer);
+  }
+
+  /// Returns the user or app-sandbox cache directory without creating it.
+  ///
+  /// Returns: Absolute path to the cache directory, or an empty string if unavailable on this platform or in the current environment.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Returns NSCachesDirectory (typically ~/Library/Caches).
+  /// - Windows: ✅ Fully supported - Returns FOLDERID_LocalAppData via SHGetKnownFolderPath with KF_FLAG_DONT_VERIFY.
+  /// - Linux: ✅ Fully supported - Returns $XDG_CACHE_HOME when set to an absolute path, otherwise $HOME/.cache.
+  /// - Android: ✅ Fully supported - Returns Context.getCacheDir() from the initialized ApplicationContext.
+  /// - iOS: ✅ Fully supported - Returns NSCachesDirectory inside the app container.
+  /// - OpenHarmony: ✅ Fully supported - Returns context.cacheDir from the attached AbilityContext.
+  /// - WebAssembly: ❌ Not applicable - Returns empty string.
+  String? getCacheDirectory() {
+    final resultPointer = c.native_file_manager_get_cache_directory();
+    return NativeFfi.consumeCString(resultPointer);
+  }
+
+  /// Returns the system or app-sandbox temporary directory without creating it.
+  ///
+  /// Returns: Absolute path to the temporary directory, or an empty string if unavailable on this platform or in the current environment.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Returns NSTemporaryDirectory().
+  /// - Windows: ✅ Fully supported - Returns GetTempPathW().
+  /// - Linux: ✅ Fully supported - Returns $TMPDIR when set to an absolute path, otherwise GLib g_get_tmp_dir() / "/tmp".
+  /// - Android: ✅ Fully supported - Returns java.io.tmpdir or Context.getCacheDir().
+  /// - iOS: ✅ Fully supported - Returns NSTemporaryDirectory() inside the app container.
+  /// - OpenHarmony: ✅ Fully supported - Returns context.tempDir (falling back to context.cacheDir).
+  /// - WebAssembly: ❌ Not applicable - Returns empty string.
+  String? getTempDirectory() {
+    final resultPointer = c.native_file_manager_get_temp_directory();
+    return NativeFfi.consumeCString(resultPointer);
+  }
+
+  /// Asynchronously streams a file path or virtual URI into a local cache file.
+  ///
+  /// Reads `uri` in 64 KB chunks on a worker thread and writes a local copy inside GetCacheDirectory() without loading the entire file into memory. Invokes `callback` on the main thread when main-thread dispatch is available.
+  ///
+  /// - `uri`: Local file path, file:// URL, Android SAF content:// URI, OpenHarmony document URI, or iOS security-scoped file URL.
+  /// - `callback`: Completion receiving a FileImportResult describing the outcome.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - 64 KB chunked POSIX stream copy into cache directory.
+  /// - Windows: ✅ Fully supported - 64 KB chunked Win32 stream copy into cache directory.
+  /// - Linux: ✅ Fully supported - 64 KB chunked POSIX stream copy into cache directory.
+  /// - Android: ✅ Fully supported - ContentResolver 64 KB chunked stream copy for content:// URIs or POSIX copy for local paths.
+  /// - iOS: ✅ Fully supported - Security-scoped NSFileCoordinator 64 KB chunked stream copy into app Caches.
+  /// - OpenHarmony: ✅ Fully supported - @ohos.file.fs descriptor 64 KB chunked stream copy into app cacheDir.
+  /// - WebAssembly: ❌ Not applicable - Invokes callback with FileReadTextStatus::Unsupported.
+  void importUriToCacheAsync(
+    String uri,
+    void Function(FileImportResult) callback,
+  ) {
+    final uriNative = uri.toNativeUtf8().cast<ffi.Char>();
+    final callbackCallable =
+        ffi.NativeCallable<
+          ffi.Void Function(
+            ffi.Pointer<ffi.Void>,
+            ffi.Uint64,
+            ffi.Pointer<ffi.Void>,
+          )
+        >.listener((
+          ffi.Pointer<ffi.Void> arg0,
+          int delivery,
+          ffi.Pointer<ffi.Void> _,
+        ) {
+          var accept = false;
+          try {
+            if (!c.native_event_delivery_is_active(delivery)) return;
+            if (arg0 == ffi.nullptr) return;
+            callback(
+              FileImportResult.fromNative(
+                arg0.cast<c.native_file_import_result_t>().ref,
+              ),
+            );
+            accept = true;
+          } finally {
+            c.native_event_delivery_complete(delivery, accept);
+          }
+        });
+    c.native_file_manager_import_uri_to_cache_async(
+      uriNative,
+      callbackCallable.nativeFunction.cast(),
+      NativeCallbacks.userData(callbackCallable),
+      NativeCallbacks.release,
+    );
+    pkg_ffi.calloc.free(uriNative);
+  }
+
+  /// Asynchronously streams a local source file to a destination path or virtual URI.
+  ///
+  /// Reads `source_path` in 64 KB chunks on a worker thread and writes it to `destination_uri` without loading the entire file into memory. Invokes `callback` on the main thread when main-thread dispatch is available.
+  ///
+  /// - `sourcePath`: Local readable file path.
+  /// - `destinationUri`: Local file path, file:// URL, Android SAF content:// URI, or OpenHarmony document URI.
+  /// - `callback`: Completion receiving true on success or false on failure.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - 64 KB chunked POSIX stream copy.
+  /// - Windows: ✅ Fully supported - 64 KB chunked Win32 stream copy.
+  /// - Linux: ✅ Fully supported - 64 KB chunked POSIX stream copy.
+  /// - Android: ✅ Fully supported - ContentResolver OutputStream 64 KB chunked copy for content:// URIs or POSIX copy for local paths.
+  /// - iOS: ✅ Fully supported - Security-scoped NSFileCoordinator 64 KB chunked stream copy.
+  /// - OpenHarmony: ✅ Fully supported - @ohos.file.fs descriptor 64 KB chunked stream copy.
+  /// - WebAssembly: ❌ Not applicable - Invokes callback with false.
+  void exportFileToUriAsync(
+    String sourcePath,
+    String destinationUri,
+    void Function(bool) callback,
+  ) {
+    final sourcePathNative = sourcePath.toNativeUtf8().cast<ffi.Char>();
+    final destinationUriNative = destinationUri.toNativeUtf8().cast<ffi.Char>();
+    final callbackCallable =
+        ffi.NativeCallable<
+          ffi.Void Function(ffi.Bool, ffi.Pointer<ffi.Void>)
+        >.listener((bool arg0, ffi.Pointer<ffi.Void> _) {
+          callback(arg0);
+        });
+    c.native_file_manager_export_file_to_uri_async(
+      sourcePathNative,
+      destinationUriNative,
+      callbackCallable.nativeFunction.cast(),
+      NativeCallbacks.userData(callbackCallable),
+      NativeCallbacks.release,
+    );
+    pkg_ffi.calloc.free(sourcePathNative);
+    pkg_ffi.calloc.free(destinationUriNative);
   }
 
   /// Registers [callback] for every `FileWatchEvent` this `FileManager` emits.

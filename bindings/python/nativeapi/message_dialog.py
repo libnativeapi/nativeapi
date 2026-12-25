@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import enum
+from collections.abc import Callable
 
 from . import _capi as _C
 from . import _runtime as _rt
@@ -121,6 +122,15 @@ class MessageDialog(_rt.NativeObject):
     def open(self) -> bool:
         raw = _C.native_message_dialog_open(self._handle)
         return raw
+
+    def open_async(self, callback: Callable[[bool], None]) -> None:
+        native_callback = _rt.make_callback(_C.native_bool_callback_t, lambda a0, _user_data: callback(bool(a0)))
+        _C.native_message_dialog_open_async(
+            self._handle,
+            native_callback,
+            _rt.user_data(native_callback),
+            _rt.release_user_data,
+        )
 
     def close(self) -> bool:
         raw = _C.native_message_dialog_close(self._handle)

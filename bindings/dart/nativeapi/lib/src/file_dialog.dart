@@ -34,9 +34,9 @@ extension FileDialogResultNativeRaw on FileDialogResult {
 /// - macOS: ✅ NSOpenPanel / NSSavePanel; attaches as a window sheet when a parent window is set, and runs application-modal otherwise. Both sandboxed (Powerbox) and non-sandboxed apps receive access to user-selected paths.
 /// - Windows: ✅ WinRT picker with WinUI3 enabled, IFileDialog otherwise.
 /// - Linux: ✅ GtkFileChooserNative (GTK 3, portal when selected) or GtkFileDialog (GTK 4), local files only.
-/// - Android: ❌ Not implemented.
-/// - iOS: ❌ Not implemented.
-/// - OpenHarmony: ✅ Public DocumentViewPicker after host/context initialization; attached visible parent required, current window used when unset. Results are authorized document URIs; programmatic Close is unavailable in the public SDK.
+/// - Android: ✅ Storage Access Framework (ACTION_OPEN_DOCUMENT / ACTION_CREATE_DOCUMENT / ACTION_OPEN_DOCUMENT_TREE) via android_runtime V2 StartActivityForResult. Returns content:// URIs; use CopySelectedFileToPathAsync() / WriteSavedFileFromPathAsync() for streaming I/O without loading entire files into memory.
+/// - iOS: ✅ UIDocumentPickerViewController presented from the active top view controller with security-scoped resource access managed automatically.
+/// - OpenHarmony: ✅ Public DocumentViewPicker after host/context initialization; OpenAsync() works directly on the ArkTS UI thread without blocking. Results are authorized document URIs; use CopySelectedFileToPathAsync() / WriteSavedFileFromPathAsync() for 64 KB chunked streaming I/O via @ohos.file.fs. Programmatic Close is unavailable in the public SDK.
 /// - WASI: ⚠️ Browser host attachment required - Plain WASI reports IsSupported() == false. When a browser file-picker host is attached via the opt-in WASI web adapter, IsSupported() returns true and OpenAsync() supports OpenFile and OpenFiles with extension filters via SetFileTypes(). Selected files are exposed by name, MIME type, and Base64 data (GetSelectedFileCount()/Name/MimeType/DataBase64) without fabricating local paths; GetPaths() stays empty. SaveFile and SelectFolder report Unsupported.
 class FileDialog extends NativeHandle {
   /// Adopts a handle returned by the C API and releases it when this
@@ -70,10 +70,10 @@ class FileDialog extends NativeHandle {
   /// - macOS: ✅ Fully supported for all modes via NSOpenPanel / NSSavePanel.
   /// - Windows: ✅ Fully supported for all modes (SelectFolders uses IFileOpenDialog with FOS_PICKFOLDERS | FOS_ALLOWMULTISELECT).
   /// - Linux: ✅ Fully supported for all modes via GtkFileChooserNative (GTK 3) or GtkFileDialog (GTK 4).
-  /// - Android: ❌ Not implemented - Always returns false.
-  /// - iOS: ❌ Not implemented - Always returns false.
+  /// - Android: ✅ Supported for OpenFile, OpenFiles, SaveFile, and SelectFolder via SAF (SelectFolders returns false).
+  /// - iOS: ✅ Fully supported for all modes via UIDocumentPickerViewController.
   /// - OpenHarmony: ✅ Supported for all modes when DocumentViewPicker is available.
-  /// - WebAssembly: ❌ Not implemented - Always returns false.
+  /// - WebAssembly: ⚠️ OpenFile and OpenFiles when a browser host is attached; false otherwise.
   static bool isModeSupported(FileDialogMode mode) {
     return c.native_file_dialog_is_mode_supported(mode.raw);
   }
@@ -129,8 +129,8 @@ class FileDialog extends NativeHandle {
   /// - macOS: ✅ Sets NSSavePanel/NSOpenPanel prompt.
   /// - Windows: ✅ Sets IFileDialog OK button label or WinRT CommitButtonText.
   /// - Linux: ✅ Sets GtkFileChooserNative / GtkFileDialog accept label.
-  /// - Android: ❌ Not implemented.
-  /// - iOS: ❌ Not implemented.
+  /// - Android: ⚠️ Stored and returned by GetPrompt(), but ignored by Android SAF pickers.
+  /// - iOS: ⚠️ Stored and returned by GetPrompt(), but ignored by UIDocumentPickerViewController.
   /// - OpenHarmony: ⚠️ Stored and returned by GetPrompt(), but ignored by DocumentViewPicker.
   bool setPrompt(String prompt) {
     final promptNative = prompt.toNativeUtf8().cast<ffi.Char>();
@@ -151,8 +151,8 @@ class FileDialog extends NativeHandle {
   /// - macOS: ✅ Sets NSSavePanel/NSOpenPanel message.
   /// - Windows: ⚠️ Stored and returned by GetMessage(), but ignored; native pickers have no message field.
   /// - Linux: ⚠️ Stored and returned by GetMessage(), but ignored; GTK file choosers have no message field.
-  /// - Android: ❌ Not implemented.
-  /// - iOS: ❌ Not implemented.
+  /// - Android: ⚠️ Stored and returned by GetMessage(), but ignored by Android SAF pickers.
+  /// - iOS: ⚠️ Stored and returned by GetMessage(), but ignored by UIDocumentPickerViewController.
   /// - OpenHarmony: ⚠️ Stored and returned by GetMessage(), but ignored by DocumentViewPicker.
   bool setMessage(String message) {
     final messageNative = message.toNativeUtf8().cast<ffi.Char>();
@@ -176,8 +176,8 @@ class FileDialog extends NativeHandle {
   /// - macOS: ✅ Sets NSSavePanel/NSOpenPanel canCreateDirectories.
   /// - Windows: ⚠️ Stored and returned by GetCanCreateDirectories(), but ignored; Windows Explorer pickers always allow folder creation.
   /// - Linux: ⚠️ Sets gtk_file_chooser_set_create_folders on GTK 3 for SaveFile and SelectFolder; GTK 4 GtkFileDialog and portals manage folder creation natively.
-  /// - Android: ❌ Not implemented.
-  /// - iOS: ❌ Not implemented.
+  /// - Android: ⚠️ Stored and returned by GetCanCreateDirectories(), but ignored; Android SAF manages folder creation natively.
+  /// - iOS: ⚠️ Stored and returned by GetCanCreateDirectories(), but ignored; iOS Files picker manages folder creation natively.
   /// - OpenHarmony: ⚠️ Stored and returned by GetCanCreateDirectories(), but ignored by DocumentViewPicker.
   bool setCanCreateDirectories(bool canCreateDirectories) {
     return c.native_file_dialog_set_can_create_directories(
@@ -209,11 +209,20 @@ class FileDialog extends NativeHandle {
     return c.native_file_dialog_open(nativeHandle);
   }
 
-  /// Asynchronously opens the file picker and reports completion once.
+  /// Asynchronously opens the file picker without blocking the UI thread.
   ///
-  /// Initiates the picker synchronously so browser hosts preserve transient user activation from a click or key gesture, then invokes `callback` exactly once with true when the user accepted a selection or false otherwise. Inspect GetResult() inside `callback` to distinguish Accepted, Cancelled, PermissionDenied, Unsupported, and Failed. On desktop and mobile platforms this delegates to Open() when supported, or sets Result::Unsupported when IsSupported() is false.
+  /// Initiates the native picker asynchronously and invokes `callback` exactly once with true when the user accepted a selection or false otherwise. Inspect GetResult() inside `callback` to distinguish Accepted, Cancelled, PermissionDenied, Unsupported, and Failed.
   ///
   /// - `callback`: Completion receiving true iff GetResult() == Accepted, or empty to ignore.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Non-blocking NSOpenPanel / NSSavePanel sheet or modeless completion handler.
+  /// - Windows: ✅ Fully supported - Asynchronous WinRT picker when WinUI3 is enabled, or COM picker dispatch.
+  /// - Linux: ✅ Fully supported - Non-blocking GtkFileDialog (GTK 4) or GtkFileChooserNative response signal (GTK 3).
+  /// - Android: ✅ Fully supported - Non-blocking SAF Intent via android_runtime V2 StartActivityForResult.
+  /// - iOS: ✅ Fully supported - Non-blocking UIDocumentPickerViewController on the top presenting view controller.
+  /// - OpenHarmony: ✅ Fully supported - Non-blocking UI-thread DocumentViewPicker via Promise/callback bridge.
+  /// - WebAssembly: ⚠️ Browser host attachment required - Supports OpenFile and OpenFiles.
   void openAsync(void Function(bool) callback) {
     final callbackCallable =
         ffi.NativeCallable<
@@ -292,6 +301,76 @@ class FileDialog extends NativeHandle {
       index,
     );
     return NativeFfi.consumeCString(resultPointer);
+  }
+
+  /// Returns the OS-reported byte size of the selected file at `index`.
+  ///
+  /// Queries file size metadata without loading file contents into memory.
+  ///
+  /// - `index`: Zero-based index less than GetSelectedFileCount().
+  ///
+  /// Returns: Byte size of the selected file, or -1 if unknown, if the entry is a directory, or if `index` is out of range.
+  int getSelectedFileSize(int index) {
+    return c.native_file_dialog_get_selected_file_size(nativeHandle, index);
+  }
+
+  /// Streams a selected input file or virtual URI to a local writable path.
+  ///
+  /// Reads the selected file at `index` in 64 KB chunks on a worker thread and writes it to `destination_path` without loading the entire file into memory. Invokes `callback` on the main thread when main-thread dispatch is available.
+  ///
+  /// - `index`: Zero-based index less than GetSelectedFileCount().
+  /// - `destinationPath`: Local writable destination file path.
+  /// - `callback`: Completion receiving true on success or false on failure.
+  void copySelectedFileToPathAsync(
+    int index,
+    String destinationPath,
+    void Function(bool) callback,
+  ) {
+    final destinationPathNative = destinationPath
+        .toNativeUtf8()
+        .cast<ffi.Char>();
+    final callbackCallable =
+        ffi.NativeCallable<
+          ffi.Void Function(ffi.Bool, ffi.Pointer<ffi.Void>)
+        >.listener((bool arg0, ffi.Pointer<ffi.Void> _) {
+          callback(arg0);
+        });
+    c.native_file_dialog_copy_selected_file_to_path_async(
+      nativeHandle,
+      index,
+      destinationPathNative,
+      callbackCallable.nativeFunction.cast(),
+      NativeCallbacks.userData(callbackCallable),
+      NativeCallbacks.release,
+    );
+    pkg_ffi.calloc.free(destinationPathNative);
+  }
+
+  /// Streams a local file into the user-selected save destination asynchronously.
+  ///
+  /// For FileDialogMode::SaveFile after acceptance, reads `source_path` in 64 KB chunks on a worker thread and writes it to the selected destination path or virtual URI, invoking `callback` on the main thread when available.
+  ///
+  /// - `sourcePath`: Local readable source file path.
+  /// - `callback`: Completion receiving true on success or false on failure.
+  void writeSavedFileFromPathAsync(
+    String sourcePath,
+    void Function(bool) callback,
+  ) {
+    final sourcePathNative = sourcePath.toNativeUtf8().cast<ffi.Char>();
+    final callbackCallable =
+        ffi.NativeCallable<
+          ffi.Void Function(ffi.Bool, ffi.Pointer<ffi.Void>)
+        >.listener((bool arg0, ffi.Pointer<ffi.Void> _) {
+          callback(arg0);
+        });
+    c.native_file_dialog_write_saved_file_from_path_async(
+      nativeHandle,
+      sourcePathNative,
+      callbackCallable.nativeFunction.cast(),
+      NativeCallbacks.userData(callbackCallable),
+      NativeCallbacks.release,
+    );
+    pkg_ffi.calloc.free(sourcePathNative);
   }
 
   /// Releases any host-buffered selected file entries and resets selected file count to 0.

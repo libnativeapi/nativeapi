@@ -42,6 +42,46 @@ pub(crate) struct RawOfFileReadTextResult {
     _owned: (Option<CString>, ()),
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FileImportResult {
+    pub status: FileReadTextStatus,
+    pub local_path: Option<String>,
+    pub display_name: Option<String>,
+    pub mime_type: Option<String>,
+    pub byte_size: i64,
+}
+
+impl FileImportResult {
+    pub(crate) unsafe fn from_raw(raw: &cnativeapi::native_file_import_result_t) -> Self {
+        Self {
+            status: FileReadTextStatus::from_raw(raw.status),
+            local_path: if raw.local_path.is_null() { None } else { Some(CStr::from_ptr(raw.local_path).to_string_lossy().into_owned()) },
+            display_name: if raw.display_name.is_null() { None } else { Some(CStr::from_ptr(raw.display_name).to_string_lossy().into_owned()) },
+            mime_type: if raw.mime_type.is_null() { None } else { Some(CStr::from_ptr(raw.mime_type).to_string_lossy().into_owned()) },
+            byte_size: raw.byte_size,
+        }
+    }
+
+    pub(crate) fn to_raw(&self) -> RawOfFileImportResult {
+        let mut raw = cnativeapi::native_file_import_result_t::default();
+        raw.status = self.status.to_raw();
+        let local_path_owned = self.local_path.as_deref().map(|value| CString::new(value).unwrap_or_default());
+        raw.local_path = local_path_owned.as_ref().map_or(std::ptr::null_mut(), |value| value.as_ptr() as *mut _);
+        let display_name_owned = self.display_name.as_deref().map(|value| CString::new(value).unwrap_or_default());
+        raw.display_name = display_name_owned.as_ref().map_or(std::ptr::null_mut(), |value| value.as_ptr() as *mut _);
+        let mime_type_owned = self.mime_type.as_deref().map(|value| CString::new(value).unwrap_or_default());
+        raw.mime_type = mime_type_owned.as_ref().map_or(std::ptr::null_mut(), |value| value.as_ptr() as *mut _);
+        raw.byte_size = self.byte_size;
+        RawOfFileImportResult { raw, _owned: (local_path_owned, display_name_owned, mime_type_owned) }
+    }
+}
+
+/// `FileImportResult` in its C form, keeping any borrowed buffers alive.
+pub(crate) struct RawOfFileImportResult {
+    pub(crate) raw: cnativeapi::native_file_import_result_t,
+    _owned: (Option<CString>, Option<CString>, Option<CString>),
+}
+
 /// One `FileWatchEvent`, in its concrete form.
 #[derive(Debug, Clone, PartialEq)]
 pub enum FileWatchEvent {
@@ -136,6 +176,72 @@ impl FileManager {
             let value = CStr::from_ptr(ptr).to_string_lossy().into_owned();
             cnativeapi::free_c_str(ptr);
             Some(value)
+        }
+    }
+
+    pub fn get_documents_directory() -> Option<String> {
+        unsafe {
+            let ptr = cnativeapi::native_file_manager_get_documents_directory();
+            if ptr.is_null() {
+                return None;
+            }
+            let value = CStr::from_ptr(ptr).to_string_lossy().into_owned();
+            cnativeapi::free_c_str(ptr);
+            Some(value)
+        }
+    }
+
+    pub fn get_cache_directory() -> Option<String> {
+        unsafe {
+            let ptr = cnativeapi::native_file_manager_get_cache_directory();
+            if ptr.is_null() {
+                return None;
+            }
+            let value = CStr::from_ptr(ptr).to_string_lossy().into_owned();
+            cnativeapi::free_c_str(ptr);
+            Some(value)
+        }
+    }
+
+    pub fn get_temp_directory() -> Option<String> {
+        unsafe {
+            let ptr = cnativeapi::native_file_manager_get_temp_directory();
+            if ptr.is_null() {
+                return None;
+            }
+            let value = CStr::from_ptr(ptr).to_string_lossy().into_owned();
+            cnativeapi::free_c_str(ptr);
+            Some(value)
+        }
+    }
+
+    pub fn import_uri_to_cache_async(uri: &str, callback: impl Fn(FileImportResult) + Send + Sync + 'static) {
+        let uri_native = CString::new(uri).expect("string argument contains interior nul byte");
+        unsafe extern "C" fn trampoline(arg0: *const cnativeapi::native_file_import_result_t, delivery: cnativeapi::native_event_delivery_t, user_data: *mut std::ffi::c_void) {
+            let mut _guard = crate::support::DeliveryGuard::new(delivery);
+            if !cnativeapi::native_event_delivery_is_active(delivery) { return; }
+            if user_data.is_null() { return; }
+            if arg0.is_null() { return; }
+            let cb = &*(user_data as *const std::sync::Arc<dyn Fn(FileImportResult) + Send + Sync>);
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| cb(FileImportResult::from_raw(&(*arg0))))).is_ok() { _guard.accept(); }
+        }
+        let callback_user_data = crate::support::box_user_data::<std::sync::Arc<dyn Fn(FileImportResult) + Send + Sync>>(std::sync::Arc::new(callback));
+        unsafe {
+            cnativeapi::native_file_manager_import_uri_to_cache_async(uri_native.as_ptr(), Some(trampoline), callback_user_data, Some(crate::support::release_user_data::<std::sync::Arc<dyn Fn(FileImportResult) + Send + Sync>>));
+        }
+    }
+
+    pub fn export_file_to_uri_async(source_path: &str, destination_uri: &str, callback: impl Fn(bool) + Send + Sync + 'static) {
+        let source_path_native = CString::new(source_path).expect("string argument contains interior nul byte");
+        let destination_uri_native = CString::new(destination_uri).expect("string argument contains interior nul byte");
+        unsafe extern "C" fn trampoline(arg0: bool, user_data: *mut std::ffi::c_void) {
+            if user_data.is_null() { return; }
+            let cb = &*(user_data as *const std::sync::Arc<dyn Fn(bool) + Send + Sync>);
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| cb(arg0)));
+        }
+        let callback_user_data = crate::support::box_user_data::<std::sync::Arc<dyn Fn(bool) + Send + Sync>>(std::sync::Arc::new(callback));
+        unsafe {
+            cnativeapi::native_file_manager_export_file_to_uri_async(source_path_native.as_ptr(), destination_uri_native.as_ptr(), Some(trampoline), callback_user_data, Some(crate::support::release_user_data::<std::sync::Arc<dyn Fn(bool) + Send + Sync>>));
         }
     }
 

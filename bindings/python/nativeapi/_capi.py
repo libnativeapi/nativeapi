@@ -121,6 +121,10 @@ class native_file_read_text_result_t(Structure):
     pass
 
 
+class native_file_import_result_t(Structure):
+    pass
+
+
 class native_file_watch_event_t(Structure):
     pass
 
@@ -606,6 +610,12 @@ native_callback_bool_std_vector_std_string_payload_t = CFUNCTYPE(
     c_uint64,
     c_void_p,
 )
+native_callback_file_import_result_payload_t = CFUNCTYPE(
+    None,
+    POINTER(native_file_import_result_t),
+    c_uint64,
+    c_void_p,
+)
 native_clipboard_event_callback_t = CFUNCTYPE(
     None,
     POINTER(native_clipboard_event_t),
@@ -782,6 +792,13 @@ native_url_open_result_t._fields_ = [
 native_file_read_text_result_t._fields_ = [
     ("status", c_int),
     ("content", c_char_p),
+]
+native_file_import_result_t._fields_ = [
+    ("status", c_int),
+    ("local_path", c_char_p),
+    ("display_name", c_char_p),
+    ("mime_type", c_char_p),
+    ("byte_size", c_longlong),
 ]
 native_file_watch_event_t._fields_ = [
     ("type", c_int),
@@ -1433,6 +1450,7 @@ native_url_opener_open = function("native_url_opener_open", native_url_open_resu
 # file_manager.h
 
 native_file_read_text_result_free = function("native_file_read_text_result_free", None, [POINTER(native_file_read_text_result_t)])
+native_file_import_result_free = function("native_file_import_result_free", None, [POINTER(native_file_import_result_t)])
 native_file_manager_is_supported = function("native_file_manager_is_supported", c_bool, [])
 native_file_manager_is_directory_watching_supported = function("native_file_manager_is_directory_watching_supported", c_bool, [])
 native_file_manager_reveal = function("native_file_manager_reveal", c_bool, [c_char_p])
@@ -1443,6 +1461,11 @@ native_file_manager_is_watching_directory = function("native_file_manager_is_wat
 native_file_manager_read_utf8_text_file = function("native_file_manager_read_utf8_text_file", native_file_read_text_result_t, [c_char_p, c_ulong])
 native_file_manager_get_user_config_directory = function("native_file_manager_get_user_config_directory", c_void_p, [])
 native_file_manager_get_user_state_directory = function("native_file_manager_get_user_state_directory", c_void_p, [])
+native_file_manager_get_documents_directory = function("native_file_manager_get_documents_directory", c_void_p, [])
+native_file_manager_get_cache_directory = function("native_file_manager_get_cache_directory", c_void_p, [])
+native_file_manager_get_temp_directory = function("native_file_manager_get_temp_directory", c_void_p, [])
+native_file_manager_import_uri_to_cache_async = function("native_file_manager_import_uri_to_cache_async", None, [c_char_p, native_callback_file_import_result_payload_t, c_void_p, native_release_user_data_t])
+native_file_manager_export_file_to_uri_async = function("native_file_manager_export_file_to_uri_async", None, [c_char_p, c_char_p, native_bool_callback_t, c_void_p, native_release_user_data_t])
 native_file_manager_add_listener = function("native_file_manager_add_listener", c_uint64, [native_file_watch_event_callback_t, c_void_p, native_release_user_data_t])
 native_file_manager_remove_listener = function("native_file_manager_remove_listener", c_bool, [c_uint64])
 
@@ -1568,6 +1591,7 @@ native_message_dialog_get_message = function("native_message_dialog_get_message"
 native_message_dialog_get_modality = function("native_message_dialog_get_modality", c_int, [c_uint64])
 native_message_dialog_set_modality = function("native_message_dialog_set_modality", None, [c_uint64, c_int])
 native_message_dialog_open = function("native_message_dialog_open", c_bool, [c_uint64])
+native_message_dialog_open_async = function("native_message_dialog_open_async", None, [c_uint64, native_bool_callback_t, c_void_p, native_release_user_data_t])
 native_message_dialog_close = function("native_message_dialog_close", c_bool, [c_uint64])
 
 # file_dialog.h
@@ -1596,6 +1620,9 @@ native_file_dialog_get_selected_file_count = function("native_file_dialog_get_se
 native_file_dialog_get_selected_file_name = function("native_file_dialog_get_selected_file_name", c_void_p, [c_uint64, c_ulong])
 native_file_dialog_get_selected_file_mime_type = function("native_file_dialog_get_selected_file_mime_type", c_void_p, [c_uint64, c_ulong])
 native_file_dialog_get_selected_file_data_base64 = function("native_file_dialog_get_selected_file_data_base64", c_void_p, [c_uint64, c_ulong])
+native_file_dialog_get_selected_file_size = function("native_file_dialog_get_selected_file_size", c_longlong, [c_uint64, c_ulong])
+native_file_dialog_copy_selected_file_to_path_async = function("native_file_dialog_copy_selected_file_to_path_async", None, [c_uint64, c_ulong, c_char_p, native_bool_callback_t, c_void_p, native_release_user_data_t])
+native_file_dialog_write_saved_file_from_path_async = function("native_file_dialog_write_saved_file_from_path_async", None, [c_uint64, c_char_p, native_bool_callback_t, c_void_p, native_release_user_data_t])
 native_file_dialog_clear_selected_files = function("native_file_dialog_clear_selected_files", None, [c_uint64])
 native_file_dialog_get_last_error = function("native_file_dialog_get_last_error", c_void_p, [c_uint64])
 

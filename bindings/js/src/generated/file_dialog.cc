@@ -200,6 +200,35 @@ napi_value Js_native_file_dialog_get_selected_file_data_base64(napi_env env, nap
   return value.ToJs(env);
 }
 
+napi_value Js_native_file_dialog_get_selected_file_size(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  unsigned long p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[1], &p0));
+  auto result = OnMainThread([&] { return native_file_dialog_get_selected_file_size(self, p0); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
+napi_value Js_native_file_dialog_copy_selected_file_to_path_async(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  Arena arena;
+  NATIVEAPI_SELF;
+  unsigned long p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[1], &p0));
+  const char* p1 = {}; NATIVEAPI_CHECK(GetString(env, args[2], arena, &p1));
+  Callback* p2 = nullptr; NATIVEAPI_CHECK(GetCallback(env, args[3], false, &p2));
+  OnMainThread([&] { return native_file_dialog_copy_selected_file_to_path_async(self, p0, p1, +[](bool arg0, void* user_data) { Callback::Dispatch(user_data, {Value::Bool(arg0)}); }, p2, &Callback::ReleaseUserData); });
+  return Undefined(env);
+}
+
+napi_value Js_native_file_dialog_write_saved_file_from_path_async(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  Arena arena;
+  NATIVEAPI_SELF;
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[1], arena, &p0));
+  Callback* p1 = nullptr; NATIVEAPI_CHECK(GetCallback(env, args[2], false, &p1));
+  OnMainThread([&] { return native_file_dialog_write_saved_file_from_path_async(self, p0, +[](bool arg0, void* user_data) { Callback::Dispatch(user_data, {Value::Bool(arg0)}); }, p1, &Callback::ReleaseUserData); });
+  return Undefined(env);
+}
+
 napi_value Js_native_file_dialog_clear_selected_files(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   NATIVEAPI_SELF;
@@ -243,6 +272,9 @@ void RegisterFileDialog(napi_env env, napi_value exports) {
   Export(env, exports, "native_file_dialog_get_selected_file_name", Js_native_file_dialog_get_selected_file_name);
   Export(env, exports, "native_file_dialog_get_selected_file_mime_type", Js_native_file_dialog_get_selected_file_mime_type);
   Export(env, exports, "native_file_dialog_get_selected_file_data_base64", Js_native_file_dialog_get_selected_file_data_base64);
+  Export(env, exports, "native_file_dialog_get_selected_file_size", Js_native_file_dialog_get_selected_file_size);
+  Export(env, exports, "native_file_dialog_copy_selected_file_to_path_async", Js_native_file_dialog_copy_selected_file_to_path_async);
+  Export(env, exports, "native_file_dialog_write_saved_file_from_path_async", Js_native_file_dialog_write_saved_file_from_path_async);
   Export(env, exports, "native_file_dialog_clear_selected_files", Js_native_file_dialog_clear_selected_files);
   Export(env, exports, "native_file_dialog_get_last_error", Js_native_file_dialog_get_last_error);
 }
