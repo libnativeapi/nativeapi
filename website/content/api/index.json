@@ -1053,6 +1053,102 @@
       ]
     },
     {
+      "id": "permission_manager",
+      "header": "permission_manager.h",
+      "items": [
+        {
+          "key": "PermissionBatchResult",
+          "kind": "class",
+          "summary": "Immutable snapshot of a batch permission request (IdTypeTag = 45).",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "PermissionManager",
+          "kind": "singleton",
+          "summary": "Unified cross-platform runtime permission query, async request, and system settings navigation manager.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "PermissionRequestItem",
+          "kind": "struct",
+          "summary": "Single entry in a batch permission request passed to RequestMultiple().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "PermissionResult",
+          "kind": "struct",
+          "summary": "Outcome of a single asynchronous permission request.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "Permission",
+          "kind": "enum",
+          "summary": "Runtime OS permission domains managed by PermissionManager.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "PermissionStatus",
+          "kind": "enum",
+          "summary": "Normalized cross-platform authorization status for a Permission.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "image",
       "header": "image.h",
       "items": [
