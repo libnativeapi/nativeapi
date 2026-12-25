@@ -1184,6 +1184,64 @@ const int NATIVE_INVALID_PERMISSION_BATCH_RESULT = 0;
 typedef native_image_t = Uint64;
 const int NATIVE_INVALID_IMAGE = 0;
 
+enum native_media_save_status_t {
+  NATIVE_MEDIA_SAVE_STATUS_OK(0),
+  NATIVE_MEDIA_SAVE_STATUS_CANCELLED(1),
+  NATIVE_MEDIA_SAVE_STATUS_PERMISSION_DENIED(2),
+  NATIVE_MEDIA_SAVE_STATUS_IO_ERROR(3),
+  NATIVE_MEDIA_SAVE_STATUS_UNSUPPORTED(4);
+
+  final int value;
+  const native_media_save_status_t(this.value);
+  static native_media_save_status_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_media_save_status_t: $value',
+    ),
+  );
+}
+
+typedef native_media_library_save_image_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_media_save_result_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+typedef native_media_library_save_image_file_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_media_save_result_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+typedef native_media_library_save_video_file_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_media_save_result_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+
+final class native_media_save_result_t extends Struct {
+  @UnsignedInt()
+  external int statusAsInt;
+  native_media_save_status_t get status =>
+      native_media_save_status_t.fromValue(statusAsInt);
+  set status(native_media_save_status_t value) => statusAsInt = value.value;
+  external Pointer<Char> asset_uri;
+  external Pointer<Char> error_message;
+}
+
 enum native_capture_source_type_t {
   NATIVE_CAPTURE_SOURCE_TYPE_NONE(0),
   NATIVE_CAPTURE_SOURCE_TYPE_DISPLAY(1),
@@ -4432,6 +4490,60 @@ external bool native_image_save_to_file(int image, Pointer<Char> file_path);
 external Pointer<Void> native_image_get_native_object(int image);
 @Native<Void Function(native_image_t)>()
 external void native_image_free(int image);
+@Native<Void Function(Pointer<native_media_save_result_t>)>()
+external void native_media_save_result_free(
+  Pointer<native_media_save_result_t> value,
+);
+@Native<Bool Function()>()
+external bool native_media_library_is_supported();
+@Native<
+  Void Function(
+    native_image_t,
+    Pointer<Char>,
+    native_media_library_save_image_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_media_library_save_image(
+  int image,
+  Pointer<Char> album_name,
+  native_media_library_save_image_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<
+  Void Function(
+    Pointer<Char>,
+    Pointer<Char>,
+    native_media_library_save_image_file_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_media_library_save_image_file(
+  Pointer<Char> file_path,
+  Pointer<Char> album_name,
+  native_media_library_save_image_file_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<
+  Void Function(
+    Pointer<Char>,
+    Pointer<Char>,
+    native_media_library_save_video_file_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_media_library_save_video_file(
+  Pointer<Char> file_path,
+  Pointer<Char> album_name,
+  native_media_library_save_video_file_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
 @Native<native_capture_source_t Function(native_display_t)>()
 external int native_capture_source_from_display(int display);
 @Native<native_capture_source_t Function(native_window_t)>()

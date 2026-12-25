@@ -30,6 +30,7 @@
 #include "capi/notification_manager_c.h"
 #include "capi/permission_manager_c.h"
 #include "capi/image_c.h"
+#include "capi/media_library_c.h"
 #include "capi/capture_source_c.h"
 #include "capi/screen_capturer_c.h"
 #include "capi/screen_recorder_c.h"
@@ -99,6 +100,8 @@ inline Value ToValue(const native_permission_request_item_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_permission_request_item_t* out, Arena& arena);
 inline Value ToValue(const native_permission_result_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_permission_result_t* out, Arena& arena);
+inline Value ToValue(const native_media_save_result_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_media_save_result_t* out, Arena& arena);
 inline Value ToValue(const native_capture_source_selection_options_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_capture_source_selection_options_t* out, Arena& arena);
 inline Value ToValue(const native_screen_capture_options_t& value);
@@ -626,6 +629,26 @@ inline bool FromJs(napi_env env, napi_value value, native_permission_result_t* o
   if (field != nullptr && !GetNumber(env, field, &out->permission)) return false;
   if (!GetField(env, value, "status", &field)) return false;
   if (field != nullptr && !GetNumber(env, field, &out->status)) return false;
+  if (!GetField(env, value, "errorMessage", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->error_message)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_media_save_result_t& value) {
+  Value result = Value::Object();
+  result.Set("status", Value::Number(static_cast<double>(value.status)));
+  result.Set("assetUri", Value::String(value.asset_uri));
+  result.Set("errorMessage", Value::String(value.error_message));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_media_save_result_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "MediaSaveResult")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "status", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->status)) return false;
+  if (!GetField(env, value, "assetUri", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->asset_uri)) return false;
   if (!GetField(env, value, "errorMessage", &field)) return false;
   if (field != nullptr && !GetString(env, field, arena, &out->error_message)) return false;
   return true;

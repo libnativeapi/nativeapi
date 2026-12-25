@@ -643,6 +643,40 @@ enum PermissionStatus {
   };
 }
 
+/// Outcome status for saving an image or video to the system media library.
+enum MediaSaveStatus {
+  /// Media asset was successfully saved to the system media library or user media directory.
+  ok(0),
+
+  /// The user explicitly cancelled the system save confirmation prompt.
+  cancelled(1),
+
+  /// Permission was denied or required host usage descriptions are missing.
+  permissionDenied(2),
+
+  /// File I/O, encoding, or system media store error occurred.
+  ioError(3),
+
+  /// Media library saving is not supported on the current platform or build configuration.
+  unsupported(4);
+
+  /// Creates a [MediaSaveStatus] with its native integer [value].
+  const MediaSaveStatus(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [MediaSaveStatus] matching [value], falling back to [MediaSaveStatus.ok].
+  static MediaSaveStatus fromValue(int value) => switch (value) {
+    0 => MediaSaveStatus.ok,
+    1 => MediaSaveStatus.cancelled,
+    2 => MediaSaveStatus.permissionDenied,
+    3 => MediaSaveStatus.ioError,
+    4 => MediaSaveStatus.unsupported,
+    _ => MediaSaveStatus.ok,
+  };
+}
+
 /// The kind of content bound to a capture source.
 enum CaptureSourceType {
   /// No live target.

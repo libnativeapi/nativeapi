@@ -145,6 +145,11 @@ from .keyboard_monitor import (
 from .launch_at_login import (
     LaunchAtLogin,
 )
+from .media_library import (
+    MediaLibrary,
+    MediaSaveResult,
+    MediaSaveStatus,
+)
 from .menu import (
     Menu,
     MenuBackend,
@@ -468,6 +473,9 @@ __all__ = [
     "Label",
     "LaunchAtLogin",
     "LogLevel",
+    "MediaLibrary",
+    "MediaSaveResult",
+    "MediaSaveStatus",
     "Menu",
     "MenuBackend",
     "MenuClosedEvent",

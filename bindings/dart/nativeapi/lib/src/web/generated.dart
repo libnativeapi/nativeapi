@@ -1072,6 +1072,54 @@ class Image {
   bool saveToFile(String filePath) => unsupported();
 }
 
+class MediaSaveResult {
+  const MediaSaveResult({
+    required this.status,
+    required this.assetUri,
+    required this.errorMessage,
+  });
+
+  final MediaSaveStatus status;
+  final String? assetUri;
+  final String? errorMessage;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MediaSaveResult &&
+          other.status == status &&
+          other.assetUri == assetUri &&
+          other.errorMessage == errorMessage);
+
+  @override
+  int get hashCode => Object.hash(status, assetUri, errorMessage);
+
+  @override
+  String toString() =>
+      'MediaSaveResult(status: $status, assetUri: $assetUri, errorMessage: $errorMessage)';
+}
+
+class MediaLibrary {
+  const MediaLibrary._();
+  static const MediaLibrary instance = MediaLibrary._();
+  bool isSupported() => unsupported();
+  void saveImage(
+    Image? image,
+    String albumName,
+    void Function(MediaSaveResult) callback,
+  ) => unsupported();
+  void saveImageFile(
+    String filePath,
+    String albumName,
+    void Function(MediaSaveResult) callback,
+  ) => unsupported();
+  void saveVideoFile(
+    String filePath,
+    String albumName,
+    void Function(MediaSaveResult) callback,
+  ) => unsupported();
+}
+
 class CaptureSource {
   CaptureSource.fromHandle(this.nativeHandle);
   CaptureSource.borrowed(this.nativeHandle);

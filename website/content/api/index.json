@@ -1170,6 +1170,57 @@
       ]
     },
     {
+      "id": "media_library",
+      "header": "media_library.h",
+      "items": [
+        {
+          "key": "MediaLibrary",
+          "kind": "singleton",
+          "summary": "Zero-restricted-permission media library saver for images and videos.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "MediaSaveResult",
+          "kind": "struct",
+          "summary": "Result returned asynchronously by MediaLibrary save operations.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "MediaSaveStatus",
+          "kind": "enum",
+          "summary": "Outcome status for saving an image or video to the system media library.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "capture_source",
       "header": "capture_source.h",
       "items": [

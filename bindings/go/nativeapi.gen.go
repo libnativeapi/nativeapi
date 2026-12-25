@@ -3134,6 +3134,98 @@ func (i *Image) NativeObject() unsafe.Pointer {
 	return C.native_image_get_native_object(C.native_image_t(i.nativeHandleValue()))
 }
 
+type MediaSaveStatus int32
+
+const (
+	MediaSaveStatusOk               MediaSaveStatus = 0
+	MediaSaveStatusCancelled        MediaSaveStatus = 1
+	MediaSaveStatusPermissionDenied MediaSaveStatus = 2
+	MediaSaveStatusIoError          MediaSaveStatus = 3
+	MediaSaveStatusUnsupported      MediaSaveStatus = 4
+)
+
+type MediaSaveResult struct {
+	Status       MediaSaveStatus
+	AssetURI     string
+	ErrorMessage string
+}
+
+func fromCMediaSaveResult(raw C.native_media_save_result_t) MediaSaveResult {
+	return MediaSaveResult{
+		Status:       MediaSaveStatus(raw.status),
+		AssetURI:     C.GoString(raw.asset_uri),
+		ErrorMessage: C.GoString(raw.error_message),
+	}
+}
+func toCMediaSaveResult(value MediaSaveResult) (C.native_media_save_result_t, func()) {
+	var raw C.native_media_save_result_t
+	var cleanup []func()
+	raw.status = C.native_media_save_status_t(value.Status)
+	cField1 := C.CString(value.AssetURI)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField1)) })
+	raw.asset_uri = cField1
+	cField2 := C.CString(value.ErrorMessage)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField2)) })
+	raw.error_message = cField2
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type mediaLibrary struct{}
+
+var MediaLibrary = mediaLibrary{}
+
+func (ml mediaLibrary) IsSupported() bool {
+	result := C.native_media_library_is_supported()
+	return bool(result)
+}
+func (ml mediaLibrary) SaveImage(image *Image, albumName string, callback func(MediaSaveResult)) {
+	cArg1 := C.CString(albumName)
+	defer C.free(unsafe.Pointer(cArg1))
+	var cArg2Fn C.native_media_library_save_image_callback_t
+	var cArg2Data unsafe.Pointer
+	var cArg2Release C.native_release_user_data_t
+	if callback != nil {
+		cArg2Data = newCallback(callback)
+		cArg2Fn = C.native_media_library_save_image_callback_t(C.go_get_native_media_library_save_image_callback_t())
+		cArg2Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_media_library_save_image(C.native_image_t(image.nativeHandleValue()), cArg1, cArg2Fn, cArg2Data, cArg2Release)
+}
+func (ml mediaLibrary) SaveImageFile(filePath, albumName string, callback func(MediaSaveResult)) {
+	cArg0 := C.CString(filePath)
+	defer C.free(unsafe.Pointer(cArg0))
+	cArg1 := C.CString(albumName)
+	defer C.free(unsafe.Pointer(cArg1))
+	var cArg2Fn C.native_media_library_save_image_file_callback_t
+	var cArg2Data unsafe.Pointer
+	var cArg2Release C.native_release_user_data_t
+	if callback != nil {
+		cArg2Data = newCallback(callback)
+		cArg2Fn = C.native_media_library_save_image_file_callback_t(C.go_get_native_media_library_save_image_file_callback_t())
+		cArg2Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_media_library_save_image_file(cArg0, cArg1, cArg2Fn, cArg2Data, cArg2Release)
+}
+func (ml mediaLibrary) SaveVideoFile(filePath, albumName string, callback func(MediaSaveResult)) {
+	cArg0 := C.CString(filePath)
+	defer C.free(unsafe.Pointer(cArg0))
+	cArg1 := C.CString(albumName)
+	defer C.free(unsafe.Pointer(cArg1))
+	var cArg2Fn C.native_media_library_save_video_file_callback_t
+	var cArg2Data unsafe.Pointer
+	var cArg2Release C.native_release_user_data_t
+	if callback != nil {
+		cArg2Data = newCallback(callback)
+		cArg2Fn = C.native_media_library_save_video_file_callback_t(C.go_get_native_media_library_save_video_file_callback_t())
+		cArg2Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_media_library_save_video_file(cArg0, cArg1, cArg2Fn, cArg2Data, cArg2Release)
+}
+
 type CaptureSourceType int32
 
 const (
@@ -9314,6 +9406,63 @@ func goCall_native_clipboard_write_text_async_callback_t(handle C.uintptr_t, arg
 func goCall_native_file_dialog_open_async_callback_t(handle C.uintptr_t, arg0 C.bool) {
 	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
+//export goCall_native_media_library_save_image_callback_t
+func goCall_native_media_library_save_image_callback_t(handle C.uintptr_t, arg0 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	if arg0 == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(MediaSaveResult))(fromCMediaSaveResult(*(*C.native_media_save_result_t)(arg0)))
+	accept = true
+}
+
+//export goCall_native_media_library_save_image_file_callback_t
+func goCall_native_media_library_save_image_file_callback_t(handle C.uintptr_t, arg0 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	if arg0 == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(MediaSaveResult))(fromCMediaSaveResult(*(*C.native_media_save_result_t)(arg0)))
+	accept = true
+}
+
+//export goCall_native_media_library_save_video_file_callback_t
+func goCall_native_media_library_save_video_file_callback_t(handle C.uintptr_t, arg0 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	if arg0 == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(MediaSaveResult))(fromCMediaSaveResult(*(*C.native_media_save_result_t)(arg0)))
+	accept = true
 }
 
 //export goCall_native_permission_manager_open_app_settings_async_callback_t
