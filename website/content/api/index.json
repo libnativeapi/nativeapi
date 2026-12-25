@@ -866,7 +866,52 @@
         {
           "key": "SecureStorage",
           "kind": "class",
-          "summary": "Secure storage for sensitive data like passwords and tokens.",
+          "summary": "Hardware-backed encrypted key-value storage for sensitive data such as tokens and keys.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "SecureReadResult",
+          "kind": "struct",
+          "summary": "Structured result of reading a value from SecureStorage.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "SecureStorageAccessibility",
+          "kind": "enum",
+          "summary": "Device lock and backup accessibility policy for newly stored secure items.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "SecureStorageStatus",
+          "kind": "enum",
+          "summary": "Status code returned by structured SecureStorage read operations.",
           "languages": [
             "cpp",
             "csharp",

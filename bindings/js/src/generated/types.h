@@ -93,6 +93,8 @@ inline Value ToValue(const native_system_typography_event_t& event);
 inline Value ToValue(const native_font_family_info_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_font_family_info_t* out, Arena& arena);
 inline Value ToValue(const native_font_manager_event_t& event);
+inline Value ToValue(const native_secure_read_result_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_secure_read_result_t* out, Arena& arena);
 inline Value ToValue(const native_notification_event_t& event);
 inline Value ToValue(const native_capture_source_selection_options_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_capture_source_selection_options_t* out, Arena& arena);
@@ -563,6 +565,23 @@ inline Value ToValue(const native_font_manager_event_t& event) {
       return Value::Null();
   }
   return result;
+}
+
+inline Value ToValue(const native_secure_read_result_t& value) {
+  Value result = Value::Object();
+  result.Set("status", Value::Number(static_cast<double>(value.status)));
+  result.Set("value", Value::String(value.value));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_secure_read_result_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "SecureReadResult")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "status", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->status)) return false;
+  if (!GetField(env, value, "value", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->value)) return false;
+  return true;
 }
 
 inline Value ToValue(const native_notification_event_t& event) {

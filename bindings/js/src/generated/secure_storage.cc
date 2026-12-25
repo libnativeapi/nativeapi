@@ -27,6 +27,33 @@ napi_value Js_native_secure_storage_free(napi_env env, napi_callback_info info) 
   return Undefined(env);
 }
 
+napi_value Js_native_secure_storage_is_supported(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  auto result = OnMainThread([&] { return native_secure_storage_is_supported(); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_secure_storage_is_available(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  auto result = OnMainThread([&] { return native_secure_storage_is_available(); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_secure_storage_set_accessibility(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  native_secure_storage_accessibility_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[1], &p0));
+  OnMainThread([&] { return native_secure_storage_set_accessibility(self, p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_secure_storage_get_accessibility(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_secure_storage_get_accessibility(self); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
 napi_value Js_native_secure_storage_set(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   Arena arena;
@@ -99,6 +126,49 @@ napi_value Js_native_secure_storage_get_all(napi_env env, napi_callback_info inf
   return value.ToJs(env);
 }
 
+napi_value Js_native_secure_storage_read(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  Arena arena;
+  NATIVEAPI_SELF;
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[1], arena, &p0));
+  auto result = OnMainThread([&] { return native_secure_storage_read(self, p0); });
+  Value value = ToValue(result);
+  native_secure_read_result_free(&result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_secure_storage_write_base64(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  Arena arena;
+  NATIVEAPI_SELF;
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[1], arena, &p0));
+  const char* p1 = {}; NATIVEAPI_CHECK(GetString(env, args[2], arena, &p1));
+  auto result = OnMainThread([&] { return native_secure_storage_write_base64(self, p0, p1); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_secure_storage_read_base64(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  Arena arena;
+  NATIVEAPI_SELF;
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[1], arena, &p0));
+  auto result = OnMainThread([&] { return native_secure_storage_read_base64(self, p0); });
+  Value value = ToValue(result);
+  native_secure_read_result_free(&result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_secure_storage_get_keys_with_prefix(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  Arena arena;
+  NATIVEAPI_SELF;
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[1], arena, &p0));
+  auto result = OnMainThread([&] { return native_secure_storage_get_keys_with_prefix(self, p0); });
+  Value value = CopyStringList(result);
+  native_string_list_free(&result);
+  return value.ToJs(env);
+}
+
 napi_value Js_native_secure_storage_get_scope(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   NATIVEAPI_SELF;
@@ -108,18 +178,16 @@ napi_value Js_native_secure_storage_get_scope(napi_env env, napi_callback_info i
   return value.ToJs(env);
 }
 
-napi_value Js_native_secure_storage_is_available(napi_env env, napi_callback_info info) {
-  NATIVEAPI_ARGS;
-  auto result = OnMainThread([&] { return native_secure_storage_is_available(); });
-  return Value::Bool(result).ToJs(env);
-}
-
 }  // namespace
 
 void RegisterSecureStorage(napi_env env, napi_value exports) {
   Export(env, exports, "native_secure_storage_create", Js_native_secure_storage_create);
   Export(env, exports, "native_secure_storage_create_with_scope", Js_native_secure_storage_create_with_scope);
   Export(env, exports, "native_secure_storage_free", Js_native_secure_storage_free);
+  Export(env, exports, "native_secure_storage_is_supported", Js_native_secure_storage_is_supported);
+  Export(env, exports, "native_secure_storage_is_available", Js_native_secure_storage_is_available);
+  Export(env, exports, "native_secure_storage_set_accessibility", Js_native_secure_storage_set_accessibility);
+  Export(env, exports, "native_secure_storage_get_accessibility", Js_native_secure_storage_get_accessibility);
   Export(env, exports, "native_secure_storage_set", Js_native_secure_storage_set);
   Export(env, exports, "native_secure_storage_get", Js_native_secure_storage_get);
   Export(env, exports, "native_secure_storage_remove", Js_native_secure_storage_remove);
@@ -128,8 +196,11 @@ void RegisterSecureStorage(napi_env env, napi_value exports) {
   Export(env, exports, "native_secure_storage_get_keys", Js_native_secure_storage_get_keys);
   Export(env, exports, "native_secure_storage_get_size", Js_native_secure_storage_get_size);
   Export(env, exports, "native_secure_storage_get_all", Js_native_secure_storage_get_all);
+  Export(env, exports, "native_secure_storage_read", Js_native_secure_storage_read);
+  Export(env, exports, "native_secure_storage_write_base64", Js_native_secure_storage_write_base64);
+  Export(env, exports, "native_secure_storage_read_base64", Js_native_secure_storage_read_base64);
+  Export(env, exports, "native_secure_storage_get_keys_with_prefix", Js_native_secure_storage_get_keys_with_prefix);
   Export(env, exports, "native_secure_storage_get_scope", Js_native_secure_storage_get_scope);
-  Export(env, exports, "native_secure_storage_is_available", Js_native_secure_storage_is_available);
 }
 
 }  // namespace nativeapi_js

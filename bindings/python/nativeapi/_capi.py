@@ -177,6 +177,10 @@ class native_font_manager_event_t(Structure):
     pass
 
 
+class native_secure_read_result_t(Structure):
+    pass
+
+
 class native_notification_event_activated_t(Structure):
     pass
 
@@ -846,6 +850,10 @@ native_font_manager_event_t._fields_ = [
     ("type", c_int),
     ("data", native_font_manager_event_data_t),
 ]
+native_secure_read_result_t._fields_ = [
+    ("status", c_int),
+    ("value", c_char_p),
+]
 native_notification_event_activated_t._fields_ = [
     ("argument", c_char_p),
 ]
@@ -1514,9 +1522,14 @@ native_preferences_get_scope = function("native_preferences_get_scope", c_void_p
 
 # secure_storage.h
 
+native_secure_read_result_free = function("native_secure_read_result_free", None, [POINTER(native_secure_read_result_t)])
 native_secure_storage_free = function("native_secure_storage_free", None, [c_uint64])
 native_secure_storage_create = function("native_secure_storage_create", c_uint64, [])
 native_secure_storage_create_with_scope = function("native_secure_storage_create_with_scope", c_uint64, [c_char_p])
+native_secure_storage_is_supported = function("native_secure_storage_is_supported", c_bool, [])
+native_secure_storage_is_available = function("native_secure_storage_is_available", c_bool, [])
+native_secure_storage_set_accessibility = function("native_secure_storage_set_accessibility", None, [c_uint64, c_int])
+native_secure_storage_get_accessibility = function("native_secure_storage_get_accessibility", c_int, [c_uint64])
 native_secure_storage_set = function("native_secure_storage_set", c_bool, [c_uint64, c_char_p, c_char_p])
 native_secure_storage_get = function("native_secure_storage_get", c_void_p, [c_uint64, c_char_p, c_char_p])
 native_secure_storage_remove = function("native_secure_storage_remove", c_bool, [c_uint64, c_char_p])
@@ -1525,8 +1538,11 @@ native_secure_storage_contains = function("native_secure_storage_contains", c_bo
 native_secure_storage_get_keys = function("native_secure_storage_get_keys", native_string_list_t, [c_uint64])
 native_secure_storage_get_size = function("native_secure_storage_get_size", c_ulong, [c_uint64])
 native_secure_storage_get_all = function("native_secure_storage_get_all", native_string_map_t, [c_uint64])
+native_secure_storage_read = function("native_secure_storage_read", native_secure_read_result_t, [c_uint64, c_char_p])
+native_secure_storage_write_base64 = function("native_secure_storage_write_base64", c_bool, [c_uint64, c_char_p, c_char_p])
+native_secure_storage_read_base64 = function("native_secure_storage_read_base64", native_secure_read_result_t, [c_uint64, c_char_p])
+native_secure_storage_get_keys_with_prefix = function("native_secure_storage_get_keys_with_prefix", native_string_list_t, [c_uint64, c_char_p])
 native_secure_storage_get_scope = function("native_secure_storage_get_scope", c_void_p, [c_uint64])
-native_secure_storage_is_available = function("native_secure_storage_is_available", c_bool, [])
 
 # launch_at_login.h
 
