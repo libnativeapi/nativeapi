@@ -909,6 +909,106 @@ typedef native_preferences_t = Uint64;
 const int NATIVE_INVALID_PREFERENCES = 0;
 typedef native_secure_storage_t = Uint64;
 const int NATIVE_INVALID_SECURE_STORAGE = 0;
+typedef native_biometric_auth_request_id_t = UnsignedLongLong;
+
+enum native_biometric_type_t {
+  NATIVE_BIOMETRIC_TYPE_NONE(0),
+  NATIVE_BIOMETRIC_TYPE_FINGERPRINT(1),
+  NATIVE_BIOMETRIC_TYPE_FACE(2),
+  NATIVE_BIOMETRIC_TYPE_IRIS(3),
+  NATIVE_BIOMETRIC_TYPE_OPTIC(4);
+
+  final int value;
+  const native_biometric_type_t(this.value);
+  static native_biometric_type_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_biometric_type_t: $value',
+    ),
+  );
+}
+
+final class native_biometric_type_list_t extends Struct {
+  external Pointer<UnsignedInt> values;
+  @Long()
+  external int count;
+}
+
+enum native_biometric_availability_t {
+  NATIVE_BIOMETRIC_AVAILABILITY_UNKNOWN(0),
+  NATIVE_BIOMETRIC_AVAILABILITY_AVAILABLE(1),
+  NATIVE_BIOMETRIC_AVAILABILITY_NO_HARDWARE(2),
+  NATIVE_BIOMETRIC_AVAILABILITY_HARDWARE_UNAVAILABLE(3),
+  NATIVE_BIOMETRIC_AVAILABILITY_NOT_ENROLLED(4),
+  NATIVE_BIOMETRIC_AVAILABILITY_PASSCODE_NOT_SET(5),
+  NATIVE_BIOMETRIC_AVAILABILITY_SECURITY_UPDATE_REQUIRED(6);
+
+  final int value;
+  const native_biometric_availability_t(this.value);
+  static native_biometric_availability_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_biometric_availability_t: $value',
+        ),
+      );
+}
+
+enum native_biometric_auth_status_t {
+  NATIVE_BIOMETRIC_AUTH_STATUS_AUTHENTICATED(0),
+  NATIVE_BIOMETRIC_AUTH_STATUS_USER_CANCELED(1),
+  NATIVE_BIOMETRIC_AUTH_STATUS_SYSTEM_CANCELED(2),
+  NATIVE_BIOMETRIC_AUTH_STATUS_FALLBACK_REQUESTED(3),
+  NATIVE_BIOMETRIC_AUTH_STATUS_NOT_AVAILABLE(4),
+  NATIVE_BIOMETRIC_AUTH_STATUS_NOT_ENROLLED(5),
+  NATIVE_BIOMETRIC_AUTH_STATUS_PASSCODE_NOT_SET(6),
+  NATIVE_BIOMETRIC_AUTH_STATUS_LOCKOUT(7),
+  NATIVE_BIOMETRIC_AUTH_STATUS_LOCKOUT_PERMANENT(8),
+  NATIVE_BIOMETRIC_AUTH_STATUS_FAILED(9);
+
+  final int value;
+  const native_biometric_auth_status_t(this.value);
+  static native_biometric_auth_status_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_biometric_auth_status_t: $value',
+        ),
+      );
+}
+
+typedef native_biometric_auth_authenticate_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_biometric_auth_result_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+
+final class native_biometric_auth_options_t extends Struct {
+  external Pointer<Char> title;
+  external Pointer<Char> subtitle;
+  external Pointer<Char> fallback_button_title;
+  @Bool()
+  external bool allow_device_credential;
+  @Bool()
+  external bool is_confirmation_required;
+}
+
+final class native_biometric_auth_result_t extends Struct {
+  @UnsignedInt()
+  external int statusAsInt;
+  native_biometric_auth_status_t get status =>
+      native_biometric_auth_status_t.fromValue(statusAsInt);
+  set status(native_biometric_auth_status_t value) => statusAsInt = value.value;
+  @Bool()
+  external bool is_authenticated;
+  external Pointer<Char> error_message;
+}
+
 typedef native_launch_at_login_t = Uint64;
 const int NATIVE_INVALID_LAUNCH_AT_LOGIN = 0;
 
@@ -3829,6 +3929,53 @@ external Pointer<Char> native_secure_storage_get_scope(int secure_storage);
 external bool native_secure_storage_is_available();
 @Native<Void Function(native_secure_storage_t)>()
 external void native_secure_storage_free(int secure_storage);
+@Native<Void Function(Pointer<native_biometric_type_list_t>)>()
+external void native_biometric_type_list_free(
+  Pointer<native_biometric_type_list_t> list,
+);
+@Native<Void Function(Pointer<native_biometric_auth_options_t>)>()
+external void native_biometric_auth_options_free(
+  Pointer<native_biometric_auth_options_t> value,
+);
+@Native<Void Function(Pointer<native_biometric_auth_result_t>)>()
+external void native_biometric_auth_result_free(
+  Pointer<native_biometric_auth_result_t> value,
+);
+@Native<Bool Function()>()
+external bool native_biometric_auth_is_supported();
+@Native<UnsignedInt Function()>(
+  symbol: 'native_biometric_auth_get_availability',
+)
+external int _native_biometric_auth_get_availability();
+native_biometric_availability_t native_biometric_auth_get_availability() =>
+    native_biometric_availability_t.fromValue(
+      _native_biometric_auth_get_availability(),
+    );
+@Native<Bool Function()>()
+external bool native_biometric_auth_is_device_credential_available();
+@Native<native_biometric_type_list_t Function()>()
+external native_biometric_type_list_t
+native_biometric_auth_get_available_types();
+@Native<
+  native_biometric_auth_request_id_t Function(
+    Pointer<Char>,
+    native_biometric_auth_options_t,
+    native_biometric_auth_authenticate_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_biometric_auth_authenticate(
+  Pointer<Char> reason,
+  native_biometric_auth_options_t options,
+  native_biometric_auth_authenticate_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<Bool Function(native_biometric_auth_request_id_t)>()
+external bool native_biometric_auth_cancel_authentication(int request_id);
+@Native<Bool Function(native_biometric_auth_request_id_t)>()
+external bool native_biometric_auth_is_authentication_pending(int request_id);
 @Native<native_launch_at_login_t Function()>()
 external int native_launch_at_login_create();
 @Native<native_launch_at_login_t Function(Pointer<Char>)>()

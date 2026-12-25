@@ -5,6 +5,7 @@ export 'accessibility_manager.dart';
 export 'app_info.dart';
 export 'application.dart';
 export 'audio_capturer.dart';
+export 'biometric_auth.dart';
 export 'canvas_view.dart';
 export 'capture_source.dart';
 export 'clipboard.dart';

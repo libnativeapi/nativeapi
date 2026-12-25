@@ -374,6 +374,141 @@ enum ControlSize {
   };
 }
 
+/// Opaque identifier for an in-flight biometric authentication request.
+///
+/// Non-zero values identify an active request that can be queried with BiometricAuth::IsAuthenticationPending() or canceled with BiometricAuth::CancelAuthentication(). Zero indicates no active request (for example, when authentication completed or failed before a prompt was shown).
+typedef BiometricAuthRequestId = int;
+
+/// Biometric hardware modality supported by the device.
+enum BiometricType {
+  /// No biometric sensor is available.
+  none(0),
+
+  /// Fingerprint / Touch ID sensor.
+  fingerprint(1),
+
+  /// Facial recognition / Face ID sensor.
+  face(2),
+
+  /// Iris scanner.
+  iris(3),
+
+  /// Optic ID sensor.
+  optic(4);
+
+  /// Creates a [BiometricType] with its native integer [value].
+  const BiometricType(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [BiometricType] matching [value], falling back to [BiometricType.none].
+  static BiometricType fromValue(int value) => switch (value) {
+    0 => BiometricType.none,
+    1 => BiometricType.fingerprint,
+    2 => BiometricType.face,
+    3 => BiometricType.iris,
+    4 => BiometricType.optic,
+    _ => BiometricType.none,
+  };
+}
+
+/// Readiness state of biometric authentication on the current device.
+enum BiometricAvailability {
+  /// Availability could not be determined or the module is unsupported.
+  unknown(0),
+
+  /// Biometric authentication hardware is present, enrolled, and ready.
+  available(1),
+
+  /// Device has no biometric authentication hardware.
+  noHardware(2),
+
+  /// Biometric hardware exists but is temporarily unavailable or disabled.
+  hardwareUnavailable(3),
+
+  /// Biometric hardware exists but no biometric credentials are enrolled.
+  notEnrolled(4),
+
+  /// Device has no lock-screen passcode, PIN, or pattern configured.
+  passcodeNotSet(5),
+
+  /// A system security update is required before biometrics can be used.
+  securityUpdateRequired(6);
+
+  /// Creates a [BiometricAvailability] with its native integer [value].
+  const BiometricAvailability(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [BiometricAvailability] matching [value], falling back to [BiometricAvailability.unknown].
+  static BiometricAvailability fromValue(int value) => switch (value) {
+    0 => BiometricAvailability.unknown,
+    1 => BiometricAvailability.available,
+    2 => BiometricAvailability.noHardware,
+    3 => BiometricAvailability.hardwareUnavailable,
+    4 => BiometricAvailability.notEnrolled,
+    5 => BiometricAvailability.passcodeNotSet,
+    6 => BiometricAvailability.securityUpdateRequired,
+    _ => BiometricAvailability.unknown,
+  };
+}
+
+/// Final outcome of a biometric or device-credential authentication request.
+enum BiometricAuthStatus {
+  /// User successfully authenticated.
+  authenticated(0),
+
+  /// Authentication was canceled by the user or via CancelAuthentication().
+  userCanceled(1),
+
+  /// Authentication was canceled by the operating system (for example, app backgrounded or timeout).
+  systemCanceled(2),
+
+  /// User tapped custom fallback button when allow_device_credential is false.
+  fallbackRequested(3),
+
+  /// Biometric authentication is unavailable, unsupported, or missing required configuration.
+  notAvailable(4),
+
+  /// No biometric credentials are enrolled on the device.
+  notEnrolled(5),
+
+  /// Device lock-screen passcode, PIN, or pattern is not configured.
+  passcodeNotSet(6),
+
+  /// Temporary lockout after consecutive failed attempts (~30s).
+  lockout(7),
+
+  /// Permanent biometric lockout until unlocked with device PIN/passcode.
+  lockoutPermanent(8),
+
+  /// Authentication failed due to an unrecognized credential or unexpected error.
+  failed(9);
+
+  /// Creates a [BiometricAuthStatus] with its native integer [value].
+  const BiometricAuthStatus(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [BiometricAuthStatus] matching [value], falling back to [BiometricAuthStatus.authenticated].
+  static BiometricAuthStatus fromValue(int value) => switch (value) {
+    0 => BiometricAuthStatus.authenticated,
+    1 => BiometricAuthStatus.userCanceled,
+    2 => BiometricAuthStatus.systemCanceled,
+    3 => BiometricAuthStatus.fallbackRequested,
+    4 => BiometricAuthStatus.notAvailable,
+    5 => BiometricAuthStatus.notEnrolled,
+    6 => BiometricAuthStatus.passcodeNotSet,
+    7 => BiometricAuthStatus.lockout,
+    8 => BiometricAuthStatus.lockoutPermanent,
+    9 => BiometricAuthStatus.failed,
+    _ => BiometricAuthStatus.authenticated,
+  };
+}
+
 /// Result of the most recently dismissed extended dialog. None while open.
 enum MessageDialogResult {
   none(0),

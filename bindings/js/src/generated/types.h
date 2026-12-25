@@ -24,6 +24,7 @@
 #include "capi/font_manager_c.h"
 #include "capi/preferences_c.h"
 #include "capi/secure_storage_c.h"
+#include "capi/biometric_auth_c.h"
 #include "capi/launch_at_login_c.h"
 #include "capi/message_dialog_c.h"
 #include "capi/file_dialog_c.h"
@@ -93,6 +94,10 @@ inline Value ToValue(const native_system_typography_event_t& event);
 inline Value ToValue(const native_font_family_info_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_font_family_info_t* out, Arena& arena);
 inline Value ToValue(const native_font_manager_event_t& event);
+inline Value ToValue(const native_biometric_auth_options_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_biometric_auth_options_t* out, Arena& arena);
+inline Value ToValue(const native_biometric_auth_result_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_biometric_auth_result_t* out, Arena& arena);
 inline Value ToValue(const native_notification_event_t& event);
 inline Value ToValue(const native_capture_source_selection_options_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_capture_source_selection_options_t* out, Arena& arena);
@@ -563,6 +568,52 @@ inline Value ToValue(const native_font_manager_event_t& event) {
       return Value::Null();
   }
   return result;
+}
+
+inline Value ToValue(const native_biometric_auth_options_t& value) {
+  Value result = Value::Object();
+  result.Set("title", Value::String(value.title));
+  result.Set("subtitle", Value::String(value.subtitle));
+  result.Set("fallbackButtonTitle", Value::String(value.fallback_button_title));
+  result.Set("allowDeviceCredential", Value::Bool(value.allow_device_credential));
+  result.Set("isConfirmationRequired", Value::Bool(value.is_confirmation_required));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_biometric_auth_options_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "BiometricAuthOptions")) return false;
+  napi_value field = nullptr;
+  if (!GetOptionalField(env, value, "title", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->title)) return false;
+  if (!GetOptionalField(env, value, "subtitle", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->subtitle)) return false;
+  if (!GetOptionalField(env, value, "fallbackButtonTitle", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->fallback_button_title)) return false;
+  if (!GetField(env, value, "allowDeviceCredential", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->allow_device_credential)) return false;
+  if (!GetField(env, value, "isConfirmationRequired", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_confirmation_required)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_biometric_auth_result_t& value) {
+  Value result = Value::Object();
+  result.Set("status", Value::Number(static_cast<double>(value.status)));
+  result.Set("isAuthenticated", Value::Bool(value.is_authenticated));
+  result.Set("errorMessage", Value::String(value.error_message));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_biometric_auth_result_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "BiometricAuthResult")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "status", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->status)) return false;
+  if (!GetField(env, value, "isAuthenticated", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_authenticated)) return false;
+  if (!GetField(env, value, "errorMessage", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->error_message)) return false;
+  return true;
 }
 
 inline Value ToValue(const native_notification_event_t& event) {

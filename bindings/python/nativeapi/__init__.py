@@ -45,6 +45,15 @@ from .audio_capturer import (
     AudioCaptureStoppedEvent,
     RunningApplication,
 )
+from .biometric_auth import (
+    BiometricAuth,
+    BiometricAuthOptions,
+    BiometricAuthRequestId,
+    BiometricAuthResult,
+    BiometricAuthStatus,
+    BiometricAvailability,
+    BiometricType,
+)
 from .canvas_view import (
     CanvasView,
     GradientStop,
@@ -390,6 +399,13 @@ __all__ = [
     "AudioCaptureSamplesEvent",
     "AudioCaptureStoppedEvent",
     "AudioCapturer",
+    "BiometricAuth",
+    "BiometricAuthOptions",
+    "BiometricAuthRequestId",
+    "BiometricAuthResult",
+    "BiometricAuthStatus",
+    "BiometricAvailability",
+    "BiometricType",
     "Brightness",
     "Button",
     "ButtonClickedEvent",

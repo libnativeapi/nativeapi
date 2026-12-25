@@ -843,6 +843,89 @@ class SecureStorage {
   static bool isAvailable() => unsupported();
 }
 
+class BiometricAuthOptions {
+  const BiometricAuthOptions({
+    this.title,
+    this.subtitle,
+    this.fallbackButtonTitle,
+    required this.allowDeviceCredential,
+    required this.isConfirmationRequired,
+  });
+
+  final String? title;
+  final String? subtitle;
+  final String? fallbackButtonTitle;
+  final bool allowDeviceCredential;
+  final bool isConfirmationRequired;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BiometricAuthOptions &&
+          other.title == title &&
+          other.subtitle == subtitle &&
+          other.fallbackButtonTitle == fallbackButtonTitle &&
+          other.allowDeviceCredential == allowDeviceCredential &&
+          other.isConfirmationRequired == isConfirmationRequired);
+
+  @override
+  int get hashCode => Object.hash(
+    title,
+    subtitle,
+    fallbackButtonTitle,
+    allowDeviceCredential,
+    isConfirmationRequired,
+  );
+
+  @override
+  String toString() =>
+      'BiometricAuthOptions(title: $title, subtitle: $subtitle, fallbackButtonTitle: $fallbackButtonTitle, allowDeviceCredential: $allowDeviceCredential, isConfirmationRequired: $isConfirmationRequired)';
+}
+
+class BiometricAuthResult {
+  const BiometricAuthResult({
+    required this.status,
+    required this.isAuthenticated,
+    required this.errorMessage,
+  });
+
+  final BiometricAuthStatus status;
+  final bool isAuthenticated;
+  final String? errorMessage;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BiometricAuthResult &&
+          other.status == status &&
+          other.isAuthenticated == isAuthenticated &&
+          other.errorMessage == errorMessage);
+
+  @override
+  int get hashCode => Object.hash(status, isAuthenticated, errorMessage);
+
+  @override
+  String toString() =>
+      'BiometricAuthResult(status: $status, isAuthenticated: $isAuthenticated, errorMessage: $errorMessage)';
+}
+
+class BiometricAuth {
+  const BiometricAuth._();
+  static const BiometricAuth instance = BiometricAuth._();
+  bool isSupported() => unsupported();
+  BiometricAvailability getAvailability() => unsupported();
+  bool isDeviceCredentialAvailable() => unsupported();
+  List<BiometricType> getAvailableTypes() => unsupported();
+  BiometricAuthRequestId authenticate(
+    String reason,
+    BiometricAuthOptions options,
+    void Function(BiometricAuthResult) callback,
+  ) => unsupported();
+  bool cancelAuthentication(BiometricAuthRequestId requestId) => unsupported();
+  bool isAuthenticationPending(BiometricAuthRequestId requestId) =>
+      unsupported();
+}
+
 class LaunchAtLogin {
   LaunchAtLogin.fromHandle(this.nativeHandle);
   LaunchAtLogin.borrowed(this.nativeHandle);

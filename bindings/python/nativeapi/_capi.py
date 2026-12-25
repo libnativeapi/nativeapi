@@ -177,6 +177,14 @@ class native_font_manager_event_t(Structure):
     pass
 
 
+class native_biometric_auth_options_t(Structure):
+    pass
+
+
+class native_biometric_auth_result_t(Structure):
+    pass
+
+
 class native_notification_event_activated_t(Structure):
     pass
 
@@ -517,6 +525,10 @@ class native_application_event_t(Structure):
     pass
 
 
+class native_biometric_type_list_t(Structure):
+    pass
+
+
 class native_control_size_list_t(Structure):
     pass
 
@@ -571,6 +583,12 @@ native_audio_capture_event_callback_t = CFUNCTYPE(
     c_void_p,
 )
 native_bool_callback_t = CFUNCTYPE(None, c_bool, c_void_p)
+native_callback_biometric_auth_result_payload_t = CFUNCTYPE(
+    None,
+    POINTER(native_biometric_auth_result_t),
+    c_uint64,
+    c_void_p,
+)
 native_callback_bool_capture_source_payload_t = CFUNCTYPE(
     None,
     c_bool,
@@ -845,6 +863,18 @@ native_font_manager_event_data_t._fields_ = [
 native_font_manager_event_t._fields_ = [
     ("type", c_int),
     ("data", native_font_manager_event_data_t),
+]
+native_biometric_auth_options_t._fields_ = [
+    ("title", c_char_p),
+    ("subtitle", c_char_p),
+    ("fallback_button_title", c_char_p),
+    ("allow_device_credential", c_bool),
+    ("is_confirmation_required", c_bool),
+]
+native_biometric_auth_result_t._fields_ = [
+    ("status", c_int),
+    ("is_authenticated", c_bool),
+    ("error_message", c_char_p),
 ]
 native_notification_event_activated_t._fields_ = [
     ("argument", c_char_p),
@@ -1236,6 +1266,10 @@ native_application_event_t._fields_ = [
     ("type", c_int),
     ("data", native_application_event_data_t),
 ]
+native_biometric_type_list_t._fields_ = [
+    ("values", POINTER(c_int)),
+    ("count", c_long),
+]
 native_control_size_list_t._fields_ = [
     ("values", POINTER(c_int)),
     ("count", c_long),
@@ -1527,6 +1561,19 @@ native_secure_storage_get_size = function("native_secure_storage_get_size", c_ul
 native_secure_storage_get_all = function("native_secure_storage_get_all", native_string_map_t, [c_uint64])
 native_secure_storage_get_scope = function("native_secure_storage_get_scope", c_void_p, [c_uint64])
 native_secure_storage_is_available = function("native_secure_storage_is_available", c_bool, [])
+
+# biometric_auth.h
+
+native_biometric_auth_options_free = function("native_biometric_auth_options_free", None, [POINTER(native_biometric_auth_options_t)])
+native_biometric_auth_result_free = function("native_biometric_auth_result_free", None, [POINTER(native_biometric_auth_result_t)])
+native_biometric_type_list_free = function("native_biometric_type_list_free", None, [POINTER(native_biometric_type_list_t)])
+native_biometric_auth_is_supported = function("native_biometric_auth_is_supported", c_bool, [])
+native_biometric_auth_get_availability = function("native_biometric_auth_get_availability", c_int, [])
+native_biometric_auth_is_device_credential_available = function("native_biometric_auth_is_device_credential_available", c_bool, [])
+native_biometric_auth_get_available_types = function("native_biometric_auth_get_available_types", native_biometric_type_list_t, [])
+native_biometric_auth_authenticate = function("native_biometric_auth_authenticate", c_uint64, [c_char_p, native_biometric_auth_options_t, native_callback_biometric_auth_result_payload_t, c_void_p, native_release_user_data_t])
+native_biometric_auth_cancel_authentication = function("native_biometric_auth_cancel_authentication", c_bool, [c_uint64])
+native_biometric_auth_is_authentication_pending = function("native_biometric_auth_is_authentication_pending", c_bool, [c_uint64])
 
 # launch_at_login.h
 
