@@ -1,5 +1,6 @@
 # AUTO-GENERATED. DO NOT EDIT.
 # Any manual changes WILL BE LOST when this file is regenerated.
+# ruff: noqa: E501
 """Native desktop APIs (windows, tray icons, menus, displays, shortcuts,
 dialogs, storage) for Python, over the libnativeapi C ABI."""
 

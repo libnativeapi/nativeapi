@@ -1,5 +1,6 @@
 # AUTO-GENERATED. DO NOT EDIT.
 # Any manual changes WILL BE LOST when this file is regenerated.
+# ruff: noqa: E501
 """The C ABI as ctypes declarations, one to one. Application code should use
 the public modules instead."""
 

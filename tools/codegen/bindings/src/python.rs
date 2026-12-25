@@ -34,7 +34,7 @@ use codegen_shared::naming::{
 };
 use codegen_shared::{emit, GeneratedFile};
 
-const BANNER: &str = "# AUTO-GENERATED. DO NOT EDIT.\n# Any manual changes WILL BE LOST when this file is regenerated.\n";
+const BANNER: &str = "# AUTO-GENERATED. DO NOT EDIT.\n# Any manual changes WILL BE LOST when this file is regenerated.\n# ruff: noqa: E501\n";
 
 /// The `Application` loop entry points, rerouted through `_runtime.py`.
 const LOOP_RUN: &str = "native_application_run";

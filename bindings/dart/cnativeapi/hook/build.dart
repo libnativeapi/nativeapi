@@ -45,9 +45,9 @@ void main(List<String> args) async {
 
     final manifestUri = src.resolve('modules.json');
     output.dependencies.add(manifestUri);
-    final manifest =
-        jsonDecode(File.fromUri(manifestUri).readAsStringSync())
-            as Map<String, dynamic>;
+    final manifest = jsonDecode(
+      File.fromUri(manifestUri).readAsStringSync(),
+    ) as Map<String, dynamic>;
     final winui3Excluded = Set<String>.from(
       (manifest[winui3 ? 'winui3_replaced_sources' : 'winui3_sources'] as List)
           .cast<String>(),
@@ -57,12 +57,12 @@ void main(List<String> args) async {
       ..._list(src, '', '.cpp'),
       ..._list(src, 'foundation/', '.cpp'),
       ..._list(src, 'capi/', '.cpp'),
-      ..._list(src, 'platform/$platformDir/', apple ? '.mm' : '.cpp').where(
-        (path) {
-          final fileName = path.replaceAll('\\', '/').split('/').last;
-          return !winui3Excluded.contains('platform/$platformDir/$fileName');
-        },
-      ),
+      ..._list(src, 'platform/$platformDir/', apple ? '.mm' : '.cpp').where((
+        path,
+      ) {
+        final fileName = path.replaceAll('\\', '/').split('/').last;
+        return !winui3Excluded.contains('platform/$platformDir/$fileName');
+      }),
     ];
 
     final moduleFilter = _filterCoreModules(

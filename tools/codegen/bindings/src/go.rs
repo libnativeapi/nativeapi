@@ -770,7 +770,7 @@ fn class(out: &mut String, api: &Api, c: &Class) {
         let recv = receiver(c, &m.params);
         emit!(out, "{}", decl.open());
         if let Some(g) = codegen_shared::naming::clipboard_guard(c, m) {
-            let data_invalid = "!validClipboardOptionalText(data.Text) || !validClipboardOptionalText(data.HTML) || !validClipboardOptionalText(data.RTF) || !validClipboardPaths(data.FilePaths)";
+            let data_invalid = "!validClipboardOptionalText(data.Text) || !validClipboardOptionalText(data.HTML) || !validClipboardOptionalText(data.Rtf) || !validClipboardPaths(data.FilePaths)";
             let (cond, is_async) = match g {
                 codegen_shared::naming::ClipboardGuard::Data { is_async } => (data_invalid.to_string(), is_async),
                 codegen_shared::naming::ClipboardGuard::Single { param, is_async } => (format!("!validClipboardText({param})"), is_async),

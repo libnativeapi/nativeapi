@@ -1,5 +1,6 @@
 # AUTO-GENERATED. DO NOT EDIT.
 # Any manual changes WILL BE LOST when this file is regenerated.
+# ruff: noqa: E501
 """Generated from launch_at_login.h."""
 
 from __future__ import annotations

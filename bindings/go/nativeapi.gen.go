@@ -206,7 +206,7 @@ func (c clipboard) ReadFormatBase64(format string, callback func(bool, *string))
 	C.native_clipboard_read_format_base64(cArg0, cArg1Fn, cArg1Data, cArg1Release)
 }
 func (c clipboard) Write(data ClipboardData) error {
-	if !validClipboardOptionalText(data.Text) || !validClipboardOptionalText(data.HTML) || !validClipboardOptionalText(data.RTF) || !validClipboardPaths(data.FilePaths) {
+	if !validClipboardOptionalText(data.Text) || !validClipboardOptionalText(data.HTML) || !validClipboardOptionalText(data.Rtf) || !validClipboardPaths(data.FilePaths) {
 		return ErrOperationFailed
 	}
 	cArg0, cArg0Cleanup := toCClipboardData(data)
@@ -230,7 +230,7 @@ func (c clipboard) WriteText(text string) error {
 	return nil
 }
 func (c clipboard) WriteAsync(data ClipboardData, callback func(bool)) {
-	if !validClipboardOptionalText(data.Text) || !validClipboardOptionalText(data.HTML) || !validClipboardOptionalText(data.RTF) || !validClipboardPaths(data.FilePaths) {
+	if !validClipboardOptionalText(data.Text) || !validClipboardOptionalText(data.HTML) || !validClipboardOptionalText(data.Rtf) || !validClipboardPaths(data.FilePaths) {
 		if callback != nil {
 			callback(false)
 		}
@@ -525,7 +525,7 @@ func (cs *ClipboardScope) ReadFormatBase64(format string, callback func(bool, *s
 	C.native_clipboard_scope_read_format_base64(C.native_clipboard_scope_t(cs.nativeHandleValue()), cArg0, cArg1Fn, cArg1Data, cArg1Release)
 }
 func (cs *ClipboardScope) Write(data ClipboardData) error {
-	if !validClipboardOptionalText(data.Text) || !validClipboardOptionalText(data.HTML) || !validClipboardOptionalText(data.RTF) || !validClipboardPaths(data.FilePaths) {
+	if !validClipboardOptionalText(data.Text) || !validClipboardOptionalText(data.HTML) || !validClipboardOptionalText(data.Rtf) || !validClipboardPaths(data.FilePaths) {
 		return ErrOperationFailed
 	}
 	cArg0, cArg0Cleanup := toCClipboardData(data)
