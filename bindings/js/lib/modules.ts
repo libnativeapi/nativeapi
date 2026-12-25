@@ -24,6 +24,7 @@ export * from "./launch_at_login.ts";
 export * from "./message_dialog.ts";
 export * from "./file_dialog.ts";
 export * from "./notification_manager.ts";
+export * from "./permission_manager.ts";
 export * from "./image.ts";
 export * from "./capture_source.ts";
 export * from "./screen_capturer.ts";

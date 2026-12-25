@@ -658,6 +658,26 @@ fn render_c_header(
         let name = c_type_name(prefix, &item.name);
         emit!(out, "typedef struct {name} {name};");
     }
+    let callback_handles: BTreeSet<String> = collect_callbacks(header, prefix)
+        .iter()
+        .flat_map(|callback| &callback.params)
+        .filter_map(|ty| match ty.unwrap_optional() {
+            TypeRef::Object { name, .. } => Some(name.clone()),
+            TypeRef::Vector { element } => match element.as_ref() {
+                TypeRef::Object { name, .. } => Some(name.clone()),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect();
+    for class in header
+        .classes
+        .iter()
+        .filter(|class| class.is_instance() && callback_handles.contains(&class.name))
+    {
+        render_c_handle_types(&mut out, class, listed.contains(&class.name), prefix);
+    }
+
     // Function-pointer typedefs come before anything that names them.
     for callback in collect_callbacks(header, prefix) {
         render_callback_typedef(&mut out, &callback, prefix);
@@ -674,7 +694,11 @@ fn render_c_header(
 
     // Opaque handle for every instance class; list types only where some API
     // actually returns a vector of them.
-    for class in header.classes.iter().filter(|class| class.is_instance()) {
+    for class in header
+        .classes
+        .iter()
+        .filter(|class| class.is_instance() && !callback_handles.contains(&class.name))
+    {
         render_c_handle_types(&mut out, class, listed.contains(&class.name), prefix);
     }
 
