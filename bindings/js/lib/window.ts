@@ -99,6 +99,18 @@ export const ResizeEdge = {
 } as const;
 export type ResizeEdge = (typeof ResizeEdge)[keyof typeof ResizeEdge];
 
+export const WindowOrientation = {
+  Unspecified: 0,
+  Portrait: 1,
+  Landscape: 2,
+  PortraitInverted: 3,
+  LandscapeInverted: 4,
+  Sensor: 5,
+  SensorLandscape: 6,
+  UserLocked: 7,
+} as const;
+export type WindowOrientation = (typeof WindowOrientation)[keyof typeof WindowOrientation];
+
 export type WindowEvent =
   | { type: "focused"; windowId: WindowId }
   | { type: "blurred"; windowId: WindowId }
@@ -118,7 +130,8 @@ export type WindowEvent =
   | { type: "undocked"; windowId: WindowId }
   | { type: "scaleFactorChanged"; windowId: WindowId; scaleFactor: number }
   | { type: "dismissRequested"; windowId: WindowId }
-  | { type: "modifiersChanged"; windowId: WindowId; modifiers: number };
+  | { type: "modifiersChanged"; windowId: WindowId; modifiers: number }
+  | { type: "safeAreaInsetsChanged"; windowId: WindowId; safeAreaInsets: EdgeInsets; keyboardInsets: EdgeInsets };
 
 /** A native Window, held through an owned handle. */
 export class Window extends NativeObject {
@@ -727,6 +740,54 @@ export class Window extends NativeObject {
 
   startResizing(edge: ResizeEdge): void {
     native.native_window_start_resizing(this.nativeHandle, edge);
+  }
+
+  get safeAreaInsets(): EdgeInsets {
+    return native.native_window_get_safe_area_insets(this.nativeHandle);
+  }
+
+  get keyboardInsets(): EdgeInsets {
+    return native.native_window_get_keyboard_insets(this.nativeHandle);
+  }
+
+  setEdgeToEdge(isEdgeToEdge: boolean): boolean {
+    return native.native_window_set_edge_to_edge(this.nativeHandle, isEdgeToEdge);
+  }
+
+  get isEdgeToEdge(): boolean {
+    return native.native_window_is_edge_to_edge(this.nativeHandle);
+  }
+
+  setSystemBarContentBrightness(brightness: Brightness): boolean {
+    return native.native_window_set_system_bar_content_brightness(this.nativeHandle, brightness);
+  }
+
+  get systemBarContentBrightness(): Brightness {
+    return native.native_window_get_system_bar_content_brightness(this.nativeHandle);
+  }
+
+  setKeepScreenOn(isKeepScreenOn: boolean): boolean {
+    return native.native_window_set_keep_screen_on(this.nativeHandle, isKeepScreenOn);
+  }
+
+  get isKeepScreenOn(): boolean {
+    return native.native_window_is_keep_screen_on(this.nativeHandle);
+  }
+
+  setPreferredOrientation(orientation: WindowOrientation): boolean {
+    return native.native_window_set_preferred_orientation(this.nativeHandle, orientation);
+  }
+
+  get preferredOrientation(): WindowOrientation {
+    return native.native_window_get_preferred_orientation(this.nativeHandle);
+  }
+
+  setScreenLuminance(luminance: number): boolean {
+    return native.native_window_set_screen_luminance(this.nativeHandle, luminance);
+  }
+
+  get screenLuminance(): number {
+    return native.native_window_get_screen_luminance(this.nativeHandle);
   }
 
   /** The platform object behind this handle, as an address. */

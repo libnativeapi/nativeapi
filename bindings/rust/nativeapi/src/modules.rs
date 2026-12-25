@@ -101,7 +101,7 @@ pub use url_opener::{UrlOpenErrorCode, UrlOpenResult, UrlOpener};
 pub use view::{ViewId, ViewLayout, ViewAlignment, TextAlignment, ViewCursor, ViewBackend, ViewPointerEventKind, TextViewSubmitMode, TextRange, TextMeasureOptions, FontMetricsOptions, FontMetrics, ViewFrameUpdate, TextRun, ViewEvent, View, ViewRef, Label, LabelRef, Button, ButtonRef, TextField, TextFieldRef, TextView, TextViewRef, ImageView, ImageViewRef};
 pub use view_controls::{SeparatorOrientation, Toggle, ToggleRef, Checkbox, CheckboxRef, Slider, SliderRef, Picker, PickerRef, ProgressBar, ProgressBarRef, Separator, SeparatorRef};
 pub use virtual_list::{VirtualList, VirtualListRef};
-pub use window::{WindowId, WindowFocusId, WindowNumber, Brightness, TitleBarStyle, WindowDockSide, WindowCornerPreference, WindowLevel, WindowProperty, WindowOcclusionState, VisualEffect, ResizeEdge, WindowEvent, Window, WindowRef};
+pub use window::{WindowId, WindowFocusId, WindowNumber, Brightness, TitleBarStyle, WindowDockSide, WindowCornerPreference, WindowLevel, WindowProperty, WindowOcclusionState, VisualEffect, ResizeEdge, WindowOrientation, WindowEvent, Window, WindowRef};
 pub use window_drag_session::{WindowDragEvent, WindowDragSession, WindowDragSessionRef};
 pub use window_manager::{WindowManager};
 pub use window_shadow::{WindowShadow, WindowShadowRef};

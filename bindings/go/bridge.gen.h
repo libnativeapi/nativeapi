@@ -96,6 +96,8 @@ static inline native_window_occlusion_state_t go_native_window_event_t_occlusion
 static inline native_window_dock_side_t go_native_window_event_t_docked_Side(const native_window_event_t* event) { return event->data.docked.side; }
 static inline double go_native_window_event_t_scale_factor_changed_ScaleFactor(const native_window_event_t* event) { return event->data.scale_factor_changed.scale_factor; }
 static inline unsigned int go_native_window_event_t_modifiers_changed_Modifiers(const native_window_event_t* event) { return event->data.modifiers_changed.modifiers; }
+static inline native_edge_insets_t go_native_window_event_t_safe_area_insets_changed_SafeAreaInsets(const native_window_event_t* event) { return event->data.safe_area_insets_changed.safe_area_insets; }
+static inline native_edge_insets_t go_native_window_event_t_safe_area_insets_changed_KeyboardInsets(const native_window_event_t* event) { return event->data.safe_area_insets_changed.keyboard_insets; }
 extern void goEvent_native_window_event_t(uintptr_t handle, native_window_event_t* event);
 static inline void go_native_window_event_callback_t(const native_window_event_t* event, void* data) { if (!data || !event) return; goEvent_native_window_event_t(*(uintptr_t*)data, (native_window_event_t*)event); }
 static inline native_window_event_callback_t go_get_native_window_event_callback_t(void) { return go_native_window_event_callback_t; }

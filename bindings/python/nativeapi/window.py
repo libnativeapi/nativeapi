@@ -100,6 +100,17 @@ class ResizeEdge(enum.IntEnum):
     BOTTOM_RIGHT = 7
 
 
+class WindowOrientation(enum.IntEnum):
+    UNSPECIFIED = 0
+    PORTRAIT = 1
+    LANDSCAPE = 2
+    PORTRAIT_INVERTED = 3
+    LANDSCAPE_INVERTED = 4
+    SENSOR = 5
+    SENSOR_LANDSCAPE = 6
+    USER_LOCKED = 7
+
+
 @dataclass(frozen=True)
 class WindowEvent:
     """Base of every WindowEvent; listeners receive one of its subclasses."""
@@ -153,6 +164,13 @@ class WindowEvent:
             return WindowDismissRequestedEvent(raw.window_id)
         if raw.type == 18:
             return WindowModifiersChangedEvent(raw.window_id, raw.data.modifiers_changed.modifiers)
+        if raw.type == 19:
+            data = raw.data.safe_area_insets_changed
+            return WindowSafeAreaInsetsChangedEvent(
+                raw.window_id,
+                _geometry.EdgeInsets._from_c(data.safe_area_insets),
+                _geometry.EdgeInsets._from_c(data.keyboard_insets),
+            )
         return None
 
 
@@ -249,6 +267,12 @@ class WindowDismissRequestedEvent(WindowEvent):
 @dataclass(frozen=True)
 class WindowModifiersChangedEvent(WindowEvent):
     modifiers: int
+
+
+@dataclass(frozen=True)
+class WindowSafeAreaInsetsChangedEvent(WindowEvent):
+    safe_area_insets: _geometry.EdgeInsets
+    keyboard_insets: _geometry.EdgeInsets
 
 
 class Window(_rt.NativeObject):
@@ -910,6 +934,61 @@ class Window(_rt.NativeObject):
 
     def start_resizing(self, edge: ResizeEdge) -> None:
         _C.native_window_start_resizing(self._handle, int(edge))
+
+    @property
+    def safe_area_insets(self) -> _geometry.EdgeInsets:
+        raw = _C.native_window_get_safe_area_insets(self._handle)
+        return _geometry.EdgeInsets._from_c(raw)
+
+    @property
+    def keyboard_insets(self) -> _geometry.EdgeInsets:
+        raw = _C.native_window_get_keyboard_insets(self._handle)
+        return _geometry.EdgeInsets._from_c(raw)
+
+    def set_edge_to_edge(self, is_edge_to_edge: bool) -> bool:
+        raw = _C.native_window_set_edge_to_edge(self._handle, is_edge_to_edge)
+        return raw
+
+    @property
+    def is_edge_to_edge(self) -> bool:
+        raw = _C.native_window_is_edge_to_edge(self._handle)
+        return raw
+
+    def set_system_bar_content_brightness(self, brightness: Brightness) -> bool:
+        raw = _C.native_window_set_system_bar_content_brightness(self._handle, int(brightness))
+        return raw
+
+    @property
+    def system_bar_content_brightness(self) -> Brightness:
+        raw = _C.native_window_get_system_bar_content_brightness(self._handle)
+        return _rt.to_enum(Brightness, raw)
+
+    def set_keep_screen_on(self, is_keep_screen_on: bool) -> bool:
+        raw = _C.native_window_set_keep_screen_on(self._handle, is_keep_screen_on)
+        return raw
+
+    @property
+    def is_keep_screen_on(self) -> bool:
+        raw = _C.native_window_is_keep_screen_on(self._handle)
+        return raw
+
+    def set_preferred_orientation(self, orientation: WindowOrientation) -> bool:
+        raw = _C.native_window_set_preferred_orientation(self._handle, int(orientation))
+        return raw
+
+    @property
+    def preferred_orientation(self) -> WindowOrientation:
+        raw = _C.native_window_get_preferred_orientation(self._handle)
+        return _rt.to_enum(WindowOrientation, raw)
+
+    def set_screen_luminance(self, luminance: float) -> bool:
+        raw = _C.native_window_set_screen_luminance(self._handle, luminance)
+        return raw
+
+    @property
+    def screen_luminance(self) -> float:
+        raw = _C.native_window_get_screen_luminance(self._handle)
+        return raw
 
     @property
     def native_object(self) -> int | None:

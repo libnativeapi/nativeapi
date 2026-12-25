@@ -1990,6 +1990,26 @@ enum native_resize_edge_t {
   );
 }
 
+enum native_window_orientation_t {
+  NATIVE_WINDOW_ORIENTATION_UNSPECIFIED(0),
+  NATIVE_WINDOW_ORIENTATION_PORTRAIT(1),
+  NATIVE_WINDOW_ORIENTATION_LANDSCAPE(2),
+  NATIVE_WINDOW_ORIENTATION_PORTRAIT_INVERTED(3),
+  NATIVE_WINDOW_ORIENTATION_LANDSCAPE_INVERTED(4),
+  NATIVE_WINDOW_ORIENTATION_SENSOR(5),
+  NATIVE_WINDOW_ORIENTATION_SENSOR_LANDSCAPE(6),
+  NATIVE_WINDOW_ORIENTATION_USER_LOCKED(7);
+
+  final int value;
+  const native_window_orientation_t(this.value);
+  static native_window_orientation_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_window_orientation_t: $value',
+    ),
+  );
+}
+
 typedef native_window_t = Uint64;
 const int NATIVE_INVALID_WINDOW = 0;
 
@@ -2018,7 +2038,8 @@ enum native_window_event_type_t {
   NATIVE_WINDOW_EVENT_TYPE_UNDOCKED(15),
   NATIVE_WINDOW_EVENT_TYPE_SCALE_FACTOR_CHANGED(16),
   NATIVE_WINDOW_EVENT_TYPE_DISMISS_REQUESTED(17),
-  NATIVE_WINDOW_EVENT_TYPE_MODIFIERS_CHANGED(18);
+  NATIVE_WINDOW_EVENT_TYPE_MODIFIERS_CHANGED(18),
+  NATIVE_WINDOW_EVENT_TYPE_SAFE_AREA_INSETS_CHANGED(19);
 
   final int value;
   const native_window_event_type_t(this.value);
@@ -2050,6 +2071,8 @@ final class _native_window_event_data_t extends Union {
   external _native_window_event_docked_t docked;
   external _native_window_event_scale_factor_changed_t scale_factor_changed;
   external _native_window_event_modifiers_changed_t modifiers_changed;
+  external _native_window_event_safe_area_insets_changed_t
+  safe_area_insets_changed;
 }
 
 final class _native_window_event_moved_t extends Struct {
@@ -2098,6 +2121,11 @@ final class _native_window_event_scale_factor_changed_t extends Struct {
 final class _native_window_event_modifiers_changed_t extends Struct {
   @UnsignedInt()
   external int modifiers;
+}
+
+final class _native_window_event_safe_area_insets_changed_t extends Struct {
+  external native_edge_insets_t safe_area_insets;
+  external native_edge_insets_t keyboard_insets;
 }
 
 typedef native_window_event_callback_t =
@@ -6155,6 +6183,65 @@ external void native_window_start_dragging(int window);
 external void _native_window_start_resizing(int window, int edge);
 void native_window_start_resizing(int window, native_resize_edge_t edge) =>
     _native_window_start_resizing(window, edge.value);
+@Native<native_edge_insets_t Function(native_window_t)>()
+external native_edge_insets_t native_window_get_safe_area_insets(int window);
+@Native<native_edge_insets_t Function(native_window_t)>()
+external native_edge_insets_t native_window_get_keyboard_insets(int window);
+@Native<Bool Function(native_window_t, Bool)>()
+external bool native_window_set_edge_to_edge(int window, bool is_edge_to_edge);
+@Native<Bool Function(native_window_t)>()
+external bool native_window_is_edge_to_edge(int window);
+@Native<Bool Function(native_window_t, UnsignedInt)>(
+  symbol: 'native_window_set_system_bar_content_brightness',
+)
+external bool _native_window_set_system_bar_content_brightness(
+  int window,
+  int brightness,
+);
+bool native_window_set_system_bar_content_brightness(
+  int window,
+  native_brightness_t brightness,
+) => _native_window_set_system_bar_content_brightness(window, brightness.value);
+@Native<UnsignedInt Function(native_window_t)>(
+  symbol: 'native_window_get_system_bar_content_brightness',
+)
+external int _native_window_get_system_bar_content_brightness(int window);
+native_brightness_t native_window_get_system_bar_content_brightness(
+  int window,
+) => native_brightness_t.fromValue(
+  _native_window_get_system_bar_content_brightness(window),
+);
+@Native<Bool Function(native_window_t, Bool)>()
+external bool native_window_set_keep_screen_on(
+  int window,
+  bool is_keep_screen_on,
+);
+@Native<Bool Function(native_window_t)>()
+external bool native_window_is_keep_screen_on(int window);
+@Native<Bool Function(native_window_t, UnsignedInt)>(
+  symbol: 'native_window_set_preferred_orientation',
+)
+external bool _native_window_set_preferred_orientation(
+  int window,
+  int orientation,
+);
+bool native_window_set_preferred_orientation(
+  int window,
+  native_window_orientation_t orientation,
+) => _native_window_set_preferred_orientation(window, orientation.value);
+@Native<UnsignedInt Function(native_window_t)>(
+  symbol: 'native_window_get_preferred_orientation',
+)
+external int _native_window_get_preferred_orientation(int window);
+native_window_orientation_t native_window_get_preferred_orientation(
+  int window,
+) => native_window_orientation_t.fromValue(
+  _native_window_get_preferred_orientation(window),
+);
+@Native<Bool Function(native_window_t, Double)>()
+external bool native_window_set_screen_luminance(int window, double luminance);
+@Native<Double Function(native_window_t)>()
+external double native_window_get_screen_luminance(int window);
 @Native<Pointer<Void> Function(native_window_t)>()
 external Pointer<Void> native_window_get_native_object(int window);
 @Native<Void Function(native_window_t)>()

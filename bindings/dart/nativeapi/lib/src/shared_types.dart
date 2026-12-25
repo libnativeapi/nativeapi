@@ -1288,6 +1288,56 @@ enum ResizeEdge {
   };
 }
 
+/// Preferred orientation policy for a top-level window or scene.
+///
+/// Distinct from the read-only DisplayOrientation reported by Display.
+///
+/// **See also:** Window::SetPreferredOrientation() for platform availability.
+enum WindowOrientation {
+  /// Follow the system or application default orientation policy.
+  unspecified(0),
+
+  /// Lock to upright portrait orientation.
+  portrait(1),
+
+  /// Lock to primary landscape orientation.
+  landscape(2),
+
+  /// Lock to upside-down portrait orientation.
+  portraitInverted(3),
+
+  /// Lock to secondary (180-degree rotated) landscape orientation.
+  landscapeInverted(4),
+
+  /// Allow any orientation driven by the device sensor.
+  sensor(5),
+
+  /// Allow either landscape orientation driven by the device sensor.
+  sensorLandscape(6),
+
+  /// Lock to the user's current orientation.
+  userLocked(7);
+
+  /// Creates a [WindowOrientation] with its native integer [value].
+  const WindowOrientation(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [WindowOrientation] matching [value], falling back to [WindowOrientation.unspecified].
+  static WindowOrientation fromValue(int value) => switch (value) {
+    0 => WindowOrientation.unspecified,
+    1 => WindowOrientation.portrait,
+    2 => WindowOrientation.landscape,
+    3 => WindowOrientation.portraitInverted,
+    4 => WindowOrientation.landscapeInverted,
+    5 => WindowOrientation.sensor,
+    6 => WindowOrientation.sensorLandscape,
+    7 => WindowOrientation.userLocked,
+    _ => WindowOrientation.unspecified,
+  };
+}
+
 /// What happens to dragged data when it is dropped.
 ///
 /// A DragSource offers one operation and a DropTarget accepts one; a drop only happens when the two agree. Some SDKs cannot constrain the source offer; check DragSource::IsOperationSelectionSupported() for that capability.

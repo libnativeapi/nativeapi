@@ -2108,6 +2108,21 @@
           ]
         },
         {
+          "key": "WindowOrientation",
+          "kind": "enum",
+          "summary": "Preferred orientation policy for a top-level window or scene.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
           "key": "WindowEvent",
           "kind": "event",
           "summary": "Base class for all window-related events",
