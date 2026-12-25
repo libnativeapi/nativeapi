@@ -643,6 +643,70 @@ enum PermissionStatus {
   };
 }
 
+/// Power and authorization state of the local Bluetooth LE adapter.
+enum BleAdapterState {
+  /// Adapter state has not been determined yet or is transitioning.
+  unknown(0),
+
+  /// Bluetooth LE is not supported on this device or platform.
+  unsupported(1),
+
+  /// Application lacks required OS Bluetooth permissions.
+  unauthorized(2),
+
+  /// Bluetooth hardware radio is currently powered off.
+  poweredOff(3),
+
+  /// Bluetooth LE adapter is powered on and ready for scanning and GATT I/O.
+  poweredOn(4);
+
+  /// Creates a [BleAdapterState] with its native integer [value].
+  const BleAdapterState(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [BleAdapterState] matching [value], falling back to [BleAdapterState.unknown].
+  static BleAdapterState fromValue(int value) => switch (value) {
+    0 => BleAdapterState.unknown,
+    1 => BleAdapterState.unsupported,
+    2 => BleAdapterState.unauthorized,
+    3 => BleAdapterState.poweredOff,
+    4 => BleAdapterState.poweredOn,
+    _ => BleAdapterState.unknown,
+  };
+}
+
+/// Connection lifecycle state of a remote BlePeripheral.
+enum BleConnectionState {
+  /// Peripheral is disconnected.
+  disconnected(0),
+
+  /// GATT connection attempt is in progress.
+  connecting(1),
+
+  /// Peripheral is connected and ready for GATT discovery and I/O.
+  connected(2),
+
+  /// Disconnection is in progress.
+  disconnecting(3);
+
+  /// Creates a [BleConnectionState] with its native integer [value].
+  const BleConnectionState(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [BleConnectionState] matching [value], falling back to [BleConnectionState.disconnected].
+  static BleConnectionState fromValue(int value) => switch (value) {
+    0 => BleConnectionState.disconnected,
+    1 => BleConnectionState.connecting,
+    2 => BleConnectionState.connected,
+    3 => BleConnectionState.disconnecting,
+    _ => BleConnectionState.disconnected,
+  };
+}
+
 /// The kind of content bound to a capture source.
 enum CaptureSourceType {
   /// No live target.

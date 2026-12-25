@@ -1059,6 +1059,108 @@ class PermissionManager {
   void openAppSettingsAsync(void Function(bool) callback) => unsupported();
 }
 
+sealed class BlePeripheralEvent {
+  const BlePeripheralEvent();
+}
+
+final class BleConnectionStateChangedEvent extends BlePeripheralEvent {
+  const BleConnectionStateChangedEvent({required this.state});
+
+  final BleConnectionState state;
+}
+
+final class BleCharacteristicChangedEvent extends BlePeripheralEvent {
+  const BleCharacteristicChangedEvent({
+    required this.serviceUuid,
+    required this.characteristicUuid,
+    required this.valueBase64,
+  });
+
+  final String? serviceUuid;
+  final String? characteristicUuid;
+  final String? valueBase64;
+}
+
+sealed class BleEvent {
+  const BleEvent();
+}
+
+final class BleStateChangedEvent extends BleEvent {
+  const BleStateChangedEvent({required this.state});
+
+  final BleAdapterState state;
+}
+
+final class BlePeripheralDiscoveredEvent extends BleEvent {
+  const BlePeripheralDiscoveredEvent({
+    required this.peripheral,
+    required this.rssi,
+    required this.serviceUuids,
+  });
+
+  final BlePeripheral peripheral;
+  final int rssi;
+  final List<String> serviceUuids;
+}
+
+class BlePeripheral {
+  BlePeripheral.fromHandle(this.nativeHandle);
+  BlePeripheral.borrowed(this.nativeHandle);
+  final int nativeHandle;
+  void dispose() => unsupported();
+  String? get identifier => unsupported();
+  String? get name => unsupported();
+  int get rssi => unsupported();
+  BleConnectionState get connectionState => unsupported();
+  int get mtu => unsupported();
+  void connect(void Function(bool) callback) => unsupported();
+  void disconnect() => unsupported();
+  void discoverServices(void Function(bool, List<String>) callback) =>
+      unsupported();
+  void discoverCharacteristics(
+    String serviceUuid,
+    void Function(bool, List<String>) callback,
+  ) => unsupported();
+  void readCharacteristicBase64(
+    String serviceUuid,
+    String characteristicUuid,
+    void Function(bool, String?) callback,
+  ) => unsupported();
+  void writeCharacteristicBase64(
+    String serviceUuid,
+    String characteristicUuid,
+    String valueBase64,
+    bool withResponse,
+    void Function(bool) callback,
+  ) => unsupported();
+  void setCharacteristicNotification(
+    String serviceUuid,
+    String characteristicUuid,
+    bool enabled,
+    void Function(bool) callback,
+  ) => unsupported();
+  Future<List<String>> discoverServicesAsync() => unsupported();
+  ListenerId addListener(
+    FutureOr<void> Function(BlePeripheralEvent) callback,
+  ) => unsupported();
+  bool removeListener(ListenerId listenerId) => unsupported();
+}
+
+class BleCentralManager {
+  const BleCentralManager._();
+  static const BleCentralManager instance = BleCentralManager._();
+  bool isSupported() => unsupported();
+  BleAdapterState getState() => unsupported();
+  bool startScan(List<String> serviceUuids) => unsupported();
+  void stopScan() => unsupported();
+  bool isScanning() => unsupported();
+  BlePeripheral? getPeripheral(String identifier) => unsupported();
+  List<BlePeripheral> getConnectedPeripherals() => unsupported();
+  ListenerId addListener(FutureOr<void> Function(BleEvent) callback) =>
+      unsupported();
+  bool removeListener(ListenerId listenerId) => unsupported();
+}
+
 class Image {
   Image.fromHandle(this.nativeHandle);
   Image.borrowed(this.nativeHandle);

@@ -1181,6 +1181,211 @@ final class native_permission_result_t extends Struct {
 
 typedef native_permission_batch_result_t = Uint64;
 const int NATIVE_INVALID_PERMISSION_BATCH_RESULT = 0;
+
+enum native_ble_adapter_state_t {
+  NATIVE_BLE_ADAPTER_STATE_UNKNOWN(0),
+  NATIVE_BLE_ADAPTER_STATE_UNSUPPORTED(1),
+  NATIVE_BLE_ADAPTER_STATE_UNAUTHORIZED(2),
+  NATIVE_BLE_ADAPTER_STATE_POWERED_OFF(3),
+  NATIVE_BLE_ADAPTER_STATE_POWERED_ON(4);
+
+  final int value;
+  const native_ble_adapter_state_t(this.value);
+  static native_ble_adapter_state_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_ble_adapter_state_t: $value',
+    ),
+  );
+}
+
+enum native_ble_connection_state_t {
+  NATIVE_BLE_CONNECTION_STATE_DISCONNECTED(0),
+  NATIVE_BLE_CONNECTION_STATE_CONNECTING(1),
+  NATIVE_BLE_CONNECTION_STATE_CONNECTED(2),
+  NATIVE_BLE_CONNECTION_STATE_DISCONNECTING(3);
+
+  final int value;
+  const native_ble_connection_state_t(this.value);
+  static native_ble_connection_state_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_ble_connection_state_t: $value',
+        ),
+      );
+}
+
+typedef native_ble_peripheral_connect_callback_t =
+    Pointer<NativeFunction<Void Function(Bool, Pointer<Void>)>>;
+typedef native_ble_peripheral_discover_services_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Bool,
+          Pointer<native_string_list_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+typedef native_ble_peripheral_discover_characteristics_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Bool,
+          Pointer<native_string_list_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+typedef native_ble_peripheral_read_characteristic_base64_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Bool,
+          Pointer<Char>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+typedef native_ble_peripheral_write_characteristic_base64_callback_t =
+    Pointer<NativeFunction<Void Function(Bool, Pointer<Void>)>>;
+typedef native_ble_peripheral_set_characteristic_notification_callback_t =
+    Pointer<NativeFunction<Void Function(Bool, Pointer<Void>)>>;
+typedef native_ble_peripheral_t = Uint64;
+const int NATIVE_INVALID_BLE_PERIPHERAL = 0;
+
+final class native_ble_peripheral_list_t extends Struct {
+  external Pointer<native_ble_peripheral_t> ble_peripherals;
+  @Long()
+  external int count;
+}
+
+enum native_ble_peripheral_event_type_t {
+  NATIVE_BLE_PERIPHERAL_EVENT_TYPE_BLE_CONNECTION_STATE_CHANGED(0),
+  NATIVE_BLE_PERIPHERAL_EVENT_TYPE_BLE_CHARACTERISTIC_CHANGED(1);
+
+  final int value;
+  const native_ble_peripheral_event_type_t(this.value);
+  static native_ble_peripheral_event_type_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_ble_peripheral_event_type_t: $value',
+        ),
+      );
+}
+
+final class native_ble_peripheral_event_t extends Struct {
+  @UnsignedInt()
+  external int typeAsInt;
+  native_ble_peripheral_event_type_t get type =>
+      native_ble_peripheral_event_type_t.fromValue(typeAsInt);
+  set type(native_ble_peripheral_event_type_t value) => typeAsInt = value.value;
+  external _native_ble_peripheral_event_data_t data;
+}
+
+final class _native_ble_peripheral_event_data_t extends Union {
+  external _native_ble_peripheral_event_ble_connection_state_changed_t
+  ble_connection_state_changed;
+  external _native_ble_peripheral_event_ble_characteristic_changed_t
+  ble_characteristic_changed;
+}
+
+final class _native_ble_peripheral_event_ble_connection_state_changed_t
+    extends Struct {
+  @UnsignedInt()
+  external int stateAsInt;
+  native_ble_connection_state_t get state =>
+      native_ble_connection_state_t.fromValue(stateAsInt);
+  set state(native_ble_connection_state_t value) => stateAsInt = value.value;
+}
+
+final class _native_ble_peripheral_event_ble_characteristic_changed_t
+    extends Struct {
+  external Pointer<Char> service_uuid;
+  external Pointer<Char> characteristic_uuid;
+  external Pointer<Char> value_base64;
+}
+
+typedef native_ble_peripheral_event_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(Pointer<native_ble_peripheral_event_t>, Pointer<Void>)
+      >
+    >;
+typedef native_ble_peripheral_event_callback_t_async =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_ble_peripheral_event_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+
+enum native_ble_event_type_t {
+  NATIVE_BLE_EVENT_TYPE_STATE_CHANGED(0),
+  NATIVE_BLE_EVENT_TYPE_PERIPHERAL_DISCOVERED(1);
+
+  final int value;
+  const native_ble_event_type_t(this.value);
+  static native_ble_event_type_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_ble_event_type_t: $value',
+    ),
+  );
+}
+
+final class native_ble_event_t extends Struct {
+  @UnsignedInt()
+  external int typeAsInt;
+  native_ble_event_type_t get type =>
+      native_ble_event_type_t.fromValue(typeAsInt);
+  set type(native_ble_event_type_t value) => typeAsInt = value.value;
+  external _native_ble_event_data_t data;
+}
+
+final class _native_ble_event_data_t extends Union {
+  external _native_ble_event_state_changed_t state_changed;
+  external _native_ble_event_peripheral_discovered_t peripheral_discovered;
+}
+
+final class _native_ble_event_state_changed_t extends Struct {
+  @UnsignedInt()
+  external int stateAsInt;
+  native_ble_adapter_state_t get state =>
+      native_ble_adapter_state_t.fromValue(stateAsInt);
+  set state(native_ble_adapter_state_t value) => stateAsInt = value.value;
+}
+
+final class _native_ble_event_peripheral_discovered_t extends Struct {
+  @native_ble_peripheral_t()
+  external int peripheral;
+  @Int()
+  external int rssi;
+  external native_string_list_t service_uuids;
+}
+
+typedef native_ble_event_callback_t =
+    Pointer<
+      NativeFunction<Void Function(Pointer<native_ble_event_t>, Pointer<Void>)>
+    >;
+typedef native_ble_event_callback_t_async =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_ble_event_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
 typedef native_image_t = Uint64;
 const int NATIVE_INVALID_IMAGE = 0;
 
@@ -4416,6 +4621,221 @@ external void native_permission_manager_open_app_settings_async(
   Pointer<Void> callback_user_data,
   native_release_user_data_t callback_release_user_data,
 );
+@Native<Pointer<Char> Function(native_ble_peripheral_t)>()
+external Pointer<Char> native_ble_peripheral_get_identifier(int ble_peripheral);
+@Native<Pointer<Char> Function(native_ble_peripheral_t)>()
+external Pointer<Char> native_ble_peripheral_get_name(int ble_peripheral);
+@Native<Int Function(native_ble_peripheral_t)>()
+external int native_ble_peripheral_get_rssi(int ble_peripheral);
+@Native<UnsignedInt Function(native_ble_peripheral_t)>(
+  symbol: 'native_ble_peripheral_get_connection_state',
+)
+external int _native_ble_peripheral_get_connection_state(int ble_peripheral);
+native_ble_connection_state_t native_ble_peripheral_get_connection_state(
+  int ble_peripheral,
+) => native_ble_connection_state_t.fromValue(
+  _native_ble_peripheral_get_connection_state(ble_peripheral),
+);
+@Native<Int Function(native_ble_peripheral_t)>()
+external int native_ble_peripheral_get_mtu(int ble_peripheral);
+@Native<
+  Void Function(
+    native_ble_peripheral_t,
+    native_ble_peripheral_connect_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_ble_peripheral_connect(
+  int ble_peripheral,
+  native_ble_peripheral_connect_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<Void Function(native_ble_peripheral_t)>()
+external void native_ble_peripheral_disconnect(int ble_peripheral);
+@Native<
+  Void Function(
+    native_ble_peripheral_t,
+    native_ble_peripheral_discover_services_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_ble_peripheral_discover_services(
+  int ble_peripheral,
+  native_ble_peripheral_discover_services_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<
+  Void Function(
+    native_ble_peripheral_t,
+    Pointer<Char>,
+    native_ble_peripheral_discover_characteristics_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_ble_peripheral_discover_characteristics(
+  int ble_peripheral,
+  Pointer<Char> service_uuid,
+  native_ble_peripheral_discover_characteristics_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<
+  Void Function(
+    native_ble_peripheral_t,
+    Pointer<Char>,
+    Pointer<Char>,
+    native_ble_peripheral_read_characteristic_base64_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_ble_peripheral_read_characteristic_base64(
+  int ble_peripheral,
+  Pointer<Char> service_uuid,
+  Pointer<Char> characteristic_uuid,
+  native_ble_peripheral_read_characteristic_base64_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<
+  Void Function(
+    native_ble_peripheral_t,
+    Pointer<Char>,
+    Pointer<Char>,
+    Pointer<Char>,
+    Bool,
+    native_ble_peripheral_write_characteristic_base64_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_ble_peripheral_write_characteristic_base64(
+  int ble_peripheral,
+  Pointer<Char> service_uuid,
+  Pointer<Char> characteristic_uuid,
+  Pointer<Char> value_base64,
+  bool with_response,
+  native_ble_peripheral_write_characteristic_base64_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<
+  Void Function(
+    native_ble_peripheral_t,
+    Pointer<Char>,
+    Pointer<Char>,
+    Bool,
+    native_ble_peripheral_set_characteristic_notification_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_ble_peripheral_set_characteristic_notification(
+  int ble_peripheral,
+  Pointer<Char> service_uuid,
+  Pointer<Char> characteristic_uuid,
+  bool enabled,
+  native_ble_peripheral_set_characteristic_notification_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<Void Function(native_ble_peripheral_t)>()
+external void native_ble_peripheral_free(int ble_peripheral);
+@Native<Void Function(Pointer<native_ble_peripheral_list_t>)>()
+external void native_ble_peripheral_list_free(
+  Pointer<native_ble_peripheral_list_t> list,
+);
+@Native<Void Function(Pointer<native_ble_peripheral_list_t>)>()
+external void native_ble_peripheral_list_release(
+  Pointer<native_ble_peripheral_list_t> list,
+);
+@Native<
+  native_listener_id_t Function(
+    native_ble_peripheral_t,
+    native_ble_peripheral_event_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_ble_peripheral_add_listener(
+  int ble_peripheral,
+  native_ble_peripheral_event_callback_t callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<
+  native_listener_id_t Function(
+    native_ble_peripheral_t,
+    native_ble_peripheral_event_callback_t_async,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_ble_peripheral_add_listener_async(
+  int ble_peripheral,
+  native_ble_peripheral_event_callback_t_async callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<Bool Function(native_ble_peripheral_t, native_listener_id_t)>()
+external bool native_ble_peripheral_remove_listener(
+  int ble_peripheral,
+  int listener_id,
+);
+@Native<Bool Function()>()
+external bool native_ble_central_manager_is_supported();
+@Native<UnsignedInt Function()>(symbol: 'native_ble_central_manager_get_state')
+external int _native_ble_central_manager_get_state();
+native_ble_adapter_state_t native_ble_central_manager_get_state() =>
+    native_ble_adapter_state_t.fromValue(
+      _native_ble_central_manager_get_state(),
+    );
+@Native<Bool Function(native_string_list_t)>()
+external bool native_ble_central_manager_start_scan(
+  native_string_list_t service_uuids,
+);
+@Native<Void Function()>()
+external void native_ble_central_manager_stop_scan();
+@Native<Bool Function()>()
+external bool native_ble_central_manager_is_scanning();
+@Native<native_ble_peripheral_t Function(Pointer<Char>)>()
+external int native_ble_central_manager_get_peripheral(
+  Pointer<Char> identifier,
+);
+@Native<native_ble_peripheral_list_t Function()>()
+external native_ble_peripheral_list_t
+native_ble_central_manager_get_connected_peripherals();
+@Native<
+  native_listener_id_t Function(
+    native_ble_event_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_ble_central_manager_add_listener(
+  native_ble_event_callback_t callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<
+  native_listener_id_t Function(
+    native_ble_event_callback_t_async,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_ble_central_manager_add_listener_async(
+  native_ble_event_callback_t_async callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<Bool Function(native_listener_id_t)>()
+external bool native_ble_central_manager_remove_listener(int listener_id);
 @Native<native_image_t Function(Pointer<Char>)>()
 external int native_image_from_file(Pointer<Char> file_path);
 @Native<native_image_t Function(Pointer<Char>)>()
