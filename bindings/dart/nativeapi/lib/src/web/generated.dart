@@ -985,6 +985,80 @@ class NotificationManager {
   bool removeListener(ListenerId listenerId) => unsupported();
 }
 
+class PermissionRequestItem {
+  const PermissionRequestItem({required this.permission});
+
+  final Permission permission;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PermissionRequestItem && other.permission == permission);
+
+  @override
+  int get hashCode => permission.hashCode;
+
+  @override
+  String toString() => 'PermissionRequestItem(permission: $permission)';
+}
+
+class PermissionResult {
+  const PermissionResult({
+    required this.permission,
+    required this.status,
+    required this.errorMessage,
+  });
+
+  final Permission permission;
+  final PermissionStatus status;
+  final String? errorMessage;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PermissionResult &&
+          other.permission == permission &&
+          other.status == status &&
+          other.errorMessage == errorMessage);
+
+  @override
+  int get hashCode => Object.hash(permission, status, errorMessage);
+
+  @override
+  String toString() =>
+      'PermissionResult(permission: $permission, status: $status, errorMessage: $errorMessage)';
+}
+
+class PermissionBatchResult {
+  PermissionBatchResult.fromHandle(this.nativeHandle);
+  PermissionBatchResult.borrowed(this.nativeHandle);
+  final int nativeHandle;
+  void dispose() => unsupported();
+  List<Permission> get permissions => unsupported();
+  List<PermissionStatus> get statuses => unsupported();
+  PermissionStatus getStatusFor(Permission permission) => unsupported();
+  bool get isAllGranted => unsupported();
+  String? get errorMessage => unsupported();
+}
+
+class PermissionManager {
+  const PermissionManager._();
+  static const PermissionManager instance = PermissionManager._();
+  bool isSupported() => unsupported();
+  bool isPermissionSupported(Permission permission) => unsupported();
+  PermissionStatus getStatus(Permission permission) => unsupported();
+  bool isRationaleRecommended(Permission permission) => unsupported();
+  void request(
+    Permission permission,
+    void Function(PermissionResult) callback,
+  ) => unsupported();
+  void requestMultiple(
+    List<PermissionRequestItem> items,
+    void Function(PermissionBatchResult?) callback,
+  ) => unsupported();
+  void openAppSettingsAsync(void Function(bool) callback) => unsupported();
+}
+
 class Image {
   Image.fromHandle(this.nativeHandle);
   Image.borrowed(this.nativeHandle);

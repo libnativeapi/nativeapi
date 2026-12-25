@@ -27,6 +27,7 @@ export 'launch_at_login.dart';
 export 'menu.dart';
 export 'message_dialog.dart';
 export 'notification_manager.dart';
+export 'permission_manager.dart';
 export 'placement.dart';
 export 'positioning_strategy.dart';
 export 'preferences.dart';

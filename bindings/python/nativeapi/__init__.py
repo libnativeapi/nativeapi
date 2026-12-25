@@ -176,6 +176,14 @@ from .notification_manager import (
     NotificationShortcutPolicy,
     NotificationShownEvent,
 )
+from .permission_manager import (
+    Permission,
+    PermissionBatchResult,
+    PermissionManager,
+    PermissionRequestItem,
+    PermissionResult,
+    PermissionStatus,
+)
 from .placement import (
     Placement,
 )
@@ -490,6 +498,12 @@ __all__ = [
     "NotificationShortcutPolicy",
     "NotificationShownEvent",
     "PathCommand",
+    "Permission",
+    "PermissionBatchResult",
+    "PermissionManager",
+    "PermissionRequestItem",
+    "PermissionResult",
+    "PermissionStatus",
     "Picker",
     "Placement",
     "Point",

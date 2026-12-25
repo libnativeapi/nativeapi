@@ -1789,15 +1789,15 @@ fn callback_trampoline(module: &mut Module, params: &[TypeRef], target: &str) ->
             .map(|(ty, name)| match ty {
                 TypeRef::Struct { name: ty_name, .. } => {
                     let converted = owned_value(module, ty, &format!("{name}.contents"));
-                    format!("({converted} if {name} else {}())", module.qual(ty_name))
+                    format!("{converted} if {name} else {}()", module.qual(ty_name))
                 }
                 TypeRef::Vector { .. } => {
                     let converted = owned_value(module, ty, &format!("{name}.contents"));
-                    format!("({converted} if {name} else [])")
+                    format!("{converted} if {name} else []")
                 }
                 TypeRef::Map { .. } => {
                     let converted = owned_value(module, ty, &format!("{name}.contents"));
-                    format!("({converted} if {name} else {{}})")
+                    format!("{converted} if {name} else {{}}")
                 }
                 _ => owned_value(module, ty, name),
             })

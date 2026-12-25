@@ -197,6 +197,15 @@ static inline native_clipboard_write_text_async_callback_t go_get_native_clipboa
 extern void goCall_native_file_dialog_open_async_callback_t(uintptr_t handle, bool arg0);
 static inline void go_native_file_dialog_open_async_callback_t(bool arg0, void* data) { if (!data) return; goCall_native_file_dialog_open_async_callback_t(*(uintptr_t*)data, arg0); }
 static inline native_file_dialog_open_async_callback_t go_get_native_file_dialog_open_async_callback_t(void) { return go_native_file_dialog_open_async_callback_t; }
+extern void goCall_native_permission_manager_open_app_settings_async_callback_t(uintptr_t handle, bool arg0);
+static inline void go_native_permission_manager_open_app_settings_async_callback_t(bool arg0, void* data) { if (!data) return; goCall_native_permission_manager_open_app_settings_async_callback_t(*(uintptr_t*)data, arg0); }
+static inline native_permission_manager_open_app_settings_async_callback_t go_get_native_permission_manager_open_app_settings_async_callback_t(void) { return go_native_permission_manager_open_app_settings_async_callback_t; }
+extern void goCall_native_permission_manager_request_callback_t(uintptr_t handle, void* arg0, native_event_delivery_t delivery);
+static inline void go_native_permission_manager_request_callback_t(const native_permission_result_t* arg0, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_permission_manager_request_callback_t(*(uintptr_t*)data, (void*)arg0, delivery); }
+static inline native_permission_manager_request_callback_t go_get_native_permission_manager_request_callback_t(void) { return go_native_permission_manager_request_callback_t; }
+extern void goCall_native_permission_manager_request_multiple_callback_t(uintptr_t handle, native_permission_batch_result_t arg0, native_event_delivery_t delivery);
+static inline void go_native_permission_manager_request_multiple_callback_t(native_permission_batch_result_t arg0, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_permission_manager_request_multiple_callback_t(*(uintptr_t*)data, arg0, delivery); }
+static inline native_permission_manager_request_multiple_callback_t go_get_native_permission_manager_request_multiple_callback_t(void) { return go_native_permission_manager_request_multiple_callback_t; }
 extern void goCall_native_picker_set_selection_changed_handler_callback_t(uintptr_t handle, int arg0);
 static inline void go_native_picker_set_selection_changed_handler_callback_t(int arg0, void* data) { if (!data) return; goCall_native_picker_set_selection_changed_handler_callback_t(*(uintptr_t*)data, arg0); }
 static inline native_picker_set_selection_changed_handler_callback_t go_get_native_picker_set_selection_changed_handler_callback_t(void) { return go_native_picker_set_selection_changed_handler_callback_t; }
