@@ -1185,6 +1185,162 @@
       ]
     },
     {
+      "id": "media_picker",
+      "header": "media_picker.h",
+      "items": [
+        {
+          "key": "MediaAsset",
+          "kind": "class",
+          "summary": "Picked or captured media asset cached locally (IdTypeTag = 46).",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "MediaPickSession",
+          "kind": "class",
+          "summary": "Immutable snapshot of a MediaPicker::PickMedia() operation (IdTypeTag = 47).",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "MediaPicker",
+          "kind": "singleton",
+          "summary": "Zero-gallery-permission system photo/video picker and system camera capture manager.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "MediaPickOptions",
+          "kind": "struct",
+          "summary": "Configuration options for MediaPicker::PickMedia().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "CameraCaptureOptions",
+          "kind": "struct",
+          "summary": "Configuration options for MediaPicker::CaptureFromCamera().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "CameraCaptureResult",
+          "kind": "struct",
+          "summary": "Outcome of a MediaPicker::CaptureFromCamera() operation.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "MediaType",
+          "kind": "enum",
+          "summary": "Media kind of a picked or captured asset.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "MediaFilter",
+          "kind": "enum",
+          "summary": "Filter controlling which media kinds appear in the system gallery picker.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "CameraDevice",
+          "kind": "enum",
+          "summary": "Preferred camera lens facing direction for CaptureFromCamera().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "MediaPickStatus",
+          "kind": "enum",
+          "summary": "Outcome status of a MediaPicker pick or camera capture operation.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "capture_source",
       "header": "capture_source.h",
       "items": [

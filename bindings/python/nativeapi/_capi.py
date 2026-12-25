@@ -213,6 +213,18 @@ class native_permission_result_t(Structure):
     pass
 
 
+class native_media_pick_options_t(Structure):
+    pass
+
+
+class native_camera_capture_options_t(Structure):
+    pass
+
+
+class native_camera_capture_result_t(Structure):
+    pass
+
+
 class native_capture_source_selection_options_t(Structure):
     pass
 
@@ -561,6 +573,10 @@ class native_display_list_t(Structure):
     pass
 
 
+class native_media_asset_list_t(Structure):
+    pass
+
+
 class native_menu_item_list_t(Structure):
     pass
 
@@ -647,9 +663,21 @@ native_callback_bool_std_vector_std_string_payload_t = CFUNCTYPE(
     c_uint64,
     c_void_p,
 )
+native_callback_camera_capture_result_payload_t = CFUNCTYPE(
+    None,
+    POINTER(native_camera_capture_result_t),
+    c_uint64,
+    c_void_p,
+)
 native_callback_file_import_result_payload_t = CFUNCTYPE(
     None,
     POINTER(native_file_import_result_t),
+    c_uint64,
+    c_void_p,
+)
+native_callback_media_pick_session_payload_t = CFUNCTYPE(
+    None,
+    c_uint64,
     c_uint64,
     c_void_p,
 )
@@ -942,6 +970,24 @@ native_permission_request_item_t._fields_ = [
 native_permission_result_t._fields_ = [
     ("permission", c_int),
     ("status", c_int),
+    ("error_message", c_char_p),
+]
+native_media_pick_options_t._fields_ = [
+    ("filter", c_int),
+    ("max_selection", c_int),
+    ("include_live_photo", c_bool),
+    ("max_dimension_px", c_int),
+    ("image_quality", c_double),
+]
+native_camera_capture_options_t._fields_ = [
+    ("capture_type", c_int),
+    ("preferred_camera", c_int),
+    ("max_video_duration_seconds", c_double),
+    ("image_quality", c_double),
+]
+native_camera_capture_result_t._fields_ = [
+    ("status", c_int),
+    ("asset", c_uint64),
     ("error_message", c_char_p),
 ]
 native_capture_source_selection_options_t._fields_ = [
@@ -1340,6 +1386,10 @@ native_permission_status_list_t._fields_ = [
 ]
 native_display_list_t._fields_ = [
     ("displays", POINTER(c_uint64)),
+    ("count", c_long),
+]
+native_media_asset_list_t._fields_ = [
+    ("media_assets", POINTER(c_uint64)),
     ("count", c_long),
 ]
 native_menu_item_list_t._fields_ = [
@@ -1749,6 +1799,32 @@ native_image_get_size = function("native_image_get_size", native_size_t, [c_uint
 native_image_get_format = function("native_image_get_format", c_void_p, [c_uint64])
 native_image_to_base64 = function("native_image_to_base64", c_void_p, [c_uint64])
 native_image_save_to_file = function("native_image_save_to_file", c_bool, [c_uint64, c_char_p])
+
+# media_picker.h
+
+native_camera_capture_result_free = function("native_camera_capture_result_free", None, [POINTER(native_camera_capture_result_t)])
+native_media_asset_list_free = function("native_media_asset_list_free", None, [POINTER(native_media_asset_list_t)])
+native_media_asset_list_release = function("native_media_asset_list_release", None, [POINTER(native_media_asset_list_t)])
+native_media_asset_free = function("native_media_asset_free", None, [c_uint64])
+native_media_asset_get_media_type = function("native_media_asset_get_media_type", c_int, [c_uint64])
+native_media_asset_get_source_uri = function("native_media_asset_get_source_uri", c_void_p, [c_uint64])
+native_media_asset_get_local_path = function("native_media_asset_get_local_path", c_void_p, [c_uint64])
+native_media_asset_get_file_name = function("native_media_asset_get_file_name", c_void_p, [c_uint64])
+native_media_asset_get_mime_type = function("native_media_asset_get_mime_type", c_void_p, [c_uint64])
+native_media_asset_get_byte_size = function("native_media_asset_get_byte_size", c_longlong, [c_uint64])
+native_media_asset_get_pixel_size = function("native_media_asset_get_pixel_size", native_size_t, [c_uint64])
+native_media_asset_get_duration = function("native_media_asset_get_duration", c_double, [c_uint64])
+native_media_asset_get_paired_video_local_path = function("native_media_asset_get_paired_video_local_path", c_void_p, [c_uint64])
+native_media_asset_load_thumbnail = function("native_media_asset_load_thumbnail", None, [c_uint64, c_int, native_callback_bool_image_payload_t, c_void_p, native_release_user_data_t])
+native_media_asset_release_local_copy = function("native_media_asset_release_local_copy", c_bool, [c_uint64])
+native_media_pick_session_free = function("native_media_pick_session_free", None, [c_uint64])
+native_media_pick_session_get_status = function("native_media_pick_session_get_status", c_int, [c_uint64])
+native_media_pick_session_get_error_message = function("native_media_pick_session_get_error_message", c_void_p, [c_uint64])
+native_media_pick_session_get_assets = function("native_media_pick_session_get_assets", native_media_asset_list_t, [c_uint64])
+native_media_picker_is_supported = function("native_media_picker_is_supported", c_bool, [])
+native_media_picker_is_camera_supported = function("native_media_picker_is_camera_supported", c_bool, [])
+native_media_picker_pick_media = function("native_media_picker_pick_media", None, [native_media_pick_options_t, native_callback_media_pick_session_payload_t, c_void_p, native_release_user_data_t])
+native_media_picker_capture_from_camera = function("native_media_picker_capture_from_camera", None, [native_camera_capture_options_t, native_callback_camera_capture_result_payload_t, c_void_p, native_release_user_data_t])
 
 # capture_source.h
 

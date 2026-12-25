@@ -643,6 +643,118 @@ enum PermissionStatus {
   };
 }
 
+/// Media kind of a picked or captured asset.
+enum MediaType {
+  /// Unrecognized or undetermined media type.
+  unknown(0),
+
+  /// Still image (for example, JPEG, PNG, HEIC, GIF, or WebP).
+  image(1),
+
+  /// Video asset (for example, MP4 or QuickTime MOV).
+  video(2),
+
+  /// Live Photo / Moving Photo containing a still image and an optional paired video.
+  livePhoto(3);
+
+  /// Creates a [MediaType] with its native integer [value].
+  const MediaType(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [MediaType] matching [value], falling back to [MediaType.unknown].
+  static MediaType fromValue(int value) => switch (value) {
+    0 => MediaType.unknown,
+    1 => MediaType.image,
+    2 => MediaType.video,
+    3 => MediaType.livePhoto,
+    _ => MediaType.unknown,
+  };
+}
+
+/// Filter controlling which media kinds appear in the system gallery picker.
+enum MediaFilter {
+  /// Show still images (and Live Photos when include_live_photo is enabled).
+  images(0),
+
+  /// Show videos only.
+  videos(1),
+
+  /// Show both images and videos.
+  imagesAndVideos(2);
+
+  /// Creates a [MediaFilter] with its native integer [value].
+  const MediaFilter(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [MediaFilter] matching [value], falling back to [MediaFilter.images].
+  static MediaFilter fromValue(int value) => switch (value) {
+    0 => MediaFilter.images,
+    1 => MediaFilter.videos,
+    2 => MediaFilter.imagesAndVideos,
+    _ => MediaFilter.images,
+  };
+}
+
+/// Preferred camera lens facing direction for CaptureFromCamera().
+enum CameraDevice {
+  /// Back / environment-facing camera (default).
+  rear(0),
+
+  /// Front / user-facing selfie camera.
+  front(1);
+
+  /// Creates a [CameraDevice] with its native integer [value].
+  const CameraDevice(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [CameraDevice] matching [value], falling back to [CameraDevice.rear].
+  static CameraDevice fromValue(int value) => switch (value) {
+    0 => CameraDevice.rear,
+    1 => CameraDevice.front,
+    _ => CameraDevice.rear,
+  };
+}
+
+/// Outcome status of a MediaPicker pick or camera capture operation.
+enum MediaPickStatus {
+  /// Operation succeeded and produced one or more media assets.
+  ok(0),
+
+  /// User dismissed or cancelled the picker or camera without selecting media.
+  cancelled(1),
+
+  /// Required permission (such as camera access) was denied or missing from host configuration.
+  permissionDenied(2),
+
+  /// Operation failed due to a runtime, I/O, or host integration error.
+  failed(3),
+
+  /// Media picking or camera capture is not supported on this platform or device.
+  unsupported(4);
+
+  /// Creates a [MediaPickStatus] with its native integer [value].
+  const MediaPickStatus(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [MediaPickStatus] matching [value], falling back to [MediaPickStatus.ok].
+  static MediaPickStatus fromValue(int value) => switch (value) {
+    0 => MediaPickStatus.ok,
+    1 => MediaPickStatus.cancelled,
+    2 => MediaPickStatus.permissionDenied,
+    3 => MediaPickStatus.failed,
+    4 => MediaPickStatus.unsupported,
+    _ => MediaPickStatus.ok,
+  };
+}
+
 /// The kind of content bound to a capture source.
 enum CaptureSourceType {
   /// No live target.

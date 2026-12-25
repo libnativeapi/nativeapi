@@ -1129,6 +1129,153 @@ class Image {
   bool saveToFile(String filePath) => unsupported();
 }
 
+class MediaPickOptions {
+  const MediaPickOptions({
+    required this.filter,
+    required this.maxSelection,
+    required this.includeLivePhoto,
+    required this.maxDimensionPx,
+    required this.imageQuality,
+  });
+
+  final MediaFilter filter;
+  final int maxSelection;
+  final bool includeLivePhoto;
+  final int maxDimensionPx;
+  final double imageQuality;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MediaPickOptions &&
+          other.filter == filter &&
+          other.maxSelection == maxSelection &&
+          other.includeLivePhoto == includeLivePhoto &&
+          other.maxDimensionPx == maxDimensionPx &&
+          other.imageQuality == imageQuality);
+
+  @override
+  int get hashCode => Object.hash(
+    filter,
+    maxSelection,
+    includeLivePhoto,
+    maxDimensionPx,
+    imageQuality,
+  );
+
+  @override
+  String toString() =>
+      'MediaPickOptions(filter: $filter, maxSelection: $maxSelection, includeLivePhoto: $includeLivePhoto, maxDimensionPx: $maxDimensionPx, imageQuality: $imageQuality)';
+}
+
+class CameraCaptureOptions {
+  const CameraCaptureOptions({
+    required this.captureType,
+    required this.preferredCamera,
+    required this.maxVideoDurationSeconds,
+    required this.imageQuality,
+  });
+
+  final MediaType captureType;
+  final CameraDevice preferredCamera;
+  final double maxVideoDurationSeconds;
+  final double imageQuality;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CameraCaptureOptions &&
+          other.captureType == captureType &&
+          other.preferredCamera == preferredCamera &&
+          other.maxVideoDurationSeconds == maxVideoDurationSeconds &&
+          other.imageQuality == imageQuality);
+
+  @override
+  int get hashCode => Object.hash(
+    captureType,
+    preferredCamera,
+    maxVideoDurationSeconds,
+    imageQuality,
+  );
+
+  @override
+  String toString() =>
+      'CameraCaptureOptions(captureType: $captureType, preferredCamera: $preferredCamera, maxVideoDurationSeconds: $maxVideoDurationSeconds, imageQuality: $imageQuality)';
+}
+
+class CameraCaptureResult {
+  const CameraCaptureResult({
+    required this.status,
+    this.asset,
+    required this.errorMessage,
+  });
+
+  final MediaPickStatus status;
+  final MediaAsset? asset;
+  final String? errorMessage;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CameraCaptureResult &&
+          other.status == status &&
+          other.asset == asset &&
+          other.errorMessage == errorMessage);
+
+  @override
+  int get hashCode => Object.hash(status, asset, errorMessage);
+
+  @override
+  String toString() =>
+      'CameraCaptureResult(status: $status, asset: $asset, errorMessage: $errorMessage)';
+}
+
+class MediaAsset {
+  MediaAsset.fromHandle(this.nativeHandle);
+  MediaAsset.borrowed(this.nativeHandle);
+  final int nativeHandle;
+  void dispose() => unsupported();
+  MediaType get mediaType => unsupported();
+  String? get sourceUri => unsupported();
+  String? get localPath => unsupported();
+  String? get fileName => unsupported();
+  String? get mimeType => unsupported();
+  int get byteSize => unsupported();
+  Size get pixelSize => unsupported();
+  double get duration => unsupported();
+  String? get pairedVideoLocalPath => unsupported();
+  void loadThumbnail(
+    int maxDimensionPx,
+    void Function(bool, Image?) callback,
+  ) => unsupported();
+  bool releaseLocalCopy() => unsupported();
+}
+
+class MediaPickSession {
+  MediaPickSession.fromHandle(this.nativeHandle);
+  MediaPickSession.borrowed(this.nativeHandle);
+  final int nativeHandle;
+  void dispose() => unsupported();
+  MediaPickStatus get status => unsupported();
+  String? get errorMessage => unsupported();
+  List<MediaAsset> get assets => unsupported();
+}
+
+class MediaPicker {
+  const MediaPicker._();
+  static const MediaPicker instance = MediaPicker._();
+  bool isSupported() => unsupported();
+  bool isCameraSupported() => unsupported();
+  void pickMedia(
+    MediaPickOptions options,
+    void Function(MediaPickSession?) callback,
+  ) => unsupported();
+  void captureFromCamera(
+    CameraCaptureOptions options,
+    void Function(CameraCaptureResult) callback,
+  ) => unsupported();
+}
+
 class CaptureSource {
   CaptureSource.fromHandle(this.nativeHandle);
   CaptureSource.borrowed(this.nativeHandle);

@@ -1216,6 +1216,155 @@ const int NATIVE_INVALID_PERMISSION_BATCH_RESULT = 0;
 typedef native_image_t = Uint64;
 const int NATIVE_INVALID_IMAGE = 0;
 
+enum native_media_type_t {
+  NATIVE_MEDIA_TYPE_UNKNOWN(0),
+  NATIVE_MEDIA_TYPE_IMAGE(1),
+  NATIVE_MEDIA_TYPE_VIDEO(2),
+  NATIVE_MEDIA_TYPE_LIVE_PHOTO(3);
+
+  final int value;
+  const native_media_type_t(this.value);
+  static native_media_type_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () =>
+        throw ArgumentError('Unknown value for native_media_type_t: $value'),
+  );
+}
+
+enum native_media_filter_t {
+  NATIVE_MEDIA_FILTER_IMAGES(0),
+  NATIVE_MEDIA_FILTER_VIDEOS(1),
+  NATIVE_MEDIA_FILTER_IMAGES_AND_VIDEOS(2);
+
+  final int value;
+  const native_media_filter_t(this.value);
+  static native_media_filter_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () =>
+        throw ArgumentError('Unknown value for native_media_filter_t: $value'),
+  );
+}
+
+enum native_camera_device_t {
+  NATIVE_CAMERA_DEVICE_REAR(0),
+  NATIVE_CAMERA_DEVICE_FRONT(1);
+
+  final int value;
+  const native_camera_device_t(this.value);
+  static native_camera_device_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () =>
+        throw ArgumentError('Unknown value for native_camera_device_t: $value'),
+  );
+}
+
+enum native_media_pick_status_t {
+  NATIVE_MEDIA_PICK_STATUS_OK(0),
+  NATIVE_MEDIA_PICK_STATUS_CANCELLED(1),
+  NATIVE_MEDIA_PICK_STATUS_PERMISSION_DENIED(2),
+  NATIVE_MEDIA_PICK_STATUS_FAILED(3),
+  NATIVE_MEDIA_PICK_STATUS_UNSUPPORTED(4);
+
+  final int value;
+  const native_media_pick_status_t(this.value);
+  static native_media_pick_status_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_media_pick_status_t: $value',
+    ),
+  );
+}
+
+typedef native_media_asset_load_thumbnail_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Bool,
+          native_image_t,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+typedef native_media_picker_pick_media_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          native_media_pick_session_t,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+typedef native_media_picker_capture_from_camera_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_camera_capture_result_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+
+final class native_media_pick_options_t extends Struct {
+  @UnsignedInt()
+  external int filterAsInt;
+  native_media_filter_t get filter =>
+      native_media_filter_t.fromValue(filterAsInt);
+  set filter(native_media_filter_t value) => filterAsInt = value.value;
+  @Int()
+  external int max_selection;
+  @Bool()
+  external bool include_live_photo;
+  @Int()
+  external int max_dimension_px;
+  @Double()
+  external double image_quality;
+}
+
+final class native_camera_capture_options_t extends Struct {
+  @UnsignedInt()
+  external int capture_typeAsInt;
+  native_media_type_t get capture_type =>
+      native_media_type_t.fromValue(capture_typeAsInt);
+  set capture_type(native_media_type_t value) =>
+      capture_typeAsInt = value.value;
+  @UnsignedInt()
+  external int preferred_cameraAsInt;
+  native_camera_device_t get preferred_camera =>
+      native_camera_device_t.fromValue(preferred_cameraAsInt);
+  set preferred_camera(native_camera_device_t value) =>
+      preferred_cameraAsInt = value.value;
+  @Double()
+  external double max_video_duration_seconds;
+  @Double()
+  external double image_quality;
+}
+
+final class native_camera_capture_result_t extends Struct {
+  @UnsignedInt()
+  external int statusAsInt;
+  native_media_pick_status_t get status =>
+      native_media_pick_status_t.fromValue(statusAsInt);
+  set status(native_media_pick_status_t value) => statusAsInt = value.value;
+  @native_media_asset_t()
+  external int asset;
+  external Pointer<Char> error_message;
+}
+
+typedef native_media_asset_t = Uint64;
+const int NATIVE_INVALID_MEDIA_ASSET = 0;
+
+final class native_media_asset_list_t extends Struct {
+  external Pointer<native_media_asset_t> media_assets;
+  @Long()
+  external int count;
+}
+
+typedef native_media_pick_session_t = Uint64;
+const int NATIVE_INVALID_MEDIA_PICK_SESSION = 0;
+
 enum native_capture_source_type_t {
   NATIVE_CAPTURE_SOURCE_TYPE_NONE(0),
   NATIVE_CAPTURE_SOURCE_TYPE_DISPLAY(1),
@@ -4698,6 +4847,123 @@ external bool native_image_save_to_file(int image, Pointer<Char> file_path);
 external Pointer<Void> native_image_get_native_object(int image);
 @Native<Void Function(native_image_t)>()
 external void native_image_free(int image);
+@Native<Void Function(Pointer<native_media_pick_options_t>)>()
+external void native_media_pick_options_free(
+  Pointer<native_media_pick_options_t> value,
+);
+@Native<Void Function(Pointer<native_camera_capture_options_t>)>()
+external void native_camera_capture_options_free(
+  Pointer<native_camera_capture_options_t> value,
+);
+@Native<Void Function(Pointer<native_camera_capture_result_t>)>()
+external void native_camera_capture_result_free(
+  Pointer<native_camera_capture_result_t> value,
+);
+@Native<UnsignedInt Function(native_media_asset_t)>(
+  symbol: 'native_media_asset_get_media_type',
+)
+external int _native_media_asset_get_media_type(int media_asset);
+native_media_type_t native_media_asset_get_media_type(int media_asset) =>
+    native_media_type_t.fromValue(
+      _native_media_asset_get_media_type(media_asset),
+    );
+@Native<Pointer<Char> Function(native_media_asset_t)>()
+external Pointer<Char> native_media_asset_get_source_uri(int media_asset);
+@Native<Pointer<Char> Function(native_media_asset_t)>()
+external Pointer<Char> native_media_asset_get_local_path(int media_asset);
+@Native<Pointer<Char> Function(native_media_asset_t)>()
+external Pointer<Char> native_media_asset_get_file_name(int media_asset);
+@Native<Pointer<Char> Function(native_media_asset_t)>()
+external Pointer<Char> native_media_asset_get_mime_type(int media_asset);
+@Native<LongLong Function(native_media_asset_t)>()
+external int native_media_asset_get_byte_size(int media_asset);
+@Native<native_size_t Function(native_media_asset_t)>()
+external native_size_t native_media_asset_get_pixel_size(int media_asset);
+@Native<Double Function(native_media_asset_t)>()
+external double native_media_asset_get_duration(int media_asset);
+@Native<Pointer<Char> Function(native_media_asset_t)>()
+external Pointer<Char> native_media_asset_get_paired_video_local_path(
+  int media_asset,
+);
+@Native<
+  Void Function(
+    native_media_asset_t,
+    Int,
+    native_media_asset_load_thumbnail_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_media_asset_load_thumbnail(
+  int media_asset,
+  int max_dimension_px,
+  native_media_asset_load_thumbnail_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<Bool Function(native_media_asset_t)>()
+external bool native_media_asset_release_local_copy(int media_asset);
+@Native<Void Function(native_media_asset_t)>()
+external void native_media_asset_free(int media_asset);
+@Native<Void Function(Pointer<native_media_asset_list_t>)>()
+external void native_media_asset_list_free(
+  Pointer<native_media_asset_list_t> list,
+);
+@Native<Void Function(Pointer<native_media_asset_list_t>)>()
+external void native_media_asset_list_release(
+  Pointer<native_media_asset_list_t> list,
+);
+@Native<UnsignedInt Function(native_media_pick_session_t)>(
+  symbol: 'native_media_pick_session_get_status',
+)
+external int _native_media_pick_session_get_status(int media_pick_session);
+native_media_pick_status_t native_media_pick_session_get_status(
+  int media_pick_session,
+) => native_media_pick_status_t.fromValue(
+  _native_media_pick_session_get_status(media_pick_session),
+);
+@Native<Pointer<Char> Function(native_media_pick_session_t)>()
+external Pointer<Char> native_media_pick_session_get_error_message(
+  int media_pick_session,
+);
+@Native<native_media_asset_list_t Function(native_media_pick_session_t)>()
+external native_media_asset_list_t native_media_pick_session_get_assets(
+  int media_pick_session,
+);
+@Native<Void Function(native_media_pick_session_t)>()
+external void native_media_pick_session_free(int media_pick_session);
+@Native<Bool Function()>()
+external bool native_media_picker_is_supported();
+@Native<Bool Function()>()
+external bool native_media_picker_is_camera_supported();
+@Native<
+  Void Function(
+    native_media_pick_options_t,
+    native_media_picker_pick_media_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_media_picker_pick_media(
+  native_media_pick_options_t options,
+  native_media_picker_pick_media_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<
+  Void Function(
+    native_camera_capture_options_t,
+    native_media_picker_capture_from_camera_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_media_picker_capture_from_camera(
+  native_camera_capture_options_t options,
+  native_media_picker_capture_from_camera_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
 @Native<native_capture_source_t Function(native_display_t)>()
 external int native_capture_source_from_display(int display);
 @Native<native_capture_source_t Function(native_window_t)>()
