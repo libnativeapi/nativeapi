@@ -104,6 +104,12 @@ napi_value Js_native_application_is_active(napi_env env, napi_callback_info info
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_application_get_lifecycle_phase(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  auto result = OnMainThread([&] { return native_application_get_lifecycle_phase(); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
 napi_value Js_native_application_deactivate(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_application_deactivate(); });
@@ -132,6 +138,14 @@ napi_value Js_native_application_set_badge_label(napi_env env, napi_callback_inf
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_application_get_badge_label(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  auto result = OnMainThread([&] { return native_application_get_badge_label(); });
+  Value value = Value::String(result ? result : "");
+  free_c_str(result);
+  return value.ToJs(env);
+}
+
 napi_value Js_native_application_set_brightness(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   native_brightness_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[0], &p0));
@@ -143,6 +157,14 @@ napi_value Js_native_application_get_system_brightness(napi_env env, napi_callba
   NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_application_get_system_brightness(); });
   return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
+napi_value Js_native_application_get_system_locale(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  auto result = OnMainThread([&] { return native_application_get_system_locale(); });
+  Value value = Value::String(result ? result : "");
+  free_c_str(result);
+  return value.ToJs(env);
 }
 
 napi_value Js_native_application_set_menu_bar(napi_env env, napi_callback_info info) {
@@ -249,12 +271,15 @@ void RegisterApplication(napi_env env, napi_value exports) {
   Export(env, exports, "native_application_set_terminate_after_last_window_closed", Js_native_application_set_terminate_after_last_window_closed);
   Export(env, exports, "native_application_should_terminate_after_last_window_closed", Js_native_application_should_terminate_after_last_window_closed);
   Export(env, exports, "native_application_is_active", Js_native_application_is_active);
+  Export(env, exports, "native_application_get_lifecycle_phase", Js_native_application_get_lifecycle_phase);
   Export(env, exports, "native_application_deactivate", Js_native_application_deactivate);
   Export(env, exports, "native_application_set_dock_icon_visible", Js_native_application_set_dock_icon_visible);
   Export(env, exports, "native_application_set_progress_bar", Js_native_application_set_progress_bar);
   Export(env, exports, "native_application_set_badge_label", Js_native_application_set_badge_label);
+  Export(env, exports, "native_application_get_badge_label", Js_native_application_get_badge_label);
   Export(env, exports, "native_application_set_brightness", Js_native_application_set_brightness);
   Export(env, exports, "native_application_get_system_brightness", Js_native_application_get_system_brightness);
+  Export(env, exports, "native_application_get_system_locale", Js_native_application_get_system_locale);
   Export(env, exports, "native_application_set_menu_bar", Js_native_application_set_menu_bar);
   Export(env, exports, "native_application_get_primary_window", Js_native_application_get_primary_window);
   Export(env, exports, "native_application_set_primary_window", Js_native_application_set_primary_window);

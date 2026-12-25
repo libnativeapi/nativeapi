@@ -6,6 +6,8 @@
 use cnativeapi;
 use std::ffi::{CStr, CString};
 
+define_enum!(DeviceFormFactor, cnativeapi::native_device_form_factor_t, Unknown, Unknown => NATIVE_DEVICE_FORM_FACTOR_UNKNOWN = 0, Desktop => NATIVE_DEVICE_FORM_FACTOR_DESKTOP = 1, Phone => NATIVE_DEVICE_FORM_FACTOR_PHONE = 2, Tablet => NATIVE_DEVICE_FORM_FACTOR_TABLET = 3, Foldable => NATIVE_DEVICE_FORM_FACTOR_FOLDABLE = 4, Wearable => NATIVE_DEVICE_FORM_FACTOR_WEARABLE = 5, Tv => NATIVE_DEVICE_FORM_FACTOR_TV = 6);
+
 pub struct DeviceInfo;
 
 impl DeviceInfo {
@@ -66,6 +68,18 @@ impl DeviceInfo {
             let value = CStr::from_ptr(ptr).to_string_lossy().into_owned();
             cnativeapi::free_c_str(ptr);
             Some(value)
+        }
+    }
+
+    pub fn get_os_api_level() -> i32 {
+        unsafe {
+            cnativeapi::native_device_info_get_os_api_level()
+        }
+    }
+
+    pub fn get_form_factor() -> DeviceFormFactor {
+        unsafe {
+            DeviceFormFactor::from_raw(cnativeapi::native_device_info_get_form_factor())
         }
     }
 

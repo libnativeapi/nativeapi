@@ -26,6 +26,10 @@ from .application import (
     ApplicationDeactivatedEvent,
     ApplicationEvent,
     ApplicationExitingEvent,
+    ApplicationLifecyclePhase,
+    ApplicationLifecyclePhaseChangedEvent,
+    ApplicationLocaleChangedEvent,
+    ApplicationMemoryWarningEvent,
     ApplicationQuitRequestedEvent,
     ApplicationReopenedEvent,
     ApplicationSecondInstanceEvent,
@@ -35,6 +39,7 @@ from .application import (
     ApplicationSystemShutdownEvent,
     FrontmostApplication,
     LogLevel,
+    MemoryPressureLevel,
     SystemSessionChangeReason,
     SystemShutdownReason,
 )
@@ -65,6 +70,7 @@ from .color import (
     Color,
 )
 from .device_info import (
+    DeviceFormFactor,
     DeviceInfo,
 )
 from .dialog import (
@@ -379,6 +385,10 @@ __all__ = [
     "ApplicationDeactivatedEvent",
     "ApplicationEvent",
     "ApplicationExitingEvent",
+    "ApplicationLifecyclePhase",
+    "ApplicationLifecyclePhaseChangedEvent",
+    "ApplicationLocaleChangedEvent",
+    "ApplicationMemoryWarningEvent",
     "ApplicationQuitRequestedEvent",
     "ApplicationReopenedEvent",
     "ApplicationSecondInstanceEvent",
@@ -407,6 +417,7 @@ __all__ = [
     "ContextMenuTrigger",
     "ControlSize",
     "ControlSizingMetrics",
+    "DeviceFormFactor",
     "DeviceInfo",
     "DialogModality",
     "Display",
@@ -460,6 +471,7 @@ __all__ = [
     "Label",
     "LaunchAtLogin",
     "LogLevel",
+    "MemoryPressureLevel",
     "Menu",
     "MenuBackend",
     "MenuClosedEvent",

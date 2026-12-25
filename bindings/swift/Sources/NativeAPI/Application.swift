@@ -81,6 +81,44 @@ public enum SystemSessionChangeReason: CInt {
   }
 }
 
+public enum ApplicationLifecyclePhase: CInt {
+  case active = 0
+  case inactive = 1
+  case background = 2
+
+  init(raw: native_application_lifecycle_phase_t) {
+    switch raw {
+    case NATIVE_APPLICATION_LIFECYCLE_PHASE_ACTIVE: self = .active
+    case NATIVE_APPLICATION_LIFECYCLE_PHASE_INACTIVE: self = .inactive
+    case NATIVE_APPLICATION_LIFECYCLE_PHASE_BACKGROUND: self = .background
+    default: self = .active
+    }
+  }
+
+  var raw: native_application_lifecycle_phase_t {
+    native_application_lifecycle_phase_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
+public enum MemoryPressureLevel: CInt {
+  case moderate = 0
+  case low = 1
+  case critical = 2
+
+  init(raw: native_memory_pressure_level_t) {
+    switch raw {
+    case NATIVE_MEMORY_PRESSURE_LEVEL_MODERATE: self = .moderate
+    case NATIVE_MEMORY_PRESSURE_LEVEL_LOW: self = .low
+    case NATIVE_MEMORY_PRESSURE_LEVEL_CRITICAL: self = .critical
+    default: self = .moderate
+    }
+  }
+
+  var raw: native_memory_pressure_level_t {
+    native_memory_pressure_level_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
 public struct FrontmostApplication {
   public var processId: CUnsignedLong
   public var identifier: String?
@@ -126,6 +164,9 @@ public enum ApplicationEvent {
   case reopened(hasVisibleWindows: Bool)
   case systemShutdown(shutdownReason: SystemShutdownReason)
   case systemSessionChanged(sessionChangeReason: SystemSessionChangeReason, sessionId: CInt)
+  case lifecyclePhaseChanged(phase: ApplicationLifecyclePhase)
+  case memoryWarning(level: MemoryPressureLevel)
+  case localeChanged(locale: String?)
 
   init?(raw: native_application_event_t) {
     switch raw.type {
@@ -139,6 +180,9 @@ public enum ApplicationEvent {
     case NATIVE_APPLICATION_EVENT_TYPE_REOPENED: self = .reopened(hasVisibleWindows: raw.data.reopened.has_visible_windows)
     case NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_SHUTDOWN: self = .systemShutdown(shutdownReason: SystemShutdownReason(raw: raw.data.system_shutdown.shutdown_reason))
     case NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_SESSION_CHANGED: self = .systemSessionChanged(sessionChangeReason: SystemSessionChangeReason(raw: raw.data.system_session_changed.session_change_reason), sessionId: raw.data.system_session_changed.session_id)
+    case NATIVE_APPLICATION_EVENT_TYPE_LIFECYCLE_PHASE_CHANGED: self = .lifecyclePhaseChanged(phase: ApplicationLifecyclePhase(raw: raw.data.lifecycle_phase_changed.phase))
+    case NATIVE_APPLICATION_EVENT_TYPE_MEMORY_WARNING: self = .memoryWarning(level: MemoryPressureLevel(raw: raw.data.memory_warning.level))
+    case NATIVE_APPLICATION_EVENT_TYPE_LOCALE_CHANGED: self = .localeChanged(locale: raw.data.locale_changed.locale.map { String(cString: $0) })
     default: return nil
     }
   }
@@ -225,6 +269,10 @@ public final class Application: Sendable {
     return native_application_is_active()
   }
 
+  public func getLifecyclePhase() -> ApplicationLifecyclePhase {
+    return ApplicationLifecyclePhase(raw: native_application_get_lifecycle_phase())
+  }
+
   public func deactivate() -> Bool {
     return native_application_deactivate()
   }
@@ -243,12 +291,24 @@ public final class Application: Sendable {
     return native_application_set_badge_label(labelCString)
   }
 
+  public func getBadgeLabel() -> String? {
+    guard let value = native_application_get_badge_label() else { return nil }
+    defer { free_c_str(value) }
+    return String(cString: value)
+  }
+
   public func setBrightness(_ brightness: Brightness) -> Bool {
     return native_application_set_brightness(brightness.raw)
   }
 
   public func getSystemBrightness() -> Brightness {
     return Brightness(raw: native_application_get_system_brightness())
+  }
+
+  public func getSystemLocale() -> String? {
+    guard let value = native_application_get_system_locale() else { return nil }
+    defer { free_c_str(value) }
+    return String(cString: value)
   }
 
   public func setMenuBar(_ menu: Menu?) -> Bool {

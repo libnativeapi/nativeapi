@@ -40,8 +40,8 @@ import 'support.dart';
 /// - macOS: ⚠️ Display addition/removal notifications
 /// - Windows: ❌ Native display event monitoring is not implemented
 /// - Linux: ❌ Native display event monitoring is not implemented
-/// - Android: ❌ Native display event monitoring is not implemented
-/// - iOS: ❌ Native display event monitoring is not implemented
+/// - Android: ✅ Addition/removal and configuration/rotation changes via DisplayManager.DisplayListener
+/// - iOS: ✅ Addition/removal and mode changes via UIScreen notifications
 /// - OpenHarmony: ✅ Addition/removal, configuration and work-area notifications through public SDK listeners while subscribed. Delivery requires an active main-thread dispatcher. Removing the last subscriber invalidates queued work.
 class DisplayManager {
   const DisplayManager._();

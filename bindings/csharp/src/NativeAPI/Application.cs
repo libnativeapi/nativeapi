@@ -41,6 +41,20 @@ public enum SystemSessionChangeReason
     RemoteControl = 9,
 }
 
+public enum ApplicationLifecyclePhase
+{
+    Active = 0,
+    Inactive = 1,
+    Background = 2,
+}
+
+public enum MemoryPressureLevel
+{
+    Moderate = 0,
+    Low = 1,
+    Critical = 2,
+}
+
 public struct FrontmostApplication
 {
     public ulong ProcessId;
@@ -92,6 +106,9 @@ public abstract record ApplicationEvent
     public sealed record Reopened(bool HasVisibleWindows) : ApplicationEvent;
     public sealed record SystemShutdown(SystemShutdownReason ShutdownReason) : ApplicationEvent;
     public sealed record SystemSessionChanged(SystemSessionChangeReason SessionChangeReason, int SessionId) : ApplicationEvent;
+    public sealed record LifecyclePhaseChanged(ApplicationLifecyclePhase Phase) : ApplicationEvent;
+    public sealed record MemoryWarning(MemoryPressureLevel Level) : ApplicationEvent;
+    public sealed record LocaleChanged(string? Locale) : ApplicationEvent;
 
     internal static ApplicationEvent? FromRaw(in native_application_event_t raw)
     {
@@ -107,6 +124,9 @@ public abstract record ApplicationEvent
             case 7: return new Reopened(raw.data.reopened.has_visible_windows != 0);
             case 8: return new SystemShutdown((SystemShutdownReason)raw.data.system_shutdown.shutdown_reason);
             case 9: return new SystemSessionChanged((SystemSessionChangeReason)raw.data.system_session_changed.session_change_reason, raw.data.system_session_changed.session_id);
+            case 10: return new LifecyclePhaseChanged((ApplicationLifecyclePhase)raw.data.lifecycle_phase_changed.phase);
+            case 11: return new MemoryWarning((MemoryPressureLevel)raw.data.memory_warning.level);
+            case 12: return new LocaleChanged(Marshal.PtrToStringUTF8(raw.data.locale_changed.locale));
             default: return null;
         }
     }
@@ -165,6 +185,8 @@ public sealed partial class Application
 
     public bool IsActive() => Interop.native_application_is_active();
 
+    public ApplicationLifecyclePhase GetLifecyclePhase() => (ApplicationLifecyclePhase)Interop.native_application_get_lifecycle_phase();
+
     public bool Deactivate() => Interop.native_application_deactivate();
 
     public bool SetDockIconVisible(bool visible) => Interop.native_application_set_dock_icon_visible(visible);
@@ -173,9 +195,13 @@ public sealed partial class Application
 
     public bool SetBadgeLabel(string label) => Interop.native_application_set_badge_label(label);
 
+    public string? GetBadgeLabel() => Interop.ConsumeString(Interop.native_application_get_badge_label());
+
     public bool SetBrightness(Brightness brightness) => Interop.native_application_set_brightness((int)brightness);
 
     public Brightness GetSystemBrightness() => (Brightness)Interop.native_application_get_system_brightness();
+
+    public string? GetSystemLocale() => Interop.ConsumeString(Interop.native_application_get_system_locale());
 
     public bool SetMenuBar(Menu? menu) => Interop.native_application_set_menu_bar(menu?.NativeHandle ?? 0);
 

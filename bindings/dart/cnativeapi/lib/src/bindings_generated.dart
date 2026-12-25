@@ -738,6 +738,25 @@ typedef native_protocol_handler_event_callback_t_async =
       >
     >;
 
+enum native_device_form_factor_t {
+  NATIVE_DEVICE_FORM_FACTOR_UNKNOWN(0),
+  NATIVE_DEVICE_FORM_FACTOR_DESKTOP(1),
+  NATIVE_DEVICE_FORM_FACTOR_PHONE(2),
+  NATIVE_DEVICE_FORM_FACTOR_TABLET(3),
+  NATIVE_DEVICE_FORM_FACTOR_FOLDABLE(4),
+  NATIVE_DEVICE_FORM_FACTOR_WEARABLE(5),
+  NATIVE_DEVICE_FORM_FACTOR_TV(6);
+
+  final int value;
+  const native_device_form_factor_t(this.value);
+  static native_device_form_factor_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_device_form_factor_t: $value',
+    ),
+  );
+}
+
 enum native_control_size_t {
   NATIVE_CONTROL_SIZE_REGULAR(0),
   NATIVE_CONTROL_SIZE_MINI(1),
@@ -2784,6 +2803,38 @@ enum native_system_session_change_reason_t {
       );
 }
 
+enum native_application_lifecycle_phase_t {
+  NATIVE_APPLICATION_LIFECYCLE_PHASE_ACTIVE(0),
+  NATIVE_APPLICATION_LIFECYCLE_PHASE_INACTIVE(1),
+  NATIVE_APPLICATION_LIFECYCLE_PHASE_BACKGROUND(2);
+
+  final int value;
+  const native_application_lifecycle_phase_t(this.value);
+  static native_application_lifecycle_phase_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_application_lifecycle_phase_t: $value',
+        ),
+      );
+}
+
+enum native_memory_pressure_level_t {
+  NATIVE_MEMORY_PRESSURE_LEVEL_MODERATE(0),
+  NATIVE_MEMORY_PRESSURE_LEVEL_LOW(1),
+  NATIVE_MEMORY_PRESSURE_LEVEL_CRITICAL(2);
+
+  final int value;
+  const native_memory_pressure_level_t(this.value);
+  static native_memory_pressure_level_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_memory_pressure_level_t: $value',
+        ),
+      );
+}
+
 final class native_frontmost_application_t extends Struct {
   @UnsignedLong()
   external int process_id;
@@ -2801,7 +2852,10 @@ enum native_application_event_type_t {
   NATIVE_APPLICATION_EVENT_TYPE_SECOND_INSTANCE(6),
   NATIVE_APPLICATION_EVENT_TYPE_REOPENED(7),
   NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_SHUTDOWN(8),
-  NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_SESSION_CHANGED(9);
+  NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_SESSION_CHANGED(9),
+  NATIVE_APPLICATION_EVENT_TYPE_LIFECYCLE_PHASE_CHANGED(10),
+  NATIVE_APPLICATION_EVENT_TYPE_MEMORY_WARNING(11),
+  NATIVE_APPLICATION_EVENT_TYPE_LOCALE_CHANGED(12);
 
   final int value;
   const native_application_event_type_t(this.value);
@@ -2833,6 +2887,10 @@ final class _native_application_event_data_t extends Union {
   external _native_application_event_system_shutdown_t system_shutdown;
   external _native_application_event_system_session_changed_t
   system_session_changed;
+  external _native_application_event_lifecycle_phase_changed_t
+  lifecycle_phase_changed;
+  external _native_application_event_memory_warning_t memory_warning;
+  external _native_application_event_locale_changed_t locale_changed;
 }
 
 final class _native_application_event_exiting_t extends Struct {
@@ -2884,6 +2942,27 @@ final class _native_application_event_system_session_changed_t extends Struct {
       session_change_reasonAsInt = value.value;
   @Int()
   external int session_id;
+}
+
+final class _native_application_event_lifecycle_phase_changed_t extends Struct {
+  @UnsignedInt()
+  external int phaseAsInt;
+  native_application_lifecycle_phase_t get phase =>
+      native_application_lifecycle_phase_t.fromValue(phaseAsInt);
+  set phase(native_application_lifecycle_phase_t value) =>
+      phaseAsInt = value.value;
+}
+
+final class _native_application_event_memory_warning_t extends Struct {
+  @UnsignedInt()
+  external int levelAsInt;
+  native_memory_pressure_level_t get level =>
+      native_memory_pressure_level_t.fromValue(levelAsInt);
+  set level(native_memory_pressure_level_t value) => levelAsInt = value.value;
+}
+
+final class _native_application_event_locale_changed_t extends Struct {
+  external Pointer<Char> locale;
 }
 
 typedef native_application_event_callback_t =
@@ -3641,6 +3720,14 @@ external Pointer<Char> native_device_info_get_manufacturer();
 external Pointer<Char> native_device_info_get_os_name();
 @Native<Pointer<Char> Function()>()
 external Pointer<Char> native_device_info_get_os_version();
+@Native<Int Function()>()
+external int native_device_info_get_os_api_level();
+@Native<UnsignedInt Function()>(symbol: 'native_device_info_get_form_factor')
+external int _native_device_info_get_form_factor();
+native_device_form_factor_t native_device_info_get_form_factor() =>
+    native_device_form_factor_t.fromValue(
+      _native_device_info_get_form_factor(),
+    );
 @Native<Pointer<Char> Function()>()
 external Pointer<Char> native_device_info_get_kernel_version();
 @Native<Pointer<Char> Function()>()
@@ -7164,6 +7251,14 @@ external bool native_application_set_terminate_after_last_window_closed(
 external bool native_application_should_terminate_after_last_window_closed();
 @Native<Bool Function()>()
 external bool native_application_is_active();
+@Native<UnsignedInt Function()>(
+  symbol: 'native_application_get_lifecycle_phase',
+)
+external int _native_application_get_lifecycle_phase();
+native_application_lifecycle_phase_t native_application_get_lifecycle_phase() =>
+    native_application_lifecycle_phase_t.fromValue(
+      _native_application_get_lifecycle_phase(),
+    );
 @Native<Bool Function()>()
 external bool native_application_deactivate();
 @Native<Bool Function(Bool)>()
@@ -7172,6 +7267,8 @@ external bool native_application_set_dock_icon_visible(bool visible);
 external bool native_application_set_progress_bar(double progress);
 @Native<Bool Function(Pointer<Char>)>()
 external bool native_application_set_badge_label(Pointer<Char> label);
+@Native<Pointer<Char> Function()>()
+external Pointer<Char> native_application_get_badge_label();
 @Native<Bool Function(UnsignedInt)>(symbol: 'native_application_set_brightness')
 external bool _native_application_set_brightness(int brightness);
 bool native_application_set_brightness(native_brightness_t brightness) =>
@@ -7182,6 +7279,8 @@ bool native_application_set_brightness(native_brightness_t brightness) =>
 external int _native_application_get_system_brightness();
 native_brightness_t native_application_get_system_brightness() =>
     native_brightness_t.fromValue(_native_application_get_system_brightness());
+@Native<Pointer<Char> Function()>()
+external Pointer<Char> native_application_get_system_locale();
 @Native<Bool Function(native_menu_t)>()
 external bool native_application_set_menu_bar(int menu);
 @Native<native_window_t Function()>()

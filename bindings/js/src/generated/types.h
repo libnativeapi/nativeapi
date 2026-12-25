@@ -1375,6 +1375,18 @@ inline Value ToValue(const native_application_event_t& event) {
       result.Set("sessionChangeReason", Value::Number(static_cast<double>(event.data.system_session_changed.session_change_reason)));
       result.Set("sessionId", Value::Number(static_cast<double>(event.data.system_session_changed.session_id)));
       break;
+    case NATIVE_APPLICATION_EVENT_TYPE_LIFECYCLE_PHASE_CHANGED:
+      result.Set("type", Value::String("lifecyclePhaseChanged"));
+      result.Set("phase", Value::Number(static_cast<double>(event.data.lifecycle_phase_changed.phase)));
+      break;
+    case NATIVE_APPLICATION_EVENT_TYPE_MEMORY_WARNING:
+      result.Set("type", Value::String("memoryWarning"));
+      result.Set("level", Value::Number(static_cast<double>(event.data.memory_warning.level)));
+      break;
+    case NATIVE_APPLICATION_EVENT_TYPE_LOCALE_CHANGED:
+      result.Set("type", Value::String("localeChanged"));
+      result.Set("locale", Value::String(event.data.locale_changed.locale));
+      break;
     default:
       return Value::Null();
   }

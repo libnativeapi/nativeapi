@@ -1658,6 +1658,18 @@ func (ai appInfo) BuildNumber() string {
 	return C.GoString(result)
 }
 
+type DeviceFormFactor int32
+
+const (
+	DeviceFormFactorUnknown  DeviceFormFactor = 0
+	DeviceFormFactorDesktop  DeviceFormFactor = 1
+	DeviceFormFactorPhone    DeviceFormFactor = 2
+	DeviceFormFactorTablet   DeviceFormFactor = 3
+	DeviceFormFactorFoldable DeviceFormFactor = 4
+	DeviceFormFactorWearable DeviceFormFactor = 5
+	DeviceFormFactorTv       DeviceFormFactor = 6
+)
+
 type deviceInfo struct{}
 
 var DeviceInfo = deviceInfo{}
@@ -1686,6 +1698,14 @@ func (di deviceInfo) OSVersion() string {
 	result := C.native_device_info_get_os_version()
 	defer C.free_c_str(result)
 	return C.GoString(result)
+}
+func (di deviceInfo) OSAPILevel() int32 {
+	result := C.native_device_info_get_os_api_level()
+	return int32(result)
+}
+func (di deviceInfo) FormFactor() DeviceFormFactor {
+	result := C.native_device_info_get_form_factor()
+	return DeviceFormFactor(result)
 }
 func (di deviceInfo) KernelVersion() string {
 	result := C.native_device_info_get_kernel_version()
@@ -8503,6 +8523,22 @@ const (
 	SystemSessionChangeReasonRemoteControl     SystemSessionChangeReason = 9
 )
 
+type ApplicationLifecyclePhase int32
+
+const (
+	ApplicationLifecyclePhaseActive     ApplicationLifecyclePhase = 0
+	ApplicationLifecyclePhaseInactive   ApplicationLifecyclePhase = 1
+	ApplicationLifecyclePhaseBackground ApplicationLifecyclePhase = 2
+)
+
+type MemoryPressureLevel int32
+
+const (
+	MemoryPressureLevelModerate MemoryPressureLevel = 0
+	MemoryPressureLevelLow      MemoryPressureLevel = 1
+	MemoryPressureLevelCritical MemoryPressureLevel = 2
+)
+
 type FrontmostApplication struct {
 	ProcessID  uint64
 	Identifier string
@@ -8547,6 +8583,9 @@ const (
 	ApplicationEventReopened                ApplicationEventType = 7
 	ApplicationEventSystemShutdown          ApplicationEventType = 8
 	ApplicationEventSystemSessionChanged    ApplicationEventType = 9
+	ApplicationEventLifecyclePhaseChanged   ApplicationEventType = 10
+	ApplicationEventMemoryWarning           ApplicationEventType = 11
+	ApplicationEventLocaleChanged           ApplicationEventType = 12
 )
 
 // ApplicationEvent copies an event payload. Handle fields are borrowed until the callback returns.
@@ -8562,6 +8601,9 @@ type ApplicationEvent struct {
 	ShutdownReason      SystemShutdownReason
 	SessionChangeReason SystemSessionChangeReason
 	SessionID           int32
+	Phase               ApplicationLifecyclePhase
+	Level               MemoryPressureLevel
+	Locale              string
 }
 
 func fromCApplicationEvent(raw *C.native_application_event_t) ApplicationEvent {
@@ -8586,6 +8628,12 @@ func fromCApplicationEvent(raw *C.native_application_event_t) ApplicationEvent {
 	case ApplicationEventSystemSessionChanged:
 		value.SessionChangeReason = SystemSessionChangeReason(C.go_native_application_event_t_system_session_changed_SessionChangeReason(raw))
 		value.SessionID = int32(C.go_native_application_event_t_system_session_changed_SessionId(raw))
+	case ApplicationEventLifecyclePhaseChanged:
+		value.Phase = ApplicationLifecyclePhase(C.go_native_application_event_t_lifecycle_phase_changed_Phase(raw))
+	case ApplicationEventMemoryWarning:
+		value.Level = MemoryPressureLevel(C.go_native_application_event_t_memory_warning_Level(raw))
+	case ApplicationEventLocaleChanged:
+		value.Locale = C.GoString(C.go_native_application_event_t_locale_changed_Locale(raw))
 	}
 	return value
 }
@@ -8685,6 +8733,10 @@ func (a application) IsActive() bool {
 	result := C.native_application_is_active()
 	return bool(result)
 }
+func (a application) LifecyclePhase() ApplicationLifecyclePhase {
+	result := C.native_application_get_lifecycle_phase()
+	return ApplicationLifecyclePhase(result)
+}
 func (a application) Deactivate() error {
 	result := C.native_application_deactivate()
 	if !bool(result) {
@@ -8715,6 +8767,11 @@ func (a application) SetBadgeLabel(label string) error {
 	}
 	return nil
 }
+func (a application) BadgeLabel() string {
+	result := C.native_application_get_badge_label()
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
 func (a application) SetBrightness(brightness Brightness) error {
 	result := C.native_application_set_brightness(C.native_brightness_t(brightness))
 	if !bool(result) {
@@ -8725,6 +8782,11 @@ func (a application) SetBrightness(brightness Brightness) error {
 func (a application) SystemBrightness() Brightness {
 	result := C.native_application_get_system_brightness()
 	return Brightness(result)
+}
+func (a application) SystemLocale() string {
+	result := C.native_application_get_system_locale()
+	defer C.free_c_str(result)
+	return C.GoString(result)
 }
 func (a application) SetMenuBar(menu *Menu) error {
 	result := C.native_application_set_menu_bar(C.native_menu_t(menu.nativeHandleValue()))

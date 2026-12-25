@@ -338,6 +338,48 @@ enum FileReadTextStatus {
   };
 }
 
+/// Coarse physical form factor of the device.
+enum DeviceFormFactor {
+  /// Form factor cannot be determined.
+  unknown(0),
+
+  /// Desktop, laptop, or 2-in-1 workstation computer.
+  desktop(1),
+
+  /// Handheld smartphone.
+  phone(2),
+
+  /// Tablet computer.
+  tablet(3),
+
+  /// Foldable mobile device with a hinge or folding display.
+  foldable(4),
+
+  /// Wearable device such as a smartwatch.
+  wearable(5),
+
+  /// Television or set-top box.
+  tv(6);
+
+  /// Creates a [DeviceFormFactor] with its native integer [value].
+  const DeviceFormFactor(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [DeviceFormFactor] matching [value], falling back to [DeviceFormFactor.unknown].
+  static DeviceFormFactor fromValue(int value) => switch (value) {
+    0 => DeviceFormFactor.unknown,
+    1 => DeviceFormFactor.desktop,
+    2 => DeviceFormFactor.phone,
+    3 => DeviceFormFactor.tablet,
+    4 => DeviceFormFactor.foldable,
+    5 => DeviceFormFactor.wearable,
+    6 => DeviceFormFactor.tv,
+    _ => DeviceFormFactor.unknown,
+  };
+}
+
 /// Standard control size tiers for system-aligned UI controls.
 ///
 /// `Regular` is the default neutral tier. Not every operating system defines native metrics for all five tiers; callers can inspect `ControlSizingMetrics::is_native_tier` or `SystemTypography::GetSupportedControlSizes()` to distinguish native OS tiers from scaled fallback tiers.
@@ -1776,5 +1818,59 @@ enum SystemSessionChangeReason {
     8 => SystemSessionChangeReason.sessionUnlock,
     9 => SystemSessionChangeReason.remoteControl,
     _ => SystemSessionChangeReason.unknown,
+  };
+}
+
+/// Coarse three-state lifecycle phase of the application.
+///
+/// Mirrors mobile scene lifecycle transitions (`Active` -&gt; `Inactive` -&gt; `Background` -&gt; `Active`) while remaining meaningful on desktop platforms.
+enum ApplicationLifecyclePhase {
+  /// Application is in the foreground and actively receiving input.
+  active(0),
+
+  /// Application is in the foreground or transitioning, not actively receiving input.
+  inactive(1),
+
+  /// Application is in the background or hidden from the screen.
+  background(2);
+
+  /// Creates a [ApplicationLifecyclePhase] with its native integer [value].
+  const ApplicationLifecyclePhase(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [ApplicationLifecyclePhase] matching [value], falling back to [ApplicationLifecyclePhase.active].
+  static ApplicationLifecyclePhase fromValue(int value) => switch (value) {
+    0 => ApplicationLifecyclePhase.active,
+    1 => ApplicationLifecyclePhase.inactive,
+    2 => ApplicationLifecyclePhase.background,
+    _ => ApplicationLifecyclePhase.active,
+  };
+}
+
+/// Severity level of an operating system memory pressure warning.
+enum MemoryPressureLevel {
+  /// Moderate memory pressure; release expendable caches.
+  moderate(0),
+
+  /// Low available memory; release non-essential resources aggressively.
+  low(1),
+
+  /// Critical memory pressure; imminent termination unless memory is freed.
+  critical(2);
+
+  /// Creates a [MemoryPressureLevel] with its native integer [value].
+  const MemoryPressureLevel(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [MemoryPressureLevel] matching [value], falling back to [MemoryPressureLevel.moderate].
+  static MemoryPressureLevel fromValue(int value) => switch (value) {
+    0 => MemoryPressureLevel.moderate,
+    1 => MemoryPressureLevel.low,
+    2 => MemoryPressureLevel.critical,
+    _ => MemoryPressureLevel.moderate,
   };
 }
