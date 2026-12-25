@@ -519,6 +519,74 @@ enum NotificationCloseReason {
   };
 }
 
+/// Authorization state for system notifications.
+enum NotificationPermissionStatus {
+  /// Authorization has not yet been requested.
+  notDetermined(0),
+
+  /// Notifications are authorized.
+  granted(1),
+
+  /// Notifications were denied by the user or system settings.
+  denied(2),
+
+  /// Notifications are permanently denied and must be enabled in system settings.
+  permanentlyDenied(3),
+
+  /// Quiet provisional notification delivery is authorized (e.g. iOS).
+  provisional(4),
+
+  /// Notification permissions are not supported on this platform.
+  unsupported(5);
+
+  /// Creates a [NotificationPermissionStatus] with its native integer [value].
+  const NotificationPermissionStatus(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [NotificationPermissionStatus] matching [value], falling back to [NotificationPermissionStatus.notDetermined].
+  static NotificationPermissionStatus fromValue(int value) => switch (value) {
+    0 => NotificationPermissionStatus.notDetermined,
+    1 => NotificationPermissionStatus.granted,
+    2 => NotificationPermissionStatus.denied,
+    3 => NotificationPermissionStatus.permanentlyDenied,
+    4 => NotificationPermissionStatus.provisional,
+    5 => NotificationPermissionStatus.unsupported,
+    _ => NotificationPermissionStatus.notDetermined,
+  };
+}
+
+/// Importance level for a notification channel or slot.
+enum NotificationImportance {
+  /// Default importance (makes sound and appears in the notification shade).
+  default_(0),
+
+  /// Minimal importance (no sound, does not appear in the status bar).
+  min(1),
+
+  /// Low importance (no sound).
+  low(2),
+
+  /// High importance (makes sound and peeks as a heads-up notification).
+  high(3);
+
+  /// Creates a [NotificationImportance] with its native integer [value].
+  const NotificationImportance(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [NotificationImportance] matching [value], falling back to [NotificationImportance.default_].
+  static NotificationImportance fromValue(int value) => switch (value) {
+    0 => NotificationImportance.default_,
+    1 => NotificationImportance.min,
+    2 => NotificationImportance.low,
+    3 => NotificationImportance.high,
+    _ => NotificationImportance.default_,
+  };
+}
+
 /// The kind of content bound to a capture source.
 enum CaptureSourceType {
   /// No live target.

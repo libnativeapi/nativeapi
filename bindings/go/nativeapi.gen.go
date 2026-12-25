@@ -2719,6 +2719,180 @@ const (
 	NotificationCloseReasonTimedOut     NotificationCloseReason = 2
 )
 
+type NotificationPermissionStatus int32
+
+const (
+	NotificationPermissionStatusNotDetermined     NotificationPermissionStatus = 0
+	NotificationPermissionStatusGranted           NotificationPermissionStatus = 1
+	NotificationPermissionStatusDenied            NotificationPermissionStatus = 2
+	NotificationPermissionStatusPermanentlyDenied NotificationPermissionStatus = 3
+	NotificationPermissionStatusProvisional       NotificationPermissionStatus = 4
+	NotificationPermissionStatusUnsupported       NotificationPermissionStatus = 5
+)
+
+type NotificationImportance int32
+
+const (
+	NotificationImportanceDefault NotificationImportance = 0
+	NotificationImportanceMin     NotificationImportance = 1
+	NotificationImportanceLow     NotificationImportance = 2
+	NotificationImportanceHigh    NotificationImportance = 3
+)
+
+type NotificationPermissionOptions struct {
+	AllowAlert       bool
+	AllowSound       bool
+	AllowBadge       bool
+	AllowProvisional bool
+}
+
+func fromCNotificationPermissionOptions(raw C.native_notification_permission_options_t) NotificationPermissionOptions {
+	return NotificationPermissionOptions{
+		AllowAlert:       bool(raw.allow_alert),
+		AllowSound:       bool(raw.allow_sound),
+		AllowBadge:       bool(raw.allow_badge),
+		AllowProvisional: bool(raw.allow_provisional),
+	}
+}
+func toCNotificationPermissionOptions(value NotificationPermissionOptions) (C.native_notification_permission_options_t, func()) {
+	var raw C.native_notification_permission_options_t
+	var cleanup []func()
+	raw.allow_alert = C.bool(value.AllowAlert)
+	raw.allow_sound = C.bool(value.AllowSound)
+	raw.allow_badge = C.bool(value.AllowBadge)
+	raw.allow_provisional = C.bool(value.AllowProvisional)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type NotificationPermissionResult struct {
+	Status NotificationPermissionStatus
+}
+
+func fromCNotificationPermissionResult(raw C.native_notification_permission_result_t) NotificationPermissionResult {
+	return NotificationPermissionResult{
+		Status: NotificationPermissionStatus(raw.status),
+	}
+}
+func toCNotificationPermissionResult(value NotificationPermissionResult) (C.native_notification_permission_result_t, func()) {
+	var raw C.native_notification_permission_result_t
+	var cleanup []func()
+	raw.status = C.native_notification_permission_status_t(value.Status)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type NotificationChannel struct {
+	ID              string
+	Name            string
+	Description     string
+	Importance      NotificationImportance
+	EnableSound     bool
+	EnableVibration bool
+	ShowBadge       bool
+}
+
+func fromCNotificationChannel(raw C.native_notification_channel_t) NotificationChannel {
+	return NotificationChannel{
+		ID:              C.GoString(raw.id),
+		Name:            C.GoString(raw.name),
+		Description:     C.GoString(raw.description),
+		Importance:      NotificationImportance(raw.importance),
+		EnableSound:     bool(raw.enable_sound),
+		EnableVibration: bool(raw.enable_vibration),
+		ShowBadge:       bool(raw.show_badge),
+	}
+}
+func toCNotificationChannel(value NotificationChannel) (C.native_notification_channel_t, func()) {
+	var raw C.native_notification_channel_t
+	var cleanup []func()
+	cField0 := C.CString(value.ID)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField0)) })
+	raw.id = cField0
+	cField1 := C.CString(value.Name)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField1)) })
+	raw.name = cField1
+	cField2 := C.CString(value.Description)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField2)) })
+	raw.description = cField2
+	raw.importance = C.native_notification_importance_t(value.Importance)
+	raw.enable_sound = C.bool(value.EnableSound)
+	raw.enable_vibration = C.bool(value.EnableVibration)
+	raw.show_badge = C.bool(value.ShowBadge)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type NotificationRequest struct {
+	Tag         string
+	Title       string
+	Subtitle    string
+	Body        string
+	ChannelID   string
+	Payload     string
+	Actions     []string
+	IsSilent    bool
+	BadgeNumber int32
+	DelayMs     int64
+}
+
+func fromCNotificationRequest(raw C.native_notification_request_t) NotificationRequest {
+	return NotificationRequest{
+		Tag:         C.GoString(raw.tag),
+		Title:       C.GoString(raw.title),
+		Subtitle:    C.GoString(raw.subtitle),
+		Body:        C.GoString(raw.body),
+		ChannelID:   C.GoString(raw.channel_id),
+		Payload:     C.GoString(raw.payload),
+		Actions:     stringsFromC(raw.actions),
+		IsSilent:    bool(raw.is_silent),
+		BadgeNumber: int32(raw.badge_number),
+		DelayMs:     int64(raw.delay_ms),
+	}
+}
+func toCNotificationRequest(value NotificationRequest) (C.native_notification_request_t, func()) {
+	var raw C.native_notification_request_t
+	var cleanup []func()
+	cField0 := C.CString(value.Tag)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField0)) })
+	raw.tag = cField0
+	cField1 := C.CString(value.Title)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField1)) })
+	raw.title = cField1
+	cField2 := C.CString(value.Subtitle)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField2)) })
+	raw.subtitle = cField2
+	cField3 := C.CString(value.Body)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField3)) })
+	raw.body = cField3
+	cField4 := C.CString(value.ChannelID)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField4)) })
+	raw.channel_id = cField4
+	cField5 := C.CString(value.Payload)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField5)) })
+	raw.payload = cField5
+	cField6, cField6Cleanup := stringsToC(value.Actions)
+	cleanup = append(cleanup, func() { cField6Cleanup() })
+	raw.actions = cField6
+	raw.is_silent = C.bool(value.IsSilent)
+	raw.badge_number = C.int(value.BadgeNumber)
+	raw.delay_ms = C.longlong(value.DelayMs)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
 // NotificationEventType identifies the active event variant.
 type NotificationEventType int32
 
@@ -2732,11 +2906,13 @@ const (
 // NotificationEvent copies an event payload. Handle fields are borrowed until the callback returns.
 // Only fields belonging to Type are populated.
 type NotificationEvent struct {
-	Type     NotificationEventType
-	Argument string
-	Tag      string
-	Reason   NotificationCloseReason
-	Message  string
+	Type        NotificationEventType
+	Argument    string
+	Tag         string
+	ActionIndex int32
+	Payload     string
+	Reason      NotificationCloseReason
+	Message     string
 }
 
 func fromCNotificationEvent(raw *C.native_notification_event_t) NotificationEvent {
@@ -2744,6 +2920,9 @@ func fromCNotificationEvent(raw *C.native_notification_event_t) NotificationEven
 	switch value.Type {
 	case NotificationEventActivated:
 		value.Argument = C.GoString(C.go_native_notification_event_t_activated_Argument(raw))
+		value.Tag = C.GoString(C.go_native_notification_event_t_activated_Tag(raw))
+		value.ActionIndex = int32(C.go_native_notification_event_t_activated_ActionIndex(raw))
+		value.Payload = C.GoString(C.go_native_notification_event_t_activated_Payload(raw))
 	case NotificationEventShown:
 		value.Tag = C.GoString(C.go_native_notification_event_t_shown_Tag(raw))
 	case NotificationEventClosed:
@@ -2792,6 +2971,52 @@ func (nm notificationManager) InitializeForApp(appName string, shortcutPolicy No
 func (nm notificationManager) Shutdown() {
 	C.native_notification_manager_shutdown()
 }
+func (nm notificationManager) PermissionStatusAsync(callback func(NotificationPermissionResult)) {
+	var cArg0Fn C.native_notification_manager_get_permission_status_async_callback_t
+	var cArg0Data unsafe.Pointer
+	var cArg0Release C.native_release_user_data_t
+	if callback != nil {
+		cArg0Data = newCallback(callback)
+		cArg0Fn = C.native_notification_manager_get_permission_status_async_callback_t(C.go_get_native_notification_manager_get_permission_status_async_callback_t())
+		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_notification_manager_get_permission_status_async(cArg0Fn, cArg0Data, cArg0Release)
+}
+func (nm notificationManager) RequestPermissionAsync(options NotificationPermissionOptions, callback func(NotificationPermissionResult)) {
+	cArg0, cArg0Cleanup := toCNotificationPermissionOptions(options)
+	defer cArg0Cleanup()
+	var cArg1Fn C.native_notification_manager_request_permission_async_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if callback != nil {
+		cArg1Data = newCallback(callback)
+		cArg1Fn = C.native_notification_manager_request_permission_async_callback_t(C.go_get_native_notification_manager_request_permission_async_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_notification_manager_request_permission_async(cArg0, cArg1Fn, cArg1Data, cArg1Release)
+}
+func (nm notificationManager) RegisterChannel(channel NotificationChannel) error {
+	cArg0, cArg0Cleanup := toCNotificationChannel(channel)
+	defer cArg0Cleanup()
+	result := C.native_notification_manager_register_channel(cArg0)
+	if !bool(result) {
+		return nativeError("NotificationManager.RegisterChannel")
+	}
+	return nil
+}
+func (nm notificationManager) PostAsync(request NotificationRequest, callback func(bool)) {
+	cArg0, cArg0Cleanup := toCNotificationRequest(request)
+	defer cArg0Cleanup()
+	var cArg1Fn C.native_notification_manager_post_async_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if callback != nil {
+		cArg1Data = newCallback(callback)
+		cArg1Fn = C.native_notification_manager_post_async_callback_t(C.go_get_native_notification_manager_post_async_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_notification_manager_post_async(cArg0, cArg1Fn, cArg1Data, cArg1Release)
+}
 func (nm notificationManager) Show(title, message, tag, buttonLabel string) error {
 	cArg0 := C.CString(title)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -2830,6 +3055,13 @@ func (nm notificationManager) Remove(tag string) error {
 	result := C.native_notification_manager_remove(cArg0)
 	if !bool(result) {
 		return nativeError("NotificationManager.Remove")
+	}
+	return nil
+}
+func (nm notificationManager) RemoveAll() error {
+	result := C.native_notification_manager_remove_all()
+	if !bool(result) {
+		return nativeError("NotificationManager.RemoveAll")
 	}
 	return nil
 }
@@ -9103,6 +9335,50 @@ func goCall_native_clipboard_write_text_async_callback_t(handle C.uintptr_t, arg
 func goCall_native_file_dialog_open_async_callback_t(handle C.uintptr_t, arg0 C.bool) {
 	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
+//export goCall_native_notification_manager_get_permission_status_async_callback_t
+func goCall_native_notification_manager_get_permission_status_async_callback_t(handle C.uintptr_t, arg0 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	if arg0 == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(NotificationPermissionResult))(fromCNotificationPermissionResult(*(*C.native_notification_permission_result_t)(arg0)))
+	accept = true
+}
+
+//export goCall_native_notification_manager_post_async_callback_t
+func goCall_native_notification_manager_post_async_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	defer func() { _ = recover() }()
+	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
+//export goCall_native_notification_manager_request_permission_async_callback_t
+func goCall_native_notification_manager_request_permission_async_callback_t(handle C.uintptr_t, arg0 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	if arg0 == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(NotificationPermissionResult))(fromCNotificationPermissionResult(*(*C.native_notification_permission_result_t)(arg0)))
+	accept = true
 }
 
 //export goCall_native_picker_set_selection_changed_handler_callback_t

@@ -7,12 +7,12 @@
       "key": "NotificationManager",
       "kind": "singleton",
       "doc": {
-        "summary": "Posts system notifications. Subscribe before initialization for activation events. Desktop calls belong on the UI thread. Events use the main dispatcher.",
-        "details": "```cpp\nauto& manager = nativeapi::NotificationManager::GetInstance();\nif (manager.InitializeForApp(\"Editor\", nativeapi::NotificationShortcutPolicy::RequireCreate))\n  manager.ShowLocal(\"export\", \"Export finished\", \"\", \"Report.pdf\", false, {\"Open\"});\n```",
+        "summary": "Posts system notifications across desktop and mobile platforms. Subscribe before initialization to receive cold-launch activation events. Desktop calls belong on the UI thread. Events and async callbacks use the main dispatcher.",
+        "details": "```cpp\nauto& manager = nativeapi::NotificationManager::GetInstance();\nif (manager.Initialize()) {\n  nativeapi::NotificationRequest request;\n  request.tag = \"export\";\n  request.title = \"Export finished\";\n  request.body = \"Report.pdf\";\n  request.actions = {\"Open\"};\n  manager.PostAsync(request, [](bool ok) {});\n}\n```",
         "notes": [
           {
             "kind": "note",
-            "text": "Platform availability:\n- macOS: ✅ UserNotifications in an application bundle. First show requests permission.\n- Windows: ✅ Windows 10+ toasts. Initialize also supports Windows App SDK cold activation in WinUI 3 builds on the main STA.\n- Linux: ✅ org.freedesktop.Notifications on the session bus with a GLib main loop.\n- Android: ❌ Not implemented in this native layer.\n- iOS: ❌ Not implemented.\n- OpenHarmony: ⚠️ Initialize, Show and Remove use notificationManager and WantAgent after host context attachment. Forward onCreate/onNewWant through the private OHOS bridge. Calls require a worker and the running ArkTS UI loop. Only activation events are supported."
+            "text": "Platform availability:\n- macOS: ✅ UserNotifications in an application bundle.\n- Windows: ✅ Windows 10+ toasts and Windows App SDK notifications.\n- Linux: ✅ org.freedesktop.Notifications on the session bus with a GLib main loop.\n- Android: ✅ NotificationManager, NotificationChannel, runtime POST_NOTIFICATIONS permission, AlarmManager delayed delivery, and PendingIntent activation via NativeApiHost.\n- iOS: ✅ UNUserNotificationCenter with delegate proxy chaining, dynamic action categories, provisional/alert/sound/badge permissions, and time-interval triggers.\n- OpenHarmony: ✅ @ohos.notificationManager, NotificationSlot, WantAgent activation, and non-blocking Promise-based async APIs after host context attachment."
           }
         ]
       },
@@ -191,7 +191,7 @@
             "notes": [
               {
                 "kind": "note",
-                "text": "Platform availability:\n- macOS: ✅ Uses the bundle identity. Both arguments are ignored.\n- Windows: ✅ Uses Windows.UI.Notifications with in-process activation.\n- Linux: ✅ Uses app_name. Ignores shortcut_policy.\n- Android: ❌ Returns false.\n- iOS: ❌ Returns false.\n- OpenHarmony: ❌ Use Initialize instead."
+                "text": "Platform availability:\n- macOS: ✅ Uses the bundle identity. Both arguments are ignored.\n- Windows: ✅ Uses Windows.UI.Notifications with in-process activation.\n- Linux: ✅ Uses app_name. Ignores shortcut_policy.\n- Android: ⚠️ Delegates to Initialize(). Both arguments are ignored.\n- iOS: ⚠️ Delegates to Initialize(). Both arguments are ignored.\n- OpenHarmony: ❌ Use Initialize instead."
               }
             ]
           },
@@ -272,6 +272,227 @@
           }
         },
         {
+          "key": "NotificationManager::GetPermissionStatusAsync",
+          "kind": "method",
+          "doc": {
+            "summary": "Queries the current notification authorization status without prompting the user.",
+            "params": [
+              {
+                "name": "callback",
+                "text": "Invoked asynchronously on the main dispatcher with the current status."
+              }
+            ],
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Queries UNUserNotificationCenter notification settings.\n- Windows: ✅ Queries ToastNotifier / AppNotificationManager setting.\n- Linux: ⚠️ Reports Granted when the notification backend is supported.\n- Android: ✅ Checks POST_NOTIFICATIONS on API 33+ and areNotificationsEnabled() on all levels.\n- iOS: ✅ Queries UNUserNotificationCenter notification settings.\n- OpenHarmony: ✅ Non-blocking query via notificationManager.isNotificationEnabled()."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetPermissionStatusAsync",
+              "signature": "void GetPermissionStatusAsync(std::function<void(NotificationPermissionResult)> callback) const"
+            },
+            "csharp": {
+              "name": "GetPermissionStatusAsync",
+              "signature": "public void GetPermissionStatusAsync(Action<NotificationPermissionResult> callback)"
+            },
+            "dart": {
+              "name": "getPermissionStatusAsync",
+              "signature": "void getPermissionStatusAsync(void Function(NotificationPermissionResult) callback)"
+            },
+            "go": {
+              "name": "PermissionStatusAsync",
+              "signature": "func (nm notificationManager) PermissionStatusAsync(callback func(NotificationPermissionResult))"
+            },
+            "js": {
+              "name": "getPermissionStatusAsync",
+              "signature": "static getPermissionStatusAsync(callback: (arg0: NotificationPermissionResult) => void): void"
+            },
+            "python": {
+              "name": "get_permission_status_async",
+              "signature": "@staticmethod\ndef get_permission_status_async(\n    callback: Callable[[NotificationPermissionResult], None],\n) -> None:"
+            },
+            "rust": {
+              "name": "get_permission_status_async",
+              "signature": "pub fn get_permission_status_async(callback: impl Fn(NotificationPermissionResult) + Send + Sync + 'static)"
+            },
+            "swift": {
+              "name": "getPermissionStatusAsync",
+              "signature": "func getPermissionStatusAsync(_ callback: @escaping (NotificationPermissionResult) -> Void) -> Void"
+            }
+          }
+        },
+        {
+          "key": "NotificationManager::RequestPermissionAsync",
+          "kind": "method",
+          "doc": {
+            "summary": "Requests notification authorization from the user asynchronously.",
+            "params": [
+              {
+                "name": "options",
+                "text": "Requested notification capabilities (alert, sound, badge, provisional)."
+              },
+              {
+                "name": "callback",
+                "text": "Invoked asynchronously on the main dispatcher with the resulting status."
+              }
+            ],
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Requests UNUserNotificationCenter authorization with the specified options.\n- Windows: ⚠️ No runtime prompt; reports current permission status.\n- Linux: ⚠️ No runtime prompt; reports current permission status.\n- Android: ✅ Requests POST_NOTIFICATIONS dynamically on API 33+; reports enabled state on API < 33.\n- iOS: ✅ Requests UNUserNotificationCenter authorization with alert/sound/badge/provisional options.\n- OpenHarmony: ✅ Non-blocking request via notificationManager.requestEnableNotification(context)."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "RequestPermissionAsync",
+              "signature": "void RequestPermissionAsync(NotificationPermissionOptions options, std::function<void(NotificationPermissionResult)> callback)"
+            },
+            "csharp": {
+              "name": "RequestPermissionAsync",
+              "signature": "public void RequestPermissionAsync(NotificationPermissionOptions options, Action<NotificationPermissionResult> callback)"
+            },
+            "dart": {
+              "name": "requestPermissionAsync",
+              "signature": "void requestPermissionAsync(NotificationPermissionOptions options, void Function(NotificationPermissionResult) callback)"
+            },
+            "go": {
+              "name": "RequestPermissionAsync",
+              "signature": "func (nm notificationManager) RequestPermissionAsync(options NotificationPermissionOptions, callback func(NotificationPermissionResult))"
+            },
+            "js": {
+              "name": "requestPermissionAsync",
+              "signature": "static requestPermissionAsync(options: NotificationPermissionOptions, callback: (arg0: NotificationPermissionResult) => void): void"
+            },
+            "python": {
+              "name": "request_permission_async",
+              "signature": "@staticmethod\ndef request_permission_async(\n    options: NotificationPermissionOptions,\n    callback: Callable[[NotificationPermissionResult], None],\n) -> None:"
+            },
+            "rust": {
+              "name": "request_permission_async",
+              "signature": "pub fn request_permission_async(options: &NotificationPermissionOptions, callback: impl Fn(NotificationPermissionResult) + Send + Sync + 'static)"
+            },
+            "swift": {
+              "name": "requestPermissionAsync",
+              "signature": "func requestPermissionAsync(_ options: NotificationPermissionOptions, callback: @escaping (NotificationPermissionResult) -> Void) -> Void"
+            }
+          }
+        },
+        {
+          "key": "NotificationManager::RegisterChannel",
+          "kind": "method",
+          "doc": {
+            "summary": "Registers or updates a notification channel (Android) or slot (OpenHarmony).",
+            "params": [
+              {
+                "name": "channel",
+                "text": "Channel configuration with a non-empty id and name."
+              }
+            ],
+            "returns": "False if the channel configuration is invalid or native registration fails.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ⚠️ Validates parameters and returns true (no native channel concept).\n- Windows: ⚠️ Validates parameters and returns true (no native channel concept).\n- Linux: ⚠️ Validates parameters, records importance for urgency hints, and returns true.\n- Android: ✅ Creates a system NotificationChannel on API 26+; records locally on API < 26.\n- iOS: ⚠️ Validates parameters and returns true (no native channel concept).\n- OpenHarmony: ✅ Records channel mapping and registers NotificationSlot via addSlot()."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "RegisterChannel",
+              "signature": "bool RegisterChannel(NotificationChannel channel)"
+            },
+            "csharp": {
+              "name": "RegisterChannel",
+              "signature": "public bool RegisterChannel(NotificationChannel channel)"
+            },
+            "dart": {
+              "name": "registerChannel",
+              "signature": "bool registerChannel(NotificationChannel channel)"
+            },
+            "go": {
+              "name": "RegisterChannel",
+              "signature": "func (nm notificationManager) RegisterChannel(channel NotificationChannel) error"
+            },
+            "js": {
+              "name": "registerChannel",
+              "signature": "static registerChannel(channel: NotificationChannel): boolean"
+            },
+            "python": {
+              "name": "register_channel",
+              "signature": "@staticmethod\ndef register_channel(channel: NotificationChannel) -> bool:"
+            },
+            "rust": {
+              "name": "register_channel",
+              "signature": "pub fn register_channel(channel: &NotificationChannel) -> bool"
+            },
+            "swift": {
+              "name": "registerChannel",
+              "signature": "func registerChannel(_ channel: NotificationChannel) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "NotificationManager::PostAsync",
+          "kind": "method",
+          "doc": {
+            "summary": "Posts or schedules a structured local notification asynchronously.",
+            "params": [
+              {
+                "name": "request",
+                "text": "Notification content, channel, payload, actions, badge, and optional delay."
+              },
+              {
+                "name": "callback",
+                "text": "Invoked asynchronously on the main dispatcher with true if accepted/scheduled, or false if validation or native submission failed."
+              }
+            ],
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Supports up to four actions, payload, badge, and time-interval delay.\n- Windows: ✅ Supports up to five actions, payload, and delayed timer scheduling.\n- Linux: ✅ Supports actions, payload, urgency from channel, and GLib timeout delay.\n- Android: ✅ Supports channels, actions, payload, badge, and AlarmManager delayed scheduling.\n- iOS: ✅ Supports up to four actions, payload, badge, and UNTimeIntervalNotificationTrigger.\n- OpenHarmony: ✅ Supports slots, WantAgent actions, payload, badge, and delayed scheduling."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "PostAsync",
+              "signature": "void PostAsync(NotificationRequest request, std::function<void(bool)> callback)"
+            },
+            "csharp": {
+              "name": "PostAsync",
+              "signature": "public void PostAsync(NotificationRequest request, Action<bool> callback)"
+            },
+            "dart": {
+              "name": "postAsync",
+              "signature": "void postAsync(NotificationRequest request, void Function(bool) callback)"
+            },
+            "go": {
+              "name": "PostAsync",
+              "signature": "func (nm notificationManager) PostAsync(request NotificationRequest, callback func(bool))"
+            },
+            "js": {
+              "name": "postAsync",
+              "signature": "static postAsync(request: NotificationRequest, callback: (arg0: boolean) => void): void"
+            },
+            "python": {
+              "name": "post_async",
+              "signature": "@staticmethod\ndef post_async(\n    request: NotificationRequest,\n    callback: Callable[[bool], None],\n) -> None:"
+            },
+            "rust": {
+              "name": "post_async",
+              "signature": "pub fn post_async(request: &NotificationRequest, callback: impl Fn(bool) + Send + Sync + 'static)"
+            },
+            "swift": {
+              "name": "postAsync",
+              "signature": "func postAsync(_ request: NotificationRequest, callback: @escaping (Bool) -> Void) -> Void"
+            }
+          }
+        },
+        {
           "key": "NotificationManager::Show",
           "kind": "method",
           "doc": {
@@ -282,7 +503,7 @@
                 "text": "Replacement key. WinUI 3 accepts 1-16 ASCII letters, digits, underscores or hyphens. OpenHarmony requires 1-192 UTF-8 bytes without NUL and nonempty title/message."
               }
             ],
-            "returns": "False on synchronous failure. macOS reports delivery asynchronously."
+            "returns": "False on synchronous failure. macOS and iOS report delivery asynchronously."
           },
           "signatures": {
             "cpp": {
@@ -323,7 +544,7 @@
           "key": "NotificationManager::ShowLocal",
           "kind": "method",
           "doc": {
-            "summary": "Posts or replaces a desktop notification after InitializeForApp.",
+            "summary": "Posts or replaces a local notification after Initialize / InitializeForApp.",
             "params": [
               {
                 "name": "tag",
@@ -342,7 +563,7 @@
             "notes": [
               {
                 "kind": "note",
-                "text": "Platform availability:\n- macOS: ✅ Up to four actions. Dismissal callbacks depend on the system.\n- Windows: ✅ Up to five actions. Use InitializeForApp for the desktop toast backend.\n- Linux: ⚠️ Subtitle precedes the body. Actions and sound depend on the server.\n- Android: ❌ Returns false.\n- iOS: ❌ Returns false.\n- OpenHarmony: ❌ Use Show instead."
+                "text": "Platform availability:\n- macOS: ✅ Up to four actions. Dismissal callbacks depend on the system.\n- Windows: ✅ Up to five actions. Use InitializeForApp for the desktop toast backend.\n- Linux: ⚠️ Subtitle precedes the body. Actions and sound depend on the server.\n- Android: ✅ Posts through the default notification channel.\n- iOS: ✅ Up to four actions via UNUserNotificationCenter.\n- OpenHarmony: ✅ Non-blocking post via @ohos.notificationManager."
               }
             ]
           },
@@ -385,7 +606,7 @@
           "key": "NotificationManager::Remove",
           "kind": "method",
           "doc": {
-            "summary": "Removes a notification by tag.",
+            "summary": "Removes a pending or delivered notification by tag.",
             "returns": "False on native failure."
           },
           "signatures": {
@@ -420,6 +641,48 @@
             "swift": {
               "name": "remove",
               "signature": "func remove(_ tag: String) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "NotificationManager::RemoveAll",
+          "kind": "method",
+          "doc": {
+            "summary": "Removes all pending and delivered notifications posted by this application.",
+            "returns": "False if the manager is not initialized or native removal fails."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "RemoveAll",
+              "signature": "bool RemoveAll()"
+            },
+            "csharp": {
+              "name": "RemoveAll",
+              "signature": "public bool RemoveAll()"
+            },
+            "dart": {
+              "name": "removeAll",
+              "signature": "bool removeAll()"
+            },
+            "go": {
+              "name": "RemoveAll",
+              "signature": "func (nm notificationManager) RemoveAll() error"
+            },
+            "js": {
+              "name": "removeAll",
+              "signature": "static removeAll(): boolean"
+            },
+            "python": {
+              "name": "remove_all",
+              "signature": "@staticmethod\ndef remove_all() -> bool:"
+            },
+            "rust": {
+              "name": "remove_all",
+              "signature": "pub fn remove_all() -> bool"
+            },
+            "swift": {
+              "name": "removeAll",
+              "signature": "func removeAll() -> Bool"
             }
           }
         },
@@ -461,6 +724,1080 @@
             "swift": {
               "name": "getLastError",
               "signature": "func getLastError() -> String?"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "NotificationPermissionOptions",
+      "kind": "struct",
+      "doc": {
+        "summary": "Options for requesting notification authorization."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "NotificationPermissionOptions",
+          "signature": "struct NotificationPermissionOptions"
+        },
+        "csharp": {
+          "name": "NotificationPermissionOptions",
+          "signature": "public struct NotificationPermissionOptions"
+        },
+        "dart": {
+          "name": "NotificationPermissionOptions",
+          "signature": "class NotificationPermissionOptions"
+        },
+        "go": {
+          "name": "NotificationPermissionOptions",
+          "signature": "type NotificationPermissionOptions struct"
+        },
+        "js": {
+          "name": "NotificationPermissionOptions",
+          "signature": "export interface NotificationPermissionOptions"
+        },
+        "python": {
+          "name": "NotificationPermissionOptions",
+          "signature": "@dataclass\nclass NotificationPermissionOptions:"
+        },
+        "rust": {
+          "name": "NotificationPermissionOptions",
+          "signature": "pub struct NotificationPermissionOptions"
+        },
+        "swift": {
+          "name": "NotificationPermissionOptions",
+          "signature": "struct NotificationPermissionOptions"
+        }
+      },
+      "members": [
+        {
+          "key": "NotificationPermissionOptions::allow_alert",
+          "kind": "field",
+          "doc": {
+            "summary": "Request permission to display visual alerts or banners."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "allow_alert",
+              "signature": "bool allow_alert"
+            },
+            "csharp": {
+              "name": "AllowAlert",
+              "signature": "public bool AllowAlert;"
+            },
+            "dart": {
+              "name": "allowAlert",
+              "signature": "final bool allowAlert"
+            },
+            "go": {
+              "name": "AllowAlert",
+              "signature": "AllowAlert bool"
+            },
+            "js": {
+              "name": "allowAlert",
+              "signature": "allowAlert: boolean"
+            },
+            "python": {
+              "name": "allow_alert",
+              "signature": "allow_alert: bool = False"
+            },
+            "rust": {
+              "name": "allow_alert",
+              "signature": "pub allow_alert: bool"
+            },
+            "swift": {
+              "name": "allowAlert",
+              "signature": "var allowAlert: Bool"
+            }
+          }
+        },
+        {
+          "key": "NotificationPermissionOptions::allow_sound",
+          "kind": "field",
+          "doc": {
+            "summary": "Request permission to play notification sounds."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "allow_sound",
+              "signature": "bool allow_sound"
+            },
+            "csharp": {
+              "name": "AllowSound",
+              "signature": "public bool AllowSound;"
+            },
+            "dart": {
+              "name": "allowSound",
+              "signature": "final bool allowSound"
+            },
+            "go": {
+              "name": "AllowSound",
+              "signature": "AllowSound bool"
+            },
+            "js": {
+              "name": "allowSound",
+              "signature": "allowSound: boolean"
+            },
+            "python": {
+              "name": "allow_sound",
+              "signature": "allow_sound: bool = False"
+            },
+            "rust": {
+              "name": "allow_sound",
+              "signature": "pub allow_sound: bool"
+            },
+            "swift": {
+              "name": "allowSound",
+              "signature": "var allowSound: Bool"
+            }
+          }
+        },
+        {
+          "key": "NotificationPermissionOptions::allow_badge",
+          "kind": "field",
+          "doc": {
+            "summary": "Request permission to update the application icon badge."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "allow_badge",
+              "signature": "bool allow_badge"
+            },
+            "csharp": {
+              "name": "AllowBadge",
+              "signature": "public bool AllowBadge;"
+            },
+            "dart": {
+              "name": "allowBadge",
+              "signature": "final bool allowBadge"
+            },
+            "go": {
+              "name": "AllowBadge",
+              "signature": "AllowBadge bool"
+            },
+            "js": {
+              "name": "allowBadge",
+              "signature": "allowBadge: boolean"
+            },
+            "python": {
+              "name": "allow_badge",
+              "signature": "allow_badge: bool = False"
+            },
+            "rust": {
+              "name": "allow_badge",
+              "signature": "pub allow_badge: bool"
+            },
+            "swift": {
+              "name": "allowBadge",
+              "signature": "var allowBadge: Bool"
+            }
+          }
+        },
+        {
+          "key": "NotificationPermissionOptions::allow_provisional",
+          "kind": "field",
+          "doc": {
+            "summary": "Request quiet provisional delivery where supported (iOS)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "allow_provisional",
+              "signature": "bool allow_provisional"
+            },
+            "csharp": {
+              "name": "AllowProvisional",
+              "signature": "public bool AllowProvisional;"
+            },
+            "dart": {
+              "name": "allowProvisional",
+              "signature": "final bool allowProvisional"
+            },
+            "go": {
+              "name": "AllowProvisional",
+              "signature": "AllowProvisional bool"
+            },
+            "js": {
+              "name": "allowProvisional",
+              "signature": "allowProvisional: boolean"
+            },
+            "python": {
+              "name": "allow_provisional",
+              "signature": "allow_provisional: bool = False"
+            },
+            "rust": {
+              "name": "allow_provisional",
+              "signature": "pub allow_provisional: bool"
+            },
+            "swift": {
+              "name": "allowProvisional",
+              "signature": "var allowProvisional: Bool"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "NotificationPermissionResult",
+      "kind": "struct",
+      "doc": {
+        "summary": "Result of a notification permission query or request. Value wrapper required by codegen (avoids bare scalar Enum callback C++ type mismatch)."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "NotificationPermissionResult",
+          "signature": "struct NotificationPermissionResult"
+        },
+        "csharp": {
+          "name": "NotificationPermissionResult",
+          "signature": "public struct NotificationPermissionResult"
+        },
+        "dart": {
+          "name": "NotificationPermissionResult",
+          "signature": "class NotificationPermissionResult"
+        },
+        "go": {
+          "name": "NotificationPermissionResult",
+          "signature": "type NotificationPermissionResult struct"
+        },
+        "js": {
+          "name": "NotificationPermissionResult",
+          "signature": "export interface NotificationPermissionResult"
+        },
+        "python": {
+          "name": "NotificationPermissionResult",
+          "signature": "@dataclass\nclass NotificationPermissionResult:"
+        },
+        "rust": {
+          "name": "NotificationPermissionResult",
+          "signature": "pub struct NotificationPermissionResult"
+        },
+        "swift": {
+          "name": "NotificationPermissionResult",
+          "signature": "struct NotificationPermissionResult"
+        }
+      },
+      "members": [
+        {
+          "key": "NotificationPermissionResult::status",
+          "kind": "field",
+          "doc": {
+            "summary": "Resolved notification authorization status."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "status",
+              "signature": "NotificationPermissionStatus status"
+            },
+            "csharp": {
+              "name": "Status",
+              "signature": "public NotificationPermissionStatus Status;"
+            },
+            "dart": {
+              "name": "status",
+              "signature": "final NotificationPermissionStatus status"
+            },
+            "go": {
+              "name": "Status",
+              "signature": "Status NotificationPermissionStatus"
+            },
+            "js": {
+              "name": "status",
+              "signature": "status: NotificationPermissionStatus"
+            },
+            "python": {
+              "name": "status",
+              "signature": "status: NotificationPermissionStatus = (\n    field(default_factory=lambda: NotificationPermissionStatus.NOT_DETERMINED)\n)"
+            },
+            "rust": {
+              "name": "status",
+              "signature": "pub status: NotificationPermissionStatus"
+            },
+            "swift": {
+              "name": "status",
+              "signature": "var status: NotificationPermissionStatus"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "NotificationChannel",
+      "kind": "struct",
+      "doc": {
+        "summary": "Configuration for a notification channel (Android) or slot (OpenHarmony)."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "NotificationChannel",
+          "signature": "struct NotificationChannel"
+        },
+        "csharp": {
+          "name": "NotificationChannel",
+          "signature": "public struct NotificationChannel"
+        },
+        "dart": {
+          "name": "NotificationChannel",
+          "signature": "class NotificationChannel"
+        },
+        "go": {
+          "name": "NotificationChannel",
+          "signature": "type NotificationChannel struct"
+        },
+        "js": {
+          "name": "NotificationChannel",
+          "signature": "export interface NotificationChannel"
+        },
+        "python": {
+          "name": "NotificationChannel",
+          "signature": "@dataclass\nclass NotificationChannel:"
+        },
+        "rust": {
+          "name": "NotificationChannel",
+          "signature": "pub struct NotificationChannel"
+        },
+        "swift": {
+          "name": "NotificationChannel",
+          "signature": "struct NotificationChannel"
+        }
+      },
+      "members": [
+        {
+          "key": "NotificationChannel::id",
+          "kind": "field",
+          "doc": {
+            "summary": "Stable non-empty UTF-8 channel identifier."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "id",
+              "signature": "std::string id"
+            },
+            "csharp": {
+              "name": "Id",
+              "signature": "public string? Id;"
+            },
+            "dart": {
+              "name": "id",
+              "signature": "final String? id"
+            },
+            "go": {
+              "name": "ID",
+              "signature": "ID string"
+            },
+            "js": {
+              "name": "id",
+              "signature": "id: string"
+            },
+            "python": {
+              "name": "id",
+              "signature": "id: str = \"\""
+            },
+            "rust": {
+              "name": "id",
+              "signature": "pub id: Option<String>"
+            },
+            "swift": {
+              "name": "id",
+              "signature": "var id: String?"
+            }
+          }
+        },
+        {
+          "key": "NotificationChannel::name",
+          "kind": "field",
+          "doc": {
+            "summary": "Non-empty user-visible channel display name."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "name",
+              "signature": "std::string name"
+            },
+            "csharp": {
+              "name": "Name",
+              "signature": "public string? Name;"
+            },
+            "dart": {
+              "name": "name",
+              "signature": "final String? name"
+            },
+            "go": {
+              "name": "Name",
+              "signature": "Name string"
+            },
+            "js": {
+              "name": "name",
+              "signature": "name: string"
+            },
+            "python": {
+              "name": "name",
+              "signature": "name: str = \"\""
+            },
+            "rust": {
+              "name": "name",
+              "signature": "pub name: Option<String>"
+            },
+            "swift": {
+              "name": "name",
+              "signature": "var name: String?"
+            }
+          }
+        },
+        {
+          "key": "NotificationChannel::description",
+          "kind": "field",
+          "doc": {
+            "summary": "Optional user-visible channel description."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "description",
+              "signature": "std::string description"
+            },
+            "csharp": {
+              "name": "Description",
+              "signature": "public string? Description;"
+            },
+            "dart": {
+              "name": "description",
+              "signature": "final String? description"
+            },
+            "go": {
+              "name": "Description",
+              "signature": "Description string"
+            },
+            "js": {
+              "name": "description",
+              "signature": "description: string"
+            },
+            "python": {
+              "name": "description",
+              "signature": "description: str = \"\""
+            },
+            "rust": {
+              "name": "description",
+              "signature": "pub description: Option<String>"
+            },
+            "swift": {
+              "name": "description",
+              "signature": "var description: String?"
+            }
+          }
+        },
+        {
+          "key": "NotificationChannel::importance",
+          "kind": "field",
+          "doc": {
+            "summary": "Importance level for notifications posted to this channel."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "importance",
+              "signature": "NotificationImportance importance"
+            },
+            "csharp": {
+              "name": "Importance",
+              "signature": "public NotificationImportance Importance;"
+            },
+            "dart": {
+              "name": "importance",
+              "signature": "final NotificationImportance importance"
+            },
+            "go": {
+              "name": "Importance",
+              "signature": "Importance NotificationImportance"
+            },
+            "js": {
+              "name": "importance",
+              "signature": "importance: NotificationImportance"
+            },
+            "python": {
+              "name": "importance",
+              "signature": "importance: NotificationImportance = (\n    field(default_factory=lambda: NotificationImportance.DEFAULT)\n)"
+            },
+            "rust": {
+              "name": "importance",
+              "signature": "pub importance: NotificationImportance"
+            },
+            "swift": {
+              "name": "importance",
+              "signature": "var importance: NotificationImportance"
+            }
+          }
+        },
+        {
+          "key": "NotificationChannel::enable_sound",
+          "kind": "field",
+          "doc": {
+            "summary": "Whether notifications on this channel play sound by default."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "enable_sound",
+              "signature": "bool enable_sound"
+            },
+            "csharp": {
+              "name": "EnableSound",
+              "signature": "public bool EnableSound;"
+            },
+            "dart": {
+              "name": "enableSound",
+              "signature": "final bool enableSound"
+            },
+            "go": {
+              "name": "EnableSound",
+              "signature": "EnableSound bool"
+            },
+            "js": {
+              "name": "enableSound",
+              "signature": "enableSound: boolean"
+            },
+            "python": {
+              "name": "enable_sound",
+              "signature": "enable_sound: bool = False"
+            },
+            "rust": {
+              "name": "enable_sound",
+              "signature": "pub enable_sound: bool"
+            },
+            "swift": {
+              "name": "enableSound",
+              "signature": "var enableSound: Bool"
+            }
+          }
+        },
+        {
+          "key": "NotificationChannel::enable_vibration",
+          "kind": "field",
+          "doc": {
+            "summary": "Whether notifications on this channel trigger vibration where supported."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "enable_vibration",
+              "signature": "bool enable_vibration"
+            },
+            "csharp": {
+              "name": "EnableVibration",
+              "signature": "public bool EnableVibration;"
+            },
+            "dart": {
+              "name": "enableVibration",
+              "signature": "final bool enableVibration"
+            },
+            "go": {
+              "name": "EnableVibration",
+              "signature": "EnableVibration bool"
+            },
+            "js": {
+              "name": "enableVibration",
+              "signature": "enableVibration: boolean"
+            },
+            "python": {
+              "name": "enable_vibration",
+              "signature": "enable_vibration: bool = False"
+            },
+            "rust": {
+              "name": "enable_vibration",
+              "signature": "pub enable_vibration: bool"
+            },
+            "swift": {
+              "name": "enableVibration",
+              "signature": "var enableVibration: Bool"
+            }
+          }
+        },
+        {
+          "key": "NotificationChannel::show_badge",
+          "kind": "field",
+          "doc": {
+            "summary": "Whether notifications on this channel can display application icon badges."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "show_badge",
+              "signature": "bool show_badge"
+            },
+            "csharp": {
+              "name": "ShowBadge",
+              "signature": "public bool ShowBadge;"
+            },
+            "dart": {
+              "name": "showBadge",
+              "signature": "final bool showBadge"
+            },
+            "go": {
+              "name": "ShowBadge",
+              "signature": "ShowBadge bool"
+            },
+            "js": {
+              "name": "showBadge",
+              "signature": "showBadge: boolean"
+            },
+            "python": {
+              "name": "show_badge",
+              "signature": "show_badge: bool = False"
+            },
+            "rust": {
+              "name": "show_badge",
+              "signature": "pub show_badge: bool"
+            },
+            "swift": {
+              "name": "showBadge",
+              "signature": "var showBadge: Bool"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "NotificationRequest",
+      "kind": "struct",
+      "doc": {
+        "summary": "Structured local notification request."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "NotificationRequest",
+          "signature": "struct NotificationRequest"
+        },
+        "csharp": {
+          "name": "NotificationRequest",
+          "signature": "public struct NotificationRequest"
+        },
+        "dart": {
+          "name": "NotificationRequest",
+          "signature": "class NotificationRequest"
+        },
+        "go": {
+          "name": "NotificationRequest",
+          "signature": "type NotificationRequest struct"
+        },
+        "js": {
+          "name": "NotificationRequest",
+          "signature": "export interface NotificationRequest"
+        },
+        "python": {
+          "name": "NotificationRequest",
+          "signature": "@dataclass\nclass NotificationRequest:"
+        },
+        "rust": {
+          "name": "NotificationRequest",
+          "signature": "pub struct NotificationRequest"
+        },
+        "swift": {
+          "name": "NotificationRequest",
+          "signature": "struct NotificationRequest"
+        }
+      },
+      "members": [
+        {
+          "key": "NotificationRequest::tag",
+          "kind": "field",
+          "doc": {
+            "summary": "Non-empty UTF-8 replacement key used for deduplication, removal, and events."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "tag",
+              "signature": "std::string tag"
+            },
+            "csharp": {
+              "name": "Tag",
+              "signature": "public string? Tag;"
+            },
+            "dart": {
+              "name": "tag",
+              "signature": "final String? tag"
+            },
+            "go": {
+              "name": "Tag",
+              "signature": "Tag string"
+            },
+            "js": {
+              "name": "tag",
+              "signature": "tag: string"
+            },
+            "python": {
+              "name": "tag",
+              "signature": "tag: str = \"\""
+            },
+            "rust": {
+              "name": "tag",
+              "signature": "pub tag: Option<String>"
+            },
+            "swift": {
+              "name": "tag",
+              "signature": "var tag: String?"
+            }
+          }
+        },
+        {
+          "key": "NotificationRequest::title",
+          "kind": "field",
+          "doc": {
+            "summary": "Primary notification title."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "title",
+              "signature": "std::string title"
+            },
+            "csharp": {
+              "name": "Title",
+              "signature": "public string? Title;"
+            },
+            "dart": {
+              "name": "title",
+              "signature": "final String? title"
+            },
+            "go": {
+              "name": "Title",
+              "signature": "Title string"
+            },
+            "js": {
+              "name": "title",
+              "signature": "title: string"
+            },
+            "python": {
+              "name": "title",
+              "signature": "title: str = \"\""
+            },
+            "rust": {
+              "name": "title",
+              "signature": "pub title: Option<String>"
+            },
+            "swift": {
+              "name": "title",
+              "signature": "var title: String?"
+            }
+          }
+        },
+        {
+          "key": "NotificationRequest::subtitle",
+          "kind": "field",
+          "doc": {
+            "summary": "Optional secondary title or subtitle."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "subtitle",
+              "signature": "std::string subtitle"
+            },
+            "csharp": {
+              "name": "Subtitle",
+              "signature": "public string? Subtitle;"
+            },
+            "dart": {
+              "name": "subtitle",
+              "signature": "final String? subtitle"
+            },
+            "go": {
+              "name": "Subtitle",
+              "signature": "Subtitle string"
+            },
+            "js": {
+              "name": "subtitle",
+              "signature": "subtitle: string"
+            },
+            "python": {
+              "name": "subtitle",
+              "signature": "subtitle: str = \"\""
+            },
+            "rust": {
+              "name": "subtitle",
+              "signature": "pub subtitle: Option<String>"
+            },
+            "swift": {
+              "name": "subtitle",
+              "signature": "var subtitle: String?"
+            }
+          }
+        },
+        {
+          "key": "NotificationRequest::body",
+          "kind": "field",
+          "doc": {
+            "summary": "Notification body text."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "body",
+              "signature": "std::string body"
+            },
+            "csharp": {
+              "name": "Body",
+              "signature": "public string? Body;"
+            },
+            "dart": {
+              "name": "body",
+              "signature": "final String? body"
+            },
+            "go": {
+              "name": "Body",
+              "signature": "Body string"
+            },
+            "js": {
+              "name": "body",
+              "signature": "body: string"
+            },
+            "python": {
+              "name": "body",
+              "signature": "body: str = \"\""
+            },
+            "rust": {
+              "name": "body",
+              "signature": "pub body: Option<String>"
+            },
+            "swift": {
+              "name": "body",
+              "signature": "var body: String?"
+            }
+          }
+        },
+        {
+          "key": "NotificationRequest::channel_id",
+          "kind": "field",
+          "doc": {
+            "summary": "Target channel identifier registered via RegisterChannel (Android / OpenHarmony)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "channel_id",
+              "signature": "std::string channel_id"
+            },
+            "csharp": {
+              "name": "ChannelId",
+              "signature": "public string? ChannelId;"
+            },
+            "dart": {
+              "name": "channelId",
+              "signature": "final String? channelId"
+            },
+            "go": {
+              "name": "ChannelID",
+              "signature": "ChannelID string"
+            },
+            "js": {
+              "name": "channelId",
+              "signature": "channelId: string"
+            },
+            "python": {
+              "name": "channel_id",
+              "signature": "channel_id: str = \"\""
+            },
+            "rust": {
+              "name": "channel_id",
+              "signature": "pub channel_id: Option<String>"
+            },
+            "swift": {
+              "name": "channelId",
+              "signature": "var channelId: String?"
+            }
+          }
+        },
+        {
+          "key": "NotificationRequest::payload",
+          "kind": "field",
+          "doc": {
+            "summary": "UTF-8 application payload (e.g. JSON or route URI) echoed back on activation."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "payload",
+              "signature": "std::string payload"
+            },
+            "csharp": {
+              "name": "Payload",
+              "signature": "public string? Payload;"
+            },
+            "dart": {
+              "name": "payload",
+              "signature": "final String? payload"
+            },
+            "go": {
+              "name": "Payload",
+              "signature": "Payload string"
+            },
+            "js": {
+              "name": "payload",
+              "signature": "payload: string"
+            },
+            "python": {
+              "name": "payload",
+              "signature": "payload: str = \"\""
+            },
+            "rust": {
+              "name": "payload",
+              "signature": "pub payload: Option<String>"
+            },
+            "swift": {
+              "name": "payload",
+              "signature": "var payload: String?"
+            }
+          }
+        },
+        {
+          "key": "NotificationRequest::actions",
+          "kind": "field",
+          "doc": {
+            "summary": "Action button labels in zero-based activation order."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "actions",
+              "signature": "std::vector<std::string> actions"
+            },
+            "csharp": {
+              "name": "Actions",
+              "signature": "public string[] Actions;"
+            },
+            "dart": {
+              "name": "actions",
+              "signature": "final List<String> actions"
+            },
+            "go": {
+              "name": "Actions",
+              "signature": "Actions []string"
+            },
+            "js": {
+              "name": "actions",
+              "signature": "actions?: string[]"
+            },
+            "python": {
+              "name": "actions",
+              "signature": "actions: list[str] = field(default_factory=list)"
+            },
+            "rust": {
+              "name": "actions",
+              "signature": "pub actions: Vec<String>"
+            },
+            "swift": {
+              "name": "actions",
+              "signature": "var actions: [String]"
+            }
+          }
+        },
+        {
+          "key": "NotificationRequest::is_silent",
+          "kind": "field",
+          "doc": {
+            "summary": "Requests suppression of the notification sound."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "is_silent",
+              "signature": "bool is_silent"
+            },
+            "csharp": {
+              "name": "IsSilent",
+              "signature": "public bool IsSilent;"
+            },
+            "dart": {
+              "name": "isSilent",
+              "signature": "final bool isSilent"
+            },
+            "go": {
+              "name": "IsSilent",
+              "signature": "IsSilent bool"
+            },
+            "js": {
+              "name": "isSilent",
+              "signature": "isSilent: boolean"
+            },
+            "python": {
+              "name": "is_silent",
+              "signature": "is_silent: bool = False"
+            },
+            "rust": {
+              "name": "is_silent",
+              "signature": "pub is_silent: bool"
+            },
+            "swift": {
+              "name": "isSilent",
+              "signature": "var isSilent: Bool"
+            }
+          }
+        },
+        {
+          "key": "NotificationRequest::badge_number",
+          "kind": "field",
+          "doc": {
+            "summary": "Badge count >= 0 to apply, or -1 to leave unchanged."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "badge_number",
+              "signature": "int badge_number"
+            },
+            "csharp": {
+              "name": "BadgeNumber",
+              "signature": "public int BadgeNumber;"
+            },
+            "dart": {
+              "name": "badgeNumber",
+              "signature": "final int badgeNumber"
+            },
+            "go": {
+              "name": "BadgeNumber",
+              "signature": "BadgeNumber int32"
+            },
+            "js": {
+              "name": "badgeNumber",
+              "signature": "badgeNumber: number"
+            },
+            "python": {
+              "name": "badge_number",
+              "signature": "badge_number: int = 0"
+            },
+            "rust": {
+              "name": "badge_number",
+              "signature": "pub badge_number: i32"
+            },
+            "swift": {
+              "name": "badgeNumber",
+              "signature": "var badgeNumber: CInt"
+            }
+          }
+        },
+        {
+          "key": "NotificationRequest::delay_ms",
+          "kind": "field",
+          "doc": {
+            "summary": "Delivery delay in milliseconds (0 = post immediately)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "delay_ms",
+              "signature": "long long delay_ms"
+            },
+            "csharp": {
+              "name": "DelayMs",
+              "signature": "public long DelayMs;"
+            },
+            "dart": {
+              "name": "delayMs",
+              "signature": "final int delayMs"
+            },
+            "go": {
+              "name": "DelayMs",
+              "signature": "DelayMs int64"
+            },
+            "js": {
+              "name": "delayMs",
+              "signature": "delayMs: number"
+            },
+            "python": {
+              "name": "delay_ms",
+              "signature": "delay_ms: int = 0"
+            },
+            "rust": {
+              "name": "delay_ms",
+              "signature": "pub delay_ms: i64"
+            },
+            "swift": {
+              "name": "delayMs",
+              "signature": "var delayMs: Int64"
             }
           }
         }
@@ -799,6 +2136,502 @@
       ]
     },
     {
+      "key": "NotificationPermissionStatus",
+      "kind": "enum",
+      "doc": {
+        "summary": "Authorization state for system notifications."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "NotificationPermissionStatus",
+          "signature": "enum class NotificationPermissionStatus"
+        },
+        "csharp": {
+          "name": "NotificationPermissionStatus",
+          "signature": "public enum NotificationPermissionStatus"
+        },
+        "dart": {
+          "name": "NotificationPermissionStatus",
+          "signature": "enum NotificationPermissionStatus"
+        },
+        "go": {
+          "name": "NotificationPermissionStatus",
+          "signature": "type NotificationPermissionStatus int32"
+        },
+        "js": {
+          "name": "NotificationPermissionStatus",
+          "signature": "export const NotificationPermissionStatus =\nexport type NotificationPermissionStatus = (typeof NotificationPermissionStatus)[keyof typeof NotificationPermissionStatus]"
+        },
+        "python": {
+          "name": "NotificationPermissionStatus",
+          "signature": "class NotificationPermissionStatus(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "NotificationPermissionStatus",
+          "signature": "pub enum NotificationPermissionStatus"
+        },
+        "swift": {
+          "name": "NotificationPermissionStatus",
+          "signature": "enum NotificationPermissionStatus: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "NotificationPermissionStatus::NotDetermined",
+          "kind": "variant",
+          "doc": {
+            "summary": "Authorization has not yet been requested."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "NotDetermined",
+              "signature": "NotDetermined = 0"
+            },
+            "csharp": {
+              "name": "NotificationPermissionStatus.NotDetermined",
+              "signature": "NotDetermined = 0"
+            },
+            "dart": {
+              "name": "NotificationPermissionStatus.notDetermined",
+              "signature": "notDetermined(0)"
+            },
+            "go": {
+              "name": "NotificationPermissionStatusNotDetermined",
+              "signature": "const NotificationPermissionStatusNotDetermined NotificationPermissionStatus = 0"
+            },
+            "js": {
+              "name": "NotificationPermissionStatus.NotDetermined",
+              "signature": "NotDetermined: 0"
+            },
+            "python": {
+              "name": "NOT_DETERMINED",
+              "signature": "NOT_DETERMINED = 0"
+            },
+            "rust": {
+              "name": "NotificationPermissionStatus::NotDetermined",
+              "signature": "NotDetermined = 0"
+            },
+            "swift": {
+              "name": "notDetermined",
+              "signature": "case notDetermined = 0"
+            }
+          }
+        },
+        {
+          "key": "NotificationPermissionStatus::Granted",
+          "kind": "variant",
+          "doc": {
+            "summary": "Notifications are authorized."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Granted",
+              "signature": "Granted = 1"
+            },
+            "csharp": {
+              "name": "NotificationPermissionStatus.Granted",
+              "signature": "Granted = 1"
+            },
+            "dart": {
+              "name": "NotificationPermissionStatus.granted",
+              "signature": "granted(1)"
+            },
+            "go": {
+              "name": "NotificationPermissionStatusGranted",
+              "signature": "const NotificationPermissionStatusGranted NotificationPermissionStatus = 1"
+            },
+            "js": {
+              "name": "NotificationPermissionStatus.Granted",
+              "signature": "Granted: 1"
+            },
+            "python": {
+              "name": "GRANTED",
+              "signature": "GRANTED = 1"
+            },
+            "rust": {
+              "name": "NotificationPermissionStatus::Granted",
+              "signature": "Granted = 1"
+            },
+            "swift": {
+              "name": "granted",
+              "signature": "case granted = 1"
+            }
+          }
+        },
+        {
+          "key": "NotificationPermissionStatus::Denied",
+          "kind": "variant",
+          "doc": {
+            "summary": "Notifications were denied by the user or system settings."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Denied",
+              "signature": "Denied = 2"
+            },
+            "csharp": {
+              "name": "NotificationPermissionStatus.Denied",
+              "signature": "Denied = 2"
+            },
+            "dart": {
+              "name": "NotificationPermissionStatus.denied",
+              "signature": "denied(2)"
+            },
+            "go": {
+              "name": "NotificationPermissionStatusDenied",
+              "signature": "const NotificationPermissionStatusDenied NotificationPermissionStatus = 2"
+            },
+            "js": {
+              "name": "NotificationPermissionStatus.Denied",
+              "signature": "Denied: 2"
+            },
+            "python": {
+              "name": "DENIED",
+              "signature": "DENIED = 2"
+            },
+            "rust": {
+              "name": "NotificationPermissionStatus::Denied",
+              "signature": "Denied = 2"
+            },
+            "swift": {
+              "name": "denied",
+              "signature": "case denied = 2"
+            }
+          }
+        },
+        {
+          "key": "NotificationPermissionStatus::PermanentlyDenied",
+          "kind": "variant",
+          "doc": {
+            "summary": "Notifications are permanently denied and must be enabled in system settings."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "PermanentlyDenied",
+              "signature": "PermanentlyDenied = 3"
+            },
+            "csharp": {
+              "name": "NotificationPermissionStatus.PermanentlyDenied",
+              "signature": "PermanentlyDenied = 3"
+            },
+            "dart": {
+              "name": "NotificationPermissionStatus.permanentlyDenied",
+              "signature": "permanentlyDenied(3)"
+            },
+            "go": {
+              "name": "NotificationPermissionStatusPermanentlyDenied",
+              "signature": "const NotificationPermissionStatusPermanentlyDenied NotificationPermissionStatus = 3"
+            },
+            "js": {
+              "name": "NotificationPermissionStatus.PermanentlyDenied",
+              "signature": "PermanentlyDenied: 3"
+            },
+            "python": {
+              "name": "PERMANENTLY_DENIED",
+              "signature": "PERMANENTLY_DENIED = 3"
+            },
+            "rust": {
+              "name": "NotificationPermissionStatus::PermanentlyDenied",
+              "signature": "PermanentlyDenied = 3"
+            },
+            "swift": {
+              "name": "permanentlyDenied",
+              "signature": "case permanentlyDenied = 3"
+            }
+          }
+        },
+        {
+          "key": "NotificationPermissionStatus::Provisional",
+          "kind": "variant",
+          "doc": {
+            "summary": "Quiet provisional notification delivery is authorized (e.g. iOS)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Provisional",
+              "signature": "Provisional = 4"
+            },
+            "csharp": {
+              "name": "NotificationPermissionStatus.Provisional",
+              "signature": "Provisional = 4"
+            },
+            "dart": {
+              "name": "NotificationPermissionStatus.provisional",
+              "signature": "provisional(4)"
+            },
+            "go": {
+              "name": "NotificationPermissionStatusProvisional",
+              "signature": "const NotificationPermissionStatusProvisional NotificationPermissionStatus = 4"
+            },
+            "js": {
+              "name": "NotificationPermissionStatus.Provisional",
+              "signature": "Provisional: 4"
+            },
+            "python": {
+              "name": "PROVISIONAL",
+              "signature": "PROVISIONAL = 4"
+            },
+            "rust": {
+              "name": "NotificationPermissionStatus::Provisional",
+              "signature": "Provisional = 4"
+            },
+            "swift": {
+              "name": "provisional",
+              "signature": "case provisional = 4"
+            }
+          }
+        },
+        {
+          "key": "NotificationPermissionStatus::Unsupported",
+          "kind": "variant",
+          "doc": {
+            "summary": "Notification permissions are not supported on this platform."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Unsupported",
+              "signature": "Unsupported = 5"
+            },
+            "csharp": {
+              "name": "NotificationPermissionStatus.Unsupported",
+              "signature": "Unsupported = 5"
+            },
+            "dart": {
+              "name": "NotificationPermissionStatus.unsupported",
+              "signature": "unsupported(5)"
+            },
+            "go": {
+              "name": "NotificationPermissionStatusUnsupported",
+              "signature": "const NotificationPermissionStatusUnsupported NotificationPermissionStatus = 5"
+            },
+            "js": {
+              "name": "NotificationPermissionStatus.Unsupported",
+              "signature": "Unsupported: 5"
+            },
+            "python": {
+              "name": "UNSUPPORTED",
+              "signature": "UNSUPPORTED = 5"
+            },
+            "rust": {
+              "name": "NotificationPermissionStatus::Unsupported",
+              "signature": "Unsupported = 5"
+            },
+            "swift": {
+              "name": "unsupported",
+              "signature": "case unsupported = 5"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "NotificationImportance",
+      "kind": "enum",
+      "doc": {
+        "summary": "Importance level for a notification channel or slot."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "NotificationImportance",
+          "signature": "enum class NotificationImportance"
+        },
+        "csharp": {
+          "name": "NotificationImportance",
+          "signature": "public enum NotificationImportance"
+        },
+        "dart": {
+          "name": "NotificationImportance",
+          "signature": "enum NotificationImportance"
+        },
+        "go": {
+          "name": "NotificationImportance",
+          "signature": "type NotificationImportance int32"
+        },
+        "js": {
+          "name": "NotificationImportance",
+          "signature": "export const NotificationImportance =\nexport type NotificationImportance = (typeof NotificationImportance)[keyof typeof NotificationImportance]"
+        },
+        "python": {
+          "name": "NotificationImportance",
+          "signature": "class NotificationImportance(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "NotificationImportance",
+          "signature": "pub enum NotificationImportance"
+        },
+        "swift": {
+          "name": "NotificationImportance",
+          "signature": "enum NotificationImportance: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "NotificationImportance::Default",
+          "kind": "variant",
+          "doc": {
+            "summary": "Default importance (makes sound and appears in the notification shade)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Default",
+              "signature": "Default = 0"
+            },
+            "csharp": {
+              "name": "NotificationImportance.Default",
+              "signature": "Default = 0"
+            },
+            "dart": {
+              "name": "NotificationImportance.default_",
+              "signature": "default_(0)"
+            },
+            "go": {
+              "name": "NotificationImportanceDefault",
+              "signature": "const NotificationImportanceDefault NotificationImportance = 0"
+            },
+            "js": {
+              "name": "NotificationImportance.Default",
+              "signature": "Default: 0"
+            },
+            "python": {
+              "name": "DEFAULT",
+              "signature": "DEFAULT = 0"
+            },
+            "rust": {
+              "name": "NotificationImportance::Default",
+              "signature": "Default = 0"
+            },
+            "swift": {
+              "name": "`default`",
+              "signature": "case `default` = 0"
+            }
+          }
+        },
+        {
+          "key": "NotificationImportance::Min",
+          "kind": "variant",
+          "doc": {
+            "summary": "Minimal importance (no sound, does not appear in the status bar)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Min",
+              "signature": "Min = 1"
+            },
+            "csharp": {
+              "name": "NotificationImportance.Min",
+              "signature": "Min = 1"
+            },
+            "dart": {
+              "name": "NotificationImportance.min",
+              "signature": "min(1)"
+            },
+            "go": {
+              "name": "NotificationImportanceMin",
+              "signature": "const NotificationImportanceMin NotificationImportance = 1"
+            },
+            "js": {
+              "name": "NotificationImportance.Min",
+              "signature": "Min: 1"
+            },
+            "python": {
+              "name": "MIN",
+              "signature": "MIN = 1"
+            },
+            "rust": {
+              "name": "NotificationImportance::Min",
+              "signature": "Min = 1"
+            },
+            "swift": {
+              "name": "min",
+              "signature": "case min = 1"
+            }
+          }
+        },
+        {
+          "key": "NotificationImportance::Low",
+          "kind": "variant",
+          "doc": {
+            "summary": "Low importance (no sound)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Low",
+              "signature": "Low = 2"
+            },
+            "csharp": {
+              "name": "NotificationImportance.Low",
+              "signature": "Low = 2"
+            },
+            "dart": {
+              "name": "NotificationImportance.low",
+              "signature": "low(2)"
+            },
+            "go": {
+              "name": "NotificationImportanceLow",
+              "signature": "const NotificationImportanceLow NotificationImportance = 2"
+            },
+            "js": {
+              "name": "NotificationImportance.Low",
+              "signature": "Low: 2"
+            },
+            "python": {
+              "name": "LOW",
+              "signature": "LOW = 2"
+            },
+            "rust": {
+              "name": "NotificationImportance::Low",
+              "signature": "Low = 2"
+            },
+            "swift": {
+              "name": "low",
+              "signature": "case low = 2"
+            }
+          }
+        },
+        {
+          "key": "NotificationImportance::High",
+          "kind": "variant",
+          "doc": {
+            "summary": "High importance (makes sound and peeks as a heads-up notification)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "High",
+              "signature": "High = 3"
+            },
+            "csharp": {
+              "name": "NotificationImportance.High",
+              "signature": "High = 3"
+            },
+            "dart": {
+              "name": "NotificationImportance.high",
+              "signature": "high(3)"
+            },
+            "go": {
+              "name": "NotificationImportanceHigh",
+              "signature": "const NotificationImportanceHigh NotificationImportance = 3"
+            },
+            "js": {
+              "name": "NotificationImportance.High",
+              "signature": "High: 3"
+            },
+            "python": {
+              "name": "HIGH",
+              "signature": "HIGH = 3"
+            },
+            "rust": {
+              "name": "NotificationImportance::High",
+              "signature": "High = 3"
+            },
+            "swift": {
+              "name": "high",
+              "signature": "case high = 3"
+            }
+          }
+        }
+      ]
+    },
+    {
       "key": "NotificationEvent",
       "kind": "event",
       "doc": {
@@ -852,7 +2685,7 @@
             },
             "csharp": {
               "name": "NotificationEvent.Activated",
-              "signature": "public sealed record Activated(string? Argument) : NotificationEvent;"
+              "signature": "public sealed record Activated(string? Argument, string? Tag, int ActionIndex, string? Payload) : NotificationEvent;"
             },
             "dart": {
               "name": "NotificationActivatedEvent",
@@ -864,7 +2697,7 @@
             },
             "js": {
               "name": "Extract<NotificationEvent, { type: \"activated\" }>",
-              "signature": "| { type: \"activated\"; argument: string | null }"
+              "signature": "| { type: \"activated\"; argument: string | null; tag: string | null; actionIndex: number; payload: string | null }"
             },
             "python": {
               "name": "NotificationActivatedEvent",
@@ -872,11 +2705,11 @@
             },
             "rust": {
               "name": "NotificationEvent::Activated",
-              "signature": "Activated { argument: Option<String> }"
+              "signature": "Activated { argument: Option<String>, tag: Option<String>, action_index: i32, payload: Option<String> }"
             },
             "swift": {
               "name": "activated",
-              "signature": "case activated(argument: String?)"
+              "signature": "case activated(argument: String?, tag: String?, actionIndex: CInt, payload: String?)"
             }
           }
         },
@@ -923,10 +2756,136 @@
           }
         },
         {
+          "key": "NotificationActivatedEvent::Tag",
+          "kind": "field",
+          "parent": "NotificationActivatedEvent",
+          "doc": {
+            "summary": "Returns the notification tag associated with this activation."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Tag",
+              "signature": "std::string GetTag() const"
+            },
+            "csharp": {
+              "name": "Tag",
+              "signature": "string? Tag"
+            },
+            "dart": {
+              "name": "tag",
+              "signature": "final String? tag"
+            },
+            "go": {
+              "name": "Tag",
+              "signature": "Tag string"
+            },
+            "js": {
+              "name": "tag",
+              "signature": "tag: string | null"
+            },
+            "python": {
+              "name": "tag",
+              "signature": "tag: str"
+            },
+            "rust": {
+              "name": "tag",
+              "signature": "tag: Option<String>"
+            },
+            "swift": {
+              "name": "tag",
+              "signature": "var tag: String?"
+            }
+          }
+        },
+        {
+          "key": "NotificationActivatedEvent::ActionIndex",
+          "kind": "field",
+          "parent": "NotificationActivatedEvent",
+          "doc": {
+            "summary": "Returns -1 for a tap on the notification body, or 0..N-1 for an action button."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ActionIndex",
+              "signature": "int GetActionIndex() const"
+            },
+            "csharp": {
+              "name": "ActionIndex",
+              "signature": "int ActionIndex"
+            },
+            "dart": {
+              "name": "actionIndex",
+              "signature": "final int actionIndex"
+            },
+            "go": {
+              "name": "ActionIndex",
+              "signature": "ActionIndex int32"
+            },
+            "js": {
+              "name": "actionIndex",
+              "signature": "actionIndex: number"
+            },
+            "python": {
+              "name": "action_index",
+              "signature": "action_index: int"
+            },
+            "rust": {
+              "name": "action_index",
+              "signature": "action_index: i32"
+            },
+            "swift": {
+              "name": "actionIndex",
+              "signature": "var actionIndex: CInt"
+            }
+          }
+        },
+        {
+          "key": "NotificationActivatedEvent::Payload",
+          "kind": "field",
+          "parent": "NotificationActivatedEvent",
+          "doc": {
+            "summary": "Returns the custom UTF-8 payload supplied when posting the notification."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Payload",
+              "signature": "std::string GetPayload() const"
+            },
+            "csharp": {
+              "name": "Payload",
+              "signature": "string? Payload"
+            },
+            "dart": {
+              "name": "payload",
+              "signature": "final String? payload"
+            },
+            "go": {
+              "name": "Payload",
+              "signature": "Payload string"
+            },
+            "js": {
+              "name": "payload",
+              "signature": "payload: string | null"
+            },
+            "python": {
+              "name": "payload",
+              "signature": "payload: str"
+            },
+            "rust": {
+              "name": "payload",
+              "signature": "payload: Option<String>"
+            },
+            "swift": {
+              "name": "payload",
+              "signature": "var payload: String?"
+            }
+          }
+        },
+        {
           "key": "NotificationShownEvent",
           "kind": "variant",
           "doc": {
-            "summary": "The desktop service accepted a notification. Settings may suppress its banner."
+            "summary": "The system notification service accepted a notification. Settings may suppress its banner."
           },
           "signatures": {
             "cpp": {

@@ -93,6 +93,14 @@ inline Value ToValue(const native_system_typography_event_t& event);
 inline Value ToValue(const native_font_family_info_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_font_family_info_t* out, Arena& arena);
 inline Value ToValue(const native_font_manager_event_t& event);
+inline Value ToValue(const native_notification_permission_options_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_notification_permission_options_t* out, Arena& arena);
+inline Value ToValue(const native_notification_permission_result_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_notification_permission_result_t* out, Arena& arena);
+inline Value ToValue(const native_notification_channel_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_notification_channel_t* out, Arena& arena);
+inline Value ToValue(const native_notification_request_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_notification_request_t* out, Arena& arena);
 inline Value ToValue(const native_notification_event_t& event);
 inline Value ToValue(const native_capture_source_selection_options_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_capture_source_selection_options_t* out, Arena& arena);
@@ -565,12 +573,125 @@ inline Value ToValue(const native_font_manager_event_t& event) {
   return result;
 }
 
+inline Value ToValue(const native_notification_permission_options_t& value) {
+  Value result = Value::Object();
+  result.Set("allowAlert", Value::Bool(value.allow_alert));
+  result.Set("allowSound", Value::Bool(value.allow_sound));
+  result.Set("allowBadge", Value::Bool(value.allow_badge));
+  result.Set("allowProvisional", Value::Bool(value.allow_provisional));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_notification_permission_options_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "NotificationPermissionOptions")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "allowAlert", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->allow_alert)) return false;
+  if (!GetField(env, value, "allowSound", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->allow_sound)) return false;
+  if (!GetField(env, value, "allowBadge", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->allow_badge)) return false;
+  if (!GetField(env, value, "allowProvisional", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->allow_provisional)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_notification_permission_result_t& value) {
+  Value result = Value::Object();
+  result.Set("status", Value::Number(static_cast<double>(value.status)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_notification_permission_result_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "NotificationPermissionResult")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "status", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->status)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_notification_channel_t& value) {
+  Value result = Value::Object();
+  result.Set("id", Value::String(value.id));
+  result.Set("name", Value::String(value.name));
+  result.Set("description", Value::String(value.description));
+  result.Set("importance", Value::Number(static_cast<double>(value.importance)));
+  result.Set("enableSound", Value::Bool(value.enable_sound));
+  result.Set("enableVibration", Value::Bool(value.enable_vibration));
+  result.Set("showBadge", Value::Bool(value.show_badge));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_notification_channel_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "NotificationChannel")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "id", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->id)) return false;
+  if (!GetField(env, value, "name", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->name)) return false;
+  if (!GetField(env, value, "description", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->description)) return false;
+  if (!GetField(env, value, "importance", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->importance)) return false;
+  if (!GetField(env, value, "enableSound", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->enable_sound)) return false;
+  if (!GetField(env, value, "enableVibration", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->enable_vibration)) return false;
+  if (!GetField(env, value, "showBadge", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->show_badge)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_notification_request_t& value) {
+  Value result = Value::Object();
+  result.Set("tag", Value::String(value.tag));
+  result.Set("title", Value::String(value.title));
+  result.Set("subtitle", Value::String(value.subtitle));
+  result.Set("body", Value::String(value.body));
+  result.Set("channelId", Value::String(value.channel_id));
+  result.Set("payload", Value::String(value.payload));
+  result.Set("actions", CopyStringList(value.actions));
+  result.Set("isSilent", Value::Bool(value.is_silent));
+  result.Set("badgeNumber", Value::Number(static_cast<double>(value.badge_number)));
+  result.Set("delayMs", Value::Number(static_cast<double>(value.delay_ms)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_notification_request_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "NotificationRequest")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "tag", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->tag)) return false;
+  if (!GetField(env, value, "title", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->title)) return false;
+  if (!GetField(env, value, "subtitle", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->subtitle)) return false;
+  if (!GetField(env, value, "body", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->body)) return false;
+  if (!GetField(env, value, "channelId", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->channel_id)) return false;
+  if (!GetField(env, value, "payload", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->payload)) return false;
+  if (!GetOptionalField(env, value, "actions", &field)) return false;
+  if (field != nullptr && !GetStringList(env, field, arena, &out->actions)) return false;
+  if (!GetField(env, value, "isSilent", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_silent)) return false;
+  if (!GetField(env, value, "badgeNumber", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->badge_number)) return false;
+  if (!GetField(env, value, "delayMs", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->delay_ms)) return false;
+  return true;
+}
+
 inline Value ToValue(const native_notification_event_t& event) {
   Value result = Value::Object();
   switch (event.type) {
     case NATIVE_NOTIFICATION_EVENT_TYPE_ACTIVATED:
       result.Set("type", Value::String("activated"));
       result.Set("argument", Value::String(event.data.activated.argument));
+      result.Set("tag", Value::String(event.data.activated.tag));
+      result.Set("actionIndex", Value::Number(static_cast<double>(event.data.activated.action_index)));
+      result.Set("payload", Value::String(event.data.activated.payload));
       break;
     case NATIVE_NOTIFICATION_EVENT_TYPE_SHOWN:
       result.Set("type", Value::String("shown"));

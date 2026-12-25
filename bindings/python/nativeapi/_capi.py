@@ -177,6 +177,22 @@ class native_font_manager_event_t(Structure):
     pass
 
 
+class native_notification_permission_options_t(Structure):
+    pass
+
+
+class native_notification_permission_result_t(Structure):
+    pass
+
+
+class native_notification_channel_t(Structure):
+    pass
+
+
+class native_notification_request_t(Structure):
+    pass
+
+
 class native_notification_event_activated_t(Structure):
     pass
 
@@ -606,6 +622,12 @@ native_callback_bool_std_vector_std_string_payload_t = CFUNCTYPE(
     c_uint64,
     c_void_p,
 )
+native_callback_notification_permission_result_payload_t = CFUNCTYPE(
+    None,
+    POINTER(native_notification_permission_result_t),
+    c_uint64,
+    c_void_p,
+)
 native_clipboard_event_callback_t = CFUNCTYPE(
     None,
     POINTER(native_clipboard_event_t),
@@ -846,8 +868,41 @@ native_font_manager_event_t._fields_ = [
     ("type", c_int),
     ("data", native_font_manager_event_data_t),
 ]
+native_notification_permission_options_t._fields_ = [
+    ("allow_alert", c_bool),
+    ("allow_sound", c_bool),
+    ("allow_badge", c_bool),
+    ("allow_provisional", c_bool),
+]
+native_notification_permission_result_t._fields_ = [
+    ("status", c_int),
+]
+native_notification_channel_t._fields_ = [
+    ("id", c_char_p),
+    ("name", c_char_p),
+    ("description", c_char_p),
+    ("importance", c_int),
+    ("enable_sound", c_bool),
+    ("enable_vibration", c_bool),
+    ("show_badge", c_bool),
+]
+native_notification_request_t._fields_ = [
+    ("tag", c_char_p),
+    ("title", c_char_p),
+    ("subtitle", c_char_p),
+    ("body", c_char_p),
+    ("channel_id", c_char_p),
+    ("payload", c_char_p),
+    ("actions", native_string_list_t),
+    ("is_silent", c_bool),
+    ("badge_number", c_int),
+    ("delay_ms", c_longlong),
+]
 native_notification_event_activated_t._fields_ = [
     ("argument", c_char_p),
+    ("tag", c_char_p),
+    ("action_index", c_int),
+    ("payload", c_char_p),
 ]
 native_notification_event_shown_t._fields_ = [
     ("tag", c_char_p),
@@ -1601,13 +1656,20 @@ native_file_dialog_get_last_error = function("native_file_dialog_get_last_error"
 
 # notification_manager.h
 
+native_notification_channel_free = function("native_notification_channel_free", None, [POINTER(native_notification_channel_t)])
+native_notification_request_free = function("native_notification_request_free", None, [POINTER(native_notification_request_t)])
 native_notification_manager_is_supported = function("native_notification_manager_is_supported", c_bool, [])
 native_notification_manager_initialize = function("native_notification_manager_initialize", c_bool, [])
 native_notification_manager_initialize_for_app = function("native_notification_manager_initialize_for_app", c_bool, [c_char_p, c_int])
 native_notification_manager_shutdown = function("native_notification_manager_shutdown", None, [])
+native_notification_manager_get_permission_status_async = function("native_notification_manager_get_permission_status_async", None, [native_callback_notification_permission_result_payload_t, c_void_p, native_release_user_data_t])
+native_notification_manager_request_permission_async = function("native_notification_manager_request_permission_async", None, [native_notification_permission_options_t, native_callback_notification_permission_result_payload_t, c_void_p, native_release_user_data_t])
+native_notification_manager_register_channel = function("native_notification_manager_register_channel", c_bool, [native_notification_channel_t])
+native_notification_manager_post_async = function("native_notification_manager_post_async", None, [native_notification_request_t, native_bool_callback_t, c_void_p, native_release_user_data_t])
 native_notification_manager_show = function("native_notification_manager_show", c_bool, [c_char_p, c_char_p, c_char_p, c_char_p])
 native_notification_manager_show_local = function("native_notification_manager_show_local", c_bool, [c_char_p, c_char_p, c_char_p, c_char_p, c_bool, native_string_list_t])
 native_notification_manager_remove = function("native_notification_manager_remove", c_bool, [c_char_p])
+native_notification_manager_remove_all = function("native_notification_manager_remove_all", c_bool, [])
 native_notification_manager_get_last_error = function("native_notification_manager_get_last_error", c_void_p, [])
 native_notification_manager_add_listener = function("native_notification_manager_add_listener", c_uint64, [native_notification_event_callback_t, c_void_p, native_release_user_data_t])
 native_notification_manager_remove_listener = function("native_notification_manager_remove_listener", c_bool, [c_uint64])

@@ -1004,6 +1004,119 @@ enum native_notification_close_reason_t {
       );
 }
 
+enum native_notification_permission_status_t {
+  NATIVE_NOTIFICATION_PERMISSION_STATUS_NOT_DETERMINED(0),
+  NATIVE_NOTIFICATION_PERMISSION_STATUS_GRANTED(1),
+  NATIVE_NOTIFICATION_PERMISSION_STATUS_DENIED(2),
+  NATIVE_NOTIFICATION_PERMISSION_STATUS_PERMANENTLY_DENIED(3),
+  NATIVE_NOTIFICATION_PERMISSION_STATUS_PROVISIONAL(4),
+  NATIVE_NOTIFICATION_PERMISSION_STATUS_UNSUPPORTED(5);
+
+  final int value;
+  const native_notification_permission_status_t(this.value);
+  static native_notification_permission_status_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_notification_permission_status_t: $value',
+        ),
+      );
+}
+
+enum native_notification_importance_t {
+  NATIVE_NOTIFICATION_IMPORTANCE_DEFAULT(0),
+  NATIVE_NOTIFICATION_IMPORTANCE_MIN(1),
+  NATIVE_NOTIFICATION_IMPORTANCE_LOW(2),
+  NATIVE_NOTIFICATION_IMPORTANCE_HIGH(3);
+
+  final int value;
+  const native_notification_importance_t(this.value);
+  static native_notification_importance_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_notification_importance_t: $value',
+        ),
+      );
+}
+
+typedef native_notification_manager_get_permission_status_async_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_notification_permission_result_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+typedef native_notification_manager_request_permission_async_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_notification_permission_result_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+typedef native_notification_manager_post_async_callback_t =
+    Pointer<NativeFunction<Void Function(Bool, Pointer<Void>)>>;
+
+final class native_notification_permission_options_t extends Struct {
+  @Bool()
+  external bool allow_alert;
+  @Bool()
+  external bool allow_sound;
+  @Bool()
+  external bool allow_badge;
+  @Bool()
+  external bool allow_provisional;
+}
+
+final class native_notification_permission_result_t extends Struct {
+  @UnsignedInt()
+  external int statusAsInt;
+  native_notification_permission_status_t get status =>
+      native_notification_permission_status_t.fromValue(statusAsInt);
+  set status(native_notification_permission_status_t value) =>
+      statusAsInt = value.value;
+}
+
+final class native_notification_channel_t extends Struct {
+  external Pointer<Char> id;
+  external Pointer<Char> name;
+  external Pointer<Char> description;
+  @UnsignedInt()
+  external int importanceAsInt;
+  native_notification_importance_t get importance =>
+      native_notification_importance_t.fromValue(importanceAsInt);
+  set importance(native_notification_importance_t value) =>
+      importanceAsInt = value.value;
+  @Bool()
+  external bool enable_sound;
+  @Bool()
+  external bool enable_vibration;
+  @Bool()
+  external bool show_badge;
+}
+
+final class native_notification_request_t extends Struct {
+  external Pointer<Char> tag;
+  external Pointer<Char> title;
+  external Pointer<Char> subtitle;
+  external Pointer<Char> body;
+  external Pointer<Char> channel_id;
+  external Pointer<Char> payload;
+  external native_string_list_t actions;
+  @Bool()
+  external bool is_silent;
+  @Int()
+  external int badge_number;
+  @LongLong()
+  external int delay_ms;
+}
+
 enum native_notification_event_type_t {
   NATIVE_NOTIFICATION_EVENT_TYPE_ACTIVATED(0),
   NATIVE_NOTIFICATION_EVENT_TYPE_SHOWN(1),
@@ -1039,6 +1152,10 @@ final class _native_notification_event_data_t extends Union {
 
 final class _native_notification_event_activated_t extends Struct {
   external Pointer<Char> argument;
+  external Pointer<Char> tag;
+  @Int()
+  external int action_index;
+  external Pointer<Char> payload;
 }
 
 final class _native_notification_event_shown_t extends Struct {
@@ -4102,6 +4219,22 @@ external void native_file_dialog_clear_selected_files(int file_dialog);
 external Pointer<Char> native_file_dialog_get_last_error(int file_dialog);
 @Native<Void Function(native_file_dialog_t)>()
 external void native_file_dialog_free(int file_dialog);
+@Native<Void Function(Pointer<native_notification_permission_options_t>)>()
+external void native_notification_permission_options_free(
+  Pointer<native_notification_permission_options_t> value,
+);
+@Native<Void Function(Pointer<native_notification_permission_result_t>)>()
+external void native_notification_permission_result_free(
+  Pointer<native_notification_permission_result_t> value,
+);
+@Native<Void Function(Pointer<native_notification_channel_t>)>()
+external void native_notification_channel_free(
+  Pointer<native_notification_channel_t> value,
+);
+@Native<Void Function(Pointer<native_notification_request_t>)>()
+external void native_notification_request_free(
+  Pointer<native_notification_request_t> value,
+);
 @Native<Bool Function()>()
 external bool native_notification_manager_is_supported();
 @Native<Bool Function()>()
@@ -4122,6 +4255,50 @@ bool native_notification_manager_initialize_for_app(
 );
 @Native<Void Function()>()
 external void native_notification_manager_shutdown();
+@Native<
+  Void Function(
+    native_notification_manager_get_permission_status_async_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_notification_manager_get_permission_status_async(
+  native_notification_manager_get_permission_status_async_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<
+  Void Function(
+    native_notification_permission_options_t,
+    native_notification_manager_request_permission_async_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_notification_manager_request_permission_async(
+  native_notification_permission_options_t options,
+  native_notification_manager_request_permission_async_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<Bool Function(native_notification_channel_t)>()
+external bool native_notification_manager_register_channel(
+  native_notification_channel_t channel,
+);
+@Native<
+  Void Function(
+    native_notification_request_t,
+    native_notification_manager_post_async_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_notification_manager_post_async(
+  native_notification_request_t request,
+  native_notification_manager_post_async_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
 @Native<
   Bool Function(Pointer<Char>, Pointer<Char>, Pointer<Char>, Pointer<Char>)
 >()
@@ -4151,6 +4328,8 @@ external bool native_notification_manager_show_local(
 );
 @Native<Bool Function(Pointer<Char>)>()
 external bool native_notification_manager_remove(Pointer<Char> tag);
+@Native<Bool Function()>()
+external bool native_notification_manager_remove_all();
 @Native<Pointer<Char> Function()>()
 external Pointer<Char> native_notification_manager_get_last_error();
 @Native<

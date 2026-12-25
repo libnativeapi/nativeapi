@@ -42,6 +42,9 @@ extern void goEvent_native_font_manager_event_t(uintptr_t handle, native_font_ma
 static inline void go_native_font_manager_event_callback_t(const native_font_manager_event_t* event, void* data) { if (!data || !event) return; goEvent_native_font_manager_event_t(*(uintptr_t*)data, (native_font_manager_event_t*)event); }
 static inline native_font_manager_event_callback_t go_get_native_font_manager_event_callback_t(void) { return go_native_font_manager_event_callback_t; }
 static inline char* go_native_notification_event_t_activated_Argument(const native_notification_event_t* event) { return event->data.activated.argument; }
+static inline char* go_native_notification_event_t_activated_Tag(const native_notification_event_t* event) { return event->data.activated.tag; }
+static inline int go_native_notification_event_t_activated_ActionIndex(const native_notification_event_t* event) { return event->data.activated.action_index; }
+static inline char* go_native_notification_event_t_activated_Payload(const native_notification_event_t* event) { return event->data.activated.payload; }
 static inline char* go_native_notification_event_t_shown_Tag(const native_notification_event_t* event) { return event->data.shown.tag; }
 static inline char* go_native_notification_event_t_closed_Tag(const native_notification_event_t* event) { return event->data.closed.tag; }
 static inline native_notification_close_reason_t go_native_notification_event_t_closed_Reason(const native_notification_event_t* event) { return event->data.closed.reason; }
@@ -197,6 +200,15 @@ static inline native_clipboard_write_text_async_callback_t go_get_native_clipboa
 extern void goCall_native_file_dialog_open_async_callback_t(uintptr_t handle, bool arg0);
 static inline void go_native_file_dialog_open_async_callback_t(bool arg0, void* data) { if (!data) return; goCall_native_file_dialog_open_async_callback_t(*(uintptr_t*)data, arg0); }
 static inline native_file_dialog_open_async_callback_t go_get_native_file_dialog_open_async_callback_t(void) { return go_native_file_dialog_open_async_callback_t; }
+extern void goCall_native_notification_manager_get_permission_status_async_callback_t(uintptr_t handle, void* arg0, native_event_delivery_t delivery);
+static inline void go_native_notification_manager_get_permission_status_async_callback_t(const native_notification_permission_result_t* arg0, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_notification_manager_get_permission_status_async_callback_t(*(uintptr_t*)data, (void*)arg0, delivery); }
+static inline native_notification_manager_get_permission_status_async_callback_t go_get_native_notification_manager_get_permission_status_async_callback_t(void) { return go_native_notification_manager_get_permission_status_async_callback_t; }
+extern void goCall_native_notification_manager_post_async_callback_t(uintptr_t handle, bool arg0);
+static inline void go_native_notification_manager_post_async_callback_t(bool arg0, void* data) { if (!data) return; goCall_native_notification_manager_post_async_callback_t(*(uintptr_t*)data, arg0); }
+static inline native_notification_manager_post_async_callback_t go_get_native_notification_manager_post_async_callback_t(void) { return go_native_notification_manager_post_async_callback_t; }
+extern void goCall_native_notification_manager_request_permission_async_callback_t(uintptr_t handle, void* arg0, native_event_delivery_t delivery);
+static inline void go_native_notification_manager_request_permission_async_callback_t(const native_notification_permission_result_t* arg0, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_notification_manager_request_permission_async_callback_t(*(uintptr_t*)data, (void*)arg0, delivery); }
+static inline native_notification_manager_request_permission_async_callback_t go_get_native_notification_manager_request_permission_async_callback_t(void) { return go_native_notification_manager_request_permission_async_callback_t; }
 extern void goCall_native_picker_set_selection_changed_handler_callback_t(uintptr_t handle, int arg0);
 static inline void go_native_picker_set_selection_changed_handler_callback_t(int arg0, void* data) { if (!data) return; goCall_native_picker_set_selection_changed_handler_callback_t(*(uintptr_t*)data, arg0); }
 static inline native_picker_set_selection_changed_handler_callback_t go_get_native_picker_set_selection_changed_handler_callback_t(void) { return go_native_picker_set_selection_changed_handler_callback_t; }
