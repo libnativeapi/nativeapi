@@ -30,6 +30,7 @@ export * from "./capture_source.ts";
 export * from "./screen_capturer.ts";
 export * from "./screen_recorder.ts";
 export * from "./audio_capturer.ts";
+export * from "./audio_session.ts";
 export * from "./window_shape.ts";
 export * from "./window_shadow.ts";
 export * from "./view.ts";

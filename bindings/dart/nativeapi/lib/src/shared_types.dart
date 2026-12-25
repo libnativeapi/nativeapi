@@ -715,6 +715,138 @@ enum ScreenRecordingState {
   };
 }
 
+/// Audio session usage category controlling focus coordination and mixing behavior.
+enum AudioSessionCategory {
+  /// Mix with other apps and respect the hardware mute switch.
+  ambient(0),
+
+  /// Primary media playback; interrupts other non-mixable audio when active.
+  playback(1),
+
+  /// Microphone capture only.
+  record(2),
+
+  /// Full-duplex voice communication or voice message preview with capture.
+  playAndRecord(3),
+
+  /// Transient navigation or TTS prompt that ducks background music.
+  voicePrompt(4);
+
+  /// Creates a [AudioSessionCategory] with its native integer [value].
+  const AudioSessionCategory(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [AudioSessionCategory] matching [value], falling back to [AudioSessionCategory.ambient].
+  static AudioSessionCategory fromValue(int value) => switch (value) {
+    0 => AudioSessionCategory.ambient,
+    1 => AudioSessionCategory.playback,
+    2 => AudioSessionCategory.record,
+    3 => AudioSessionCategory.playAndRecord,
+    4 => AudioSessionCategory.voicePrompt,
+    _ => AudioSessionCategory.ambient,
+  };
+}
+
+/// Active audio output route classification.
+enum AudioRoute {
+  /// The active audio output route could not be determined.
+  unknown(0),
+
+  /// Built-in phone receiver / earpiece.
+  builtInEarpiece(1),
+
+  /// Built-in device loudspeaker.
+  builtInSpeaker(2),
+
+  /// Wired headphones, headset, or analog line-out jack.
+  wiredHeadset(3),
+
+  /// Bluetooth audio device (A2DP, HFP/SCO, BLE Audio, or hearing aid).
+  bluetooth(4),
+
+  /// USB audio headset, DAC, or accessory.
+  usb(5),
+
+  /// External digital or display audio output (HDMI, DisplayPort, AirPlay, CarPlay).
+  external(6);
+
+  /// Creates a [AudioRoute] with its native integer [value].
+  const AudioRoute(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [AudioRoute] matching [value], falling back to [AudioRoute.unknown].
+  static AudioRoute fromValue(int value) => switch (value) {
+    0 => AudioRoute.unknown,
+    1 => AudioRoute.builtInEarpiece,
+    2 => AudioRoute.builtInSpeaker,
+    3 => AudioRoute.wiredHeadset,
+    4 => AudioRoute.bluetooth,
+    5 => AudioRoute.usb,
+    6 => AudioRoute.external,
+    _ => AudioRoute.unknown,
+  };
+}
+
+/// Lifecycle phase of an audio session interruption (such as a phone call or alarm).
+enum AudioInterruptionType {
+  /// The interruption has ended and audio playback or capture may resume.
+  ended(0),
+
+  /// The audio session was interrupted by another system or app audio source.
+  began(1);
+
+  /// Creates a [AudioInterruptionType] with its native integer [value].
+  const AudioInterruptionType(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [AudioInterruptionType] matching [value], falling back to [AudioInterruptionType.ended].
+  static AudioInterruptionType fromValue(int value) => switch (value) {
+    0 => AudioInterruptionType.ended,
+    1 => AudioInterruptionType.began,
+    _ => AudioInterruptionType.ended,
+  };
+}
+
+/// Reason why the active audio output route changed.
+enum AudioRouteChangeReason {
+  /// Reason could not be determined or does not match a specific category.
+  unknown(0),
+
+  /// A new audio output device (such as headphones or Bluetooth) became available.
+  newDeviceAvailable(1),
+
+  /// The previously active audio output device was disconnected or became unavailable.
+  oldDeviceUnavailable(2),
+
+  /// The audio session category or mode was reconfigured.
+  categoryChange(3),
+
+  /// The output route was explicitly overridden (for example, speakerphone toggle).
+  override(4);
+
+  /// Creates a [AudioRouteChangeReason] with its native integer [value].
+  const AudioRouteChangeReason(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [AudioRouteChangeReason] matching [value], falling back to [AudioRouteChangeReason.unknown].
+  static AudioRouteChangeReason fromValue(int value) => switch (value) {
+    0 => AudioRouteChangeReason.unknown,
+    1 => AudioRouteChangeReason.newDeviceAvailable,
+    2 => AudioRouteChangeReason.oldDeviceUnavailable,
+    3 => AudioRouteChangeReason.categoryChange,
+    4 => AudioRouteChangeReason.override,
+    _ => AudioRouteChangeReason.unknown,
+  };
+}
+
 /// Unique identifier for a view instance. Shared by every View subclass.
 typedef ViewId = int;
 

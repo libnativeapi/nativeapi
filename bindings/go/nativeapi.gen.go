@@ -2978,6 +2978,217 @@ func (nm notificationManager) RemoveListener(id ListenerID) error {
 	return nil
 }
 
+type Permission int32
+
+const (
+	PermissionUnknown           Permission = 0
+	PermissionCamera            Permission = 1
+	PermissionMicrophone        Permission = 2
+	PermissionPhotosRead        Permission = 3
+	PermissionPhotosAdd         Permission = 4
+	PermissionAudioMediaRead    Permission = 5
+	PermissionLocationWhenInUse Permission = 6
+	PermissionLocationAlways    Permission = 7
+	PermissionLocationCoarse    Permission = 8
+	PermissionNotifications     Permission = 9
+	PermissionBluetooth         Permission = 10
+	PermissionContacts          Permission = 11
+	PermissionCalendar          Permission = 12
+	PermissionReminders         Permission = 13
+	PermissionSensors           Permission = 14
+	PermissionPasteboardRead    Permission = 15
+)
+
+type PermissionStatus int32
+
+const (
+	PermissionStatusNotDetermined     PermissionStatus = 0
+	PermissionStatusGranted           PermissionStatus = 1
+	PermissionStatusLimited           PermissionStatus = 2
+	PermissionStatusDenied            PermissionStatus = 3
+	PermissionStatusPermanentlyDenied PermissionStatus = 4
+	PermissionStatusRestricted        PermissionStatus = 5
+)
+
+type PermissionRequestItem struct {
+	Permission Permission
+}
+
+func fromCPermissionRequestItem(raw C.native_permission_request_item_t) PermissionRequestItem {
+	return PermissionRequestItem{
+		Permission: Permission(raw.permission),
+	}
+}
+func toCPermissionRequestItem(value PermissionRequestItem) (C.native_permission_request_item_t, func()) {
+	var raw C.native_permission_request_item_t
+	var cleanup []func()
+	raw.permission = C.native_permission_t(value.Permission)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type PermissionResult struct {
+	Permission   Permission
+	Status       PermissionStatus
+	ErrorMessage string
+}
+
+func fromCPermissionResult(raw C.native_permission_result_t) PermissionResult {
+	return PermissionResult{
+		Permission:   Permission(raw.permission),
+		Status:       PermissionStatus(raw.status),
+		ErrorMessage: C.GoString(raw.error_message),
+	}
+}
+func toCPermissionResult(value PermissionResult) (C.native_permission_result_t, func()) {
+	var raw C.native_permission_result_t
+	var cleanup []func()
+	raw.permission = C.native_permission_t(value.Permission)
+	raw.status = C.native_permission_status_t(value.Status)
+	cField2 := C.CString(value.ErrorMessage)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField2)) })
+	raw.error_message = cField2
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type PermissionBatchResult struct{ *nativeHandle }
+
+func wrapPermissionBatchResult(value uint64, borrowed bool) *PermissionBatchResult {
+	if value == 0 {
+		return nil
+	}
+	return wrapPermissionBatchResultState(newNativeHandle(value, borrowed))
+}
+func wrapPermissionBatchResultState(state *nativeHandle) *PermissionBatchResult {
+	return &PermissionBatchResult{state}
+}
+func (pbr *PermissionBatchResult) nativeHandleValue() uint64 {
+	if pbr == nil || pbr.nativeHandle == nil {
+		return 0
+	}
+	return pbr.nativeHandle.nativeHandleValue()
+}
+func (pbr *PermissionBatchResult) Release() {
+	if pbr.nativeHandleValue() != 0 {
+		releaseNativeHandle(pbr.nativeHandle, func(v uint64) { C.native_permission_batch_result_free(C.native_permission_batch_result_t(v)) })
+	}
+}
+func (pbr *PermissionBatchResult) Permissions() []Permission {
+	result := C.native_permission_batch_result_get_permissions(C.native_permission_batch_result_t(pbr.nativeHandleValue()))
+	defer C.native_permission_list_free(&result)
+	return func() []Permission {
+		if (result).values == nil || (result).count <= 0 {
+			return make([]Permission, 0)
+		}
+		values := unsafe.Slice((result).values, int((result).count))
+		result := make([]Permission, len(values))
+		for i, v := range values {
+			result[i] = Permission(v)
+		}
+		return result
+	}()
+}
+func (pbr *PermissionBatchResult) Statuses() []PermissionStatus {
+	result := C.native_permission_batch_result_get_statuses(C.native_permission_batch_result_t(pbr.nativeHandleValue()))
+	defer C.native_permission_status_list_free(&result)
+	return func() []PermissionStatus {
+		if (result).values == nil || (result).count <= 0 {
+			return make([]PermissionStatus, 0)
+		}
+		values := unsafe.Slice((result).values, int((result).count))
+		result := make([]PermissionStatus, len(values))
+		for i, v := range values {
+			result[i] = PermissionStatus(v)
+		}
+		return result
+	}()
+}
+func (pbr *PermissionBatchResult) StatusFor(permission Permission) PermissionStatus {
+	result := C.native_permission_batch_result_get_status_for(C.native_permission_batch_result_t(pbr.nativeHandleValue()), C.native_permission_t(permission))
+	return PermissionStatus(result)
+}
+func (pbr *PermissionBatchResult) IsAllGranted() bool {
+	result := C.native_permission_batch_result_is_all_granted(C.native_permission_batch_result_t(pbr.nativeHandleValue()))
+	return bool(result)
+}
+func (pbr *PermissionBatchResult) ErrorMessage() string {
+	result := C.native_permission_batch_result_get_error_message(C.native_permission_batch_result_t(pbr.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+
+type permissionManager struct{}
+
+var PermissionManager = permissionManager{}
+
+func (pm permissionManager) IsSupported() bool {
+	result := C.native_permission_manager_is_supported()
+	return bool(result)
+}
+func (pm permissionManager) IsPermissionSupported(permission Permission) bool {
+	result := C.native_permission_manager_is_permission_supported(C.native_permission_t(permission))
+	return bool(result)
+}
+func (pm permissionManager) Status(permission Permission) PermissionStatus {
+	result := C.native_permission_manager_get_status(C.native_permission_t(permission))
+	return PermissionStatus(result)
+}
+func (pm permissionManager) IsRationaleRecommended(permission Permission) bool {
+	result := C.native_permission_manager_is_rationale_recommended(C.native_permission_t(permission))
+	return bool(result)
+}
+func (pm permissionManager) Request(permission Permission, callback func(PermissionResult)) {
+	var cArg1Fn C.native_permission_manager_request_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if callback != nil {
+		cArg1Data = newCallback(callback)
+		cArg1Fn = C.native_permission_manager_request_callback_t(C.go_get_native_permission_manager_request_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_permission_manager_request(C.native_permission_t(permission), cArg1Fn, cArg1Data, cArg1Release)
+}
+func (pm permissionManager) RequestMultiple(items []PermissionRequestItem, callback func(*PermissionBatchResult)) {
+	var cArg0 *C.native_permission_request_item_t
+	if len(items) > 0 {
+		cArg0 = (*C.native_permission_request_item_t)(C.malloc(C.size_t(len(items)) * C.size_t(unsafe.Sizeof(C.native_permission_request_item_t{}))))
+		defer C.free(unsafe.Pointer(cArg0))
+		cArg0Slice := unsafe.Slice(cArg0, len(items))
+		for i, item := range items {
+			itemC, itemCleanup := toCPermissionRequestItem(item)
+			defer itemCleanup()
+			cArg0Slice[i] = itemC
+		}
+	}
+	var cArg1Fn C.native_permission_manager_request_multiple_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if callback != nil {
+		cArg1Data = newCallback(callback)
+		cArg1Fn = C.native_permission_manager_request_multiple_callback_t(C.go_get_native_permission_manager_request_multiple_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_permission_manager_request_multiple(cArg0, C.size_t(len(items)), cArg1Fn, cArg1Data, cArg1Release)
+}
+func (pm permissionManager) OpenAppSettingsAsync(callback func(bool)) {
+	var cArg0Fn C.native_permission_manager_open_app_settings_async_callback_t
+	var cArg0Data unsafe.Pointer
+	var cArg0Release C.native_release_user_data_t
+	if callback != nil {
+		cArg0Data = newCallback(callback)
+		cArg0Fn = C.native_permission_manager_open_app_settings_async_callback_t(C.go_get_native_permission_manager_open_app_settings_async_callback_t())
+		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_permission_manager_open_app_settings_async(cArg0Fn, cArg0Data, cArg0Release)
+}
+
 type Image struct{ *nativeHandle }
 
 func wrapImage(value uint64, borrowed bool) *Image {
@@ -3565,6 +3776,148 @@ func (ac *AudioCapturer) AddListener(callback func(AudioCaptureEvent)) (Listener
 func (ac *AudioCapturer) RemoveListener(id ListenerID) error {
 	if !bool(C.native_audio_capturer_remove_listener(C.native_audio_capturer_t(ac.nativeHandleValue()), C.native_listener_id_t(id))) {
 		return nativeError("AudioCapturer.RemoveListener")
+	}
+	return nil
+}
+
+type AudioSessionCategory int32
+
+const (
+	AudioSessionCategoryAmbient       AudioSessionCategory = 0
+	AudioSessionCategoryPlayback      AudioSessionCategory = 1
+	AudioSessionCategoryRecord        AudioSessionCategory = 2
+	AudioSessionCategoryPlayAndRecord AudioSessionCategory = 3
+	AudioSessionCategoryVoicePrompt   AudioSessionCategory = 4
+)
+
+type AudioRoute int32
+
+const (
+	AudioRouteUnknown         AudioRoute = 0
+	AudioRouteBuiltInEarpiece AudioRoute = 1
+	AudioRouteBuiltInSpeaker  AudioRoute = 2
+	AudioRouteWiredHeadset    AudioRoute = 3
+	AudioRouteBluetooth       AudioRoute = 4
+	AudioRouteUsb             AudioRoute = 5
+	AudioRouteExternal        AudioRoute = 6
+)
+
+type AudioInterruptionType int32
+
+const (
+	AudioInterruptionTypeEnded AudioInterruptionType = 0
+	AudioInterruptionTypeBegan AudioInterruptionType = 1
+)
+
+type AudioRouteChangeReason int32
+
+const (
+	AudioRouteChangeReasonUnknown              AudioRouteChangeReason = 0
+	AudioRouteChangeReasonNewDeviceAvailable   AudioRouteChangeReason = 1
+	AudioRouteChangeReasonOldDeviceUnavailable AudioRouteChangeReason = 2
+	AudioRouteChangeReasonCategoryChange       AudioRouteChangeReason = 3
+	AudioRouteChangeReasonOverride             AudioRouteChangeReason = 4
+)
+
+// AudioSessionEventType identifies the active event variant.
+type AudioSessionEventType int32
+
+const (
+	AudioSessionEventInterrupted  AudioSessionEventType = 0
+	AudioSessionEventRouteChanged AudioSessionEventType = 1
+)
+
+// AudioSessionEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type AudioSessionEvent struct {
+	Type             AudioSessionEventType
+	InterruptionType AudioInterruptionType
+	ShouldResume     bool
+	Reason           AudioRouteChangeReason
+	CurrentRoute     AudioRoute
+}
+
+func fromCAudioSessionEvent(raw *C.native_audio_session_event_t) AudioSessionEvent {
+	value := AudioSessionEvent{Type: AudioSessionEventType(raw._type)}
+	switch value.Type {
+	case AudioSessionEventInterrupted:
+		value.InterruptionType = AudioInterruptionType(C.go_native_audio_session_event_t_interrupted_InterruptionType(raw))
+		value.ShouldResume = bool(C.go_native_audio_session_event_t_interrupted_ShouldResume(raw))
+	case AudioSessionEventRouteChanged:
+		value.Reason = AudioRouteChangeReason(C.go_native_audio_session_event_t_route_changed_Reason(raw))
+		value.CurrentRoute = AudioRoute(C.go_native_audio_session_event_t_route_changed_CurrentRoute(raw))
+	}
+	return value
+}
+
+//export goEvent_native_audio_session_event_t
+func goEvent_native_audio_session_event_t(handle C.uintptr_t, event *C.native_audio_session_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(AudioSessionEvent))(fromCAudioSessionEvent(event))
+}
+
+type audioSession struct{}
+
+var AudioSession = audioSession{}
+
+func (as audioSession) IsSupported() bool {
+	result := C.native_audio_session_is_supported()
+	return bool(result)
+}
+func (as audioSession) Configure(category AudioSessionCategory, duckOthers bool) error {
+	result := C.native_audio_session_configure(C.native_audio_session_category_t(category), C.bool(duckOthers))
+	if !bool(result) {
+		return nativeError("AudioSession.Configure")
+	}
+	return nil
+}
+func (as audioSession) Category() AudioSessionCategory {
+	result := C.native_audio_session_get_category()
+	return AudioSessionCategory(result)
+}
+func (as audioSession) SetActive(isActive bool) error {
+	result := C.native_audio_session_set_active(C.bool(isActive))
+	if !bool(result) {
+		return nativeError("AudioSession.SetActive")
+	}
+	return nil
+}
+func (as audioSession) IsActive() bool {
+	result := C.native_audio_session_is_active()
+	return bool(result)
+}
+func (as audioSession) SetSpeakerphoneOn(isSpeakerphoneOn bool) error {
+	result := C.native_audio_session_set_speakerphone_on(C.bool(isSpeakerphoneOn))
+	if !bool(result) {
+		return nativeError("AudioSession.SetSpeakerphoneOn")
+	}
+	return nil
+}
+func (as audioSession) IsSpeakerphoneOn() bool {
+	result := C.native_audio_session_is_speakerphone_on()
+	return bool(result)
+}
+func (as audioSession) CurrentRoute() AudioRoute {
+	result := C.native_audio_session_get_current_route()
+	return AudioRoute(result)
+}
+func (as audioSession) AddListener(callback func(AudioSessionEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("AudioSession.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_audio_session_add_listener(C.native_audio_session_event_callback_t(C.go_get_native_audio_session_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("AudioSession.AddListener")
+	}
+	return ListenerID(id), nil
+}
+func (as audioSession) RemoveListener(id ListenerID) error {
+	if !bool(C.native_audio_session_remove_listener(C.native_listener_id_t(id))) {
+		return nativeError("AudioSession.RemoveListener")
 	}
 	return nil
 }
@@ -9268,6 +9621,47 @@ func goCall_native_file_manager_import_uri_to_cache_async_callback_t(handle C.ui
 func goCall_native_message_dialog_open_async_callback_t(handle C.uintptr_t, arg0 C.bool) {
 	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
+//export goCall_native_permission_manager_open_app_settings_async_callback_t
+func goCall_native_permission_manager_open_app_settings_async_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	defer func() { _ = recover() }()
+	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
+//export goCall_native_permission_manager_request_callback_t
+func goCall_native_permission_manager_request_callback_t(handle C.uintptr_t, arg0 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	if arg0 == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(PermissionResult))(fromCPermissionResult(*(*C.native_permission_result_t)(arg0)))
+	accept = true
+}
+
+//export goCall_native_permission_manager_request_multiple_callback_t
+func goCall_native_permission_manager_request_multiple_callback_t(handle C.uintptr_t, arg0 C.native_permission_batch_result_t, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	cgo.Handle(handle).Value().(func(*PermissionBatchResult))(wrapPermissionBatchResult(uint64(C.native_handle_retain(arg0)), false))
+	accept = true
 }
 
 //export goCall_native_picker_set_selection_changed_handler_callback_t

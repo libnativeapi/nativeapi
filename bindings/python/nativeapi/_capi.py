@@ -205,6 +205,14 @@ class native_notification_event_t(Structure):
     pass
 
 
+class native_permission_request_item_t(Structure):
+    pass
+
+
+class native_permission_result_t(Structure):
+    pass
+
+
 class native_capture_source_selection_options_t(Structure):
     pass
 
@@ -246,6 +254,22 @@ class native_audio_capture_event_data_t(Union):
 
 
 class native_audio_capture_event_t(Structure):
+    pass
+
+
+class native_audio_session_event_interrupted_t(Structure):
+    pass
+
+
+class native_audio_session_event_route_changed_t(Structure):
+    pass
+
+
+class native_audio_session_event_data_t(Union):
+    pass
+
+
+class native_audio_session_event_t(Structure):
     pass
 
 
@@ -525,6 +549,14 @@ class native_control_size_list_t(Structure):
     pass
 
 
+class native_permission_list_t(Structure):
+    pass
+
+
+class native_permission_status_list_t(Structure):
+    pass
+
+
 class native_display_list_t(Structure):
     pass
 
@@ -574,6 +606,11 @@ native_audio_capture_event_callback_t = CFUNCTYPE(
     POINTER(native_audio_capture_event_t),
     c_void_p,
 )
+native_audio_session_event_callback_t = CFUNCTYPE(
+    None,
+    POINTER(native_audio_session_event_t),
+    c_void_p,
+)
 native_bool_callback_t = CFUNCTYPE(None, c_bool, c_void_p)
 native_callback_bool_capture_source_payload_t = CFUNCTYPE(
     None,
@@ -613,6 +650,18 @@ native_callback_bool_std_vector_std_string_payload_t = CFUNCTYPE(
 native_callback_file_import_result_payload_t = CFUNCTYPE(
     None,
     POINTER(native_file_import_result_t),
+    c_uint64,
+    c_void_p,
+)
+native_callback_permission_batch_result_payload_t = CFUNCTYPE(
+    None,
+    c_uint64,
+    c_uint64,
+    c_void_p,
+)
+native_callback_permission_result_payload_t = CFUNCTYPE(
+    None,
+    POINTER(native_permission_result_t),
     c_uint64,
     c_void_p,
 )
@@ -887,6 +936,14 @@ native_notification_event_t._fields_ = [
     ("type", c_int),
     ("data", native_notification_event_data_t),
 ]
+native_permission_request_item_t._fields_ = [
+    ("permission", c_int),
+]
+native_permission_result_t._fields_ = [
+    ("permission", c_int),
+    ("status", c_int),
+    ("error_message", c_char_p),
+]
 native_capture_source_selection_options_t._fields_ = [
     ("allow_displays", c_bool),
     ("allow_windows", c_bool),
@@ -931,6 +988,22 @@ native_audio_capture_event_data_t._fields_ = [
 native_audio_capture_event_t._fields_ = [
     ("type", c_int),
     ("data", native_audio_capture_event_data_t),
+]
+native_audio_session_event_interrupted_t._fields_ = [
+    ("interruption_type", c_int),
+    ("should_resume", c_bool),
+]
+native_audio_session_event_route_changed_t._fields_ = [
+    ("reason", c_int),
+    ("current_route", c_int),
+]
+native_audio_session_event_data_t._fields_ = [
+    ("interrupted", native_audio_session_event_interrupted_t),
+    ("route_changed", native_audio_session_event_route_changed_t),
+]
+native_audio_session_event_t._fields_ = [
+    ("type", c_int),
+    ("data", native_audio_session_event_data_t),
 ]
 native_text_range_t._fields_ = [
     ("start", c_ulong),
@@ -1254,6 +1327,14 @@ native_application_event_t._fields_ = [
     ("data", native_application_event_data_t),
 ]
 native_control_size_list_t._fields_ = [
+    ("values", POINTER(c_int)),
+    ("count", c_long),
+]
+native_permission_list_t._fields_ = [
+    ("values", POINTER(c_int)),
+    ("count", c_long),
+]
+native_permission_status_list_t._fields_ = [
     ("values", POINTER(c_int)),
     ("count", c_long),
 ]
@@ -1639,6 +1720,25 @@ native_notification_manager_get_last_error = function("native_notification_manag
 native_notification_manager_add_listener = function("native_notification_manager_add_listener", c_uint64, [native_notification_event_callback_t, c_void_p, native_release_user_data_t])
 native_notification_manager_remove_listener = function("native_notification_manager_remove_listener", c_bool, [c_uint64])
 
+# permission_manager.h
+
+native_permission_result_free = function("native_permission_result_free", None, [POINTER(native_permission_result_t)])
+native_permission_list_free = function("native_permission_list_free", None, [POINTER(native_permission_list_t)])
+native_permission_status_list_free = function("native_permission_status_list_free", None, [POINTER(native_permission_status_list_t)])
+native_permission_batch_result_free = function("native_permission_batch_result_free", None, [c_uint64])
+native_permission_batch_result_get_permissions = function("native_permission_batch_result_get_permissions", native_permission_list_t, [c_uint64])
+native_permission_batch_result_get_statuses = function("native_permission_batch_result_get_statuses", native_permission_status_list_t, [c_uint64])
+native_permission_batch_result_get_status_for = function("native_permission_batch_result_get_status_for", c_int, [c_uint64, c_int])
+native_permission_batch_result_is_all_granted = function("native_permission_batch_result_is_all_granted", c_bool, [c_uint64])
+native_permission_batch_result_get_error_message = function("native_permission_batch_result_get_error_message", c_void_p, [c_uint64])
+native_permission_manager_is_supported = function("native_permission_manager_is_supported", c_bool, [])
+native_permission_manager_is_permission_supported = function("native_permission_manager_is_permission_supported", c_bool, [c_int])
+native_permission_manager_get_status = function("native_permission_manager_get_status", c_int, [c_int])
+native_permission_manager_is_rationale_recommended = function("native_permission_manager_is_rationale_recommended", c_bool, [c_int])
+native_permission_manager_request = function("native_permission_manager_request", None, [c_int, native_callback_permission_result_payload_t, c_void_p, native_release_user_data_t])
+native_permission_manager_request_multiple = function("native_permission_manager_request_multiple", None, [POINTER(native_permission_request_item_t), c_size_t, native_callback_permission_batch_result_payload_t, c_void_p, native_release_user_data_t])
+native_permission_manager_open_app_settings_async = function("native_permission_manager_open_app_settings_async", None, [native_bool_callback_t, c_void_p, native_release_user_data_t])
+
 # image.h
 
 native_image_free = function("native_image_free", None, [c_uint64])
@@ -1711,6 +1811,19 @@ native_audio_capturer_is_active = function("native_audio_capturer_is_active", c_
 native_audio_capturer_is_paused = function("native_audio_capturer_is_paused", c_bool, [c_uint64])
 native_audio_capturer_add_listener = function("native_audio_capturer_add_listener", c_uint64, [c_uint64, native_audio_capture_event_callback_t, c_void_p, native_release_user_data_t])
 native_audio_capturer_remove_listener = function("native_audio_capturer_remove_listener", c_bool, [c_uint64, c_uint64])
+
+# audio_session.h
+
+native_audio_session_is_supported = function("native_audio_session_is_supported", c_bool, [])
+native_audio_session_configure = function("native_audio_session_configure", c_bool, [c_int, c_bool])
+native_audio_session_get_category = function("native_audio_session_get_category", c_int, [])
+native_audio_session_set_active = function("native_audio_session_set_active", c_bool, [c_bool])
+native_audio_session_is_active = function("native_audio_session_is_active", c_bool, [])
+native_audio_session_set_speakerphone_on = function("native_audio_session_set_speakerphone_on", c_bool, [c_bool])
+native_audio_session_is_speakerphone_on = function("native_audio_session_is_speakerphone_on", c_bool, [])
+native_audio_session_get_current_route = function("native_audio_session_get_current_route", c_int, [])
+native_audio_session_add_listener = function("native_audio_session_add_listener", c_uint64, [native_audio_session_event_callback_t, c_void_p, native_release_user_data_t])
+native_audio_session_remove_listener = function("native_audio_session_remove_listener", c_bool, [c_uint64])
 
 # window_shape.h
 

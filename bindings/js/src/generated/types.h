@@ -34,6 +34,7 @@
 #include "capi/screen_capturer_c.h"
 #include "capi/screen_recorder_c.h"
 #include "capi/audio_capturer_c.h"
+#include "capi/audio_session_c.h"
 #include "capi/window_shape_c.h"
 #include "capi/window_shadow_c.h"
 #include "capi/view_c.h"
@@ -109,6 +110,7 @@ inline Value ToValue(const native_screen_recording_options_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_screen_recording_options_t* out, Arena& arena);
 inline Value ToValue(const native_screen_recording_event_t& event);
 inline Value ToValue(const native_audio_capture_event_t& event);
+inline Value ToValue(const native_audio_session_event_t& event);
 inline Value ToValue(const native_text_range_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_text_range_t* out, Arena& arena);
 inline Value ToValue(const native_text_measure_options_t& value);
@@ -756,6 +758,25 @@ inline Value ToValue(const native_audio_capture_event_t& event) {
     case NATIVE_AUDIO_CAPTURE_EVENT_TYPE_STOPPED:
       result.Set("type", Value::String("stopped"));
       result.Set("message", Value::String(event.data.stopped.message));
+      break;
+    default:
+      return Value::Null();
+  }
+  return result;
+}
+
+inline Value ToValue(const native_audio_session_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_AUDIO_SESSION_EVENT_TYPE_INTERRUPTED:
+      result.Set("type", Value::String("interrupted"));
+      result.Set("interruptionType", Value::Number(static_cast<double>(event.data.interrupted.interruption_type)));
+      result.Set("shouldResume", Value::Bool(event.data.interrupted.should_resume));
+      break;
+    case NATIVE_AUDIO_SESSION_EVENT_TYPE_ROUTE_CHANGED:
+      result.Set("type", Value::String("routeChanged"));
+      result.Set("reason", Value::Number(static_cast<double>(event.data.route_changed.reason)));
+      result.Set("currentRoute", Value::Number(static_cast<double>(event.data.route_changed.current_route)));
       break;
     default:
       return Value::Null();

@@ -45,6 +45,16 @@ from .audio_capturer import (
     AudioCaptureStoppedEvent,
     RunningApplication,
 )
+from .audio_session import (
+    AudioInterruptionType,
+    AudioRoute,
+    AudioRouteChangeReason,
+    AudioSession,
+    AudioSessionCategory,
+    AudioSessionEvent,
+    AudioSessionInterruptedEvent,
+    AudioSessionRouteChangedEvent,
+)
 from .canvas_view import (
     CanvasView,
     GradientStop,
@@ -399,6 +409,14 @@ __all__ = [
     "AudioCaptureSamplesEvent",
     "AudioCaptureStoppedEvent",
     "AudioCapturer",
+    "AudioInterruptionType",
+    "AudioRoute",
+    "AudioRouteChangeReason",
+    "AudioSession",
+    "AudioSessionCategory",
+    "AudioSessionEvent",
+    "AudioSessionInterruptedEvent",
+    "AudioSessionRouteChangedEvent",
     "Brightness",
     "Button",
     "ButtonClickedEvent",
