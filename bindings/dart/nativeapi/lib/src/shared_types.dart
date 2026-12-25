@@ -1288,6 +1288,48 @@ enum ResizeEdge {
   };
 }
 
+/// Outcome status of a WebAuthSession authentication attempt.
+enum WebAuthStatus {
+  /// Authentication succeeded and callback_url contains the redirect URL.
+  completed(0),
+
+  /// The user dismissed the browser session or Cancel() / destruction aborted it.
+  userCanceled(1),
+
+  /// The auth URL, callback scheme, or HTTPS callback target is invalid.
+  invalidUrl(2),
+
+  /// No eligible presentation window or UI context was available to display the session.
+  presentationContextMissing(3),
+
+  /// Another WebAuthSession is already active in this process.
+  sessionAlreadyActive(4),
+
+  /// No supported system browser or authentication backend is available on this platform.
+  browserUnavailable(5),
+
+  /// The authentication session failed due to an unexpected platform or runtime error.
+  failed(6);
+
+  /// Creates a [WebAuthStatus] with its native integer [value].
+  const WebAuthStatus(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [WebAuthStatus] matching [value], falling back to [WebAuthStatus.completed].
+  static WebAuthStatus fromValue(int value) => switch (value) {
+    0 => WebAuthStatus.completed,
+    1 => WebAuthStatus.userCanceled,
+    2 => WebAuthStatus.invalidUrl,
+    3 => WebAuthStatus.presentationContextMissing,
+    4 => WebAuthStatus.sessionAlreadyActive,
+    5 => WebAuthStatus.browserUnavailable,
+    6 => WebAuthStatus.failed,
+    _ => WebAuthStatus.completed,
+  };
+}
+
 /// What happens to dragged data when it is dropped.
 ///
 /// A DragSource offers one operation and a DropTarget accepts one; a drop only happens when the two agree. Some SDKs cannot constrain the source offer; check DragSource::IsOperationSelectionSupported() for that capability.

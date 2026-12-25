@@ -242,6 +242,9 @@ static inline native_virtual_list_set_scrolled_handler_callback_t go_get_native_
 extern void goCall_native_virtual_list_set_teardown_slot_handler_callback_t(uintptr_t handle, long long arg0);
 static inline void go_native_virtual_list_set_teardown_slot_handler_callback_t(long long arg0, void* data) { if (!data) return; goCall_native_virtual_list_set_teardown_slot_handler_callback_t(*(uintptr_t*)data, arg0); }
 static inline native_virtual_list_set_teardown_slot_handler_callback_t go_get_native_virtual_list_set_teardown_slot_handler_callback_t(void) { return go_native_virtual_list_set_teardown_slot_handler_callback_t; }
+extern void goCall_native_web_auth_session_start_callback_t(uintptr_t handle, void* arg0, native_event_delivery_t delivery);
+static inline void go_native_web_auth_session_start_callback_t(const native_web_auth_result_t* arg0, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_web_auth_session_start_callback_t(*(uintptr_t*)data, (void*)arg0, delivery); }
+static inline native_web_auth_session_start_callback_t go_get_native_web_auth_session_start_callback_t(void) { return go_native_web_auth_session_start_callback_t; }
 extern void goCall_native_window_manager_set_will_hide_hook_callback_t(uintptr_t handle, unsigned int arg0);
 static inline void go_native_window_manager_set_will_hide_hook_callback_t(unsigned int arg0, void* data) { if (!data) return; goCall_native_window_manager_set_will_hide_hook_callback_t(*(uintptr_t*)data, arg0); }
 static inline native_window_manager_set_will_hide_hook_callback_t go_get_native_window_manager_set_will_hide_hook_callback_t(void) { return go_native_window_manager_set_will_hide_hook_callback_t; }

@@ -42,6 +42,7 @@
 #include "capi/canvas_view_c.h"
 #include "capi/window_taskbar_c.h"
 #include "capi/window_c.h"
+#include "capi/web_auth_session_c.h"
 #include "capi/window_manager_c.h"
 #include "capi/window_drag_session_c.h"
 #include "capi/drag_source_c.h"
@@ -123,6 +124,8 @@ inline Value ToValue(const native_taskbar_flash_options_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_taskbar_flash_options_t* out, Arena& arena);
 inline Value ToValue(const native_taskbar_event_t& event);
 inline Value ToValue(const native_window_event_t& event);
+inline Value ToValue(const native_web_auth_result_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_web_auth_result_t* out, Arena& arena);
 inline Value ToValue(const native_window_drag_event_t& event);
 inline Value ToValue(const native_drag_source_event_t& event);
 inline Value ToValue(const native_drop_target_event_t& event);
@@ -1103,6 +1106,26 @@ inline Value ToValue(const native_window_event_t& event) {
   }
   result.Set("windowId", Value::Number(static_cast<double>(event.window_id)));
   return result;
+}
+
+inline Value ToValue(const native_web_auth_result_t& value) {
+  Value result = Value::Object();
+  result.Set("status", Value::Number(static_cast<double>(value.status)));
+  result.Set("callbackUrl", Value::String(value.callback_url));
+  result.Set("errorMessage", Value::String(value.error_message));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_web_auth_result_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "WebAuthResult")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "status", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->status)) return false;
+  if (!GetField(env, value, "callbackUrl", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->callback_url)) return false;
+  if (!GetField(env, value, "errorMessage", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->error_message)) return false;
+  return true;
 }
 
 inline Value ToValue(const native_window_drag_event_t& event) {

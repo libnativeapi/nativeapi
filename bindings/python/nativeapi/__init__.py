@@ -304,6 +304,11 @@ from .view_controls import (
 from .virtual_list import (
     VirtualList,
 )
+from .web_auth_session import (
+    WebAuthResult,
+    WebAuthSession,
+    WebAuthStatus,
+)
 from .window import (
     Brightness,
     ResizeEdge,
@@ -589,6 +594,9 @@ __all__ = [
     "ViewUpdatingEvent",
     "VirtualList",
     "VisualEffect",
+    "WebAuthResult",
+    "WebAuthSession",
+    "WebAuthStatus",
     "Window",
     "WindowBlurredEvent",
     "WindowCloseRequestedEvent",

@@ -2127,6 +2127,49 @@ typedef native_window_event_callback_t_async =
         )
       >
     >;
+
+enum native_web_auth_status_t {
+  NATIVE_WEB_AUTH_STATUS_COMPLETED(0),
+  NATIVE_WEB_AUTH_STATUS_USER_CANCELED(1),
+  NATIVE_WEB_AUTH_STATUS_INVALID_URL(2),
+  NATIVE_WEB_AUTH_STATUS_PRESENTATION_CONTEXT_MISSING(3),
+  NATIVE_WEB_AUTH_STATUS_SESSION_ALREADY_ACTIVE(4),
+  NATIVE_WEB_AUTH_STATUS_BROWSER_UNAVAILABLE(5),
+  NATIVE_WEB_AUTH_STATUS_FAILED(6);
+
+  final int value;
+  const native_web_auth_status_t(this.value);
+  static native_web_auth_status_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_web_auth_status_t: $value',
+    ),
+  );
+}
+
+typedef native_web_auth_session_start_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_web_auth_result_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+
+final class native_web_auth_result_t extends Struct {
+  @UnsignedInt()
+  external int statusAsInt;
+  native_web_auth_status_t get status =>
+      native_web_auth_status_t.fromValue(statusAsInt);
+  set status(native_web_auth_status_t value) => statusAsInt = value.value;
+  external Pointer<Char> callback_url;
+  external Pointer<Char> error_message;
+}
+
+typedef native_web_auth_session_t = Uint64;
+const int NATIVE_INVALID_WEB_AUTH_SESSION = 0;
 typedef native_window_manager_set_will_show_hook_callback_t =
     Pointer<NativeFunction<Void Function(UnsignedInt, Pointer<Void>)>>;
 typedef native_window_manager_set_will_hide_hook_callback_t =
@@ -6218,6 +6261,79 @@ external int native_window_add_listener_async(
 );
 @Native<Bool Function(native_window_t, native_listener_id_t)>()
 external bool native_window_remove_listener(int window, int listener_id);
+@Native<Void Function(Pointer<native_web_auth_result_t>)>()
+external void native_web_auth_result_free(
+  Pointer<native_web_auth_result_t> value,
+);
+@Native<native_web_auth_session_t Function(Pointer<Char>, Pointer<Char>)>()
+external int native_web_auth_session_create(
+  Pointer<Char> auth_url,
+  Pointer<Char> callback_scheme,
+);
+@Native<Bool Function()>()
+external bool native_web_auth_session_is_supported();
+@Native<Bool Function()>()
+external bool native_web_auth_session_is_ephemeral_supported();
+@Native<Pointer<Char> Function(native_web_auth_session_t)>()
+external Pointer<Char> native_web_auth_session_get_auth_url(
+  int web_auth_session,
+);
+@Native<Pointer<Char> Function(native_web_auth_session_t)>()
+external Pointer<Char> native_web_auth_session_get_callback_scheme(
+  int web_auth_session,
+);
+@Native<
+  Void Function(native_web_auth_session_t, Pointer<Char>, Pointer<Char>)
+>()
+external void native_web_auth_session_set_callback_https_target(
+  int web_auth_session,
+  Pointer<Char> host,
+  Pointer<Char> path,
+);
+@Native<Pointer<Char> Function(native_web_auth_session_t)>()
+external Pointer<Char> native_web_auth_session_get_callback_https_host(
+  int web_auth_session,
+);
+@Native<Pointer<Char> Function(native_web_auth_session_t)>()
+external Pointer<Char> native_web_auth_session_get_callback_https_path(
+  int web_auth_session,
+);
+@Native<Void Function(native_web_auth_session_t, Bool)>()
+external void native_web_auth_session_set_prefers_ephemeral(
+  int web_auth_session,
+  bool is_ephemeral,
+);
+@Native<Bool Function(native_web_auth_session_t)>()
+external bool native_web_auth_session_is_prefers_ephemeral(
+  int web_auth_session,
+);
+@Native<Void Function(native_web_auth_session_t, native_window_t)>()
+external void native_web_auth_session_set_parent_window(
+  int web_auth_session,
+  int window,
+);
+@Native<native_window_t Function(native_web_auth_session_t)>()
+external int native_web_auth_session_get_parent_window(int web_auth_session);
+@Native<Bool Function(native_web_auth_session_t)>()
+external bool native_web_auth_session_is_active(int web_auth_session);
+@Native<
+  Bool Function(
+    native_web_auth_session_t,
+    native_web_auth_session_start_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external bool native_web_auth_session_start(
+  int web_auth_session,
+  native_web_auth_session_start_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<Void Function(native_web_auth_session_t)>()
+external void native_web_auth_session_cancel(int web_auth_session);
+@Native<Void Function(native_web_auth_session_t)>()
+external void native_web_auth_session_free(int web_auth_session);
 @Native<native_window_t Function(native_window_id_t)>()
 external int native_window_manager_get(int id);
 @Native<native_window_list_t Function()>()

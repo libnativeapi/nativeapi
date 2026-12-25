@@ -38,6 +38,7 @@ export * from "./virtual_list.ts";
 export * from "./canvas_view.ts";
 export * from "./window_taskbar.ts";
 export * from "./window.ts";
+export * from "./web_auth_session.ts";
 export * from "./window_manager.ts";
 export * from "./window_drag_session.ts";
 export * from "./drag_source.ts";

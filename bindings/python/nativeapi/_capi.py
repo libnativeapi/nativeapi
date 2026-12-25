@@ -373,6 +373,10 @@ class native_window_event_t(Structure):
     pass
 
 
+class native_web_auth_result_t(Structure):
+    pass
+
+
 class native_window_drag_event_t(Structure):
     pass
 
@@ -609,6 +613,12 @@ native_callback_bool_std_vector_std_string_payload_t = CFUNCTYPE(
 native_callback_url_open_result_payload_t = CFUNCTYPE(
     None,
     POINTER(native_url_open_result_t),
+    c_uint64,
+    c_void_p,
+)
+native_callback_web_auth_result_payload_t = CFUNCTYPE(
+    None,
+    POINTER(native_web_auth_result_t),
     c_uint64,
     c_void_p,
 )
@@ -1091,6 +1101,11 @@ native_window_event_t._fields_ = [
     ("type", c_int),
     ("window_id", c_uint),
     ("data", native_window_event_data_t),
+]
+native_web_auth_result_t._fields_ = [
+    ("status", c_int),
+    ("callback_url", c_char_p),
+    ("error_message", c_char_p),
 ]
 native_window_drag_event_t._fields_ = [
     ("type", c_int),
@@ -2199,6 +2214,26 @@ native_window_start_dragging = function("native_window_start_dragging", None, [c
 native_window_start_resizing = function("native_window_start_resizing", None, [c_uint64, c_int])
 native_window_add_listener = function("native_window_add_listener", c_uint64, [c_uint64, native_window_event_callback_t, c_void_p, native_release_user_data_t])
 native_window_remove_listener = function("native_window_remove_listener", c_bool, [c_uint64, c_uint64])
+
+# web_auth_session.h
+
+native_web_auth_result_free = function("native_web_auth_result_free", None, [POINTER(native_web_auth_result_t)])
+native_web_auth_session_free = function("native_web_auth_session_free", None, [c_uint64])
+native_web_auth_session_create = function("native_web_auth_session_create", c_uint64, [c_char_p, c_char_p])
+native_web_auth_session_is_supported = function("native_web_auth_session_is_supported", c_bool, [])
+native_web_auth_session_is_ephemeral_supported = function("native_web_auth_session_is_ephemeral_supported", c_bool, [])
+native_web_auth_session_get_auth_url = function("native_web_auth_session_get_auth_url", c_void_p, [c_uint64])
+native_web_auth_session_get_callback_scheme = function("native_web_auth_session_get_callback_scheme", c_void_p, [c_uint64])
+native_web_auth_session_set_callback_https_target = function("native_web_auth_session_set_callback_https_target", None, [c_uint64, c_char_p, c_char_p])
+native_web_auth_session_get_callback_https_host = function("native_web_auth_session_get_callback_https_host", c_void_p, [c_uint64])
+native_web_auth_session_get_callback_https_path = function("native_web_auth_session_get_callback_https_path", c_void_p, [c_uint64])
+native_web_auth_session_set_prefers_ephemeral = function("native_web_auth_session_set_prefers_ephemeral", None, [c_uint64, c_bool])
+native_web_auth_session_is_prefers_ephemeral = function("native_web_auth_session_is_prefers_ephemeral", c_bool, [c_uint64])
+native_web_auth_session_set_parent_window = function("native_web_auth_session_set_parent_window", None, [c_uint64, c_uint64])
+native_web_auth_session_get_parent_window = function("native_web_auth_session_get_parent_window", c_uint64, [c_uint64])
+native_web_auth_session_is_active = function("native_web_auth_session_is_active", c_bool, [c_uint64])
+native_web_auth_session_start = function("native_web_auth_session_start", c_bool, [c_uint64, native_callback_web_auth_result_payload_t, c_void_p, native_release_user_data_t])
+native_web_auth_session_cancel = function("native_web_auth_session_cancel", None, [c_uint64])
 
 # window_manager.h
 

@@ -2167,6 +2167,57 @@
       ]
     },
     {
+      "id": "web_auth_session",
+      "header": "web_auth_session.h",
+      "items": [
+        {
+          "key": "WebAuthSession",
+          "kind": "class",
+          "summary": "System secure browser authentication session for OAuth 2.0 / OIDC / SSO (IdTypeTag = 48).",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "WebAuthResult",
+          "kind": "struct",
+          "summary": "Result delivered once when a WebAuthSession finishes or fails.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "WebAuthStatus",
+          "kind": "enum",
+          "summary": "Outcome status of a WebAuthSession authentication attempt.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "window_manager",
       "header": "window_manager.h",
       "items": [

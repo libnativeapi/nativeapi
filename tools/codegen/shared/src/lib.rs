@@ -49,6 +49,7 @@ pub const API_HEADERS: &[&str] = &[
     "canvas_view.h",
     "window_taskbar.h",
     "window.h",
+    "web_auth_session.h",
     "window_manager.h",
     "window_drag_session.h",
     "drag_source.h",
