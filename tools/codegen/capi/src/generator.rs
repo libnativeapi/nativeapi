@@ -642,7 +642,28 @@ fn render_c_header(
         }
     }
 
-    let callback_structs: BTreeSet<String> = collect_callbacks(header, prefix)
+    let callbacks = collect_callbacks(header, prefix);
+    let callback_handles: BTreeSet<String> = callbacks
+        .iter()
+        .flat_map(|callback| &callback.params)
+        .filter_map(|ty| match ty.unwrap_optional() {
+            TypeRef::Object { name, .. } => Some(name.clone()),
+            TypeRef::Vector { element } => match element.as_ref() {
+                TypeRef::Object { name, .. } => Some(name.clone()),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect();
+    for class in header
+        .classes
+        .iter()
+        .filter(|class| class.is_instance() && callback_handles.contains(&class.name))
+    {
+        render_c_handle_types(&mut out, class, listed.contains(&class.name), prefix);
+    }
+
+    let callback_structs: BTreeSet<String> = callbacks
         .iter()
         .flat_map(|callback| &callback.params)
         .filter_map(|ty| match ty.unwrap_optional() {
@@ -659,7 +680,7 @@ fn render_c_header(
         emit!(out, "typedef struct {name} {name};");
     }
     // Function-pointer typedefs come before anything that names them.
-    for callback in collect_callbacks(header, prefix) {
+    for callback in callbacks {
         render_callback_typedef(&mut out, &callback, prefix);
     }
 
@@ -674,7 +695,11 @@ fn render_c_header(
 
     // Opaque handle for every instance class; list types only where some API
     // actually returns a vector of them.
-    for class in header.classes.iter().filter(|class| class.is_instance()) {
+    for class in header
+        .classes
+        .iter()
+        .filter(|class| class.is_instance() && !callback_handles.contains(&class.name))
+    {
         render_c_handle_types(&mut out, class, listed.contains(&class.name), prefix);
     }
 
@@ -2171,6 +2196,86 @@ mod tests {
         assert_eq!(
             cpp_payload_type(&image),
             "std::shared_ptr<nativeapi::Image>"
+        );
+    }
+
+    #[test]
+    fn same_header_callback_handle_typedef_precedes_callback_typedef() {
+        let header = Header {
+            path: "contact_picker.h".into(),
+            stem: "contact_picker".into(),
+            namespace: "nativeapi".into(),
+            aliases: vec![],
+            enums: vec![],
+            structs: vec![],
+            classes: vec![
+                Class {
+                    name: "ContactPickSession".into(),
+                    qualified_name: "nativeapi::ContactPickSession".into(),
+                    kind: codegen_shared::ir::ClassKind::Instance,
+                    native_object: false,
+                    base: None,
+                    constructors: vec![],
+                    methods: vec![],
+                    event: None,
+                },
+                Class {
+                    name: "ContactPicker".into(),
+                    qualified_name: "nativeapi::ContactPicker".into(),
+                    kind: codegen_shared::ir::ClassKind::Singleton,
+                    native_object: false,
+                    base: None,
+                    constructors: vec![],
+                    methods: vec![Method {
+                        name: "PickContacts".into(),
+                        return_type: TypeRef::Void,
+                        params: vec![Param {
+                            name: "callback".into(),
+                            ty: TypeRef::Callback {
+                                params: vec![TypeRef::Object {
+                                    name: "ContactPickSession".into(),
+                                    qualified_name: "nativeapi::ContactPickSession".into(),
+                                    shared: true,
+                                }],
+                            },
+                            has_default: false,
+                        }],
+                        is_const: false,
+                        is_static: false,
+                    }],
+                    event: None,
+                },
+            ],
+            events: vec![],
+        };
+        let api = Api {
+            headers: vec![header],
+            diagnostics: vec![],
+            docs: Default::default(),
+        };
+        let origins = codegen_shared::naming::type_origins(&api);
+        let rendered = render_c_header(
+            &api,
+            &api.headers[0],
+            &origins,
+            &BTreeSet::new(),
+            Path::new("."),
+            "native_",
+        );
+        let handle_pos = rendered
+            .find("typedef uint64_t native_contact_pick_session_t;")
+            .expect("handle typedef missing");
+        let cb_pos = rendered
+            .find("typedef void (*native_contact_picker_pick_contacts_callback_t)(")
+            .expect("callback typedef missing");
+        assert!(
+            handle_pos < cb_pos,
+            "handle typedef must precede callback typedef in generated C header"
+        );
+        assert_eq!(
+            rendered.matches("typedef uint64_t native_contact_pick_session_t;").count(),
+            1,
+            "handle typedef must not be duplicated"
         );
     }
 

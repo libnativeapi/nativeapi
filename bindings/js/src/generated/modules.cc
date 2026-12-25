@@ -27,6 +27,7 @@ void RegisterSecureStorage(napi_env env, napi_value exports);
 void RegisterLaunchAtLogin(napi_env env, napi_value exports);
 void RegisterMessageDialog(napi_env env, napi_value exports);
 void RegisterFileDialog(napi_env env, napi_value exports);
+void RegisterContactPicker(napi_env env, napi_value exports);
 void RegisterNotificationManager(napi_env env, napi_value exports);
 void RegisterImage(napi_env env, napi_value exports);
 void RegisterCaptureSource(napi_env env, napi_value exports);
@@ -78,6 +79,7 @@ void RegisterGenerated(napi_env env, napi_value exports) {
   RegisterLaunchAtLogin(env, exports);
   RegisterMessageDialog(env, exports);
   RegisterFileDialog(env, exports);
+  RegisterContactPicker(env, exports);
   RegisterNotificationManager(env, exports);
   RegisterImage(env, exports);
   RegisterCaptureSource(env, exports);

@@ -34,6 +34,7 @@ pub const API_HEADERS: &[&str] = &[
     "launch_at_login.h",
     "message_dialog.h",
     "file_dialog.h",
+    "contact_picker.h",
     "notification_manager.h",
     "image.h",
     "capture_source.h",

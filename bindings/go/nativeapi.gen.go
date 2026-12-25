@@ -2703,6 +2703,115 @@ func (fd *FileDialog) LastError() string {
 	return C.GoString(result)
 }
 
+type ContactPickStatus int32
+
+const (
+	ContactPickStatusOk          ContactPickStatus = 0
+	ContactPickStatusCancelled   ContactPickStatus = 1
+	ContactPickStatusFailed      ContactPickStatus = 2
+	ContactPickStatusUnsupported ContactPickStatus = 3
+)
+
+type PickedContact struct{ *nativeHandle }
+
+func wrapPickedContact(value uint64, borrowed bool) *PickedContact {
+	if value == 0 {
+		return nil
+	}
+	return wrapPickedContactState(newNativeHandle(value, borrowed))
+}
+func wrapPickedContactState(state *nativeHandle) *PickedContact {
+	return &PickedContact{state}
+}
+func (pc *PickedContact) nativeHandleValue() uint64 {
+	if pc == nil || pc.nativeHandle == nil {
+		return 0
+	}
+	return pc.nativeHandle.nativeHandleValue()
+}
+func (pc *PickedContact) Release() {
+	if pc.nativeHandleValue() != 0 {
+		releaseNativeHandle(pc.nativeHandle, func(v uint64) { C.native_picked_contact_free(C.native_picked_contact_t(v)) })
+	}
+}
+func (pc *PickedContact) Identifier() string {
+	result := C.native_picked_contact_get_identifier(C.native_picked_contact_t(pc.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (pc *PickedContact) DisplayName() string {
+	result := C.native_picked_contact_get_display_name(C.native_picked_contact_t(pc.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (pc *PickedContact) PhoneNumbers() []string {
+	result := C.native_picked_contact_get_phone_numbers(C.native_picked_contact_t(pc.nativeHandleValue()))
+	defer C.native_string_list_free(&result)
+	return stringsFromC(result)
+}
+func (pc *PickedContact) Emails() []string {
+	result := C.native_picked_contact_get_emails(C.native_picked_contact_t(pc.nativeHandleValue()))
+	defer C.native_string_list_free(&result)
+	return stringsFromC(result)
+}
+
+type ContactPickSession struct{ *nativeHandle }
+
+func wrapContactPickSession(value uint64, borrowed bool) *ContactPickSession {
+	if value == 0 {
+		return nil
+	}
+	return wrapContactPickSessionState(newNativeHandle(value, borrowed))
+}
+func wrapContactPickSessionState(state *nativeHandle) *ContactPickSession {
+	return &ContactPickSession{state}
+}
+func (cps *ContactPickSession) nativeHandleValue() uint64 {
+	if cps == nil || cps.nativeHandle == nil {
+		return 0
+	}
+	return cps.nativeHandle.nativeHandleValue()
+}
+func (cps *ContactPickSession) Release() {
+	if cps.nativeHandleValue() != 0 {
+		releaseNativeHandle(cps.nativeHandle, func(v uint64) { C.native_contact_pick_session_free(C.native_contact_pick_session_t(v)) })
+	}
+}
+func (cps *ContactPickSession) Status() ContactPickStatus {
+	result := C.native_contact_pick_session_get_status(C.native_contact_pick_session_t(cps.nativeHandleValue()))
+	return ContactPickStatus(result)
+}
+func (cps *ContactPickSession) ErrorMessage() string {
+	result := C.native_contact_pick_session_get_error_message(C.native_contact_pick_session_t(cps.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (cps *ContactPickSession) Contacts() []*PickedContact {
+	result := C.native_contact_pick_session_get_contacts(C.native_contact_pick_session_t(cps.nativeHandleValue()))
+	defer C.native_picked_contact_list_release(&result)
+	return listPickedContactFromC(result, false)
+}
+
+type contactPicker struct{}
+
+var ContactPicker = contactPicker{}
+
+func (cp contactPicker) IsSupported() bool {
+	result := C.native_contact_picker_is_supported()
+	return bool(result)
+}
+func (cp contactPicker) PickContacts(allowMultiple bool, callback func(*ContactPickSession)) {
+	var cArg1Fn C.native_contact_picker_pick_contacts_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if callback != nil {
+		cArg1Data = newCallback(callback)
+		cArg1Fn = C.native_contact_picker_pick_contacts_callback_t(C.go_get_native_contact_picker_pick_contacts_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_contact_picker_pick_contacts(C.bool(allowMultiple), cArg1Fn, cArg1Data, cArg1Release)
+}
+
 type NotificationShortcutPolicy int32
 
 const (
@@ -8802,6 +8911,13 @@ func listMenuItemFromC(raw C.native_menu_item_list_t, borrowed bool) []*MenuItem
 	}
 	return result
 }
+func listPickedContactFromC(raw C.native_picked_contact_list_t, borrowed bool) []*PickedContact {
+	result := make([]*PickedContact, int(raw.count))
+	for i, handle := range unsafe.Slice(raw.picked_contacts, int(raw.count)) {
+		result[i] = wrapPickedContact(uint64(handle), borrowed)
+	}
+	return result
+}
 func listRunningApplicationFromC(raw C.native_running_application_list_t, borrowed bool) []*RunningApplication {
 	result := make([]*RunningApplication, int(raw.count))
 	for i, handle := range unsafe.Slice(raw.running_applications, int(raw.count)) {
@@ -9097,6 +9213,22 @@ func goCall_native_clipboard_write_async_callback_t(handle C.uintptr_t, arg0 C.b
 func goCall_native_clipboard_write_text_async_callback_t(handle C.uintptr_t, arg0 C.bool) {
 	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
+//export goCall_native_contact_picker_pick_contacts_callback_t
+func goCall_native_contact_picker_pick_contacts_callback_t(handle C.uintptr_t, arg0 C.native_contact_pick_session_t, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	cgo.Handle(handle).Value().(func(*ContactPickSession))(wrapContactPickSession(uint64(C.native_handle_retain(arg0)), false))
+	accept = true
 }
 
 //export goCall_native_file_dialog_open_async_callback_t

@@ -8,6 +8,7 @@ export 'audio_capturer.dart';
 export 'canvas_view.dart';
 export 'capture_source.dart';
 export 'clipboard.dart';
+export 'contact_picker.dart';
 export 'device_info.dart';
 export 'dialog.dart';
 export 'display.dart';
