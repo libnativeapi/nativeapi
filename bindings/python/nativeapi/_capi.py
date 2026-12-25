@@ -1545,6 +1545,13 @@ native_launch_at_login_enable = function("native_launch_at_login_enable", c_bool
 native_launch_at_login_disable = function("native_launch_at_login_disable", c_bool, [c_uint64])
 native_launch_at_login_is_enabled = function("native_launch_at_login_is_enabled", c_bool, [c_uint64])
 
+# background_task.h
+
+native_background_task_manager_is_supported = function("native_background_task_manager_is_supported", c_bool, [])
+native_background_task_manager_begin_task = function("native_background_task_manager_begin_task", c_uint64, [c_char_p, native_void_callback_t, c_void_p, native_release_user_data_t])
+native_background_task_manager_end_task = function("native_background_task_manager_end_task", c_bool, [c_uint64])
+native_background_task_manager_get_remaining_time_ms = function("native_background_task_manager_get_remaining_time_ms", c_longlong, [c_uint64])
+
 # message_dialog.h
 
 native_message_dialog_free = function("native_message_dialog_free", None, [c_uint64])

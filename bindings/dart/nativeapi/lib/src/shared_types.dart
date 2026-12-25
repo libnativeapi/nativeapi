@@ -374,6 +374,11 @@ enum ControlSize {
   };
 }
 
+/// Opaque identifier for an active transient background task lease.
+///
+/// Non-zero values identify an active lease acquired via BackgroundTaskManager::BeginTask(). Zero represents an invalid or failed task request.
+typedef BackgroundTaskId = int;
+
 /// Result of the most recently dismissed extended dialog. None while open.
 enum MessageDialogResult {
   none(0),

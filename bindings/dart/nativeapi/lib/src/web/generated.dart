@@ -867,6 +867,16 @@ class LaunchAtLogin {
   bool get isEnabled => unsupported();
 }
 
+class BackgroundTaskManager {
+  const BackgroundTaskManager._();
+  static const BackgroundTaskManager instance = BackgroundTaskManager._();
+  bool isSupported() => unsupported();
+  BackgroundTaskId beginTask(String reason, void Function() onExpiration) =>
+      unsupported();
+  bool endTask(BackgroundTaskId taskId) => unsupported();
+  int getRemainingTimeMs(BackgroundTaskId taskId) => unsupported();
+}
+
 class MessageDialog {
   MessageDialog.fromHandle(this.nativeHandle);
   MessageDialog.borrowed(this.nativeHandle);

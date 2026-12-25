@@ -25,6 +25,7 @@ void RegisterFontManager(napi_env env, napi_value exports);
 void RegisterPreferences(napi_env env, napi_value exports);
 void RegisterSecureStorage(napi_env env, napi_value exports);
 void RegisterLaunchAtLogin(napi_env env, napi_value exports);
+void RegisterBackgroundTask(napi_env env, napi_value exports);
 void RegisterMessageDialog(napi_env env, napi_value exports);
 void RegisterFileDialog(napi_env env, napi_value exports);
 void RegisterNotificationManager(napi_env env, napi_value exports);
@@ -76,6 +77,7 @@ void RegisterGenerated(napi_env env, napi_value exports) {
   RegisterPreferences(env, exports);
   RegisterSecureStorage(env, exports);
   RegisterLaunchAtLogin(env, exports);
+  RegisterBackgroundTask(env, exports);
   RegisterMessageDialog(env, exports);
   RegisterFileDialog(env, exports);
   RegisterNotificationManager(env, exports);

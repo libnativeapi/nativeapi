@@ -173,6 +173,8 @@ pub type native_font_manager_event_callback_t_async = Option<unsafe extern "C" f
 pub type native_preferences_t = u64;
 pub type native_secure_storage_t = u64;
 pub type native_launch_at_login_t = u64;
+pub type native_background_task_id_t = c_ulonglong;
+pub type native_background_task_manager_begin_task_callback_t = Option<unsafe extern "C" fn(user_data: *mut c_void)>;
 pub type native_message_dialog_result_t = c_int;
 pub const NATIVE_MESSAGE_DIALOG_RESULT_NONE: native_message_dialog_result_t = 0;
 pub const NATIVE_MESSAGE_DIALOG_RESULT_PRIMARY: native_message_dialog_result_t = 1;
@@ -922,6 +924,10 @@ unsafe extern "C" {
     pub fn native_launch_at_login_disable(launch_at_login: native_launch_at_login_t) -> bool;
     pub fn native_launch_at_login_is_enabled(launch_at_login: native_launch_at_login_t) -> bool;
     pub fn native_launch_at_login_free(launch_at_login: native_launch_at_login_t);
+    pub fn native_background_task_manager_is_supported() -> bool;
+    pub fn native_background_task_manager_begin_task(reason: *const c_char, on_expiration: native_background_task_manager_begin_task_callback_t, on_expiration_user_data: *mut c_void, on_expiration_release_user_data: native_release_user_data_t) -> native_background_task_id_t;
+    pub fn native_background_task_manager_end_task(task_id: native_background_task_id_t) -> bool;
+    pub fn native_background_task_manager_get_remaining_time_ms(task_id: native_background_task_id_t) -> c_longlong;
     pub fn native_message_dialog_create(title: *const c_char, message: *const c_char) -> native_message_dialog_t;
     pub fn native_message_dialog_is_extended_supported() -> bool;
     pub fn native_message_dialog_set_buttons(message_dialog: native_message_dialog_t, primary: *const c_char, secondary: *const c_char, close: *const c_char) -> bool;

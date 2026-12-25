@@ -10,6 +10,7 @@ pub mod accessibility_manager;
 pub mod app_info;
 pub mod application;
 pub mod audio_capturer;
+pub mod background_task;
 pub mod canvas_view;
 pub mod capture_source;
 pub mod clipboard;
@@ -62,6 +63,7 @@ pub use accessibility_manager::{AccessibilityPreferenceState, AccessibilityAnnou
 pub use app_info::{AppInfo};
 pub use application::{LogLevel, SystemShutdownReason, SystemSessionChangeReason, FrontmostApplication, ApplicationEvent, Application};
 pub use audio_capturer::{AudioCaptureEvent, RunningApplication, RunningApplicationRef, AudioCapturer, AudioCapturerRef};
+pub use background_task::{BackgroundTaskId, BackgroundTaskManager};
 pub use canvas_view::{PathCommand, GradientStop, CanvasView, CanvasViewRef};
 pub use capture_source::{CaptureSourceType, CaptureSource, CaptureSourceRef};
 pub use clipboard::{ClipboardData, ClipboardEvent, Clipboard, ClipboardScope, ClipboardScopeRef};
