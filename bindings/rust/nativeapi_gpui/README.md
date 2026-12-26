@@ -1,27 +1,38 @@
 # nativeapi_gpui
 
-Control the native window behind a [GPUI](https://www.gpui.rs) view on macOS and Windows. GPUI renders the content. [`nativeapi`](https://crates.io/crates/nativeapi) controls the title bar, shape, position and other window properties.
+Use [nativeapi](https://crates.io/crates/nativeapi) in [GPUI](https://www.gpui.rs) apps on Linux, macOS and Windows. Convert geometry and colors, forward native events to GPUI entities and connect system tray menus to your UI.
 
 English | [简体中文](https://github.com/libnativeapi/nativeapi/blob/main/bindings/rust/nativeapi_gpui/README-ZH.md) · [Installation](#installation) · [Rust guide](https://github.com/libnativeapi/nativeapi/blob/main/bindings/rust/README.md)
 
-## Customize a window
+## Linux, macOS and Windows
+
+| Feature | What you can do | Example or API |
+| --- | --- | --- |
+| Geometry and colors | Convert points, sizes, bounds and colors between GPUI and nativeapi. | [`ToNative` and `ToGpui`](https://github.com/libnativeapi/nativeapi/blob/main/bindings/rust/nativeapi_gpui/src/conversions.rs) |
+| Events | Deliver nativeapi window and drag events to a GPUI entity. | [Event subscriptions](https://github.com/libnativeapi/nativeapi/blob/main/bindings/rust/nativeapi_gpui/src/events.rs) |
+| Tray menus | Change a tray icon and handle its menu actions from GPUI. | [Tray icon](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_tray_icon_example) |
+
+On Linux, check `TrayManager::is_supported()` before showing tray controls. The desktop shell manages the tray menu.
+
+## GPUI window controls on macOS and Windows
+
+The window examples below use `WindowExt::native_window()` to wrap an `NSWindow` on macOS or an `HWND` on Windows. **On Linux this method returns `None`** because GPUI does not use the `GtkWindow` handle that nativeapi expects.
+
+### Customize a window
 
 | Feature | What you can do | Example or API |
 | --- | --- | --- |
 | Window controls | Get the platform window with `WindowExt::native_window()`, pin it or track size changes. | [Control panel](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_window_example) |
 | Custom title bar | Hide the system title bar. Use `DragToMoveArea` to move the window and `DragToResizeArea` to resize it. | [Title bar](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_window_title_bar_example) · [Drag areas](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_window_drag_areas_example) |
 | Shapes and effects | Clip a window to a custom outline or apply a translucent background. | [Shapes](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_shaped_window_example) · [Effects](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_visual_effect_example) |
-| Tray menus | Change a tray icon and handle its menu actions from GPUI. | [Tray icon](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_tray_icon_example) |
 
-## Coordinate multiple windows
+### Coordinate multiple windows
 
 | Feature | What you can do | Example or API |
 | --- | --- | --- |
 | Window placement | Position several windows in the primary display’s work area before showing them. | [Window layout](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_multiple_window_example) |
 | Floating toolbar | Follow a parent window as it moves, resizes or minimizes. | [Toolbar](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_floating_toolbar_example) |
 | Detachable content | Drag a panel into its own window or move tabs between windows. | [Panels](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_detachable_window_example) · [Tabs](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_browser_tabs_example) |
-
-**Platform support.** `native_window()` wraps an `NSWindow` on macOS or an `HWND` on Windows. On Linux it returns `None` because GPUI does not use the `GtkWindow` handle that nativeapi expects.
 
 ## Installation
 
@@ -34,7 +45,7 @@ nativeapi_gpui = "0.6.4"
 gpui = { version = "0.2.2", features = ["runtime_shaders"] }
 ```
 
-## Pin a GPUI window
+## Pin a GPUI window on macOS or Windows
 
 Save this as `src/main.rs` and run `cargo run`. The window stays above ordinary windows.
 
@@ -102,7 +113,7 @@ Each GPUI example has its own Cargo workspace. To try another one, replace the e
 ```bash
 git clone --recursive https://github.com/libnativeapi/nativeapi.git
 cd nativeapi
-cargo run --manifest-path examples/gpui_window_drag_areas_example/Cargo.toml
+cargo run --manifest-path examples/gpui_tray_icon_example/Cargo.toml
 ```
 
 ## License

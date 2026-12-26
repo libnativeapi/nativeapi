@@ -1,27 +1,38 @@
 # nativeapi_gpui
 
-在 macOS 和 Windows 上控制 [GPUI](https://www.gpui.rs) 视图所在的原生窗口。GPUI 负责渲染内容，[`nativeapi`](https://crates.io/crates/nativeapi) 负责设置标题栏、形状、位置等窗口属性。
+在 Linux、macOS 和 Windows 上的 [GPUI](https://www.gpui.rs) 应用中使用 [nativeapi](https://crates.io/crates/nativeapi)，转换坐标、尺寸和颜色，将原生事件转发给 GPUI 实体，并在界面中响应托盘菜单操作。
 
 [English](https://github.com/libnativeapi/nativeapi/blob/main/bindings/rust/nativeapi_gpui/README.md) | 简体中文 · [安装](#安装) · [Rust 使用指南](https://github.com/libnativeapi/nativeapi/blob/main/bindings/rust/README-ZH.md)
 
-## 自定义窗口
+## Linux、macOS 和 Windows 通用功能
+
+| 功能 | 可以做什么 | 示例或 API |
+| --- | --- | --- |
+| 几何与颜色 | 在 GPUI 和 nativeapi 之间转换坐标、尺寸、矩形和颜色。 | [`ToNative` 和 `ToGpui`](https://github.com/libnativeapi/nativeapi/blob/main/bindings/rust/nativeapi_gpui/src/conversions.rs) |
+| 事件订阅 | 将 nativeapi 的窗口和拖动事件转发给 GPUI 实体。 | [事件订阅接口](https://github.com/libnativeapi/nativeapi/blob/main/bindings/rust/nativeapi_gpui/src/events.rs) |
+| 托盘菜单 | 在 GPUI 中切换托盘图标，响应托盘菜单操作。 | [托盘图标](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_tray_icon_example) |
+
+在 Linux 上，显示托盘控件前请用 `TrayManager::is_supported()` 检查桌面环境是否支持托盘。托盘菜单由桌面环境管理。
+
+## macOS 和 Windows 上的 GPUI 窗口控制
+
+以下窗口示例通过 `WindowExt::native_window()` 获取 macOS 的 `NSWindow` 或 Windows 的 `HWND`。**在 Linux 上，此方法返回 `None`**，因为 GPUI 不使用 nativeapi 所需的 `GtkWindow` 句柄。
+
+### 自定义窗口
 
 | 功能 | 可以做什么 | 示例或 API |
 | --- | --- | --- |
 | 窗口控制 | 用 `WindowExt::native_window()` 获取原生窗口，设置置顶或跟踪尺寸变化。 | [控制面板](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_window_example) |
 | 自定义标题栏 | 隐藏系统标题栏，使用 `DragToMoveArea` 拖动窗口，用 `DragToResizeArea` 调整大小。 | [标题栏](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_window_title_bar_example) · [拖动区域](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_window_drag_areas_example) |
 | 形状与特效 | 按自定义轮廓裁剪窗口，或设置半透明背景。 | [异形窗口](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_shaped_window_example) · [视觉特效](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_visual_effect_example) |
-| 托盘菜单 | 在 GPUI 中切换托盘图标，响应托盘菜单操作。 | [托盘图标](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_tray_icon_example) |
 
-## 管理多个窗口
+### 管理多个窗口
 
 | 功能 | 可以做什么 | 示例或 API |
 | --- | --- | --- |
 | 窗口布局 | 在显示窗口前，将它们排列在主屏幕的可用区域内。 | [窗口排列](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_multiple_window_example) |
 | 悬浮工具栏 | 让工具栏随父窗口移动、调整大小或最小化。 | [工具栏](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_floating_toolbar_example) |
 | 内容分离 | 把面板拖出成独立窗口，或在窗口之间移动标签页。 | [面板](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_detachable_window_example) · [标签页](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_browser_tabs_example) |
-
-**平台支持**　`native_window()` 在 macOS 上封装 `NSWindow`，在 Windows 上封装 `HWND`。Linux 上的 GPUI 不使用 nativeapi 所需的 `GtkWindow`，因此该方法返回 `None`。
 
 ## 安装
 
@@ -34,7 +45,7 @@ nativeapi_gpui = "0.6.4"
 gpui = { version = "0.2.2", features = ["runtime_shaders"] }
 ```
 
-## 置顶 GPUI 窗口
+## 在 macOS 或 Windows 上置顶 GPUI 窗口
 
 将代码保存到 `src/main.rs` 并执行 `cargo run`。打开的窗口会保持在普通窗口上方。
 
@@ -102,7 +113,7 @@ fn window_content() -> impl IntoElement {
 ```bash
 git clone --recursive https://github.com/libnativeapi/nativeapi.git
 cd nativeapi
-cargo run --manifest-path examples/gpui_window_drag_areas_example/Cargo.toml
+cargo run --manifest-path examples/gpui_tray_icon_example/Cargo.toml
 ```
 
 ## 许可证

@@ -4,14 +4,14 @@ Control windows, build tray menus and register global shortcuts from Rust on mac
 
 English | [简体中文](https://github.com/libnativeapi/nativeapi/blob/main/bindings/rust/README-ZH.md) · [Installation](#installation) · [API reference](https://docs.rs/nativeapi/latest/nativeapi/) · [Changelog](https://github.com/libnativeapi/nativeapi/blob/main/bindings/rust/CHANGELOG.md)
 
-Use [`nativeapi`](https://crates.io/crates/nativeapi) for the safe Rust API. Choose [`cnativeapi`](https://crates.io/crates/cnativeapi) for raw FFI or [`nativeapi_gpui`](https://crates.io/crates/nativeapi_gpui) to work with existing GPUI windows.
+Use [`nativeapi`](https://crates.io/crates/nativeapi) for the safe Rust API. Choose [`cnativeapi`](https://crates.io/crates/cnativeapi) for raw FFI or [`nativeapi_gpui`](https://crates.io/crates/nativeapi_gpui) to integrate with GPUI.
 
 ## Manage windows and displays
 
 | Feature | What you can do | Example or API |
 | --- | --- | --- |
 | Windows | Create a window, adjust its size and title bar, and listen for focus and close events. | [Window controls](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_window_example) · [Event loop](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_application_example) |
-| Multiple windows | Attach a floating toolbar or move tabs between windows. | [GPUI toolbar](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_floating_toolbar_example) · [Tabs](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_browser_tabs_example) |
+| Multiple windows | On macOS and Windows, attach a GPUI toolbar or move tabs between GPUI windows. | [GPUI toolbar](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_floating_toolbar_example) · [Tabs](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_browser_tabs_example) |
 | Displays | Find the primary display, cursor position, work area and scale factor. | [Displays](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_display_example) |
 | Native views | Arrange controls, edit multiline text, draw paths and recycle list rows. | [`TextView`](https://docs.rs/nativeapi/latest/nativeapi/view/struct.TextView.html) · [`CanvasView`](https://docs.rs/nativeapi/latest/nativeapi/canvas_view/struct.CanvasView.html) · [`VirtualList`](https://docs.rs/nativeapi/latest/nativeapi/virtual_list/struct.VirtualList.html) |
 | Fonts and accessibility | List font families, read system typography and check accessibility permissions. | [`FontManager`](https://docs.rs/nativeapi/latest/nativeapi/font_manager/struct.FontManager.html) · [`SystemTypography`](https://docs.rs/nativeapi/latest/nativeapi/system_typography/struct.SystemTypography.html) · [Permissions](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_accessibility_example) |
@@ -92,7 +92,7 @@ cargo run -p application_example
 [GPUI](https://github.com/libnativeapi/nativeapi/blob/main/bindings/rust/nativeapi_gpui/README.md) and [Native Shell](https://github.com/libnativeapi/nativeapi/tree/main/examples/nsh_shared) examples have separate workspaces. Run either command from the repository root.
 
 ```bash
-cargo run --manifest-path examples/gpui_window_drag_areas_example/Cargo.toml
+cargo run --manifest-path examples/gpui_tray_icon_example/Cargo.toml
 cargo run --manifest-path examples/nsh_tray_icon_example/Cargo.toml
 ```
 

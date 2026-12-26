@@ -4,14 +4,14 @@
 
 [English](https://github.com/libnativeapi/nativeapi/blob/main/bindings/rust/README.md) | 简体中文 · [安装](#安装) · [API 参考](https://docs.rs/nativeapi/latest/nativeapi/) · [变更日志](https://github.com/libnativeapi/nativeapi/blob/main/bindings/rust/CHANGELOG.md)
 
-应用开发推荐使用 [`nativeapi`](https://crates.io/crates/nativeapi) 提供的安全 Rust API。需要直接调用 C 接口时使用 [`cnativeapi`](https://crates.io/crates/cnativeapi)，需要控制 GPUI 窗口时使用 [`nativeapi_gpui`](https://crates.io/crates/nativeapi_gpui)。
+应用开发推荐使用 [`nativeapi`](https://crates.io/crates/nativeapi) 提供的安全 Rust API。需要直接调用 C 接口时使用 [`cnativeapi`](https://crates.io/crates/cnativeapi)，集成 GPUI 时使用 [`nativeapi_gpui`](https://crates.io/crates/nativeapi_gpui)。
 
 ## 管理窗口和显示器
 
 | 功能 | 可以做什么 | 示例或 API |
 | --- | --- | --- |
 | 窗口管理 | 创建窗口，设置尺寸和标题栏，监听焦点与关闭事件。 | [窗口控制](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_window_example) · [事件循环](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_application_example) |
-| 多窗口 | 创建跟随主窗口的悬浮工具栏，或在窗口间移动标签页。 | [GPUI 工具栏](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_floating_toolbar_example) · [标签页](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_browser_tabs_example) |
+| 多窗口 | 在 macOS 和 Windows 上创建跟随 GPUI 主窗口的悬浮工具栏，或在窗口间移动标签页。 | [GPUI 工具栏](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_floating_toolbar_example) · [标签页](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_browser_tabs_example) |
 | 多显示器 | 获取主屏幕、鼠标位置、可用区域和缩放比例。 | [显示器示例](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_display_example) |
 | 原生视图 | 布局控件、编辑多行文本、绘制路径，或在长列表中复用行视图。 | [`TextView`](https://docs.rs/nativeapi/latest/nativeapi/view/struct.TextView.html) · [`CanvasView`](https://docs.rs/nativeapi/latest/nativeapi/canvas_view/struct.CanvasView.html) · [`VirtualList`](https://docs.rs/nativeapi/latest/nativeapi/virtual_list/struct.VirtualList.html) |
 | 字体与辅助功能 | 查询字体家族、系统排版设置和辅助功能权限。 | [`FontManager`](https://docs.rs/nativeapi/latest/nativeapi/font_manager/struct.FontManager.html) · [`SystemTypography`](https://docs.rs/nativeapi/latest/nativeapi/system_typography/struct.SystemTypography.html) · [权限示例](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_accessibility_example) |
@@ -92,7 +92,7 @@ cargo run -p application_example
 [GPUI](https://github.com/libnativeapi/nativeapi/blob/main/bindings/rust/nativeapi_gpui/README-ZH.md) 和 [Native Shell](https://github.com/libnativeapi/nativeapi/tree/main/examples/nsh_shared) 示例使用独立工作区。在仓库根目录运行以下任一命令。
 
 ```bash
-cargo run --manifest-path examples/gpui_window_drag_areas_example/Cargo.toml
+cargo run --manifest-path examples/gpui_tray_icon_example/Cargo.toml
 cargo run --manifest-path examples/nsh_tray_icon_example/Cargo.toml
 ```
 
