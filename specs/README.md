@@ -8,7 +8,7 @@
 
 | 规范 | 回答的问题 | 状态 |
 |---|---|---|
-| [architecture.md](architecture.md) | 一段新代码放哪一层、哪个目录、叫什么名字 | 已实施 |
+| [architecture.md](architecture.md) | 代码分层、平台实现与桩、移动端宿主职责（§2.2）及命名 | 已实施，移动端接入有存量缺口 |
 | [object-model.md](object-model.md) | 一个公共类型怎么被创建、持有、传递、销毁 | 已实施 |
 | [api-style.md](api-style.md) | 一个公共方法 / 类型 / 枚举叫什么、收什么、返回什么、失败怎么说 | 已实施 |
 | [platform-seam.md](platform-seam.md) | 平台相关的状态和代码藏在哪里、怎么藏 | 已实施 |

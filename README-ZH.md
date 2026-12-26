@@ -47,7 +47,7 @@
 | 截图与录屏 | 在 macOS 14+ 或 Windows 10 2004 及以上版本截取窗口或屏幕，保存为 PNG 或录制无声 MP4。 | [Flutter 示例](examples/flutter_screen_capture_example) |
 | 音频采集 | 采集系统输出音频，部分平台还可单独采集指定应用的声音。 | [`AudioCapturer`](https://github.com/libnativeapi/nativeapi-core/blob/main/src/audio_capturer.h) |
 
-Linux、macOS 和 Windows 的功能支持有所差异，Android 和 iOS 支持部分 API。
+Linux、macOS 和 Windows 的功能支持有所差异，Android 和 iOS 支持部分 API。部分功能还需要[移动端宿主接入](website/content/docs/zh-Hans/architecture.md#移动端宿主接入)。
 
 ## 语言绑定
 

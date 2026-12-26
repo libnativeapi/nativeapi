@@ -47,7 +47,7 @@ English | [简体中文](./README-ZH.md) · [Choose a binding](#bindings)
 | Screen capture | Capture a window or display as PNG or record silent MP4 video on macOS 14+ or Windows 10 version 2004+. | [Flutter demo](examples/flutter_screen_capture_example) |
 | Audio capture | Stream system output or audio from a selected app where supported. | [`AudioCapturer`](https://github.com/libnativeapi/nativeapi-core/blob/main/src/audio_capturer.h) |
 
-Desktop support varies across Linux, macOS and Windows. Android and iOS support a subset of the API.
+Desktop support varies across Linux, macOS and Windows. Android and iOS support a subset of the API. Some features require [mobile host integration](website/content/docs/en/architecture.md#mobile-host-integration).
 
 ## Bindings
 

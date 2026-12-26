@@ -1,8 +1,8 @@
 # 架构规范：分层与代码组织
 
-> 状态：已实施
+> 状态：已实施，移动端宿主接入的存量缺口见 §2.2
 > 适用范围：`core/` 仓库全部源码
-> 核实基准：2026-12-09，对照 `core/src` 与 `core/src/CMakeLists.txt`
+> 核实基准：2026-12-09，对照 `core/src` 与 `core/src/CMakeLists.txt`。§2.1–2.2 于 2026-12-26 对照 core `06c266b` 复核。
 
 本规范回答：**一段新代码应该放在哪一层、哪个目录、叫什么名字**，以及 `nativeapi` 在跨平台四层架构中的职责边界。
 类型的语义归属见 [object-model.md](object-model.md)，平台代码怎么写见
@@ -30,7 +30,7 @@ include/nativeapi.h    单一公共入口
 src/
 ├── foundation/        底座：不依赖上层，也不含平台分支
 ├── *.h / *.cpp        跨平台接口层：公共 API 的唯一定义处
-├── platform/<os>/     平台实现层：接口层的六份实现
+├── platform/<os>/     平台实现层：各构建目标的实现或不支持桩
 └── capi/              C ABI 层：由 codegen 生成
 ```
 
@@ -95,18 +95,38 @@ WASI Shim 中。构建、运行语义与限制见 [core/docs/wasi.md](../core/do
 
 ### 2.1 模块完整性不变量
 
-六个平台目录当前各实现同一组约 20 个模块（`window`、`window_manager`、`display`、
-`display_manager`、`menu`、`tray_icon`、`tray_manager`、`keyboard_monitor`、
-`shortcut_manager`、`preferences`、`secure_storage`、`launch_at_login`、
-`message_dialog`、`url_opener`、`app_info`、`device_info`、`application`、
-`accessibility_manager`、`image`、`dispatcher`，以及 2026-09-16 加入的
-`window_drag_session`，以及 2026-09-17 加入的 `drag_source`、`drop_target`）。
-
-**新增一个跨平台模块，就是新增六个文件。** 少一个，那个平台链接失败——这是编译期
-错误而非静默降级，不必额外防护，但要在提交前意识到工作量。
+新增跨平台模块时，六个原生平台和 WASI 都要能解析该模块所需的平台符号。
+没有对应系统能力或尚未实现的平台可复用 `platform/shared/stubs/` 下的桩。
+**链接成功只说明符号齐全。** 桩应按公共接口约定报告不支持，能力探测与操作结果要一致。
 
 平台专属的辅助文件不受此约束（`windows/dpi_utils`、`windows/string_utils`、
 `windows/window_message_dispatcher`、`macos/coordinate_utils`）。
+
+### 2.2 移动端宿主接入
+
+宿主是持有应用生命周期和 UI 事件循环的应用或框架。判断一项能力放在哪里，先看
+**谁能取得所需的系统对象，谁最先收到系统回调**。
+
+| 职责 | 归属 | 示例 |
+|---|---|---|
+| 定义跨语言可见的操作、结果和失败语义 | core 公共接口，绑定由此生成 | `ProtocolHandler` 提供初始 URL 和后续事件 |
+| 调用系统服务，管理平台资源与线程投递 | core 的平台实现 | Android 经 JNI 调用系统服务，iOS 经 Objective-C++ 访问系统框架 |
+| 提供应用上下文、转发生命周期和启动事件、配置应用清单 | 宿主及其适配代码 | Android 转发 Activity 收到的 Intent，iOS 转发应用或场景代理收到的 URL |
+
+能直接查询的能力无需额外的宿主回调，例如 iOS `AppInfo` 读取应用包信息。
+依赖宿主的能力要单独定义接入约定。平台对象留在私有接缝中，不进入公共头或生成的
+C ABI。变更手写宿主入口时，检查依赖这些符号的插件和其他宿主。示例见
+[协议处理器的兼容性约定](protocol-handler.md)。
+
+**存量缺口（core `06c266b`）**
+
+- Android [剪贴板](clipboard.md) 的支持探测依赖 `android::Initialize(ANativeActivity*)`。
+  普通 `FlutterActivity` 没有这个入口。`ProtocolHandler` 单独保存宿主传入的应用上下文，
+  接收深链接成功不能证明通用运行时已初始化。线程投递的例外见[事件系统 §2.2](event-system.md)。
+- Android `UrlOpener` 使用不支持桩。`IsSupported()` 返回 false，但桩继承的
+  `Impl::CanOpen()` 对通过语法校验的 URL 返回 true，`Open()` 返回 `kUnsupportedPlatform`。
+- iOS `UrlOpener` 在主线程等待同一线程执行系统完成回调，可能阻塞至 3 秒超时。
+  新增异步操作时，主线程发起请求后应交还事件循环，由系统回调报告结果。
 
 ## 3. 命名约定
 
@@ -148,7 +168,9 @@ WASI Shim 中。构建、运行语义与限制见 [core/docs/wasi.md](../core/do
 - [ ] 类型归属：身份对象还是值对象（[object-model.md](object-model.md)）？
 - [ ] 接口层建 `src/<模块>.h`（+ 必要的 `.cpp` 共享逻辑）。
 - [ ] 选定平台接缝形态（[platform-seam.md](platform-seam.md)）。
-- [ ] 六个平台目录各建一个实现文件，未支持的平台也要留桩。
+- [ ] 六个原生平台与 WASI 都有实现或桩，验证不支持时的探测和操作结果。
+- [ ] 依赖移动端宿主时，说明初始化入口、清单要求、回调线程及宿主失效后的行为。
+      分别验证未接入、正常接入和宿主重建，异步请求不能重复完成或引用已销毁的对象。
 - [ ] 身份对象：在 `foundation/id_allocator.h` 的 `IdTypeTag` 注册表**追加**条目
       （当前 13 条，只可追加不可改号）。
 - [ ] 需要跨 ABI：把头文件加入 `tools/codegen/shared/src/lib.rs` 的 `API_HEADERS`
