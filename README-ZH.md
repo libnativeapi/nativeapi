@@ -47,7 +47,7 @@
 | 截图与录屏 | 在 macOS 14+ 或 Windows 10 2004 及以上版本截取窗口或屏幕，保存为 PNG 或录制无声 MP4。 | [Flutter 示例](examples/flutter_screen_capture_example) |
 | 音频采集 | 采集系统输出音频，部分平台还可单独采集指定应用的声音。 | [`AudioCapturer`](https://github.com/libnativeapi/nativeapi-core/blob/main/src/audio_capturer.h) |
 
-API 仍在开发中。这些示例跟随 `main` 分支，可能用到已发布版本尚未提供的 API。Linux、macOS 和 Windows 的功能支持有所差异，Android 和 iOS 支持部分 API。
+Linux、macOS 和 Windows 的功能支持有所差异，Android 和 iOS 支持部分 API。
 
 ## 语言绑定
 
@@ -55,9 +55,9 @@ API 仍在开发中。这些示例跟随 `main` 分支，可能用到已发布�
 | --- | --- | --- |
 | [Dart](bindings/dart/README-ZH.md) / [Flutter](bindings/dart/nativeapi_flutter/README-ZH.md) | pub.dev 上的 [`cnativeapi`](https://pub.dev/packages/cnativeapi)、[`nativeapi`](https://pub.dev/packages/nativeapi)、[`nativeapi_flutter`](https://pub.dev/packages/nativeapi_flutter) | 已发布 |
 | [Rust](bindings/rust) | crates.io 上的 [`cnativeapi`](https://crates.io/crates/cnativeapi)、[`nativeapi`](https://crates.io/crates/nativeapi)、[`nativeapi_gpui`](https://crates.io/crates/nativeapi_gpui) | 已发布 |
-| [C#](bindings/csharp) | `CNativeAPI`、`NativeAPI` | 尚未发布到 NuGet；需从源码构建 |
-| [JavaScript / TypeScript](bindings/js) | `nativeapi`（适用于 Node.js、Deno 与 Bun 的 Node-API 插件） | 尚未发布到 npm |
-| [Python](bindings/python) | `nativeapi`（`ctypes`，Python 3.10+） | 原型阶段，尚未发布到 PyPI |
+| [C#](bindings/csharp) | `CNativeAPI`、`NativeAPI` | 从源码构建 |
+| [JavaScript / TypeScript](bindings/js) | `nativeapi`（适用于 Node.js、Deno 与 Bun 的 Node-API 插件） | 从源码构建 |
+| [Python](bindings/python) | `nativeapi`（`ctypes`，Python 3.10+） | 从源码构建 |
 | [Go](bindings/go) | `github.com/libnativeapi/nativeapi/bindings/go`（cgo，Go 1.22+） | 从源码构建 |
 | [Swift](bindings/swift) | `NativeAPI`（SwiftPM，Swift 5.9+；macOS 11+、Windows、Linux、WASI、HarmonyOS PC） | 从源码构建 |
 
@@ -131,7 +131,13 @@ make bump     # 暂存更新后的 core submodule 指针
 
 ## 发布
 
-各语言绑定通过各自的标签触发发布：`v<version>` 会将 Dart 包（`cnativeapi`、`nativeapi`、`nativeapi_flutter`）发布到 pub.dev（`dart-release.yml`），`rust-v<version>` 会将 Rust crate（`cnativeapi`、`nativeapi`、`nativeapi_gpui`）发布到 crates.io（`rust-release.yml`）。PyPI 发布工作流已就绪（`python-release.yml`，标签 `python-v<version>`），但 C#、JS、Python、Go 与 Swift 绑定尚未发布。
+发布标签决定使用哪个语言绑定的发布工作流。
+
+| 语言绑定 | 标签 | 工作流 | 发布平台 |
+| --- | --- | --- | --- |
+| Dart / Flutter | `v<version>` | [dart-release.yml](.github/workflows/dart-release.yml) | pub.dev |
+| Rust | `rust-v<version>` | [rust-release.yml](.github/workflows/rust-release.yml) | crates.io |
+| Python | `python-v<version>` | [python-release.yml](.github/workflows/python-release.yml) | PyPI |
 
 ## 许可证
 

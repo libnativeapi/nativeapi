@@ -47,7 +47,7 @@ English | [简体中文](./README-ZH.md) · [Choose a binding](#bindings)
 | Screen capture | Capture a window or display as PNG or record silent MP4 video on macOS 14+ or Windows 10 version 2004+. | [Flutter demo](examples/flutter_screen_capture_example) |
 | Audio capture | Stream system output or audio from a selected app where supported. | [`AudioCapturer`](https://github.com/libnativeapi/nativeapi-core/blob/main/src/audio_capturer.h) |
 
-The API is under active development. These examples track `main` and may use APIs newer than the published packages. Desktop support varies across Linux, macOS and Windows. Android and iOS support a subset of the API.
+Desktop support varies across Linux, macOS and Windows. Android and iOS support a subset of the API.
 
 ## Bindings
 
@@ -55,9 +55,9 @@ The API is under active development. These examples track `main` and may use API
 | --- | --- | --- |
 | [Dart](bindings/dart) / [Flutter](bindings/dart/nativeapi_flutter) | [`cnativeapi`](https://pub.dev/packages/cnativeapi), [`nativeapi`](https://pub.dev/packages/nativeapi), [`nativeapi_flutter`](https://pub.dev/packages/nativeapi_flutter) on pub.dev | published |
 | [Rust](bindings/rust) | [`cnativeapi`](https://crates.io/crates/cnativeapi), [`nativeapi`](https://crates.io/crates/nativeapi), [`nativeapi_gpui`](https://crates.io/crates/nativeapi_gpui) on crates.io | published |
-| [C#](bindings/csharp) | `CNativeAPI`, `NativeAPI` | not yet on NuGet; build from source |
-| [JavaScript / TypeScript](bindings/js) | `nativeapi` (Node-API addon for Node.js, Deno and Bun) | not yet on npm |
-| [Python](bindings/python) | `nativeapi` (`ctypes`, Python 3.10+) | prototype, not yet on PyPI |
+| [C#](bindings/csharp) | `CNativeAPI`, `NativeAPI` | build from source |
+| [JavaScript / TypeScript](bindings/js) | `nativeapi` (Node-API addon for Node.js, Deno and Bun) | build from source |
+| [Python](bindings/python) | `nativeapi` (`ctypes`, Python 3.10+) | build from source |
 | [Go](bindings/go) | `github.com/libnativeapi/nativeapi/bindings/go` (cgo, Go 1.22+) | build from source |
 | [Swift](bindings/swift) | `NativeAPI` (SwiftPM, Swift 5.9+; macOS 11+, Windows, Linux, WASI, HarmonyOS PC) | build from source |
 
@@ -133,7 +133,13 @@ Report all bugs and feature requests in [nativeapi issues](https://github.com/li
 
 ## Releases
 
-Each binding is released from a tag of its own: `v<version>` publishes the Dart packages (`cnativeapi`, `nativeapi`, `nativeapi_flutter`) to pub.dev (`dart-release.yml`), and `rust-v<version>` publishes the Rust crates (`cnativeapi`, `nativeapi`, `nativeapi_gpui`) to crates.io (`rust-release.yml`). `python-release.yml` (`python-v<version>`) is prepared for PyPI, while the C#, JS, Python, Go and Swift bindings are not published yet.
+Release tags select the binding and its publishing workflow.
+
+| Binding | Tag | Workflow | Registry |
+| --- | --- | --- | --- |
+| Dart / Flutter | `v<version>` | [dart-release.yml](.github/workflows/dart-release.yml) | pub.dev |
+| Rust | `rust-v<version>` | [rust-release.yml](.github/workflows/rust-release.yml) | crates.io |
+| Python | `python-v<version>` | [python-release.yml](.github/workflows/python-release.yml) | PyPI |
 
 ## License
 

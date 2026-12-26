@@ -1,6 +1,6 @@
 # nativeapi_flutter
 
-Give your Flutter app a custom title bar, a tray menu and global shortcuts. This package re-exports [`nativeapi`](https://pub.dev/packages/nativeapi) and adds Flutter widgets, asset loading, `dart:ui` conversions and an experimental multi-window bridge.
+Give your Flutter app a custom title bar, a tray menu and global shortcuts. This package re-exports [`nativeapi`](https://pub.dev/packages/nativeapi) and adds Flutter widgets, asset loading, `dart:ui` conversions and a multi-window bridge.
 
 English | [简体中文](https://github.com/libnativeapi/nativeapi/blob/main/bindings/dart/nativeapi_flutter/README-ZH.md) · [Install](#installation) · [API reference](https://pub.dev/documentation/nativeapi_flutter/latest/)
 
@@ -13,9 +13,11 @@ English | [简体中文](https://github.com/libnativeapi/nativeapi/blob/main/bin
 | Window controls | Resize, center, maximize or pin the current Flutter window. | [Window demo](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_window_example) |
 | Custom title bar | Move and resize a frameless window with `DragToMoveArea` and `DragToResizeArea`. | [Drag areas](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_window_drag_areas_example) |
 | Windows 11 Snap Layouts | Wrap a custom maximize button in `MaximizeButtonArea` to show layouts on hover. | [Title bar](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_window_title_bar_example) |
-| Multiple windows | Render Flutter widgets in a floating toolbar or a detached tab with experimental `windowing.dart`. | [Toolbar](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_floating_toolbar_example) · [Detachable tabs](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_detachable_window_example) |
+| Multiple windows | Render Flutter widgets in a floating toolbar or a detached tab with `windowing.dart`. | [Toolbar](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_floating_toolbar_example) · [Detachable tabs](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_detachable_window_example) |
 | Displays | List displays, read work areas and scale factors, and detect display changes. | [Display demo](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_display_example) |
 | Windows taskbar | Show progress, overlay an icon or add buttons to the window thumbnail. | [`WindowTaskbar`](https://pub.dev/documentation/nativeapi/latest/nativeapi/WindowTaskbar-class.html) |
+| Custom views | Draw paths and gradients or reuse rows in a long scrolling list. | [`CanvasView`](https://pub.dev/documentation/nativeapi/latest/nativeapi/CanvasView-class.html) · [`VirtualList`](https://pub.dev/documentation/nativeapi/latest/nativeapi/VirtualList-class.html) |
+| Fonts | List installed font families and read the system body font. | [`FontManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/FontManager-class.html) · [`SystemTypography`](https://pub.dev/documentation/nativeapi/latest/nativeapi/SystemTypography-class.html) |
 
 ### Integrate with the desktop
 
@@ -25,34 +27,25 @@ English | [简体中文](https://github.com/libnativeapi/nativeapi/blob/main/bin
 | Context menus | Wrap a widget in `ContextMenuRegion` to show a native menu with checkboxes and submenus. | [Menu demo](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_menu_example) |
 | Shortcuts and keyboard | Register global hotkeys or listen for key presses and releases. | [`ShortcutManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/ShortcutManager-class.html) · [`KeyboardMonitor`](https://pub.dev/documentation/nativeapi/latest/nativeapi/KeyboardMonitor-class.html) |
 | Dialogs | Ask for confirmation, select files or folders, or choose a save location. | [`MessageDialog`](https://pub.dev/documentation/nativeapi/latest/nativeapi/MessageDialog-class.html) · [`FileDialog`](https://pub.dev/documentation/nativeapi/latest/nativeapi/FileDialog-class.html) |
-| Notifications | Send a desktop notification and handle clicks on it. | [`NotificationManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/NotificationManager-class.html) |
+| Notifications | Send desktop notifications with action buttons and handle clicks or dismissals. | [`NotificationManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/NotificationManager-class.html) |
 | Launch at login | Let users turn automatic startup on or off. | [Startup demo](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_launch_at_login_example) |
 | Single instance | Forward launch arguments to the running instance and bring its window forward. | [Single-instance demo](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_single_instance_example) |
 
-### Exchange data and save settings
+### Work with files, media and settings
 
 | Feature | What you can do | Example or API |
 | --- | --- | --- |
 | Drag and drop | Accept files and text with `DropRegion` or drag them into another app with `DragOutArea`. | [Drag and drop demo](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_drag_drop_example) |
 | Clipboard | Read and write text, HTML, images and file paths. Watch for clipboard changes. | [`Clipboard`](https://pub.dev/documentation/nativeapi/latest/nativeapi/Clipboard-class.html) |
+| File management | Reveal a file in the system file manager or watch a directory for changes. | [`FileManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/FileManager-class.html) |
+| Screen capture | Capture a window or display as PNG or record silent MP4 video on macOS 14+ or Windows 10 version 2004+. | [Flutter demo](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_screen_capture_example) |
+| Audio capture | Stream system output or audio from a selected app where supported. | [`AudioCapturer`](https://pub.dev/documentation/nativeapi/latest/nativeapi/AudioCapturer-class.html) |
 | Links | Open web pages in the browser. Receive custom URL schemes with host setup. | [Browser demo](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_url_opener_example) · [`ProtocolHandler`](https://pub.dev/documentation/nativeapi/latest/nativeapi/ProtocolHandler-class.html) |
 | Preferences | Save settings per profile. Use secure storage for secrets only when `SecureStorage.isAvailable()` returns true. | [Storage demo](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_storage_example) |
 
 For `Clipboard` and `ShortcutManager`, see [Names shared with Flutter](#names-shared-with-flutter).
 
 **Platform support** varies by feature. Most examples target Linux, macOS and Windows. Android and iOS support a subset of the API. Check availability before showing an action, for example with `TrayManager.instance.isSupported()`.
-
-### Features added after 0.6.3
-
-These links point to `main`. The APIs below are unavailable in the 0.6.3 release.
-
-| Feature | What you can do | Example or Dart API |
-| --- | --- | --- |
-| Screen capture | Capture a window or display as PNG or record silent MP4 video on macOS 14+ or Windows 10 version 2004+. | [Flutter demo](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_screen_capture_example) |
-| Audio capture | Stream system output or audio from a selected app where supported. | [`AudioCapturer`](https://github.com/libnativeapi/nativeapi/blob/main/bindings/dart/nativeapi/lib/src/audio_capturer.dart) |
-| File management | Reveal a file in the system file manager or watch a directory for changes. | [`FileManager`](https://github.com/libnativeapi/nativeapi/blob/main/bindings/dart/nativeapi/lib/src/file_manager.dart) |
-| Fonts | List installed font families and read the system body font. | [`FontManager`](https://github.com/libnativeapi/nativeapi/blob/main/bindings/dart/nativeapi/lib/src/font_manager.dart) · [`SystemTypography`](https://github.com/libnativeapi/nativeapi/blob/main/bindings/dart/nativeapi/lib/src/system_typography.dart) |
-| Custom views | Draw paths and gradients or reuse rows in a long scrolling list. | [`CanvasView`](https://github.com/libnativeapi/nativeapi/blob/main/bindings/dart/nativeapi/lib/src/canvas_view.dart) · [`VirtualList`](https://github.com/libnativeapi/nativeapi/blob/main/bindings/dart/nativeapi/lib/src/virtual_list.dart) |
 
 ## Installation
 
@@ -120,7 +113,7 @@ The widgets default to `WindowManager.instance.getCurrent()`. Pass the target `w
 
 A window created with `Window.create()` has no Flutter view. To render widgets, import `package:nativeapi_flutter/windowing.dart`, create a Flutter `WindowController` and mount Flutter’s `Window` widget. Use `controller.nativeWindow` to change the title bar or pin that window. The windows share an engine and isolate.
 
-This bridge uses experimental Flutter internals. The [browser tabs example](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_browser_tabs_example) shows how to enable `isWindowingEnabled` before initializing the Flutter binding on Flutter 3.50.
+This bridge uses experimental Flutter internals. The [browser tabs example](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_browser_tabs_example) shows how to enable `isWindowingEnabled` before initializing the Flutter binding.
 
 ## Sizes and images
 
