@@ -14,8 +14,12 @@ export const Route = createFileRoute('/$locale_/api/$lang/$module')({
     if (!isLocale(params.locale)) throw notFound()
   },
   loader: ({ params }) => loadApiModule(params.lang, params.module),
-  head: ({ params, loaderData }) =>
-    apiHead(isLocale(params.locale) ? params.locale : 'en', params.lang, loaderData),
+  head: ({ params, loaderData, matches }) =>
+    loaderData &&
+    !matches.some(m => m.globalNotFound) &&
+    isLocale(params.locale)
+      ? apiHead(params.locale, params.lang, loaderData)
+      : {},
   component: LocalizedApiModuleRoute,
 })
 

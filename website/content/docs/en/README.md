@@ -1,6 +1,6 @@
 # nativeapi
 
-nativeapi gives Dart/Flutter, Rust, C#, JavaScript/TypeScript, Python and Go one API for the native parts of a desktop app — windows, tray icons, menus, displays, keyboard, dialogs, storage and more — implemented once in C++ for each platform.
+NativeAPI provides a shared C++ core and bindings for Dart/Flutter, Rust, C#, JavaScript/TypeScript, Python, Go and Swift. Available system APIs depend on the platform and binding. Android and iOS support a subset of the APIs.
 
 > [!NOTE]
 > nativeapi is under active development and the API may still change. The Dart and Rust packages are published; the other bindings are built from source for now.

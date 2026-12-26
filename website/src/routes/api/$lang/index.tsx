@@ -6,7 +6,8 @@ export const Route = createFileRoute('/api/$lang/')({
   beforeLoad: ({ params }) => {
     if (!isApiLanguage(params.lang)) throw notFound()
   },
-  head: ({ params }) => apiHead('en', params.lang),
+  head: ({ params, matches }) =>
+    matches.some(m => m.globalNotFound) ? {} : apiHead('en', params.lang),
   component: ApiOverviewRoute,
 })
 

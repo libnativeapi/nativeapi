@@ -8,7 +8,7 @@ import {
 import type { ReactNode } from 'react'
 import appCss from '../styles.css?url'
 import markUrl from '@/assets/nativeapi.svg?inline'
-import { getMessages, localeFromPath } from '@/lib/i18n'
+import { localeFromPath } from '@/lib/i18n'
 
 const themeInitScript = `(function () {
   var media = window.matchMedia('(prefers-color-scheme: dark)')
@@ -24,8 +24,7 @@ export const Route = createRootRoute({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: getMessages('en').metadata.title },
-      { name: 'description', content: getMessages('en').metadata.description },
+      { name: 'theme-color', content: '#6842F4' },
     ],
     links: [
       { rel: 'stylesheet', href: appCss },
