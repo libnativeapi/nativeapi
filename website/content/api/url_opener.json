@@ -7,11 +7,12 @@
       "key": "UrlOpener",
       "kind": "singleton",
       "doc": {
-        "summary": "Opens HTTP/HTTPS links with the system's registered handler.",
+        "summary": "Opens URLs with the system's registered handler.",
+        "details": "Supports any syntactically valid RFC 3986 scheme that has a registered OS handler — including http:, https:, mailto:, tel:, sms:, file:, system settings URIs (such as ms-settings: and x-apple.systempreferences:), and custom application URL schemes.",
         "notes": [
           {
             "kind": "note",
-            "text": "Platform availability:\n- macOS: ✅ NSWorkspace URL dispatch.\n- Windows: ✅ ShellExecute URL dispatch.\n- Linux: ✅ GIO desktop URI dispatch.\n- Android: ❌ Not implemented in this native layer.\n- iOS: ✅ UIApplication URL dispatch.\n- OpenHarmony: ✅ Public UIAbilityContext dispatch after host/context attachment."
+            "text": "Platform availability:\n- macOS: ✅ NSWorkspace URL dispatch and handler probing (including file:).\n- Windows: ✅ ShellExecuteW URL dispatch with COM initialization and AssocQueryStringW / file: handler probing.\n- Linux: ✅ GIO desktop URI dispatch and scheme / file: handler probing.\n- Android: ❌ Not implemented in this native layer.\n- iOS: ✅ UIApplication URL dispatch and canOpenURL probing.\n- OpenHarmony: ✅ Public UIAbilityContext dispatch after host/context attachment."
           }
         ]
       },
@@ -92,7 +93,7 @@
           "key": "UrlOpener::CanOpen",
           "kind": "method",
           "doc": {
-            "summary": "Checks the link's scheme and platform handler. OpenHarmony queries the public bundle manager; declare http/https in the host module's querySchemes. A missing declaration, invalid link or unavailable handler returns false."
+            "summary": "Checks the URL's RFC 3986 scheme syntax and whether the OS reports a handler for the URL (for file: URLs, verifies the target path exists). OpenHarmony queries the public bundle manager; declare target schemes in the host module's querySchemes. A missing declaration, invalid link, or unavailable handler returns false."
           },
           "signatures": {
             "cpp": {
