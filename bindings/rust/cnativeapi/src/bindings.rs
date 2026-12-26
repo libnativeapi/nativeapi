@@ -32,7 +32,7 @@ pub type native_clipboard_scope_read_rtf_callback_t = Option<unsafe extern "C" f
 pub type native_clipboard_scope_read_image_callback_t = Option<unsafe extern "C" fn(arg0: bool, arg1: native_image_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
 pub type native_clipboard_scope_read_file_paths_callback_t = Option<unsafe extern "C" fn(arg0: bool, arg1: *const native_string_list_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
 pub type native_clipboard_scope_read_format_base64_callback_t = Option<unsafe extern "C" fn(arg0: bool, arg1: *const c_char, delivery: native_event_delivery_t, user_data: *mut c_void)>;
-#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_clipboard_data_t { pub text: *mut c_char, pub html: *mut c_char, pub rtf: *mut c_char, pub image: native_image_t, pub file_paths: native_string_list_t }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_clipboard_data_t { pub text: *mut c_char, pub html: *mut c_char, pub rtf: *mut c_char, pub image: native_image_t, pub file_paths: native_string_list_t, pub is_concealed: bool, pub is_local_only: bool }
 pub type native_clipboard_scope_t = u64;
 pub type native_clipboard_event_type_t = c_int;
 pub const NATIVE_CLIPBOARD_EVENT_TYPE_CHANGED: native_clipboard_event_type_t = 0;

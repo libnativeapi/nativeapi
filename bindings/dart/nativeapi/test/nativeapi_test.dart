@@ -150,8 +150,26 @@ void main() {
       expect(board.writeText('a\u0000b'), isFalse);
       expect(board.writeHtml('\uD800'), isFalse);
       expect(board.writeRtf('{\\rtf1 a\u0000b}'), isFalse);
-      expect(board.write(ClipboardData(text: '\u0000')), isFalse);
-      expect(board.write(ClipboardData(rtf: '{\\rtf1 \u0000}')), isFalse);
+      expect(
+        board.write(
+          ClipboardData(
+            text: '\u0000',
+            isConcealed: false,
+            isLocalOnly: false,
+          ),
+        ),
+        isFalse,
+      );
+      expect(
+        board.write(
+          ClipboardData(
+            rtf: '{\\rtf1 \u0000}',
+            isConcealed: false,
+            isLocalOnly: false,
+          ),
+        ),
+        isFalse,
+      );
       expect(board.writeFilePaths(const ['/tmp/a\u0000b']), isFalse);
     });
   });

@@ -705,6 +705,8 @@ native_clipboard_data_t._fields_ = [
     ("rtf", c_char_p),
     ("image", c_uint64),
     ("file_paths", native_string_list_t),
+    ("is_concealed", c_bool),
+    ("is_local_only", c_bool),
 ]
 native_clipboard_event_t._fields_ = [
     ("type", c_int),

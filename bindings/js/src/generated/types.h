@@ -144,6 +144,8 @@ inline Value ToValue(const native_clipboard_data_t& value) {
   result.Set("rtf", Value::String(value.rtf));
   result.Set("image", Value::BigInt(value.image));
   result.Set("filePaths", CopyStringList(value.file_paths));
+  result.Set("isConcealed", Value::Bool(value.is_concealed));
+  result.Set("isLocalOnly", Value::Bool(value.is_local_only));
   return result;
 }
 
@@ -160,6 +162,10 @@ inline bool FromJs(napi_env env, napi_value value, native_clipboard_data_t* out,
   if (field != nullptr && !GetHandle(env, field, &out->image)) return false;
   if (!GetOptionalField(env, value, "filePaths", &field)) return false;
   if (field != nullptr && !GetStringList(env, field, arena, &out->file_paths)) return false;
+  if (!GetField(env, value, "isConcealed", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_concealed)) return false;
+  if (!GetField(env, value, "isLocalOnly", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_local_only)) return false;
   return true;
 }
 
