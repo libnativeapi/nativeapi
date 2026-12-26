@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import appCss from '../styles.css?url'
-import { brandMarkSvg } from '@/components/brand-icon'
+import markUrl from '@/assets/nativeapi.svg?inline'
 import { getMessages, localeFromPath } from '@/lib/i18n'
 
 const themeInitScript = `(function () {
@@ -19,8 +19,6 @@ const themeInitScript = `(function () {
   if (media.addEventListener) media.addEventListener('change', applyTheme)
 })()`
 
-const faviconSvg = `data:image/svg+xml,${encodeURIComponent(brandMarkSvg)}`
-
 export const Route = createRootRoute({
   head: () => ({
     meta: [
@@ -31,7 +29,7 @@ export const Route = createRootRoute({
     ],
     links: [
       { rel: 'stylesheet', href: appCss },
-      { rel: 'icon', type: 'image/svg+xml', href: faviconSvg },
+      { rel: 'icon', type: 'image/svg+xml', href: markUrl },
     ],
     scripts: [{ children: themeInitScript }],
   }),
