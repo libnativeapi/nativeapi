@@ -2067,6 +2067,10 @@ func NewPreferencesWithScope(scope string) (*Preferences, error) {
 	}
 	return wrapPreferences(uint64(result), false), nil
 }
+func PreferencesIsSupported() bool {
+	result := C.native_preferences_is_supported()
+	return bool(result)
+}
 func (p *Preferences) Set(key, value string) error {
 	cArg0 := C.CString(key)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -2086,6 +2090,13 @@ func (p *Preferences) Get(key, defaultValue string) string {
 	result := C.native_preferences_get(C.native_preferences_t(p.nativeHandleValue()), cArg0, cArg1)
 	defer C.free_c_str(result)
 	return C.GoString(result)
+}
+func (p *Preferences) Optional(key string) *string {
+	cArg0 := C.CString(key)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_preferences_get_optional(C.native_preferences_t(p.nativeHandleValue()), cArg0)
+	defer C.free_c_str(result)
+	return optionalStringFromC(result)
 }
 func (p *Preferences) Remove(key string) error {
 	cArg0 := C.CString(key)

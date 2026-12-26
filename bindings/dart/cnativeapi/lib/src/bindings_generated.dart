@@ -3755,6 +3755,8 @@ external bool native_font_manager_remove_listener(int listener_id);
 external int native_preferences_create();
 @Native<native_preferences_t Function(Pointer<Char>)>()
 external int native_preferences_create_with_scope(Pointer<Char> scope);
+@Native<Bool Function()>()
+external bool native_preferences_is_supported();
 @Native<Bool Function(native_preferences_t, Pointer<Char>, Pointer<Char>)>()
 external bool native_preferences_set(
   int preferences,
@@ -3768,6 +3770,11 @@ external Pointer<Char> native_preferences_get(
   int preferences,
   Pointer<Char> key,
   Pointer<Char> default_value,
+);
+@Native<Pointer<Char> Function(native_preferences_t, Pointer<Char>)>()
+external Pointer<Char> native_preferences_get_optional(
+  int preferences,
+  Pointer<Char> key,
 );
 @Native<Bool Function(native_preferences_t, Pointer<Char>)>()
 external bool native_preferences_remove(int preferences, Pointer<Char> key);
