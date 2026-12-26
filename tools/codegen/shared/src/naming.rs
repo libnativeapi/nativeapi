@@ -223,7 +223,7 @@ pub fn cpp_argument_expr(ty: &TypeRef, name: &str) -> String {
         TypeRef::Enum {
             name: enum_name, ..
         } => format!("{}({name})", c_to_cpp_fn(enum_name)),
-        TypeRef::Vector { .. } | TypeRef::Map { .. } => format!("{name}_cpp"),
+        TypeRef::Bytes | TypeRef::Vector { .. } | TypeRef::Map { .. } => format!("{name}_cpp"),
         TypeRef::Optional { .. } => format!("{name}_cpp"),
         TypeRef::Callback { .. } => format!("{name}_cpp"),
         _ => name,
@@ -511,6 +511,12 @@ pub const STRING_MAP_TYPE: &str = "native_string_map_t";
 pub const STRING_MAP_DUP_FN: &str = "to_c_string_map";
 pub const STRING_MAP_FREE_FN: &str = "native_string_map_free";
 
+/// Raw binary buffers provided by `common_c.h`.
+pub const BYTES_VIEW_TYPE: &str = "native_bytes_view_t";
+pub const BYTES_TYPE: &str = "native_bytes_t";
+pub const BYTES_DUP_FN: &str = "to_c_bytes";
+pub const BYTES_FREE_FN: &str = "free_native_bytes";
+
 fn pluralize(name: &str) -> String {
     if name.ends_with('s') {
         // Already plural (`preferences`); doubling it reads as a typo.
@@ -644,6 +650,7 @@ pub fn c_return_type(ty: &TypeRef, prefix: &str) -> String {
 pub fn c_param_type(ty: &TypeRef, prefix: &str) -> String {
     match ty {
         TypeRef::String => "const char*".to_string(),
+        TypeRef::Bytes => BYTES_VIEW_TYPE.to_string(),
         // A struct has no spare null state, so an optional one becomes a
         // nullable pointer; everything else already allows null.
         TypeRef::Optional { inner } => match inner.as_ref() {
@@ -661,6 +668,7 @@ pub fn c_field_type(ty: &TypeRef, prefix: &str) -> String {
         TypeRef::Int { name } | TypeRef::Float { name } => name.clone(),
         TypeRef::String => "char*".to_string(),
         TypeRef::CString => "const char*".to_string(),
+        TypeRef::Bytes => BYTES_TYPE.to_string(),
         TypeRef::Alias { name, .. } => c_type_name(prefix, name),
         TypeRef::Enum { name, .. }
         | TypeRef::Struct { name, .. }
@@ -695,6 +703,7 @@ pub fn rust_public_type(ty: &TypeRef) -> String {
         TypeRef::Enum { name, .. } | TypeRef::Struct { name, .. } => name.clone(),
         // Handles can always be null on the C side.
         TypeRef::Object { name, .. } => format!("Option<{name}>"),
+        TypeRef::Bytes => "Vec<u8>".to_string(),
         TypeRef::Vector { element } => format!("Vec<{}>", rust_element_type(element)),
         TypeRef::Map { .. } => "std::collections::HashMap<String, String>".to_string(),
         TypeRef::Optional { inner } => match inner.as_ref() {
@@ -970,6 +979,27 @@ mod tests {
             "NATIVE_URL_OPEN_ERROR_CODE_INVALID_URL_EMPTY"
         );
     }
+
+    #[test]
+    fn maps_bytes_across_c_abi_and_rust_helpers() {
+        use super::{
+            c_callback_param_type, c_field_type, c_param_type, c_return_type,
+            callback_has_payload, cpp_argument_expr, owns_c_memory, rust_public_type,
+            BYTES_TYPE, BYTES_VIEW_TYPE,
+        };
+        assert_eq!(c_param_type(&TypeRef::Bytes, "native_"), BYTES_VIEW_TYPE);
+        assert_eq!(
+            c_callback_param_type(&TypeRef::Bytes, "native_"),
+            BYTES_VIEW_TYPE
+        );
+        assert_eq!(c_field_type(&TypeRef::Bytes, "native_"), BYTES_TYPE);
+        assert_eq!(c_return_type(&TypeRef::Bytes, "native_"), BYTES_TYPE);
+        assert_eq!(cpp_argument_expr(&TypeRef::Bytes, "payload"), "payload_cpp");
+        assert_eq!(rust_public_type(&TypeRef::Bytes), "Vec<u8>");
+        assert!(owns_c_memory(&TypeRef::Bytes));
+        assert!(callback_has_payload(&[TypeRef::Bytes]));
+        assert!(callback_has_payload(&[TypeRef::Bool, TypeRef::Bytes]));
+    }
 }
 
 /// Non-scalar callbacks carry an acknowledged, heap-owned payload, so queued
@@ -1003,12 +1033,47 @@ pub fn callback_payload_type(params: &[TypeRef], prefix: &str) -> String {
 pub fn owns_c_memory(ty: &TypeRef) -> bool {
     match ty {
         TypeRef::String
+        | TypeRef::Bytes
         | TypeRef::Object { .. }
         | TypeRef::Vector { .. }
         | TypeRef::Struct { .. } => true,
         TypeRef::Optional { inner } => owns_c_memory(inner),
         _ => false,
     }
+}
+
+pub fn type_uses_bytes(ty: &TypeRef) -> bool {
+    match ty {
+        TypeRef::Bytes => true,
+        TypeRef::Vector { element } => type_uses_bytes(element),
+        TypeRef::Optional { inner } => type_uses_bytes(inner),
+        TypeRef::Callback { params } => params.iter().any(type_uses_bytes),
+        TypeRef::Map { key, value } => type_uses_bytes(key) || type_uses_bytes(value),
+        _ => false,
+    }
+}
+
+pub fn header_uses_bytes(header: &Header) -> bool {
+    header.structs.iter().any(|item| {
+        item.fields.iter().any(|f| type_uses_bytes(&f.ty))
+            || item.methods.iter().any(|m| {
+                type_uses_bytes(&m.return_type) || m.params.iter().any(|p| type_uses_bytes(&p.ty))
+            })
+    }) || header.events.iter().any(|group| {
+        group.common.iter().any(|f| type_uses_bytes(&f.ty))
+            || group
+                .variants
+                .iter()
+                .any(|v| v.fields.iter().any(|f| type_uses_bytes(&f.ty)))
+    }) || header.classes.iter().any(|class| {
+        class
+            .constructors
+            .iter()
+            .any(|c| c.params.iter().any(|p| type_uses_bytes(&p.ty)))
+            || class.methods.iter().any(|m| {
+                type_uses_bytes(&m.return_type) || m.params.iter().any(|p| type_uses_bytes(&p.ty))
+            })
+    })
 }
 
 pub fn c_callback_param_type(ty: &TypeRef, prefix: &str) -> String {

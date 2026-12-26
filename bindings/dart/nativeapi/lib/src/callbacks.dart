@@ -4,6 +4,7 @@
 import 'dart:async';
 import 'dart:ffi' as ffi;
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:cnativeapi/cnativeapi.dart' as c;
 import 'package:ffi/ffi.dart' as pkg_ffi;
@@ -81,6 +82,29 @@ abstract final class NativeFfi {
     final result = ptr.cast<pkg_ffi.Utf8>().toDartString();
     c.free_c_str(ptr);
     return result;
+  }
+
+  static Uint8List readBytes(c.native_bytes_t raw) {
+    if (raw.data == ffi.nullptr || raw.length == 0) return Uint8List(0);
+    return Uint8List.fromList(raw.data.asTypedList(raw.length));
+  }
+
+  static Uint8List readBytesView(c.native_bytes_view_t raw) {
+    if (raw.data == ffi.nullptr || raw.length == 0) return Uint8List(0);
+    return Uint8List.fromList(raw.data.asTypedList(raw.length));
+  }
+
+  static Uint8List consumeBytes(c.native_bytes_t raw) {
+    final result = readBytes(raw);
+    c.free_native_bytes(raw);
+    return result;
+  }
+
+  static ffi.Pointer<ffi.Uint8> allocBytesBuffer(Uint8List bytes) {
+    if (bytes.isEmpty) return ffi.nullptr;
+    final ptr = pkg_ffi.calloc<ffi.Uint8>(bytes.length);
+    ptr.asTypedList(bytes.length).setAll(0, bytes);
+    return ptr;
   }
 
   static List<String> readStringList(c.native_string_list_t list) {

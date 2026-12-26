@@ -41,10 +41,14 @@ class PopupLayoutResult:
 
     def _to_c(self) -> _C.native_popup_layout_result_t:
         raw = _C.native_popup_layout_result_t()
-        raw.bounds = self.bounds._to_c()
+        kept: list[object] = []
+        _bounds_buf = self.bounds._to_c()
+        kept.append(_bounds_buf)
+        raw.bounds = _bounds_buf
         raw.resolved_edge = int(self.resolved_edge)
         raw.arrow_offset = self.arrow_offset
         raw.flipped = self.flipped
+        raw._keep = kept
         return raw
 
 

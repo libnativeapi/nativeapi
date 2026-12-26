@@ -200,8 +200,12 @@ class ViewFrameUpdate:
 
     def _to_c(self) -> _C.native_view_frame_update_t:
         raw = _C.native_view_frame_update_t()
+        kept: list[object] = []
         raw.view_id = self.view_id
-        raw.frame = self.frame._to_c()
+        _frame_buf = self.frame._to_c()
+        kept.append(_frame_buf)
+        raw.frame = _frame_buf
+        raw._keep = kept
         return raw
 
 
@@ -237,6 +241,7 @@ class TextRun:
 
     def _to_c(self) -> _C.native_text_run_t:
         raw = _C.native_text_run_t()
+        kept: list[object] = []
         raw.text = _rt.encode(self.text)
         raw.font_family = _rt.encode(self.font_family)
         raw.font_size = self.font_size
@@ -245,9 +250,12 @@ class TextRun:
         raw.underline = self.underline
         raw.strikethrough = self.strikethrough
         raw.has_foreground = self.has_foreground
-        raw.foreground = self.foreground._to_c()
+        _foreground_buf = self.foreground._to_c()
+        kept.append(_foreground_buf)
+        raw.foreground = _foreground_buf
         raw.tracking = self.tracking
         raw.link_index = self.link_index
+        raw._keep = kept
         return raw
 
 

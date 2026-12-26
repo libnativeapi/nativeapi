@@ -176,6 +176,43 @@ def take_optional_str(ptr: int | None) -> str | None:
     return None if not ptr else take_str(ptr)
 
 
+def bytes_view(value: bytes) -> _C.native_bytes_view_t:
+    if not isinstance(value, (bytes, bytearray, memoryview)):
+        raise TypeError(f"expected bytes, got {type(value).__name__}")
+    buf = bytes(value)
+    if not buf:
+        return _C.native_bytes_view_t(None, 0)
+    arr = (ctypes.c_ubyte * len(buf)).from_buffer_copy(buf)
+    raw = _C.native_bytes_view_t(arr, len(buf))
+    raw._keep = arr
+    return raw
+
+
+def bytes_owned(value: bytes) -> _C.native_bytes_t:
+    if not isinstance(value, (bytes, bytearray, memoryview)):
+        raise TypeError(f"expected bytes, got {type(value).__name__}")
+    buf = bytes(value)
+    if not buf:
+        return _C.native_bytes_t(None, 0)
+    arr = (ctypes.c_ubyte * len(buf)).from_buffer_copy(buf)
+    raw = _C.native_bytes_t(arr, len(buf))
+    raw._keep = arr
+    return raw
+
+
+def read_bytes(raw) -> bytes:
+    if not raw.data or not raw.length:
+        return b""
+    return ctypes.string_at(raw.data, raw.length)
+
+
+def take_bytes(raw) -> bytes:
+    try:
+        return read_bytes(raw)
+    finally:
+        _C.free_native_bytes(raw)
+
+
 def _pointer_array(values: list[bytes]):
     array = (c_char_p * max(len(values), 1))(*values)
     return array, ctypes.cast(array, ctypes.POINTER(c_char_p))

@@ -784,4 +784,274 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn bytes_type_generates_across_all_seven_bindings_raw_ffi_and_reference() {
+        use codegen_shared::ir::{EventGroup, EventVariant};
+
+        let header = Header {
+            path: PathBuf::from("src/binary_bridge.h"),
+            stem: "binary_bridge".into(),
+            namespace: "nativeapi".into(),
+            aliases: vec![],
+            enums: vec![],
+            structs: vec![Struct {
+                name: "BinaryPacket".into(),
+                qualified_name: "nativeapi::BinaryPacket".into(),
+                fields: vec![
+                    Field {
+                        name: "label".into(),
+                        ty: TypeRef::String,
+                    },
+                    Field {
+                        name: "payload".into(),
+                        ty: TypeRef::Bytes,
+                    },
+                ],
+                methods: vec![],
+                constants: vec![],
+            }],
+            events: vec![EventGroup {
+                name: "BinaryEvent".into(),
+                qualified_name: "nativeapi::BinaryEvent".into(),
+                common: vec![Field {
+                    name: "Header".into(),
+                    ty: TypeRef::Bytes,
+                }],
+                variants: vec![EventVariant {
+                    name: "BinaryChunkEvent".into(),
+                    qualified_name: "nativeapi::BinaryChunkEvent".into(),
+                    discriminant: "Chunk".into(),
+                    fields: vec![Field {
+                        name: "Chunk".into(),
+                        ty: TypeRef::Bytes,
+                    }],
+                }],
+            }],
+            classes: vec![Class {
+                name: "BinaryBridge".into(),
+                qualified_name: "nativeapi::BinaryBridge".into(),
+                kind: ClassKind::Instance,
+                native_object: false,
+                base: None,
+                constructors: vec![Constructor {
+                    params: vec![Param {
+                        name: "seed".into(),
+                        ty: TypeRef::Bytes,
+                        has_default: false,
+                    }],
+                }],
+                methods: vec![
+                    Method {
+                        name: "Write".into(),
+                        return_type: TypeRef::Bool,
+                        params: vec![Param {
+                            name: "data".into(),
+                            ty: TypeRef::Bytes,
+                            has_default: false,
+                        }],
+                        is_const: false,
+                        is_static: false,
+                    },
+                    Method {
+                        name: "Read".into(),
+                        return_type: TypeRef::Bytes,
+                        params: vec![],
+                        is_const: true,
+                        is_static: false,
+                    },
+                    Method {
+                        name: "EchoPacket".into(),
+                        return_type: TypeRef::Struct {
+                            name: "BinaryPacket".into(),
+                            qualified_name: "nativeapi::BinaryPacket".into(),
+                        },
+                        params: vec![Param {
+                            name: "packet".into(),
+                            ty: TypeRef::Struct {
+                                name: "BinaryPacket".into(),
+                                qualified_name: "nativeapi::BinaryPacket".into(),
+                            },
+                            has_default: false,
+                        }],
+                        is_const: true,
+                        is_static: false,
+                    },
+                    Method {
+                        name: "ReadAsync".into(),
+                        return_type: TypeRef::Void,
+                        params: vec![Param {
+                            name: "callback".into(),
+                            ty: TypeRef::Callback {
+                                params: vec![TypeRef::Bool, TypeRef::Bytes],
+                            },
+                            has_default: false,
+                        }],
+                        is_const: false,
+                        is_static: false,
+                    },
+                ],
+                event: Some("BinaryEvent".into()),
+            }],
+        };
+
+        let api = Api {
+            headers: vec![header.clone()],
+            diagnostics: vec![],
+            docs: Default::default(),
+        };
+        let origins = naming::type_origins(&api);
+        let prefix = "native_";
+
+        // 1. Rust
+        let rust_support = rust::generate_support(Path::new("rust"));
+        assert!(rust_support.contents.contains("pub(crate) unsafe fn read_bytes("));
+        assert!(rust_support.contents.contains("pub(crate) unsafe fn read_bytes_view("));
+        assert!(rust_support.contents.contains("pub(crate) fn bytes_view("));
+        let rust_file = rust::generate(&api, &header, &origins, Path::new("rust"), prefix);
+        assert!(rust_file.contents.contains("pub payload: Vec<u8>"));
+        assert!(rust_file.contents.contains("pub fn new(seed: &[u8]) -> Option<Self>"));
+        assert!(rust_file.contents.contains("pub fn write(&self, data: &[u8]) -> bool"));
+        assert!(rust_file.contents.contains("pub fn read(&self) -> Vec<u8>"));
+        assert!(rust_file.contents.contains("cnativeapi::free_native_bytes(raw);"));
+        assert!(rust_file.contents.contains("crate::support::bytes_view(data)"));
+        assert!(rust_file.contents.contains("crate::support::read_bytes(raw.header)"));
+        assert!(rust_file.contents.contains("crate::support::read_bytes_view(arg1)"));
+
+        // 2. Dart (+ callbacks + web)
+        let dart_cb = dart::generate_callbacks(Path::new("dart"));
+        assert!(dart_cb.contents.contains("import 'dart:typed_data';"));
+        assert!(dart_cb.contents.contains("static Uint8List consumeBytes(c.native_bytes_t raw)"));
+        assert!(dart_cb.contents.contains("static Uint8List readBytesView(c.native_bytes_view_t raw)"));
+        let dart_file = dart::generate(&api, &header, &origins, Path::new("dart"), prefix);
+        assert!(dart_file.contents.contains("import 'dart:typed_data';"));
+        assert!(dart_file.contents.contains("final Uint8List payload;"));
+        assert!(dart_file.contents.contains("bool write(Uint8List data)"));
+        assert!(dart_file.contents.contains("Uint8List read()"));
+        assert!(dart_file.contents.contains("NativeFfi.consumeBytes(raw)"));
+        assert!(dart_file.contents.contains("NativeFfi.readBytesView(arg1)"));
+        assert!(dart_file.contents.contains("Future<Uint8List> readAsyncAsync()"));
+        let dart_web = dart::generate_web_bundle(&api, Path::new("dart"), prefix);
+        assert!(dart_web.contents.contains("import 'dart:typed_data';"));
+        assert!(dart_web.contents.contains("Uint8List read() => unsupported();"));
+
+        // 3. C#
+        let cs_support = csharp::generate_support(Path::new("csharp"));
+        assert!(cs_support.contents.contains("public struct native_bytes_view_t"));
+        assert!(cs_support.contents.contains("public struct native_bytes_t"));
+        assert!(cs_support.contents.contains("public static extern void free_native_bytes(native_bytes_t bytes);"));
+        let cs_files = csharp::generate(&api, &header, &origins, Path::new("csharp"), prefix, None);
+        let cs_pub = &cs_files[0].contents;
+        let cs_raw = &cs_files[1].contents;
+        assert!(cs_raw.contains("public native_bytes_t payload;"));
+        assert!(cs_raw.contains("native_binary_bridge_write(ulong self, native_bytes_view_t data)"));
+        assert!(cs_raw.contains("native_bytes_t native_binary_bridge_read(ulong self)"));
+        assert!(cs_pub.contains("public byte[] Payload;"));
+        assert!(cs_pub.contains("public bool Write(byte[] data)"));
+        assert!(cs_pub.contains("public byte[] Read()"));
+        assert!(cs_pub.contains("Interop.ConsumeBytes("));
+        assert!(cs_pub.contains("Interop.ReadBytesView(in arg1)"));
+
+        // 4. JS / TypeScript
+        let js_shared = js::generate_shared(&api, Path::new("js"), prefix);
+        let js_types = &js_shared[0].contents;
+        assert!(js_types.contains("CopyBytes(value.payload)"));
+        assert!(js_types.contains("GetBytes(env, field, arena, &out->payload)"));
+        assert!(js_types.contains("CopyBytes(event.data.chunk.chunk)"));
+        let js_files = js::generate(&api, &header, &origins, Path::new("js"), prefix);
+        let js_cc = &js_files[0].contents;
+        let js_ts = &js_files[1].contents;
+        assert!(js_cc.contains("native_bytes_view_t p0 = {}; NATIVEAPI_CHECK(GetBytes(env, args[1], arena, &p0));"));
+        assert!(js_cc.contains("free_native_bytes(result);"));
+        assert!(js_ts.contains("payload: Uint8Array;"));
+        assert!(js_ts.contains("write(data: Uint8Array): boolean"));
+        assert!(js_ts.contains("read(): Uint8Array"));
+        assert!(js_ts.contains("readAsyncAsync(): Promise<Uint8Array>"));
+
+        // 5. Python
+        let py_shared = python::generate_shared(&api, Path::new("python"), prefix);
+        let py_capi = &py_shared[0].contents;
+        assert!(py_capi.contains("class native_bytes_view_t(Structure):"));
+        assert!(py_capi.contains("class native_bytes_t(Structure):"));
+        assert!(py_capi.contains("free_native_bytes = function(\"free_native_bytes\", None, [native_bytes_t])"));
+        let py_mod = python::generate(&api, &header, &origins, Path::new("python"), prefix);
+        assert!(py_mod.contents.contains("payload: bytes = b\"\""));
+        assert!(py_mod.contents.contains("def write(self, data: bytes) -> bool:"));
+        assert!(py_mod.contents.contains("def read(self) -> bytes:"));
+        assert!(py_mod.contents.contains("_rt.bytes_view(data)"));
+        assert!(py_mod.contents.contains("_rt.take_bytes(raw)"));
+        assert!(py_mod.contents.contains("_rt.bytes_owned(self.payload)"));
+        assert!(py_mod.contents.contains("raw._keep = kept"));
+
+        // 6. Go
+        let mut go_files = go::generate(&api, Path::new("go"));
+        format_go_files(&mut go_files).expect("generated Go bytes code must pass gofmt");
+        let go_src = &go_files[0].contents;
+        let go_bridge = &go_files[1].contents;
+        assert!(go_src.contains("Payload []byte"));
+        assert!(go_src.contains("func (bb *BinaryBridge) Write(data []byte) error"));
+        assert!(go_src.contains("func (bb *BinaryBridge) Read() []byte"));
+        assert!(go_src.contains("defer C.free_native_bytes(result)"));
+        assert!(go_src.contains("bytesViewToC(data)"));
+        assert!(go_src.contains("bytesToC(value.Payload)"));
+        assert!(go_src.contains("bytesViewFromC(arg1)"));
+        assert!(go_bridge.contains("native_bytes_view_t arg1"));
+
+        // 7. Swift
+        let swift_support = swift::generate_support(&api, Path::new("swift"));
+        assert!(swift_support.contents.contains("func nativeapiBytes(_ raw: native_bytes_t) -> Data"));
+        assert!(swift_support.contents.contains("func nativeapiBytesView(_ raw: native_bytes_view_t) -> Data"));
+        let swift_file = swift::generate(&api, &header, &origins, Path::new("swift"), prefix, None);
+        assert!(swift_file.contents.contains("import Foundation"));
+        assert!(swift_file.contents.contains("public var payload: Data"));
+        assert!(swift_file.contents.contains("public func write(_ data: Data) -> Bool"));
+        assert!(swift_file.contents.contains("public func read() -> Data"));
+        assert!(swift_file.contents.contains("defer { free_native_bytes(raw) }"));
+        assert!(swift_file.contents.contains("nativeapiBytesView(arg1)"));
+
+        // 8. Direct-IR raw FFI (Rust cnativeapi + Dart cnativeapi)
+        let raw_rs = raw_ffi::generate_rust(&api, &origins, Path::new("rust"), prefix);
+        assert!(raw_rs.contents.contains("pub struct native_bytes_view_t { pub data: *const u8, pub length: usize }"));
+        assert!(raw_rs.contents.contains("pub struct native_bytes_t { pub data: *mut u8, pub length: usize }"));
+        assert!(raw_rs.contents.contains("pub fn free_native_bytes(bytes: native_bytes_t);"));
+        let raw_dart = raw_ffi::generate_dart(&api, &origins, Path::new("dart"), prefix);
+        assert!(raw_dart.contents.contains("final class native_bytes_view_t extends Struct"));
+        assert!(raw_dart.contents.contains("final class native_bytes_t extends Struct"));
+        assert!(raw_dart.contents.contains("external void free_native_bytes(native_bytes_t bytes);"));
+
+        // 9. API references (C++ + all 7 bindings)
+        let refs = references(&api, &origins, prefix);
+        let api_ref_files = api_reference::generate(&api, &refs, Path::new("src"), Path::new("api"));
+        let mod_json = &api_ref_files[0].contents;
+        assert!(mod_json.contains("std::vector<uint8_t>"));
+        for (lang, expected_write, expected_read) in [
+            ("rust", "&[u8]", "Vec<u8>"),
+            ("dart", "Uint8List", "Uint8List"),
+            ("csharp", "byte[]", "byte[]"),
+            ("js", "Uint8Array", "Uint8Array"),
+            ("python", "bytes", "bytes"),
+            ("go", "[]byte", "[]byte"),
+            ("swift", "Data", "Data"),
+        ] {
+            let lang_ref = refs.get(lang).expect(lang);
+            let write_sig = &lang_ref
+                .entries
+                .get("BinaryBridge::Write")
+                .expect(lang)
+                .signature;
+            let read_sig = &lang_ref
+                .entries
+                .get("BinaryBridge::Read")
+                .expect(lang)
+                .signature;
+            assert!(
+                write_sig.contains(expected_write),
+                "{lang} Write signature `{write_sig}` missing `{expected_write}`"
+            );
+            assert!(
+                read_sig.contains(expected_read),
+                "{lang} Read signature `{read_sig}` missing `{expected_read}`"
+            );
+        }
+    }
 }

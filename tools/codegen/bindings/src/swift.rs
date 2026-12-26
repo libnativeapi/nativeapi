@@ -19,8 +19,8 @@ use codegen_shared::naming::{
     c_enum_variant, c_event_variant, c_event_variant_field, c_free_symbol, c_invalid_handle_macro,
     c_list_field, c_list_free_symbol, c_list_release_symbol, c_method_symbol,
     c_native_object_symbol, c_release_user_data_param, c_remove_listener_symbol, c_type_name,
-    c_user_data_param, constructor_suffix, emitted_group, is_binding_accessor, struct_owns_memory,
-    swift_method_name, TypeOrigins, STRING_FREE_FN,
+    c_user_data_param, constructor_suffix, emitted_group, header_uses_bytes, is_binding_accessor,
+    struct_owns_memory, swift_method_name, TypeOrigins, BYTES_FREE_FN, STRING_FREE_FN,
     STRING_LIST_FREE_FN, STRING_LIST_TYPE, STRING_MAP_FREE_FN, STRING_MAP_TYPE,
 };
 use codegen_shared::{emit, GeneratedFile};
@@ -59,6 +59,11 @@ fn swift_support_preamble() -> String {
     let mut out = String::new();
     write!(out, "{BANNER}").unwrap();
     emit!(out, "import CNativeAPI");
+    emit!(out, "#if canImport(FoundationEssentials) && !canImport(Darwin)");
+    emit!(out, "import FoundationEssentials");
+    emit!(out, "#else");
+    emit!(out, "import Foundation");
+    emit!(out, "#endif");
     // A cross-platform SDK may supply a Darwin compatibility module. Only
     // Apple's libc exposes the Darwin API expected by these bindings.
     emit!(out, "#if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)");
@@ -76,10 +81,17 @@ fn swift_support_preamble() -> String {
     out
 }
 
-fn swift_module_preamble() -> String {
+fn swift_module_preamble(uses_bytes: bool) -> String {
     let mut out = String::new();
     write!(out, "{BANNER}").unwrap();
     emit!(out, "import CNativeAPI");
+    if uses_bytes {
+        emit!(out, "#if canImport(FoundationEssentials) && !canImport(Darwin)");
+        emit!(out, "import FoundationEssentials");
+        emit!(out, "#else");
+        emit!(out, "import Foundation");
+        emit!(out, "#endif");
+    }
     emit!(out);
     out
 }
@@ -183,10 +195,7 @@ func nativeapiDeliver(_ delivery: native_event_delivery_t, _ body: () -> Bool) {
     emit!(out, "  }}");
     emit!(out, "}}");
     emit!(out);
-    emit!(
-        out,
-        "/// Copies a native string map into a Swift dictionary."
-    );
+    emit!(out, "/// Copies a native string map into a Swift dictionary.");
     emit!(out, "func nativeapiStringMap(_ raw: native_string_map_t) -> [String: String] {{");
     emit!(out, "  guard let keys = raw.keys, let values = raw.values else {{ return [:] }}");
     emit!(out, "  var result: [String: String] = [:]");
@@ -195,6 +204,32 @@ func nativeapiDeliver(_ delivery: native_event_delivery_t, _ body: () -> Bool) {
     emit!(out, "    result[String(cString: key)] = values[index].map {{ String(cString: $0) }} ?? \"\"");
     emit!(out, "  }}");
     emit!(out, "  return result");
+    emit!(out, "}}");
+    emit!(out);
+    emit!(out, "/// Copies a `native_bytes_t` buffer into `Data`.");
+    emit!(out, "func nativeapiBytes(_ raw: native_bytes_t) -> Data {{");
+    emit!(out, "  guard let data = raw.data, raw.length > 0 else {{ return Data() }}");
+    emit!(out, "  return Data(bytes: data, count: Int(raw.length))");
+    emit!(out, "}}");
+    emit!(out);
+    emit!(out, "/// Copies a borrowed `native_bytes_view_t` buffer into `Data`.");
+    emit!(out, "func nativeapiBytesView(_ raw: native_bytes_view_t) -> Data {{");
+    emit!(out, "  guard let data = raw.data, raw.length > 0 else {{ return Data() }}");
+    emit!(out, "  return Data(bytes: data, count: Int(raw.length))");
+    emit!(out, "}}");
+    emit!(out);
+    emit!(out, "/// Allocates a mutable copy of `value` for a struct's `native_bytes_t` field.");
+    emit!(out, "func nativeapiAllocBytes(_ value: Data) -> native_bytes_t {{");
+    emit!(out, "  guard !value.isEmpty else {{ return native_bytes_t(data: nil, length: 0) }}");
+    emit!(out, "  let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: value.count)");
+    emit!(out, "  value.copyBytes(to: buffer, count: value.count)");
+    emit!(out, "  return native_bytes_t(data: buffer, length: numericCast(value.count))");
+    emit!(out, "}}");
+    emit!(out);
+    emit!(out, "/// Releases a buffer allocated by `nativeapiAllocBytes`.");
+    emit!(out, "func nativeapiReleaseBytes(_ raw: inout native_bytes_t) {{");
+    emit!(out, "  raw.data?.deallocate()");
+    emit!(out, "  raw = native_bytes_t(data: nil, length: 0)");
     emit!(out, "}}");
     emit!(out);
 
@@ -229,7 +264,7 @@ fn trim_trailing_newlines(mut text: String) -> String {
 }
 
 fn generate_swift(api: &Api, header: &Header, origins: &TypeOrigins, prefix: &str) -> String {
-    let mut out = swift_module_preamble();
+    let mut out = swift_module_preamble(header_uses_bytes(header));
 
     for alias in &header.aliases {
         if origins.get(&alias.name).map(String::as_str) != Some(header.stem.as_str()) {
@@ -380,6 +415,7 @@ fn generate_swift_struct(out: &mut String, api: &Api, item: &Struct, prefix: &st
             | TypeRef::String
             | TypeRef::CString
             | TypeRef::Callback { .. } => write!(out, " = nil").unwrap(),
+            TypeRef::Bytes => write!(out, " = Data()").unwrap(),
             TypeRef::Vector { .. } => write!(out, " = []").unwrap(),
             _ => {}
         }
@@ -823,6 +859,15 @@ fn render_param_bindings(
                 emit!(out, "{indent}let {name}CString = nativeapiStrdup({name})");
                 emit!(out, "{indent}defer {{ nativeapiFree({name}CString) }}");
             }
+            TypeRef::Bytes => {
+                emit!(out, "{indent}let {name}Buffer: UnsafeMutablePointer<UInt8>? = {name}.isEmpty ? nil : {{");
+                emit!(out, "{indent}  let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: {name}.count)");
+                emit!(out, "{indent}  {name}.copyBytes(to: buffer, count: {name}.count)");
+                emit!(out, "{indent}  return buffer");
+                emit!(out, "{indent}}}()");
+                emit!(out, "{indent}defer {{ {name}Buffer?.deallocate() }}");
+                emit!(out, "{indent}let {name}View = native_bytes_view_t(data: {name}Buffer, length: numericCast({name}.count))");
+            }
             TypeRef::Struct {
                 name: type_name, ..
             } => {
@@ -1008,6 +1053,7 @@ fn swift_callback_arg_value(ty: &TypeRef, arg: &str) -> (Option<String>, String)
             Some(format!("guard let value = {arg} else {{ return }}")),
             format!("{name}(raw: value.pointee)"),
         ),
+        TypeRef::Bytes => (None, format!("nativeapiBytesView({arg})")),
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => (
             Some(format!("guard let value = {arg} else {{ return }}")),
             "nativeapiStringList(value.pointee)".to_string(),
@@ -1029,6 +1075,7 @@ fn swift_callback_arg_value(ty: &TypeRef, arg: &str) -> (Option<String>, String)
 fn swift_c_callback_arg_type(ty: &TypeRef) -> String {
     match ty.unwrap_optional() {
         TypeRef::String | TypeRef::CString => "UnsafePointer<CChar>?".to_string(),
+        TypeRef::Bytes => "native_bytes_view_t".to_string(),
         TypeRef::Struct { name, .. } => format!("UnsafePointer<{}>?", c_type_name(PREFIX, name)),
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
             format!("UnsafePointer<{STRING_LIST_TYPE}>?")
@@ -1053,6 +1100,7 @@ fn callback_needs_delivery(params: &[TypeRef]) -> bool {
             param.unwrap_optional(),
             TypeRef::String
                 | TypeRef::CString
+                | TypeRef::Bytes
                 | TypeRef::Struct { .. }
                 | TypeRef::Object { .. }
                 | TypeRef::Vector { .. }
@@ -1082,6 +1130,7 @@ fn call_args(params: &[Param], receiver: Option<String>) -> String {
         let name = swift_ident(&param.name.to_lower_camel_case());
         match &param.ty {
             TypeRef::String | TypeRef::CString => args.push(format!("{name}CString")),
+            TypeRef::Bytes => args.push(format!("{name}View")),
             TypeRef::Object { shared: true, .. } => args.push(format!("{name}?.nativeHandle ?? 0")),
             TypeRef::Object { .. } => args.push(format!("{name}.nativeHandle")),
             TypeRef::Struct { .. } => args.push(format!("{name}Raw")),
@@ -1131,6 +1180,11 @@ fn render_return(
             emit!(out, "{indent}guard let value = {symbol}({args}) else {{ return nil }}");
             emit!(out, "{indent}defer {{ {STRING_FREE_FN}(value) }}");
             emit!(out, "{indent}return String(cString: value)");
+        }
+        TypeRef::Bytes => {
+            emit!(out, "{indent}let raw = {symbol}({args})");
+            emit!(out, "{indent}defer {{ {BYTES_FREE_FN}(raw) }}");
+            emit!(out, "{indent}return nativeapiBytes(raw)");
         }
         TypeRef::Struct { name, .. } => {
             if struct_owns_memory(api, name) {
@@ -1230,6 +1284,7 @@ fn generate_swift_list_return(
 fn swift_field_from_raw(ty: &TypeRef, access: &str) -> String {
     match ty {
         TypeRef::String | TypeRef::CString => format!("{access}.map {{ String(cString: $0) }}"),
+        TypeRef::Bytes => format!("nativeapiBytes({access})"),
         TypeRef::Optional { inner } => match inner.as_ref() {
             TypeRef::String | TypeRef::CString => {
                 format!("{access}.map {{ String(cString: $0) }}")
@@ -1267,6 +1322,9 @@ fn swift_field_to_raw(
     match ty {
         TypeRef::String | TypeRef::CString => {
             emit!(out, "{indent}raw.{raw} = self.{public}.flatMap {{ nativeapiStrdup($0) }}");
+        }
+        TypeRef::Bytes => {
+            emit!(out, "{indent}raw.{raw} = nativeapiAllocBytes(self.{public})");
         }
         TypeRef::Optional { inner } => match inner.as_ref() {
             TypeRef::String | TypeRef::CString => {
@@ -1371,6 +1429,9 @@ fn swift_field_release(out: &mut String, api: &Api, ty: &TypeRef, raw: &str, ind
             emit!(out, "{indent}nativeapiFree(raw.{raw})");
             emit!(out, "{indent}raw.{raw} = nil");
         }
+        TypeRef::Bytes => {
+            emit!(out, "{indent}nativeapiReleaseBytes(&raw.{raw})");
+        }
         TypeRef::Optional { inner } => match inner.as_ref() {
             TypeRef::String | TypeRef::CString => {
                 emit!(out, "{indent}nativeapiFree(raw.{raw})");
@@ -1424,7 +1485,11 @@ fn struct_allocates(api: &Api, item: &Struct) -> bool {
 
 fn ty_allocates(api: &Api, ty: &TypeRef) -> bool {
     match ty {
-        TypeRef::String | TypeRef::CString | TypeRef::Vector { .. } | TypeRef::Map { .. } => true,
+        TypeRef::String
+        | TypeRef::CString
+        | TypeRef::Bytes
+        | TypeRef::Vector { .. }
+        | TypeRef::Map { .. } => true,
         TypeRef::Optional { inner } => ty_allocates(api, inner),
         TypeRef::Struct { name, .. } => struct_allocates_named(api, name),
         _ => false,
@@ -1496,6 +1561,7 @@ fn swift_public_type(ty: &TypeRef) -> String {
         TypeRef::Int { name } => swift_int_type(name),
         TypeRef::Float { name } => swift_float_type(name),
         TypeRef::String | TypeRef::CString => "String?".to_string(),
+        TypeRef::Bytes => "Data".to_string(),
         TypeRef::Alias { name, .. } => name.clone(),
         TypeRef::Enum { name, .. } | TypeRef::Struct { name, .. } => name.clone(),
         // Handles can always be null on the C side.

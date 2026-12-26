@@ -12,6 +12,18 @@ typedef native_release_user_data_t =
     Pointer<NativeFunction<Void Function(Pointer<Void>)>>;
 typedef native_event_delivery_t = Uint64;
 
+final class native_bytes_view_t extends Struct {
+  external Pointer<Uint8> data;
+  @Size()
+  external int length;
+}
+
+final class native_bytes_t extends Struct {
+  external Pointer<Uint8> data;
+  @Size()
+  external int length;
+}
+
 final class native_string_list_t extends Struct {
   external Pointer<Pointer<Char>> items;
   @Long()
@@ -2938,6 +2950,8 @@ external void native_handle_box_free(Pointer<Void> boxed_handle);
 external void native_handle_finalize_box(Pointer<Void> boxed_handle);
 @Native<Void Function(Pointer<Void>)>()
 external void native_user_data_revoke(Pointer<Void> user_data);
+@Native<Void Function(native_bytes_t)>()
+external void free_native_bytes(native_bytes_t bytes);
 @Native<Void Function(Pointer<Char>)>()
 external void free_c_str(Pointer<Char> str);
 @Native<Void Function(Pointer<native_string_list_t>)>()

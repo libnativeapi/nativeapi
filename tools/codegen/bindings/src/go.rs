@@ -224,6 +224,7 @@ fn ty(t: &TypeRef) -> String {
         }
         .into(),
         TypeRef::String | TypeRef::CString => "string".into(),
+        TypeRef::Bytes => "[]byte".into(),
         TypeRef::Enum { name: n, .. }
         | TypeRef::Struct { name: n, .. }
         | TypeRef::Alias { name: n, .. } => name(n),
@@ -287,6 +288,7 @@ fn from_c(t: &TypeRef, value: &str, borrowed: bool) -> String {
     match t {
         TypeRef::Void => String::new(),
         TypeRef::String | TypeRef::CString => format!("C.GoString({value})"),
+        TypeRef::Bytes => format!("bytesFromC({value})"),
         TypeRef::Struct { name: n, .. } => format!("fromC{}({value})", name(n)),
         TypeRef::Object { name: n, .. } => if borrowed { format!("wrap{}(uint64({value}), true)", name(n)) } else { format!("wrap{}(uint64({value}), false)", name(n)) },
         TypeRef::RawPointer => value.to_owned(),
@@ -334,6 +336,12 @@ fn to_c(
         TypeRef::String | TypeRef::CString => {
             emit!(out, "{local} := C.CString({value})");
             cleanup(out, &format!("C.free(unsafe.Pointer({local}))"), deferred);
+            local.to_owned()
+        }
+        TypeRef::Bytes => {
+            let helper = if deferred { "bytesViewToC" } else { "bytesToC" };
+            emit!(out, "{local}, {local}Cleanup := {helper}({value})");
+            cleanup(out, &format!("{local}Cleanup()"), deferred);
             local.to_owned()
         }
         TypeRef::Optional { inner } => match inner.as_ref() {
@@ -435,6 +443,9 @@ fn return_value(
     match t.unwrap_optional() {
         TypeRef::String | TypeRef::CString => {
             emit!(out, "defer C.free_c_str(result)");
+        }
+        TypeRef::Bytes => {
+            emit!(out, "defer C.{BYTES_FREE_FN}(result)");
         }
         TypeRef::Struct { name, .. } => {
             if api
@@ -1137,6 +1148,8 @@ fn payload_callback_bridge(out: &mut String, bridge: &mut String, cb: &Callback)
                     "wrap{}(uint64(C.native_handle_retain({value})), false)",
                     name(n)
                 )
+            } else if matches!(ty, TypeRef::Bytes) {
+                format!("bytesViewFromC({value})")
             } else {
                 from_c(ty, &value, false)
             }
@@ -1149,7 +1162,9 @@ fn payload_callback_bridge(out: &mut String, bridge: &mut String, cb: &Callback)
         .map(|(i, ty)| {
             format!(
                 "arg{i} {}",
-                if matches!(
+                if matches!(ty, TypeRef::Bytes) {
+                    format!("C.{BYTES_VIEW_TYPE}")
+                } else if matches!(
                     ty,
                     TypeRef::Struct { .. }
                         | TypeRef::Vector { .. }

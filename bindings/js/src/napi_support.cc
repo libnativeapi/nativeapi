@@ -3,6 +3,7 @@
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <cstring>
 #include <limits>
 #include <memory>
 #include <mutex>
@@ -102,6 +103,20 @@ Value Value::String(std::string value) {
   return result;
 }
 
+Value Value::Bytes(const uint8_t* data, size_t length) {
+  Value result(Kind::kBytes);
+  if (data != nullptr && length > 0) {
+    result.bytes_.assign(data, data + length);
+  }
+  return result;
+}
+
+Value Value::Bytes(std::vector<uint8_t> value) {
+  Value result(Kind::kBytes);
+  result.bytes_ = std::move(value);
+  return result;
+}
+
 Value& Value::Push(Value item) {
   items_.push_back(std::move(item));
   return *this;
@@ -133,6 +148,16 @@ napi_value Value::ToJs(napi_env env) const {
     case Kind::kString:
       napi_create_string_utf8(env, string_.data(), string_.size(), &result);
       break;
+    case Kind::kBytes: {
+      void* buffer_data = nullptr;
+      napi_value arraybuffer = nullptr;
+      napi_create_arraybuffer(env, bytes_.size(), &buffer_data, &arraybuffer);
+      if (!bytes_.empty() && buffer_data != nullptr) {
+        std::memcpy(buffer_data, bytes_.data(), bytes_.size());
+      }
+      napi_create_typedarray(env, napi_uint8_array, bytes_.size(), arraybuffer, 0, &result);
+      break;
+    }
     case Kind::kArray:
       napi_create_array_with_length(env, items_.size(), &result);
       for (size_t i = 0; i < items_.size(); ++i) {
@@ -147,6 +172,14 @@ napi_value Value::ToJs(napi_env env) const {
       break;
   }
   return result;
+}
+
+Value CopyBytes(const native_bytes_t& bytes) {
+  return Value::Bytes(bytes.data, bytes.length);
+}
+
+Value CopyBytes(const native_bytes_view_t& bytes) {
+  return Value::Bytes(bytes.data, bytes.length);
 }
 
 Value CopyStringList(const native_string_list_t& list) {
@@ -189,6 +222,14 @@ napi_value Args::operator[](size_t index) const {
 char* Arena::Keep(std::string value) {
   strings_.push_back(std::move(value));
   return strings_.back().data();
+}
+
+uint8_t* Arena::KeepBytes(std::vector<uint8_t> value) {
+  if (value.empty()) {
+    return nullptr;
+  }
+  byte_buffers_.push_back(std::move(value));
+  return byte_buffers_.back().data();
 }
 
 char** Arena::KeepArray(std::vector<char*> items) {
@@ -315,6 +356,72 @@ bool GetOptionalString(napi_env env, napi_value value, Arena& arena, const char*
     return false;
   }
   *out = text;
+  return true;
+}
+
+namespace {
+bool ReadBytes(napi_env env, napi_value value, Arena& arena, uint8_t** data_out,
+               size_t* length_out) {
+  bool is_typedarray = false;
+  if (napi_is_typedarray(env, value, &is_typedarray) == napi_ok && is_typedarray) {
+    napi_typedarray_type type = napi_uint8_array;
+    size_t length = 0;
+    void* data = nullptr;
+    napi_value arraybuffer = nullptr;
+    size_t byte_offset = 0;
+    if (napi_get_typedarray_info(env, value, &type, &length, &data, &arraybuffer, &byte_offset) ==
+            napi_ok &&
+        type == napi_uint8_array) {
+      if (length == 0) {
+        *data_out = nullptr;
+        *length_out = 0;
+        return true;
+      }
+      const auto* src = static_cast<const uint8_t*>(data);
+      *data_out = arena.KeepBytes(std::vector<uint8_t>(src, src + length));
+      *length_out = length;
+      return true;
+    }
+  }
+  bool is_buffer = false;
+  if (napi_is_buffer(env, value, &is_buffer) == napi_ok && is_buffer) {
+    void* data = nullptr;
+    size_t length = 0;
+    if (napi_get_buffer_info(env, value, &data, &length) == napi_ok) {
+      if (length == 0) {
+        *data_out = nullptr;
+        *length_out = 0;
+        return true;
+      }
+      const auto* src = static_cast<const uint8_t*>(data);
+      *data_out = arena.KeepBytes(std::vector<uint8_t>(src, src + length));
+      *length_out = length;
+      return true;
+    }
+  }
+  return Throw(env, "expected a Uint8Array");
+}
+}  // namespace
+
+bool GetBytes(napi_env env, napi_value value, Arena& arena, native_bytes_view_t* out) {
+  uint8_t* data = nullptr;
+  size_t length = 0;
+  if (!ReadBytes(env, value, arena, &data, &length)) {
+    return false;
+  }
+  out->data = data;
+  out->length = length;
+  return true;
+}
+
+bool GetBytes(napi_env env, napi_value value, Arena& arena, native_bytes_t* out) {
+  uint8_t* data = nullptr;
+  size_t length = 0;
+  if (!ReadBytes(env, value, arena, &data, &length)) {
+    return false;
+  }
+  out->data = data;
+  out->length = length;
   return true;
 }
 
