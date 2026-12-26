@@ -1,130 +1,87 @@
-# nativeapi for Dart and Flutter
+# nativeapi for Dart
 
-Dart and Flutter bindings for [nativeapi](https://github.com/libnativeapi/nativeapi-core) — unified access to native system APIs: windows, tray icons, menus, displays, keyboard, dialogs, storage and more.
+Control desktop windows, add tray menus and register global shortcuts from Dart. This package works without Flutter. For Flutter apps, start with [`nativeapi_flutter`](https://pub.dev/packages/nativeapi_flutter).
 
-| Android | iOS | Linux | macOS | Windows |
-|:-------:|:---:|:-----:|:-----:|:-------:|
-| ✅ | ✅ | ✅ | ✅ | ✅ |
+English | [简体中文](https://github.com/libnativeapi/nativeapi/blob/main/bindings/dart/README-ZH.md) · [Install](#installation) · [API reference](https://pub.dev/documentation/nativeapi/latest/nativeapi/)
 
-🚧 **Work in Progress**: this package is under active development.
+## What can I do with nativeapi?
 
-English | [简体中文](./README-ZH.md)
+### Manage windows and displays
 
-## Packages
+| Feature | What you can do | Example or API |
+| --- | --- | --- |
+| Windows | Resize the current window, keep it on top or listen for close requests. | [`WindowManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/WindowManager-class.html) · [`Window`](https://pub.dev/documentation/nativeapi/latest/nativeapi/Window-class.html) |
+| Custom windows | Hide the system title bar, change the window shape or build a floating toolbar. | [Window shapes](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_shaped_window_example) · [Flutter toolbar](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_floating_toolbar_example) |
+| Displays | List displays, read work areas and scale factors, and detect display changes. | [`DisplayManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/DisplayManager-class.html) |
+| Windows taskbar | Show progress, overlay an icon or add buttons to the window thumbnail. | [`WindowTaskbar`](https://pub.dev/documentation/nativeapi/latest/nativeapi/WindowTaskbar-class.html) |
+| Native controls | Arrange labels, buttons and text fields inside a native view. | [`View`](https://pub.dev/documentation/nativeapi/latest/nativeapi/View-class.html) · [`Button`](https://pub.dev/documentation/nativeapi/latest/nativeapi/Button-class.html) · [`TextField`](https://pub.dev/documentation/nativeapi/latest/nativeapi/TextField-class.html) |
 
-| Package | What it is |
-| --- | --- |
-| [`cnativeapi`](cnativeapi) | Raw FFI bindings to core's C ABI; its build hook compiles core. Used by `nativeapi`. |
-| [`nativeapi`](nativeapi) | The API: windows, tray icons, menus, displays, keyboard, dialogs, storage and more. Plain Dart, usable without Flutter. |
-| [`nativeapi_flutter`](nativeapi_flutter) | For Flutter apps: re-exports `nativeapi` and adds widgets, `dart:ui` conversions and the multi-window bridge. |
+### Integrate with the desktop
+
+| Feature | What you can do | Example or API |
+| --- | --- | --- |
+| Tray icons | Add a status icon, update its tooltip and respond to clicks. | [`TrayIcon`](https://pub.dev/documentation/nativeapi/latest/nativeapi/TrayIcon-class.html) · [`TrayManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/TrayManager-class.html) |
+| Menus | Build native popup menus with checkboxes, radio groups and submenus. | [`Menu`](https://pub.dev/documentation/nativeapi/latest/nativeapi/Menu-class.html) · [`MenuItem`](https://pub.dev/documentation/nativeapi/latest/nativeapi/MenuItem-class.html) |
+| Shortcuts and keyboard | Register global hotkeys or listen for key presses and releases. | [`ShortcutManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/ShortcutManager-class.html) · [`KeyboardMonitor`](https://pub.dev/documentation/nativeapi/latest/nativeapi/KeyboardMonitor-class.html) |
+| Dialogs | Ask for confirmation, select files or folders, or choose a save location. | [`MessageDialog`](https://pub.dev/documentation/nativeapi/latest/nativeapi/MessageDialog-class.html) · [`FileDialog`](https://pub.dev/documentation/nativeapi/latest/nativeapi/FileDialog-class.html) |
+| Notifications | Send a desktop notification and handle clicks on it. | [`NotificationManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/NotificationManager-class.html) |
+| Launch at login | Let users turn automatic startup on or off. | [`LaunchAtLogin`](https://pub.dev/documentation/nativeapi/latest/nativeapi/LaunchAtLogin-class.html) |
+| Single instance | Forward launch arguments to the running instance and bring its window forward. | [`Application`](https://pub.dev/documentation/nativeapi/latest/nativeapi/Application-class.html) · [Second launch](https://pub.dev/documentation/nativeapi/latest/nativeapi/ApplicationSecondInstanceEvent-class.html) |
+| Accessibility | Check whether macOS grants accessibility access and request it if needed. | [`AccessibilityManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/AccessibilityManager-class.html) |
+
+### Exchange data and save settings
+
+| Feature | What you can do | Example or API |
+| --- | --- | --- |
+| Drag and drop | Accept files and text from other apps or drag them out of your window. | [`DragSource`](https://pub.dev/documentation/nativeapi/latest/nativeapi/DragSource-class.html) · [`DropTarget`](https://pub.dev/documentation/nativeapi/latest/nativeapi/DropTarget-class.html) |
+| Clipboard | Read and write text, HTML, images and file paths. Watch for clipboard changes. | [`Clipboard`](https://pub.dev/documentation/nativeapi/latest/nativeapi/Clipboard-class.html) |
+| Links | Open web pages in the browser. Receive custom URL schemes with host setup. | [`UrlOpener`](https://pub.dev/documentation/nativeapi/latest/nativeapi/UrlOpener-class.html) · [`ProtocolHandler`](https://pub.dev/documentation/nativeapi/latest/nativeapi/ProtocolHandler-class.html) |
+| Preferences | Save settings per profile. Use secure storage for secrets only when `SecureStorage.isAvailable()` returns true. | [`Preferences`](https://pub.dev/documentation/nativeapi/latest/nativeapi/Preferences-class.html) · [`SecureStorage`](https://pub.dev/documentation/nativeapi/latest/nativeapi/SecureStorage-class.html) |
+| App and device info | Read the app version, OS version and CPU architecture. | [`AppInfo`](https://pub.dev/documentation/nativeapi/latest/nativeapi/AppInfo-class.html) · [`DeviceInfo`](https://pub.dev/documentation/nativeapi/latest/nativeapi/DeviceInfo-class.html) |
+
+**Platform support** varies by feature. Most examples target Linux, macOS and Windows. Android and iOS support a subset of the API. Check availability before showing an action, for example with `TrayManager.instance.isSupported()`.
+
+### Features added after 0.6.3
+
+These links point to `main`. The APIs below are unavailable in the 0.6.3 release.
+
+| Feature | What you can do | Example or Dart API |
+| --- | --- | --- |
+| Screen capture | Capture a window or display as PNG or record silent MP4 video on macOS 14+ or Windows 10 version 2004+. | [Flutter demo](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_screen_capture_example) |
+| Audio capture | Stream system output or audio from a selected app where supported. | [`AudioCapturer`](https://github.com/libnativeapi/nativeapi/blob/main/bindings/dart/nativeapi/lib/src/audio_capturer.dart) |
+| File management | Reveal a file in the system file manager or watch a directory for changes. | [`FileManager`](https://github.com/libnativeapi/nativeapi/blob/main/bindings/dart/nativeapi/lib/src/file_manager.dart) |
+| Fonts | List installed font families and read the system body font. | [`FontManager`](https://github.com/libnativeapi/nativeapi/blob/main/bindings/dart/nativeapi/lib/src/font_manager.dart) · [`SystemTypography`](https://github.com/libnativeapi/nativeapi/blob/main/bindings/dart/nativeapi/lib/src/system_typography.dart) |
+| Custom views | Draw paths and gradients or reuse rows in a long scrolling list. | [`CanvasView`](https://github.com/libnativeapi/nativeapi/blob/main/bindings/dart/nativeapi/lib/src/canvas_view.dart) · [`VirtualList`](https://github.com/libnativeapi/nativeapi/blob/main/bindings/dart/nativeapi/lib/src/virtual_list.dart) |
 
 ## Installation
 
-A Flutter app:
-
-```bash
-flutter pub add nativeapi_flutter
-```
-
-A Dart app (command line, or any other Dart host):
+For a Dart program, use Dart 3.14 or later.
 
 ```bash
 dart pub add nativeapi
 ```
 
-`nativeapi` has its own `Point`, `Size`, `Rectangle` and `Color` types. `nativeapi_flutter` converts them to and from `dart:ui` (`window.bounds.toRect()`, `Offset(10, 20).toNative()`), and leaves out the nativeapi names that Flutter already uses (`Brightness`, `Checkbox`, `Clipboard`, `ClipboardData`, `Color`, `Display`, `EdgeInsets`, `Image`, `ModifierKey`, `ScrollView`, `ShortcutManager`, `Size`, `Slider`, `TextField`, `TextRange`, `View`); import `package:nativeapi/nativeapi.dart` with a prefix to name one of those.
+[`cnativeapi`](https://pub.dev/packages/cnativeapi) builds the native library automatically. See its build requirements for your platform. In a Flutter app, use `flutter pub add nativeapi_flutter` for widgets, `dart:ui` conversions and the experimental multi-window bridge.
 
-## Quick Start
+## List connected displays
+
+Save this as `bin/displays.dart` and run `dart run bin/displays.dart` on a desktop.
 
 ```dart
 import 'package:nativeapi/nativeapi.dart';
 
-for (final display in DisplayManager.instance.getAll()) {
-  print('${display.name ?? ''}: ${display.size.width}x${display.size.height}');
+void main() {
+  for (final display in DisplayManager.instance.getAll()) {
+    final size = display.size;
+    print(
+      '${display.name ?? '(unnamed)'}: '
+      '${size.width}x${size.height} @${display.scaleFactor}x',
+    );
+  }
 }
 ```
 
-### Custom window chrome
-
-With `package:nativeapi_flutter/nativeapi_flutter.dart`, wrap a custom title bar in `DragToMoveArea` to move the window by dragging (double tap to maximize/restore), and the window content in `DragToResizeArea` to resize from its edges and corners:
-
-```dart
-DragToResizeArea(
-  resizeEdgeSize: 8,
-  child: Column(
-    children: [
-      DragToMoveArea(
-        child: SizedBox(height: 40, child: Center(child: Text('My window'))),
-      ),
-      Expanded(child: MyContent()),
-    ],
-  ),
-)
-```
-
-Both widgets use `WindowManager.instance.getCurrent()` unless a `window` is passed.
-
-### Flutter-rendered secondary windows
-
-`Window.create()` opens a bare native window with no Flutter view in it. To render widgets in a second window, create it with Flutter's multi-window API and hand the controller to nativeapi:
-
-```dart
-import 'package:flutter/src/foundation/_features.dart' show isWindowingEnabled;
-import 'package:flutter/src/widgets/_window.dart' as fw;
-import 'package:nativeapi_flutter/nativeapi_flutter.dart';
-import 'package:nativeapi_flutter/windowing.dart';
-
-// Before WidgetsFlutterBinding.ensureInitialized(): stable has no
-// `flutter config --enable-windowing`, so the app switches the API on itself.
-isWindowingEnabled = true;
-
-final controller = fw.WindowController(
-  size: const Size(320, 48),
-  title: 'Toolbar',
-);
-
-// In the widget tree: fw.Window(controller: controller, child: ...)
-
-final window = controller.nativeWindow; // a nativeapi Window, same id as WindowManager's
-window?.titleBarStyle = TitleBarStyle.hidden;
-window?.isAlwaysOnTop = true;
-```
-
-All windows share one engine and one isolate, so they talk to each other through ordinary Dart objects — no runner changes, no message channels. Flutter's multi-window API is experimental and internal to the framework, which is why the bridge lives in its own library, `package:nativeapi_flutter/windowing.dart`. It is written against the **stable** channel (checked with 3.50.0); stable does not offer `flutter config --enable-windowing`, so the examples set Flutter's internal `isWindowingEnabled` in `main()`. See [`floating_toolbar_example`](../../examples/flutter_floating_toolbar_example) for a child window built this way, and [`browser_tabs_example`](../../examples/flutter_browser_tabs_example) and [`detachable_window_example`](../../examples/flutter_detachable_window_example).
-
-### Windows and native views from plain Dart
-
-A Dart program without Flutter can open windows too. Hand the app to `runNativeApp()`, which runs it on the platform's UI thread and keeps the platform loop turning between Dart's timers and futures:
-
-The experimental runner has its own entrypoint, `package:nativeapi/standalone.dart`, which also exports the ordinary nativeapi API. It currently requires Dart 3.13's experimental VM APIs and is not supported on Dart 3.14. Flutter apps and programs importing only `package:nativeapi/nativeapi.dart` do not depend on this runner.
-
-```dart
-import 'package:nativeapi/standalone.dart';
-
-void app() {
-  final window = Window.create()!..title = 'Hello';
-  final root = window.contentView!
-    ..layout = ViewLayout.column
-    ..padding = const EdgeInsets(top: 16, right: 16, bottom: 16, left: 16)
-    ..spacing = 8;
-  final label = Label.create('Not clicked yet')!;
-  var clicks = 0;
-  final button = Button.create('Click me')!
-    ..addListener((event) {
-      if (event is ButtonClickedEvent) label.text = 'Clicked ${++clicks}×';
-    });
-  root
-    ..addSubview(label)
-    ..addSubview(button);
-  window.show();
-}
-
-void main() => runNativeApp(app);
-```
-
-`app` must be a top-level or static function: it runs in an isolate of its own. On macOS that isolate lives on the process's first thread, the only one AppKit accepts, which the Dart VM otherwise keeps parked. The process ends when the app quits (`Application.instance.quit()`, Cmd+Q). See [`dart_view_example`](../../examples/dart_view_example) for a larger app built this way.
-
-### Event listeners
+## Event listeners
 
 Event listeners run on the isolate that registered them, including events emitted
 from a native UI thread. A listener may return a `Future<void>`; its event payload
@@ -136,13 +93,17 @@ their documented thread requirements.
 
 ## Examples
 
-The examples are the `flutter_*` directories in the repository's [`examples/`](../../examples), plus [`dart_view_example`](../../examples/dart_view_example), a plain Dart program (`dart run bin/main.dart`). Each Flutter one is an app for one module; they resolve through the pub workspace at the repository root:
+To try the [Flutter examples](https://github.com/libnativeapi/nativeapi/tree/main/examples), clone the repository with its submodules.
 
 ```bash
-flutter pub get          # at the repository root
+git clone --recursive https://github.com/libnativeapi/nativeapi.git
+cd nativeapi
+flutter pub get
 cd examples/flutter_display_example
 flutter run
 ```
+
+**Standalone Dart windows.** The experimental `runNativeApp()` runner in [`dart_view_example`](https://github.com/libnativeapi/nativeapi/tree/main/examples/dart_view_example) depends on Dart 3.13 VM APIs removed in Dart 3.14. It cannot run with this package’s current SDK constraint. Ordinary `package:nativeapi/nativeapi.dart` imports and Flutter apps do not use this runner.
 
 ## Contributing
 
@@ -158,4 +119,4 @@ Report all bugs and feature requests in [nativeapi issues](https://github.com/li
 
 ## License
 
-[MIT](./LICENSE)
+[MIT](https://github.com/libnativeapi/nativeapi/blob/main/bindings/dart/nativeapi/LICENSE)

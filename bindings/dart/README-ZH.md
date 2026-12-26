@@ -1,142 +1,103 @@
-# nativeapi 的 Dart 与 Flutter 绑定
+# nativeapi 的 Dart 绑定
 
-[nativeapi](https://github.com/libnativeapi/nativeapi-core) 的 Dart 与 Flutter 绑定，统一访问原生系统 API：窗口、托盘图标、菜单、显示器、键盘、对话框、存储等。
+用 Dart 控制桌面窗口、添加托盘菜单、注册全局快捷键，无需依赖 Flutter。Flutter 应用建议安装 [`nativeapi_flutter`](https://pub.dev/packages/nativeapi_flutter)。
 
-| Android | iOS | Linux | macOS | Windows |
-|:-------:|:---:|:-----:|:-----:|:-------:|
-| ✅ | ✅ | ✅ | ✅ | ✅ |
+[English](https://github.com/libnativeapi/nativeapi/blob/main/bindings/dart/README.md) | 简体中文 · [安装](#安装) · [API 参考](https://pub.dev/documentation/nativeapi/latest/nativeapi/)
 
-🚧 **开发中**：此包正在积极开发中。
+## nativeapi 能做什么？
 
-[English](./README.md) | 简体中文
+### 管理窗口和显示器
 
-## 包
+| 功能 | 可以做什么 | 示例或 API |
+| --- | --- | --- |
+| 窗口管理 | 获取当前窗口、调整大小、设置置顶或监听关闭请求。 | [`WindowManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/WindowManager-class.html) · [`Window`](https://pub.dev/documentation/nativeapi/latest/nativeapi/Window-class.html) |
+| 自定义窗口 | 隐藏系统标题栏、改变窗口形状或制作悬浮工具栏。 | [异形窗口](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_shaped_window_example) · [Flutter 工具栏](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_floating_toolbar_example) |
+| 多显示器 | 列出显示器，读取可用区域和缩放比例，监听显示器变化。 | [`DisplayManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/DisplayManager-class.html) |
+| Windows 任务栏 | 显示进度、叠加图标，或在窗口缩略图上添加按钮。 | [`WindowTaskbar`](https://pub.dev/documentation/nativeapi/latest/nativeapi/WindowTaskbar-class.html) |
+| 原生控件 | 在原生视图中排列标签、按钮和文本输入框。 | [`View`](https://pub.dev/documentation/nativeapi/latest/nativeapi/View-class.html) · [`Button`](https://pub.dev/documentation/nativeapi/latest/nativeapi/Button-class.html) · [`TextField`](https://pub.dev/documentation/nativeapi/latest/nativeapi/TextField-class.html) |
 
-| 包 | 说明 |
-| --- | --- |
-| [`cnativeapi`](cnativeapi) | 面向 core C ABI 的原始 FFI 绑定，由 build hook 编译 core，供 `nativeapi` 使用。 |
-| [`nativeapi`](nativeapi) | API 本身：窗口、托盘图标、菜单、显示器、键盘、对话框、存储等。纯 Dart，不依赖 Flutter。 |
-| [`nativeapi_flutter`](nativeapi_flutter) | 给 Flutter 应用用：重新导出 `nativeapi`，并提供 widget、与 `dart:ui` 类型的互转和多窗口桥接。 |
+### 接入桌面系统
+
+| 功能 | 可以做什么 | 示例或 API |
+| --- | --- | --- |
+| 托盘图标 | 创建托盘图标、更新提示文字并响应点击。 | [`TrayIcon`](https://pub.dev/documentation/nativeapi/latest/nativeapi/TrayIcon-class.html) · [`TrayManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/TrayManager-class.html) |
+| 菜单 | 创建带勾选项、单选组和子菜单的原生弹出菜单。 | [`Menu`](https://pub.dev/documentation/nativeapi/latest/nativeapi/Menu-class.html) · [`MenuItem`](https://pub.dev/documentation/nativeapi/latest/nativeapi/MenuItem-class.html) |
+| 快捷键与键盘 | 注册全局快捷键，或监听按键按下和释放。 | [`ShortcutManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/ShortcutManager-class.html) · [`KeyboardMonitor`](https://pub.dev/documentation/nativeapi/latest/nativeapi/KeyboardMonitor-class.html) |
+| 对话框 | 弹出确认框，选择文件、文件夹或保存位置。 | [`MessageDialog`](https://pub.dev/documentation/nativeapi/latest/nativeapi/MessageDialog-class.html) · [`FileDialog`](https://pub.dev/documentation/nativeapi/latest/nativeapi/FileDialog-class.html) |
+| 通知 | 发送桌面通知并处理用户点击。 | [`NotificationManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/NotificationManager-class.html) |
+| 登录自启 | 让用户开启或关闭登录时自动启动。 | [`LaunchAtLogin`](https://pub.dev/documentation/nativeapi/latest/nativeapi/LaunchAtLogin-class.html) |
+| 单实例 | 再次启动时把参数交给已有实例，并将其窗口带到前台。 | [`Application`](https://pub.dev/documentation/nativeapi/latest/nativeapi/Application-class.html) · [再次启动事件](https://pub.dev/documentation/nativeapi/latest/nativeapi/ApplicationSecondInstanceEvent-class.html) |
+| 辅助功能 | 检查 macOS 辅助功能权限，需要时引导用户授权。 | [`AccessibilityManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/AccessibilityManager-class.html) |
+
+### 交换数据与保存设置
+
+| 功能 | 可以做什么 | 示例或 API |
+| --- | --- | --- |
+| 拖放 | 接收从其他应用拖来的文件和文本，也可把它们拖出当前窗口。 | [`DragSource`](https://pub.dev/documentation/nativeapi/latest/nativeapi/DragSource-class.html) · [`DropTarget`](https://pub.dev/documentation/nativeapi/latest/nativeapi/DropTarget-class.html) |
+| 剪贴板 | 读写文本、HTML、图片和文件路径，监听剪贴板变化。 | [`Clipboard`](https://pub.dev/documentation/nativeapi/latest/nativeapi/Clipboard-class.html) |
+| 链接处理 | 在浏览器中打开网页，配置宿主后还可接收自定义协议链接。 | [`UrlOpener`](https://pub.dev/documentation/nativeapi/latest/nativeapi/UrlOpener-class.html) · [`ProtocolHandler`](https://pub.dev/documentation/nativeapi/latest/nativeapi/ProtocolHandler-class.html) |
+| 偏好设置 | 按用户配置保存设置。仅当 `SecureStorage.isAvailable()` 返回 `true` 时才可用安全存储保存敏感信息。 | [`Preferences`](https://pub.dev/documentation/nativeapi/latest/nativeapi/Preferences-class.html) · [`SecureStorage`](https://pub.dev/documentation/nativeapi/latest/nativeapi/SecureStorage-class.html) |
+| 应用与设备信息 | 获取应用版本、操作系统版本和 CPU 架构。 | [`AppInfo`](https://pub.dev/documentation/nativeapi/latest/nativeapi/AppInfo-class.html) · [`DeviceInfo`](https://pub.dev/documentation/nativeapi/latest/nativeapi/DeviceInfo-class.html) |
+
+**平台支持因功能而异。** 大多数示例面向 Linux、macOS 和 Windows，Android 和 iOS 支持部分 API。显示操作入口前可以先检查可用性，例如调用 `TrayManager.instance.isSupported()`。
+
+### 0.6.3 之后新增的功能
+
+以下链接指向 `main` 分支。0.6.3 版本尚未提供这些 API。
+
+| 功能 | 可以做什么 | 示例或 Dart API |
+| --- | --- | --- |
+| 截图与录屏 | 在 macOS 14+ 或 Windows 10 2004 及以上版本截取窗口或屏幕，保存为 PNG 或录制无声 MP4。 | [Flutter 示例](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_screen_capture_example) |
+| 音频采集 | 采集系统输出音频，部分平台还可单独采集指定应用的声音。 | [`AudioCapturer`](https://github.com/libnativeapi/nativeapi/blob/main/bindings/dart/nativeapi/lib/src/audio_capturer.dart) |
+| 文件管理 | 在系统文件管理器中定位文件，或监听目录变化。 | [`FileManager`](https://github.com/libnativeapi/nativeapi/blob/main/bindings/dart/nativeapi/lib/src/file_manager.dart) |
+| 字体 | 列出已安装的字体家族，获取系统正文字体。 | [`FontManager`](https://github.com/libnativeapi/nativeapi/blob/main/bindings/dart/nativeapi/lib/src/font_manager.dart) · [`SystemTypography`](https://github.com/libnativeapi/nativeapi/blob/main/bindings/dart/nativeapi/lib/src/system_typography.dart) |
+| 自定义视图 | 绘制路径和渐变，或在长列表滚动时复用行视图。 | [`CanvasView`](https://github.com/libnativeapi/nativeapi/blob/main/bindings/dart/nativeapi/lib/src/canvas_view.dart) · [`VirtualList`](https://github.com/libnativeapi/nativeapi/blob/main/bindings/dart/nativeapi/lib/src/virtual_list.dart) |
 
 ## 安装
 
-Flutter 应用：
-
-```bash
-flutter pub add nativeapi_flutter
-```
-
-Dart 应用（命令行或其他 Dart 宿主）：
+纯 Dart 程序需要 Dart 3.14 或更高版本。
 
 ```bash
 dart pub add nativeapi
 ```
 
-`nativeapi` 有自己的 `Point`、`Size`、`Rectangle`、`Color` 类型。`nativeapi_flutter` 提供它们与 `dart:ui` 类型的互转（`window.bounds.toRect()`、`Offset(10, 20).toNative()`），并且不重新导出与 Flutter 重名的 nativeapi 名字（`Brightness`、`Checkbox`、`Clipboard`、`ClipboardData`、`Color`、`Display`、`EdgeInsets`、`Image`、`ModifierKey`、`ScrollView`、`ShortcutManager`、`Size`、`Slider`、`TextField`、`TextRange`、`View`）；需要写出这些类型时，给 `package:nativeapi/nativeapi.dart` 加 import 前缀。
+[`cnativeapi`](https://pub.dev/packages/cnativeapi) 会自动编译原生库，所需工具链见该包的说明。Flutter 应用使用 `flutter pub add nativeapi_flutter` 即可获得 Flutter 组件、`dart:ui` 类型转换和实验性多窗口桥接。
 
-## 快速开始
+## 列出已连接的显示器
+
+把下面的代码保存为 `bin/displays.dart`，在桌面系统上运行 `dart run bin/displays.dart`。
 
 ```dart
 import 'package:nativeapi/nativeapi.dart';
 
-for (final display in DisplayManager.instance.getAll()) {
-  print('${display.name ?? ''}: ${display.size.width}x${display.size.height}');
+void main() {
+  for (final display in DisplayManager.instance.getAll()) {
+    final size = display.size;
+    print(
+      '${display.name ?? '(unnamed)'}: '
+      '${size.width}x${size.height} @${display.scaleFactor}x',
+    );
+  }
 }
 ```
 
-### 自定义窗口标题栏
-
-引入 `package:nativeapi_flutter/nativeapi_flutter.dart` 后，用 `DragToMoveArea` 包裹自定义标题栏即可拖动窗口（双击最大化/还原），用 `DragToResizeArea` 包裹窗口内容即可从边缘和四角调整大小：
-
-```dart
-DragToResizeArea(
-  resizeEdgeSize: 8,
-  child: Column(
-    children: [
-      DragToMoveArea(
-        child: SizedBox(height: 40, child: Center(child: Text('My window'))),
-      ),
-      Expanded(child: MyContent()),
-    ],
-  ),
-)
-```
-
-两个组件未传入 `window` 时使用 `WindowManager.instance.getCurrent()`。
-
-### 用 Flutter 渲染的第二个窗口
-
-`Window.create()` 打开的是一个不含 Flutter 视图的原生空窗口。要在第二个窗口里渲染 widget，请用 Flutter 的多窗口 API 创建窗口，再把 controller 交给 nativeapi：
-
-```dart
-import 'package:flutter/src/foundation/_features.dart' show isWindowingEnabled;
-import 'package:flutter/src/widgets/_window.dart' as fw;
-import 'package:nativeapi_flutter/nativeapi_flutter.dart';
-import 'package:nativeapi_flutter/windowing.dart';
-
-// 在 WidgetsFlutterBinding.ensureInitialized() 之前：stable 没有
-// `flutter config --enable-windowing`，所以由应用自己打开这个开关。
-isWindowingEnabled = true;
-
-final controller = fw.WindowController(
-  size: const Size(320, 48),
-  title: 'Toolbar',
-);
-
-// 在 widget 树中：fw.Window(controller: controller, child: ...)
-
-final window = controller.nativeWindow; // nativeapi 的 Window，与 WindowManager 返回的 id 相同
-window?.titleBarStyle = TitleBarStyle.hidden;
-window?.isAlwaysOnTop = true;
-```
-
-所有窗口共用一个 engine 和一个 isolate，窗口之间直接通过普通 Dart 对象通信——不需要改 runner，也不需要消息通道。Flutter 的多窗口 API 仍是实验性的、属于框架内部接口，因此这个桥接单独放在 `package:nativeapi_flutter/windowing.dart` 里。它针对 **stable** channel 编写（已在 3.50.0 上验证）；stable 不提供 `flutter config --enable-windowing`，所以示例在 `main()` 里直接打开 Flutter 内部的 `isWindowingEnabled`。子窗口的完整例子见 [`floating_toolbar_example`](../../examples/flutter_floating_toolbar_example)，另见 [`browser_tabs_example`](../../examples/flutter_browser_tabs_example) 和 [`detachable_window_example`](../../examples/flutter_detachable_window_example)。
-
-### 在纯 Dart 程序里用窗口和原生视图
-
-不依赖 Flutter 的 Dart 程序也能开窗口。把应用交给 `runNativeApp()`：它让应用跑在平台的 UI 线程上，并在 Dart 的定时器和 future 之间持续驱动平台事件循环：
-
-这个实验性运行器有独立入口 `package:nativeapi/standalone.dart`，同时导出普通 nativeapi API。它目前依赖 Dart 3.13 的实验性 VM API，不支持 Dart 3.14。Flutter 应用及仅导入 `package:nativeapi/nativeapi.dart` 的程序不依赖这个运行器。
-
-```dart
-import 'package:nativeapi/standalone.dart';
-
-void app() {
-  final window = Window.create()!..title = 'Hello';
-  final root = window.contentView!
-    ..layout = ViewLayout.column
-    ..padding = const EdgeInsets(top: 16, right: 16, bottom: 16, left: 16)
-    ..spacing = 8;
-  final label = Label.create('Not clicked yet')!;
-  var clicks = 0;
-  final button = Button.create('Click me')!
-    ..addListener((event) {
-      if (event is ButtonClickedEvent) label.text = 'Clicked ${++clicks}×';
-    });
-  root
-    ..addSubview(label)
-    ..addSubview(button);
-  window.show();
-}
-
-void main() => runNativeApp(app);
-```
-
-`app` 必须是顶层或静态函数：它跑在单独的 isolate 里。在 macOS 上这个 isolate 位于进程的第一个线程——AppKit 只认这个线程，而 Dart VM 平时让它闲置。应用退出（`Application.instance.quit()`、Cmd+Q）时进程结束。用这种方式写的完整应用见 [`dart_view_example`](../../examples/dart_view_example)。
-
-### 事件监听器
+## 事件监听器
 
 事件监听器运行在注册它的 isolate 上，包括由原生 UI 线程发出的事件。监听器可以返回 `Future<void>`；在回调结束前，事件负载与借用对象均保持有效。如果确认流程需要在回调返回后继续，请通过 `defer()` 获取一个独立的 `EventDecision`。移除监听器会跳过尚未开始的排队回调，正在执行的回调仍可完成其异步工作。方法回调参数保留其文档中说明的线程要求。
 
 ## 示例
 
-示例是仓库 [`examples/`](../../examples) 下的 `flutter_*` 目录，外加纯 Dart 程序 [`dart_view_example`](../../examples/dart_view_example)（`dart run bin/main.dart`）。每个 Flutter 示例是对应一个模块的应用，依赖通过仓库根目录的 pub workspace 解析：
+要运行 [Flutter 示例](https://github.com/libnativeapi/nativeapi/tree/main/examples)，请连同子模块一起克隆仓库。
 
 ```bash
-flutter pub get          # 在仓库根目录执行
+git clone --recursive https://github.com/libnativeapi/nativeapi.git
+cd nativeapi
+flutter pub get
 cd examples/flutter_display_example
 flutter run
 ```
+
+**纯 Dart 窗口。** [`dart_view_example`](https://github.com/libnativeapi/nativeapi/tree/main/examples/dart_view_example) 使用的实验性运行器 `runNativeApp()` 依赖 Dart 3.13 的 VM API。Dart 3.14 已移除这些接口，因此该示例无法在当前包要求的 SDK 下运行。普通的 `package:nativeapi/nativeapi.dart` 导入和 Flutter 应用不依赖这个运行器。
 
 ## 参与贡献
 
@@ -152,4 +113,4 @@ git clone --recursive https://github.com/libnativeapi/nativeapi.git
 
 ## 许可证
 
-[MIT](./LICENSE)
+[MIT](https://github.com/libnativeapi/nativeapi/blob/main/bindings/dart/nativeapi/LICENSE)

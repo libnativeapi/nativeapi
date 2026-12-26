@@ -9,23 +9,51 @@
 
 # nativeapi
 
-基于同一套 C++ 核心库，为 Dart/Flutter、Rust、C#、JavaScript/TypeScript、Python、Go 和 Swift 提供统一的原生系统 API 访问能力——涵盖窗口、托盘图标、菜单、显示器、键盘、对话框、存储等。
+用 Dart/Flutter、Rust、C#、JavaScript/TypeScript、Python、Go 或 Swift 开发桌面应用，调用系统窗口、菜单、快捷键等原生功能。各语言绑定共用同一个 C++ 核心库。
 
-| Android | iOS | Linux | macOS | Windows |
-|:-------:|:---:|:-----:|:-----:|:-------:|
-| ✅ | ✅ | ✅ | ✅ | ✅ |
+[English](./README.md) | 简体中文 · [选择语言绑定](#语言绑定)
 
-🚧 **开发中**：API 仍在积极演进中。
+## 能做什么？
 
-[English](./README.md) | 简体中文
+### 管理窗口和显示器
 
-本仓库汇集了所有语言绑定：Dart、Rust、C#、JS、Python、Go 和 Swift 绑定、代码生成器、设计规范以及公共工具均直接位于此仓库中，C++ 核心库（[nativeapi-core](https://github.com/libnativeapi/nativeapi-core)）作为 git submodule 检出。核心库的变更与其重新生成的绑定（core → codegen → bindings）会一起提交和追踪。
+| 功能 | 可以做什么 | 示例或 API |
+| --- | --- | --- |
+| 窗口管理 | 调整窗口大小、置顶、自定义标题栏或改变窗口形状。 | [Flutter](examples/flutter_window_example) · [GPUI](examples/gpui_shaped_window_example) · [Deno](examples/deno_window_title_bar_example) |
+| 多窗口应用 | 把标签页拖出成独立窗口，或给编辑器加一个悬浮工具栏。 | [Flutter](examples/flutter_detachable_window_example) · [GPUI](examples/gpui_floating_toolbar_example) |
+| 多显示器 | 获取主屏幕、可用区域和缩放比例，决定窗口放在哪块屏幕上。 | [C#](examples/csharp_display_example) · [Swift](examples/swift_display_example) |
+| 原生控件 | 在窗口中添加原生标签、按钮和文本输入框。 | [Go](examples/go_window_example) · [`View`](https://github.com/libnativeapi/nativeapi-core/blob/main/src/view.h) |
+| 自定义视图 | 绘制路径和渐变，或在长列表滚动时复用行视图。 | [`CanvasView`](https://github.com/libnativeapi/nativeapi-core/blob/main/src/canvas_view.h) · [`VirtualList`](https://github.com/libnativeapi/nativeapi-core/blob/main/src/virtual_list.h) |
+| 字体 | 列出已安装的字体家族，获取系统正文字体。 | [`FontManager`](https://github.com/libnativeapi/nativeapi-core/blob/main/src/font_manager.h) · [`SystemTypography`](https://github.com/libnativeapi/nativeapi-core/blob/main/src/system_typography.h) |
+| 辅助功能 | 检查 macOS 辅助功能权限，读取减少动态效果等显示偏好。 | [Rust](examples/rust_accessibility_example) · [`AccessibilityManager`](https://github.com/libnativeapi/nativeapi-core/blob/main/src/accessibility_manager.h) |
+
+### 接入桌面系统
+
+| 功能 | 可以做什么 | 示例或 API |
+| --- | --- | --- |
+| 托盘与菜单 | 添加带提示文字的托盘图标，在菜单中放入勾选项、子菜单和退出按钮。 | [Python](examples/python_tray_icon_example) · [Rust](examples/rust_menu_example) · [Flutter](examples/flutter_tray_icon_example) |
+| 快捷键与键盘 | 注册全局快捷键，监听按键按下和释放。 | [Rust 快捷键](examples/rust_shortcut_example) · [键盘事件](examples/rust_keyboard_example) |
+| 启动与单实例 | 设置登录时自动启动，再次打开应用时把参数转交给已有进程。 | [Rust](examples/rust_launch_at_login_example) · [Flutter](examples/flutter_single_instance_example) |
+| 链接处理 | 在浏览器中打开网页，或配置宿主以接收自定义协议链接。 | [Rust](examples/rust_url_opener_example) · [`ProtocolHandler`](https://github.com/libnativeapi/nativeapi-core/blob/main/src/protocol_handler.h) |
+| 对话框与通知 | 弹出确认框、选择文件或发送桌面通知。 | [Rust](examples/rust_message_dialog_example) · [`FileDialog`](https://github.com/libnativeapi/nativeapi-core/blob/main/src/file_dialog.h) · [`NotificationManager`](https://github.com/libnativeapi/nativeapi-core/blob/main/src/notification_manager.h) |
+
+### 处理文件、媒体和应用设置
+
+| 功能 | 可以做什么 | 示例或 API |
+| --- | --- | --- |
+| 剪贴板与拖放 | 复制富文本和图片，或在应用之间拖放文件。 | [Go](examples/go_mygo_clipboard_example) · [Deno](examples/deno_drag_drop_example) |
+| 偏好设置 | 持久保存应用设置，按用户配置隔离数据。 | [C#](examples/csharp_preferences_example) · [Rust](examples/rust_storage_example) |
+| 文件管理 | 在系统文件管理器中定位文件，或监听目录变化。 | [`FileManager`](https://github.com/libnativeapi/nativeapi-core/blob/main/src/file_manager.h) |
+| 截图与录屏 | 在 macOS 14+ 或 Windows 10 2004 及以上版本截取窗口或屏幕，保存为 PNG 或录制无声 MP4。 | [Flutter 示例](examples/flutter_screen_capture_example) |
+| 音频采集 | 采集系统输出音频，部分平台还可单独采集指定应用的声音。 | [`AudioCapturer`](https://github.com/libnativeapi/nativeapi-core/blob/main/src/audio_capturer.h) |
+
+API 仍在开发中。这些示例跟随 `main` 分支，可能用到已发布版本尚未提供的 API。Linux、macOS 和 Windows 的功能支持有所差异，Android 和 iOS 支持部分 API。
 
 ## 语言绑定
 
 | 绑定 | 包 / 模块 | 状态 |
 | --- | --- | --- |
-| [Dart / Flutter](bindings/dart) | pub.dev 上的 [`cnativeapi`](https://pub.dev/packages/cnativeapi)、[`nativeapi`](https://pub.dev/packages/nativeapi)、[`nativeapi_flutter`](https://pub.dev/packages/nativeapi_flutter) | 已发布 |
+| [Dart](bindings/dart/README-ZH.md) / [Flutter](bindings/dart/nativeapi_flutter/README-ZH.md) | pub.dev 上的 [`cnativeapi`](https://pub.dev/packages/cnativeapi)、[`nativeapi`](https://pub.dev/packages/nativeapi)、[`nativeapi_flutter`](https://pub.dev/packages/nativeapi_flutter) | 已发布 |
 | [Rust](bindings/rust) | crates.io 上的 [`cnativeapi`](https://crates.io/crates/cnativeapi)、[`nativeapi`](https://crates.io/crates/nativeapi)、[`nativeapi_gpui`](https://crates.io/crates/nativeapi_gpui) | 已发布 |
 | [C#](bindings/csharp) | `CNativeAPI`、`NativeAPI` | 尚未发布到 NuGet；需从源码构建 |
 | [JavaScript / TypeScript](bindings/js) | `nativeapi`（适用于 Node.js、Deno 与 Bun 的 Node-API 插件） | 尚未发布到 npm |
@@ -42,6 +70,8 @@
 本仓库曾先后名为 `nativeapi-flutter` 和 `nativeapi-workspace`，现更名为 `nativeapi`；旧名称会自动重定向至此，原有的提交历史、Issue 与 Star 均已保留。原 `workspace`、`nativeapi-rust` 和 `nativeapi-csharp` 仓库的提交历史也已合并进来，因此 Rust 和 C# 绑定在 `bindings/` 下保留了完整的历史记录，原 `nativeapi-rust` 与 `nativeapi-csharp` 仓库已归档。
 
 ## 目录结构
+
+本仓库汇集了所有语言绑定：Dart、Rust、C#、JS、Python、Go 和 Swift 绑定、代码生成器、设计规范以及公共工具均直接位于此仓库中，C++ 核心库（[nativeapi-core](https://github.com/libnativeapi/nativeapi-core)）作为 git submodule 检出。核心库的变更与其重新生成的绑定（core → codegen → bindings）会一起提交和追踪。
 
 | 路径 | 说明 |
 | --- | --- |

@@ -1,5 +1,5 @@
 name: nativeapi_flutter
-description: "Flutter integration for nativeapi: widgets, dart:ui conversions and the multi-window bridge on top of package:nativeapi."
+description: "Flutter widgets and native APIs for desktop windows, custom title bars, tray menus, global shortcuts, drag and drop, and multiple windows."
 version: 0.6.3
 homepage: https://github.com/libnativeapi/nativeapi
 repository: https://github.com/libnativeapi/nativeapi/tree/main/bindings/dart/nativeapi_flutter

@@ -9,23 +9,51 @@
 
 # nativeapi
 
-Unified access to native system APIs — windows, tray icons, menus, displays, keyboard, dialogs, storage and more — from Dart/Flutter, Rust, C#, JavaScript/TypeScript, Python, Go and Swift, all built on one C++ core.
+Build desktop apps with native windows, menus, shortcuts and system services from Dart/Flutter, Rust, C#, JavaScript/TypeScript, Python, Go or Swift. The bindings share one C++ core.
 
-| Android | iOS | Linux | macOS | Windows |
-|:-------:|:---:|:-----:|:-----:|:-------:|
-| ✅ | ✅ | ✅ | ✅ | ✅ |
+English | [简体中文](./README-ZH.md) · [Choose a binding](#bindings)
 
-🚧 **Work in Progress**: the API is under active development.
+## What can I build?
 
-English | [简体中文](./README-ZH.md)
+### Manage windows and displays
 
-This repository is the home of every binding: the Dart, Rust, C#, JS, Python, Go and Swift bindings, the code generator, the design specs and the shared tooling live here directly, and the C++ core ([nativeapi-core](https://github.com/libnativeapi/nativeapi-core)) is checked out as a git submodule. A core change and its regenerated bindings (core → codegen → bindings) are made and tracked together.
+| Feature | What you can do | Examples or API |
+| --- | --- | --- |
+| Window management | Resize and pin windows, customize the title bar or change the window shape. | [Flutter](examples/flutter_window_example) · [GPUI](examples/gpui_shaped_window_example) · [Deno](examples/deno_window_title_bar_example) |
+| Multi-window apps | Tear off a tab into a new window or keep a floating toolbar beside your editor. | [Flutter](examples/flutter_detachable_window_example) · [GPUI](examples/gpui_floating_toolbar_example) |
+| Displays | Find the primary display, work area and scale factor for window placement. | [C#](examples/csharp_display_example) · [Swift](examples/swift_display_example) |
+| Native controls | Build a window with native labels, buttons and text fields. | [Go](examples/go_window_example) · [`View`](https://github.com/libnativeapi/nativeapi-core/blob/main/src/view.h) |
+| Custom views | Draw paths and gradients or reuse rows in a long scrolling list. | [`CanvasView`](https://github.com/libnativeapi/nativeapi-core/blob/main/src/canvas_view.h) · [`VirtualList`](https://github.com/libnativeapi/nativeapi-core/blob/main/src/virtual_list.h) |
+| Fonts | List installed font families and read the system body font. | [`FontManager`](https://github.com/libnativeapi/nativeapi-core/blob/main/src/font_manager.h) · [`SystemTypography`](https://github.com/libnativeapi/nativeapi-core/blob/main/src/system_typography.h) |
+| Accessibility | Check macOS accessibility permissions and read display preferences such as reduced motion. | [Rust](examples/rust_accessibility_example) · [`AccessibilityManager`](https://github.com/libnativeapi/nativeapi-core/blob/main/src/accessibility_manager.h) |
+
+### Integrate with the desktop
+
+| Feature | What you can do | Examples or API |
+| --- | --- | --- |
+| Tray icons and menus | Add a tray icon with a tooltip, checkboxes, submenus and a Quit action. | [Python](examples/python_tray_icon_example) · [Rust](examples/rust_menu_example) · [Flutter](examples/flutter_tray_icon_example) |
+| Shortcuts and keyboard | Register global shortcuts and listen for key presses and releases. | [Rust shortcuts](examples/rust_shortcut_example) · [Key events](examples/rust_keyboard_example) |
+| Startup and single instance | Start at login and forward arguments from a second launch to the running app. | [Rust](examples/rust_launch_at_login_example) · [Flutter](examples/flutter_single_instance_example) |
+| Links | Open web pages in a browser or receive custom URL schemes through a configured host. | [Rust](examples/rust_url_opener_example) · [`ProtocolHandler`](https://github.com/libnativeapi/nativeapi-core/blob/main/src/protocol_handler.h) |
+| Dialogs and notifications | Ask for confirmation, choose files or send a desktop notification. | [Rust](examples/rust_message_dialog_example) · [`FileDialog`](https://github.com/libnativeapi/nativeapi-core/blob/main/src/file_dialog.h) · [`NotificationManager`](https://github.com/libnativeapi/nativeapi-core/blob/main/src/notification_manager.h) |
+
+### Work with files, media and settings
+
+| Feature | What you can do | Examples or API |
+| --- | --- | --- |
+| Clipboard and drag & drop | Copy rich text and images or drag files between apps. | [Go](examples/go_mygo_clipboard_example) · [Deno](examples/deno_drag_drop_example) |
+| Preferences | Save settings between launches and separate them by profile. | [C#](examples/csharp_preferences_example) · [Rust](examples/rust_storage_example) |
+| File management | Reveal a file in the system file manager or watch a directory for changes. | [`FileManager`](https://github.com/libnativeapi/nativeapi-core/blob/main/src/file_manager.h) |
+| Screen capture | Capture a window or display as PNG or record silent MP4 video on macOS 14+ or Windows 10 version 2004+. | [Flutter demo](examples/flutter_screen_capture_example) |
+| Audio capture | Stream system output or audio from a selected app where supported. | [`AudioCapturer`](https://github.com/libnativeapi/nativeapi-core/blob/main/src/audio_capturer.h) |
+
+The API is under active development. These examples track `main` and may use APIs newer than the published packages. Desktop support varies across Linux, macOS and Windows. Android and iOS support a subset of the API.
 
 ## Bindings
 
 | Binding | Packages | Status |
 | --- | --- | --- |
-| [Dart / Flutter](bindings/dart) | [`cnativeapi`](https://pub.dev/packages/cnativeapi), [`nativeapi`](https://pub.dev/packages/nativeapi), [`nativeapi_flutter`](https://pub.dev/packages/nativeapi_flutter) on pub.dev | published |
+| [Dart](bindings/dart) / [Flutter](bindings/dart/nativeapi_flutter) | [`cnativeapi`](https://pub.dev/packages/cnativeapi), [`nativeapi`](https://pub.dev/packages/nativeapi), [`nativeapi_flutter`](https://pub.dev/packages/nativeapi_flutter) on pub.dev | published |
 | [Rust](bindings/rust) | [`cnativeapi`](https://crates.io/crates/cnativeapi), [`nativeapi`](https://crates.io/crates/nativeapi), [`nativeapi_gpui`](https://crates.io/crates/nativeapi_gpui) on crates.io | published |
 | [C#](bindings/csharp) | `CNativeAPI`, `NativeAPI` | not yet on NuGet; build from source |
 | [JavaScript / TypeScript](bindings/js) | `nativeapi` (Node-API addon for Node.js, Deno and Bun) | not yet on npm |
@@ -43,6 +71,8 @@ Rust apps: tray icons with native menus, global shortcuts and message dialogs.
 This repository was `nativeapi-flutter`, then `nativeapi-workspace`, and is now `nativeapi`; the old names redirect here, and its history, issues and stars carry over. The histories of the former `workspace`, `nativeapi-rust` and `nativeapi-csharp` repositories are merged in, so the Rust and C# bindings keep their full history under `bindings/`. The old `nativeapi-rust` and `nativeapi-csharp` repositories are archived.
 
 ## Layout
+
+This repository is the home of every binding: the Dart, Rust, C#, JS, Python, Go and Swift bindings, the code generator, the design specs and the shared tooling live here directly, and the C++ core ([nativeapi-core](https://github.com/libnativeapi/nativeapi-core)) is checked out as a git submodule. A core change and its regenerated bindings (core → codegen → bindings) are made and tracked together.
 
 | Path | Description |
 | --- | --- |

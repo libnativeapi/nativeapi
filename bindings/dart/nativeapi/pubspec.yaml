@@ -1,5 +1,5 @@
 name: nativeapi
-description: "Dart bindings for nativeapi - providing seamless, unified access to native system APIs."
+description: "Native system APIs for Dart and Flutter. Control windows, tray icons, menus, global shortcuts, displays, dialogs, notifications and the clipboard."
 version: 0.6.3
 homepage: https://github.com/libnativeapi/nativeapi
 repository: https://github.com/libnativeapi/nativeapi/tree/main/bindings/dart/nativeapi
