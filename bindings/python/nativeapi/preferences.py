@@ -32,6 +32,11 @@ class Preferences(_rt.NativeObject):
             raise _rt.NativeApiError("failed to create a Preferences")
         return cls._owned(handle)
 
+    @staticmethod
+    def is_supported() -> bool:
+        raw = _C.native_preferences_is_supported()
+        return raw
+
     def set(self, key: str, value: str) -> bool:
         raw = _C.native_preferences_set(self._handle, _rt.encode(key), _rt.encode(value))
         return raw
@@ -39,6 +44,10 @@ class Preferences(_rt.NativeObject):
     def get(self, key: str, default_value: str) -> str:
         raw = _C.native_preferences_get(self._handle, _rt.encode(key), _rt.encode(default_value))
         return _rt.take_str(raw)
+
+    def get_optional(self, key: str) -> str | None:
+        raw = _C.native_preferences_get_optional(self._handle, _rt.encode(key))
+        return _rt.take_optional_str(raw)
 
     def remove(self, key: str) -> bool:
         raw = _C.native_preferences_remove(self._handle, _rt.encode(key))

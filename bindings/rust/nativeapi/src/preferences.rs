@@ -24,6 +24,12 @@ impl Preferences {
         }
     }
 
+    pub fn is_supported() -> bool {
+        unsafe {
+            cnativeapi::native_preferences_is_supported()
+        }
+    }
+
     pub fn set(&self, key: &str, value: &str) -> bool {
         let key_native = CString::new(key).expect("string argument contains interior nul byte");
         let value_native = CString::new(value).expect("string argument contains interior nul byte");
@@ -37,6 +43,19 @@ impl Preferences {
         let default_value_native = CString::new(default_value).expect("string argument contains interior nul byte");
         unsafe {
             let ptr = cnativeapi::native_preferences_get(self.handle, key_native.as_ptr(), default_value_native.as_ptr());
+            if ptr.is_null() {
+                return None;
+            }
+            let value = CStr::from_ptr(ptr).to_string_lossy().into_owned();
+            cnativeapi::free_c_str(ptr);
+            Some(value)
+        }
+    }
+
+    pub fn get_optional(&self, key: &str) -> Option<String> {
+        let key_native = CString::new(key).expect("string argument contains interior nul byte");
+        unsafe {
+            let ptr = cnativeapi::native_preferences_get_optional(self.handle, key_native.as_ptr());
             if ptr.is_null() {
                 return None;
             }
