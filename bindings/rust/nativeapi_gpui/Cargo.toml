@@ -19,6 +19,11 @@ gpui = "0.2.2"
 raw-window-handle = "0.6"
 futures = "0.3"
 
+[target.'cfg(target_os = "linux")'.dependencies]
+# GPUI 0.2.2 pulls in xattr 0.2.3 via zed-async-tar. It uses ENOATTR,
+# which libc removed on Linux in 0.2.190.
+libc = ">=0.2, <0.2.190"
+
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
 
