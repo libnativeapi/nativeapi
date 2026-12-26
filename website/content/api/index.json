@@ -491,7 +491,7 @@
         {
           "key": "UrlOpener",
           "kind": "singleton",
-          "summary": "Opens HTTP/HTTPS links with the system's registered handler.",
+          "summary": "Opens URLs with the system's registered handler.",
           "languages": [
             "cpp",
             "csharp",
