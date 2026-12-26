@@ -1278,6 +1278,87 @@
       ]
     },
     {
+      "id": "media_session",
+      "header": "media_session.h",
+      "items": [
+        {
+          "key": "MediaSession",
+          "kind": "singleton",
+          "summary": "Publishes now-playing metadata and playback state to system media controls and receives remote transport commands from lock screens, headsets, and desktop media applets.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NowPlayingMetadata",
+          "kind": "struct",
+          "summary": "Metadata describing the currently playing media item.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "MediaPlaybackState",
+          "kind": "enum",
+          "summary": "Playback state advertised to system media controls (lock screen, Dynamic Island, Live Window, notification shade, and desktop media applets).",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "MediaRemoteCommand",
+          "kind": "enum",
+          "summary": "Remote media control commands triggered by lock screen controls, headsets, car stereos, or desktop media controllers.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "MediaSessionEvent",
+          "kind": "event",
+          "summary": "Base class for all media session events.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "window_shape",
       "header": "window_shape.h",
       "items": [

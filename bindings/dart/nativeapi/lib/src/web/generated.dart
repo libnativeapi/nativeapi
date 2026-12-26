@@ -1214,6 +1214,85 @@ class AudioCapturer {
   bool removeListener(ListenerId listenerId) => unsupported();
 }
 
+class NowPlayingMetadata {
+  const NowPlayingMetadata({
+    required this.title,
+    required this.artist,
+    required this.album,
+    required this.durationSeconds,
+    required this.elapsedSeconds,
+    required this.playbackRate,
+    this.artwork,
+  });
+
+  final String? title;
+  final String? artist;
+  final String? album;
+  final double durationSeconds;
+  final double elapsedSeconds;
+  final double playbackRate;
+  final Image? artwork;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is NowPlayingMetadata &&
+          other.title == title &&
+          other.artist == artist &&
+          other.album == album &&
+          other.durationSeconds == durationSeconds &&
+          other.elapsedSeconds == elapsedSeconds &&
+          other.playbackRate == playbackRate &&
+          other.artwork == artwork);
+
+  @override
+  int get hashCode => Object.hash(
+    title,
+    artist,
+    album,
+    durationSeconds,
+    elapsedSeconds,
+    playbackRate,
+    artwork,
+  );
+
+  @override
+  String toString() =>
+      'NowPlayingMetadata(title: $title, artist: $artist, album: $album, durationSeconds: $durationSeconds, elapsedSeconds: $elapsedSeconds, playbackRate: $playbackRate, artwork: $artwork)';
+}
+
+sealed class MediaSessionEvent {
+  const MediaSessionEvent();
+}
+
+final class MediaRemoteCommandEvent extends MediaSessionEvent {
+  const MediaRemoteCommandEvent({
+    required this.command,
+    required this.seekPositionSeconds,
+  });
+
+  final MediaRemoteCommand command;
+  final double seekPositionSeconds;
+}
+
+class MediaSession {
+  const MediaSession._();
+  static const MediaSession instance = MediaSession._();
+  bool isSupported() => unsupported();
+  void setMetadata(NowPlayingMetadata metadata) => unsupported();
+  void setPlaybackState(MediaPlaybackState state) => unsupported();
+  MediaPlaybackState getPlaybackState() => unsupported();
+  void setCommandEnabled(MediaRemoteCommand command, bool isEnabled) =>
+      unsupported();
+  bool isCommandEnabled(MediaRemoteCommand command) => unsupported();
+  bool setActive(bool isActive) => unsupported();
+  bool isActive() => unsupported();
+  void clear() => unsupported();
+  ListenerId addListener(FutureOr<void> Function(MediaSessionEvent) callback) =>
+      unsupported();
+  bool removeListener(ListenerId listenerId) => unsupported();
+}
+
 class WindowShape {
   WindowShape.fromHandle(this.nativeHandle);
   WindowShape.borrowed(this.nativeHandle);

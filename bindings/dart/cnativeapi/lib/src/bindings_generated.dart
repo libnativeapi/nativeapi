@@ -1293,6 +1293,117 @@ typedef native_audio_capture_event_callback_t_async =
         )
       >
     >;
+
+enum native_media_playback_state_t {
+  NATIVE_MEDIA_PLAYBACK_STATE_NONE(0),
+  NATIVE_MEDIA_PLAYBACK_STATE_STOPPED(1),
+  NATIVE_MEDIA_PLAYBACK_STATE_PAUSED(2),
+  NATIVE_MEDIA_PLAYBACK_STATE_PLAYING(3),
+  NATIVE_MEDIA_PLAYBACK_STATE_BUFFERING(4);
+
+  final int value;
+  const native_media_playback_state_t(this.value);
+  static native_media_playback_state_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_media_playback_state_t: $value',
+        ),
+      );
+}
+
+enum native_media_remote_command_t {
+  NATIVE_MEDIA_REMOTE_COMMAND_NONE(0),
+  NATIVE_MEDIA_REMOTE_COMMAND_PLAY(1),
+  NATIVE_MEDIA_REMOTE_COMMAND_PAUSE(2),
+  NATIVE_MEDIA_REMOTE_COMMAND_TOGGLE_PLAY_PAUSE(3),
+  NATIVE_MEDIA_REMOTE_COMMAND_STOP(4),
+  NATIVE_MEDIA_REMOTE_COMMAND_NEXT_TRACK(5),
+  NATIVE_MEDIA_REMOTE_COMMAND_PREVIOUS_TRACK(6),
+  NATIVE_MEDIA_REMOTE_COMMAND_SEEK_FORWARD(7),
+  NATIVE_MEDIA_REMOTE_COMMAND_SEEK_BACKWARD(8),
+  NATIVE_MEDIA_REMOTE_COMMAND_SEEK_TO(9);
+
+  final int value;
+  const native_media_remote_command_t(this.value);
+  static native_media_remote_command_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_media_remote_command_t: $value',
+        ),
+      );
+}
+
+final class native_now_playing_metadata_t extends Struct {
+  external Pointer<Char> title;
+  external Pointer<Char> artist;
+  external Pointer<Char> album;
+  @Double()
+  external double duration_seconds;
+  @Double()
+  external double elapsed_seconds;
+  @Double()
+  external double playback_rate;
+  @native_image_t()
+  external int artwork;
+}
+
+enum native_media_session_event_type_t {
+  NATIVE_MEDIA_SESSION_EVENT_TYPE_MEDIA_REMOTE_COMMAND(0);
+
+  final int value;
+  const native_media_session_event_type_t(this.value);
+  static native_media_session_event_type_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_media_session_event_type_t: $value',
+        ),
+      );
+}
+
+final class native_media_session_event_t extends Struct {
+  @UnsignedInt()
+  external int typeAsInt;
+  native_media_session_event_type_t get type =>
+      native_media_session_event_type_t.fromValue(typeAsInt);
+  set type(native_media_session_event_type_t value) => typeAsInt = value.value;
+  external _native_media_session_event_data_t data;
+}
+
+final class _native_media_session_event_data_t extends Union {
+  external _native_media_session_event_media_remote_command_t
+  media_remote_command;
+}
+
+final class _native_media_session_event_media_remote_command_t extends Struct {
+  @UnsignedInt()
+  external int commandAsInt;
+  native_media_remote_command_t get command =>
+      native_media_remote_command_t.fromValue(commandAsInt);
+  set command(native_media_remote_command_t value) =>
+      commandAsInt = value.value;
+  @Double()
+  external double seek_position_seconds;
+}
+
+typedef native_media_session_event_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(Pointer<native_media_session_event_t>, Pointer<Void>)
+      >
+    >;
+typedef native_media_session_event_callback_t_async =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_media_session_event_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
 typedef native_window_shape_t = Uint64;
 const int NATIVE_INVALID_WINDOW_SHAPE = 0;
 typedef native_window_shadow_t = Uint64;
@@ -4431,6 +4542,81 @@ external bool native_audio_capturer_remove_listener(
   int audio_capturer,
   int listener_id,
 );
+@Native<Void Function(Pointer<native_now_playing_metadata_t>)>()
+external void native_now_playing_metadata_free(
+  Pointer<native_now_playing_metadata_t> value,
+);
+@Native<Bool Function()>()
+external bool native_media_session_is_supported();
+@Native<Void Function(native_now_playing_metadata_t)>()
+external void native_media_session_set_metadata(
+  native_now_playing_metadata_t metadata,
+);
+@Native<Void Function(UnsignedInt)>(
+  symbol: 'native_media_session_set_playback_state',
+)
+external void _native_media_session_set_playback_state(int state);
+void native_media_session_set_playback_state(
+  native_media_playback_state_t state,
+) => _native_media_session_set_playback_state(state.value);
+@Native<UnsignedInt Function()>(
+  symbol: 'native_media_session_get_playback_state',
+)
+external int _native_media_session_get_playback_state();
+native_media_playback_state_t native_media_session_get_playback_state() =>
+    native_media_playback_state_t.fromValue(
+      _native_media_session_get_playback_state(),
+    );
+@Native<Void Function(UnsignedInt, Bool)>(
+  symbol: 'native_media_session_set_command_enabled',
+)
+external void _native_media_session_set_command_enabled(
+  int command,
+  bool is_enabled,
+);
+void native_media_session_set_command_enabled(
+  native_media_remote_command_t command,
+  bool is_enabled,
+) => _native_media_session_set_command_enabled(command.value, is_enabled);
+@Native<Bool Function(UnsignedInt)>(
+  symbol: 'native_media_session_is_command_enabled',
+)
+external bool _native_media_session_is_command_enabled(int command);
+bool native_media_session_is_command_enabled(
+  native_media_remote_command_t command,
+) => _native_media_session_is_command_enabled(command.value);
+@Native<Bool Function(Bool)>()
+external bool native_media_session_set_active(bool is_active);
+@Native<Bool Function()>()
+external bool native_media_session_is_active();
+@Native<Void Function()>()
+external void native_media_session_clear();
+@Native<
+  native_listener_id_t Function(
+    native_media_session_event_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_media_session_add_listener(
+  native_media_session_event_callback_t callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<
+  native_listener_id_t Function(
+    native_media_session_event_callback_t_async,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_media_session_add_listener_async(
+  native_media_session_event_callback_t_async callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<Bool Function(native_listener_id_t)>()
+external bool native_media_session_remove_listener(int listener_id);
 @Native<native_window_shape_t Function()>()
 external int native_window_shape_create();
 @Native<Bool Function(native_window_shape_t, native_point_t)>()

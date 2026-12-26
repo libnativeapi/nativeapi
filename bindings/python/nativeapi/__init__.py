@@ -145,6 +145,14 @@ from .keyboard_monitor import (
 from .launch_at_login import (
     LaunchAtLogin,
 )
+from .media_session import (
+    MediaPlaybackState,
+    MediaRemoteCommand,
+    MediaRemoteCommandEvent,
+    MediaSession,
+    MediaSessionEvent,
+    NowPlayingMetadata,
+)
 from .menu import (
     Menu,
     MenuBackend,
@@ -460,6 +468,11 @@ __all__ = [
     "Label",
     "LaunchAtLogin",
     "LogLevel",
+    "MediaPlaybackState",
+    "MediaRemoteCommand",
+    "MediaRemoteCommandEvent",
+    "MediaSession",
+    "MediaSessionEvent",
     "Menu",
     "MenuBackend",
     "MenuClosedEvent",
@@ -489,6 +502,7 @@ __all__ = [
     "NotificationManager",
     "NotificationShortcutPolicy",
     "NotificationShownEvent",
+    "NowPlayingMetadata",
     "PathCommand",
     "Picker",
     "Placement",
