@@ -1,22 +1,27 @@
-## Unreleased
+## 0.6.4
 
+### Breaking changes
+
+- Update exhaustive switches to handle new cases in `ApplicationEvent` (reopen, shutdown and session changes), `WindowEvent` (dismissal and modifier changes), `DropTargetEvent` (validation, receiving and failure), `MenuEvent` (validation), `NotificationEvent` (shown, closed and failed) and `ViewEvent` (pointer, scroll, key and multiline text events).
+- File dialogs add `FileDialogMode.selectFolders`, `FileDialogResult.permissionDenied` and `FileDialogResult.unsupported`.
+- On macOS, `ShortcutManager` no longer registers media keys. Ordinary global hotkeys remain available.
+
+### Features
+
+- Capture screenshots and record silent MP4 video on macOS 14+ and Windows 10 version 2004+. Select a window or display, crop a region and check recording permissions. Stream system or application audio separately with `AudioCapturer`.
+- Open and reveal local paths, watch directories and read bounded UTF-8 files with `FileManager`. Open file dialogs asynchronously and select multiple folders. On macOS, set extension filters, prompts, messages and folder creation options. Sheets require a visible parent window.
+- Send desktop notifications with a subtitle, silent delivery, action buttons and a Windows shortcut policy. Observe delivery, activation, dismissal and failure.
+- Query the frontmost application, position anchored popups, override window brightness and restore focus. On macOS, handle reopen events, keep the app running after its last window closes and deactivate it explicitly.
+- Validate desktop menu items and incoming drops. On macOS, use standard menu roles and receive dropped images and promised files.
+- Add native controls, `CanvasView`, `ScrollView` and `VirtualList`. The multiline `TextView` supports composition-aware submission, cancellable paste and content height events.
+- Enumerate fonts, read system typography, observe accessibility preferences and make announcements. Labels support fixed line height on macOS, WinUI 3 and Linux with Pango 1.50+. Set it to zero to restore natural line height independently of line spacing.
+- Add scoped clipboards, Future-based reads and asynchronous writes. Support custom URL schemes in `UrlOpener` and Windows Credential Manager in `SecureStorage`.
+- Add generated Dart API documentation and a feature guide with examples.
+
+### Fixes
+
+- Restore Windows tray icons after Explorer restarts and improve focus handling for non-activating popups on Windows and Linux.
 - Dismiss lingering Omarchy notification banners on close. The Quickshell integration adds an invisible random suffix to each system notification title so identical titles can be dismissed independently.
-
-- Add desktop local notifications with subtitle, silent delivery, action buttons and Windows shortcut policy. **Breaking for exhaustive switches** on `NotificationEvent` — handle shown, closed and failed events.
-
-- Add live output audio capture, application source enumeration and screen recording permission controls.
-
-- Add a scrolling multiline TextView with composition-aware submission, cancellable paste and document height events. Handle the new cases in exhaustive ViewEvent switches.
-
-- Add macOS standard menu roles and desktop menu item validation. Handle the new validating case in exhaustive menu event switches.
-
-- Add the macOS reopen event, resident app policy, active state and deactivation. Handle the new reopened case in exhaustive application event switches.
-
-- Add drop validation and macOS image and file promise delivery. Handle the new validating, receiving and failed events in exhaustive switches.
-
-- Support macOS file pickers with extension filters, prompts, messages and folder creation options. A parent window must be visible and available for a sheet.
-
-- Add optional fixed line height to desktop labels on macOS, WinUI 3 and Linux with Pango 1.50 or newer. Setting the height to zero restores natural line height. Additional line spacing remains independent.
 
 ## 0.6.3
 

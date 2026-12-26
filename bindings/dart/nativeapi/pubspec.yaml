@@ -1,6 +1,6 @@
 name: nativeapi
 description: "Native system APIs for Dart and Flutter. Control windows, tray icons, menus, global shortcuts, displays, dialogs, notifications and the clipboard."
-version: 0.6.3
+version: 0.6.4
 homepage: https://github.com/libnativeapi/nativeapi
 repository: https://github.com/libnativeapi/nativeapi/tree/main/bindings/dart/nativeapi
 resolution: workspace
@@ -16,7 +16,7 @@ platforms:
   windows:
 
 dependencies:
-  cnativeapi: ^0.6.3
+  cnativeapi: ^0.6.4
   ffi: ">=1.2.1 <3.0.0"
 
 dev_dependencies:

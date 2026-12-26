@@ -1,9 +1,9 @@
 [package]
 name = "cnativeapi"
-version = "0.6.3"
+version = "0.6.4"
 edition = "2021"
 authors = ["LiJianying <lijy91@foxmail.com>"]
-description = "Native API C bindings for Rust"
+description = "Raw Rust FFI bindings to the nativeapi C API for desktop windows, menus, input, screen capture and system services."
 license = "MIT"
 repository = "https://github.com/libnativeapi/nativeapi"
 readme = "../README.md"

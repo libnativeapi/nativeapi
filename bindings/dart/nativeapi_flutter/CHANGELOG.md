@@ -1,6 +1,14 @@
-## Unreleased
+## 0.6.4
 
-- Re-export local desktop notifications from `nativeapi`. Exhaustive switches on `NotificationEvent` need shown, closed and failed cases.
+- Re-export the new `nativeapi` APIs for screen and audio capture, desktop notifications with actions, file watching, asynchronous file dialogs, system fonts, accessibility and native views.
+- Wait for validation and delivery before `DropRegion` reports a drop. A failed drop clears the active region and calls its `onDragExited` callback.
+- Keep Flutter's `Checkbox`, `ScrollView` and `Slider` names unambiguous. Import `package:nativeapi/nativeapi.dart` with a prefix to use their native counterparts.
+- Document widgets, conversions and the multi-window bridge. Add English and Chinese feature guides with runnable examples.
+
+### Breaking changes
+
+- Update exhaustive switches for `ApplicationEvent`, `WindowEvent`, `DropTargetEvent`, `MenuEvent`, `NotificationEvent`, `ViewEvent`, `FileDialogMode` and `FileDialogResult`. See the [nativeapi changelog](https://pub.dev/packages/nativeapi/changelog#064) for details.
+- On macOS, the native shortcut manager no longer registers media keys. Ordinary global hotkeys remain available.
 
 ## 0.6.3
 
