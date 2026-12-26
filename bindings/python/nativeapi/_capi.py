@@ -245,6 +245,22 @@ class native_audio_capture_event_t(Structure):
     pass
 
 
+class native_now_playing_metadata_t(Structure):
+    pass
+
+
+class native_media_session_event_media_remote_command_t(Structure):
+    pass
+
+
+class native_media_session_event_data_t(Union):
+    pass
+
+
+class native_media_session_event_t(Structure):
+    pass
+
+
 class native_text_range_t(Structure):
     pass
 
@@ -646,6 +662,11 @@ native_keyboard_event_callback_t = CFUNCTYPE(
 )
 native_longlong_callback_t = CFUNCTYPE(None, c_longlong, c_void_p)
 native_longlong_int_callback_t = CFUNCTYPE(None, c_longlong, c_int, c_void_p)
+native_media_session_event_callback_t = CFUNCTYPE(
+    None,
+    POINTER(native_media_session_event_t),
+    c_void_p,
+)
 native_menu_event_callback_t = CFUNCTYPE(None, POINTER(native_menu_event_t), c_void_p)
 native_notification_event_callback_t = CFUNCTYPE(
     None,
@@ -914,6 +935,26 @@ native_audio_capture_event_data_t._fields_ = [
 native_audio_capture_event_t._fields_ = [
     ("type", c_int),
     ("data", native_audio_capture_event_data_t),
+]
+native_now_playing_metadata_t._fields_ = [
+    ("title", c_char_p),
+    ("artist", c_char_p),
+    ("album", c_char_p),
+    ("duration_seconds", c_double),
+    ("elapsed_seconds", c_double),
+    ("playback_rate", c_double),
+    ("artwork", c_uint64),
+]
+native_media_session_event_media_remote_command_t._fields_ = [
+    ("command", c_int),
+    ("seek_position_seconds", c_double),
+]
+native_media_session_event_data_t._fields_ = [
+    ("media_remote_command", native_media_session_event_media_remote_command_t),
+]
+native_media_session_event_t._fields_ = [
+    ("type", c_int),
+    ("data", native_media_session_event_data_t),
 ]
 native_text_range_t._fields_ = [
     ("start", c_ulong),
@@ -1684,6 +1725,21 @@ native_audio_capturer_is_active = function("native_audio_capturer_is_active", c_
 native_audio_capturer_is_paused = function("native_audio_capturer_is_paused", c_bool, [c_uint64])
 native_audio_capturer_add_listener = function("native_audio_capturer_add_listener", c_uint64, [c_uint64, native_audio_capture_event_callback_t, c_void_p, native_release_user_data_t])
 native_audio_capturer_remove_listener = function("native_audio_capturer_remove_listener", c_bool, [c_uint64, c_uint64])
+
+# media_session.h
+
+native_now_playing_metadata_free = function("native_now_playing_metadata_free", None, [POINTER(native_now_playing_metadata_t)])
+native_media_session_is_supported = function("native_media_session_is_supported", c_bool, [])
+native_media_session_set_metadata = function("native_media_session_set_metadata", None, [native_now_playing_metadata_t])
+native_media_session_set_playback_state = function("native_media_session_set_playback_state", None, [c_int])
+native_media_session_get_playback_state = function("native_media_session_get_playback_state", c_int, [])
+native_media_session_set_command_enabled = function("native_media_session_set_command_enabled", None, [c_int, c_bool])
+native_media_session_is_command_enabled = function("native_media_session_is_command_enabled", c_bool, [c_int])
+native_media_session_set_active = function("native_media_session_set_active", c_bool, [c_bool])
+native_media_session_is_active = function("native_media_session_is_active", c_bool, [])
+native_media_session_clear = function("native_media_session_clear", None, [])
+native_media_session_add_listener = function("native_media_session_add_listener", c_uint64, [native_media_session_event_callback_t, c_void_p, native_release_user_data_t])
+native_media_session_remove_listener = function("native_media_session_remove_listener", c_bool, [c_uint64])
 
 # window_shape.h
 
