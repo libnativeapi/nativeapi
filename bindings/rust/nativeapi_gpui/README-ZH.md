@@ -6,11 +6,11 @@
 
 ## Linux、macOS 和 Windows 通用功能
 
-| 功能 | 可以做什么 | 示例或 API |
-| --- | --- | --- |
-| 几何与颜色 | 在 GPUI 和 nativeapi 之间转换坐标、尺寸、矩形和颜色。 | [`ToNative` 和 `ToGpui`](https://github.com/libnativeapi/nativeapi/blob/main/bindings/rust/nativeapi_gpui/src/conversions.rs) |
-| 事件订阅 | 将 nativeapi 的窗口和拖动事件转发给 GPUI 实体。 | [事件订阅接口](https://github.com/libnativeapi/nativeapi/blob/main/bindings/rust/nativeapi_gpui/src/events.rs) |
-| 托盘菜单 | 在 GPUI 中切换托盘图标，响应托盘菜单操作。 | [托盘图标](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_tray_icon_example) |
+| 功能 | 可以做什么 |
+| --- | --- |
+| 几何与颜色 | 在 GPUI 与 nativeapi 之间[转换坐标、尺寸、矩形和颜色](https://github.com/libnativeapi/nativeapi/blob/main/bindings/rust/nativeapi_gpui/src/conversions.rs)。 |
+| 事件订阅 | 将 nativeapi 的[窗口和拖动事件](https://github.com/libnativeapi/nativeapi/blob/main/bindings/rust/nativeapi_gpui/src/events.rs)转发给 GPUI 实体。 |
+| 托盘菜单 | 在 GPUI 中更新[托盘图标](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_tray_icon_example)并响应菜单操作。 |
 
 在 Linux 上，显示托盘控件前请用 `TrayManager::is_supported()` 检查桌面环境是否支持托盘。托盘菜单由桌面环境管理。
 
@@ -20,19 +20,19 @@
 
 ### 自定义窗口
 
-| 功能 | 可以做什么 | 示例或 API |
-| --- | --- | --- |
-| 窗口控制 | 用 `WindowExt::native_window()` 获取原生窗口，设置置顶或跟踪尺寸变化。 | [控制面板](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_window_example) |
-| 自定义标题栏 | 隐藏系统标题栏，使用 `DragToMoveArea` 拖动窗口，用 `DragToResizeArea` 调整大小。 | [标题栏](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_window_title_bar_example) · [拖动区域](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_window_drag_areas_example) |
-| 形状与特效 | 按自定义轮廓裁剪窗口，或设置半透明背景。 | [异形窗口](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_shaped_window_example) · [视觉特效](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_visual_effect_example) |
+| 功能 | 可以做什么 |
+| --- | --- |
+| 窗口控制 | 通过原生窗口句柄[设置置顶](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_window_example)或跟踪尺寸变化。 |
+| 自定义标题栏 | [隐藏系统标题栏](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_window_title_bar_example)并添加[拖动和缩放区域](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_window_drag_areas_example)。 |
+| 形状与特效 | 按自定义轮廓[裁剪窗口](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_shaped_window_example)或设置[半透明背景](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_visual_effect_example)。 |
 
 ### 管理多个窗口
 
-| 功能 | 可以做什么 | 示例或 API |
-| --- | --- | --- |
-| 窗口布局 | 在显示窗口前，将它们排列在主屏幕的可用区域内。 | [窗口排列](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_multiple_window_example) |
-| 悬浮工具栏 | 让工具栏随父窗口移动、调整大小或最小化。 | [工具栏](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_floating_toolbar_example) |
-| 内容分离 | 把面板拖出成独立窗口，或在窗口之间移动标签页。 | [面板](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_detachable_window_example) · [标签页](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_browser_tabs_example) |
+| 功能 | 可以做什么 |
+| --- | --- |
+| 窗口布局 | 显示窗口前，将它们[排列在主屏幕的可用区域内](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_multiple_window_example)。 |
+| 悬浮工具栏 | 让[工具栏](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_floating_toolbar_example)随父窗口移动、调整大小或最小化。 |
+| 内容分离 | 把[面板](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_detachable_window_example)拖出成独立窗口，或在窗口之间移动[标签页](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_browser_tabs_example)。 |
 
 ## 安装
 

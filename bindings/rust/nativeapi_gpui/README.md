@@ -6,11 +6,11 @@ English | [简体中文](https://github.com/libnativeapi/nativeapi/blob/main/bin
 
 ## Linux, macOS and Windows
 
-| Feature | What you can do | Example or API |
-| --- | --- | --- |
-| Geometry and colors | Convert points, sizes, bounds and colors between GPUI and nativeapi. | [`ToNative` and `ToGpui`](https://github.com/libnativeapi/nativeapi/blob/main/bindings/rust/nativeapi_gpui/src/conversions.rs) |
-| Events | Deliver nativeapi window and drag events to a GPUI entity. | [Event subscriptions](https://github.com/libnativeapi/nativeapi/blob/main/bindings/rust/nativeapi_gpui/src/events.rs) |
-| Tray menus | Change a tray icon and handle its menu actions from GPUI. | [Tray icon](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_tray_icon_example) |
+| Feature | What you can do |
+| --- | --- |
+| Geometry and colors | [Convert points, sizes, bounds and colors](https://github.com/libnativeapi/nativeapi/blob/main/bindings/rust/nativeapi_gpui/src/conversions.rs) between GPUI and nativeapi. |
+| Events | [Forward window and drag events](https://github.com/libnativeapi/nativeapi/blob/main/bindings/rust/nativeapi_gpui/src/events.rs) from nativeapi to a GPUI entity. |
+| Tray menus | Update a [tray icon](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_tray_icon_example) and handle menu actions from GPUI. |
 
 On Linux, check `TrayManager::is_supported()` before showing tray controls. The desktop shell manages the tray menu.
 
@@ -20,19 +20,19 @@ The window examples below use `WindowExt::native_window()` to wrap an `NSWindow`
 
 ### Customize a window
 
-| Feature | What you can do | Example or API |
-| --- | --- | --- |
-| Window controls | Get the platform window with `WindowExt::native_window()`, pin it or track size changes. | [Control panel](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_window_example) |
-| Custom title bar | Hide the system title bar. Use `DragToMoveArea` to move the window and `DragToResizeArea` to resize it. | [Title bar](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_window_title_bar_example) · [Drag areas](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_window_drag_areas_example) |
-| Shapes and effects | Clip a window to a custom outline or apply a translucent background. | [Shapes](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_shaped_window_example) · [Effects](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_visual_effect_example) |
+| Feature | What you can do |
+| --- | --- |
+| Window controls | [Pin the window](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_window_example) or track size changes through its native handle. |
+| Custom title bar | [Hide the system title bar](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_window_title_bar_example) and add [drag and resize areas](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_window_drag_areas_example). |
+| Shapes and effects | [Clip the window](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_shaped_window_example) to a custom outline or apply a [translucent background](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_visual_effect_example). |
 
 ### Coordinate multiple windows
 
-| Feature | What you can do | Example or API |
-| --- | --- | --- |
-| Window placement | Position several windows in the primary display’s work area before showing them. | [Window layout](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_multiple_window_example) |
-| Floating toolbar | Follow a parent window as it moves, resizes or minimizes. | [Toolbar](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_floating_toolbar_example) |
-| Detachable content | Drag a panel into its own window or move tabs between windows. | [Panels](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_detachable_window_example) · [Tabs](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_browser_tabs_example) |
+| Feature | What you can do |
+| --- | --- |
+| Window placement | [Arrange windows](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_multiple_window_example) in the primary display’s work area before showing them. |
+| Floating toolbar | Keep a [toolbar](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_floating_toolbar_example) with its parent as the window moves, resizes or minimizes. |
+| Detachable content | Drag a [panel](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_detachable_window_example) into its own window or move [tabs](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_browser_tabs_example) between windows. |
 
 ## Installation
 

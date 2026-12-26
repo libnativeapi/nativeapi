@@ -8,43 +8,43 @@
 
 ### 管理窗口和显示器
 
-| 功能 | 可以做什么 | 示例或 API |
-| --- | --- | --- |
-| 窗口管理 | 获取当前窗口、调整大小、设置置顶或监听关闭请求。 | [`WindowManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/WindowManager-class.html) · [`Window`](https://pub.dev/documentation/nativeapi/latest/nativeapi/Window-class.html) |
-| 自定义窗口 | 隐藏系统标题栏、改变窗口形状或制作悬浮工具栏。 | [异形窗口](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_shaped_window_example) · [Flutter 工具栏](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_floating_toolbar_example) |
-| 多显示器 | 列出显示器，读取可用区域和缩放比例，监听显示器变化。 | [`DisplayManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/DisplayManager-class.html) |
-| Windows 任务栏 | 显示进度、叠加图标，或在窗口缩略图上添加按钮。 | [`WindowTaskbar`](https://pub.dev/documentation/nativeapi/latest/nativeapi/WindowTaskbar-class.html) |
-| 原生控件 | 在原生视图中排列标签、按钮和文本输入框。 | [`View`](https://pub.dev/documentation/nativeapi/latest/nativeapi/View-class.html) · [`Button`](https://pub.dev/documentation/nativeapi/latest/nativeapi/Button-class.html) · [`TextField`](https://pub.dev/documentation/nativeapi/latest/nativeapi/TextField-class.html) |
-| 自定义视图 | 绘制路径和渐变，或在长列表滚动时复用行视图。 | [`CanvasView`](https://pub.dev/documentation/nativeapi/latest/nativeapi/CanvasView-class.html) · [`VirtualList`](https://pub.dev/documentation/nativeapi/latest/nativeapi/VirtualList-class.html) |
-| 字体 | 列出已安装的字体家族，获取系统正文字体。 | [`FontManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/FontManager-class.html) · [`SystemTypography`](https://pub.dev/documentation/nativeapi/latest/nativeapi/SystemTypography-class.html) |
+| 功能 | 可以做什么 |
+| --- | --- |
+| 窗口管理 | 获取[当前窗口](https://pub.dev/documentation/nativeapi/latest/nativeapi/WindowManager-class.html)，[调整大小](https://pub.dev/documentation/nativeapi/latest/nativeapi/Window-class.html)、设置置顶或监听关闭请求。 |
+| 自定义窗口 | 隐藏标题栏、[自定义窗口形状](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_shaped_window_example)或添加 [Flutter 悬浮工具栏](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_floating_toolbar_example)。 |
+| 多显示器 | 列出[显示器](https://pub.dev/documentation/nativeapi/latest/nativeapi/DisplayManager-class.html)，读取可用区域和缩放比例，监听显示器变化。 |
+| Windows 任务栏 | 在[任务栏](https://pub.dev/documentation/nativeapi/latest/nativeapi/WindowTaskbar-class.html)显示进度、叠加图标或添加缩略图按钮。 |
+| 原生控件 | 在[原生视图](https://pub.dev/documentation/nativeapi/latest/nativeapi/View-class.html)中排列标签、[按钮](https://pub.dev/documentation/nativeapi/latest/nativeapi/Button-class.html)和[文本输入框](https://pub.dev/documentation/nativeapi/latest/nativeapi/TextField-class.html)。 |
+| 自定义视图 | [绘制路径和渐变](https://pub.dev/documentation/nativeapi/latest/nativeapi/CanvasView-class.html)，或在[长列表](https://pub.dev/documentation/nativeapi/latest/nativeapi/VirtualList-class.html)中复用行视图。 |
+| 字体 | 列出[已安装的字体](https://pub.dev/documentation/nativeapi/latest/nativeapi/FontManager-class.html)，获取[系统正文字体](https://pub.dev/documentation/nativeapi/latest/nativeapi/SystemTypography-class.html)。 |
 
 ### 接入桌面系统
 
-| 功能 | 可以做什么 | 示例或 API |
-| --- | --- | --- |
-| 托盘图标 | 创建托盘图标、更新提示文字并响应点击。 | [`TrayIcon`](https://pub.dev/documentation/nativeapi/latest/nativeapi/TrayIcon-class.html) · [`TrayManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/TrayManager-class.html) |
-| 菜单 | 创建带勾选项、单选组和子菜单的原生弹出菜单。 | [`Menu`](https://pub.dev/documentation/nativeapi/latest/nativeapi/Menu-class.html) · [`MenuItem`](https://pub.dev/documentation/nativeapi/latest/nativeapi/MenuItem-class.html) |
-| 快捷键与键盘 | 注册全局快捷键，或监听按键按下和释放。 | [`ShortcutManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/ShortcutManager-class.html) · [`KeyboardMonitor`](https://pub.dev/documentation/nativeapi/latest/nativeapi/KeyboardMonitor-class.html) |
-| 对话框 | 弹出确认框，选择文件、文件夹或保存位置。 | [`MessageDialog`](https://pub.dev/documentation/nativeapi/latest/nativeapi/MessageDialog-class.html) · [`FileDialog`](https://pub.dev/documentation/nativeapi/latest/nativeapi/FileDialog-class.html) |
-| 通知 | 发送带操作按钮的桌面通知，处理点击和关闭事件。 | [`NotificationManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/NotificationManager-class.html) |
-| 登录自启 | 让用户开启或关闭登录时自动启动。 | [`LaunchAtLogin`](https://pub.dev/documentation/nativeapi/latest/nativeapi/LaunchAtLogin-class.html) |
-| 单实例 | 再次启动时把参数交给已有实例，并将其窗口带到前台。 | [`Application`](https://pub.dev/documentation/nativeapi/latest/nativeapi/Application-class.html) · [再次启动事件](https://pub.dev/documentation/nativeapi/latest/nativeapi/ApplicationSecondInstanceEvent-class.html) |
-| 辅助功能 | 检查 macOS 辅助功能权限、读取显示偏好并播报变化。 | [`AccessibilityManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/AccessibilityManager-class.html) |
+| 功能 | 可以做什么 |
+| --- | --- |
+| 托盘图标 | [检查托盘支持情况](https://pub.dev/documentation/nativeapi/latest/nativeapi/TrayManager-class.html)，更新[托盘图标](https://pub.dev/documentation/nativeapi/latest/nativeapi/TrayIcon-class.html)和提示文字并响应点击。 |
+| 菜单 | 创建[弹出菜单](https://pub.dev/documentation/nativeapi/latest/nativeapi/Menu-class.html)，添加[勾选项、单选组和子菜单](https://pub.dev/documentation/nativeapi/latest/nativeapi/MenuItem-class.html)。 |
+| 快捷键与键盘 | 注册[全局快捷键](https://pub.dev/documentation/nativeapi/latest/nativeapi/ShortcutManager-class.html)，或监听[按键按下和释放](https://pub.dev/documentation/nativeapi/latest/nativeapi/KeyboardMonitor-class.html)。 |
+| 对话框 | 弹出[确认框](https://pub.dev/documentation/nativeapi/latest/nativeapi/MessageDialog-class.html)，或[选择文件、文件夹和保存位置](https://pub.dev/documentation/nativeapi/latest/nativeapi/FileDialog-class.html)。 |
+| 通知 | 发送带操作按钮的[桌面通知](https://pub.dev/documentation/nativeapi/latest/nativeapi/NotificationManager-class.html)，处理点击和关闭事件。 |
+| 登录自启 | 让用户开启或关闭[登录自启](https://pub.dev/documentation/nativeapi/latest/nativeapi/LaunchAtLogin-class.html)。 |
+| 单实例 | [再次启动](https://pub.dev/documentation/nativeapi/latest/nativeapi/ApplicationSecondInstanceEvent-class.html)时把参数交给[已有实例](https://pub.dev/documentation/nativeapi/latest/nativeapi/Application-class.html)，并将其窗口带到前台。 |
+| 辅助功能 | 检查 [macOS 辅助功能权限](https://pub.dev/documentation/nativeapi/latest/nativeapi/AccessibilityManager-class.html)，读取显示偏好并播报变化。 |
 
 ### 处理文件、媒体和应用设置
 
-| 功能 | 可以做什么 | 示例或 API |
-| --- | --- | --- |
-| 拖放 | 接收从其他应用拖来的文件和文本，也可把它们拖出当前窗口。 | [`DragSource`](https://pub.dev/documentation/nativeapi/latest/nativeapi/DragSource-class.html) · [`DropTarget`](https://pub.dev/documentation/nativeapi/latest/nativeapi/DropTarget-class.html) |
-| 剪贴板 | 读写文本、HTML、图片和文件路径，监听剪贴板变化。 | [`Clipboard`](https://pub.dev/documentation/nativeapi/latest/nativeapi/Clipboard-class.html) |
-| 文件管理 | 在系统文件管理器中定位文件，或监听目录变化。 | [`FileManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/FileManager-class.html) |
-| 截图与录屏 | 在 macOS 14+ 或 Windows 10 2004 及以上版本截取窗口或屏幕，保存为 PNG 或录制无声 MP4。 | [`ScreenCapturer`](https://pub.dev/documentation/nativeapi/latest/nativeapi/ScreenCapturer-class.html) · [`ScreenRecorder`](https://pub.dev/documentation/nativeapi/latest/nativeapi/ScreenRecorder-class.html) |
-| 音频采集 | 采集系统输出音频，部分平台还可单独采集指定应用的声音。 | [`AudioCapturer`](https://pub.dev/documentation/nativeapi/latest/nativeapi/AudioCapturer-class.html) |
-| 链接处理 | 在浏览器中打开网页，配置宿主后还可接收自定义协议链接。 | [`UrlOpener`](https://pub.dev/documentation/nativeapi/latest/nativeapi/UrlOpener-class.html) · [`ProtocolHandler`](https://pub.dev/documentation/nativeapi/latest/nativeapi/ProtocolHandler-class.html) |
-| 偏好设置 | 按用户配置保存设置。仅当 `SecureStorage.isAvailable()` 返回 `true` 时才可用安全存储保存敏感信息。 | [`Preferences`](https://pub.dev/documentation/nativeapi/latest/nativeapi/Preferences-class.html) · [`SecureStorage`](https://pub.dev/documentation/nativeapi/latest/nativeapi/SecureStorage-class.html) |
-| 应用与设备信息 | 获取应用版本、操作系统版本和 CPU 架构。 | [`AppInfo`](https://pub.dev/documentation/nativeapi/latest/nativeapi/AppInfo-class.html) · [`DeviceInfo`](https://pub.dev/documentation/nativeapi/latest/nativeapi/DeviceInfo-class.html) |
+| 功能 | 可以做什么 |
+| --- | --- |
+| 拖放 | [拖出文件和文本](https://pub.dev/documentation/nativeapi/latest/nativeapi/DragSource-class.html)或[接收其他应用拖入的内容](https://pub.dev/documentation/nativeapi/latest/nativeapi/DropTarget-class.html)。 |
+| 剪贴板 | [读写](https://pub.dev/documentation/nativeapi/latest/nativeapi/Clipboard-class.html)文本、HTML、图片和文件路径，监听剪贴板变化。 |
+| 文件管理 | 在系统文件管理器中[定位文件](https://pub.dev/documentation/nativeapi/latest/nativeapi/FileManager-class.html)，或监听目录变化。 |
+| 截图与录屏 | 在 macOS 14+ 或 Windows 10 2004 及以上版本[截取窗口或屏幕](https://pub.dev/documentation/nativeapi/latest/nativeapi/ScreenCapturer-class.html)并保存为 PNG，或[录制无声 MP4](https://pub.dev/documentation/nativeapi/latest/nativeapi/ScreenRecorder-class.html)。 |
+| 音频采集 | [采集系统音频](https://pub.dev/documentation/nativeapi/latest/nativeapi/AudioCapturer-class.html)，部分平台还可单独采集指定应用的声音。 |
+| 链接处理 | 在浏览器中[打开网页](https://pub.dev/documentation/nativeapi/latest/nativeapi/UrlOpener-class.html)，配置宿主后还可接收[自定义协议链接](https://pub.dev/documentation/nativeapi/latest/nativeapi/ProtocolHandler-class.html)。 |
+| 偏好设置 | 按用户配置[保存设置](https://pub.dev/documentation/nativeapi/latest/nativeapi/Preferences-class.html)。用[安全存储](https://pub.dev/documentation/nativeapi/latest/nativeapi/SecureStorage-class.html)保存敏感信息。 |
+| 应用与设备信息 | 读取[应用版本](https://pub.dev/documentation/nativeapi/latest/nativeapi/AppInfo-class.html)、[操作系统版本和 CPU 架构](https://pub.dev/documentation/nativeapi/latest/nativeapi/DeviceInfo-class.html)。 |
 
-**平台支持因功能而异。** 大多数示例面向 Linux、macOS 和 Windows，Android 和 iOS 支持部分 API。显示操作入口前可以先检查可用性，例如调用 `TrayManager.instance.isSupported()`。
+**平台支持因功能而异。** 大多数示例面向 Linux、macOS 和 Windows，Android 和 iOS 支持部分 API。显示操作入口前可以先检查可用性，例如调用 `TrayManager.instance.isSupported()`。保存敏感信息前，请确认 `SecureStorage.isAvailable()` 返回 `true`。
 
 ## 安装
 

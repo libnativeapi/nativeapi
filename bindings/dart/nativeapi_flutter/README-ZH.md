@@ -8,44 +8,44 @@
 
 ### 管理窗口和显示器
 
-| 功能 | 可以做什么 | 示例或 API |
-| --- | --- | --- |
-| 窗口控制 | 调整当前 Flutter 窗口的大小、居中、最大化或置顶。 | [窗口示例](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_window_example) |
-| 自定义标题栏 | 用 `DragToMoveArea` 和 `DragToResizeArea` 拖动无边框窗口、调整大小。 | [拖动区域](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_window_drag_areas_example) |
-| Windows 11 贴靠布局 | 用 `MaximizeButtonArea` 包裹自定义最大化按钮，鼠标悬停时显示贴靠布局。 | [标题栏示例](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_window_title_bar_example) |
-| 多窗口 | 通过 `windowing.dart` 在悬浮工具栏或独立标签窗口中显示 Flutter 组件。 | [工具栏](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_floating_toolbar_example) · [标签分离](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_detachable_window_example) |
-| 多显示器 | 列出显示器，读取可用区域和缩放比例，监听显示器变化。 | [显示器示例](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_display_example) |
-| Windows 任务栏 | 显示进度、叠加图标，或在窗口缩略图上添加按钮。 | [`WindowTaskbar`](https://pub.dev/documentation/nativeapi/latest/nativeapi/WindowTaskbar-class.html) |
-| 自定义视图 | 绘制路径和渐变，或在长列表滚动时复用行视图。 | [`CanvasView`](https://pub.dev/documentation/nativeapi/latest/nativeapi/CanvasView-class.html) · [`VirtualList`](https://pub.dev/documentation/nativeapi/latest/nativeapi/VirtualList-class.html) |
-| 字体 | 列出已安装的字体家族，获取系统正文字体。 | [`FontManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/FontManager-class.html) · [`SystemTypography`](https://pub.dev/documentation/nativeapi/latest/nativeapi/SystemTypography-class.html) |
+| 功能 | 可以做什么 |
+| --- | --- |
+| 窗口控制 | 调整[当前 Flutter 窗口](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_window_example)的大小、居中、最大化或置顶。 |
+| 自定义标题栏 | 为无边框窗口添加[拖动和缩放区域](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_window_drag_areas_example)。 |
+| Windows 11 贴靠布局 | 鼠标悬停在[自定义最大化按钮](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_window_title_bar_example)上时显示贴靠布局。 |
+| 多窗口 | 用 `windowing.dart` 在[悬浮工具栏](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_floating_toolbar_example)或[独立标签窗口](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_detachable_window_example)中显示 Flutter 组件。 |
+| 多显示器 | 列出[显示器](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_display_example)，读取可用区域和缩放比例，监听显示器变化。 |
+| Windows 任务栏 | 在[任务栏](https://pub.dev/documentation/nativeapi/latest/nativeapi/WindowTaskbar-class.html)显示进度、叠加图标或添加缩略图按钮。 |
+| 自定义视图 | [绘制路径和渐变](https://pub.dev/documentation/nativeapi/latest/nativeapi/CanvasView-class.html)，或在[长列表](https://pub.dev/documentation/nativeapi/latest/nativeapi/VirtualList-class.html)中复用行视图。 |
+| 字体 | 列出[已安装的字体](https://pub.dev/documentation/nativeapi/latest/nativeapi/FontManager-class.html)，获取[系统正文字体](https://pub.dev/documentation/nativeapi/latest/nativeapi/SystemTypography-class.html)。 |
 
 ### 接入桌面系统
 
-| 功能 | 可以做什么 | 示例或 API |
-| --- | --- | --- |
-| 托盘图标 | 创建托盘图标、更新提示文字并响应点击。 | [托盘示例](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_tray_icon_example) |
-| 右键菜单 | 用 `ContextMenuRegion` 为组件添加带勾选项和子菜单的原生右键菜单。 | [菜单示例](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_menu_example) |
-| 快捷键与键盘 | 注册全局快捷键，或监听按键按下和释放。 | [`ShortcutManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/ShortcutManager-class.html) · [`KeyboardMonitor`](https://pub.dev/documentation/nativeapi/latest/nativeapi/KeyboardMonitor-class.html) |
-| 对话框 | 弹出确认框，选择文件、文件夹或保存位置。 | [`MessageDialog`](https://pub.dev/documentation/nativeapi/latest/nativeapi/MessageDialog-class.html) · [`FileDialog`](https://pub.dev/documentation/nativeapi/latest/nativeapi/FileDialog-class.html) |
-| 通知 | 发送带操作按钮的桌面通知，处理点击和关闭事件。 | [`NotificationManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/NotificationManager-class.html) |
-| 登录自启 | 让用户开启或关闭登录时自动启动。 | [自启示例](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_launch_at_login_example) |
-| 单实例 | 再次启动时把参数交给已有实例，并将其窗口带到前台。 | [单实例示例](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_single_instance_example) |
+| 功能 | 可以做什么 |
+| --- | --- |
+| 托盘图标 | 添加[托盘图标](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_tray_icon_example)、更新提示文字并响应点击。 |
+| 右键菜单 | 为组件添加带勾选项和子菜单的[原生右键菜单](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_menu_example)。 |
+| 快捷键与键盘 | 注册[全局快捷键](https://pub.dev/documentation/nativeapi/latest/nativeapi/ShortcutManager-class.html)，或监听[按键按下和释放](https://pub.dev/documentation/nativeapi/latest/nativeapi/KeyboardMonitor-class.html)。 |
+| 对话框 | 弹出[确认框](https://pub.dev/documentation/nativeapi/latest/nativeapi/MessageDialog-class.html)，或[选择文件、文件夹和保存位置](https://pub.dev/documentation/nativeapi/latest/nativeapi/FileDialog-class.html)。 |
+| 通知 | 发送带操作按钮的[桌面通知](https://pub.dev/documentation/nativeapi/latest/nativeapi/NotificationManager-class.html)，处理点击和关闭事件。 |
+| 登录自启 | 让用户开启或关闭[登录自启](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_launch_at_login_example)。 |
+| 单实例 | 再次启动时把参数交给[已有实例](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_single_instance_example)，并将其窗口带到前台。 |
 
 ### 处理文件、媒体和应用设置
 
-| 功能 | 可以做什么 | 示例或 API |
-| --- | --- | --- |
-| 拖放 | 用 `DropRegion` 接收文件和文本，用 `DragOutArea` 把它们拖到其他应用。 | [拖放示例](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_drag_drop_example) |
-| 剪贴板 | 读写文本、HTML、图片和文件路径，监听剪贴板变化。 | [`Clipboard`](https://pub.dev/documentation/nativeapi/latest/nativeapi/Clipboard-class.html) |
-| 文件管理 | 在系统文件管理器中定位文件，或监听目录变化。 | [`FileManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/FileManager-class.html) |
-| 截图与录屏 | 在 macOS 14+ 或 Windows 10 2004 及以上版本截取窗口或屏幕，保存为 PNG 或录制无声 MP4。 | [Flutter 示例](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_screen_capture_example) |
-| 音频采集 | 采集系统输出音频，部分平台还可单独采集指定应用的声音。 | [`AudioCapturer`](https://pub.dev/documentation/nativeapi/latest/nativeapi/AudioCapturer-class.html) |
-| 链接处理 | 在浏览器中打开网页，配置宿主后还可接收自定义协议链接。 | [打开网页](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_url_opener_example) · [`ProtocolHandler`](https://pub.dev/documentation/nativeapi/latest/nativeapi/ProtocolHandler-class.html) |
-| 偏好设置 | 按用户配置保存设置。仅当 `SecureStorage.isAvailable()` 返回 `true` 时才可用安全存储保存敏感信息。 | [存储示例](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_storage_example) |
+| 功能 | 可以做什么 |
+| --- | --- |
+| 拖放 | 在 Flutter 窗口与其他应用间[拖放文件和文本](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_drag_drop_example)。 |
+| 剪贴板 | [读写](https://pub.dev/documentation/nativeapi/latest/nativeapi/Clipboard-class.html)文本、HTML、图片和文件路径，监听剪贴板变化。 |
+| 文件管理 | 在系统文件管理器中[定位文件](https://pub.dev/documentation/nativeapi/latest/nativeapi/FileManager-class.html)，或监听目录变化。 |
+| 截图与录屏 | 在 macOS 14+ 或 Windows 10 2004 及以上版本[截取窗口或屏幕](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_screen_capture_example)，保存为 PNG 或录制无声 MP4。 |
+| 音频采集 | [采集系统音频](https://pub.dev/documentation/nativeapi/latest/nativeapi/AudioCapturer-class.html)，部分平台还可单独采集指定应用的声音。 |
+| 链接处理 | 在浏览器中[打开网页](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_url_opener_example)，配置宿主后还可接收[自定义协议链接](https://pub.dev/documentation/nativeapi/latest/nativeapi/ProtocolHandler-class.html)。 |
+| 偏好设置 | 按用户配置[保存设置](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_storage_example)。用安全存储保存敏感信息。 |
 
 使用 `Clipboard` 和 `ShortcutManager` 时，请参阅[与 Flutter 重名的类型](#与-flutter-重名的类型)。
 
-**平台支持因功能而异。** 大多数示例面向 Linux、macOS 和 Windows，Android 和 iOS 支持部分 API。显示操作入口前可以先检查可用性，例如调用 `TrayManager.instance.isSupported()`。
+**平台支持因功能而异。** 大多数示例面向 Linux、macOS 和 Windows，Android 和 iOS 支持部分 API。显示操作入口前可以先检查可用性，例如调用 `TrayManager.instance.isSupported()`。保存敏感信息前，请确认 `SecureStorage.isAvailable()` 返回 `true`。
 
 ## 安装
 

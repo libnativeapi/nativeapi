@@ -8,43 +8,43 @@ English | [简体中文](https://github.com/libnativeapi/nativeapi/blob/main/bin
 
 ### Manage windows and displays
 
-| Feature | What you can do | Example or API |
-| --- | --- | --- |
-| Windows | Resize the current window, keep it on top or listen for close requests. | [`WindowManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/WindowManager-class.html) · [`Window`](https://pub.dev/documentation/nativeapi/latest/nativeapi/Window-class.html) |
-| Custom windows | Hide the system title bar, change the window shape or build a floating toolbar. | [Window shapes](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_shaped_window_example) · [Flutter toolbar](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_floating_toolbar_example) |
-| Displays | List displays, read work areas and scale factors, and detect display changes. | [`DisplayManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/DisplayManager-class.html) |
-| Windows taskbar | Show progress, overlay an icon or add buttons to the window thumbnail. | [`WindowTaskbar`](https://pub.dev/documentation/nativeapi/latest/nativeapi/WindowTaskbar-class.html) |
-| Native controls | Arrange labels, buttons and text fields inside a native view. | [`View`](https://pub.dev/documentation/nativeapi/latest/nativeapi/View-class.html) · [`Button`](https://pub.dev/documentation/nativeapi/latest/nativeapi/Button-class.html) · [`TextField`](https://pub.dev/documentation/nativeapi/latest/nativeapi/TextField-class.html) |
-| Custom views | Draw paths and gradients or reuse rows in a long scrolling list. | [`CanvasView`](https://pub.dev/documentation/nativeapi/latest/nativeapi/CanvasView-class.html) · [`VirtualList`](https://pub.dev/documentation/nativeapi/latest/nativeapi/VirtualList-class.html) |
-| Fonts | List installed font families and read the system body font. | [`FontManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/FontManager-class.html) · [`SystemTypography`](https://pub.dev/documentation/nativeapi/latest/nativeapi/SystemTypography-class.html) |
+| Feature | What you can do |
+| --- | --- |
+| Windows | Get the [current window](https://pub.dev/documentation/nativeapi/latest/nativeapi/WindowManager-class.html), then [resize it](https://pub.dev/documentation/nativeapi/latest/nativeapi/Window-class.html), keep it on top or handle close requests. |
+| Custom windows | Hide the title bar, [change the window shape](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_shaped_window_example) or add a [floating Flutter toolbar](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_floating_toolbar_example). |
+| Displays | List [displays](https://pub.dev/documentation/nativeapi/latest/nativeapi/DisplayManager-class.html), read work areas and scale factors, and detect changes. |
+| Windows taskbar | Show [taskbar progress](https://pub.dev/documentation/nativeapi/latest/nativeapi/WindowTaskbar-class.html), overlay an icon or add thumbnail buttons. |
+| Native controls | Arrange labels, [buttons](https://pub.dev/documentation/nativeapi/latest/nativeapi/Button-class.html) and [text fields](https://pub.dev/documentation/nativeapi/latest/nativeapi/TextField-class.html) in a [native view](https://pub.dev/documentation/nativeapi/latest/nativeapi/View-class.html). |
+| Custom views | [Draw paths and gradients](https://pub.dev/documentation/nativeapi/latest/nativeapi/CanvasView-class.html) or reuse rows in a [scrolling list](https://pub.dev/documentation/nativeapi/latest/nativeapi/VirtualList-class.html). |
+| Fonts | List [installed fonts](https://pub.dev/documentation/nativeapi/latest/nativeapi/FontManager-class.html) and read the [system body font](https://pub.dev/documentation/nativeapi/latest/nativeapi/SystemTypography-class.html). |
 
 ### Integrate with the desktop
 
-| Feature | What you can do | Example or API |
-| --- | --- | --- |
-| Tray icons | Add a status icon, update its tooltip and respond to clicks. | [`TrayIcon`](https://pub.dev/documentation/nativeapi/latest/nativeapi/TrayIcon-class.html) · [`TrayManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/TrayManager-class.html) |
-| Menus | Build native popup menus with checkboxes, radio groups and submenus. | [`Menu`](https://pub.dev/documentation/nativeapi/latest/nativeapi/Menu-class.html) · [`MenuItem`](https://pub.dev/documentation/nativeapi/latest/nativeapi/MenuItem-class.html) |
-| Shortcuts and keyboard | Register global hotkeys or listen for key presses and releases. | [`ShortcutManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/ShortcutManager-class.html) · [`KeyboardMonitor`](https://pub.dev/documentation/nativeapi/latest/nativeapi/KeyboardMonitor-class.html) |
-| Dialogs | Ask for confirmation, select files or folders, or choose a save location. | [`MessageDialog`](https://pub.dev/documentation/nativeapi/latest/nativeapi/MessageDialog-class.html) · [`FileDialog`](https://pub.dev/documentation/nativeapi/latest/nativeapi/FileDialog-class.html) |
-| Notifications | Send desktop notifications with action buttons and handle clicks or dismissals. | [`NotificationManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/NotificationManager-class.html) |
-| Launch at login | Let users turn automatic startup on or off. | [`LaunchAtLogin`](https://pub.dev/documentation/nativeapi/latest/nativeapi/LaunchAtLogin-class.html) |
-| Single instance | Forward launch arguments to the running instance and bring its window forward. | [`Application`](https://pub.dev/documentation/nativeapi/latest/nativeapi/Application-class.html) · [Second launch](https://pub.dev/documentation/nativeapi/latest/nativeapi/ApplicationSecondInstanceEvent-class.html) |
-| Accessibility | Check macOS accessibility permissions, read display preferences and announce changes. | [`AccessibilityManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/AccessibilityManager-class.html) |
+| Feature | What you can do |
+| --- | --- |
+| Tray icons | [Check tray support](https://pub.dev/documentation/nativeapi/latest/nativeapi/TrayManager-class.html), update a [tray icon](https://pub.dev/documentation/nativeapi/latest/nativeapi/TrayIcon-class.html) and its tooltip, and handle clicks. |
+| Menus | Build [popup menus](https://pub.dev/documentation/nativeapi/latest/nativeapi/Menu-class.html) with [checkboxes, radio groups and submenus](https://pub.dev/documentation/nativeapi/latest/nativeapi/MenuItem-class.html). |
+| Shortcuts and keyboard | Register [global hotkeys](https://pub.dev/documentation/nativeapi/latest/nativeapi/ShortcutManager-class.html) or listen for [key presses and releases](https://pub.dev/documentation/nativeapi/latest/nativeapi/KeyboardMonitor-class.html). |
+| Dialogs | [Ask for confirmation](https://pub.dev/documentation/nativeapi/latest/nativeapi/MessageDialog-class.html) or [pick files, folders and save locations](https://pub.dev/documentation/nativeapi/latest/nativeapi/FileDialog-class.html). |
+| Notifications | Send [desktop notifications](https://pub.dev/documentation/nativeapi/latest/nativeapi/NotificationManager-class.html) with actions and handle clicks or dismissals. |
+| Launch at login | Let users turn [automatic startup](https://pub.dev/documentation/nativeapi/latest/nativeapi/LaunchAtLogin-class.html) on or off. |
+| Single instance | Forward arguments to the [running instance](https://pub.dev/documentation/nativeapi/latest/nativeapi/Application-class.html) and bring its window forward on [second launch](https://pub.dev/documentation/nativeapi/latest/nativeapi/ApplicationSecondInstanceEvent-class.html). |
+| Accessibility | Check [macOS permissions](https://pub.dev/documentation/nativeapi/latest/nativeapi/AccessibilityManager-class.html), read display preferences and announce changes. |
 
 ### Work with files, media and settings
 
-| Feature | What you can do | Example or API |
-| --- | --- | --- |
-| Drag and drop | Accept files and text from other apps or drag them out of your window. | [`DragSource`](https://pub.dev/documentation/nativeapi/latest/nativeapi/DragSource-class.html) · [`DropTarget`](https://pub.dev/documentation/nativeapi/latest/nativeapi/DropTarget-class.html) |
-| Clipboard | Read and write text, HTML, images and file paths. Watch for clipboard changes. | [`Clipboard`](https://pub.dev/documentation/nativeapi/latest/nativeapi/Clipboard-class.html) |
-| File management | Reveal a file in the system file manager or watch a directory for changes. | [`FileManager`](https://pub.dev/documentation/nativeapi/latest/nativeapi/FileManager-class.html) |
-| Screen capture | Capture a window or display as PNG or record silent MP4 video on macOS 14+ or Windows 10 version 2004+. | [`ScreenCapturer`](https://pub.dev/documentation/nativeapi/latest/nativeapi/ScreenCapturer-class.html) · [`ScreenRecorder`](https://pub.dev/documentation/nativeapi/latest/nativeapi/ScreenRecorder-class.html) |
-| Audio capture | Stream system output or audio from a selected app where supported. | [`AudioCapturer`](https://pub.dev/documentation/nativeapi/latest/nativeapi/AudioCapturer-class.html) |
-| Links | Open web pages in the browser. Receive custom URL schemes with host setup. | [`UrlOpener`](https://pub.dev/documentation/nativeapi/latest/nativeapi/UrlOpener-class.html) · [`ProtocolHandler`](https://pub.dev/documentation/nativeapi/latest/nativeapi/ProtocolHandler-class.html) |
-| Preferences | Save settings per profile. Use secure storage for secrets only when `SecureStorage.isAvailable()` returns true. | [`Preferences`](https://pub.dev/documentation/nativeapi/latest/nativeapi/Preferences-class.html) · [`SecureStorage`](https://pub.dev/documentation/nativeapi/latest/nativeapi/SecureStorage-class.html) |
-| App and device info | Read the app version, OS version and CPU architecture. | [`AppInfo`](https://pub.dev/documentation/nativeapi/latest/nativeapi/AppInfo-class.html) · [`DeviceInfo`](https://pub.dev/documentation/nativeapi/latest/nativeapi/DeviceInfo-class.html) |
+| Feature | What you can do |
+| --- | --- |
+| Drag and drop | [Drag files and text out](https://pub.dev/documentation/nativeapi/latest/nativeapi/DragSource-class.html) of your window or [accept drops](https://pub.dev/documentation/nativeapi/latest/nativeapi/DropTarget-class.html) from other apps. |
+| Clipboard | [Read and write](https://pub.dev/documentation/nativeapi/latest/nativeapi/Clipboard-class.html) text, HTML, images and file paths. Watch for changes. |
+| File management | [Reveal a file](https://pub.dev/documentation/nativeapi/latest/nativeapi/FileManager-class.html) in the system file manager or watch a directory for changes. |
+| Screen capture | [Capture PNGs](https://pub.dev/documentation/nativeapi/latest/nativeapi/ScreenCapturer-class.html) or [record silent MP4s](https://pub.dev/documentation/nativeapi/latest/nativeapi/ScreenRecorder-class.html) of a window or display on macOS 14+ or Windows 10 version 2004+. |
+| Audio capture | [Capture system audio](https://pub.dev/documentation/nativeapi/latest/nativeapi/AudioCapturer-class.html) or a single app’s output where supported. |
+| Links | [Open web pages](https://pub.dev/documentation/nativeapi/latest/nativeapi/UrlOpener-class.html) or receive [custom URL schemes](https://pub.dev/documentation/nativeapi/latest/nativeapi/ProtocolHandler-class.html) with host setup. |
+| Preferences | Save [settings per profile](https://pub.dev/documentation/nativeapi/latest/nativeapi/Preferences-class.html). Use [secure storage](https://pub.dev/documentation/nativeapi/latest/nativeapi/SecureStorage-class.html) for secrets. |
+| App and device info | Read the [app version](https://pub.dev/documentation/nativeapi/latest/nativeapi/AppInfo-class.html) and [OS version and CPU architecture](https://pub.dev/documentation/nativeapi/latest/nativeapi/DeviceInfo-class.html). |
 
-**Platform support** varies by feature. Most examples target Linux, macOS and Windows. Android and iOS support a subset of the API. Check availability before showing an action, for example with `TrayManager.instance.isSupported()`.
+**Platform support** varies by feature. Most examples target Linux, macOS and Windows. Android and iOS support a subset of the API. Check availability before showing an action, for example with `TrayManager.instance.isSupported()`. Only store secrets when `SecureStorage.isAvailable()` returns `true`.
 
 ## Installation
 

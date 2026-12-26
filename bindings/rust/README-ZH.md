@@ -8,32 +8,32 @@
 
 ## 管理窗口和显示器
 
-| 功能 | 可以做什么 | 示例或 API |
-| --- | --- | --- |
-| 窗口管理 | 创建窗口，设置尺寸和标题栏，监听焦点与关闭事件。 | [窗口控制](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_window_example) · [事件循环](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_application_example) |
-| 多窗口 | 在 macOS 和 Windows 上创建跟随 GPUI 主窗口的悬浮工具栏，或在窗口间移动标签页。 | [GPUI 工具栏](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_floating_toolbar_example) · [标签页](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_browser_tabs_example) |
-| 多显示器 | 获取主屏幕、鼠标位置、可用区域和缩放比例。 | [显示器示例](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_display_example) |
-| 原生视图 | 布局控件、编辑多行文本、绘制路径，或在长列表中复用行视图。 | [`TextView`](https://docs.rs/nativeapi/latest/nativeapi/view/struct.TextView.html) · [`CanvasView`](https://docs.rs/nativeapi/latest/nativeapi/canvas_view/struct.CanvasView.html) · [`VirtualList`](https://docs.rs/nativeapi/latest/nativeapi/virtual_list/struct.VirtualList.html) |
-| 字体与辅助功能 | 查询字体家族、系统排版设置和辅助功能权限。 | [`FontManager`](https://docs.rs/nativeapi/latest/nativeapi/font_manager/struct.FontManager.html) · [`SystemTypography`](https://docs.rs/nativeapi/latest/nativeapi/system_typography/struct.SystemTypography.html) · [权限示例](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_accessibility_example) |
+| 功能 | 可以做什么 |
+| --- | --- |
+| 窗口管理 | [创建窗口并调整大小](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_window_example)、监听焦点与关闭事件、[运行事件循环](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_application_example)。 |
+| 多窗口 | 在 macOS 和 Windows 上创建跟随 GPUI 主窗口的[悬浮工具栏](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_floating_toolbar_example)，或在窗口间[移动标签页](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_browser_tabs_example)。 |
+| 多显示器 | 获取[主显示器](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_display_example)、鼠标位置、可用区域和缩放比例。 |
+| 原生视图 | 布局控件、[编辑多行文本](https://docs.rs/nativeapi/latest/nativeapi/view/struct.TextView.html)、[绘制路径](https://docs.rs/nativeapi/latest/nativeapi/canvas_view/struct.CanvasView.html)或[复用列表行](https://docs.rs/nativeapi/latest/nativeapi/virtual_list/struct.VirtualList.html)。 |
+| 字体与辅助功能 | 查询[字体家族](https://docs.rs/nativeapi/latest/nativeapi/font_manager/struct.FontManager.html)、[系统排版设置](https://docs.rs/nativeapi/latest/nativeapi/system_typography/struct.SystemTypography.html)和[辅助功能权限](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_accessibility_example)。 |
 
 ## 接入桌面系统
 
-| 功能 | 可以做什么 | 示例或 API |
-| --- | --- | --- |
-| 托盘与菜单 | 更新状态图标，设置托盘菜单并处理点击。 | [托盘图标](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_tray_icon_example) · [菜单](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_menu_example) |
-| 键盘输入 | 注册全局快捷键，监听按键按下和释放。 | [快捷键](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_shortcut_example) · [键盘事件](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_keyboard_example) |
-| 应用启动 | 设置登录自启，或把启动参数交给已运行的实例。 | [登录自启](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_launch_at_login_example) · [`Application`](https://docs.rs/nativeapi/latest/nativeapi/application/struct.Application.html) |
-| 对话框与通知 | 弹出确认框、选择文件或发送带操作按钮的通知。 | [消息框](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_message_dialog_example) · [`FileDialog`](https://docs.rs/nativeapi/latest/nativeapi/file_dialog/struct.FileDialog.html) · [`NotificationManager`](https://docs.rs/nativeapi/latest/nativeapi/notification_manager/struct.NotificationManager.html) |
-| 链接处理 | 用其他应用打开链接，或配置宿主来接收自定义协议链接。 | [打开链接](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_url_opener_example) · [`ProtocolHandler`](https://docs.rs/nativeapi/latest/nativeapi/protocol_handler/struct.ProtocolHandler.html) |
+| 功能 | 可以做什么 |
+| --- | --- |
+| 托盘与菜单 | 更新[托盘图标](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_tray_icon_example)、设置[菜单](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_menu_example)并处理点击。 |
+| 键盘输入 | 注册[全局快捷键](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_shortcut_example)，或监听[按键按下和释放](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_keyboard_example)。 |
+| 应用启动 | 设置[登录自启](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_launch_at_login_example)或把启动参数交给[已有实例](https://docs.rs/nativeapi/latest/nativeapi/application/struct.Application.html)。 |
+| 对话框与通知 | 弹出[确认框](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_message_dialog_example)、[选择文件](https://docs.rs/nativeapi/latest/nativeapi/file_dialog/struct.FileDialog.html)或发送[带操作按钮的通知](https://docs.rs/nativeapi/latest/nativeapi/notification_manager/struct.NotificationManager.html)。 |
+| 链接处理 | 用其他应用[打开链接](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_url_opener_example)，或配置宿主来接收[自定义协议链接](https://docs.rs/nativeapi/latest/nativeapi/protocol_handler/struct.ProtocolHandler.html)。 |
 
 ## 处理文件、媒体和应用设置
 
-| 功能 | 可以做什么 | 示例或 API |
-| --- | --- | --- |
-| 剪贴板与拖放 | 在应用之间传递文本、图片和文件路径。 | [`Clipboard`](https://docs.rs/nativeapi/latest/nativeapi/clipboard/struct.Clipboard.html) · [`DragSource`](https://docs.rs/nativeapi/latest/nativeapi/drag_source/struct.DragSource.html) · [`DropTarget`](https://docs.rs/nativeapi/latest/nativeapi/drop_target/struct.DropTarget.html) |
-| 文件与偏好设置 | 监听目录变化，在文件管理器中定位文件，按用户配置保存设置。 | [`FileManager`](https://docs.rs/nativeapi/latest/nativeapi/file_manager/struct.FileManager.html) · [存储示例](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_storage_example) |
-| 截图与录屏 | 在 macOS 14+ 或 Windows 10 2004 及以上版本截取窗口或屏幕，录制无声 MP4。 | [`ScreenCapturer`](https://docs.rs/nativeapi/latest/nativeapi/screen_capturer/struct.ScreenCapturer.html) · [`ScreenRecorder`](https://docs.rs/nativeapi/latest/nativeapi/screen_recorder/struct.ScreenRecorder.html) |
-| 音频采集 | 采集系统输出音频，部分平台可单独采集指定应用的声音。 | [`AudioCapturer`](https://docs.rs/nativeapi/latest/nativeapi/audio_capturer/struct.AudioCapturer.html) |
+| 功能 | 可以做什么 |
+| --- | --- |
+| 剪贴板与拖放 | 通过[剪贴板](https://docs.rs/nativeapi/latest/nativeapi/clipboard/struct.Clipboard.html)、[拖动源](https://docs.rs/nativeapi/latest/nativeapi/drag_source/struct.DragSource.html)和[放置目标](https://docs.rs/nativeapi/latest/nativeapi/drop_target/struct.DropTarget.html)传递文本、图片和文件路径。 |
+| 文件与偏好设置 | [监听目录变化或定位文件](https://docs.rs/nativeapi/latest/nativeapi/file_manager/struct.FileManager.html)，按用户配置[保存设置](https://github.com/libnativeapi/nativeapi/tree/main/examples/rust_storage_example)。 |
+| 截图与录屏 | 在 macOS 14+ 或 Windows 10 2004 及以上版本[截取窗口或屏幕](https://docs.rs/nativeapi/latest/nativeapi/screen_capturer/struct.ScreenCapturer.html)，或[录制无声 MP4](https://docs.rs/nativeapi/latest/nativeapi/screen_recorder/struct.ScreenRecorder.html)。 |
+| 音频采集 | [采集系统音频](https://docs.rs/nativeapi/latest/nativeapi/audio_capturer/struct.AudioCapturer.html)，部分平台还可单独采集指定应用的声音。 |
 
 各平台支持的功能不同，可通过 `TrayManager::is_supported()` 或 `SecureStorage::is_available()` 等方法检查。macOS 上监听键盘可能需要辅助功能权限。
 
