@@ -1920,4 +1920,64 @@ mod tests {
         assert!(is_option_set("ModifierKey"));
         assert!(!is_option_set("TitleBarStyle"));
     }
+
+    #[test]
+    fn methods_referencing_optional_modules_emit_swift_exclude_guards() {
+        use std::path::PathBuf;
+
+        let mut window_class = instance_class("Window");
+        window_class.methods.push(Method {
+            name: "GetTaskbar".into(),
+            return_type: TypeRef::Object {
+                name: "WindowTaskbar".into(),
+                qualified_name: "nativeapi::WindowTaskbar".into(),
+                shared: true,
+            },
+            params: vec![],
+            is_const: true,
+            is_static: false,
+        });
+        let taskbar_class = instance_class("WindowTaskbar");
+        let window_header = Header {
+            stem: "window".into(),
+            path: PathBuf::from("window.h"),
+            namespace: "nativeapi".into(),
+            aliases: vec![],
+            enums: vec![],
+            structs: vec![],
+            classes: vec![window_class],
+            events: vec![],
+        };
+        let taskbar_header = Header {
+            stem: "window_taskbar".into(),
+            path: PathBuf::from("window_taskbar.h"),
+            namespace: "nativeapi".into(),
+            aliases: vec![],
+            enums: vec![],
+            structs: vec![],
+            classes: vec![taskbar_class],
+            events: vec![],
+        };
+        let api = Api {
+            headers: vec![window_header.clone(), taskbar_header],
+            diagnostics: vec![],
+            docs: Default::default(),
+        };
+        let origins = codegen_shared::naming::type_origins(&api);
+        let mut out = String::new();
+        generate_swift_method(
+            &mut out,
+            &api,
+            &window_header,
+            &origins,
+            &window_header.classes[0],
+            &window_header.classes[0].methods[0],
+            "native_",
+            "  ",
+            Some("self.nativeHandle".into()),
+        );
+        assert!(out.contains("#if !NATIVEAPI_EXCLUDE_WINDOW_TASKBAR"));
+        assert!(out.contains("public var taskbar: WindowTaskbar?"));
+        assert!(out.contains("#endif"));
+    }
 }

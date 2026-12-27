@@ -57,7 +57,9 @@ if [[ -n "$exclude_list" ]]; then
 fi
 
 pascal_to_snake() {
-  printf '%s' "$1" | sed -E 's/([A-Z])/_\1/g; s/^_//' | tr '[:upper:]' '[:lower:]'
+  printf '%s' "$1" \
+    | sed -E 's/([A-Z]+)([A-Z][a-z])/\1_\2/g; s/([a-z0-9])([A-Z])/\1_\2/g' \
+    | tr '[:upper:]' '[:lower:]'
 }
 
 sources=()

@@ -1010,6 +1010,47 @@ mod tests {
             "NATIVE_URL_OPEN_ERROR_CODE_INVALID_URL_EMPTY"
         );
     }
+
+    #[test]
+    fn collects_optional_exclude_guards_for_foreign_desktop_types() {
+        let mut origins = super::TypeOrigins::new();
+        origins.insert("Window".into(), "window".into());
+        origins.insert("WindowTaskbar".into(), "window_taskbar".into());
+        origins.insert("TrayIcon".into(), "tray_icon".into());
+
+        let m = Method {
+            name: "Attach".into(),
+            return_type: TypeRef::Object {
+                name: "WindowTaskbar".into(),
+                qualified_name: "nativeapi::WindowTaskbar".into(),
+                shared: true,
+            },
+            params: vec![Param {
+                name: "icon".into(),
+                ty: TypeRef::Object {
+                    name: "TrayIcon".into(),
+                    qualified_name: "nativeapi::TrayIcon".into(),
+                    shared: true,
+                },
+                has_default: false,
+            }],
+            is_const: false,
+            is_static: false,
+        };
+
+        assert_eq!(
+            super::method_optional_exclude_guards(&m, "window", &origins),
+            vec![
+                "NATIVEAPI_EXCLUDE_TRAY_ICON".to_string(),
+                "NATIVEAPI_EXCLUDE_WINDOW_TASKBAR".to_string(),
+            ]
+        );
+        // Types belonging to the current stem do not emit self-guards.
+        assert_eq!(
+            super::method_optional_exclude_guards(&m, "window_taskbar", &origins),
+            vec!["NATIVEAPI_EXCLUDE_TRAY_ICON".to_string()]
+        );
+    }
 }
 
 /// Non-scalar callbacks carry an acknowledged, heap-owned payload, so queued
