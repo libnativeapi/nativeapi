@@ -132,6 +132,9 @@ fn main() {
             for framework in manifest_platform_links(&manifest, "ios", "frameworks") {
                 println!("cargo:rustc-link-lib=framework={framework}");
             }
+            // Cargo does not propagate `rustc-link-arg=-Wl,-weak_framework,...`
+            // from library crates to downstream binaries, so emit standard
+            // framework links (matching macOS above; requires iOS 13+ for CoreHaptics).
             for framework in manifest_platform_links(&manifest, "ios", "weak_frameworks") {
                 println!("cargo:rustc-link-lib=framework={framework}");
             }

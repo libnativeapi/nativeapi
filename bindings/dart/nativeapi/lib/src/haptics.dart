@@ -166,7 +166,7 @@ class Haptics {
   /// - Linux: ❌ Not applicable - Always returns false
   /// - Android: ✅ Fully supported - VibrationEffect.createOneShot with amplitude clamped to \[1, 255\] (or DEFAULT_AMPLITUDE without amplitude control); returns false when android.permission.VIBRATE is not granted
   /// - iOS: ✅ Fully supported - CoreHaptics CHHapticEngine continuous event modulating CHHapticEventParameterIDHapticIntensity; falls back to AudioServicesPlaySystemSound(kSystemSoundID_Vibrate) on non-CoreHaptics devices
-  /// - OpenHarmony: ✅ Fully supported - OH_Vibrator_PlayVibration with VIBRATOR_USAGE_TOUCH; returns false when ohos.permission.VIBRATE is missing
+  /// - OpenHarmony: ⚠️ Partially supported - OH_Vibrator_PlayVibration with VIBRATOR_USAGE_TOUCH (intensity parameter is ignored by the C NDK API); returns false when ohos.permission.VIBRATE is missing
   bool vibrate(int durationMs, double intensity) {
     return c.native_haptics_vibrate(durationMs, intensity);
   }
