@@ -187,9 +187,11 @@ abstract final class NativeFfi {
   }
 
   static Uint8List consumeBytes(c.native_bytes_t raw) {
-    final result = readBytes(raw);
-    c.free_native_bytes(raw);
-    return result;
+    try {
+      return readBytes(raw);
+    } finally {
+      c.free_native_bytes(raw);
+    }
   }
 
   static ffi.Pointer<ffi.Uint8> allocBytesBuffer(Uint8List bytes) {
