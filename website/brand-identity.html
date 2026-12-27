@@ -5,21 +5,21 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>NativeAPI 品牌标志</title>
     <meta name="description" content="了解 NativeAPI 互扣标志的设计，下载 SVG 标志、横向组合和 PNG 头像。" />
-    <link rel="canonical" href="https://nativeapi-website.lijy91.workers.dev/brand-identity" />
+    <link rel="canonical" href="https://nativeapi.dazzlabs.io/brand-identity" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="NativeAPI" />
     <meta property="og:locale" content="zh_CN" />
     <meta property="og:title" content="NativeAPI 品牌标志" />
     <meta property="og:description" content="了解 NativeAPI 互扣标志的设计，下载 SVG 标志、横向组合和 PNG 头像。" />
-    <meta property="og:url" content="https://nativeapi-website.lijy91.workers.dev/brand-identity" />
-    <meta property="og:image" content="https://nativeapi-website.lijy91.workers.dev/og-default-zh.png" />
+    <meta property="og:url" content="https://nativeapi.dazzlabs.io/brand-identity" />
+    <meta property="og:image" content="https://nativeapi.dazzlabs.io/og-default-zh.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="NativeAPI — 跨平台原生 API" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="NativeAPI 品牌标志" />
     <meta name="twitter:description" content="了解 NativeAPI 互扣标志的设计，下载 SVG 标志、横向组合和 PNG 头像。" />
-    <meta name="twitter:image" content="https://nativeapi-website.lijy91.workers.dev/og-default-zh.png" />
+    <meta name="twitter:image" content="https://nativeapi.dazzlabs.io/og-default-zh.png" />
     <meta name="twitter:image:alt" content="NativeAPI — 跨平台原生 API" />
     <style>
       :root {
@@ -190,26 +190,6 @@
       }
       .actions a:hover {
         opacity: 0.75;
-      }
-      .family {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        text-align: center;
-        gap: 1rem;
-        padding: clamp(24px, 4vw, 52px) 0;
-        border-block: 1px solid var(--line);
-        margin-bottom: 36px;
-      }
-      .family svg {
-        display: block;
-        margin: 0 auto 0.5rem;
-        width: min(86%, 112px);
-      }
-      .family strong {
-        font:
-          800 clamp(0.9rem, 2vw, 1.55rem) / 1 system-ui,
-          sans-serif;
-        letter-spacing: -0.055em;
       }
       .samples {
         display: grid;
@@ -401,46 +381,6 @@
         </div>
       </section>
 
-      <section class="family" aria-label="三个项目的标志对照">
-        <div>
-          <svg viewBox="0 0 128 128" role="img" aria-label="fastforge">
-            <defs>
-              <linearGradient id="ff-gradient" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#1E40B0" />
-                <stop offset=".35" stop-color="#2563EB" />
-                <stop offset=".7" stop-color="#1688F5" />
-                <stop offset="1" stop-color="#22D3EE" />
-              </linearGradient>
-            </defs>
-            <g transform="translate(-6 0)" fill="url(#ff-gradient)">
-              <path d="M19,23 L37,23 L75,64 L37,105 L19,105 L41,64 Z" />
-              <path d="M66,23 L84,23 L122,64 L84,105 L66,105 L88,64 Z" />
-            </g></svg
-          ><strong>fastforge</strong>
-        </div>
-        <div>
-          <svg
-            id="compare"
-            viewBox="0 0 128 128"
-            role="img"
-            aria-label="nativeapi"
-          ></svg
-          ><strong>nativeapi</strong>
-        </div>
-        <div>
-          <svg
-            role="img"
-            aria-label="crossswift"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 128 128"
-            fill="#F44D29"
-          >
-            <path d="M6 85 L38 33 Q48 16 68 16 H122 L100 44 H70 Z" />
-            <path d="M122 43 L90 95 Q80 112 60 112 H6 L28 84 H58 Z" />
-          </svg>
-          <strong>crossswift</strong>
-        </div>
-      </section>
       <div class="samples">
         <figure>
           <div id="lockup" class="panel dark"></div>
@@ -545,10 +485,8 @@
             b.setAttribute('aria-pressed', colors[i] === color),
           )
         $('hex').textContent = color
-        for (const id of ['hero', 'compare']) {
-          $(id).innerHTML = shape
-          $(id).setAttribute('fill', color)
-        }
+        $('hero').innerHTML = shape
+        $('hero').setAttribute('fill', color)
         $('lockup').innerHTML = lock(
           shape,
           color === colors[0] ? color : '#FFFFFF',

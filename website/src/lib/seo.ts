@@ -10,8 +10,7 @@ import {
 import cards from './og.json'
 
 export const siteUrl = new URL(
-  import.meta.env.VITE_SITE_URL ||
-    'https://nativeapi-website.lijy91.workers.dev',
+  import.meta.env.VITE_SITE_URL || 'https://nativeapi.dazzlabs.io',
 ).origin
 const language = { en: 'en', ja: 'ja', zh: 'zh-Hans' }
 const ogLocale = { en: 'en_US', ja: 'ja_JP', zh: 'zh_CN' }

@@ -35,7 +35,7 @@ signatures) — never edit it here; document the symbol in `core/src/` and rerun
 
 ## Search and social previews
 
-The HTML head, sitemap and robots file use the production Workers origin in
+The HTML head, sitemap and robots file use the `https://nativeapi.dazzlabs.io` origin in
 `src/lib/seo.ts`. Set `VITE_SITE_URL` when building for a different public origin.
 The standalone brand guide uses absolute URLs in `brand-identity.html`.
 
