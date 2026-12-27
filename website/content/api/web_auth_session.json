@@ -465,8 +465,8 @@
               "signature": "public void SetPrefersEphemeral(bool isEphemeral)"
             },
             "dart": {
-              "name": "isPrefersEphemeral",
-              "signature": "set isPrefersEphemeral(bool value)"
+              "name": "setPrefersEphemeral",
+              "signature": "void setPrefersEphemeral(bool isEphemeral)"
             },
             "go": {
               "name": "SetPrefersEphemeral",
@@ -491,7 +491,7 @@
           }
         },
         {
-          "key": "WebAuthSession::IsPrefersEphemeral",
+          "key": "WebAuthSession::PrefersEphemeral",
           "kind": "method",
           "doc": {
             "summary": "Checks whether this session requests an ephemeral browser session.",
@@ -505,36 +505,36 @@
           },
           "signatures": {
             "cpp": {
-              "name": "IsPrefersEphemeral",
-              "signature": "bool IsPrefersEphemeral() const"
+              "name": "PrefersEphemeral",
+              "signature": "bool PrefersEphemeral() const"
             },
             "csharp": {
-              "name": "IsPrefersEphemeral",
-              "signature": "public bool IsPrefersEphemeral"
+              "name": "PrefersEphemeral",
+              "signature": "public bool PrefersEphemeral()"
             },
             "dart": {
-              "name": "isPrefersEphemeral",
-              "signature": "bool get isPrefersEphemeral"
+              "name": "prefersEphemeral",
+              "signature": "bool prefersEphemeral()"
             },
             "go": {
-              "name": "IsPrefersEphemeral",
-              "signature": "func (was *WebAuthSession) IsPrefersEphemeral() bool"
+              "name": "PrefersEphemeral",
+              "signature": "func (was *WebAuthSession) PrefersEphemeral() error"
             },
             "js": {
-              "name": "isPrefersEphemeral",
-              "signature": "get isPrefersEphemeral(): boolean"
+              "name": "prefersEphemeral",
+              "signature": "prefersEphemeral(): boolean"
             },
             "python": {
-              "name": "is_prefers_ephemeral",
-              "signature": "@property\ndef is_prefers_ephemeral(self) -> bool:"
+              "name": "prefers_ephemeral",
+              "signature": "def prefers_ephemeral(self) -> bool:"
             },
             "rust": {
-              "name": "is_prefers_ephemeral",
-              "signature": "pub fn is_prefers_ephemeral(&self) -> bool"
+              "name": "prefers_ephemeral",
+              "signature": "pub fn prefers_ephemeral(&self) -> bool"
             },
             "swift": {
-              "name": "isPrefersEphemeral",
-              "signature": "var isPrefersEphemeral: Bool"
+              "name": "prefersEphemeral",
+              "signature": "func prefersEphemeral() -> Bool"
             }
           }
         },

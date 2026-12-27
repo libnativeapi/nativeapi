@@ -123,8 +123,8 @@ public class WebAuthSession: NativeHandleObject {
     native_web_auth_session_set_prefers_ephemeral(nativeHandle, isEphemeral)
   }
 
-  public var isPrefersEphemeral: Bool {
-    return native_web_auth_session_is_prefers_ephemeral(nativeHandle)
+  public func prefersEphemeral() -> Bool {
+    return native_web_auth_session_prefers_ephemeral(nativeHandle)
   }
 
   public func setParentWindow(_ window: Window?) -> Void {

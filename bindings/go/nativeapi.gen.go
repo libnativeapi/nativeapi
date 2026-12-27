@@ -6932,9 +6932,12 @@ func (was *WebAuthSession) CallbackHTTPSPath() string {
 func (was *WebAuthSession) SetPrefersEphemeral(isEphemeral bool) {
 	C.native_web_auth_session_set_prefers_ephemeral(C.native_web_auth_session_t(was.nativeHandleValue()), C.bool(isEphemeral))
 }
-func (was *WebAuthSession) IsPrefersEphemeral() bool {
-	result := C.native_web_auth_session_is_prefers_ephemeral(C.native_web_auth_session_t(was.nativeHandleValue()))
-	return bool(result)
+func (was *WebAuthSession) PrefersEphemeral() error {
+	result := C.native_web_auth_session_prefers_ephemeral(C.native_web_auth_session_t(was.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("WebAuthSession.PrefersEphemeral")
+	}
+	return nil
 }
 func (was *WebAuthSession) SetParentWindow(window *Window) {
 	C.native_web_auth_session_set_parent_window(C.native_web_auth_session_t(was.nativeHandleValue()), C.native_window_t(window.nativeHandleValue()))

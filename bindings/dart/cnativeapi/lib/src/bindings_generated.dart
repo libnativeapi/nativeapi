@@ -6304,9 +6304,7 @@ external void native_web_auth_session_set_prefers_ephemeral(
   bool is_ephemeral,
 );
 @Native<Bool Function(native_web_auth_session_t)>()
-external bool native_web_auth_session_is_prefers_ephemeral(
-  int web_auth_session,
-);
+external bool native_web_auth_session_prefers_ephemeral(int web_auth_session);
 @Native<Void Function(native_web_auth_session_t, native_window_t)>()
 external void native_web_auth_session_set_parent_window(
   int web_auth_session,

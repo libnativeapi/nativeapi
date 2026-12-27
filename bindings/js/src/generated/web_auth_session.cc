@@ -88,10 +88,10 @@ napi_value Js_native_web_auth_session_set_prefers_ephemeral(napi_env env, napi_c
   return Undefined(env);
 }
 
-napi_value Js_native_web_auth_session_is_prefers_ephemeral(napi_env env, napi_callback_info info) {
+napi_value Js_native_web_auth_session_prefers_ephemeral(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   NATIVEAPI_SELF;
-  auto result = OnMainThread([&] { return native_web_auth_session_is_prefers_ephemeral(self); });
+  auto result = OnMainThread([&] { return native_web_auth_session_prefers_ephemeral(self); });
   return Value::Bool(result).ToJs(env);
 }
 
@@ -145,7 +145,7 @@ void RegisterWebAuthSession(napi_env env, napi_value exports) {
   Export(env, exports, "native_web_auth_session_get_callback_https_host", Js_native_web_auth_session_get_callback_https_host);
   Export(env, exports, "native_web_auth_session_get_callback_https_path", Js_native_web_auth_session_get_callback_https_path);
   Export(env, exports, "native_web_auth_session_set_prefers_ephemeral", Js_native_web_auth_session_set_prefers_ephemeral);
-  Export(env, exports, "native_web_auth_session_is_prefers_ephemeral", Js_native_web_auth_session_is_prefers_ephemeral);
+  Export(env, exports, "native_web_auth_session_prefers_ephemeral", Js_native_web_auth_session_prefers_ephemeral);
   Export(env, exports, "native_web_auth_session_set_parent_window", Js_native_web_auth_session_set_parent_window);
   Export(env, exports, "native_web_auth_session_get_parent_window", Js_native_web_auth_session_get_parent_window);
   Export(env, exports, "native_web_auth_session_is_active", Js_native_web_auth_session_is_active);

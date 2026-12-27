@@ -86,7 +86,7 @@ public sealed partial class WebAuthSession : IDisposable
 
     public void SetPrefersEphemeral(bool isEphemeral) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_web_auth_session_set_prefers_ephemeral(__h, isEphemeral));
 
-    public bool IsPrefersEphemeral => Interop.WithHandle(this, NativeHandle, __h => Interop.native_web_auth_session_is_prefers_ephemeral(__h));
+    public bool PrefersEphemeral() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_web_auth_session_prefers_ephemeral(__h));
 
     public void SetParentWindow(Window? window) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_web_auth_session_set_parent_window(__h, window?.NativeHandle ?? 0));
 

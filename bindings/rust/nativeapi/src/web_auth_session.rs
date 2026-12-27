@@ -129,9 +129,9 @@ impl WebAuthSession {
         }
     }
 
-    pub fn is_prefers_ephemeral(&self) -> bool {
+    pub fn prefers_ephemeral(&self) -> bool {
         unsafe {
-            cnativeapi::native_web_auth_session_is_prefers_ephemeral(self.handle)
+            cnativeapi::native_web_auth_session_prefers_ephemeral(self.handle)
         }
     }
 

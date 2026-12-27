@@ -1552,7 +1552,7 @@ unsafe extern "C" {
     pub fn native_web_auth_session_get_callback_https_host(web_auth_session: native_web_auth_session_t) -> *mut c_char;
     pub fn native_web_auth_session_get_callback_https_path(web_auth_session: native_web_auth_session_t) -> *mut c_char;
     pub fn native_web_auth_session_set_prefers_ephemeral(web_auth_session: native_web_auth_session_t, is_ephemeral: bool);
-    pub fn native_web_auth_session_is_prefers_ephemeral(web_auth_session: native_web_auth_session_t) -> bool;
+    pub fn native_web_auth_session_prefers_ephemeral(web_auth_session: native_web_auth_session_t) -> bool;
     pub fn native_web_auth_session_set_parent_window(web_auth_session: native_web_auth_session_t, window: native_window_t);
     pub fn native_web_auth_session_get_parent_window(web_auth_session: native_web_auth_session_t) -> native_window_t;
     pub fn native_web_auth_session_is_active(web_auth_session: native_web_auth_session_t) -> bool;

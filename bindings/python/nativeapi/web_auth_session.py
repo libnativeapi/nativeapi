@@ -94,9 +94,8 @@ class WebAuthSession(_rt.NativeObject):
     def set_prefers_ephemeral(self, is_ephemeral: bool) -> None:
         _C.native_web_auth_session_set_prefers_ephemeral(self._handle, is_ephemeral)
 
-    @property
-    def is_prefers_ephemeral(self) -> bool:
-        raw = _C.native_web_auth_session_is_prefers_ephemeral(self._handle)
+    def prefers_ephemeral(self) -> bool:
+        raw = _C.native_web_auth_session_prefers_ephemeral(self._handle)
         return raw
 
     def set_parent_window(self, window: _window.Window | None) -> None:

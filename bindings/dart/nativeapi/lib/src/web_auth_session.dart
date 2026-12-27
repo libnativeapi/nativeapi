@@ -241,11 +241,11 @@ class WebAuthSession extends NativeHandle {
   ///
   /// Changes are ignored while the session is active.
   ///
-  /// - `value`: true to request an ephemeral browser session; false to allow shared cookies.
+  /// - `isEphemeral`: true to request an ephemeral browser session; false to allow shared cookies.
   ///
   /// **See also:** IsEphemeralSupported() for platform availability.
-  set isPrefersEphemeral(bool value) {
-    c.native_web_auth_session_set_prefers_ephemeral(nativeHandle, value);
+  void setPrefersEphemeral(bool isEphemeral) {
+    c.native_web_auth_session_set_prefers_ephemeral(nativeHandle, isEphemeral);
   }
 
   /// Checks whether this session requests an ephemeral browser session.
@@ -253,8 +253,8 @@ class WebAuthSession extends NativeHandle {
   /// Returns: true if ephemeral browsing is preferred; false otherwise.
   ///
   /// **See also:** SetPrefersEphemeral() for platform availability.
-  bool get isPrefersEphemeral {
-    return c.native_web_auth_session_is_prefers_ephemeral(nativeHandle);
+  bool prefersEphemeral() {
+    return c.native_web_auth_session_prefers_ephemeral(nativeHandle);
   }
 
   /// Sets the parent window used as the presentation anchor for the authentication UI.

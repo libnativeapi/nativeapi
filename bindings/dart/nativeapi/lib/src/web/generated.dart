@@ -2497,8 +2497,8 @@ class WebAuthSession {
   void setCallbackHttpsTarget(String host, String path) => unsupported();
   String? get callbackHttpsHost => unsupported();
   String? get callbackHttpsPath => unsupported();
-  set isPrefersEphemeral(bool value) => unsupported();
-  bool get isPrefersEphemeral => unsupported();
+  void setPrefersEphemeral(bool isEphemeral) => unsupported();
+  bool prefersEphemeral() => unsupported();
   set parentWindow(Window? value) => unsupported();
   Window? get parentWindow => unsupported();
   bool get isActive => unsupported();

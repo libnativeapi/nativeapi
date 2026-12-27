@@ -65,8 +65,8 @@ export class WebAuthSession extends NativeObject {
     native.native_web_auth_session_set_prefers_ephemeral(this.nativeHandle, isEphemeral);
   }
 
-  get isPrefersEphemeral(): boolean {
-    return native.native_web_auth_session_is_prefers_ephemeral(this.nativeHandle);
+  prefersEphemeral(): boolean {
+    return native.native_web_auth_session_prefers_ephemeral(this.nativeHandle);
   }
 
   setParentWindow(window: Window | null): void {
