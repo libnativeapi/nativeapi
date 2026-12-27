@@ -1,0 +1,371 @@
+name: Binary Size Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      profiles:
+        description: "Optional comma-separated profile override (empty = target defaults)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: size-check-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  measure-dart:
+    name: Measure Dart (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: dart-linux-gtk3
+            os: ubuntu-latest
+            gtk_pkg: libgtk-3-dev
+          - target: dart-linux-gtk4
+            os: ubuntu-latest
+            gtk_pkg: libgtk-4-dev
+          - target: dart-macos
+            os: macos-latest
+          - target: dart-windows
+            os: windows-latest
+          - target: dart-windows-winui3
+            os: windows-latest
+
+    steps:
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          path: head
+
+      - name: Checkout core (head)
+        working-directory: head
+        run: git submodule update --init core
+
+      - name: Checkout base (PR comparison)
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+
+      - name: Checkout core (base)
+        if: github.event_name == 'pull_request'
+        working-directory: base
+        run: git submodule update --init core
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Setup Flutter / Dart
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.0"
+          channel: "stable"
+          cache: true
+
+      - name: Install Linux dependencies
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake pkg-config clang ${{ matrix.gtk_pkg }} libx11-dev libxi-dev
+
+      - name: Resolve Dart workspace packages (head)
+        working-directory: head
+        run: dart pub get
+
+      - name: Resolve Dart workspace packages (base)
+        if: github.event_name == 'pull_request'
+        working-directory: base
+        run: dart pub get
+
+      - name: Measure Dart PR head
+        shell: bash
+        run: |
+          PYTHON=$(command -v python3 || command -v python)
+          EXTRA_ARGS=()
+          if [ -n "${{ inputs.profiles }}" ]; then
+            EXTRA_ARGS+=(--profiles "${{ inputs.profiles }}")
+          fi
+          "$PYTHON" head/tools/size_check/size_check.py measure-dart \
+            --repo-dir "$PWD/head" \
+            --target "${{ matrix.target }}" \
+            --ref-label "head" \
+            --output "$PWD/results/head/${{ matrix.target }}.json" \
+            "${EXTRA_ARGS[@]}"
+
+      - name: Measure Dart PR base
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          PYTHON=$(command -v python3 || command -v python)
+          EXTRA_ARGS=()
+          if [ -n "${{ inputs.profiles }}" ]; then
+            EXTRA_ARGS+=(--profiles "${{ inputs.profiles }}")
+          elif ! grep -q "include_modules" "$PWD/base/bindings/dart/cnativeapi/hook/build.dart"; then
+            EXTRA_ARGS+=(--profiles "default")
+          fi
+          "$PYTHON" head/tools/size_check/size_check.py measure-dart \
+            --repo-dir "$PWD/base" \
+            --target "${{ matrix.target }}" \
+            --ref-label "base" \
+            --output "$PWD/results/base/${{ matrix.target }}.json" \
+            "${EXTRA_ARGS[@]}"
+
+      - name: Upload measurement artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: size-nativeapi-${{ matrix.target }}
+          path: results/
+          retention-days: 14
+
+  measure-rust:
+    name: Measure Rust (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: rust-linux-gtk4
+            os: ubuntu-latest
+            gtk_pkg: libgtk-4-dev
+          - target: rust-linux-gtk3
+            os: ubuntu-latest
+            gtk_pkg: libgtk-3-dev
+          - target: rust-macos
+            os: macos-latest
+          - target: rust-windows
+            os: windows-latest
+
+    steps:
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          path: head
+
+      - name: Checkout core (head)
+        working-directory: head
+        run: git submodule update --init core
+
+      - name: Checkout base (PR comparison)
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+
+      - name: Checkout core (base)
+        if: github.event_name == 'pull_request'
+        working-directory: base
+        run: git submodule update --init core
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Linux dependencies
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build ccache pkg-config ${{ matrix.gtk_pkg }} libx11-dev libxi-dev
+
+      - name: Set up ccache on macOS
+        if: matrix.os == 'macos-latest'
+        run: brew install ccache
+
+      - name: Cache ccache
+        if: matrix.os != 'windows-latest'
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: size-rust-ccache-${{ matrix.target }}-${{ github.sha }}
+          restore-keys: |
+            size-rust-ccache-${{ matrix.target }}-
+
+      - name: Measure Rust PR head
+        shell: bash
+        env:
+          CCACHE_DIR: ${{ runner.temp }}/ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ${{ matrix.os != 'windows-latest' && 'ccache' || '' }}
+          CMAKE_C_COMPILER_LAUNCHER: ${{ matrix.os != 'windows-latest' && 'ccache' || '' }}
+        run: |
+          PYTHON=$(command -v python3 || command -v python)
+          EXTRA_ARGS=()
+          if [ -n "${{ inputs.profiles }}" ]; then
+            EXTRA_ARGS+=(--profiles "${{ inputs.profiles }}")
+          fi
+          "$PYTHON" head/tools/size_check/size_check.py measure-rust \
+            --repo-dir "$PWD/head" \
+            --target "${{ matrix.target }}" \
+            --ref-label "head" \
+            --output "$PWD/results/head/${{ matrix.target }}.json" \
+            "${EXTRA_ARGS[@]}"
+
+      - name: Measure Rust PR base
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          CCACHE_DIR: ${{ runner.temp }}/ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ${{ matrix.os != 'windows-latest' && 'ccache' || '' }}
+          CMAKE_C_COMPILER_LAUNCHER: ${{ matrix.os != 'windows-latest' && 'ccache' || '' }}
+        run: |
+          PYTHON=$(command -v python3 || command -v python)
+          EXTRA_ARGS=()
+          if [ -n "${{ inputs.profiles }}" ]; then
+            EXTRA_ARGS+=(--profiles "${{ inputs.profiles }}")
+          elif ! grep -q "NATIVEAPI_INCLUDE_MODULES" "$PWD/base/bindings/rust/cnativeapi/build.rs"; then
+            EXTRA_ARGS+=(--profiles "default")
+          fi
+          "$PYTHON" head/tools/size_check/size_check.py measure-rust \
+            --repo-dir "$PWD/base" \
+            --target "${{ matrix.target }}" \
+            --ref-label "base" \
+            --output "$PWD/results/base/${{ matrix.target }}.json" \
+            "${EXTRA_ARGS[@]}"
+
+      - name: Upload measurement artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: size-nativeapi-${{ matrix.target }}
+          path: results/
+          retention-days: 14
+
+  report:
+    name: Report & PR Comment
+    needs: [measure-dart, measure-rust]
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Checkout head
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Download all binding measurements
+        uses: actions/download-artifact@v4
+        with:
+          pattern: size-nativeapi-*
+          path: results
+          merge-multiple: true
+
+      - name: Generate size comparison report
+        id: gen
+        shell: bash
+        run: |
+          if [ ! -d "results/head" ]; then
+            echo "No head measurement artifacts were produced."
+            echo "report_exit=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          HEAD_SHA="${GITHUB_SHA::7}"
+          BASE_ARGS=()
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ -d "results/base" ]; then
+            BASE_FULL="${{ github.event.pull_request.base.sha }}"
+            BASE_ARGS=(--base results/base --base-ref "${{ github.event.pull_request.base.ref }}@${BASE_FULL::7}")
+          fi
+
+          set +e
+          python3 tools/size_check/size_check.py report \
+            --head results/head \
+            "${BASE_ARGS[@]}" \
+            --head-ref "${{ github.head_ref || github.ref_name }}@${HEAD_SHA}" \
+            --markdown-out report.md \
+            --comment-out comment.md \
+            --summary-json summary.json \
+            --fail-on-assertion-error
+          REPORT_EXIT=$?
+          set -e
+
+          if [ -f report.md ]; then
+            cat report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "report_exit=$REPORT_EXIT" >> "$GITHUB_OUTPUT"
+
+      - name: Upload size report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nativeapi-size-report
+          path: |
+            report.md
+            comment.md
+            summary.json
+          retention-days: 30
+
+      - name: Post or update sticky PR comment
+        if: github.event_name == 'pull_request' && hashFiles('comment.md') != ''
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const marker = '<!-- nativeapi-workspace-size-report -->';
+            const body = fs.readFileSync('comment.md', 'utf8');
+            const pr = context.payload.pull_request;
+            if (!pr) return;
+
+            // Fork PRs receive a read-only GITHUB_TOKEN on pull_request events.
+            // Fall back cleanly to the Job Summary instead of failing the workflow.
+            if (pr.head && pr.head.repo && pr.head.repo.full_name !== `${context.repo.owner}/${context.repo.repo}`) {
+              core.notice('Fork PR detected: skipping PR comment (full report is available in the Job Summary and uploaded artifact).');
+              return;
+            }
+
+            try {
+              const comments = await github.paginate(github.rest.issues.listComments, {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: pr.number,
+                per_page: 100,
+              });
+              const existing = comments.find((c) => c.body && c.body.includes(marker));
+              if (existing) {
+                await github.rest.issues.updateComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  comment_id: existing.id,
+                  body,
+                });
+                core.info(`Updated existing size report comment #${existing.id}`);
+              } else {
+                const created = await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: pr.number,
+                  body,
+                });
+                core.info(`Created size report comment #${created.data.id}`);
+              }
+            } catch (err) {
+              if (err && (err.status === 403 || err.status === 404)) {
+                core.notice(`Unable to post PR comment (${err.status}); see Job Summary for full report.`);
+                return;
+              }
+              throw err;
+            }
+
+      - name: Fail if exclusion assertions failed
+        if: steps.gen.outputs.report_exit != '0'
+        run: |
+          echo "One or more exclusion/filter assertions failed. See report above."
+          exit 1
