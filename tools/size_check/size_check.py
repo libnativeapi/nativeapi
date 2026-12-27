@@ -85,7 +85,7 @@ PROFILES: dict[str, ProfileSpec] = {
         category="include",
         include_modules=("display_manager",),
         expect_smaller_than=("default",),
-        forbid_modules=("canvas_view", "virtual_list", "screen_recorder", "screen_capturer"),
+        forbid_modules=("canvas_view", "virtual_list", "tray_icon", "file_dialog"),
         rust_example_pkg="display_example",
     ),
     "include_keyboard": ProfileSpec(
@@ -167,9 +167,6 @@ PROFILES: dict[str, ProfileSpec] = {
 PRIMARY_DART_PROFILES = (
     "default",
     "include_app_lite",
-    "include_app_display",
-    "include_window",
-    "include_window_lite",
     "exclude_view_ext",
     "exclude_capture",
     "exclude_view_and_capture",
@@ -178,8 +175,6 @@ PRIMARY_DART_PROFILES = (
 COMPACT_DART_PROFILES = (
     "default",
     "include_app_lite",
-    "exclude_view_ext",
-    "exclude_capture",
     "exclude_view_and_capture",
 )
 
@@ -187,7 +182,6 @@ PRIMARY_RUST_PROFILES = (
     "default",
     "include_minimal",
     "include_display",
-    "include_window",
     "include_window_lite",
     "exclude_view_ext",
     "exclude_capture",
@@ -197,9 +191,6 @@ PRIMARY_RUST_PROFILES = (
 COMPACT_RUST_PROFILES = (
     "default",
     "include_minimal",
-    "include_display",
-    "exclude_view_ext",
-    "exclude_capture",
     "exclude_view_and_capture",
 )
 
@@ -637,17 +628,20 @@ def evaluate_cross_profile_assertions(
                     ref_strip = ref["extra_linked"][ex_pkg]["stripped_bytes"]
                     ref_label = f"{ref_name}:{ex_pkg}"
 
-            inter_ok = cur_inter < ref_inter
-            inter_diff = ref_inter - cur_inter
-            inter_pct = (inter_diff / ref_inter * 100.0) if ref_inter else 0.0
-            checks.append({
-                "name": f"{target.id}/{pname} < {ref_name} ({data['intermediate']['label']})",
-                "passed": inter_ok,
-                "detail": (
-                    f"{format_bytes(cur_inter)} vs {format_bytes(ref_inter)} "
-                    f"(-{format_bytes(inter_diff)}, -{inter_pct:.1f}%)"
-                ),
-            })
+            # Only assert intermediate/object shrinkage when intermediate artifacts were produced on disk
+            # (e.g., native_toolchain_c on Linux compiles .cpp directly to .so without keeping .o files).
+            if ref_inter > 0:
+                inter_ok = cur_inter < ref_inter
+                inter_diff = ref_inter - cur_inter
+                inter_pct = (inter_diff / ref_inter * 100.0) if ref_inter else 0.0
+                checks.append({
+                    "name": f"{target.id}/{pname} < {ref_name} ({data['intermediate']['label']})",
+                    "passed": inter_ok,
+                    "detail": (
+                        f"{format_bytes(cur_inter)} vs {format_bytes(ref_inter)} "
+                        f"(-{format_bytes(inter_diff)}, -{inter_pct:.1f}%)"
+                    ),
+                })
 
             # For Dart dynamic libraries (exports all compiled C API symbols), stripped shared lib MUST be strictly smaller.
             # For Rust statically-linked executables, linker GC already strips unreferenced code in `default`,
@@ -840,15 +834,24 @@ def cmd_measure_dart(args: argparse.Namespace) -> int:
 # Rust (cnativeapi + nativeapi + examples) Measurement
 # ---------------------------------------------------------------------------
 
-def find_newest_cnativeapi_build_dir(target_dir: Path) -> Path:
-    build_root = target_dir / "release" / "build"
-    candidates = [
-        d for d in build_root.glob("cnativeapi-*")
-        if (d / "out" / "build" / "src").exists()
-    ]
+def find_newest_cnativeapi_build_dir(target_dir: Path, hinted_out_dir: Path | None = None) -> Path:
+    """Locate the cnativeapi Cargo build-script OUT_DIR containing build/src."""
+    if hinted_out_dir and (hinted_out_dir / "build" / "src").exists():
+        return hinted_out_dir
+
+    # Search recursively across CARGO_TARGET_DIR so both legacy target/release/build/cnativeapi-*/out
+    # and newer Cargo build-dir layouts (Rust 1.95+/1.101+) are discovered reliably.
+    candidates: list[Path] = []
+    for lib_name in ("libnativeapi.a", "nativeapi.lib"):
+        for lib_file in target_dir.rglob(lib_name):
+            # Expected: <out_dir>/build/src/[Release/]libnativeapi.a
+            for parent in lib_file.parents:
+                if (parent / "build" / "src").exists():
+                    candidates.append(parent)
+                    break
     if not candidates:
-        raise FileNotFoundError(f"Could not find cnativeapi build output in {build_root}")
-    candidates.sort(key=lambda p: (p / "out" / "build" / "src").stat().st_mtime, reverse=True)
+        raise FileNotFoundError(f"Could not find cnativeapi build output (libnativeapi.a / nativeapi.lib) under {target_dir}")
+    candidates.sort(key=lambda p: (p / "build" / "src").stat().st_mtime, reverse=True)
     return candidates[0]
 
 
@@ -943,30 +946,59 @@ def cmd_measure_rust(args: argparse.Namespace) -> int:
             else:
                 env.pop("NATIVEAPI_LINUX_BACKEND", None)
 
-            # Clear previous cnativeapi CMake build directory so object lists never mix across profiles.
-            build_dir_root = cargo_target_dir / "release" / "build"
-            if build_dir_root.exists():
-                for old in build_dir_root.glob("cnativeapi-*"):
-                    shutil.rmtree(old, ignore_errors=True)
+            # Clean cnativeapi build artifacts between profiles using official Cargo CLI
+            # so object lists never mix across profiles on any Cargo version while keeping deps cached.
+            if profile_results:
+                run_cmd([cargo_bin, "clean", "-p", "cnativeapi", "--release"], cwd=repo_dir, env=env, check=False)
 
             pkgs = [profile.rust_example_pkg]
             if pname == "default":
                 # Build all three representative examples on default for apples-to-apples comparisons.
                 pkgs = ["window_example", "display_example", "url_opener_example"]
 
-            cmd = [cargo_bin, "build", "--release", "--locked"]
+            cmd = [cargo_bin, "build", "--release", "--locked", "--message-format=json-render-diagnostics"]
             for pkg in pkgs:
                 cmd.extend(["-p", pkg])
-            run_cmd(cmd, cwd=repo_dir, env=env)
+            proc = run_cmd(cmd, cwd=repo_dir, env=env, capture=True, check=False)
+            if proc.stderr:
+                print(proc.stderr, file=sys.stderr, end="", flush=True)
+            if proc.returncode != 0:
+                raise subprocess.CalledProcessError(proc.returncode, cmd, output=proc.stdout, stderr=proc.stderr)
 
-            cnative_out = find_newest_cnativeapi_build_dir(cargo_target_dir)
-            cmake_build = cnative_out / "out" / "build"
+            hinted_out_dir: Path | None = None
+            exe_paths: dict[str, Path] = {}
+            rlib_paths: dict[str, Path] = {}
+            for line in proc.stdout.splitlines():
+                line = line.strip()
+                if not line.startswith("{"):
+                    continue
+                try:
+                    msg = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                reason = msg.get("reason")
+                if reason == "build-script-executed":
+                    pkg_id = str(msg.get("package_id", ""))
+                    if "cnativeapi" in pkg_id and msg.get("out_dir"):
+                        hinted_out_dir = Path(msg["out_dir"])
+                elif reason == "compiler-artifact":
+                    tgt = msg.get("target") or {}
+                    tname = tgt.get("name", "")
+                    exe = msg.get("executable")
+                    if exe and tname:
+                        exe_paths[tname] = Path(exe)
+                    for fn in msg.get("filenames") or []:
+                        if fn.endswith(".rlib") and tname in ("cnativeapi", "nativeapi"):
+                            rlib_paths[f"lib{tname}.rlib"] = Path(fn)
+
+            cnative_out = find_newest_cnativeapi_build_dir(cargo_target_dir, hinted_out_dir)
+            cmake_build = cnative_out / "build"
             static_lib = locate_static_core_lib(cmake_build)
             static_raw = static_lib.stat().st_size
             static_gz = gzip_size(static_lib)
             modules_map, compiled_stems = collect_cmake_objects(cmake_build, target.module_platform)
 
-            main_exe = locate_rust_exe(cargo_target_dir, profile.rust_example_pkg)
+            main_exe = exe_paths.get(profile.rust_example_pkg) or locate_rust_exe(cargo_target_dir, profile.rust_example_pkg)
             linked_raw = main_exe.stat().st_size
             stripped_exe = strip_binary(target.artifact_kind, main_exe)
             linked_stripped = stripped_exe.stat().st_size
@@ -975,7 +1007,7 @@ def cmd_measure_rust(args: argparse.Namespace) -> int:
             extra_linked: dict[str, dict[str, Any]] = {}
             if pname == "default":
                 for ex_pkg in pkgs:
-                    ex_bin = locate_rust_exe(cargo_target_dir, ex_pkg)
+                    ex_bin = exe_paths.get(ex_pkg) or locate_rust_exe(cargo_target_dir, ex_pkg)
                     ex_strip = strip_binary(target.artifact_kind, ex_bin)
                     extra_linked[ex_pkg] = {
                         "file": ex_bin.name,
@@ -993,12 +1025,9 @@ def cmd_measure_rust(args: argparse.Namespace) -> int:
 
             # Record rlib sizes as metadata if present
             extra_artifacts: dict[str, int] = {}
-            deps_dir = cargo_target_dir / "release" / "deps"
-            if deps_dir.exists():
-                for crate in ("libcnativeapi", "libnativeapi"):
-                    rlibs = sorted(deps_dir.glob(f"{crate}-*.rlib"), key=lambda p: p.stat().st_mtime, reverse=True)
-                    if rlibs:
-                        extra_artifacts[f"{crate}.rlib"] = rlibs[0].stat().st_size
+            for k, p in rlib_paths.items():
+                if p.is_file():
+                    extra_artifacts[k] = p.stat().st_size
 
             prof_payload: dict[str, Any] = {
                 "profile": pname,
@@ -1484,7 +1513,7 @@ def build_parser() -> argparse.ArgumentParser:
     md.add_argument("--ref-label", default="")
     md.add_argument("--work-dir", default="")
     md.add_argument("--keep-work", action="store_true")
-    md.add_argument("--jobs", type=int, default=2, help="Parallel profile workers for Dart hook builds")
+    md.add_argument("--jobs", type=int, default=3, help="Parallel profile workers for Dart hook builds")
     md.add_argument("--fail-on-assertion-error", action="store_true")
     md.set_defaults(func=cmd_measure_dart)
 

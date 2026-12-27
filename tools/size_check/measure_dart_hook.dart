@@ -120,14 +120,16 @@ Future<void> main(List<String> args) async {
         }
       }
 
-      // 2. Collect compiled intermediate object files (.o / .obj) in hook output dir.
-      final hookOutDir = Directory.fromUri(input.outputDirectory);
-      if (hookOutDir.existsSync()) {
-        final rootNorm = hookOutDir.path.replaceAll('\\', '/');
-        for (final entity in hookOutDir.listSync(recursive: true)) {
+      // 2. Collect compiled intermediate object files (.o / .obj) in hook output dirs.
+      final seenObjPaths = <String>{};
+      for (final dirUri in [input.outputDirectory, input.outputDirectoryShared]) {
+        final dir = Directory.fromUri(dirUri);
+        if (!dir.existsSync()) continue;
+        final rootNorm = dir.path.replaceAll('\\', '/');
+        for (final entity in dir.listSync(recursive: true)) {
           if (entity is! File) continue;
           final p = entity.path.replaceAll('\\', '/');
-          if (p.endsWith('.o') || p.endsWith('.obj')) {
+          if ((p.endsWith('.o') || p.endsWith('.obj')) && seenObjPaths.add(p)) {
             final rel = p.startsWith(rootNorm)
                 ? p.substring(rootNorm.length).replaceFirst(RegExp(r'^/+'), '')
                 : entity.uri.pathSegments.last;
