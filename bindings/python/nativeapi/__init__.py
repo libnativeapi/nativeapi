@@ -109,6 +109,7 @@ from .file_dialog import (
     FileDialogResult,
 )
 from .file_manager import (
+    DiskSpace,
     FileManager,
     FileReadTextResult,
     FileReadTextStatus,
@@ -409,6 +410,7 @@ __all__ = [
     "ControlSizingMetrics",
     "DeviceInfo",
     "DialogModality",
+    "DiskSpace",
     "Display",
     "DisplayAddedEvent",
     "DisplayChangedEvent",

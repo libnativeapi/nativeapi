@@ -121,6 +121,10 @@ class native_file_read_text_result_t(Structure):
     pass
 
 
+class native_disk_space_t(Structure):
+    pass
+
+
 class native_file_watch_event_t(Structure):
     pass
 
@@ -783,6 +787,12 @@ native_file_read_text_result_t._fields_ = [
     ("status", c_int),
     ("content", c_char_p),
 ]
+native_disk_space_t._fields_ = [
+    ("success", c_bool),
+    ("total_bytes", c_uint64),
+    ("used_bytes", c_uint64),
+    ("available_bytes", c_uint64),
+]
 native_file_watch_event_t._fields_ = [
     ("type", c_int),
     ("watch_id", c_uint),
@@ -1434,6 +1444,9 @@ native_url_opener_open = function("native_url_opener_open", native_url_open_resu
 
 native_file_read_text_result_free = function("native_file_read_text_result_free", None, [POINTER(native_file_read_text_result_t)])
 native_file_manager_is_supported = function("native_file_manager_is_supported", c_bool, [])
+native_file_manager_is_disk_space_supported = function("native_file_manager_is_disk_space_supported", c_bool, [])
+native_file_manager_get_disk_mount_points = function("native_file_manager_get_disk_mount_points", native_string_list_t, [])
+native_file_manager_get_disk_space_for_path = function("native_file_manager_get_disk_space_for_path", native_disk_space_t, [c_char_p])
 native_file_manager_is_directory_watching_supported = function("native_file_manager_is_directory_watching_supported", c_bool, [])
 native_file_manager_reveal = function("native_file_manager_reveal", c_bool, [c_char_p])
 native_file_manager_open_path = function("native_file_manager_open_path", c_bool, [c_char_p])

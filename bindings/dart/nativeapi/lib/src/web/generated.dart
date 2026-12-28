@@ -533,6 +533,37 @@ class FileReadTextResult {
   String toString() => 'FileReadTextResult(status: $status, content: $content)';
 }
 
+class DiskSpace {
+  const DiskSpace({
+    required this.success,
+    required this.totalBytes,
+    required this.usedBytes,
+    required this.availableBytes,
+  });
+
+  final bool success;
+  final int totalBytes;
+  final int usedBytes;
+  final int availableBytes;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DiskSpace &&
+          other.success == success &&
+          other.totalBytes == totalBytes &&
+          other.usedBytes == usedBytes &&
+          other.availableBytes == availableBytes);
+
+  @override
+  int get hashCode =>
+      Object.hash(success, totalBytes, usedBytes, availableBytes);
+
+  @override
+  String toString() =>
+      'DiskSpace(success: $success, totalBytes: $totalBytes, usedBytes: $usedBytes, availableBytes: $availableBytes)';
+}
+
 sealed class FileWatchEvent {
   const FileWatchEvent();
 
@@ -553,6 +584,9 @@ class FileManager {
   const FileManager._();
   static const FileManager instance = FileManager._();
   bool isSupported() => unsupported();
+  bool isDiskSpaceSupported() => unsupported();
+  List<String> getDiskMountPoints() => unsupported();
+  DiskSpace getDiskSpaceForPath(String path) => unsupported();
   bool isDirectoryWatchingSupported() => unsupported();
   bool reveal(String path) => unsupported();
   bool openPath(String path) => unsupported();

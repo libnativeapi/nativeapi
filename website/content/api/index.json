@@ -568,6 +568,21 @@
           ]
         },
         {
+          "key": "DiskSpace",
+          "kind": "struct",
+          "summary": "A snapshot of filesystem space in bytes.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
           "key": "FileReadTextStatus",
           "kind": "enum",
           "summary": "Status code returned by FileManager::ReadUtf8TextFile().",

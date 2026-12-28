@@ -1,3 +1,7 @@
+## Unreleased
+
+- List local disk mount points with `FileManager.instance.getDiskMountPoints()` and query an existing directory with `getDiskSpaceForPath(path)`. Check `DiskSpace.success` before reading `totalBytes`, `usedBytes` and `availableBytes`.
+
 ## 0.6.4
 
 ### Breaking changes

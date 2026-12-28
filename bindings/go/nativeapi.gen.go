@@ -1445,6 +1445,35 @@ func toCFileReadTextResult(value FileReadTextResult) (C.native_file_read_text_re
 	}
 }
 
+type DiskSpace struct {
+	Success        bool
+	TotalBytes     uint64
+	UsedBytes      uint64
+	AvailableBytes uint64
+}
+
+func fromCDiskSpace(raw C.native_disk_space_t) DiskSpace {
+	return DiskSpace{
+		Success:        bool(raw.success),
+		TotalBytes:     uint64(raw.total_bytes),
+		UsedBytes:      uint64(raw.used_bytes),
+		AvailableBytes: uint64(raw.available_bytes),
+	}
+}
+func toCDiskSpace(value DiskSpace) (C.native_disk_space_t, func()) {
+	var raw C.native_disk_space_t
+	var cleanup []func()
+	raw.success = C.bool(value.Success)
+	raw.total_bytes = C.ulonglong(value.TotalBytes)
+	raw.used_bytes = C.ulonglong(value.UsedBytes)
+	raw.available_bytes = C.ulonglong(value.AvailableBytes)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
 // FileWatchEventType identifies the active event variant.
 type FileWatchEventType int32
 
@@ -1486,6 +1515,21 @@ var FileManager = fileManager{}
 func (fm fileManager) IsSupported() bool {
 	result := C.native_file_manager_is_supported()
 	return bool(result)
+}
+func (fm fileManager) IsDiskSpaceSupported() bool {
+	result := C.native_file_manager_is_disk_space_supported()
+	return bool(result)
+}
+func (fm fileManager) DiskMountPoints() []string {
+	result := C.native_file_manager_get_disk_mount_points()
+	defer C.native_string_list_free(&result)
+	return stringsFromC(result)
+}
+func (fm fileManager) DiskSpaceForPath(path string) DiskSpace {
+	cArg0 := C.CString(path)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_file_manager_get_disk_space_for_path(cArg0)
+	return fromCDiskSpace(result)
 }
 func (fm fileManager) IsDirectoryWatchingSupported() bool {
 	result := C.native_file_manager_is_directory_watching_supported()

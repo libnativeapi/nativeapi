@@ -645,6 +645,17 @@ final class native_file_read_text_result_t extends Struct {
   external Pointer<Char> content;
 }
 
+final class native_disk_space_t extends Struct {
+  @Bool()
+  external bool success;
+  @UnsignedLongLong()
+  external int total_bytes;
+  @UnsignedLongLong()
+  external int used_bytes;
+  @UnsignedLongLong()
+  external int available_bytes;
+}
+
 enum native_file_watch_event_type_t {
   NATIVE_FILE_WATCH_EVENT_TYPE_CHANGED(0);
 
@@ -3542,8 +3553,18 @@ external native_url_open_result_t native_url_opener_open(Pointer<Char> url);
 external void native_file_read_text_result_free(
   Pointer<native_file_read_text_result_t> value,
 );
+@Native<Void Function(Pointer<native_disk_space_t>)>()
+external void native_disk_space_free(Pointer<native_disk_space_t> value);
 @Native<Bool Function()>()
 external bool native_file_manager_is_supported();
+@Native<Bool Function()>()
+external bool native_file_manager_is_disk_space_supported();
+@Native<native_string_list_t Function()>()
+external native_string_list_t native_file_manager_get_disk_mount_points();
+@Native<native_disk_space_t Function(Pointer<Char>)>()
+external native_disk_space_t native_file_manager_get_disk_space_for_path(
+  Pointer<Char> path,
+);
 @Native<Bool Function()>()
 external bool native_file_manager_is_directory_watching_supported();
 @Native<Bool Function(Pointer<Char>)>()

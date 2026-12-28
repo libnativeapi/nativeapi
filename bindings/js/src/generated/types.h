@@ -81,6 +81,8 @@ inline Value ToValue(const native_url_open_result_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_url_open_result_t* out, Arena& arena);
 inline Value ToValue(const native_file_read_text_result_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_file_read_text_result_t* out, Arena& arena);
+inline Value ToValue(const native_disk_space_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_disk_space_t* out, Arena& arena);
 inline Value ToValue(const native_file_watch_event_t& event);
 inline Value ToValue(const native_protocol_handler_event_t& event);
 inline Value ToValue(const native_system_font_info_t& value);
@@ -407,6 +409,29 @@ inline bool FromJs(napi_env env, napi_value value, native_file_read_text_result_
   if (field != nullptr && !GetNumber(env, field, &out->status)) return false;
   if (!GetField(env, value, "content", &field)) return false;
   if (field != nullptr && !GetString(env, field, arena, &out->content)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_disk_space_t& value) {
+  Value result = Value::Object();
+  result.Set("success", Value::Bool(value.success));
+  result.Set("totalBytes", Value::Number(static_cast<double>(value.total_bytes)));
+  result.Set("usedBytes", Value::Number(static_cast<double>(value.used_bytes)));
+  result.Set("availableBytes", Value::Number(static_cast<double>(value.available_bytes)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_disk_space_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "DiskSpace")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "success", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->success)) return false;
+  if (!GetField(env, value, "totalBytes", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->total_bytes)) return false;
+  if (!GetField(env, value, "usedBytes", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->used_bytes)) return false;
+  if (!GetField(env, value, "availableBytes", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->available_bytes)) return false;
   return true;
 }
 
