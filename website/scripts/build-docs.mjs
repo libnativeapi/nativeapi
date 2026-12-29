@@ -309,7 +309,7 @@ async function main() {
     localeManifests[locale] = {
       indexTitle: servable.get('')?.title ?? 'Documentation',
       nav: buildNav(locale, servable),
-      slugs: [...servable.keys()].sort(),
+      slugs: [...pages.keys()].sort(),
     }
   }
 

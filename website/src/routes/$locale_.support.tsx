@@ -1,5 +1,6 @@
 import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
-import { isLocale, locales, localizedPath, type Locale } from '@/lib/i18n'
+import { isLocale, type Locale } from '@/lib/i18n'
+import { pageHead } from '@/lib/seo'
 import { getSupportCopy } from './support/_components/support-copy'
 import { SupportPage } from './support/_components/support-page'
 
@@ -8,22 +9,16 @@ export const Route = createFileRoute('/$locale_/support')({
     if (params.locale === 'en') throw redirect({ to: '/support' })
     if (!isLocale(params.locale)) throw notFound()
   },
-  head: ({ params }) => {
-    const locale = isLocale(params.locale) ? params.locale : 'en'
-    const copy = getSupportCopy(locale)
-    return {
-      meta: [
-        { title: copy.metaTitle },
-        { name: 'description', content: copy.metaDescription },
-      ],
-      links: [
-        ...locales.map(item => ({
-          rel: 'alternate',
-          hrefLang: item,
-          href: localizedPath(item, '/support'),
-        })),
-      ],
-    }
+  head: ({ params, matches }) => {
+    if (!isLocale(params.locale) || matches.some(m => m.globalNotFound))
+      return {}
+    const copy = getSupportCopy(params.locale)
+    return pageHead({
+      locale: params.locale,
+      path: '/support',
+      title: copy.metaTitle,
+      description: copy.metaDescription,
+    })
   },
   component: LocalizedSupportPage,
 })

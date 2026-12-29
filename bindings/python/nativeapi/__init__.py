@@ -109,6 +109,7 @@ from .file_dialog import (
     FileDialogResult,
 )
 from .file_manager import (
+    DiskSpace,
     FileManager,
     FileReadTextResult,
     FileReadTextStatus,
@@ -211,7 +212,10 @@ from .scroll_view import (
     ScrollView,
 )
 from .secure_storage import (
+    SecureReadResult,
     SecureStorage,
+    SecureStorageAccessibility,
+    SecureStorageStatus,
 )
 from .shortcut import (
     Shortcut,
@@ -409,6 +413,7 @@ __all__ = [
     "ControlSizingMetrics",
     "DeviceInfo",
     "DialogModality",
+    "DiskSpace",
     "Display",
     "DisplayAddedEvent",
     "DisplayChangedEvent",
@@ -515,7 +520,10 @@ __all__ = [
     "ScreenRecordingStartedEvent",
     "ScreenRecordingState",
     "ScrollView",
+    "SecureReadResult",
     "SecureStorage",
+    "SecureStorageAccessibility",
+    "SecureStorageStatus",
     "Separator",
     "SeparatorOrientation",
     "Shortcut",

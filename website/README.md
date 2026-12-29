@@ -33,6 +33,17 @@ signatures) — never edit it here; document the symbol in `core/src/` and rerun
 `./codegen`. `scripts/build-api.mjs` turns it into `src/content/api-gen/`
 (gitignored): doc Markdown to HTML and signatures highlighted with Shiki.
 
+## Search and social previews
+
+The HTML head, sitemap and robots file use the `https://nativeapi.dazzlabs.io` origin in
+`src/lib/seo.ts`. Set `VITE_SITE_URL` when building for a different public origin.
+The standalone brand guide uses absolute URLs in `brand-identity.html`.
+
+The English, Simplified Chinese and Japanese cards are committed PNGs.
+After changing `src/lib/og.json` or the logo, run `pnpm run build:og` with
+Chrome and CJK fonts installed. Set `CHROME_PATH` to select another Chromium
+executable. Check the three 1200 × 630 images in `public/` before publishing.
+
 ## Deploying
 
 ```bash

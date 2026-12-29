@@ -72,6 +72,71 @@ class FileReadTextResult {
   }
 }
 
+/// A snapshot of filesystem space in bytes.
+///
+/// Reserved blocks may make available_bytes smaller than total_bytes minus used_bytes. Volumes can share a storage pool, so do not sum their sizes.
+class DiskSpace {
+  /// Creates a [DiskSpace] value.
+  const DiskSpace({
+    required this.success,
+    required this.totalBytes,
+    required this.usedBytes,
+    required this.availableBytes,
+  });
+
+  /// False if the query failed or is unsupported. All counts are then zero.
+  final bool success;
+
+  /// Capacity reported by the filesystem, subject to user quotas on Windows.
+  final int totalBytes;
+
+  /// Allocated bytes, excluding free blocks reserved by the filesystem.
+  final int usedBytes;
+
+  /// Free bytes available to the caller. This does not imply write permission.
+  final int availableBytes;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DiskSpace &&
+          other.success == success &&
+          other.totalBytes == totalBytes &&
+          other.usedBytes == usedBytes &&
+          other.availableBytes == availableBytes);
+
+  @override
+  int get hashCode =>
+      Object.hash(success, totalBytes, usedBytes, availableBytes);
+
+  @override
+  String toString() =>
+      'DiskSpace(success: $success, totalBytes: $totalBytes, usedBytes: $usedBytes, availableBytes: $availableBytes)';
+
+  /// Reads a [DiskSpace] from its native C form.
+  factory DiskSpace.fromNative(c.native_disk_space_t raw) => DiskSpace(
+    success: raw.success,
+    totalBytes: raw.total_bytes,
+    usedBytes: raw.used_bytes,
+    availableBytes: raw.available_bytes,
+  );
+
+  /// Allocates the C form; free it with [freeNative].
+  ffi.Pointer<c.native_disk_space_t> allocNative() {
+    final pointer = pkg_ffi.calloc<c.native_disk_space_t>();
+    pointer.ref.success = success;
+    pointer.ref.total_bytes = totalBytes;
+    pointer.ref.used_bytes = usedBytes;
+    pointer.ref.available_bytes = availableBytes;
+    return pointer;
+  }
+
+  /// Frees a native C struct previously allocated by [allocNative].
+  static void freeNative(ffi.Pointer<c.native_disk_space_t> pointer) {
+    pkg_ffi.calloc.free(pointer);
+  }
+}
+
 /// Base class for file manager directory watch notifications.
 sealed class FileWatchEvent {
   /// Creates a [FileWatchEvent].
@@ -119,9 +184,9 @@ final class FileWatchChangedEvent extends FileWatchEvent {
 /// - macOS: ✅ NSWorkspace Finder reveal/launch and FSEvents directory watching.
 /// - Windows: ✅ Shell32 Explorer selection/launch and ReadDirectoryChangesW directory watching.
 /// - Linux: ✅ freedesktop FileManager1/GIO launch and inotify directory watching.
-/// - Android: ❌ Not implemented in this native layer.
-/// - iOS: ❌ Not implemented in this native layer.
-/// - OpenHarmony: ❌ Not implemented in this native layer.
+/// - Android: ⚠️ Disk space queries only.
+/// - iOS: ⚠️ Disk space queries only.
+/// - OpenHarmony: ⚠️ Disk space queries only.
 /// - WebAssembly: ❌ Not implemented in this native layer.
 class FileManager {
   const FileManager._();
@@ -129,9 +194,58 @@ class FileManager {
   /// The shared instance backed by the native singleton.
   static const FileManager instance = FileManager._();
 
-  /// Returns true if file manager operations are supported on this platform.
+  /// Checks for desktop file manager operations. See IsDiskSpaceSupported() for storage.
   bool isSupported() {
     return c.native_file_manager_is_supported();
+  }
+
+  /// Checks whether filesystem space queries are implemented.
+  ///
+  /// Returns: False on WebAssembly. Individual paths may still be inaccessible.
+  bool isDiskSpaceSupported() {
+    return c.native_file_manager_is_disk_space_supported();
+  }
+
+  /// Lists local disk mount paths visible to this process.
+  ///
+  /// Pass each path to GetDiskSpaceForPath() for current usage. A volume may have multiple mount paths and can disappear between calls.
+  ///
+  /// Returns: Unique absolute paths, or an empty list if none are accessible.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Local mounted volumes, including separate APFS data volumes.
+  /// - Windows: ✅ Fixed and removable volumes with drive letters or mounted folders.
+  /// - Linux: ✅ Local disk mounts in the process mount namespace.
+  /// - Android: ⚠️ Visible disk and shared storage mounts, subject to sandbox restrictions.
+  /// - iOS: ⚠️ Only local mounts accessible from the sandbox.
+  /// - OpenHarmony: ⚠️ Only mounts visible in the process mount table.
+  /// - WebAssembly: ❌ Returns an empty list.
+  List<String> getDiskMountPoints() {
+    final list = c.native_file_manager_get_disk_mount_points();
+    return NativeFfi.consumeStringList(list);
+  }
+
+  /// Queries the filesystem containing an existing directory, following links.
+  ///
+  /// This synchronous query works independently of mount enumeration. Use the intended write directory to account for nested mounts and shared storage.
+  ///
+  /// - `path`: Absolute or relative UTF-8 directory path.
+  ///
+  /// Returns: A fresh snapshot, with success false for an invalid or inaccessible directory, an unsupported platform or a failed query.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Reports filesystem space including shared APFS capacity.
+  /// - Windows: ✅ Reports capacity and available space for the calling user.
+  /// - Linux: ✅ Excludes reserved blocks from available space.
+  /// - Android: ✅ Accessible directories, including app-specific external storage.
+  /// - iOS: ✅ Accessible directories in the app sandbox.
+  /// - OpenHarmony: ✅ Accessible directories in the app sandbox.
+  /// - WebAssembly: ❌ Returns a failed snapshot.
+  DiskSpace getDiskSpaceForPath(String path) {
+    final pathNative = path.toNativeUtf8().cast<ffi.Char>();
+    final raw = c.native_file_manager_get_disk_space_for_path(pathNative);
+    pkg_ffi.calloc.free(pathNative);
+    return DiskSpace.fromNative(raw);
   }
 
   /// Checks whether directory change watching is supported on this platform.

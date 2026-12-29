@@ -23,6 +23,13 @@ export interface FileReadTextResult {
   content: string;
 }
 
+export interface DiskSpace {
+  success: boolean;
+  totalBytes: number;
+  usedBytes: number;
+  availableBytes: number;
+}
+
 export type FileWatchEvent =
   | { type: "changed"; watchId: FileWatchId; path: string | null };
 
@@ -31,6 +38,18 @@ export class FileManager {
 
   static isSupported(): boolean {
     return native.native_file_manager_is_supported();
+  }
+
+  static isDiskSpaceSupported(): boolean {
+    return native.native_file_manager_is_disk_space_supported();
+  }
+
+  static getDiskMountPoints(): string[] {
+    return native.native_file_manager_get_disk_mount_points();
+  }
+
+  static getDiskSpaceForPath(path: string): DiskSpace {
+    return native.native_file_manager_get_disk_space_for_path(path);
   }
 
   static isDirectoryWatchingSupported(): boolean {

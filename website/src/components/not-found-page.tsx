@@ -30,6 +30,8 @@ export function NotFoundPage() {
 
   return (
     <main className="flex min-h-svh items-center bg-background py-16">
+      <title>{`${copy.title} — NativeAPI`}</title>
+      <meta name="robots" content="noindex" />
       <Container className="flex max-w-xl flex-col items-center gap-6 text-center">
         <a
           href={localePath(locale)}

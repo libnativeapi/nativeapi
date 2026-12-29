@@ -1,6 +1,6 @@
 # nativeapi
 
-nativeapi 为 Dart/Flutter、Rust、C#、JavaScript/TypeScript、Python 和 Go 提供同一套 API，覆盖桌面应用的原生部分——窗口、托盘图标、菜单、显示器、键盘、对话框、存储等——并在每个平台上用 C++ 实现一次。
+NativeAPI 通过同一个 C++ 核心为 Dart/Flutter、Rust、C#、JavaScript/TypeScript、Python、Go 和 Swift 提供原生系统接口。可用功能因语言和平台而异，Android 和 iOS 支持部分 API。
 
 > [!NOTE]
 > nativeapi 仍在积极开发中，API 可能还会变化。Dart 与 Rust 的包已经发布，其余绑定目前需从源码构建。

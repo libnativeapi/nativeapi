@@ -74,7 +74,7 @@ pub use drag_source::{DragOperation, DragSourceEvent, DragSource, DragSourceRef}
 pub use drop_target::{DropTargetEvent, DropTarget, DropTargetRef};
 pub use event_request::{EventDecision, EventDecisionRef, EventRequest, EventRequestRef};
 pub use file_dialog::{FileDialogMode, FileDialogResult, FileDialog, FileDialogRef};
-pub use file_manager::{FileWatchId, FileReadTextStatus, FileReadTextResult, FileWatchEvent, FileManager};
+pub use file_manager::{FileWatchId, FileReadTextStatus, FileReadTextResult, DiskSpace, FileWatchEvent, FileManager};
 pub use font_manager::{FontFamilyInfo, FontManagerEvent, FontManager};
 pub use geometry::{Point, Size, Rectangle, EdgeInsets};
 pub use image::{Image, ImageRef};
@@ -91,7 +91,7 @@ pub use protocol_handler::{ProtocolHandlerEvent, ProtocolHandler};
 pub use screen_capturer::{CaptureSourceSelectionOptions, ScreenCaptureOptions, ScreenCapturer};
 pub use screen_recorder::{ScreenRecordingState, ScreenRecordingOptions, ScreenRecordingEvent, ScreenRecorder, ScreenRecorderRef};
 pub use scroll_view::{ScrollView, ScrollViewRef};
-pub use secure_storage::{SecureStorage, SecureStorageRef};
+pub use secure_storage::{SecureStorageAccessibility, SecureStorageStatus, SecureReadResult, SecureStorage, SecureStorageRef};
 pub use shortcut::{ShortcutId, ShortcutScope, ShortcutOptions, ShortcutEvent, Shortcut, ShortcutRef};
 pub use shortcut_manager::{ShortcutManager};
 pub use system_typography::{ControlSize, SystemFontInfo, ControlSizingMetrics, SystemTypographySnapshot, SystemTypographyEvent, SystemTypography};

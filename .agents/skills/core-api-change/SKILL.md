@@ -143,7 +143,9 @@ skill rather than trusting the compile.
 
 ## 7. Commit
 
-**Clean trees (the normal case):**
+> **PR rule (core vs. main repo):** For feature/fix PRs whose workspace diff would only be a `core` submodule pointer bump, routine `API_HEADERS`/`modules.rs` registration, or `AUTO-GENERATED` binding/API-reference outputs, **open a PR only in `libnativeapi/nativeapi-core`** — do **not** open a companion PR in `libnativeapi/nativeapi`. Maintainers run `./codegen sync` after merging `core`. Open a PR in `libnativeapi/nativeapi` only when changing hand-written (non-generated) code in `bindings/`, generator logic in `tools/codegen/`, `specs/`, `examples/`, or `website/`.
+
+**Clean trees (maintainer sync / when workspace changes are required):**
 
 ```bash
 ./codegen sync -m "<imperative core commit message>"

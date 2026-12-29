@@ -26,9 +26,13 @@ public sealed partial class Preferences : IDisposable
     /// <summary>Creates a new Preferences; returns null if the native side failed.</summary>
     public static Preferences? CreateWithScope(string scope) => Interop.WrapOwned(Interop.native_preferences_create_with_scope(scope), static __h => new Preferences(__h));
 
+    public static bool IsSupported() => Interop.native_preferences_is_supported();
+
     public bool Set(string key, string value) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_preferences_set(__h, key, value));
 
     public string? Get(string key, string defaultValue) => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_preferences_get(__h, key, defaultValue)));
+
+    public string? GetOptional(string key) => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_preferences_get_optional(__h, key)));
 
     public bool Remove(string key) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_preferences_remove(__h, key));
 

@@ -42,6 +42,40 @@ pub(crate) struct RawOfFileReadTextResult {
     _owned: (Option<CString>, ()),
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DiskSpace {
+    pub success: bool,
+    pub total_bytes: u64,
+    pub used_bytes: u64,
+    pub available_bytes: u64,
+}
+
+impl DiskSpace {
+    pub(crate) unsafe fn from_raw(raw: &cnativeapi::native_disk_space_t) -> Self {
+        Self {
+            success: raw.success,
+            total_bytes: raw.total_bytes,
+            used_bytes: raw.used_bytes,
+            available_bytes: raw.available_bytes,
+        }
+    }
+
+    pub(crate) fn to_raw(&self) -> RawOfDiskSpace {
+        let mut raw = cnativeapi::native_disk_space_t::default();
+        raw.success = self.success;
+        raw.total_bytes = self.total_bytes;
+        raw.used_bytes = self.used_bytes;
+        raw.available_bytes = self.available_bytes;
+        RawOfDiskSpace { raw, _owned: () }
+    }
+}
+
+/// `DiskSpace` in its C form, keeping any borrowed buffers alive.
+pub(crate) struct RawOfDiskSpace {
+    pub(crate) raw: cnativeapi::native_disk_space_t,
+    _owned: (),
+}
+
 /// One `FileWatchEvent`, in its concrete form.
 #[derive(Debug, Clone, PartialEq)]
 pub enum FileWatchEvent {
@@ -63,6 +97,35 @@ impl FileManager {
     pub fn is_supported() -> bool {
         unsafe {
             cnativeapi::native_file_manager_is_supported()
+        }
+    }
+
+    pub fn is_disk_space_supported() -> bool {
+        unsafe {
+            cnativeapi::native_file_manager_is_disk_space_supported()
+        }
+    }
+
+    pub fn get_disk_mount_points() -> Vec<String> {
+        unsafe {
+            let mut list = cnativeapi::native_file_manager_get_disk_mount_points();
+            let mut items = Vec::new();
+            if !list.items.is_null() {
+                for index in 0..list.count as isize {
+                    let ptr = *list.items.offset(index);
+                    items.push(if ptr.is_null() { String::new() } else { CStr::from_ptr(ptr).to_string_lossy().into_owned() });
+                }
+            }
+            cnativeapi::native_string_list_free(&mut list);
+            items
+        }
+    }
+
+    pub fn get_disk_space_for_path(path: &str) -> DiskSpace {
+        let path_native = CString::new(path).expect("string argument contains interior nul byte");
+        unsafe {
+            let raw = cnativeapi::native_file_manager_get_disk_space_for_path(path_native.as_ptr());
+            DiskSpace::from_raw(&raw)
         }
     }
 
