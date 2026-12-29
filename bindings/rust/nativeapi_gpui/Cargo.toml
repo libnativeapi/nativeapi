@@ -1,6 +1,6 @@
 [package]
 name = "nativeapi_gpui"
-version = "0.6.3"
+version = "0.6.4"
 edition = "2021"
 authors = ["LiJianying <lijy91@foxmail.com>"]
 description = "GPUI integration for nativeapi: native windows behind GPUI windows, conversions, event bridging and drag areas."
@@ -14,10 +14,15 @@ categories = ["gui"]
 # dependency with its own platform requirements.
 
 [dependencies]
-nativeapi = { version = "0.6.3", path = "../nativeapi" }
+nativeapi = { version = "0.6.4", path = "../nativeapi" }
 gpui = "0.2.2"
 raw-window-handle = "0.6"
 futures = "0.3"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# GPUI 0.2.2 pulls in xattr 0.2.3 via zed-async-tar. It uses ENOATTR,
+# which libc removed on Linux in 0.2.190.
+libc = ">=0.2, <0.2.190"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"

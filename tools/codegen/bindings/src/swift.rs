@@ -72,6 +72,8 @@ fn swift_support_preamble() -> String {
     emit!(out, "import ucrt");
     emit!(out, "#elseif canImport(Glibc)");
     emit!(out, "import Glibc");
+    emit!(out, "#elseif canImport(Android)");
+    emit!(out, "import Android");
     emit!(out, "#elseif canImport(Musl)");
     emit!(out, "import Musl");
     emit!(out, "#elseif canImport(WASILibc)");

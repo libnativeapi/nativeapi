@@ -7,8 +7,8 @@ import {
 } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import appCss from '../styles.css?url'
-import { brandMarkSvg } from '@/components/brand-icon'
-import { getMessages, localeFromPath } from '@/lib/i18n'
+import markUrl from '@/assets/nativeapi.svg?inline'
+import { localeFromPath } from '@/lib/i18n'
 
 const themeInitScript = `(function () {
   var media = window.matchMedia('(prefers-color-scheme: dark)')
@@ -19,19 +19,16 @@ const themeInitScript = `(function () {
   if (media.addEventListener) media.addEventListener('change', applyTheme)
 })()`
 
-const faviconSvg = `data:image/svg+xml,${encodeURIComponent(brandMarkSvg)}`
-
 export const Route = createRootRoute({
   head: () => ({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: getMessages('en').metadata.title },
-      { name: 'description', content: getMessages('en').metadata.description },
+      { name: 'theme-color', content: '#6842F4' },
     ],
     links: [
       { rel: 'stylesheet', href: appCss },
-      { rel: 'icon', type: 'image/svg+xml', href: faviconSvg },
+      { rel: 'icon', type: 'image/svg+xml', href: markUrl },
     ],
     scripts: [{ children: themeInitScript }],
   }),

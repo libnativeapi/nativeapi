@@ -65,6 +65,35 @@ extension FileReadTextResult {
   }
 }
 
+public struct DiskSpace {
+  public var success: Bool
+  public var totalBytes: UInt64
+  public var usedBytes: UInt64
+  public var availableBytes: UInt64
+
+  public init(success: Bool, totalBytes: UInt64, usedBytes: UInt64, availableBytes: UInt64) {
+    self.success = success
+    self.totalBytes = totalBytes
+    self.usedBytes = usedBytes
+    self.availableBytes = availableBytes
+  }
+}
+
+extension DiskSpace {
+  init(raw: native_disk_space_t) {
+    self.init(success: raw.success, totalBytes: raw.total_bytes, usedBytes: raw.used_bytes, availableBytes: raw.available_bytes)
+  }
+
+  func toRaw() -> native_disk_space_t {
+    var raw = native_disk_space_t()
+    raw.success = self.success
+    raw.total_bytes = self.totalBytes
+    raw.used_bytes = self.usedBytes
+    raw.available_bytes = self.availableBytes
+    return raw
+  }
+}
+
 /// One `FileWatchEvent`, in its concrete form.
 public enum FileWatchEvent {
   case changed(watchId: FileWatchId, path: String?)
@@ -85,6 +114,23 @@ public final class FileManager: Sendable {
 
   public func isSupported() -> Bool {
     return native_file_manager_is_supported()
+  }
+
+  public func isDiskSpaceSupported() -> Bool {
+    return native_file_manager_is_disk_space_supported()
+  }
+
+  public func getDiskMountPoints() -> [String] {
+    var list = native_file_manager_get_disk_mount_points()
+    let items = nativeapiStringList(list)
+    native_string_list_free(&list)
+    return items
+  }
+
+  public func getDiskSpaceForPath(_ path: String) -> DiskSpace {
+    let pathCString = nativeapiStrdup(path)
+    defer { nativeapiFree(pathCString) }
+    return DiskSpace(raw: native_file_manager_get_disk_space_for_path(pathCString))
   }
 
   public func isDirectoryWatchingSupported() -> Bool {

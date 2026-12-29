@@ -11,7 +11,7 @@
         "notes": [
           {
             "kind": "note",
-            "text": "Platform availability:\n- macOS: ✅ NSWorkspace Finder reveal/launch and FSEvents directory watching.\n- Windows: ✅ Shell32 Explorer selection/launch and ReadDirectoryChangesW directory watching.\n- Linux: ✅ freedesktop FileManager1/GIO launch and inotify directory watching.\n- Android: ❌ Not implemented in this native layer.\n- iOS: ❌ Not implemented in this native layer.\n- OpenHarmony: ❌ Not implemented in this native layer.\n- WebAssembly: ❌ Not implemented in this native layer."
+            "text": "Platform availability:\n- macOS: ✅ NSWorkspace Finder reveal/launch and FSEvents directory watching.\n- Windows: ✅ Shell32 Explorer selection/launch and ReadDirectoryChangesW directory watching.\n- Linux: ✅ freedesktop FileManager1/GIO launch and inotify directory watching.\n- Android: ⚠️ Disk space queries only.\n- iOS: ⚠️ Disk space queries only.\n- OpenHarmony: ⚠️ Disk space queries only.\n- WebAssembly: ❌ Not implemented in this native layer."
           }
         ]
       },
@@ -92,7 +92,7 @@
           "key": "FileManager::IsSupported",
           "kind": "method",
           "doc": {
-            "summary": "Returns true if file manager operations are supported on this platform."
+            "summary": "Checks for desktop file manager operations. See IsDiskSpaceSupported() for storage."
           },
           "signatures": {
             "cpp": {
@@ -126,6 +126,152 @@
             "swift": {
               "name": "isSupported",
               "signature": "func isSupported() -> Bool"
+            }
+          }
+        },
+        {
+          "key": "FileManager::IsDiskSpaceSupported",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks whether filesystem space queries are implemented.",
+            "returns": "False on WebAssembly. Individual paths may still be inaccessible."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsDiskSpaceSupported",
+              "signature": "static bool IsDiskSpaceSupported()"
+            },
+            "csharp": {
+              "name": "IsDiskSpaceSupported",
+              "signature": "public bool IsDiskSpaceSupported()"
+            },
+            "dart": {
+              "name": "isDiskSpaceSupported",
+              "signature": "bool isDiskSpaceSupported()"
+            },
+            "go": {
+              "name": "IsDiskSpaceSupported",
+              "signature": "func (fm fileManager) IsDiskSpaceSupported() bool"
+            },
+            "js": {
+              "name": "isDiskSpaceSupported",
+              "signature": "static isDiskSpaceSupported(): boolean"
+            },
+            "python": {
+              "name": "is_disk_space_supported",
+              "signature": "@staticmethod\ndef is_disk_space_supported() -> bool:"
+            },
+            "rust": {
+              "name": "is_disk_space_supported",
+              "signature": "pub fn is_disk_space_supported() -> bool"
+            },
+            "swift": {
+              "name": "isDiskSpaceSupported",
+              "signature": "func isDiskSpaceSupported() -> Bool"
+            }
+          }
+        },
+        {
+          "key": "FileManager::GetDiskMountPoints",
+          "kind": "method",
+          "doc": {
+            "summary": "Lists local disk mount paths visible to this process.",
+            "details": "Pass each path to GetDiskSpaceForPath() for current usage. A volume may have multiple mount paths and can disappear between calls.",
+            "returns": "Unique absolute paths, or an empty list if none are accessible.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Local mounted volumes, including separate APFS data volumes.\n- Windows: ✅ Fixed and removable volumes with drive letters or mounted folders.\n- Linux: ✅ Local disk mounts in the process mount namespace.\n- Android: ⚠️ Visible disk and shared storage mounts, subject to sandbox restrictions.\n- iOS: ⚠️ Only local mounts accessible from the sandbox.\n- OpenHarmony: ⚠️ Only mounts visible in the process mount table.\n- WebAssembly: ❌ Returns an empty list."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetDiskMountPoints",
+              "signature": "std::vector<std::string> GetDiskMountPoints() const"
+            },
+            "csharp": {
+              "name": "GetDiskMountPoints",
+              "signature": "public string[] GetDiskMountPoints()"
+            },
+            "dart": {
+              "name": "getDiskMountPoints",
+              "signature": "List<String> getDiskMountPoints()"
+            },
+            "go": {
+              "name": "DiskMountPoints",
+              "signature": "func (fm fileManager) DiskMountPoints() []string"
+            },
+            "js": {
+              "name": "getDiskMountPoints",
+              "signature": "static getDiskMountPoints(): string[]"
+            },
+            "python": {
+              "name": "get_disk_mount_points",
+              "signature": "@staticmethod\ndef get_disk_mount_points() -> list[str]:"
+            },
+            "rust": {
+              "name": "get_disk_mount_points",
+              "signature": "pub fn get_disk_mount_points() -> Vec<String>"
+            },
+            "swift": {
+              "name": "getDiskMountPoints",
+              "signature": "func getDiskMountPoints() -> [String]"
+            }
+          }
+        },
+        {
+          "key": "FileManager::GetDiskSpaceForPath",
+          "kind": "method",
+          "doc": {
+            "summary": "Queries the filesystem containing an existing directory, following links.",
+            "details": "This synchronous query works independently of mount enumeration. Use the intended write directory to account for nested mounts and shared storage.",
+            "params": [
+              {
+                "name": "path",
+                "text": "Absolute or relative UTF-8 directory path."
+              }
+            ],
+            "returns": "A fresh snapshot, with success false for an invalid or inaccessible directory, an unsupported platform or a failed query.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Reports filesystem space including shared APFS capacity.\n- Windows: ✅ Reports capacity and available space for the calling user.\n- Linux: ✅ Excludes reserved blocks from available space.\n- Android: ✅ Accessible directories, including app-specific external storage.\n- iOS: ✅ Accessible directories in the app sandbox.\n- OpenHarmony: ✅ Accessible directories in the app sandbox.\n- WebAssembly: ❌ Returns a failed snapshot."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetDiskSpaceForPath",
+              "signature": "DiskSpace GetDiskSpaceForPath(std::string path) const"
+            },
+            "csharp": {
+              "name": "GetDiskSpaceForPath",
+              "signature": "public DiskSpace GetDiskSpaceForPath(string path)"
+            },
+            "dart": {
+              "name": "getDiskSpaceForPath",
+              "signature": "DiskSpace getDiskSpaceForPath(String path)"
+            },
+            "go": {
+              "name": "DiskSpaceForPath",
+              "signature": "func (fm fileManager) DiskSpaceForPath(path string) DiskSpace"
+            },
+            "js": {
+              "name": "getDiskSpaceForPath",
+              "signature": "static getDiskSpaceForPath(path: string): DiskSpace"
+            },
+            "python": {
+              "name": "get_disk_space_for_path",
+              "signature": "@staticmethod\ndef get_disk_space_for_path(path: str) -> DiskSpace:"
+            },
+            "rust": {
+              "name": "get_disk_space_for_path",
+              "signature": "pub fn get_disk_space_for_path(path: &str) -> DiskSpace"
+            },
+            "swift": {
+              "name": "getDiskSpaceForPath",
+              "signature": "func getDiskSpaceForPath(_ path: String) -> DiskSpace"
             }
           }
         },
@@ -702,6 +848,214 @@
             "swift": {
               "name": "content",
               "signature": "var content: String?"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "DiskSpace",
+      "kind": "struct",
+      "doc": {
+        "summary": "A snapshot of filesystem space in bytes.",
+        "details": "Reserved blocks may make available_bytes smaller than total_bytes minus used_bytes. Volumes can share a storage pool, so do not sum their sizes."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "DiskSpace",
+          "signature": "struct DiskSpace"
+        },
+        "csharp": {
+          "name": "DiskSpace",
+          "signature": "public struct DiskSpace"
+        },
+        "dart": {
+          "name": "DiskSpace",
+          "signature": "class DiskSpace"
+        },
+        "go": {
+          "name": "DiskSpace",
+          "signature": "type DiskSpace struct"
+        },
+        "js": {
+          "name": "DiskSpace",
+          "signature": "export interface DiskSpace"
+        },
+        "python": {
+          "name": "DiskSpace",
+          "signature": "@dataclass\nclass DiskSpace:"
+        },
+        "rust": {
+          "name": "DiskSpace",
+          "signature": "pub struct DiskSpace"
+        },
+        "swift": {
+          "name": "DiskSpace",
+          "signature": "struct DiskSpace"
+        }
+      },
+      "members": [
+        {
+          "key": "DiskSpace::success",
+          "kind": "field",
+          "doc": {
+            "summary": "False if the query failed or is unsupported. All counts are then zero."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "success",
+              "signature": "bool success"
+            },
+            "csharp": {
+              "name": "Success",
+              "signature": "public bool Success;"
+            },
+            "dart": {
+              "name": "success",
+              "signature": "final bool success"
+            },
+            "go": {
+              "name": "Success",
+              "signature": "Success bool"
+            },
+            "js": {
+              "name": "success",
+              "signature": "success: boolean"
+            },
+            "python": {
+              "name": "success",
+              "signature": "success: bool = False"
+            },
+            "rust": {
+              "name": "success",
+              "signature": "pub success: bool"
+            },
+            "swift": {
+              "name": "success",
+              "signature": "var success: Bool"
+            }
+          }
+        },
+        {
+          "key": "DiskSpace::total_bytes",
+          "kind": "field",
+          "doc": {
+            "summary": "Capacity reported by the filesystem, subject to user quotas on Windows."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "total_bytes",
+              "signature": "unsigned long long total_bytes"
+            },
+            "csharp": {
+              "name": "TotalBytes",
+              "signature": "public ulong TotalBytes;"
+            },
+            "dart": {
+              "name": "totalBytes",
+              "signature": "final int totalBytes"
+            },
+            "go": {
+              "name": "TotalBytes",
+              "signature": "TotalBytes uint64"
+            },
+            "js": {
+              "name": "totalBytes",
+              "signature": "totalBytes: number"
+            },
+            "python": {
+              "name": "total_bytes",
+              "signature": "total_bytes: int = 0"
+            },
+            "rust": {
+              "name": "total_bytes",
+              "signature": "pub total_bytes: u64"
+            },
+            "swift": {
+              "name": "totalBytes",
+              "signature": "var totalBytes: UInt64"
+            }
+          }
+        },
+        {
+          "key": "DiskSpace::used_bytes",
+          "kind": "field",
+          "doc": {
+            "summary": "Allocated bytes, excluding free blocks reserved by the filesystem."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "used_bytes",
+              "signature": "unsigned long long used_bytes"
+            },
+            "csharp": {
+              "name": "UsedBytes",
+              "signature": "public ulong UsedBytes;"
+            },
+            "dart": {
+              "name": "usedBytes",
+              "signature": "final int usedBytes"
+            },
+            "go": {
+              "name": "UsedBytes",
+              "signature": "UsedBytes uint64"
+            },
+            "js": {
+              "name": "usedBytes",
+              "signature": "usedBytes: number"
+            },
+            "python": {
+              "name": "used_bytes",
+              "signature": "used_bytes: int = 0"
+            },
+            "rust": {
+              "name": "used_bytes",
+              "signature": "pub used_bytes: u64"
+            },
+            "swift": {
+              "name": "usedBytes",
+              "signature": "var usedBytes: UInt64"
+            }
+          }
+        },
+        {
+          "key": "DiskSpace::available_bytes",
+          "kind": "field",
+          "doc": {
+            "summary": "Free bytes available to the caller. This does not imply write permission."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "available_bytes",
+              "signature": "unsigned long long available_bytes"
+            },
+            "csharp": {
+              "name": "AvailableBytes",
+              "signature": "public ulong AvailableBytes;"
+            },
+            "dart": {
+              "name": "availableBytes",
+              "signature": "final int availableBytes"
+            },
+            "go": {
+              "name": "AvailableBytes",
+              "signature": "AvailableBytes uint64"
+            },
+            "js": {
+              "name": "availableBytes",
+              "signature": "availableBytes: number"
+            },
+            "python": {
+              "name": "available_bytes",
+              "signature": "available_bytes: int = 0"
+            },
+            "rust": {
+              "name": "available_bytes",
+              "signature": "pub available_bytes: u64"
+            },
+            "swift": {
+              "name": "availableBytes",
+              "signature": "var availableBytes: UInt64"
             }
           }
         }

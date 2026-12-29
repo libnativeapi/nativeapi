@@ -80,7 +80,15 @@ directories) and writes `Support.swift`; it has no formatter step.
 
 ## Changing the core API
 
-A core change ripples to every binding. After editing headers in `core`, run:
+### Pull request policy (core vs. main repo)
+
+- **Submit core changes only to `libnativeapi/nativeapi-core`.** Maintainers run `./codegen` and sync generated outputs into this repository (`libnativeapi/nativeapi`) after the `core` PR is merged.
+- **Do NOT open a PR against `libnativeapi/nativeapi`** if the only workspace changes are bumping the `core` submodule pointer, regenerating `AUTO-GENERATED` files under `bindings/` or `website/content/api/`, or adding routine module registration entries (`API_HEADERS` / `modules.rs`) for a new core header.
+- **Only open a PR against `libnativeapi/nativeapi`** when modifying **hand-written (non-generated) code** in `bindings/` (e.g., build hooks, `Package.swift`, `build.rs`, `nativeapi_flutter` widgets, hand-written tests), generator logic in `tools/codegen/`, `specs/`, `examples/`, or `website/` source.
+
+### Maintainer sync flow
+
+A core change ripples to every binding. After merging or editing headers in `core`, maintainers run:
 
 ```bash
 ./codegen sync -m "<core commit message>"

@@ -88,7 +88,7 @@ impl WindowExample {
     pub fn new(own_window: Option<NativeWindow>, cx: &mut Context<Self>) -> Self {
         observe_window_events(cx, Self::on_window_event).detach();
 
-        // The window properties have no change events of their own: poll.
+        // Also refresh properties that the platform does not report via events.
         cx.spawn(async move |this, cx| loop {
             cx.background_executor()
                 .timer(Duration::from_millis(500))
@@ -141,6 +141,38 @@ impl WindowExample {
                 (format!("Window #{window_id} created (first shown)"), None)
             }
             WindowEvent::Closed { window_id } => (format!("Window #{window_id} closed"), None),
+            WindowEvent::CloseRequested { window_id, .. } => {
+                (format!("Window #{window_id} close requested"), None)
+            }
+            WindowEvent::DismissRequested { window_id } => {
+                (format!("Window #{window_id} dismiss requested"), None)
+            }
+            WindowEvent::PropertyChanged {
+                window_id,
+                property,
+            } => (format!("Window #{window_id} changed {property:?}"), None),
+            WindowEvent::OcclusionChanged {
+                window_id,
+                occlusion_state,
+            } => (
+                format!("Window #{window_id} occlusion: {occlusion_state:?}"),
+                None,
+            ),
+            WindowEvent::Docked { window_id, side } => {
+                (format!("Window #{window_id} docked to {side:?}"), None)
+            }
+            WindowEvent::Undocked { window_id } => (format!("Window #{window_id} undocked"), None),
+            WindowEvent::ScaleFactorChanged {
+                window_id,
+                scale_factor,
+            } => (format!("Window #{window_id} scale: {scale_factor}x"), None),
+            WindowEvent::ModifiersChanged {
+                window_id,
+                modifiers,
+            } => (
+                format!("Window #{window_id} modifiers: {modifiers:#x}"),
+                Some(format!("modifiers-{window_id}")),
+            ),
             WindowEvent::Moved {
                 window_id,
                 new_position: p,

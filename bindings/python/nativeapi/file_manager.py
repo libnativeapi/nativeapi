@@ -43,6 +43,26 @@ class FileReadTextResult:
         return raw
 
 
+@dataclass
+class DiskSpace:
+    success: bool = False
+    total_bytes: int = 0
+    used_bytes: int = 0
+    available_bytes: int = 0
+
+    @classmethod
+    def _from_c(cls, raw: _C.native_disk_space_t) -> DiskSpace:
+        return cls(bool(raw.success), raw.total_bytes, raw.used_bytes, raw.available_bytes)
+
+    def _to_c(self) -> _C.native_disk_space_t:
+        raw = _C.native_disk_space_t()
+        raw.success = self.success
+        raw.total_bytes = self.total_bytes
+        raw.used_bytes = self.used_bytes
+        raw.available_bytes = self.available_bytes
+        return raw
+
+
 @dataclass(frozen=True)
 class FileWatchEvent:
     """Base of every FileWatchEvent; listeners receive one of its subclasses."""
@@ -72,6 +92,21 @@ class FileManager:
     def is_supported() -> bool:
         raw = _C.native_file_manager_is_supported()
         return raw
+
+    @staticmethod
+    def is_disk_space_supported() -> bool:
+        raw = _C.native_file_manager_is_disk_space_supported()
+        return raw
+
+    @staticmethod
+    def get_disk_mount_points() -> list[str]:
+        raw = _C.native_file_manager_get_disk_mount_points()
+        return _rt.take_str_list(raw)
+
+    @staticmethod
+    def get_disk_space_for_path(path: str) -> DiskSpace:
+        raw = _C.native_file_manager_get_disk_space_for_path(_rt.encode(path))
+        return DiskSpace._from_c(raw)
 
     @staticmethod
     def is_directory_watching_supported() -> bool:

@@ -1,3 +1,24 @@
+## 0.6.4
+
+### Breaking changes
+
+- Listeners, shortcut callbacks, clipboard callbacks and window hooks now require `Send + Sync`. Use a channel to forward events to a UI thread or `Arc` with synchronized state for shared data.
+- Remove the no-op `nativeapi::init()` and the crate's `Error` and `Result` types. Drop the initialization call and use your application's error type.
+- Remove `from_cstring` from both `cnativeapi` and `nativeapi`. For raw FFI, check for null and use `CStr::from_ptr` only while the pointer is valid. Copy the string before releasing its owner.
+- Import `Brightness` from `nativeapi` or `nativeapi::window` instead of `nativeapi::application`.
+- Update exhaustive matches for new variants in `ApplicationEvent`, `WindowEvent`, `ViewEvent`, `DropTargetEvent`, `MenuEvent`, `NotificationEvent`, `FileDialogMode` and `FileDialogResult`.
+- On macOS, `ShortcutManager` no longer registers media keys. Ordinary global hotkeys remain available.
+
+### Features and fixes
+
+- Capture screenshots and record silent MP4 video on macOS and Windows. Stream system or application audio separately with `AudioCapturer`.
+- Add native controls, multiline text editing, canvas drawing, scrolling and virtual lists. Read system fonts and accessibility preferences.
+- Position anchored popups, monitor modifier keys and handle window dismissal, app reopen, shutdown and session changes.
+- Watch directories, open file dialogs asynchronously, select multiple folders and use named clipboards. Store credentials with Windows Credential Manager.
+- Add desktop notifications with actions and delivery events, menu validation, macOS menu roles and drop validation.
+- Contain callback panics at the FFI boundary. Restore Windows tray icons after Explorer restarts and fix Wayland shortcut registration when removing a shortcut.
+- Filter native modules with `NATIVEAPI_INCLUDE_MODULES` and `NATIVEAPI_EXCLUDE_MODULES`. Update `nativeapi_gpui` to use `nativeapi` 0.6.4.
+
 ## 0.6.3
 
 - Align Rust crate versions (`cnativeapi`, `nativeapi`, `nativeapi_gpui`) with the unified Dart package version (`0.6.3`).

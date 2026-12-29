@@ -27,6 +27,12 @@ napi_value Js_native_preferences_free(napi_env env, napi_callback_info info) {
   return Undefined(env);
 }
 
+napi_value Js_native_preferences_is_supported(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  auto result = OnMainThread([&] { return native_preferences_is_supported(); });
+  return Value::Bool(result).ToJs(env);
+}
+
 napi_value Js_native_preferences_set(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   Arena arena;
@@ -45,6 +51,17 @@ napi_value Js_native_preferences_get(napi_env env, napi_callback_info info) {
   const char* p1 = {}; NATIVEAPI_CHECK(GetString(env, args[2], arena, &p1));
   auto result = OnMainThread([&] { return native_preferences_get(self, p0, p1); });
   Value value = Value::String(result ? result : "");
+  free_c_str(result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_preferences_get_optional(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  Arena arena;
+  NATIVEAPI_SELF;
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[1], arena, &p0));
+  auto result = OnMainThread([&] { return native_preferences_get_optional(self, p0); });
+  Value value = Value::String(result);
   free_c_str(result);
   return value.ToJs(env);
 }
@@ -114,8 +131,10 @@ void RegisterPreferences(napi_env env, napi_value exports) {
   Export(env, exports, "native_preferences_create", Js_native_preferences_create);
   Export(env, exports, "native_preferences_create_with_scope", Js_native_preferences_create_with_scope);
   Export(env, exports, "native_preferences_free", Js_native_preferences_free);
+  Export(env, exports, "native_preferences_is_supported", Js_native_preferences_is_supported);
   Export(env, exports, "native_preferences_set", Js_native_preferences_set);
   Export(env, exports, "native_preferences_get", Js_native_preferences_get);
+  Export(env, exports, "native_preferences_get_optional", Js_native_preferences_get_optional);
   Export(env, exports, "native_preferences_remove", Js_native_preferences_remove);
   Export(env, exports, "native_preferences_clear", Js_native_preferences_clear);
   Export(env, exports, "native_preferences_contains", Js_native_preferences_contains);

@@ -20,12 +20,20 @@ export class Preferences extends NativeObject {
     return handle ? new Preferences(handle) : null;
   }
 
+  static isSupported(): boolean {
+    return native.native_preferences_is_supported();
+  }
+
   set(key: string, value: string): boolean {
     return native.native_preferences_set(this.nativeHandle, key, value);
   }
 
   get(key: string, defaultValue: string): string {
     return native.native_preferences_get(this.nativeHandle, key, defaultValue);
+  }
+
+  getOptional(key: string): string | null {
+    return native.native_preferences_get_optional(this.nativeHandle, key);
   }
 
   remove(key: string): boolean {

@@ -73,15 +73,18 @@ class UrlOpenResult {
   }
 }
 
-/// Opens HTTP/HTTPS links with the system's registered handler.
+/// Opens URLs with the system's registered handler.
+///
+/// Supports any syntactically valid RFC 3986 scheme that has a registered OS handler — including http:, https:, mailto:, tel:, sms:, file:, system settings URIs (such as ms-settings: and x-apple.systempreferences:), and custom application URL schemes.
 ///
 /// **Note:** Platform availability:
-/// - macOS: ✅ NSWorkspace URL dispatch.
-/// - Windows: ✅ ShellExecute URL dispatch.
-/// - Linux: ✅ GIO desktop URI dispatch.
+/// - macOS: ✅ NSWorkspace URL dispatch and handler probing (including file:).
+/// - Windows: ✅ ShellExecuteW URL dispatch with COM initialization and AssocQueryStringW / file: handler probing.
+/// - Linux: ✅ GIO desktop URI dispatch and scheme / file: handler probing.
 /// - Android: ❌ Not implemented in this native layer.
-/// - iOS: ✅ UIApplication URL dispatch.
+/// - iOS: ✅ UIApplication URL dispatch and canOpenURL probing.
 /// - OpenHarmony: ✅ Public UIAbilityContext dispatch after host/context attachment.
+/// - WASI: ❌ No system URL handler.
 class UrlOpener {
   const UrlOpener._();
 
@@ -92,7 +95,7 @@ class UrlOpener {
     return c.native_url_opener_is_supported();
   }
 
-  /// Checks the link's scheme and platform handler. OpenHarmony queries the public bundle manager; declare http/https in the host module's querySchemes. A missing declaration, invalid link or unavailable handler returns false.
+  /// Checks the URL's RFC 3986 scheme syntax and whether the OS reports a handler for the URL. Unsupported platforms return false. Desktop systems check the target path for file: URLs. On iOS, declare custom schemes in LSApplicationQueriesSchemes for both CanOpen and the Open preflight. OpenHarmony queries the public bundle manager; declare target schemes in the host module's querySchemes. A missing declaration, invalid link, or unavailable handler returns false.
   bool canOpen(String url) {
     final urlNative = url.toNativeUtf8().cast<ffi.Char>();
     final result = c.native_url_opener_can_open(urlNative);
@@ -100,7 +103,7 @@ class UrlOpener {
     return result;
   }
 
-  /// Requests system URL dispatch. OpenHarmony requires a worker while the ArkTS UI thread processes the actual SDK completion callback. UI-thread calls fail explicitly. SDK foreground/permission rules apply; launch failure is returned as kInvocationFailed with its SDK diagnostic. Success acknowledges system dispatch, not network loading of the destination page.
+  /// Requests system URL dispatch. On iOS 10+, success means the handler preflight passed and the request was submitted to UIKit. UIKit reports completion asynchronously, so a later failure is logged only. OpenHarmony requires a worker while the ArkTS UI thread processes the SDK completion callback. UI-thread calls fail explicitly. SDK foreground and permission rules apply. Launch failure returns kInvocationFailed with its SDK diagnostic. Success does not guarantee the page has loaded.
   UrlOpenResult open(String url) {
     final urlNative = url.toNativeUtf8().cast<ffi.Char>();
     final raw = c.native_url_opener_open(urlNative);

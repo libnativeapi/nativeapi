@@ -39,31 +39,13 @@ import {
   docsUrl,
   getMessages,
   githubUrl,
-  homeLocaleRedirectScript,
   localeStorageKey,
-  localePath,
-  locales,
   type Locale,
 } from '@/lib/i18n'
-
-const defaultCopy = getMessages('en')
+import { homeHead } from '@/lib/seo'
 
 export const Route = createFileRoute('/')({
-  head: () => ({
-    meta: [
-      { title: defaultCopy.metadata.title },
-      {
-        name: 'description',
-        content: defaultCopy.metadata.description,
-      },
-    ],
-    links: locales.map(locale => ({
-      rel: 'alternate',
-      hrefLang: locale,
-      href: localePath(locale),
-    })),
-    scripts: [{ children: homeLocaleRedirectScript() }],
-  }),
+  head: () => homeHead('en'),
   loader: () => getGithubStats(),
   component: RouteComponent,
 })
@@ -182,8 +164,8 @@ export function HomePage({
     installCommands.find(binding => binding.id === selectedPlatform) ??
     installCommands[0]
   const trustItems = [
-    { value: '6', label: copy.home.trustLabels[0] },
-    { value: '5', label: copy.home.trustLabels[1] },
+    { value: '7', label: copy.home.trustLabels[0] },
+    { value: '7', label: copy.home.trustLabels[1] },
     {
       value: formatNumber(githubStats.stars, locale),
       label: copy.home.trustLabels[2],

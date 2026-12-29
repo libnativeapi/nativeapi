@@ -6,6 +6,7 @@
   "scripts": {
     "build:docs": "node scripts/build-docs.mjs",
     "build:api": "node scripts/build-api.mjs",
+    "build:og": "node scripts/build-og.mjs",
     "dev": "node scripts/build-docs.mjs && node scripts/build-api.mjs && vite --port 3000",
     "generate-routes": "tsr generate",
     "build": "node scripts/build-docs.mjs && node scripts/build-api.mjs && vite build",

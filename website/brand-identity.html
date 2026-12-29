@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>NativeAPI 品牌标志</title>
+    <meta name="description" content="了解 NativeAPI 互扣标志的设计，下载 SVG 标志、横向组合和 PNG 头像。" />
+    <link rel="canonical" href="https://nativeapi.dazzlabs.io/brand-identity" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="NativeAPI" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:title" content="NativeAPI 品牌标志" />
+    <meta property="og:description" content="了解 NativeAPI 互扣标志的设计，下载 SVG 标志、横向组合和 PNG 头像。" />
+    <meta property="og:url" content="https://nativeapi.dazzlabs.io/brand-identity" />
+    <meta property="og:image" content="https://nativeapi.dazzlabs.io/og-default-zh.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="NativeAPI — 跨平台原生 API" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="NativeAPI 品牌标志" />
+    <meta name="twitter:description" content="了解 NativeAPI 互扣标志的设计，下载 SVG 标志、横向组合和 PNG 头像。" />
+    <meta name="twitter:image" content="https://nativeapi.dazzlabs.io/og-default-zh.png" />
+    <meta name="twitter:image:alt" content="NativeAPI — 跨平台原生 API" />
+    <style>
+      :root {
+        --ink: #141716;
+        --paper: #fafbf9;
+        --line: #dcdeda;
+        --sub: #616763;
+        --brand: #6842f4;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          16px/1.65 -apple-system,
+          BlinkMacSystemFont,
+          'PingFang SC',
+          'Microsoft Yahei',
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        width: min(1200px, 91%);
+        margin: auto;
+      }
+      header,
+      footer,
+      .row,
+      .actions,
+      .palette,
+      .samples,
+      .sizes {
+        display: flex;
+        align-items: center;
+      }
+      header,
+      footer,
+      .row {
+        justify-content: space-between;
+      }
+      header {
+        padding: 32px 0 26px;
+        border-bottom: 1px solid var(--line);
+      }
+      header svg {
+        width: 138px;
+        display: block;
+      }
+      small,
+      .index,
+      footer,
+      label {
+        font:
+          500 12px/1.4 ui-monospace,
+          Menlo,
+          monospace;
+        letter-spacing: 0.055em;
+      }
+      small,
+      footer,
+      .index {
+        color: var(--sub);
+      }
+      button,
+      a {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        text-decoration: none;
+      }
+      button {
+        border: 0;
+        background: none;
+        padding: 0;
+      }
+      button:focus-visible,
+      a:focus-visible {
+        outline: 3px solid var(--brand);
+        outline-offset: 5px;
+      }
+      .stage {
+        display: grid;
+        grid-template-columns: 1.12fr 1fr;
+        gap: 7%;
+        margin: 38px 0 46px;
+        align-items: center;
+      }
+      .hero {
+        display: grid;
+        place-items: center;
+        position: relative;
+        background: white;
+        border: 1px solid var(--line);
+        aspect-ratio: 1.14;
+        border-radius: 16px;
+      }
+      .hero > svg {
+        width: 55%;
+        display: block;
+      }
+      .hero small {
+        position: absolute;
+        left: 24px;
+        top: 22px;
+      }
+      .hero .index {
+        position: absolute;
+        right: 24px;
+        bottom: 22px;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(32px, 4vw, 54px);
+        letter-spacing: -0.045em;
+        line-height: 1.25;
+        font-weight: 750;
+      }
+      h1 span {
+        font-size: 0.54em;
+        letter-spacing: -0.035em;
+        margin-left: 16px;
+        color: var(--sub);
+        font-weight: 500;
+      }
+      p {
+        margin: 14px 0;
+        min-height: 3.8em;
+        max-width: 28em;
+        line-height: 1.9;
+        color: #4c5350;
+        text-wrap: pretty;
+      }
+
+      .row {
+        margin: 28px 0;
+      }
+      .palette {
+        gap: 14px;
+      }
+      .swatch {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--swatch);
+      }
+      .swatch[aria-pressed='true'] {
+        outline: 1px solid var(--ink);
+        outline-offset: 4px;
+      }
+      .actions {
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .actions a {
+        padding: 10px 14px;
+        font-size: 14px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        font-weight: 550;
+      }
+      .actions a:first-child {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: white;
+      }
+      .actions a:hover {
+        opacity: 0.75;
+      }
+      .samples {
+        display: grid;
+        grid-template-columns: 1.55fr 1fr 1fr;
+        gap: 16px;
+      }
+      figure {
+        padding: 0;
+        margin: 0;
+      }
+      .panel {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 196px;
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+      }
+      .panel.dark {
+        background: #141716;
+        border-color: #141716;
+      }
+      .panel.dark svg {
+        width: 67%;
+      }
+      .panel.apps {
+        gap: 26px;
+        background: #f1f2ef;
+      }
+      .apps svg {
+        width: 30%;
+        max-width: 100px;
+      }
+      .apps svg + svg {
+        border-radius: 50%;
+        width: 19%;
+      }
+      .sizes {
+        gap: 20px;
+      }
+      figcaption {
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--sub);
+        margin: 11px 2px;
+      }
+      footer {
+        margin-top: 34px;
+        border-top: 1px solid var(--line);
+        padding: 22px 0 32px;
+        gap: 24px;
+        flex-wrap: wrap;
+      }
+      @media (max-width: 1100px) {
+        .actions {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          text-align: center;
+        }
+      }
+      @media (max-width: 940px) {
+        .stage {
+          gap: 5%;
+          grid-template-columns: 1fr 1fr;
+        }
+        .hero {
+          aspect-ratio: 1;
+        }
+        .samples {
+          grid-template-columns: 1.4fr 1fr 1fr;
+        }
+        .panel {
+          min-height: 155px;
+        }
+        .sizes {
+          gap: 12px;
+        }
+        .actions a {
+          padding: 10px 12px;
+        }
+        .row {
+          margin: 22px 0;
+        }
+      }
+      @media (max-width: 740px) {
+        main {
+          width: 90%;
+        }
+        header {
+          padding: 22px 0;
+        }
+        .stage {
+          grid-template-columns: 1fr;
+          gap: 28px;
+          margin: 22px 0 32px;
+        }
+        .hero {
+          aspect-ratio: 1.45;
+        }
+        .hero > svg {
+          width: 43%;
+        }
+        .hero small {
+          left: 14px;
+          top: 12px;
+        }
+        .hero .index {
+          right: 14px;
+          bottom: 12px;
+        }
+        p {
+          margin: 12px 0 18px;
+        }
+        .samples {
+          grid-template-columns: 1fr 1fr;
+          gap: 12px;
+        }
+        .samples figure:first-child {
+          grid-column: 1/-1;
+        }
+        .panel {
+          min-height: 124px;
+        }
+        .sizes {
+          gap: 8px;
+        }
+        .apps {
+          gap: 12px !important;
+        }
+        .actions a {
+          font-size: 13px;
+          padding: 10px;
+        }
+        .swatch {
+          width: 32px;
+          height: 32px;
+        }
+        footer {
+          margin-top: 16px;
+        }
+        .panel.dark {
+          min-height: 160px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <svg
+          viewBox="0 0 445 102"
+          fill="currentColor"
+          aria-label="nativeapi"
+          role="img"
+        >
+          <path
+            transform="translate(0 72) scale(.1)"
+            d="M62 0V-538H212L219 -374L199 -378Q206 -442 230 -479Q255 -517 292 -533Q329 -550 374 -550Q431 -550 472 -525Q513 -500 535 -455Q557 -409 557 -346V0H390V-289Q390 -330 383 -359Q377 -388 361 -403Q345 -419 315 -419Q273 -419 251 -385Q229 -351 229 -289V0ZM797 12Q713 12 659 -27Q606 -66 606 -135Q606 -206 652 -245Q697 -283 785 -302L953 -336Q953 -384 932 -408Q911 -433 871 -433Q832 -433 811 -415Q789 -396 782 -361L615 -367Q631 -460 697 -505Q763 -550 871 -550Q996 -550 1059 -492Q1121 -435 1121 -323V-150Q1121 -126 1129 -118Q1137 -110 1152 -110H1165V0Q1158 3 1140 5Q1123 7 1106 7Q1075 7 1046 -4Q1017 -14 999 -42Q981 -69 981 -121L994 -108Q984 -72 958 -45Q933 -17 892 -3Q852 12 797 12ZM840 -98Q873 -98 899 -112Q924 -125 939 -151Q953 -176 953 -213V-236L845 -212Q813 -205 796 -190Q778 -175 778 -151Q778 -126 794 -112Q809 -98 840 -98ZM1421 0Q1335 0 1295 -40Q1254 -80 1254 -168V-664H1422V-190Q1422 -151 1438 -136Q1455 -122 1489 -122H1563V0ZM1166 -416V-538H1563V-416ZM1609 0V-538H1776V0ZM1606 -599V-725H1779V-599ZM2008 0 1811 -538H1986L2105 -168L2224 -538H2398L2201 0ZM2672 12Q2588 12 2525 -23Q2463 -58 2428 -121Q2394 -184 2394 -269Q2394 -354 2428 -416Q2463 -479 2525 -514Q2587 -550 2671 -550Q2754 -550 2815 -514Q2876 -479 2908 -413Q2941 -347 2941 -256V-225H2567Q2570 -167 2599 -139Q2628 -111 2675 -111Q2709 -111 2733 -125Q2757 -139 2767 -170L2934 -161Q2912 -77 2842 -33Q2772 12 2672 12ZM2567 -321H2772Q2770 -376 2742 -403Q2715 -430 2671 -430Q2628 -430 2600 -401Q2572 -373 2567 -321ZM3164 12Q3080 12 3026 -27Q2973 -66 2973 -135Q2973 -206 3019 -245Q3064 -283 3152 -302L3320 -336Q3320 -384 3299 -408Q3278 -433 3238 -433Q3199 -433 3178 -415Q3156 -396 3149 -361L2982 -367Q2998 -460 3064 -505Q3130 -550 3238 -550Q3363 -550 3426 -492Q3488 -435 3488 -323V-150Q3488 -126 3496 -118Q3504 -110 3519 -110H3532V0Q3525 3 3507 5Q3490 7 3473 7Q3442 7 3413 -4Q3384 -14 3366 -42Q3348 -69 3348 -121L3361 -108Q3351 -72 3325 -45Q3300 -17 3259 -3Q3219 12 3164 12ZM3207 -98Q3240 -98 3266 -112Q3291 -125 3306 -151Q3320 -176 3320 -213V-236L3212 -212Q3180 -205 3163 -190Q3145 -175 3145 -151Q3145 -126 3161 -112Q3176 -98 3207 -98ZM3559 150V-538H3721L3725 -424L3712 -430Q3732 -488 3776 -519Q3821 -550 3881 -550Q3955 -550 4005 -513Q4055 -476 4081 -413Q4107 -349 4107 -269Q4107 -189 4081 -125Q4054 -61 4004 -25Q3953 12 3880 12Q3841 12 3807 -2Q3774 -17 3749 -43Q3725 -70 3714 -106L3726 -112V150ZM3830 -113Q3878 -113 3906 -155Q3934 -196 3934 -269Q3934 -341 3906 -383Q3878 -425 3830 -425Q3798 -425 3774 -407Q3751 -390 3739 -355Q3726 -320 3726 -269Q3726 -217 3739 -183Q3751 -148 3774 -130Q3798 -113 3830 -113ZM4163 0V-538H4330V0ZM4160 -599V-725H4333V-599Z"
+          />
+        </svg>
+        <small>BRAND IDENTITY</small>
+      </header>
+      <section class="stage">
+        <div class="hero">
+          <small id="num">09I · INTERLOCK</small
+          ><svg
+            id="hero"
+            role="img"
+            aria-label="nativeapi 标志"
+            viewBox="0 0 128 128"
+          ></svg
+          ><span class="index">128 × 128</span>
+        </div>
+        <div>
+          <h1>互扣<span>Interlock</span></h1>
+          <p>
+            两片折带在中央相扣，勾出小写的
+            n。一端代表应用，另一端代表操作系统。两者的连接处，就是 NativeAPI。
+          </p>
+          <div class="row">
+            <div class="palette" role="group" aria-label="选择颜色"></div>
+            <label id="hex"></label>
+          </div>
+          <div class="actions">
+            <a id="get">标志 SVG</a><a id="wordmark">组合 SVG</a
+            ><a id="png">透明 PNG</a><a id="avatar">头像 PNG</a>
+          </div>
+        </div>
+      </section>
+
+      <div class="samples">
+        <figure>
+          <div id="lockup" class="panel dark"></div>
+          <figcaption>横向组合 · 深色背景</figcaption>
+        </figure>
+        <figure>
+          <div id="app" class="panel apps"></div>
+          <figcaption>应用图标与圆形头像</figcaption>
+        </figure>
+        <figure>
+          <div id="sizes" class="panel sizes"></div>
+          <figcaption>实际尺寸 · 16 / 24 / 32 / 48 px</figcaption>
+        </figure>
+      </div>
+      <footer>
+        <span>NATIVEAPI &nbsp; / &nbsp; INTERLOCK &nbsp; / &nbsp; 09I</span
+        ><span>SVG &nbsp; + &nbsp; 1024 × 1024 PNG</span>
+      </footer>
+    </main>
+    <script>
+      const shape =
+        '<g transform="matrix(1 0 -0.31 1 19.84 0)"><path d="M20 108V60Q20 20 60 20H82L65 37H59Q37 37 37 59V77H55Q55 108 20 108Z"/><path d="M47 67V58Q47 47 58 47H69L96 20H108V72Q108 108 68 108V67Z"/></g>'
+      const word = document.querySelector('header path').getAttribute('d')
+      const colors = ['#6842F4', '#141716']
+      const $ = (id) => document.getElementById(id)
+      let color = colors[0],
+        generation = 0
+      function svg(body, fill, view = '0 0 128 128', size = '100%') {
+        return (
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' +
+          view +
+          '" width="' +
+          size +
+          '" fill="' +
+          fill +
+          '" role="img" aria-label="nativeapi">' +
+          body +
+          '</svg>'
+        )
+      }
+      function appMark(shape, bg, r = 0) {
+        return svg(
+          '<rect width="128" height="128" rx="' +
+            r +
+            '" fill="' +
+            bg +
+            '"/><g transform="translate(14.72 14.72) scale(.77)">' +
+            shape +
+            '</g>',
+          '#FFFFFF',
+        )
+      }
+      function lock(shape, fill, textColor) {
+        return svg(
+          shape +
+            '<path fill="' +
+            textColor +
+            '" d="' +
+            word +
+            '" transform="translate(136 87) scale(.088)"/>',
+          fill,
+          '0 0 526 128',
+        )
+      }
+      function file(id, url, name) {
+        $(id).href = url
+        $(id).download = name
+      }
+      function toData(source) {
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(source)
+      }
+      async function exportPng(id, source, name, token) {
+        const image = new Image()
+        image.src = toData(
+          source.replace('width="100%"', 'width="1024" height="1024"'),
+        )
+        await image.decode()
+        if (token !== generation) return
+        const canvas = document.createElement('canvas')
+        canvas.width = canvas.height = 1024
+        canvas.getContext('2d').drawImage(image, 0, 0, 1024, 1024)
+        file(id, canvas.toDataURL('image/png'), name)
+      }
+
+      colors.forEach((c) => {
+        const b = document.createElement('button')
+        b.className = 'swatch'
+        b.setAttribute('aria-label', c)
+        b.style.setProperty('--swatch', c)
+        b.onclick = () => {
+          color = c
+          render()
+        }
+        document.querySelector('.palette').append(b)
+      })
+      function render() {
+        const token = ++generation
+        const name = color === colors[0] ? 'nativeapi' : 'nativeapi-black'
+        document
+          .querySelectorAll('.swatch')
+          .forEach((b, i) =>
+            b.setAttribute('aria-pressed', colors[i] === color),
+          )
+        $('hex').textContent = color
+        $('hero').innerHTML = shape
+        $('hero').setAttribute('fill', color)
+        $('lockup').innerHTML = lock(
+          shape,
+          color === colors[0] ? color : '#FFFFFF',
+          '#FFFFFF',
+        )
+        $('app').innerHTML = appMark(shape, color, 29) + appMark(shape, color)
+        $('sizes').innerHTML = [16, 24, 32, 48]
+          .map((n) => svg(shape, color, undefined, n))
+          .join('')
+        file('get', toData(svg(shape, color, undefined, 128)), name + '.svg')
+        file(
+          'wordmark',
+          toData(
+            lock(shape, color, colors[1]).replace(
+              'width="100%"',
+              'width="526" height="128"',
+            ),
+          ),
+          name + '-lockup.svg',
+        )
+        $('png').removeAttribute('href')
+        $('avatar').removeAttribute('href')
+        exportPng('png', svg(shape, color), name + '.png', token)
+        exportPng('avatar', appMark(shape, color), name + '-avatar.png', token)
+      }
+      render()
+    </script>
+  </body>
+</html>

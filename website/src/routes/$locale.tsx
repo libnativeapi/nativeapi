@@ -1,13 +1,8 @@
 import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
 import { HomePage } from './index'
 import { getGithubStats } from '@/lib/github-stats'
-import {
-  getMessages,
-  isLocale,
-  localePath,
-  locales,
-  type Locale,
-} from '@/lib/i18n'
+import { isLocale, type Locale } from '@/lib/i18n'
+import { homeHead } from '@/lib/seo'
 
 export const Route = createFileRoute('/$locale')({
   beforeLoad: ({ params }) => {
@@ -18,22 +13,10 @@ export const Route = createFileRoute('/$locale')({
       throw notFound()
     }
   },
-  head: ({ params }) => {
-    const locale = isLocale(params.locale) ? params.locale : 'en'
-    const copy = getMessages(locale)
-
-    return {
-      meta: [
-        { title: copy.metadata.title },
-        { name: 'description', content: copy.metadata.description },
-      ],
-      links: locales.map(item => ({
-        rel: 'alternate',
-        hrefLang: item,
-        href: localePath(item),
-      })),
-    }
-  },
+  head: ({ params, matches }) =>
+    isLocale(params.locale) && !matches.some(match => match.globalNotFound)
+      ? homeHead(params.locale)
+      : {},
   loader: () => getGithubStats(),
   component: LocalizedHomePage,
 })

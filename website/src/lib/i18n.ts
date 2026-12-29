@@ -38,9 +38,9 @@ const messages = {
     languageName: 'English',
     languages: sharedLanguages,
     metadata: {
-      title: 'nativeapi - Native desktop APIs for every language',
+      title: 'NativeAPI — Cross-platform native APIs for seven languages',
       description:
-        'nativeapi gives Dart/Flutter, Rust, C#, JavaScript/TypeScript, Python, Go and Swift one native API for windows, tray icons, menus, displays, keyboard, dialogs and storage, built on a single C++ core.',
+        'Access native windows, menus, clipboard and storage through one C++ core with seven language bindings. Android and iOS support a subset of the APIs.',
     },
     header: {
       menu: 'Menu',
@@ -55,15 +55,15 @@ const messages = {
     },
     home: {
       badge: 'Open source · Work in progress',
-      heroLine1: 'Native desktop APIs',
+      heroLine1: 'Cross-platform APIs',
       heroLine2: 'for ',
-      heroHighlight: 'every language',
+      heroHighlight: 'seven languages',
       heroDescription:
         'Windows, tray icons, menus, displays, keyboard, dialogs and storage — implemented once in C++ on each platform, with generated bindings for Dart/Flutter, Rust, C#, JavaScript/TypeScript, Python, Go and Swift.',
       installCta: 'Get started',
       readDocs: 'Read the docs',
-      heroNote: 'macOS, Windows and Linux — plus Android and iOS from Dart',
-      trustLabels: ['Language bindings', 'Platforms', 'GitHub Stars', 'License'],
+      heroNote: 'macOS, Windows, Linux, Android, iOS, HarmonyOS PC and WASI. API availability varies by binding and platform.',
+      trustLabels: ['Language bindings', 'Build targets', 'GitHub Stars', 'License'],
       problem:
         'Every UI toolkit ends up rewriting the same platform glue: window chrome, tray icons, native menus, multi-monitor geometry — once per language, once per OS.',
       problemContinuation:
@@ -72,7 +72,7 @@ const messages = {
       featuresEyebrow: 'What it covers',
       featuresTitle: 'The native layer your framework is missing',
       featuresDescription:
-        'The parts of a desktop app that live outside the canvas, with the same names and behaviour in every binding.',
+        'Use native windows, menus and system services from your language of choice.',
       featureItems: [
         {
           category: 'Windows',
@@ -115,7 +115,7 @@ const messages = {
         {
           title: 'Consistent everywhere',
           description:
-            'The same objects, events and semantics in every language and on every OS, so knowledge and bug fixes carry across.',
+            'The same objects, events and semantics across supported languages and platforms, so knowledge and bug fixes carry across.',
         },
         {
           title: 'Always in sync',
@@ -136,9 +136,9 @@ const messages = {
             'Open a window, add a tray icon, read the displays — with the types and naming your language expects.',
         },
         {
-          title: 'Run on every desktop',
+          title: 'Run on your target platform',
           description:
-            'The same code drives the native implementation on macOS, Windows and Linux.',
+            'Check which APIs your platform supports and configure the mobile host when needed.',
         },
       ],
       nativeCli: 'One repository, one core, seven bindings — all MIT licensed',
@@ -151,12 +151,12 @@ const messages = {
         {
           question: 'What is nativeapi?',
           answer:
-            'nativeapi is a C++ library with native implementations of desktop system APIs — windows, tray icons, menus, displays, keyboard, dialogs, storage and more — plus generated bindings that expose it to Dart/Flutter, Rust, C#, JavaScript/TypeScript, Python, Go and Swift.',
+            'nativeapi is a C++ library with native implementations of system APIs — windows, tray icons, menus, displays, keyboard, dialogs, storage and more — plus generated bindings that expose it to Dart/Flutter, Rust, C#, JavaScript/TypeScript, Python, Go and Swift.',
         },
         {
           question: 'Which languages and platforms are supported?',
           answer:
-            'Every binding runs on macOS, Windows and Linux. The Dart binding also runs on Android and iOS. The Dart and Rust packages are published; the C#, JavaScript, Python, Go and Swift bindings are built from source for now.',
+            'All seven bindings target macOS, Windows and Linux. Dart exposes selected APIs on Android and iOS. Swift also builds for HarmonyOS PC and WASI. The Dart and Rust packages are published; the C#, JavaScript, Python, Go and Swift bindings are built from source for now.',
         },
         {
           question: 'Is it ready for production?',
@@ -193,7 +193,7 @@ const messages = {
       ],
     },
     footer: {
-      tagline: 'Native desktop APIs for every language.',
+      tagline: 'Cross-platform native APIs for seven languages.',
       taglineSecond: 'One C++ core, generated bindings.',
       columns: [
         {
@@ -215,9 +215,9 @@ const messages = {
     languageName: '日本語',
     languages: sharedLanguages,
     metadata: {
-      title: 'nativeapi - あらゆる言語のためのネイティブデスクトップ API',
+      title: 'NativeAPI — クロスプラットフォームのネイティブ API',
       description:
-        'nativeapi は、ウィンドウ、トレイアイコン、メニュー、ディスプレイ、キーボード、ダイアログ、ストレージのネイティブ API を、1つの C++ コアから Dart/Flutter、Rust、C#、JavaScript/TypeScript、Python、Go、Swift に提供します。',
+        '共通の C++ コアと 7 つの言語バインディングから、ウィンドウ、メニュー、クリップボード、ストレージを操作できます。Android と iOS では一部の API を利用できます。',
     },
     header: {
       menu: 'メニュー',
@@ -232,14 +232,14 @@ const messages = {
     },
     home: {
       badge: 'オープンソース · 開発中',
-      heroLine1: 'ネイティブデスクトップ API を',
+      heroLine1: 'ネイティブ API を',
       heroLine2: '',
-      heroHighlight: 'あらゆる言語へ',
+      heroHighlight: '7 つの言語へ',
       heroDescription:
         'ウィンドウ、トレイアイコン、メニュー、ディスプレイ、キーボード、ダイアログ、ストレージ。各プラットフォーム向けに C++ で一度だけ実装し、Dart/Flutter、Rust、C#、JavaScript/TypeScript、Python、Go、Swift のバインディングを自動生成します。',
       installCta: '始める',
       readDocs: 'ドキュメントを読む',
-      heroNote: 'macOS、Windows、Linux に対応。Dart では Android と iOS も',
+      heroNote: 'macOS、Windows、Linux、Android、iOS、HarmonyOS PC、WASI。利用できる API は言語と環境によって異なります。',
       trustLabels: ['言語バインディング', 'プラットフォーム', 'GitHub Stars', 'ライセンス'],
       problem:
         'UI ツールキットはどれも、ウィンドウの装飾、トレイアイコン、ネイティブメニュー、マルチモニターの座標といった同じプラットフォーム処理を、言語ごと・OS ごとに書き直しています。',
@@ -249,7 +249,7 @@ const messages = {
       featuresEyebrow: '対応範囲',
       featuresTitle: 'フレームワークに足りないネイティブ層',
       featuresDescription:
-        'キャンバスの外にあるデスクトップアプリの機能を、すべてのバインディングで同じ名前と挙動で提供します。',
+        '使い慣れた言語から、ネイティブのウィンドウ、メニュー、システムサービスを利用できます。',
       featureItems: [
         {
           category: 'ウィンドウ',
@@ -313,9 +313,9 @@ const messages = {
             'ウィンドウを開き、トレイアイコンを追加し、ディスプレイを読み取る。言語に合った型と命名で。',
         },
         {
-          title: 'すべてのデスクトップで実行',
+          title: '対象の環境で実行',
           description:
-            '同じコードが macOS、Windows、Linux のネイティブ実装を動かします。',
+            '対象の環境で使える API を確認し、必要に応じてモバイル側のホストを設定します。',
         },
       ],
       nativeCli: '1つのリポジトリ、1つのコア、6つのバインディング。すべて MIT ライセンス',
@@ -328,12 +328,12 @@ const messages = {
         {
           question: 'nativeapi とは？',
           answer:
-            'ウィンドウ、トレイアイコン、メニュー、ディスプレイ、キーボード、ダイアログ、ストレージなどのデスクトップシステム API をネイティブ実装した C++ ライブラリと、それを Dart/Flutter、Rust、C#、JavaScript/TypeScript、Python、Go、Swift に公開する生成バインディングです。',
+            'ウィンドウ、トレイアイコン、メニュー、ディスプレイ、キーボード、ダイアログ、ストレージなどのシステム API をネイティブ実装した C++ ライブラリと、それを Dart/Flutter、Rust、C#、JavaScript/TypeScript、Python、Go、Swift に公開する生成バインディングです。',
         },
         {
           question: 'どの言語とプラットフォームに対応していますか？',
           answer:
-            'すべてのバインディングが macOS、Windows、Linux で動作し、Dart バインディングは Android と iOS にも対応します。Dart と Rust のパッケージは公開済みで、C#、JavaScript、Python、Go、Swift は現在ソースからビルドします。',
+            '全バインディングが macOS、Windows、Linux に対応します。Dart では Android と iOS で一部の API を利用でき、Swift では HarmonyOS PC と WASI 向けにもビルドできます。Dart と Rust のパッケージは公開済みで、C#、JavaScript、Python、Go、Swift は現在ソースからビルドします。',
         },
         {
           question: '本番環境で使えますか？',
@@ -370,7 +370,7 @@ const messages = {
       ],
     },
     footer: {
-      tagline: 'ネイティブデスクトップ API をあらゆる言語へ。',
+      tagline: '7 つの言語で使えるネイティブ API。',
       taglineSecond: '1つの C++ コアと生成バインディング。',
       columns: [
         { title: '製品', links: ['始める', '機能', 'GitHub'] },
@@ -389,9 +389,9 @@ const messages = {
     languageName: '简体中文',
     languages: sharedLanguages,
     metadata: {
-      title: 'nativeapi - 面向所有语言的原生桌面 API',
+      title: 'NativeAPI — 面向七种语言的跨平台原生 API',
       description:
-        'nativeapi 基于同一个 C++ 核心，为 Dart/Flutter、Rust、C#、JavaScript/TypeScript、Python、Go 和 Swift 提供窗口、托盘图标、菜单、显示器、键盘、对话框与存储等原生 API。',
+        'NativeAPI 通过一个 C++ 核心为七种语言提供窗口、菜单、剪贴板和存储等系统接口。支持 macOS、Windows 和 Linux，Android 和 iOS 支持部分功能，Swift 还可面向 HarmonyOS PC 和 WASI 构建。',
     },
     header: {
       menu: '菜单',
@@ -406,15 +406,15 @@ const messages = {
     },
     home: {
       badge: '开源 · 开发中',
-      heroLine1: '原生桌面 API',
+      heroLine1: '跨平台原生 API',
       heroLine2: '',
-      heroHighlight: '适用于每一种语言',
+      heroHighlight: '支持七种语言',
       heroDescription:
         '窗口、托盘图标、菜单、显示器、键盘、对话框与存储——在各个平台上用 C++ 实现一次，再为 Dart/Flutter、Rust、C#、JavaScript/TypeScript、Python、Go 和 Swift 生成绑定。',
       installCta: '开始使用',
       readDocs: '阅读文档',
-      heroNote: '支持 macOS、Windows 和 Linux，Dart 还支持 Android 与 iOS',
-      trustLabels: ['语言绑定', '支持平台', 'GitHub Stars', '开源许可'],
+      heroNote: '支持 macOS、Windows、Linux、Android、iOS、HarmonyOS PC 和 WASI。可用 API 因语言和平台而异。',
+      trustLabels: ['语言绑定', '构建目标', 'GitHub Stars', '开源许可'],
       problem:
         '每个 UI 框架最终都要重写同一套平台胶水代码：窗口外观、托盘图标、原生菜单、多显示器坐标——每种语言一遍，每个系统一遍。',
       problemContinuation:
@@ -423,7 +423,7 @@ const messages = {
       featuresEyebrow: '覆盖范围',
       featuresTitle: '你的框架所缺少的原生层',
       featuresDescription:
-        '桌面应用中画布之外的那部分能力，在每个绑定里都有相同的命名与行为。',
+        '用熟悉的语言调用原生窗口、菜单和系统服务。',
       featureItems: [
         {
           category: '窗口',
@@ -487,8 +487,8 @@ const messages = {
             '打开窗口、添加托盘图标、读取显示器信息——使用你的语言习惯的类型和命名。',
         },
         {
-          title: '运行在每个桌面',
-          description: '同一份代码在 macOS、Windows 和 Linux 上驱动原生实现。',
+          title: '在目标平台运行',
+          description: '检查目标平台支持的 API。部分移动端功能还需要配置宿主应用。',
         },
       ],
       nativeCli: '一个仓库、一个核心、七种绑定，全部以 MIT 许可开源',
@@ -501,12 +501,12 @@ const messages = {
         {
           question: 'nativeapi 是什么？',
           answer:
-            'nativeapi 是一个 C++ 库，原生实现了窗口、托盘图标、菜单、显示器、键盘、对话框、存储等桌面系统 API，并通过生成的绑定提供给 Dart/Flutter、Rust、C#、JavaScript/TypeScript、Python、Go 和 Swift。',
+            'nativeapi 是一个 C++ 库，原生实现了窗口、托盘图标、菜单、显示器、键盘、对话框、存储等系统 API，并通过生成的绑定提供给 Dart/Flutter、Rust、C#、JavaScript/TypeScript、Python、Go 和 Swift。',
         },
         {
           question: '支持哪些语言和平台？',
           answer:
-            '所有绑定都运行在 macOS、Windows 和 Linux 上，Dart 绑定还支持 Android 和 iOS。Dart 与 Rust 的包已经发布；C#、JavaScript、Python、Go 和 Swift 目前需从源码构建。',
+            '所有绑定都支持 macOS、Windows 和 Linux。Dart 在 Android 和 iOS 上支持部分 API，Swift 还可面向 HarmonyOS PC 和 WASI 构建。Dart 与 Rust 的包已经发布；C#、JavaScript、Python、Go 和 Swift 目前需从源码构建。',
         },
         {
           question: '可以用于生产环境吗？',
@@ -543,7 +543,7 @@ const messages = {
       ],
     },
     footer: {
-      tagline: '面向所有语言的原生桌面 API。',
+      tagline: '面向七种语言的跨平台原生 API。',
       taglineSecond: '一个 C++ 核心，自动生成绑定。',
       columns: [
         { title: '产品', links: ['开始使用', '功能', 'GitHub'] },

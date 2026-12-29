@@ -15,13 +15,21 @@ import 'callbacks.dart';
 ///
 /// Similar to Web Storage's localStorage, this provides persistent storage for non-sensitive application data. Data is stored in plain text.
 ///
+/// ```cpp
+/// if (nativeapi::Preferences::IsSupported()) {
+///   nativeapi::Preferences prefs("settings");
+///   prefs.Set("theme", "dark");
+///   auto theme = prefs.GetOptional("theme");
+/// }
+/// ```
+///
 /// **Note:** Platform availability:
-/// - macOS: ✅ NSUserDefaults
-/// - Windows: ✅ Registry (HKEY_CURRENT_USER) or INI files
-/// - Linux: ✅ Configuration files (XDG Base Directory)
-/// - Android: ❌ Not implemented - Mutations fail and getters return defaults
-/// - iOS: ❌ Not implemented - Mutations fail and getters return defaults
-/// - OHOS: NDK Preferences in the application sandbox (API 23+); writes, removals and clearing flush before returning. Instances with the same exact scope share a synchronized SDK store until the final nativeapi owner closes. SDK key/value/filename limits apply; embedded NUL keys/values are rejected.
+/// - macOS: ✅ Fully supported - NSUserDefaults suite per scope
+/// - Windows: ✅ Fully supported - Registry (HKEY_CURRENT_USER)
+/// - Linux: ✅ Fully supported - Configuration files (XDG Base Directory)
+/// - Android: ✅ Fully supported - SharedPreferences (requires Android runtime initialization)
+/// - iOS: ✅ Fully supported - NSUserDefaults (prefixed in standardUserDefaults; scopes starting with "group." use initWithSuiteName: for App Group sharing)
+/// - OpenHarmony: ✅ Fully supported - NDK Preferences in the application sandbox (API 23+); writes, removals and clearing flush before returning. Instances with the same exact scope share a synchronized SDK store until the final nativeapi owner closes. SDK key/value/filename limits apply; embedded NUL keys/values are rejected.
 ///
 /// **Warning:** Do not store sensitive data (passwords, tokens) here. Use SecureStorage for sensitive data.
 class Preferences extends NativeHandle {
@@ -55,6 +63,13 @@ class Preferences extends NativeHandle {
     pkg_ffi.calloc.free(scopeNative);
     if (handle == 0) return null;
     return Preferences.fromHandle(handle);
+  }
+
+  /// Checks whether persistent preferences storage is supported on the current platform.
+  ///
+  /// Returns: true if preferences storage is available; false when the platform backend is unavailable (for example on WASI, or on Android before the Android runtime is initialized).
+  static bool isSupported() {
+    return c.native_preferences_is_supported();
   }
 
   /// Set a key-value pair.
@@ -92,6 +107,23 @@ class Preferences extends NativeHandle {
     );
     pkg_ffi.calloc.free(keyNative);
     pkg_ffi.calloc.free(defaultValueNative);
+    return NativeFfi.consumeCString(resultPointer);
+  }
+
+  /// Returns the stored UTF-8 value for `key`, or std::nullopt when `key` does not exist.
+  ///
+  /// Unlike Get(), this distinguishes a missing key (std::nullopt) from a key stored with an empty string value ("").
+  ///
+  /// - `key`: The key to retrieve
+  ///
+  /// Returns: The stored UTF-8 value if `key` exists, or std::nullopt if absent or unreadable
+  String? getOptional(String key) {
+    final keyNative = key.toNativeUtf8().cast<ffi.Char>();
+    final resultPointer = c.native_preferences_get_optional(
+      nativeHandle,
+      keyNative,
+    );
+    pkg_ffi.calloc.free(keyNative);
     return NativeFfi.consumeCString(resultPointer);
   }
 

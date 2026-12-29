@@ -17,6 +17,15 @@ public struct native_file_read_text_result_t
 }
 
 [StructLayout(LayoutKind.Sequential)]
+public struct native_disk_space_t
+{
+    public byte success;
+    public ulong total_bytes;
+    public ulong used_bytes;
+    public ulong available_bytes;
+}
+
+[StructLayout(LayoutKind.Sequential)]
 public struct native_file_watch_event_t
 {
     public int type;
@@ -32,6 +41,10 @@ public static partial class Interop
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
     public static extern bool native_file_manager_is_directory_watching_supported();
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool native_file_manager_is_disk_space_supported();
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
@@ -64,7 +77,13 @@ public static partial class Interop
     public static extern IntPtr native_file_manager_get_user_state_directory();
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern native_disk_space_t native_file_manager_get_disk_space_for_path([MarshalAs(UnmanagedType.LPUTF8Str)] string? path);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern native_file_read_text_result_t native_file_manager_read_utf8_text_file([MarshalAs(UnmanagedType.LPUTF8Str)] string? path, CULong maxBytes);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern native_string_list_t native_file_manager_get_disk_mount_points();
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern uint native_file_manager_watch_directory([MarshalAs(UnmanagedType.LPUTF8Str)] string? path);

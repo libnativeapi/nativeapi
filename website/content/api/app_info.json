@@ -8,7 +8,7 @@
       "kind": "singleton",
       "doc": {
         "summary": "Read-only metadata about the running application.",
-        "details": "AppInfo exposes what the platform packaging system records about the current process. Values are constant for the lifetime of the process; a getter whose value the platform cannot provide returns an empty string.\n\nPlatform sources:\n- macOS / iOS: the main bundle's Info.plist\n- Windows: the executable's version resource; the MSIX package identity when the app is packaged\n- Linux: the executable path (there is no standard metadata source)\n- Android: not available from this native layer\n- OpenHarmony: current bundle through the initialized ArkTS UI environment; the localized name uses the attached UIAbilityContext resource manager. Calls from workers marshal to that UI environment.\n\nTypical usage:\n\n```cpp\nauto& info = nativeapi::AppInfo::GetInstance();\nstd::string version = info.GetVersion();  // e.g. \"1.2.3\"\n```"
+        "details": "AppInfo exposes what the platform packaging system records about the current process. Values are constant for the lifetime of the process; a getter whose value the platform cannot provide returns an empty string.\n\nPlatform sources:\n- macOS / iOS: the main bundle's Info.plist\n- Windows: the executable's version resource; the MSIX package identity when the app is packaged\n- Linux: the executable path (there is no standard metadata source)\n- Android: package name inferred from the process name\n- OpenHarmony: current bundle through the initialized ArkTS UI environment; the localized name uses the attached UIAbilityContext resource manager. Calls from workers marshal to that UI environment.\n\nTypical usage:\n\n```cpp\nauto& info = nativeapi::AppInfo::GetInstance();\nstd::string version = info.GetVersion();  // e.g. \"1.2.3\"\n```"
       },
       "signatures": {
         "cpp": {
@@ -50,8 +50,13 @@
           "kind": "method",
           "doc": {
             "summary": "Get the user-visible application name.",
-            "details": "- macOS / iOS: CFBundleDisplayName, falling back to CFBundleName, then the process name\n- Windows: version resource ProductName, falling back to FileDescription, then the executable file name\n- Linux: the executable file name",
-            "returns": "The application name, or \"\" if unavailable."
+            "returns": "The application name, or \"\" if unavailable.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ CFBundleDisplayName, then CFBundleName, then the process name\n- Windows: ✅ ProductName, then FileDescription, then the executable name\n- Linux: ✅ GLib application name, falling back to the executable name\n- Android: ❌ Returns an empty string\n- iOS: ✅ CFBundleDisplayName, then CFBundleName, then the process name\n- OpenHarmony: ⚠️ Application label from the attached UIAbilityContext"
+              }
+            ]
           },
           "signatures": {
             "cpp": {
@@ -93,8 +98,13 @@
           "kind": "method",
           "doc": {
             "summary": "Get the stable application identifier.",
-            "details": "The reverse-DNS style identifier the platform knows the app by (what package_info_plus calls the package name):\n- macOS / iOS: the bundle identifier, e.g. \"com.example.myapp\"\n- Windows: the MSIX package family name; \"\" for unpackaged apps\n- Linux: \"\" (no standard identifier source)\n- OpenHarmony: the installed bundle name",
-            "returns": "The identifier, or \"\" if unavailable."
+            "returns": "The identifier, or \"\" if unavailable.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Bundle identifier\n- Windows: ⚠️ MSIX package family name, empty for unpackaged apps\n- Linux: ❌ Returns an empty string\n- Android: ⚠️ Process name up to the first colon, usually the package name\n- iOS: ✅ Bundle identifier\n- OpenHarmony: ⚠️ Bundle name from the initialized ArkTS environment"
+              }
+            ]
           },
           "signatures": {
             "cpp": {
@@ -136,8 +146,13 @@
           "kind": "method",
           "doc": {
             "summary": "Get the user-visible version string, e.g. \"1.2.3\".",
-            "details": "- macOS / iOS: CFBundleShortVersionString\n- Windows: version resource ProductVersion\n- OpenHarmony: bundle versionName",
-            "returns": "The version, or \"\" if unavailable."
+            "returns": "The version, or \"\" if unavailable.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ CFBundleShortVersionString\n- Windows: ✅ ProductVersion string, then FileVersion string, then the first three components of the fixed product version\n- Linux: ❌ Returns an empty string\n- Android: ❌ Returns an empty string\n- iOS: ✅ CFBundleShortVersionString\n- OpenHarmony: ⚠️ Bundle versionName from the initialized ArkTS environment"
+              }
+            ]
           },
           "signatures": {
             "cpp": {
@@ -179,8 +194,13 @@
           "kind": "method",
           "doc": {
             "summary": "Get the build number string, e.g. \"42\".",
-            "details": "- macOS / iOS: CFBundleVersion\n- Windows: the fourth component of the fixed file version\n- OpenHarmony: bundle versionCode as decimal text",
-            "returns": "The build number, or \"\" if unavailable."
+            "returns": "The build number, or \"\" if unavailable.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ CFBundleVersion\n- Windows: ✅ Fourth component of the fixed file version\n- Linux: ❌ Returns an empty string\n- Android: ❌ Returns an empty string\n- iOS: ✅ CFBundleVersion\n- OpenHarmony: ⚠️ Bundle versionCode as decimal text from the initialized ArkTS environment"
+              }
+            ]
           },
           "signatures": {
             "cpp": {

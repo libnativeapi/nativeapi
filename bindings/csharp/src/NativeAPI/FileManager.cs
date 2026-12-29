@@ -54,6 +54,37 @@ public struct FileReadTextResult
     }
 }
 
+public struct DiskSpace
+{
+    public bool Success;
+    public ulong TotalBytes;
+    public ulong UsedBytes;
+    public ulong AvailableBytes;
+
+    public DiskSpace(bool success, ulong totalBytes, ulong usedBytes, ulong availableBytes)
+    {
+        Success = success;
+        TotalBytes = totalBytes;
+        UsedBytes = usedBytes;
+        AvailableBytes = availableBytes;
+    }
+
+    internal static DiskSpace FromRaw(in native_disk_space_t raw)
+    {
+        return new DiskSpace(raw.success != 0, raw.total_bytes, raw.used_bytes, raw.available_bytes);
+    }
+
+    internal native_disk_space_t ToRaw()
+    {
+        var raw = new native_disk_space_t();
+        raw.success = (byte)(Success ? 1 : 0);
+        raw.total_bytes = TotalBytes;
+        raw.used_bytes = UsedBytes;
+        raw.available_bytes = AvailableBytes;
+        return raw;
+    }
+}
+
 /// <summary>One FileWatchEvent, in its concrete form.</summary>
 public abstract record FileWatchEvent
 {
@@ -78,6 +109,16 @@ public sealed partial class FileManager
     private FileManager() { }
 
     public bool IsSupported() => Interop.native_file_manager_is_supported();
+
+    public bool IsDiskSpaceSupported() => Interop.native_file_manager_is_disk_space_supported();
+
+    public string[] GetDiskMountPoints()
+    {
+        var rawResult = Interop.native_file_manager_get_disk_mount_points();
+        return Interop.ConsumeStringList(ref rawResult);
+    }
+
+    public DiskSpace GetDiskSpaceForPath(string path) => DiskSpace.FromRaw(Interop.native_file_manager_get_disk_space_for_path(path));
 
     public bool IsDirectoryWatchingSupported() => Interop.native_file_manager_is_directory_watching_supported();
 

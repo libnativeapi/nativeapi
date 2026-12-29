@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils'
-import { BrandGradient, BrandMarkPaths } from './brand-icon'
+import markUrl from '@/assets/nativeapi.svg?inline'
 
 interface BrandLockupProps {
   className?: string
@@ -13,11 +13,8 @@ export function BrandLockup({ className }: BrandLockupProps) {
       role="img"
       aria-label="nativeapi"
     >
-      <defs>
-        <BrandGradient id="na-gradient-lockup" />
-      </defs>
       <title>nativeapi</title>
-      <BrandMarkPaths gradientId="na-gradient-lockup" />
+      <image href={markUrl} width={128} height={128} />
       <text
         x="140"
         y="96"

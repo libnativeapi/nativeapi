@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:ffi' as ffi;
+import 'dart:io' show Directory;
 import 'dart:typed_data';
 
 import 'package:cnativeapi/cnativeapi.dart' as c;
@@ -9,6 +10,26 @@ import 'package:nativeapi/src/callbacks.dart';
 import 'package:test/test.dart';
 
 void main() {
+  group('FileManager', () {
+    test('queries a directory and distinguishes a failed disk query', () {
+      const manager = FileManager.instance;
+      expect(manager.isDiskSpaceSupported(), isTrue);
+      final paths = manager.getDiskMountPoints();
+      expect(paths.toSet(), hasLength(paths.length));
+      final directory = Directory.systemTemp.createTempSync('nativeapi 空间 ');
+      try {
+        final space = manager.getDiskSpaceForPath(directory.path);
+        expect(space.success, isTrue);
+        expect(space.totalBytes, greaterThan(0));
+        expect(space.usedBytes, inInclusiveRange(0, space.totalBytes));
+        expect(space.availableBytes, inInclusiveRange(0, space.totalBytes));
+      } finally {
+        directory.deleteSync();
+      }
+      expect(manager.getDiskSpaceForPath(directory.path).success, isFalse);
+    });
+  });
+
   group('Preferences', () {
     test('roundtrips UTF-8, empty strings, and idempotent dispose', () {
       final scope =

@@ -1,6 +1,7 @@
 import { notFound } from '@tanstack/react-router'
 import index from '@/content/api-gen/index.json'
-import { locales, localizedPath, type Locale } from '@/lib/i18n'
+import { localizedPath, type Locale } from '@/lib/i18n'
+import { pageHead } from '@/lib/seo'
 
 /*
  * The API reference, compiled by scripts/build-api.mjs from the JSON that
@@ -122,20 +123,36 @@ export function findApiSymbol(key: string) {
 
 /** Title, description and hreflang links of an API page. */
 export function apiHead(locale: Locale, lang: string, module?: ApiModule) {
-  const label = apiLanguage(lang)?.label ?? lang
-  const title = module
-    ? `${module.header} (${label}) — nativeapi API`
-    : `${label} API reference — nativeapi`
-  const item = module?.items[0]
+  const binding = apiLanguage(lang)
+  if (!binding) return {}
+  const { label } = binding
+  const subject = module ? `${module.header} · ${label}` : label
+  const reference = {
+    en: 'API reference',
+    zh: 'API 参考',
+    ja: 'API リファレンス',
+  }[locale]
+  const symbols = module?.items
+    .flatMap(item => item.signatures[lang]?.name ?? [])
+    .slice(0, 4)
+    .join(locale === 'en' ? ', ' : '、')
   const description =
-    item?.doc?.summary?.replace(/<[^>]+>/g, '') ??
-    `Every class, method, enum and event of nativeapi as the ${label} binding spells it.`
-  return {
-    meta: [{ title }, { name: 'description', content: description }],
-    links: locales.map(other => ({
-      rel: 'alternate',
-      hrefLang: other,
-      href: apiPath(other, lang, module?.id),
-    })),
-  }
+    module && symbols
+      ? {
+          en: `Explore ${module.header} in NativeAPI for ${label}. View signatures and documentation for ${symbols}.`,
+          zh: `查阅 NativeAPI 的 ${label} 版 ${module.header} 模块，了解 ${symbols} 的签名和用法。`,
+          ja: `NativeAPI の ${label} 向け ${module.header} で、${symbols} のシグネチャと使い方を確認できます。`,
+        }
+      : {
+          en: `Browse NativeAPI modules, classes, methods, enums and events for ${label}.`,
+          zh: `按模块查阅 NativeAPI 的 ${label} 接口，包括类、方法、枚举和事件。`,
+          ja: `NativeAPI の ${label} 向けクラス、メソッド、列挙型、イベントをモジュールごとに参照できます。`,
+        }
+  return pageHead({
+    locale,
+    path: apiPath('en', lang, module?.id),
+    title: `${subject} ${reference} — NativeAPI`,
+    description: description[locale],
+    article: !!module,
+  })
 }
