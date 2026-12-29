@@ -28,6 +28,7 @@ library;
 
 export 'package:nativeapi/nativeapi.dart'
     hide
+        AppInfo,
         Brightness,
         Checkbox,
         Clipboard,
@@ -45,6 +46,7 @@ export 'package:nativeapi/nativeapi.dart'
         TextRange,
         View;
 
+export 'src/app_info.dart' show AppInfo;
 export 'src/conversions.dart';
 export 'src/widgets/context_menu_region.dart';
 export 'src/widgets/drag_out_area.dart';
