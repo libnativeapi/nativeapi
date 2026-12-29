@@ -94,7 +94,7 @@ class SecureReadResult {
 /// ```
 ///
 /// **Note:** Platform availability:
-/// - macOS: ✅ Fully supported - Security.framework Keychain (kSecClassGenericPassword, kSecAttrService = scope, kSecAttrAccount = key, all four kSecAttrAccessible* levels).
+/// - macOS: Data Protection Keychain only (10.15+). The signed host must have a provisioned application identifier. Items are scoped to that private access group. No synchronization, lookup or migration of login keychain items.
 /// - Windows: ✅ Fully supported - Win32 DPAPI (CryptProtectData/CryptUnprotectData with CRYPTPROTECT_UI_FORBIDDEN) stored per scope under %LOCALAPPDATA%.
 /// - Linux: ⚠️ Runtime-dependent - Dynamically loads libsecret-1.so.0 (freedesktop Secret Service over D-Bus); IsSupported() returns false when no Secret Service daemon is available and never falls back to plaintext.
 /// - Android: ✅ Fully supported - AndroidKeyStore hardware-backed 256-bit AES/GCM/NoPadding with key-bound AAD (setUnlockedDeviceRequired on API 28+ for WhenUnlocked*), persisted in private SharedPreferences or noBackupFilesDir (*ThisDeviceOnly); requires android_runtime initialization.
@@ -137,7 +137,7 @@ class SecureStorage extends NativeHandle {
   /// Returns: true if the platform secure storage backend is available; false otherwise.
   ///
   /// **Note:** Platform availability:
-  /// - macOS: ✅ Fully supported - Security.framework Keychain is available.
+  /// - macOS: Checks OS support (10.15+). Access still requires a signed, provisioned host.
   /// - Windows: ✅ Fully supported - Win32 DPAPI and %LOCALAPPDATA% are available.
   /// - Linux: ⚠️ Runtime-dependent - Returns true only when libsecret-1.so.0 and a Secret Service daemon are reachable.
   /// - Android: ⚠️ Runtime-dependent - Returns true when Android runtime is initialized on API 23+.
@@ -185,6 +185,31 @@ class SecureStorage extends NativeHandle {
   SecureStorageAccessibility get accessibility {
     final raw = c.native_secure_storage_get_accessibility(nativeHandle);
     return SecureStorageAccessibility.fromValue(raw.value);
+  }
+
+  /// Sets whether subsequent operations may prompt for user authentication.
+  ///
+  /// Defaults to true. Set to false before background access. This setting is local to this instance and does not change item accessibility. When silent access is unavailable, reads report Unsupported, mutations and Contains return false, and enumeration returns an empty collection. Get returns its default value. Use Read or ReadBase64 to distinguish failure from absence.
+  ///
+  /// - `value`: Whether the system may prompt the user.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: Uses a noninteractive authentication context when disabled (10.15+). A missing application identifier or required interaction yields AccessDenied.
+  /// - Windows: DPAPI always forbids UI, regardless of this setting.
+  /// - Linux: Silent access is unsupported. Disabled operations fail before D-Bus access.
+  /// - Android: Silent access is unsupported. Disabled operations fail before storage access.
+  /// - iOS: Uses a noninteractive authentication context when disabled (11+).
+  /// - OpenHarmony: Silent access is unsupported. Disabled operations fail before storage access.
+  /// - WebAssembly: Records the setting. Storage remains unsupported.
+  set isInteractionAllowed(bool value) {
+    c.native_secure_storage_set_interaction_allowed(nativeHandle, value);
+  }
+
+  /// Whether this instance allows user interaction. Defaults to true.
+  ///
+  /// **See also:** SetInteractionAllowed() for platform availability.
+  bool get isInteractionAllowed {
+    return c.native_secure_storage_is_interaction_allowed(nativeHandle);
   }
 
   /// Set a key-value pair.

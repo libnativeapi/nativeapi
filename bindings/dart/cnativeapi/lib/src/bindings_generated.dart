@@ -3910,6 +3910,13 @@ native_secure_storage_accessibility_t native_secure_storage_get_accessibility(
 ) => native_secure_storage_accessibility_t.fromValue(
   _native_secure_storage_get_accessibility(secure_storage),
 );
+@Native<Void Function(native_secure_storage_t, Bool)>()
+external void native_secure_storage_set_interaction_allowed(
+  int secure_storage,
+  bool is_interaction_allowed,
+);
+@Native<Bool Function(native_secure_storage_t)>()
+external bool native_secure_storage_is_interaction_allowed(int secure_storage);
 @Native<Bool Function(native_secure_storage_t, Pointer<Char>, Pointer<Char>)>()
 external bool native_secure_storage_set(
   int secure_storage,

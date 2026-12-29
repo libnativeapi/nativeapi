@@ -81,6 +81,18 @@ impl SecureStorage {
         }
     }
 
+    pub fn set_interaction_allowed(&self, is_interaction_allowed: bool) {
+        unsafe {
+            cnativeapi::native_secure_storage_set_interaction_allowed(self.handle, is_interaction_allowed);
+        }
+    }
+
+    pub fn is_interaction_allowed(&self) -> bool {
+        unsafe {
+            cnativeapi::native_secure_storage_is_interaction_allowed(self.handle)
+        }
+    }
+
     pub fn set(&self, key: &str, value: &str) -> bool {
         let key_native = CString::new(key).expect("string argument contains interior nul byte");
         let value_native = CString::new(value).expect("string argument contains interior nul byte");

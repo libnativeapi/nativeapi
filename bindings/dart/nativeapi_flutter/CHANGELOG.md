@@ -1,5 +1,8 @@
 ## Unreleased
 
+- **Breaking change (macOS)**. `SecureStorage` now uses only the Data Protection Keychain (macOS 10.15+). Sign and provision the host with its private app identifier. Existing login keychain entries are neither read nor migrated. Users may need to sign in again.
+- Set `isInteractionAllowed = false` on a storage instance to prohibit authentication prompts. Interaction is allowed by default.
+
 - `AppInfo.instance` reports the packaged Flutter version and build number separately on Windows and Linux. Name and identifier still use native values.
 - **Breaking change** for callers importing both packages without prefixes. Prefix `package:nativeapi/nativeapi.dart` to distinguish its raw `AppInfo` from the Flutter implementation.
 

@@ -892,6 +892,8 @@ class SecureStorage {
   static bool isAvailable() => unsupported();
   set accessibility(SecureStorageAccessibility value) => unsupported();
   SecureStorageAccessibility get accessibility => unsupported();
+  set isInteractionAllowed(bool value) => unsupported();
+  bool get isInteractionAllowed => unsupported();
   bool set(String key, String value) => unsupported();
   String? get(String key, String defaultValue) => unsupported();
   bool remove(String key) => unsupported();

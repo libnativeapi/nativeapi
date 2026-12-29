@@ -54,6 +54,21 @@ napi_value Js_native_secure_storage_get_accessibility(napi_env env, napi_callbac
   return Value::Number(static_cast<double>(result)).ToJs(env);
 }
 
+napi_value Js_native_secure_storage_set_interaction_allowed(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  bool p0 = {}; NATIVEAPI_CHECK(GetBool(env, args[1], &p0));
+  OnMainThread([&] { return native_secure_storage_set_interaction_allowed(self, p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_secure_storage_is_interaction_allowed(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_secure_storage_is_interaction_allowed(self); });
+  return Value::Bool(result).ToJs(env);
+}
+
 napi_value Js_native_secure_storage_set(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   Arena arena;
@@ -188,6 +203,8 @@ void RegisterSecureStorage(napi_env env, napi_value exports) {
   Export(env, exports, "native_secure_storage_is_available", Js_native_secure_storage_is_available);
   Export(env, exports, "native_secure_storage_set_accessibility", Js_native_secure_storage_set_accessibility);
   Export(env, exports, "native_secure_storage_get_accessibility", Js_native_secure_storage_get_accessibility);
+  Export(env, exports, "native_secure_storage_set_interaction_allowed", Js_native_secure_storage_set_interaction_allowed);
+  Export(env, exports, "native_secure_storage_is_interaction_allowed", Js_native_secure_storage_is_interaction_allowed);
   Export(env, exports, "native_secure_storage_set", Js_native_secure_storage_set);
   Export(env, exports, "native_secure_storage_get", Js_native_secure_storage_get);
   Export(env, exports, "native_secure_storage_remove", Js_native_secure_storage_remove);

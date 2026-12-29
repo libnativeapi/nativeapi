@@ -1,3 +1,8 @@
+## Unreleased
+
+- **Breaking change (macOS)**. `SecureStorage` now uses only the Data Protection Keychain (macOS 10.15+). Sign and provision the host with its private app identifier. Existing login keychain entries are neither read nor migrated. Users may need to sign in again.
+- Set `native_secure_storage_set_interaction_allowed(handle, false)` on a storage instance to prohibit authentication prompts. Interaction is allowed by default.
+
 ## 0.6.4
 
 - Add `include_modules` and `exclude_modules` build hook options and the corresponding `NATIVEAPI_INCLUDE_MODULES` and `NATIVEAPI_EXCLUDE_MODULES` environment variables. The hook resolves source dependencies and platform libraries from the core module manifest.

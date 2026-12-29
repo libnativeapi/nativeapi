@@ -68,6 +68,37 @@ fn main() {
 }
 ```
 
+## Secure storage on macOS
+
+`SecureStorage` uses only the [Data Protection Keychain](https://developer.apple.com/documentation/technotes/tn3137-on-mac-keychains).
+It never searches or migrates login keychain entries, and does not enable iCloud sync.
+Plan for users to sign in again after upgrading.
+
+Run in a user session. Sign and provision the host executable with its
+`com.apple.application-identifier` entitlement. Use distinct app identifiers for
+development and production. Each host reads and writes its own private access
+group, even when both use the same scope and key. An unprovisioned test runner
+can report `AccessDenied` even when the OS supports secure storage.
+
+Interaction is allowed by default. Disable it on the instance used by background
+tasks before starting work. Accessibility controls when an item can be decrypted.
+
+```rust
+use nativeapi::{SecureStorage, SecureStorageAccessibility};
+
+if let Some(store) = SecureStorage::with_scope("example.credentials") {
+    store.set_interaction_allowed(false);
+    store.set_accessibility(SecureStorageAccessibility::WhenUnlockedThisDeviceOnly);
+    let result = store.read("provider.fixture");
+    // Check result.status before using result.value.
+}
+```
+
+Only `NotFound` indicates a missing key. A locked keychain or a required prompt
+can produce `AccessDenied` during silent access. If the system cannot enforce
+silent access, reads fail with `Unsupported`. Writes return false on failure.
+Use a separate interactive instance for user-initiated operations.
+
 ## Raw FFI and build options
 
 Use `cargo add cnativeapi@0.6.4` if you call the C ABI directly. For example, the safe Rust method `TrayManager::is_supported()` wraps [`native_tray_manager_is_supported`](https://docs.rs/cnativeapi/latest/cnativeapi/fn.native_tray_manager_is_supported.html). The safe API manages handle lifetimes for you.
