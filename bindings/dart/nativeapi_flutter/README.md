@@ -55,6 +55,19 @@ Use Flutter 3.50 or later with Dart 3.14 or later.
 flutter pub add nativeapi_flutter
 ```
 
+## Read the packaged Flutter version
+
+```dart
+import 'package:nativeapi_flutter/nativeapi_flutter.dart';
+
+final version = AppInfo.instance.getVersion();
+final build = AppInfo.instance.getBuildNumber();
+```
+
+For a Flutter build of `2.3.4+57`, these calls return `2.3.4` and `57`. Windows uses the runner's version resource. Linux reads the bundled `data/flutter_assets/version.json` once, falling back to native values if the file is missing or invalid. The application name and identifier always come from the platform.
+
+To use both APIs, import `package:nativeapi/nativeapi.dart` with a prefix such as `na`. Use `na.AppInfo.instance` for the original platform values.
+
 ## Pin the current window
 
 This example uses `material_ui` for the button. If your project does not include it, run `flutter pub add material_ui`. Run the code as `lib/main.dart` on a desktop and press the button to toggle always on top.

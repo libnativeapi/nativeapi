@@ -55,6 +55,19 @@
 flutter pub add nativeapi_flutter
 ```
 
+## 读取 Flutter 构建版本
+
+```dart
+import 'package:nativeapi_flutter/nativeapi_flutter.dart';
+
+final version = AppInfo.instance.getVersion();
+final build = AppInfo.instance.getBuildNumber();
+```
+
+以 `2.3.4+57` 为例，两个方法分别返回 `2.3.4` 和 `57`。Windows 读取 Runner 的版本资源。Linux 首次查询时读取随应用打包的 `data/flutter_assets/version.json`，文件缺失或无效时回退到原生值。应用名称和标识符始终由平台提供。
+
+同时使用两个包时，请给 `package:nativeapi/nativeapi.dart` 设置导入前缀，例如 `na`。使用 `na.AppInfo.instance` 可以读取平台原始值。
+
 ## 切换窗口置顶
 
 示例中的按钮来自 `material_ui`。如果项目中还没有这个依赖，请先执行 `flutter pub add material_ui`。将以下代码放到桌面应用的 `lib/main.dart` 中运行。点击按钮即可切换窗口置顶状态。
