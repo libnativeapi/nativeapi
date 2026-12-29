@@ -9,6 +9,8 @@ import Darwin
 import ucrt
 #elseif canImport(Glibc)
 import Glibc
+#elseif canImport(Android)
+import Android
 #elseif canImport(Musl)
 import Musl
 #elseif canImport(WASILibc)

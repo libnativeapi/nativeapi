@@ -8,10 +8,13 @@ export const Route = createFileRoute('/$locale_/api/$lang/')({
     if (params.locale === 'en') {
       throw redirect({ to: '/api/$lang', params: { lang: params.lang } })
     }
-    if (!isLocale(params.locale) || !isApiLanguage(params.lang)) throw notFound()
+    if (!isLocale(params.locale) || !isApiLanguage(params.lang))
+      throw notFound()
   },
-  head: ({ params }) =>
-    apiHead(isLocale(params.locale) ? params.locale : 'en', params.lang),
+  head: ({ params, matches }) =>
+    isLocale(params.locale) && !matches.some(m => m.globalNotFound)
+      ? apiHead(params.locale, params.lang)
+      : {},
   component: LocalizedApiOverviewRoute,
 })
 

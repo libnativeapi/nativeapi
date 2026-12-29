@@ -4,7 +4,10 @@ import { ApiModulePage } from '../_components/api-page'
 
 export const Route = createFileRoute('/api/$lang/$module')({
   loader: ({ params }) => loadApiModule(params.lang, params.module),
-  head: ({ params, loaderData }) => apiHead('en', params.lang, loaderData),
+  head: ({ params, loaderData, matches }) =>
+    loaderData && !matches.some(m => m.globalNotFound)
+      ? apiHead('en', params.lang, loaderData)
+      : {},
   component: ApiModuleRoute,
 })
 

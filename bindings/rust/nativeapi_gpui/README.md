@@ -1,102 +1,121 @@
 # nativeapi_gpui
 
-[GPUI](https://www.gpui.rs) integration for [nativeapi](../nativeapi): GPUI
-owns the windows and draws everything in them, nativeapi reaches the platform
-window behind each one — for what GPUI does not offer (window shapes, visual
-effects, title-bar styles, parent windows, a drag that follows the mouse
-across windows, hit testing between windows, …).
+Use [nativeapi](https://crates.io/crates/nativeapi) in [GPUI](https://www.gpui.rs) apps on Linux, macOS and Windows. Convert geometry and colors, forward native events to GPUI entities and connect system tray menus to your UI.
 
-| | macOS | Windows | Linux |
-|:-:|:-:|:-:|:-:|
-| | ✅ | ✅ | — |
+English | [简体中文](https://github.com/libnativeapi/nativeapi/blob/main/bindings/rust/nativeapi_gpui/README-ZH.md) · [Installation](#installation) · [Rust guide](https://github.com/libnativeapi/nativeapi/blob/main/bindings/rust/README.md)
 
-On Linux nativeapi wraps a `GtkWindow*`, which GPUI does not use, so
-`native_window()` returns `None` there.
+## Linux, macOS and Windows
 
-## Usage
+| Feature | What you can do |
+| --- | --- |
+| Geometry and colors | [Convert points, sizes, bounds and colors](https://github.com/libnativeapi/nativeapi/blob/main/bindings/rust/nativeapi_gpui/src/conversions.rs) between GPUI and nativeapi. |
+| Events | [Forward window and drag events](https://github.com/libnativeapi/nativeapi/blob/main/bindings/rust/nativeapi_gpui/src/events.rs) from nativeapi to a GPUI entity. |
+| Tray menus | Update a [tray icon](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_tray_icon_example) and handle menu actions from GPUI. |
+
+On Linux, check `TrayManager::is_supported()` before showing tray controls. The desktop shell manages the tray menu.
+
+## GPUI window controls on macOS and Windows
+
+The window examples below use `WindowExt::native_window()` to wrap an `NSWindow` on macOS or an `HWND` on Windows. **On Linux this method returns `None`** because GPUI does not use the `GtkWindow` handle that nativeapi expects.
+
+### Customize a window
+
+| Feature | What you can do |
+| --- | --- |
+| Window controls | [Pin the window](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_window_example) or track size changes through its native handle. |
+| Custom title bar | [Hide the system title bar](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_window_title_bar_example) and add [drag and resize areas](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_window_drag_areas_example). |
+| Shapes and effects | [Clip the window](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_shaped_window_example) to a custom outline or apply a [translucent background](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_visual_effect_example). |
+
+### Coordinate multiple windows
+
+| Feature | What you can do |
+| --- | --- |
+| Window placement | [Arrange windows](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_multiple_window_example) in the primary display’s work area before showing them. |
+| Floating toolbar | Keep a [toolbar](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_floating_toolbar_example) with its parent as the window moves, resizes or minimizes. |
+| Detachable content | Drag a [panel](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_detachable_window_example) into its own window or move [tabs](https://github.com/libnativeapi/nativeapi/tree/main/examples/gpui_browser_tabs_example) between windows. |
+
+## Installation
+
+Add these dependencies to `Cargo.toml`. The `runtime_shaders` feature lets macOS apps build without the Xcode Metal toolchain. The native core requires CMake and a C++17 compiler.
 
 ```toml
 [dependencies]
-nativeapi = "0.6.3"
-nativeapi_gpui = "0.6.3"
-gpui = "0.2.2"
+nativeapi = "0.6.4"
+nativeapi_gpui = "0.6.4"
+gpui = { version = "0.2.2", features = ["runtime_shaders"] }
 ```
 
+## Pin a GPUI window on macOS or Windows
+
+Save this as `src/main.rs` and run `cargo run`. The window stays above ordinary windows.
+
 ```rust
-use gpui::{prelude::*, App, Application, WindowOptions};
-use nativeapi::window::VisualEffect;
+use gpui::{div, prelude::*, App, Application, Window, WindowOptions};
 use nativeapi_gpui::{defer_native, WindowExt};
 
-Application::new().run(|cx: &mut App| {
-    cx.open_window(WindowOptions::default(), |window, cx| {
-        // The nativeapi Window behind this GPUI window; keep it.
-        let native = window.native_window();
-        // Not inside this closure: see "Native calls and GPUI updates".
-        if let Some(native) = native {
-            defer_native(cx, move || {
-                native.set_visual_effect(VisualEffect::Hud);
+struct Panel;
+
+impl Render for Panel {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().p_4().child("Pinned window")
+    }
+}
+
+fn main() {
+    Application::new().run(|cx: &mut App| {
+        cx.open_window(WindowOptions::default(), |window, cx| {
+            if let Some(native) = window.native_window() {
+                defer_native(cx, move || native.set_always_on_top(true));
+            }
+            window.on_window_should_close(cx, |_, cx| {
+                cx.quit();
+                true
             });
-        }
-        cx.new(|_| MyView)
-    })
-    .unwrap();
-});
+            cx.new(|_| Panel)
+        })
+        .expect("failed to open window");
+        cx.activate(true);
+    });
+}
 ```
 
-## What it provides
+Use `defer_native` for calls that show, move, resize or restyle a window. The platform can report changes synchronously while GPUI is updating. Deferring the call lets GPUI process the new bounds and prevents stale layouts. Cache the native handle if you use it repeatedly.
 
-| API | |
-| --- | --- |
-| `WindowExt::native_window` | The nativeapi `Window` behind a `gpui::Window` (the `NSWindow*` on macOS, the `HWND` on Windows). Wrapping the same window twice gives the same id. |
-| `defer_native(cx, f)` | Runs a native call once the current GPUI update is over. |
-| `observe_window_events(cx, f)` | Delivers every `WindowEvent` to the entity `cx` belongs to, like GPUI's `cx.observe`. Returns a `NativeSubscription` that removes the listener when dropped (or `.detach()` it). |
-| `observe_drag_session(&session, cx, f)` | The same for a `WindowDragSession`. |
-| `ToNative` / `ToGpui` | `Point`, `Size`, `Bounds` / `Rectangle` and `Rgba` / `Hsla` / `Color` in both directions. |
-| `DragToMoveArea` | An element that moves the window when dragged and maximizes / restores it on a double click (the counterpart of nativeapi_flutter's widget of the same name). |
-| `DragToResizeArea` | Resize handles along the edges and corners of its content, with `resize_edge_size`, `resize_edge_color`, `resize_edge_margin` and `enabled_edges`. |
+## Add drag and resize areas
+
+Use this helper in a frameless window. Both elements defer native drag operations automatically. Double-click the move area to maximize or restore the window.
 
 ```rust
-DragToResizeArea::new("resize")
-    .resize_edge_size(px(6.))
-    .child(
-        div()
-            .size_full()
-            .child(DragToMoveArea::new("title-bar").h(px(40.)).child("My app"))
-            .child(content),
-    )
+use gpui::{div, prelude::*, px};
+use nativeapi_gpui::{DragToMoveArea, DragToResizeArea};
+
+fn window_content() -> impl IntoElement {
+    let bar = DragToMoveArea::new("title-bar").h(px(40.)).child("My app");
+    DragToResizeArea::new("resize")
+        .resize_edge_size(px(6.))
+        .child(div().size_full().child(bar).child("Window content"))
+}
 ```
 
-## Native calls and GPUI updates
+Use `resize_edge_margin`, `resize_edge_color` and `enabled_edges` to adjust the resize handles.
 
-Calls that move, resize, show or re-style a GPUI window (`set_bounds`,
-`set_content_bounds`, `set_size`, `maximize`, `set_title_bar_style`, `show`,
-…) make the platform report the change to GPUI synchronously. While an update
-is running — inside an event handler, an `update` closure, or the
-`open_window` build closure — GPUI cannot take that report and drops it, so the
-content keeps its old size (a black band where the title bar was, a layout
-that does not follow a resize). Make those calls through `defer_native`, or
-from a task.
+## Handle native events
 
-`start_dragging` and `start_resizing` track the mouse until the button is
-released and move or resize the window meanwhile, so the same applies; the drag
-areas already defer them.
+- `observe_window_events(cx, f)` delivers window events to a GPUI entity. Filter by window ID to track a single window.
+- `observe_drag_session(&session, cx, f)` forwards drag events to a GPUI task. If a new window reads the same entity while rendering, open it with `cx.defer`.
+- Keep the returned `NativeSubscription` alive. Dropping it removes the listener. Call `.detach()` to keep listening for the lifetime of the entity.
+- Use `ToNative` and `ToGpui` to convert points, sizes, bounds and colors.
 
-nativeapi calls its event listeners from the platform event loop, with no GPUI
-context and possibly in the middle of an update; `observe_window_events` and
-`observe_drag_session` queue the events and hand them to the entity from a
-GPUI task. They run inside an update of that entity: `cx.defer` the opening of
-a window whose view reads the entity, since GPUI draws a new window once before
-`open_window` returns.
+## Run the examples
 
-## Building
+Each GPUI example has its own Cargo workspace. To try another one, replace the example directory in the last command.
 
-This crate is not a member of the repository's root cargo workspace, and GPUI
-is left to the app to configure: to build GPUI on macOS without Xcode's Metal
-toolchain, enable its `runtime_shaders` feature in the app (the examples do).
-The crate's own tests enable it, so `cargo test` and `cargo clippy
---all-targets` work in this directory.
+```bash
+git clone --recursive https://github.com/libnativeapi/nativeapi.git
+cd nativeapi
+cargo run --manifest-path examples/gpui_tray_icon_example/Cargo.toml
+```
 
-## Examples
+## License
 
-Every `gpui_*` example in [`examples/`](../../../examples) uses it; the drag
-areas are shown in `gpui_window_drag_areas_example`.
+MIT

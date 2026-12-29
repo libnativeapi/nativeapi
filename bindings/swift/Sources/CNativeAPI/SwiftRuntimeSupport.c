@@ -349,7 +349,7 @@ void native_swift_timer_stop(uintptr_t timer_id) {
   }
 }
 
-#elif defined(__linux__) && !defined(__OHOS__)
+#elif defined(__linux__) && !defined(__OHOS__) && !defined(__ANDROID__)
 
 #include <dlfcn.h>
 #include <errno.h>
