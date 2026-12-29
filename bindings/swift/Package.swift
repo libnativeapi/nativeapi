@@ -226,6 +226,7 @@ var platformExcludesByName: [String: [String]] = [
   "linux": [],
   "windows": windowsActiveExcludes,
   "wasi": ["core/src/platform/wasi/compat"],
+  "android": [],
 ]
 
 if !includeModules.isEmpty || !excludeModules.isEmpty {
@@ -284,7 +285,7 @@ if !includeModules.isEmpty || !excludeModules.isEmpty {
 
   let sharedSources = collectSources(in: ["", "foundation", "capi"], skipping: existingCommonExcludes)
   var unionKeptCommon = Set<String>()
-  for plat in ["macos", "linux", "windows", "wasi"] {
+  for plat in ["macos", "linux", "windows", "wasi", "android"] {
     let platSkip = plat == "windows" ? existingWindowsExcludes : Set<String>()
     let platSources = collectSources(in: ["platform/\(plat)"], skipping: platSkip)
     let kept = computeKeptSources(platform: plat, allRelSources: sharedSources + platSources)
@@ -347,6 +348,8 @@ let linuxLinkerSettings: [LinkerSetting] =
   (manifest.platform_links["linux"]?.libs ?? []).map { .linkedLibrary($0, .when(platforms: [.linux])) }
 let windowsLinkerSettings: [LinkerSetting] =
   (manifest.platform_links["windows"]?.libs ?? []).map { .linkedLibrary($0, .when(platforms: [.windows])) }
+let androidLinkerSettings: [LinkerSetting] =
+  (manifest.platform_links["android"]?.libs ?? []).map { .linkedLibrary($0, .when(platforms: [.android])) }
 
 let package = Package(
   name: "NativeAPI",
@@ -415,12 +418,22 @@ let package = Package(
       cxxSettings: sharedCxxSettings
     ),
     .target(
+      name: "CNativeAPIPlatformAndroid",
+      path: "Sources/CNativeAPIPlatformAndroid",
+      exclude: platformExcludesByName["android"] ?? [],
+      sources: ["core/src/platform/android"],
+      publicHeadersPath: "include",
+      cxxSettings: sharedCxxSettings,
+      linkerSettings: androidLinkerSettings
+    ),
+    .target(
       name: "CNativeAPI",
       dependencies: [
         .target(name: "CNativeAPIPlatformMacOS", condition: .when(platforms: [.macOS])),
         .target(name: "CNativeAPIPlatformLinux", condition: .when(platforms: [.linux])),
         .target(name: "CNativeAPIPlatformWindows", condition: .when(platforms: [.windows])),
         .target(name: "CNativeAPIPlatformWASI", condition: .when(platforms: [.wasi])),
+        .target(name: "CNativeAPIPlatformAndroid", condition: .when(platforms: [.android])),
       ],
       path: "Sources/CNativeAPI",
       exclude: commonExcludes,
