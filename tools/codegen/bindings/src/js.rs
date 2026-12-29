@@ -32,7 +32,7 @@ use codegen_shared::naming::{
     c_param_type, c_release_user_data_param, c_remove_listener_symbol, c_struct_constant,
     c_struct_method_symbol, c_type_name, c_user_data_param, callback_has_payload,
     constructor_suffix, emitted_group, is_binding_accessor, struct_owns_memory, swift_method_name,
-    TypeOrigins, STRING_FREE_FN, STRING_LIST_FREE_FN, STRING_MAP_FREE_FN,
+    TypeOrigins, BYTES_FREE_FN, STRING_FREE_FN, STRING_LIST_FREE_FN, STRING_MAP_FREE_FN,
 };
 use codegen_shared::{emit, GeneratedFile};
 
@@ -282,6 +282,7 @@ fn value_expr(ty: &TypeRef, access: &str) -> String {
             format!("Value::Number(static_cast<double>({access}))")
         }
         TypeRef::String | TypeRef::CString => format!("Value::String({access})"),
+        TypeRef::Bytes => format!("CopyBytes({access})"),
         TypeRef::Struct { .. } => format!("ToValue({access})"),
         // A borrowed handle: valid for the duration of the callback only.
         TypeRef::Object { .. } => format!("Value::BigInt({access})"),
@@ -308,6 +309,7 @@ fn read_into(ty: &TypeRef, js: &str, target: &str) -> String {
             format!("GetNumber(env, {js}, {target})")
         }
         TypeRef::String | TypeRef::CString => format!("GetString(env, {js}, arena, {target})"),
+        TypeRef::Bytes => format!("GetBytes(env, {js}, arena, {target})"),
         TypeRef::Struct { .. } => format!("FromJs(env, {js}, {target}, arena)"),
         TypeRef::Object { .. } => format!("GetHandle(env, {js}, {target})"),
         TypeRef::Vector { .. } => format!("GetStringList(env, {js}, arena, {target})"),
@@ -589,6 +591,7 @@ fn param_needs_arena(ty: &TypeRef) -> bool {
     match ty {
         TypeRef::String
         | TypeRef::CString
+        | TypeRef::Bytes
         | TypeRef::Struct { .. }
         | TypeRef::Vector { .. }
         | TypeRef::Map { .. } => true,
@@ -658,6 +661,11 @@ fn render_return(out: &mut String, api: &Api, prefix: &str, ty: &TypeRef) {
             // means the handle was invalid, which reads best as "".
             emit!(out, "  Value value = Value::String(result ? result : \"\");");
             emit!(out, "  {STRING_FREE_FN}(result);");
+            emit!(out, "  return value.ToJs(env);");
+        }
+        TypeRef::Bytes => {
+            emit!(out, "  Value value = CopyBytes(result);");
+            emit!(out, "  {BYTES_FREE_FN}(result);");
             emit!(out, "  return value.ToJs(env);");
         }
         TypeRef::Optional { inner } if matches!(inner.as_ref(), TypeRef::String) => {
@@ -1347,6 +1355,7 @@ fn ts_type(ty: &TypeRef, position: Position) -> String {
             Position::Event => "string | null".to_string(),
             _ => "string".to_string(),
         },
+        TypeRef::Bytes => "Uint8Array".to_string(),
         TypeRef::Alias { name, .. } | TypeRef::Enum { name, .. } | TypeRef::Struct { name, .. } => {
             name.clone()
         }
@@ -1407,6 +1416,7 @@ fn ts_default_value(api: &Api, ty: &TypeRef) -> Option<String> {
         TypeRef::Bool => "false".to_string(),
         TypeRef::Int { .. } | TypeRef::Float { .. } => "0".to_string(),
         TypeRef::String | TypeRef::CString => "\"\"".to_string(),
+        TypeRef::Bytes => "new Uint8Array(0)".to_string(),
         TypeRef::Alias { underlying, .. } => return ts_default_value(api, underlying),
         TypeRef::Enum { name, .. } => {
             let first = api

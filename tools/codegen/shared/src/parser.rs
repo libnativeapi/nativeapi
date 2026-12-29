@@ -1115,6 +1115,9 @@ fn map_type(ty: Type, types: &TypeIndex) -> TypeRef {
         return match template_arg(&ty, 0) {
             Some(element) => {
                 let mapped = map_type(element, types);
+                if matches!(&mapped, TypeRef::Int { name } if name == "unsigned char") {
+                    return TypeRef::Bytes;
+                }
                 // Handles, strings, enums, and plain value structs can cross the ABI.
                 if matches!(
                     mapped,
@@ -1600,6 +1603,145 @@ class BatchSurface {
                 .iter()
                 .any(|d| d.contains("SetFrames") || d.contains("SetTextRuns")),
             "unexpected skipped diagnostic for input struct vectors: {:?}",
+            api.diagnostics
+        );
+    }
+
+    #[test]
+    fn parses_vector_uint8_t_as_first_class_bytes_across_all_positions() {
+        let _guard = CLANG_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let dir = std::env::temp_dir().join(format!(
+            "nativeapi_codegen_bytes_test_{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let header_path = dir.join("binary_bridge.h");
+        let header_source = r#"#pragma once
+#include <cstdint>
+#include <functional>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace nativeapi {
+
+class Event {
+ public:
+  virtual ~Event() = default;
+};
+
+template <typename T>
+class EventEmitter {};
+
+struct BinaryPacket {
+  std::string label;
+  std::vector<uint8_t> payload;
+};
+
+class BinaryEvent : public Event {
+ public:
+  std::vector<uint8_t> GetHeader() const;
+};
+
+class BinaryChunkEvent : public BinaryEvent {
+ public:
+  std::vector<uint8_t> GetChunk() const;
+};
+
+class BinaryBridge : public EventEmitter<BinaryEvent> {
+ public:
+  BinaryBridge();
+  explicit BinaryBridge(const std::vector<uint8_t>& seed);
+  bool Write(const std::vector<uint8_t>& data);
+  std::vector<uint8_t> Read() const;
+  BinaryPacket EchoPacket(const BinaryPacket& packet) const;
+  void ReadAsync(std::function<void(bool, const std::vector<uint8_t>&)> callback);
+  void OnChunk(std::function<void(const std::vector<uint8_t>&)> callback);
+  std::optional<std::vector<uint8_t>> UnsupportedOptional() const;
+};
+
+}  // namespace nativeapi
+"#;
+        std::fs::write(&header_path, header_source).unwrap();
+        let parsed = super::parse(&[header_path.clone()], &[dir.clone()]);
+        let _ = std::fs::remove_dir_all(&dir);
+        let api = parsed.expect("bytes header should parse cleanly");
+
+        let header = &api.headers[0];
+        let packet = header
+            .structs
+            .iter()
+            .find(|s| s.name == "BinaryPacket")
+            .expect("BinaryPacket struct");
+        assert_eq!(packet.fields[1].name, "payload");
+        assert_eq!(packet.fields[1].ty, crate::ir::TypeRef::Bytes);
+
+        let event_group = header
+            .events
+            .iter()
+            .find(|g| g.name == "BinaryEvent")
+            .expect("BinaryEvent group");
+        assert_eq!(event_group.common.len(), 1);
+        assert_eq!(event_group.common[0].name, "Header");
+        assert_eq!(event_group.common[0].ty, crate::ir::TypeRef::Bytes);
+        assert_eq!(event_group.variants.len(), 1);
+        assert_eq!(event_group.variants[0].fields[0].name, "Chunk");
+        assert_eq!(event_group.variants[0].fields[0].ty, crate::ir::TypeRef::Bytes);
+
+        let class = header
+            .classes
+            .iter()
+            .find(|c| c.name == "BinaryBridge")
+            .expect("BinaryBridge class");
+        assert_eq!(class.constructors.len(), 2);
+        assert_eq!(class.constructors[1].params[0].ty, crate::ir::TypeRef::Bytes);
+
+        let write = class.methods.iter().find(|m| m.name == "Write").expect("Write");
+        assert_eq!(write.params[0].ty, crate::ir::TypeRef::Bytes);
+
+        let read = class.methods.iter().find(|m| m.name == "Read").expect("Read");
+        assert_eq!(read.return_type, crate::ir::TypeRef::Bytes);
+
+        let echo = class
+            .methods
+            .iter()
+            .find(|m| m.name == "EchoPacket")
+            .expect("EchoPacket");
+        assert!(matches!(echo.return_type, crate::ir::TypeRef::Struct { .. }));
+
+        let read_async = class
+            .methods
+            .iter()
+            .find(|m| m.name == "ReadAsync")
+            .expect("ReadAsync");
+        assert_eq!(
+            read_async.params[0].ty,
+            crate::ir::TypeRef::Callback {
+                params: vec![crate::ir::TypeRef::Bool, crate::ir::TypeRef::Bytes]
+            }
+        );
+
+        let on_chunk = class
+            .methods
+            .iter()
+            .find(|m| m.name == "OnChunk")
+            .expect("OnChunk");
+        assert_eq!(
+            on_chunk.params[0].ty,
+            crate::ir::TypeRef::Callback {
+                params: vec![crate::ir::TypeRef::Bytes]
+            }
+        );
+
+        assert!(
+            !class.methods.iter().any(|m| m.name == "UnsupportedOptional"),
+            "std::optional<std::vector<uint8_t>> should stay unsupported"
+        );
+        assert!(
+            api.diagnostics
+                .iter()
+                .any(|d| d.contains("UnsupportedOptional")),
+            "expected diagnostic for UnsupportedOptional: {:?}",
             api.diagnostics
         );
     }

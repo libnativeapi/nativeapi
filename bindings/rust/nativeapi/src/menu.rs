@@ -145,8 +145,10 @@ impl MenuItem {
 
     pub fn accelerator(&self) -> KeyboardAccelerator {
         unsafe {
-            let raw = cnativeapi::native_menu_item_get_accelerator(self.handle);
-            KeyboardAccelerator::from_raw(&raw)
+            let mut raw = cnativeapi::native_menu_item_get_accelerator(self.handle);
+            let result = KeyboardAccelerator::from_raw(&raw);
+            cnativeapi::native_keyboard_accelerator_free(&mut raw);
+            result
         }
     }
 

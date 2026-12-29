@@ -26,7 +26,15 @@ from ctypes import (
 
 from ._library import constant, function
 
-# --- string containers (string_utils_c.h) ---
+# --- string & binary containers (common_c.h / string_utils_c.h) ---
+
+
+class native_bytes_view_t(Structure):
+    _fields_ = [("data", POINTER(c_ubyte)), ("length", c_size_t)]
+
+
+class native_bytes_t(Structure):
+    _fields_ = [("data", POINTER(c_ubyte)), ("length", c_size_t)]
 
 
 class native_string_list_t(Structure):
@@ -41,6 +49,7 @@ class native_string_map_t(Structure):
     ]
 
 
+free_native_bytes = function("free_native_bytes", None, [native_bytes_t])
 free_c_str = function("free_c_str", None, [c_void_p])
 native_string_list_free = function("native_string_list_free", None, [POINTER(native_string_list_t)])
 native_string_map_free = function("native_string_map_free", None, [POINTER(native_string_map_t)])

@@ -3,6 +3,7 @@
     JNI_OnLoad;
     native_*;
     free_c_*;
+    free_native_bytes;
     cnativeapi_*;
     nativeapi_android_*;
     nativeapi_protocol_handler_host_*;

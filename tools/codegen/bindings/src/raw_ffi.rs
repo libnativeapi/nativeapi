@@ -16,8 +16,9 @@ use codegen_shared::naming::{
     c_release_user_data_param, c_remove_listener_symbol, c_self_param, c_struct_constant,
     c_struct_method_symbol, c_type_name, c_user_data_param, callback_has_payload,
     collect_callbacks, ctor_member_name, emitted_group, header_enum_lists, is_callback,
-    listed_classes, struct_vector_element, TypeOrigins, LISTENER_ID_TYPE, RELEASE_USER_DATA_TYPE,
-    STRING_FREE_FN, STRING_LIST_FREE_FN, STRING_LIST_TYPE, STRING_MAP_FREE_FN, STRING_MAP_TYPE,
+    listed_classes, struct_vector_element, TypeOrigins, BYTES_FREE_FN, BYTES_TYPE, BYTES_VIEW_TYPE,
+    LISTENER_ID_TYPE, RELEASE_USER_DATA_TYPE, STRING_FREE_FN, STRING_LIST_FREE_FN,
+    STRING_LIST_TYPE, STRING_MAP_FREE_FN, STRING_MAP_TYPE,
 };
 use codegen_shared::{emit, GeneratedFile};
 
@@ -28,6 +29,7 @@ enum RawTy {
     Int(String),
     Float(String),
     Size,
+    U8,
     U64,
     CharPtr { mutable: bool },
     CharPtrPtr,
@@ -84,6 +86,7 @@ fn c_ty(
         TypeRef::Float { name } => RawTy::Float(name.clone()),
         TypeRef::String => RawTy::CharPtr { mutable: !as_param },
         TypeRef::CString => RawTy::CharPtr { mutable: false },
+        TypeRef::Bytes => RawTy::Named(if as_param { BYTES_VIEW_TYPE } else { BYTES_TYPE }.into()),
         TypeRef::Alias { name, .. } => RawTy::Alias(c_type_name(prefix, name)),
         TypeRef::Object { name, .. } => RawTy::Handle(c_type_name(prefix, name)),
         TypeRef::Enum { name, .. } => RawTy::Enum {
@@ -187,6 +190,24 @@ fn collect_surface(api: &Api, origins: &TypeOrigins, prefix: &str) -> RawSurface
     });
     decls.push(RawDecl::Alias { name: delivery_ty.clone(), target: RawTy::U64 });
     decls.push(RawDecl::Struct(RawStruct {
+        name: BYTES_VIEW_TYPE.into(),
+        fields: vec![
+            ("data".into(), ptr_ty(RawTy::U8, false)),
+            ("length".into(), RawTy::Size),
+        ],
+        is_union: false,
+        has_union_field: false,
+    }));
+    decls.push(RawDecl::Struct(RawStruct {
+        name: BYTES_TYPE.into(),
+        fields: vec![
+            ("data".into(), ptr_ty(RawTy::U8, true)),
+            ("length".into(), RawTy::Size),
+        ],
+        is_union: false,
+        has_union_field: false,
+    }));
+    decls.push(RawDecl::Struct(RawStruct {
         name: STRING_LIST_TYPE.into(),
         fields: vec![
             ("items".into(), RawTy::CharPtrPtr),
@@ -221,6 +242,7 @@ fn collect_surface(api: &Api, origins: &TypeOrigins, prefix: &str) -> RawSurface
     push_fn(format!("{prefix}handle_box_free"), vec![rp("boxed_handle", RawTy::VoidPtr)], RawTy::Void);
     push_fn(format!("{prefix}handle_finalize_box"), vec![rp("boxed_handle", RawTy::VoidPtr)], RawTy::Void);
     push_fn(format!("{prefix}user_data_revoke"), vec![rp("user_data", RawTy::VoidPtr)], RawTy::Void);
+    push_fn(BYTES_FREE_FN.into(), vec![rp("bytes", RawTy::Named(BYTES_TYPE.into()))], RawTy::Void);
     push_fn(STRING_FREE_FN.into(), vec![rp("str", RawTy::CharPtr { mutable: true })], RawTy::Void);
     push_fn(
         STRING_LIST_FREE_FN.into(),
@@ -578,6 +600,7 @@ fn rs_ty(ty: &RawTy) -> String {
         RawTy::Void => "()".into(),
         RawTy::Bool => "bool".into(),
         RawTy::Size => "usize".into(),
+        RawTy::U8 => "u8".into(),
         RawTy::U64 => "u64".into(),
         RawTy::Int(s) => match s.as_str() {
             "char" => "c_char",
@@ -677,6 +700,7 @@ fn dart_ty(ty: &RawTy, private_structs: &BTreeMap<String, String>) -> (String, S
         RawTy::Void => ("Void".into(), "void".into(), false),
         RawTy::Bool => ("Bool".into(), "bool".into(), true),
         RawTy::Size => ("Size".into(), "int".into(), true),
+        RawTy::U8 => ("Uint8".into(), "int".into(), true),
         RawTy::U64 => ("Uint64".into(), "int".into(), true),
         RawTy::Int(s) => (
             match s.as_str() {

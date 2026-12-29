@@ -155,3 +155,23 @@ def test_borrowed_handle_dispose_does_not_free_owned_handle():
     finally:
         owned.dispose()
         owned.dispose()
+
+
+def test_bytes_helpers_preserve_embedded_nul_and_empty():
+    payload = b"\x00\x01\x00\xff\x42\x00"
+    view = _rt.bytes_view(payload)
+    assert view.length == len(payload)
+    assert _rt.read_bytes(view) == payload
+
+    owned = _rt.bytes_owned(payload)
+    assert owned.length == len(payload)
+    assert _rt.read_bytes(owned) == payload
+
+    empty_view = _rt.bytes_view(b"")
+    assert empty_view.length == 0
+    assert _rt.read_bytes(empty_view) == b""
+
+    empty_owned = _rt.bytes_owned(b"")
+    assert empty_owned.length == 0
+    assert _rt.read_bytes(empty_owned) == b""
+    _C.free_native_bytes(_C.native_bytes_t(None, 0))

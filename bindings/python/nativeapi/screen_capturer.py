@@ -59,10 +59,14 @@ class ScreenCaptureOptions:
 
     def _to_c(self) -> _C.native_screen_capture_options_t:
         raw = _C.native_screen_capture_options_t()
+        kept: list[object] = []
         raw.include_cursor = self.include_cursor
         raw.exclude_own_windows = self.exclude_own_windows
         raw.crop_enabled = self.crop_enabled
-        raw.crop = self.crop._to_c()
+        _crop_buf = self.crop._to_c()
+        kept.append(_crop_buf)
+        raw.crop = _crop_buf
+        raw._keep = kept
         return raw
 
 

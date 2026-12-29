@@ -83,4 +83,22 @@ final class FfiInvariantsTests: XCTestCase {
     )
     XCTAssertFalse(path.isEmpty)
   }
+
+  func testBytesHelpersPreserveEmbeddedNulAndEmpty() {
+    let payload = Data([0x00, 0x01, 0x00, 0xFF, 0x42, 0x00])
+    var raw = nativeapiAllocBytes(payload)
+    defer { nativeapiReleaseBytes(&raw) }
+    XCTAssertEqual(nativeapiBytes(raw), payload)
+
+    let view = native_bytes_view_t(data: raw.data, length: raw.length)
+    XCTAssertEqual(nativeapiBytesView(view), payload)
+
+    var emptyRaw = nativeapiAllocBytes(Data())
+    defer { nativeapiReleaseBytes(&emptyRaw) }
+    XCTAssertNil(emptyRaw.data)
+    XCTAssertEqual(emptyRaw.length, 0)
+    XCTAssertEqual(nativeapiBytes(emptyRaw), Data())
+    XCTAssertEqual(nativeapiBytesView(native_bytes_view_t(data: nil, length: 0)), Data())
+    free_native_bytes(native_bytes_t(data: nil, length: 0))
+  }
 }

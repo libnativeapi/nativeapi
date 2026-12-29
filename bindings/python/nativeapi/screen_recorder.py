@@ -42,9 +42,13 @@ class ScreenRecordingOptions:
 
     def _to_c(self) -> _C.native_screen_recording_options_t:
         raw = _C.native_screen_recording_options_t()
-        raw.capture = self.capture._to_c()
+        kept: list[object] = []
+        _capture_buf = self.capture._to_c()
+        kept.append(_capture_buf)
+        raw.capture = _capture_buf
         raw.frame_rate = self.frame_rate
         raw.video_bitrate = self.video_bitrate
+        raw._keep = kept
         return raw
 
 

@@ -48,6 +48,20 @@ public static class CallbackKeeper
 }
 
 [StructLayout(LayoutKind.Sequential)]
+public struct native_bytes_view_t
+{
+    public IntPtr data;
+    public nuint length;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct native_bytes_t
+{
+    public IntPtr data;
+    public nuint length;
+}
+
+[StructLayout(LayoutKind.Sequential)]
 public struct native_string_list_t
 {
     public IntPtr items;
@@ -64,6 +78,9 @@ public struct native_string_map_t
 
 public static partial class Interop
 {
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void free_native_bytes(native_bytes_t bytes);
+
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void free_c_str(IntPtr str);
 
@@ -88,6 +105,57 @@ public static partial class Interop
         {
             free_c_str(value);
         }
+    }
+
+    /// <summary>Copies a borrowed C byte buffer into a managed byte array.</summary>
+    public static byte[] ReadBytes(in native_bytes_t bytes)
+    {
+        if (bytes.data == IntPtr.Zero || bytes.length == 0)
+        {
+            return Array.Empty<byte>();
+        }
+        var length = checked((int)bytes.length);
+        var result = new byte[length];
+        Marshal.Copy(bytes.data, result, 0, length);
+        return result;
+    }
+
+    /// <summary>Copies a borrowed C byte view into a managed byte array.</summary>
+    public static byte[] ReadBytesView(in native_bytes_view_t bytes)
+    {
+        if (bytes.data == IntPtr.Zero || bytes.length == 0)
+        {
+            return Array.Empty<byte>();
+        }
+        var length = checked((int)bytes.length);
+        var result = new byte[length];
+        Marshal.Copy(bytes.data, result, 0, length);
+        return result;
+    }
+
+    /// <summary>Reads an owned C byte buffer and frees it.</summary>
+    public static byte[] ConsumeBytes(native_bytes_t bytes)
+    {
+        try
+        {
+            return ReadBytes(in bytes);
+        }
+        finally
+        {
+            free_native_bytes(bytes);
+        }
+    }
+
+    /// <summary>Copies managed bytes into unmanaged memory; returns IntPtr.Zero for null/empty.</summary>
+    public static IntPtr AllocBytes(byte[]? values)
+    {
+        if (values is null || values.Length == 0)
+        {
+            return IntPtr.Zero;
+        }
+        var ptr = Marshal.AllocCoTaskMem(values.Length);
+        Marshal.Copy(values, 0, ptr, values.Length);
+        return ptr;
     }
 
     /// <summary>Reads an owned C string list and frees it.</summary>

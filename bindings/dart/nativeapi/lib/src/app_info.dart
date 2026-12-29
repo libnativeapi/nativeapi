@@ -19,7 +19,7 @@ import 'callbacks.dart';
 /// - macOS / iOS: the main bundle's Info.plist
 /// - Windows: the executable's version resource; the MSIX package identity when the app is packaged
 /// - Linux: the executable path (there is no standard metadata source)
-/// - Android: not available from this native layer
+/// - Android: package name inferred from the process name
 /// - OpenHarmony: current bundle through the initialized ArkTS UI environment; the localized name uses the attached UIAbilityContext resource manager. Calls from workers marshal to that UI environment.
 ///
 /// Typical usage:
@@ -36,11 +36,15 @@ class AppInfo {
 
   /// Get the user-visible application name.
   ///
-  /// - macOS / iOS: CFBundleDisplayName, falling back to CFBundleName, then the process name
-  /// - Windows: version resource ProductName, falling back to FileDescription, then the executable file name
-  /// - Linux: the executable file name
-  ///
   /// Returns: The application name, or "" if unavailable.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ CFBundleDisplayName, then CFBundleName, then the process name
+  /// - Windows: ✅ ProductName, then FileDescription, then the executable name
+  /// - Linux: ✅ GLib application name, falling back to the executable name
+  /// - Android: ❌ Returns an empty string
+  /// - iOS: ✅ CFBundleDisplayName, then CFBundleName, then the process name
+  /// - OpenHarmony: ⚠️ Application label from the attached UIAbilityContext
   String? getName() {
     final resultPointer = c.native_app_info_get_name();
     return NativeFfi.consumeCString(resultPointer);
@@ -48,13 +52,15 @@ class AppInfo {
 
   /// Get the stable application identifier.
   ///
-  /// The reverse-DNS style identifier the platform knows the app by (what package_info_plus calls the package name):
-  /// - macOS / iOS: the bundle identifier, e.g. "com.example.myapp"
-  /// - Windows: the MSIX package family name; "" for unpackaged apps
-  /// - Linux: "" (no standard identifier source)
-  /// - OpenHarmony: the installed bundle name
-  ///
   /// Returns: The identifier, or "" if unavailable.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Bundle identifier
+  /// - Windows: ⚠️ MSIX package family name, empty for unpackaged apps
+  /// - Linux: ❌ Returns an empty string
+  /// - Android: ⚠️ Process name up to the first colon, usually the package name
+  /// - iOS: ✅ Bundle identifier
+  /// - OpenHarmony: ⚠️ Bundle name from the initialized ArkTS environment
   String? getIdentifier() {
     final resultPointer = c.native_app_info_get_identifier();
     return NativeFfi.consumeCString(resultPointer);
@@ -62,11 +68,15 @@ class AppInfo {
 
   /// Get the user-visible version string, e.g. "1.2.3".
   ///
-  /// - macOS / iOS: CFBundleShortVersionString
-  /// - Windows: version resource ProductVersion
-  /// - OpenHarmony: bundle versionName
-  ///
   /// Returns: The version, or "" if unavailable.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ CFBundleShortVersionString
+  /// - Windows: ✅ ProductVersion string, then FileVersion string, then the first three components of the fixed product version
+  /// - Linux: ❌ Returns an empty string
+  /// - Android: ❌ Returns an empty string
+  /// - iOS: ✅ CFBundleShortVersionString
+  /// - OpenHarmony: ⚠️ Bundle versionName from the initialized ArkTS environment
   String? getVersion() {
     final resultPointer = c.native_app_info_get_version();
     return NativeFfi.consumeCString(resultPointer);
@@ -74,11 +84,15 @@ class AppInfo {
 
   /// Get the build number string, e.g. "42".
   ///
-  /// - macOS / iOS: CFBundleVersion
-  /// - Windows: the fourth component of the fixed file version
-  /// - OpenHarmony: bundle versionCode as decimal text
-  ///
   /// Returns: The build number, or "" if unavailable.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ CFBundleVersion
+  /// - Windows: ✅ Fourth component of the fixed file version
+  /// - Linux: ❌ Returns an empty string
+  /// - Android: ❌ Returns an empty string
+  /// - iOS: ✅ CFBundleVersion
+  /// - OpenHarmony: ⚠️ Bundle versionCode as decimal text from the initialized ArkTS environment
   String? getBuildNumber() {
     final resultPointer = c.native_app_info_get_build_number();
     return NativeFfi.consumeCString(resultPointer);

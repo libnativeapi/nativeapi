@@ -50,6 +50,29 @@ pub(crate) unsafe fn read_string_list(list: &cnativeapi::native_string_list_t) -
         .collect()
 }
 
+pub(crate) unsafe fn read_bytes(bytes: cnativeapi::native_bytes_t) -> Vec<u8> {
+    if bytes.data.is_null() || bytes.length == 0 {
+        Vec::new()
+    } else {
+        std::slice::from_raw_parts(bytes.data, bytes.length).to_vec()
+    }
+}
+
+pub(crate) unsafe fn read_bytes_view(view: cnativeapi::native_bytes_view_t) -> Vec<u8> {
+    if view.data.is_null() || view.length == 0 {
+        Vec::new()
+    } else {
+        std::slice::from_raw_parts(view.data, view.length).to_vec()
+    }
+}
+
+pub(crate) fn bytes_view(slice: &[u8]) -> cnativeapi::native_bytes_view_t {
+    cnativeapi::native_bytes_view_t {
+        data: if slice.is_empty() { std::ptr::null() } else { slice.as_ptr() },
+        length: slice.len(),
+    }
+}
+
 macro_rules! define_enum {
     ($name:ident, $c_ty:ty, $fallback:ident, $($variant:ident => $c_const:ident = $val:expr),* $(,)?) => {
         #[repr(i32)]

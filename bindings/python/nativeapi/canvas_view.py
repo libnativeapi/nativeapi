@@ -51,8 +51,12 @@ class GradientStop:
 
     def _to_c(self) -> _C.native_gradient_stop_t:
         raw = _C.native_gradient_stop_t()
-        raw.color = self.color._to_c()
+        kept: list[object] = []
+        _color_buf = self.color._to_c()
+        kept.append(_color_buf)
+        raw.color = _color_buf
         raw.location = self.location
+        raw._keep = kept
         return raw
 
 

@@ -28,9 +28,9 @@ use codegen_shared::naming::{
     c_list_release_symbol, c_list_type_name, c_method_symbol, c_native_object_symbol,
     c_release_user_data_param, c_remove_listener_symbol, c_struct_constant, c_struct_method_symbol,
     c_type_name, c_user_data_param, constructor_suffix, emitted_group, is_binding_accessor,
-    listed_classes, struct_has_owned_fields, struct_owns_memory, TypeOrigins,
-    RELEASE_USER_DATA_TYPE, STRING_FREE_FN, STRING_LIST_FREE_FN, STRING_LIST_TYPE,
-    STRING_MAP_FREE_FN, STRING_MAP_TYPE,
+    listed_classes, struct_has_owned_fields, struct_owns_memory, TypeOrigins, BYTES_FREE_FN,
+    BYTES_TYPE, BYTES_VIEW_TYPE, RELEASE_USER_DATA_TYPE, STRING_FREE_FN, STRING_LIST_FREE_FN,
+    STRING_LIST_TYPE, STRING_MAP_FREE_FN, STRING_MAP_TYPE,
 };
 use codegen_shared::{emit, GeneratedFile};
 
@@ -230,13 +230,16 @@ fn capi_module(api: &Api, prefix: &str) -> String {
     let out_header = out;
     let mut out = String::new();
 
-    emit!(out, "# --- string containers (string_utils_c.h) ---\n\n");
+    emit!(out, "# --- string & binary containers (common_c.h / string_utils_c.h) ---\n\n");
+    emit!(out, "class {BYTES_VIEW_TYPE}(Structure):\n    _fields_ = [(\"data\", POINTER(c_ubyte)), (\"length\", c_size_t)]\n\n");
+    emit!(out, "class {BYTES_TYPE}(Structure):\n    _fields_ = [(\"data\", POINTER(c_ubyte)), (\"length\", c_size_t)]\n\n");
     emit!(out, "class {STRING_LIST_TYPE}(Structure):\n    _fields_ = [(\"items\", POINTER(c_char_p)), (\"count\", c_long)]\n\n");
     emit!(
         out,
         "class {STRING_MAP_TYPE}(Structure):\n    _fields_ = [\n        (\"keys\", POINTER(c_char_p)),\n        (\"values\", POINTER(c_char_p)),\n        (\"count\", c_long),\n    ]\n\n"
     );
     for (symbol, arg) in [
+        (BYTES_FREE_FN, BYTES_TYPE.to_string()),
         (STRING_FREE_FN, "c_void_p".to_string()),
         (STRING_LIST_FREE_FN, format!("POINTER({STRING_LIST_TYPE})")),
         (STRING_MAP_FREE_FN, format!("POINTER({STRING_MAP_TYPE})")),
@@ -603,6 +606,7 @@ fn param_ctypes(params: &[Param], callbacks: &mut Callbacks, prefix: &str) -> Ve
     for param in params {
         match &param.ty {
             TypeRef::String | TypeRef::CString => out.push("c_char_p".to_string()),
+            TypeRef::Bytes => out.push(BYTES_VIEW_TYPE.to_string()),
             TypeRef::Optional { inner } if matches!(inner.as_ref(), TypeRef::Struct { .. }) => {
                 if let TypeRef::Struct { name, .. } = inner.as_ref() {
                     out.push(format!("POINTER({})", c_type_name(prefix, name)));
@@ -644,6 +648,9 @@ fn callback_type(callbacks: &mut Callbacks, params: &[TypeRef], prefix: &str) ->
     let args: Vec<String> = params
         .iter()
         .map(|ty| {
+            if matches!(ty, TypeRef::Bytes) {
+                return BYTES_VIEW_TYPE.to_string();
+            }
             let raw = raw_type(ty, prefix);
             if callback_has_payload(params)
                 && matches!(
@@ -700,6 +707,7 @@ fn raw_type(ty: &TypeRef, prefix: &str) -> String {
         }
         .to_string(),
         TypeRef::String | TypeRef::CString => "c_char_p".to_string(),
+        TypeRef::Bytes => BYTES_TYPE.to_string(),
         TypeRef::Enum { .. } => "c_int".to_string(),
         TypeRef::Struct { name, .. } => c_type_name(prefix, name),
         TypeRef::Object { .. } => "c_uint64".to_string(),
@@ -932,8 +940,17 @@ fn render_struct(out: &mut String, module: &mut Module, item: &Struct) {
         .fields
         .iter()
         .any(|field| matches!(field.ty.unwrap_optional(), TypeRef::Callback { .. }));
+    let has_kept = item.fields.iter().any(|field| {
+        matches!(
+            field.ty.unwrap_optional(),
+            TypeRef::Bytes | TypeRef::Struct { .. } | TypeRef::Vector { .. } | TypeRef::Map { .. }
+        )
+    });
     emit!(out, "    def _to_c(self) -> {c_ty}:");
     emit!(out, "        raw = {c_ty}()");
+    if has_kept {
+        emit!(out, "        kept: list[object] = []");
+    }
     let indent = if has_callbacks {
         emit!(out, "        registered: list[int] = []");
         emit!(out, "        try:");
@@ -970,6 +987,18 @@ fn render_struct(out: &mut String, module: &mut Module, item: &Struct) {
                 emit!(out, "{indent}    raw.{} = ud", c_user_data_param(&field.name));
                 emit!(out, "{indent}    raw.{} = _rt.release_user_data", c_release_user_data_param(&field.name));
             }
+            TypeRef::Bytes => {
+                let tmp = format!("_{}_buf", raw_field_name(&field.name));
+                emit!(out, "{indent}{tmp} = _rt.bytes_owned({value})");
+                emit!(out, "{indent}kept.append({tmp})");
+                emit!(out, "{indent}{raw} = {tmp}");
+            }
+            TypeRef::Struct { .. } | TypeRef::Vector { .. } | TypeRef::Map { .. } => {
+                let tmp = format!("_{}_buf", raw_field_name(&field.name));
+                emit!(out, "{indent}{tmp} = {}", c_value(module, &field.ty, &value));
+                emit!(out, "{indent}kept.append({tmp})");
+                emit!(out, "{indent}{raw} = {tmp}");
+            }
             _ => {
                 emit!(out, "{indent}{raw} = {}", c_value(module, &field.ty, &value));
             }
@@ -980,6 +1009,9 @@ fn render_struct(out: &mut String, module: &mut Module, item: &Struct) {
         emit!(out, "            for ud in registered:");
         emit!(out, "                _rt.release_user_data(ud)");
         emit!(out, "            raise");
+    }
+    if has_kept {
+        emit!(out, "        raw._keep = kept");
     }
     emit!(out, "        return raw");
 
@@ -1626,6 +1658,7 @@ fn render_return(out: &mut String, module: &mut Module, ty: &TypeRef, indent: &s
     let prefix = module.prefix;
     let value = match ty {
         TypeRef::String | TypeRef::CString => "_rt.take_str(raw)".to_string(),
+        TypeRef::Bytes => "_rt.take_bytes(raw)".to_string(),
         TypeRef::Optional { inner }
             if matches!(inner.as_ref(), TypeRef::String | TypeRef::CString) =>
         {
@@ -1737,6 +1770,7 @@ fn call_args(module: &mut Module, params: &[Param], receiver: Vec<String>) -> Ve
 fn c_value(module: &mut Module, ty: &TypeRef, value: &str) -> String {
     match ty {
         TypeRef::String | TypeRef::CString => format!("_rt.encode({value})"),
+        TypeRef::Bytes => format!("_rt.bytes_view({value})"),
         TypeRef::Enum { .. } => format!("int({value})"),
         TypeRef::Struct { .. } => format!("{value}._to_c()"),
         TypeRef::Object { shared: true, .. } => format!("_rt.handle_of({value})"),
@@ -1760,6 +1794,7 @@ fn borrowed_value(module: &mut Module, ty: &TypeRef, access: &str) -> String {
     match ty {
         TypeRef::Bool => format!("bool({access})"),
         TypeRef::String | TypeRef::CString => format!("_rt.decode({access})"),
+        TypeRef::Bytes => format!("_rt.read_bytes({access})"),
         TypeRef::Enum { name, .. } => format!("_rt.to_enum({}, {access})", module.qual(name)),
         TypeRef::Struct { name, .. } => format!("{}._from_c({access})", module.qual(name)),
         TypeRef::Object { name, .. } => format!("{}._borrowed({access})", module.qual(name)),
@@ -1902,6 +1937,7 @@ fn annotation(module: &mut Module, ty: &TypeRef, position: Position) -> String {
         TypeRef::Int { .. } => "int".to_string(),
         TypeRef::Float { .. } => "float".to_string(),
         TypeRef::String | TypeRef::CString => "str".to_string(),
+        TypeRef::Bytes => "bytes".to_string(),
         TypeRef::Alias { name, .. } | TypeRef::Enum { name, .. } | TypeRef::Struct { name, .. } => {
             module.qual(name)
         }
@@ -1949,6 +1985,7 @@ fn field_default(module: &mut Module, ty: &TypeRef) -> String {
         TypeRef::Int { .. } => "0".to_string(),
         TypeRef::Float { .. } => "0.0".to_string(),
         TypeRef::String | TypeRef::CString => "\"\"".to_string(),
+        TypeRef::Bytes => "b\"\"".to_string(),
         TypeRef::Alias { underlying, .. } => field_default(module, underlying),
         TypeRef::Enum { name, .. } => {
             let first = module

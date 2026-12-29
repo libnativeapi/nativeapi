@@ -32,7 +32,7 @@ struct RuntimeState;
 // the data reaches the JS thread.
 class Value {
  public:
-  enum class Kind { kUndefined, kNull, kBool, kNumber, kBigInt, kString, kArray, kObject };
+  enum class Kind { kUndefined, kNull, kBool, kNumber, kBigInt, kString, kBytes, kArray, kObject };
 
   static Value Undefined() { return Value(Kind::kUndefined); }
   static Value Null() { return Value(Kind::kNull); }
@@ -42,6 +42,8 @@ class Value {
   // A null pointer becomes `null`.
   static Value String(const char* value);
   static Value String(std::string value);
+  static Value Bytes(const uint8_t* data, size_t length);
+  static Value Bytes(std::vector<uint8_t> value);
   static Value Array() { return Value(Kind::kArray); }
   static Value Object() { return Value(Kind::kObject); }
 
@@ -58,11 +60,14 @@ class Value {
   double number_ = 0;
   uint64_t bigint_ = 0;
   std::string string_;
+  std::vector<uint8_t> bytes_;
   std::vector<Value> items_;
   std::vector<std::pair<std::string, Value>> fields_;
 };
 
-// Copies of the C string containers; the caller still frees the original.
+// Copies of the C string and binary containers; the caller still frees the original.
+Value CopyBytes(const native_bytes_t& bytes);
+Value CopyBytes(const native_bytes_view_t& bytes);
 Value CopyStringList(const native_string_list_t& list);
 Value CopyStringMap(const native_string_map_t& map);
 
@@ -86,14 +91,16 @@ class Args {
   napi_value argv_[kMaxArgs] = {};
 };
 
-// Storage that must outlive the C call it feeds: strings and string arrays.
+// Storage that must outlive the C call it feeds: strings, byte buffers, and string arrays.
 class Arena {
  public:
   char* Keep(std::string value);
+  uint8_t* KeepBytes(std::vector<uint8_t> value);
   char** KeepArray(std::vector<char*> items);
 
  private:
   std::deque<std::string> strings_;
+  std::deque<std::vector<uint8_t>> byte_buffers_;
   std::deque<std::vector<char*>> arrays_;
 };
 
@@ -116,6 +123,8 @@ bool GetString(napi_env env, napi_value value, Arena& arena, char** out);
 // Like GetString, but null and undefined read as a null pointer.
 bool GetOptionalString(napi_env env, napi_value value, Arena& arena, const char** out);
 bool GetOptionalString(napi_env env, napi_value value, Arena& arena, char** out);
+bool GetBytes(napi_env env, napi_value value, Arena& arena, native_bytes_view_t* out);
+bool GetBytes(napi_env env, napi_value value, Arena& arena, native_bytes_t* out);
 bool GetStringList(napi_env env, napi_value value, Arena& arena, native_string_list_t* out);
 bool GetStringMap(napi_env env, napi_value value, Arena& arena, native_string_map_t* out);
 

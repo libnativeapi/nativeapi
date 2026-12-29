@@ -33,11 +33,15 @@ class ClipboardData:
 
     def _to_c(self) -> _C.native_clipboard_data_t:
         raw = _C.native_clipboard_data_t()
+        kept: list[object] = []
         raw.text = _rt.encode_optional(self.text)
         raw.html = _rt.encode_optional(self.html)
         raw.rtf = _rt.encode_optional(self.rtf)
         raw.image = _rt.handle_of(self.image)
-        raw.file_paths = _rt.str_list(self.file_paths)
+        _file_paths_buf = _rt.str_list(self.file_paths)
+        kept.append(_file_paths_buf)
+        raw.file_paths = _file_paths_buf
+        raw._keep = kept
         return raw
 
 

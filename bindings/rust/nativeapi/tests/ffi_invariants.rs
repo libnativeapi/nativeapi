@@ -130,3 +130,21 @@ fn empty_strings_and_stale_handle_safety() {
         cnativeapi::native_shortcut_free(shortcut_raw);
     }
 }
+
+#[test]
+fn native_bytes_abi_handles_embedded_nul_and_empty() {
+    let payload: [u8; 6] = [0x00, 0x01, 0x00, 0xFF, 0x42, 0x00];
+    let view = cnativeapi::native_bytes_view_t {
+        data: payload.as_ptr(),
+        length: payload.len(),
+    };
+    let copied = unsafe { std::slice::from_raw_parts(view.data, view.length).to_vec() };
+    assert_eq!(copied, payload);
+
+    let empty = cnativeapi::native_bytes_t::default();
+    assert!(empty.data.is_null());
+    assert_eq!(empty.length, 0);
+    unsafe {
+        cnativeapi::free_native_bytes(empty);
+    }
+}

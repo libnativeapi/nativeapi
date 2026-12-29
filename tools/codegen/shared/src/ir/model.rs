@@ -298,6 +298,9 @@ pub enum TypeRef {
         #[serde(default)]
         shared: bool,
     },
+    /// `std::vector<uint8_t>`; crosses the C ABI as `native_bytes_view_t`
+    /// (borrowed input/callback) or `native_bytes_t` (owned return/field).
+    Bytes,
     /// `std::vector<T>`; supports handles and strings.
     Vector {
         element: Box<TypeRef>,
@@ -337,6 +340,7 @@ impl TypeRef {
             TypeRef::Enum { name, .. } => name.clone(),
             TypeRef::Struct { name, .. } => name.clone(),
             TypeRef::Object { name, .. } => name.clone(),
+            TypeRef::Bytes => "std::vector<uint8_t>".to_string(),
             TypeRef::Vector { element } => format!("std::vector<{}>", element.display_name()),
             TypeRef::Map { key, value } => {
                 format!("std::map<{}, {}>", key.display_name(), value.display_name())

@@ -102,4 +102,30 @@ public class FfiInvariantsTests
         Assert.False(Clipboard.Shared.Write(new ClipboardData { Rtf = "{\\rtf1 \0}" }));
         Assert.False(Clipboard.Shared.WriteFilePaths(new[] { "/tmp/a\0b" }));
     }
+
+    [Fact]
+    public void BytesInteropPreservesEmbeddedNulAndEmpty()
+    {
+        var payload = new byte[] { 0x00, 0x01, 0x00, 0xFF, 0x42, 0x00 };
+        var ptr = Interop.AllocBytes(payload);
+        try
+        {
+            var raw = new native_bytes_t { data = ptr, length = (nuint)payload.Length };
+            Assert.Equal(payload, Interop.ReadBytes(in raw));
+
+            var view = new native_bytes_view_t { data = ptr, length = (nuint)payload.Length };
+            Assert.Equal(payload, Interop.ReadBytesView(in view));
+        }
+        finally
+        {
+            if (ptr != IntPtr.Zero) Marshal.FreeCoTaskMem(ptr);
+        }
+
+        Assert.Equal(IntPtr.Zero, Interop.AllocBytes(Array.Empty<byte>()));
+        var emptyRaw = default(native_bytes_t);
+        Assert.Empty(Interop.ReadBytes(in emptyRaw));
+        var emptyView = default(native_bytes_view_t);
+        Assert.Empty(Interop.ReadBytesView(in emptyView));
+        Interop.free_native_bytes(emptyRaw);
+    }
 }

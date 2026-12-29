@@ -13,8 +13,8 @@ use codegen_shared::naming::{
     c_free_symbol, c_list_field, c_list_free_symbol, c_list_release_symbol, c_method_symbol,
     c_native_object_symbol, c_remove_listener_symbol, c_type_name, emitted_group, foreign_types,
     is_callback, rust_constructor_name, rust_enum_variant, rust_ident, rust_int_type,
-    rust_method_name, rust_public_type, struct_has_owned_fields, TypeOrigins, STRING_FREE_FN,
-    STRING_LIST_FREE_FN, STRING_MAP_FREE_FN,
+    rust_method_name, rust_public_type, struct_owns_memory, TypeOrigins, BYTES_FREE_FN,
+    STRING_FREE_FN, STRING_LIST_FREE_FN, STRING_MAP_FREE_FN,
 };
 use codegen_shared::{emit, GeneratedFile};
 
@@ -83,6 +83,29 @@ pub(crate) unsafe fn read_string_list(list: &cnativeapi::native_string_list_t) -
             if ptr.is_null() { String::new() } else { CStr::from_ptr(ptr).to_string_lossy().into_owned() }
         })
         .collect()
+}
+
+pub(crate) unsafe fn read_bytes(bytes: cnativeapi::native_bytes_t) -> Vec<u8> {
+    if bytes.data.is_null() || bytes.length == 0 {
+        Vec::new()
+    } else {
+        std::slice::from_raw_parts(bytes.data, bytes.length).to_vec()
+    }
+}
+
+pub(crate) unsafe fn read_bytes_view(view: cnativeapi::native_bytes_view_t) -> Vec<u8> {
+    if view.data.is_null() || view.length == 0 {
+        Vec::new()
+    } else {
+        std::slice::from_raw_parts(view.data, view.length).to_vec()
+    }
+}
+
+pub(crate) fn bytes_view(slice: &[u8]) -> cnativeapi::native_bytes_view_t {
+    cnativeapi::native_bytes_view_t {
+        data: if slice.is_empty() { std::ptr::null() } else { slice.as_ptr() },
+        length: slice.len(),
+    }
 }
 
 macro_rules! define_enum {
@@ -326,7 +349,7 @@ fn render_rust_wrapper(api: &Api, header: &Header, origins: &TypeOrigins, prefix
             render_rust_constructor(&mut impl_body, class, ctor, prefix);
         }
         for method in &class.methods {
-            render_rust_method(&mut impl_body, class, method, header, prefix);
+            render_rust_method(&mut impl_body, api, class, method, prefix);
         }
         render_rust_listener(&mut impl_body, api, class, prefix);
         if !impl_body.is_empty() {
@@ -406,6 +429,9 @@ fn render_rust_struct(out: &mut String, api: &Api, item: &Struct, prefix: &str) 
             TypeRef::String | TypeRef::CString => {
                 emit!(out, "            {name}: if raw.{raw}.is_null() {{ None }} else {{ Some(CStr::from_ptr(raw.{raw}).to_string_lossy().into_owned()) }},");
             }
+            TypeRef::Bytes => {
+                emit!(out, "            {name}: crate::support::read_bytes(raw.{raw}),");
+            }
             TypeRef::Enum {
                 name: enum_name, ..
             } => {
@@ -442,6 +468,11 @@ fn render_rust_struct(out: &mut String, api: &Api, item: &Struct, prefix: &str) 
             TypeRef::String | TypeRef::CString => {
                 emit!(out, "        let {raw}_owned = self.{name}.as_deref().map(|value| CString::new(value).unwrap_or_default());");
                 emit!(out, "        raw.{raw} = {raw}_owned.as_ref().map_or(std::ptr::null_mut(), |value| value.as_ptr() as *mut _);");
+                owned.push(format!("{raw}_owned"));
+            }
+            TypeRef::Bytes => {
+                emit!(out, "        let mut {raw}_owned = self.{name}.clone();");
+                emit!(out, "        raw.{raw} = cnativeapi::native_bytes_t {{ data: if {raw}_owned.is_empty() {{ std::ptr::null_mut() }} else {{ {raw}_owned.as_mut_ptr() }}, length: {raw}_owned.len() }};");
                 owned.push(format!("{raw}_owned"));
             }
             TypeRef::Enum { .. } => {
@@ -512,6 +543,7 @@ fn owned_tuple_type(item: &Struct) -> String {
     for field in &item.fields {
         match &field.ty {
             TypeRef::String | TypeRef::CString => parts.push("Option<CString>".to_string()),
+            TypeRef::Bytes => parts.push("Vec<u8>".to_string()),
             TypeRef::Struct { name, .. } => parts.push(format!("RawOf{name}")),
             TypeRef::Optional { inner } if matches!(inner.as_ref(), TypeRef::String) => {
                 parts.push("Option<CString>".into())
@@ -653,6 +685,7 @@ fn raw_field_expr(ty: &TypeRef, access: &str) -> String {
         TypeRef::String | TypeRef::CString => format!(
             "if {access}.is_null() {{ None }} else {{ Some(CStr::from_ptr({access}).to_string_lossy().into_owned()) }}"
         ),
+        TypeRef::Bytes => format!("crate::support::read_bytes({access})"),
         // Borrowed: the C side frees the list when the callback returns.
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => format!(
             "if {access}.items.is_null() {{ Vec::new() }} else {{ (0..{access}.count as usize).map(|index| {{ let ptr = *{access}.items.add(index); if ptr.is_null() {{ String::new() }} else {{ CStr::from_ptr(ptr).to_string_lossy().into_owned() }} }}).collect() }}"
@@ -730,9 +763,9 @@ fn render_rust_constructor(out: &mut String, class: &Class, ctor: &Constructor, 
 
 fn render_rust_method(
     out: &mut String,
+    api: &Api,
     class: &Class,
     method: &Method,
-    header: &Header,
     prefix: &str,
 ) {
     let instance = method_has_receiver(class, method);
@@ -758,7 +791,7 @@ fn render_rust_method(
     let symbol = c_method_symbol(prefix, class, method);
     let ffi_fn = format!("cnativeapi::{symbol}");
 
-    render_return(out, &method.return_type, &ffi_fn, &args, header, prefix);
+    render_return(out, api, &method.return_type, &ffi_fn, &args, prefix);
 
     emit!(out, "        }}");
     emit!(out, "    }}");
@@ -815,6 +848,7 @@ fn rust_param_list(params: &[Param]) -> Vec<String> {
 fn rust_param_type(ty: &TypeRef) -> String {
     match ty {
         TypeRef::String | TypeRef::CString => "&str".to_string(),
+        TypeRef::Bytes => "&[u8]".to_string(),
         // A shared_ptr parameter accepts None: that is how the C++ API clears
         // an icon or detaches a submenu.
         TypeRef::Object {
@@ -992,6 +1026,7 @@ fn call_args(params: &[Param], receiver: Option<String>) -> String {
         let name = rust_ident(&param.name.to_snake_case());
         match &param.ty {
             TypeRef::String | TypeRef::CString => args.push(format!("{name}_native.as_ptr()")),
+            TypeRef::Bytes => args.push(format!("crate::support::bytes_view({name})")),
             TypeRef::Object { shared: true, .. } => {
                 args.push(format!("{name}.map_or(0, |value| value.as_raw())"))
             }
@@ -1040,10 +1075,10 @@ fn call_args(params: &[Param], receiver: Option<String>) -> String {
 
 fn render_return(
     out: &mut String,
+    api: &Api,
     ty: &TypeRef,
     ffi_fn: &str,
     args: &str,
-    header: &Header,
     prefix: &str,
 ) {
     match ty {
@@ -1051,11 +1086,7 @@ fn render_return(
             emit!(out, "            {ffi_fn}({args});");
         }
         TypeRef::Struct { name, .. } => {
-            let owns_memory = header
-                .structs
-                .iter()
-                .any(|item| item.name == *name && struct_has_owned_fields(item));
-            if owns_memory {
+            if struct_owns_memory(api, name) {
                 emit!(out, "            let mut raw = {ffi_fn}({args});");
                 emit!(out, "            let result = {name}::from_raw(&raw);");
                 emit!(out, "            cnativeapi::{}(&mut raw);", c_free_symbol(prefix, name));
@@ -1076,6 +1107,12 @@ fn render_return(
             emit!(out, "            let value = CStr::from_ptr(ptr).to_string_lossy().into_owned();");
             emit!(out, "            cnativeapi::{STRING_FREE_FN}(ptr);");
             emit!(out, "            Some(value)");
+        }
+        TypeRef::Bytes => {
+            emit!(out, "            let raw = {ffi_fn}({args});");
+            emit!(out, "            let value = crate::support::read_bytes(raw);");
+            emit!(out, "            cnativeapi::{BYTES_FREE_FN}(raw);");
+            emit!(out, "            value");
         }
         TypeRef::Object { name, .. } => {
             emit!(out, "            {name}::from_raw({ffi_fn}({args}))");
@@ -1114,7 +1151,7 @@ fn render_return(
             emit!(out, "            cnativeapi::{STRING_MAP_FREE_FN}(&mut raw);");
             emit!(out, "            entries");
         }
-        TypeRef::Optional { inner } => render_return(out, inner, ffi_fn, args, header, prefix),
+        TypeRef::Optional { inner } => render_return(out, api, inner, ffi_fn, args, prefix),
         _ => {
             emit!(out, "            {ffi_fn}({args})");
         }
@@ -1166,6 +1203,7 @@ fn callback_raw_type(ty: &TypeRef) -> String {
     match ty {
         TypeRef::Optional { inner } => callback_raw_type(inner),
         TypeRef::String | TypeRef::CString => "*const std::os::raw::c_char".into(),
+        TypeRef::Bytes => "cnativeapi::native_bytes_view_t".into(),
         TypeRef::Object { .. } => "u64".into(),
         TypeRef::Struct { .. } | TypeRef::Vector { .. } => {
             format!("*const cnativeapi::{}", c_field_type(ty, "native_"))
@@ -1176,6 +1214,7 @@ fn callback_raw_type(ty: &TypeRef) -> String {
 fn owned_raw_expr(ty: &TypeRef, access: &str) -> String {
     match ty {
         TypeRef::Optional { inner } => owned_raw_expr(inner, access),
+        TypeRef::Bytes => format!("crate::support::read_bytes_view({access})"),
         TypeRef::Object { name, .. } => format!("{name}::from_raw(cnativeapi::native_handle_retain({access}))"),
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Enum { .. }) => format!("if {access}.values.is_null() {{ Vec::new() }} else {{ (0..{access}.count as usize).map(|i| {}::from_raw(*{access}.values.add(i))).collect() }}", element.named_type().unwrap()),
         _ => raw_field_expr(ty, access),

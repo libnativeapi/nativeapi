@@ -93,3 +93,30 @@ func TestClipboardRejectsNulInRtfAndPaths(t *testing.T) {
 		t.Fatal("NUL file path accepted")
 	}
 }
+
+func TestBytesRoundTripEmbeddedNulAndEmpty(t *testing.T) {
+	want := []byte{0x00, 0x01, 0x00, 0xff, 0x42, 0x00}
+	raw, cleanup := bytesToC(want)
+	defer cleanup()
+	if got := bytesFromC(raw); !reflect.DeepEqual(got, want) {
+		t.Errorf("bytesFromC = %#v, want %#v", got, want)
+	}
+
+	view, viewCleanup := bytesViewToC(want)
+	defer viewCleanup()
+	if got := bytesViewFromC(view); !reflect.DeepEqual(got, want) {
+		t.Errorf("bytesViewFromC = %#v, want %#v", got, want)
+	}
+
+	emptyRaw, emptyCleanup := bytesToC([]byte{})
+	defer emptyCleanup()
+	if got := bytesFromC(emptyRaw); len(got) != 0 {
+		t.Errorf("empty bytesFromC len = %d, want 0", len(got))
+	}
+
+	emptyView, emptyViewCleanup := bytesViewToC(nil)
+	defer emptyViewCleanup()
+	if got := bytesViewFromC(emptyView); len(got) != 0 {
+		t.Errorf("empty bytesViewFromC len = %d, want 0", len(got))
+	}
+}
