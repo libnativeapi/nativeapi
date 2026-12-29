@@ -927,6 +927,8 @@ unsafe extern "C" {
     pub fn native_secure_storage_is_available() -> bool;
     pub fn native_secure_storage_set_accessibility(secure_storage: native_secure_storage_t, accessibility: native_secure_storage_accessibility_t);
     pub fn native_secure_storage_get_accessibility(secure_storage: native_secure_storage_t) -> native_secure_storage_accessibility_t;
+    pub fn native_secure_storage_set_interaction_allowed(secure_storage: native_secure_storage_t, is_interaction_allowed: bool);
+    pub fn native_secure_storage_is_interaction_allowed(secure_storage: native_secure_storage_t) -> bool;
     pub fn native_secure_storage_set(secure_storage: native_secure_storage_t, key: *const c_char, value: *const c_char) -> bool;
     pub fn native_secure_storage_get(secure_storage: native_secure_storage_t, key: *const c_char, default_value: *const c_char) -> *mut c_char;
     pub fn native_secure_storage_remove(secure_storage: native_secure_storage_t, key: *const c_char) -> bool;

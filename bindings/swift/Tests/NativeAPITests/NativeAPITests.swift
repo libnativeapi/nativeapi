@@ -7,6 +7,18 @@ import XCTest
 @testable import NativeAPI
 
 final class NativeAPITests: XCTestCase {
+  func testSecureStorageInteractionPolicy() throws {
+    let first = try XCTUnwrap(SecureStorage.createWithScope("nativeapi.test.policy"))
+    let second = try XCTUnwrap(SecureStorage.createWithScope("nativeapi.test.policy"))
+    XCTAssertTrue(first.isInteractionAllowed)
+    first.setInteractionAllowed(false)
+    first.setAccessibility(.whenUnlockedThisDeviceOnly)
+    XCTAssertFalse(first.isInteractionAllowed)
+    XCTAssertTrue(second.isInteractionAllowed)
+    first.setInteractionAllowed(true)
+    XCTAssertTrue(first.isInteractionAllowed)
+  }
+
   func testPreferencesRoundTrip() throws {
     let preferences = try XCTUnwrap(Preferences.createWithScope("nativeapi-swift-tests"))
     defer { preferences.dispose() }

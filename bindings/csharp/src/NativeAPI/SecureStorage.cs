@@ -85,6 +85,10 @@ public sealed partial class SecureStorage : IDisposable
 
     public SecureStorageAccessibility Accessibility => Interop.WithHandle(this, NativeHandle, __h => (SecureStorageAccessibility)Interop.native_secure_storage_get_accessibility(__h));
 
+    public void SetInteractionAllowed(bool isInteractionAllowed) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_secure_storage_set_interaction_allowed(__h, isInteractionAllowed));
+
+    public bool IsInteractionAllowed => Interop.WithHandle(this, NativeHandle, __h => Interop.native_secure_storage_is_interaction_allowed(__h));
+
     public bool Set(string key, string value) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_secure_storage_set(__h, key, value));
 
     public string? Get(string key, string defaultValue) => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_secure_storage_get(__h, key, defaultValue)));

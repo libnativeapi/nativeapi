@@ -87,6 +87,14 @@ class SecureStorage(_rt.NativeObject):
         raw = _C.native_secure_storage_get_accessibility(self._handle)
         return _rt.to_enum(SecureStorageAccessibility, raw)
 
+    def set_interaction_allowed(self, is_interaction_allowed: bool) -> None:
+        _C.native_secure_storage_set_interaction_allowed(self._handle, is_interaction_allowed)
+
+    @property
+    def is_interaction_allowed(self) -> bool:
+        raw = _C.native_secure_storage_is_interaction_allowed(self._handle)
+        return raw
+
     def set(self, key: str, value: str) -> bool:
         raw = _C.native_secure_storage_set(self._handle, _rt.encode(key), _rt.encode(value))
         return raw

@@ -61,6 +61,14 @@ export class SecureStorage extends NativeObject {
     return native.native_secure_storage_get_accessibility(this.nativeHandle);
   }
 
+  setInteractionAllowed(isInteractionAllowed: boolean): void {
+    native.native_secure_storage_set_interaction_allowed(this.nativeHandle, isInteractionAllowed);
+  }
+
+  get isInteractionAllowed(): boolean {
+    return native.native_secure_storage_is_interaction_allowed(this.nativeHandle);
+  }
+
   set(key: string, value: string): boolean {
     return native.native_secure_storage_set(this.nativeHandle, key, value);
   }

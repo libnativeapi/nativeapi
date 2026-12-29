@@ -2284,6 +2284,13 @@ func (ss *SecureStorage) Accessibility() SecureStorageAccessibility {
 	result := C.native_secure_storage_get_accessibility(C.native_secure_storage_t(ss.nativeHandleValue()))
 	return SecureStorageAccessibility(result)
 }
+func (ss *SecureStorage) SetInteractionAllowed(isInteractionAllowed bool) {
+	C.native_secure_storage_set_interaction_allowed(C.native_secure_storage_t(ss.nativeHandleValue()), C.bool(isInteractionAllowed))
+}
+func (ss *SecureStorage) IsInteractionAllowed() bool {
+	result := C.native_secure_storage_is_interaction_allowed(C.native_secure_storage_t(ss.nativeHandleValue()))
+	return bool(result)
+}
 func (ss *SecureStorage) Set(key, value string) error {
 	cArg0 := C.CString(key)
 	defer C.free(unsafe.Pointer(cArg0))

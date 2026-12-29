@@ -118,6 +118,14 @@ public class SecureStorage: NativeHandleObject {
     return SecureStorageAccessibility(raw: native_secure_storage_get_accessibility(nativeHandle))
   }
 
+  public func setInteractionAllowed(_ isInteractionAllowed: Bool) -> Void {
+    native_secure_storage_set_interaction_allowed(nativeHandle, isInteractionAllowed)
+  }
+
+  public var isInteractionAllowed: Bool {
+    return native_secure_storage_is_interaction_allowed(nativeHandle)
+  }
+
   public func set(_ key: String, value: String) -> Bool {
     let keyCString = nativeapiStrdup(key)
     defer { nativeapiFree(keyCString) }

@@ -1,5 +1,8 @@
 ## Unreleased
 
+- **Breaking change (macOS)**. `SecureStorage` now uses only the Data Protection Keychain (macOS 10.15+). Sign and provision the host with its private app identifier. Existing login keychain entries are neither read nor migrated. Users may need to sign in again.
+- Set `isInteractionAllowed = false` on a storage instance to prohibit authentication prompts. Interaction is allowed by default.
+
 - Use `Preferences.getOptional(key)` to distinguish a missing preference from an empty string. Android and iOS now support persistent preferences.
 - Read secure values with `SecureStorage.read(key)`, inspect the returned status, and use `writeBase64` and `readBase64` for binary data. On Windows, opening a scope migrates its Credential Manager entries to DPAPI files.
 - List local disk mount points with `FileManager.instance.getDiskMountPoints()` and query an existing directory with `getDiskSpaceForPath(path)`. Check `DiskSpace.success` before reading `totalBytes`, `usedBytes` and `availableBytes`.

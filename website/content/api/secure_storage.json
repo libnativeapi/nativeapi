@@ -12,7 +12,7 @@
         "notes": [
           {
             "kind": "note",
-            "text": "Platform availability:\n- macOS: ✅ Fully supported - Security.framework Keychain (kSecClassGenericPassword, kSecAttrService = scope, kSecAttrAccount = key, all four kSecAttrAccessible* levels).\n- Windows: ✅ Fully supported - Win32 DPAPI (CryptProtectData/CryptUnprotectData with CRYPTPROTECT_UI_FORBIDDEN) stored per scope under %LOCALAPPDATA%.\n- Linux: ⚠️ Runtime-dependent - Dynamically loads libsecret-1.so.0 (freedesktop Secret Service over D-Bus); IsSupported() returns false when no Secret Service daemon is available and never falls back to plaintext.\n- Android: ✅ Fully supported - AndroidKeyStore hardware-backed 256-bit AES/GCM/NoPadding with key-bound AAD (setUnlockedDeviceRequired on API 28+ for WhenUnlocked*), persisted in private SharedPreferences or noBackupFilesDir (*ThisDeviceOnly); requires android_runtime initialization.\n- iOS: ✅ Fully supported - Security.framework Keychain (kSecClassGenericPassword, kSecAttrService = scope, kSecAttrAccount = key, all four kSecAttrAccessible* levels).\n- OpenHarmony: ✅ Fully supported - OH_Asset fast path for payloads <= 1023 bytes (backward-compatible with 0x00/0x01 markers) and OH_Huks TEE AES-256-GCM envelope encryption (0x02 format, ciphertext in el2/base/files/.nativeapi_secstore/) for payloads up to 64 KiB.\n- WebAssembly: ❌ Not applicable - IsSupported() returns false and Read() returns Unsupported."
+            "text": "Platform availability:\n- macOS: Data Protection Keychain only (10.15+). The signed host must have a provisioned application identifier. Items are scoped to that private access group. No synchronization, lookup or migration of login keychain items.\n- Windows: ✅ Fully supported - Win32 DPAPI (CryptProtectData/CryptUnprotectData with CRYPTPROTECT_UI_FORBIDDEN) stored per scope under %LOCALAPPDATA%.\n- Linux: ⚠️ Runtime-dependent - Dynamically loads libsecret-1.so.0 (freedesktop Secret Service over D-Bus); IsSupported() returns false when no Secret Service daemon is available and never falls back to plaintext.\n- Android: ✅ Fully supported - AndroidKeyStore hardware-backed 256-bit AES/GCM/NoPadding with key-bound AAD (setUnlockedDeviceRequired on API 28+ for WhenUnlocked*), persisted in private SharedPreferences or noBackupFilesDir (*ThisDeviceOnly); requires android_runtime initialization.\n- iOS: ✅ Fully supported - Security.framework Keychain (kSecClassGenericPassword, kSecAttrService = scope, kSecAttrAccount = key, all four kSecAttrAccessible* levels).\n- OpenHarmony: ✅ Fully supported - OH_Asset fast path for payloads <= 1023 bytes (backward-compatible with 0x00/0x01 markers) and OH_Huks TEE AES-256-GCM envelope encryption (0x02 format, ciphertext in el2/base/files/.nativeapi_secstore/) for payloads up to 64 KiB.\n- WebAssembly: ❌ Not applicable - IsSupported() returns false and Read() returns Unsupported."
           }
         ]
       },
@@ -148,7 +148,7 @@
             "notes": [
               {
                 "kind": "note",
-                "text": "Platform availability:\n- macOS: ✅ Fully supported - Security.framework Keychain is available.\n- Windows: ✅ Fully supported - Win32 DPAPI and %LOCALAPPDATA% are available.\n- Linux: ⚠️ Runtime-dependent - Returns true only when libsecret-1.so.0 and a Secret Service daemon are reachable.\n- Android: ⚠️ Runtime-dependent - Returns true when Android runtime is initialized on API 23+.\n- iOS: ✅ Fully supported - Security.framework Keychain is available.\n- OpenHarmony: ✅ Fully supported - Probes OH_Asset availability.\n- WebAssembly: ❌ Not applicable - Always returns false."
+                "text": "Platform availability:\n- macOS: Checks OS support (10.15+). Access still requires a signed, provisioned host.\n- Windows: ✅ Fully supported - Win32 DPAPI and %LOCALAPPDATA% are available.\n- Linux: ⚠️ Runtime-dependent - Returns true only when libsecret-1.so.0 and a Secret Service daemon are reachable.\n- Android: ⚠️ Runtime-dependent - Returns true when Android runtime is initialized on API 23+.\n- iOS: ✅ Fully supported - Security.framework Keychain is available.\n- OpenHarmony: ✅ Fully supported - Probes OH_Asset availability.\n- WebAssembly: ❌ Not applicable - Always returns false."
               }
             ]
           },
@@ -335,6 +335,107 @@
             "swift": {
               "name": "accessibility",
               "signature": "var accessibility: SecureStorageAccessibility"
+            }
+          }
+        },
+        {
+          "key": "SecureStorage::SetInteractionAllowed",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets whether subsequent operations may prompt for user authentication.",
+            "details": "Defaults to true. Set to false before background access. This setting is local to this instance and does not change item accessibility. When silent access is unavailable, reads report Unsupported, mutations and Contains return false, and enumeration returns an empty collection. Get returns its default value. Use Read or ReadBase64 to distinguish failure from absence.",
+            "params": [
+              {
+                "name": "is_interaction_allowed",
+                "text": "Whether the system may prompt the user."
+              }
+            ],
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: Uses a noninteractive authentication context when disabled (10.15+). A missing application identifier or required interaction yields AccessDenied.\n- Windows: DPAPI always forbids UI, regardless of this setting.\n- Linux: Silent access is unsupported. Disabled operations fail before D-Bus access.\n- Android: Silent access is unsupported. Disabled operations fail before storage access.\n- iOS: Uses a noninteractive authentication context when disabled (11+).\n- OpenHarmony: Silent access is unsupported. Disabled operations fail before storage access.\n- WebAssembly: Records the setting. Storage remains unsupported."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetInteractionAllowed",
+              "signature": "void SetInteractionAllowed(bool is_interaction_allowed)"
+            },
+            "csharp": {
+              "name": "SetInteractionAllowed",
+              "signature": "public void SetInteractionAllowed(bool isInteractionAllowed)"
+            },
+            "dart": {
+              "name": "isInteractionAllowed",
+              "signature": "set isInteractionAllowed(bool value)"
+            },
+            "go": {
+              "name": "SetInteractionAllowed",
+              "signature": "func (ss *SecureStorage) SetInteractionAllowed(isInteractionAllowed bool)"
+            },
+            "js": {
+              "name": "setInteractionAllowed",
+              "signature": "setInteractionAllowed(isInteractionAllowed: boolean): void"
+            },
+            "python": {
+              "name": "set_interaction_allowed",
+              "signature": "def set_interaction_allowed(self, is_interaction_allowed: bool) -> None:"
+            },
+            "rust": {
+              "name": "set_interaction_allowed",
+              "signature": "pub fn set_interaction_allowed(&self, is_interaction_allowed: bool)"
+            },
+            "swift": {
+              "name": "setInteractionAllowed",
+              "signature": "func setInteractionAllowed(_ isInteractionAllowed: Bool) -> Void"
+            }
+          }
+        },
+        {
+          "key": "SecureStorage::IsInteractionAllowed",
+          "kind": "method",
+          "doc": {
+            "summary": "Whether this instance allows user interaction. Defaults to true.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetInteractionAllowed() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsInteractionAllowed",
+              "signature": "bool IsInteractionAllowed() const"
+            },
+            "csharp": {
+              "name": "IsInteractionAllowed",
+              "signature": "public bool IsInteractionAllowed"
+            },
+            "dart": {
+              "name": "isInteractionAllowed",
+              "signature": "bool get isInteractionAllowed"
+            },
+            "go": {
+              "name": "IsInteractionAllowed",
+              "signature": "func (ss *SecureStorage) IsInteractionAllowed() bool"
+            },
+            "js": {
+              "name": "isInteractionAllowed",
+              "signature": "get isInteractionAllowed(): boolean"
+            },
+            "python": {
+              "name": "is_interaction_allowed",
+              "signature": "@property\ndef is_interaction_allowed(self) -> bool:"
+            },
+            "rust": {
+              "name": "is_interaction_allowed",
+              "signature": "pub fn is_interaction_allowed(&self) -> bool"
+            },
+            "swift": {
+              "name": "isInteractionAllowed",
+              "signature": "var isInteractionAllowed: Bool"
             }
           }
         },

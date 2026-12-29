@@ -182,6 +182,35 @@ if preferences.set("theme", value: "dark") {
 }
 ```
 
+## Secure storage on macOS
+
+`SecureStorage` uses only the [Data Protection Keychain](https://developer.apple.com/documentation/technotes/tn3137-on-mac-keychains).
+It never searches or migrates login keychain entries, and does not enable iCloud sync.
+Plan for users to sign in again after upgrading.
+
+Run in a user session. Sign and provision the host executable with its
+`com.apple.application-identifier` entitlement. Use distinct app identifiers for
+development and production. Each host reads and writes its own private access
+group, even when both use the same scope and key. An unprovisioned test runner
+can report `AccessDenied` even when the OS supports secure storage.
+
+Interaction is allowed by default. Disable it on the instance used by background
+tasks before starting work. Accessibility controls when an item can be decrypted.
+
+```swift
+if let store = SecureStorage.createWithScope("example.credentials") {
+    store.setInteractionAllowed(false)
+    store.setAccessibility(.whenUnlockedThisDeviceOnly)
+    let result = store.read("provider.fixture")
+    // Check result.status before using result.value.
+}
+```
+
+Only `NotFound` indicates a missing key. A locked keychain or a required prompt
+can produce `AccessDenied` during silent access. If the system cannot enforce
+silent access, reads fail with `Unsupported`. Writes return false on failure.
+Use a separate interactive instance for user-initiated operations.
+
 ## Events and callbacks
 
 An event source exposes `addListener` and `removeListener`. The closure runs
