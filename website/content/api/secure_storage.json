@@ -7,12 +7,12 @@
       "key": "SecureStorage",
       "kind": "class",
       "doc": {
-        "summary": "Secure storage for sensitive data like passwords and tokens.",
-        "details": "Similar to Web Storage's encrypted storage, this provides secure persistent storage for sensitive application data. Data is encrypted at rest.",
+        "summary": "Hardware-backed encrypted key-value storage for sensitive data such as tokens and keys.",
+        "details": "Stores sensitive application data encrypted at rest using each platform's native credential or keystore subsystem, isolated by scope. Plaintext files are never written as a fallback when secure storage is unavailable or locked.\n\nPayloads up to 64 KiB (65,536 bytes) are supported across platforms. Use Read() to distinguish missing keys (SecureStorageStatus::NotFound), empty stored values ({SecureStorageStatus::Ok, \"\"}), locked devices (SecureStorageStatus::DeviceLocked), and key invalidation (SecureStorageStatus::AccessDenied). Use WriteBase64() and ReadBase64() to store and retrieve arbitrary binary data containing NUL (0x00) bytes safely across the C ABI and language bindings.\n\n```cpp\nif (nativeapi::SecureStorage::IsSupported()) {\n  nativeapi::SecureStorage store(\"com.example.auth\");\n  store.SetAccessibility(nativeapi::SecureStorageAccessibility::AfterFirstUnlockThisDeviceOnly);\n  store.Set(\"oauth_token\", \"eyJhbGciOi...\");\n  auto result = store.Read(\"oauth_token\");\n  if (result.status == nativeapi::SecureStorageStatus::Ok) {\n    // Use result.value\n  }\n}\n```",
         "notes": [
           {
             "kind": "note",
-            "text": "Platform availability:\n- macOS: ❌ Not implemented\n- Windows: ❌ Not implemented\n- Linux: ❌ Not implemented\n- Android: ❌ Not implemented\n- iOS: ❌ Not implemented\n- OpenHarmony: ✅ Public ASSET encrypted storage, isolated by application and scope. Available after the device's first unlock. Assets are removed on app uninstall. Values are at most 1023 bytes; an internal format byte encodes empty strings. The namespaced scope/key alias must fit the native 256-byte limit. Scope/key embedded NUL is rejected. Scope/key metadata is not encrypted; values are. Invalid inputs fail before replacing existing assets. SDK failures return false, defaults or empty collections; plaintext storage is never used."
+            "text": "Platform availability:\n- macOS: ✅ Fully supported - Security.framework Keychain (kSecClassGenericPassword, kSecAttrService = scope, kSecAttrAccount = key, all four kSecAttrAccessible* levels).\n- Windows: ✅ Fully supported - Win32 DPAPI (CryptProtectData/CryptUnprotectData with CRYPTPROTECT_UI_FORBIDDEN) stored per scope under %LOCALAPPDATA%.\n- Linux: ⚠️ Runtime-dependent - Dynamically loads libsecret-1.so.0 (freedesktop Secret Service over D-Bus); IsSupported() returns false when no Secret Service daemon is available and never falls back to plaintext.\n- Android: ✅ Fully supported - AndroidKeyStore hardware-backed 256-bit AES/GCM/NoPadding with key-bound AAD (setUnlockedDeviceRequired on API 28+ for WhenUnlocked*), persisted in private SharedPreferences or noBackupFilesDir (*ThisDeviceOnly); requires android_runtime initialization.\n- iOS: ✅ Fully supported - Security.framework Keychain (kSecClassGenericPassword, kSecAttrService = scope, kSecAttrAccount = key, all four kSecAttrAccessible* levels).\n- OpenHarmony: ✅ Fully supported - OH_Asset fast path for payloads <= 1023 bytes (backward-compatible with 0x00/0x01 markers) and OH_Huks TEE AES-256-GCM envelope encryption (0x02 format, ciphertext in el2/base/files/.nativeapi_secstore/) for payloads up to 64 KiB.\n- WebAssembly: ❌ Not applicable - IsSupported() returns false and Read() returns Unsupported."
           }
         ]
       },
@@ -55,8 +55,7 @@
           "key": "SecureStorage::new",
           "kind": "constructor",
           "doc": {
-            "summary": "Create secure storage with default scope.",
-            "details": "Uses application name as scope identifier if available."
+            "summary": "Creates secure storage with the default scope (\"default\")."
           },
           "signatures": {
             "cpp": {
@@ -97,11 +96,11 @@
           "key": "SecureStorage::new/1",
           "kind": "constructor",
           "doc": {
-            "summary": "Create secure storage with custom scope.",
+            "summary": "Creates secure storage isolated to a custom scope identifier.",
             "params": [
               {
                 "name": "scope",
-                "text": "Scope/application identifier for keychain/credential manager"
+                "text": "Scope/service identifier isolating keys from other scopes. Must not contain embedded NUL bytes."
               }
             ]
           },
@@ -137,6 +136,205 @@
             "swift": {
               "name": "createWithScope",
               "signature": "class func createWithScope(_ scope: String) -> SecureStorage?"
+            }
+          }
+        },
+        {
+          "key": "SecureStorage::IsSupported",
+          "kind": "static",
+          "doc": {
+            "summary": "Checks whether hardware-backed secure storage is supported and available at runtime.",
+            "returns": "true if the platform secure storage backend is available; false otherwise.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Security.framework Keychain is available.\n- Windows: ✅ Fully supported - Win32 DPAPI and %LOCALAPPDATA% are available.\n- Linux: ⚠️ Runtime-dependent - Returns true only when libsecret-1.so.0 and a Secret Service daemon are reachable.\n- Android: ⚠️ Runtime-dependent - Returns true when Android runtime is initialized on API 23+.\n- iOS: ✅ Fully supported - Security.framework Keychain is available.\n- OpenHarmony: ✅ Fully supported - Probes OH_Asset availability.\n- WebAssembly: ❌ Not applicable - Always returns false."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsSupported",
+              "signature": "static bool IsSupported()"
+            },
+            "csharp": {
+              "name": "IsSupported",
+              "signature": "public static bool IsSupported()"
+            },
+            "dart": {
+              "name": "isSupported",
+              "signature": "static bool isSupported()"
+            },
+            "go": {
+              "name": "SecureStorageIsSupported",
+              "signature": "func SecureStorageIsSupported() bool"
+            },
+            "js": {
+              "name": "isSupported",
+              "signature": "static isSupported(): boolean"
+            },
+            "python": {
+              "name": "is_supported",
+              "signature": "@staticmethod\ndef is_supported() -> bool:"
+            },
+            "rust": {
+              "name": "is_supported",
+              "signature": "pub fn is_supported() -> bool"
+            },
+            "swift": {
+              "name": "isSupported",
+              "signature": "static func isSupported() -> Bool"
+            }
+          }
+        },
+        {
+          "key": "SecureStorage::IsAvailable",
+          "kind": "static",
+          "doc": {
+            "summary": "Checks whether secure storage is available on this platform.",
+            "details": "Legacy alias for IsSupported(), preserved for backward compatibility.",
+            "returns": "true if IsSupported() is true; false otherwise.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "IsSupported() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsAvailable",
+              "signature": "static bool IsAvailable()"
+            },
+            "csharp": {
+              "name": "IsAvailable",
+              "signature": "public static bool IsAvailable()"
+            },
+            "dart": {
+              "name": "isAvailable",
+              "signature": "static bool isAvailable()"
+            },
+            "go": {
+              "name": "SecureStorageIsAvailable",
+              "signature": "func SecureStorageIsAvailable() bool"
+            },
+            "js": {
+              "name": "isAvailable",
+              "signature": "static isAvailable(): boolean"
+            },
+            "python": {
+              "name": "is_available",
+              "signature": "@staticmethod\ndef is_available() -> bool:"
+            },
+            "rust": {
+              "name": "is_available",
+              "signature": "pub fn is_available() -> bool"
+            },
+            "swift": {
+              "name": "isAvailable",
+              "signature": "static func isAvailable() -> Bool"
+            }
+          }
+        },
+        {
+          "key": "SecureStorage::SetAccessibility",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets the device lock and backup accessibility policy for subsequent writes.",
+            "details": "Defaults to SecureStorageAccessibility::AfterFirstUnlock. Changing this policy affects newly written or updated entries; previously stored entries retain their existing policy until overwritten.",
+            "params": [
+              {
+                "name": "accessibility",
+                "text": "Desired accessibility policy for future writes."
+              }
+            ],
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Maps directly to kSecAttrAccessible* Keychain attributes.\n- Windows: ⚠️ Recorded only - DPAPI ties blobs to the local user profile; policy is stored in entry metadata.\n- Linux: ⚠️ Recorded only - Secret Service keyring lock/unlock is managed by the user's keyring daemon.\n- Android: ✅ Fully supported - WhenUnlocked* enables setUnlockedDeviceRequired(true) on API 28+; *ThisDeviceOnly stores ciphertext under noBackupFilesDir.\n- iOS: ✅ Fully supported - Maps directly to kSecAttrAccessible* Keychain attributes.\n- OpenHarmony: ✅ Fully supported - Maps AfterFirstUnlock* to ASSET_ACCESSIBILITY_DEVICE_FIRST_UNLOCKED and WhenUnlocked* to ASSET_ACCESSIBILITY_DEVICE_UNLOCKED.\n- WebAssembly: ⚠️ Recorded only - Policy is recorded; storage operations remain unsupported."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetAccessibility",
+              "signature": "void SetAccessibility(SecureStorageAccessibility accessibility)"
+            },
+            "csharp": {
+              "name": "SetAccessibility",
+              "signature": "public void SetAccessibility(SecureStorageAccessibility accessibility)"
+            },
+            "dart": {
+              "name": "accessibility",
+              "signature": "set accessibility(SecureStorageAccessibility value)"
+            },
+            "go": {
+              "name": "SetAccessibility",
+              "signature": "func (ss *SecureStorage) SetAccessibility(accessibility SecureStorageAccessibility)"
+            },
+            "js": {
+              "name": "setAccessibility",
+              "signature": "setAccessibility(accessibility: SecureStorageAccessibility): void"
+            },
+            "python": {
+              "name": "set_accessibility",
+              "signature": "def set_accessibility(self, accessibility: SecureStorageAccessibility) -> None:\n@accessibility.setter\ndef accessibility(self, value: SecureStorageAccessibility) -> None:"
+            },
+            "rust": {
+              "name": "set_accessibility",
+              "signature": "pub fn set_accessibility(&self, accessibility: SecureStorageAccessibility)"
+            },
+            "swift": {
+              "name": "setAccessibility",
+              "signature": "func setAccessibility(_ accessibility: SecureStorageAccessibility) -> Void"
+            }
+          }
+        },
+        {
+          "key": "SecureStorage::GetAccessibility",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the current accessibility policy applied to subsequent writes.",
+            "returns": "The configured SecureStorageAccessibility policy.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetAccessibility() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetAccessibility",
+              "signature": "SecureStorageAccessibility GetAccessibility() const"
+            },
+            "csharp": {
+              "name": "Accessibility",
+              "signature": "public SecureStorageAccessibility Accessibility"
+            },
+            "dart": {
+              "name": "accessibility",
+              "signature": "SecureStorageAccessibility get accessibility"
+            },
+            "go": {
+              "name": "Accessibility",
+              "signature": "func (ss *SecureStorage) Accessibility() SecureStorageAccessibility"
+            },
+            "js": {
+              "name": "accessibility",
+              "signature": "get accessibility(): SecureStorageAccessibility"
+            },
+            "python": {
+              "name": "accessibility",
+              "signature": "@property\ndef accessibility(self) -> SecureStorageAccessibility:"
+            },
+            "rust": {
+              "name": "accessibility",
+              "signature": "pub fn accessibility(&self) -> SecureStorageAccessibility"
+            },
+            "swift": {
+              "name": "accessibility",
+              "signature": "var accessibility: SecureStorageAccessibility"
             }
           }
         },
@@ -509,11 +707,235 @@
           }
         },
         {
+          "key": "SecureStorage::Read",
+          "kind": "method",
+          "doc": {
+            "summary": "Reads a value with structured status reporting.",
+            "details": "Distinguishes an empty stored value ({SecureStorageStatus::Ok, \"\"}) from a missing key ({SecureStorageStatus::NotFound, \"\"}), a locked device ({SecureStorageStatus::DeviceLocked, \"\"}), or key invalidation / tampering ({SecureStorageStatus::AccessDenied, \"\"}).",
+            "params": [
+              {
+                "name": "key",
+                "text": "Key to read. Must not contain embedded NUL bytes."
+              }
+            ],
+            "returns": "SecureReadResult containing status and, on Ok, the decrypted value.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Maps Keychain OSStatus codes to SecureStorageStatus.\n- Windows: ✅ Fully supported - Decrypts DPAPI blob and verifies scope/key integrity.\n- Linux: ⚠️ Runtime-dependent - Reads from libsecret; returns Unsupported when Secret Service is unavailable.\n- Android: ✅ Fully supported - Decrypts AES-256-GCM ciphertext with AndroidKeyStore and verifies key AAD.\n- iOS: ✅ Fully supported - Maps Keychain OSStatus codes to SecureStorageStatus.\n- OpenHarmony: ✅ Fully supported - Reads OH_Asset fast-path entries and OH_Huks 0x02 envelopes seamlessly.\n- WebAssembly: ❌ Not applicable - Always returns SecureStorageStatus::Unsupported."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Read",
+              "signature": "SecureReadResult Read(std::string key) const"
+            },
+            "csharp": {
+              "name": "Read",
+              "signature": "public SecureReadResult Read(string key)"
+            },
+            "dart": {
+              "name": "read",
+              "signature": "SecureReadResult read(String key)"
+            },
+            "go": {
+              "name": "Read",
+              "signature": "func (ss *SecureStorage) Read(key string) SecureReadResult"
+            },
+            "js": {
+              "name": "read",
+              "signature": "read(key: string): SecureReadResult"
+            },
+            "python": {
+              "name": "read",
+              "signature": "def read(self, key: str) -> SecureReadResult:"
+            },
+            "rust": {
+              "name": "read",
+              "signature": "pub fn read(&self, key: &str) -> SecureReadResult"
+            },
+            "swift": {
+              "name": "read",
+              "signature": "func read(_ key: String) -> SecureReadResult"
+            }
+          }
+        },
+        {
+          "key": "SecureStorage::WriteBase64",
+          "kind": "method",
+          "doc": {
+            "summary": "Decodes a Base64-encoded binary payload and stores the raw encrypted bytes.",
+            "details": "Allows arbitrary binary data (including embedded 0x00 bytes) up to 64 KiB decoded size to be stored safely across the C ABI and language bindings. Malformed Base64 input is rejected without modifying any existing value.",
+            "params": [
+              {
+                "name": "key",
+                "text": "Key under which to store the binary payload. Must not contain embedded NUL bytes."
+              },
+              {
+                "name": "base64_data",
+                "text": "Standard RFC 4648 Base64-encoded bytes (empty string encodes 0 bytes)."
+              }
+            ],
+            "returns": "true if decoded and stored successfully; false if the key, Base64 input, or size is invalid, or storage failed.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "Read() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "WriteBase64",
+              "signature": "bool WriteBase64(std::string key, std::string base64_data)"
+            },
+            "csharp": {
+              "name": "WriteBase64",
+              "signature": "public bool WriteBase64(string key, string base64Data)"
+            },
+            "dart": {
+              "name": "writeBase64",
+              "signature": "bool writeBase64(String key, String base64Data)"
+            },
+            "go": {
+              "name": "WriteBase64",
+              "signature": "func (ss *SecureStorage) WriteBase64(key, base64Data string) error"
+            },
+            "js": {
+              "name": "writeBase64",
+              "signature": "writeBase64(key: string, base64Data: string): boolean"
+            },
+            "python": {
+              "name": "write_base64",
+              "signature": "def write_base64(self, key: str, base64_data: str) -> bool:"
+            },
+            "rust": {
+              "name": "write_base64",
+              "signature": "pub fn write_base64(&self, key: &str, base64_data: &str) -> bool"
+            },
+            "swift": {
+              "name": "writeBase64",
+              "signature": "func writeBase64(_ key: String, base64Data: String) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "SecureStorage::ReadBase64",
+          "kind": "method",
+          "doc": {
+            "summary": "Reads raw encrypted bytes for a key and returns them Base64-encoded.",
+            "details": "Preserves arbitrary binary payloads (including embedded 0x00 bytes) without NUL truncation across the C ABI and language bindings.",
+            "params": [
+              {
+                "name": "key",
+                "text": "Key to read. Must not contain embedded NUL bytes."
+              }
+            ],
+            "returns": "SecureReadResult with status and, on Ok, standard Base64-encoded bytes.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "Read() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ReadBase64",
+              "signature": "SecureReadResult ReadBase64(std::string key) const"
+            },
+            "csharp": {
+              "name": "ReadBase64",
+              "signature": "public SecureReadResult ReadBase64(string key)"
+            },
+            "dart": {
+              "name": "readBase64",
+              "signature": "SecureReadResult readBase64(String key)"
+            },
+            "go": {
+              "name": "ReadBase64",
+              "signature": "func (ss *SecureStorage) ReadBase64(key string) SecureReadResult"
+            },
+            "js": {
+              "name": "readBase64",
+              "signature": "readBase64(key: string): SecureReadResult"
+            },
+            "python": {
+              "name": "read_base64",
+              "signature": "def read_base64(self, key: str) -> SecureReadResult:"
+            },
+            "rust": {
+              "name": "read_base64",
+              "signature": "pub fn read_base64(&self, key: &str) -> SecureReadResult"
+            },
+            "swift": {
+              "name": "readBase64",
+              "signature": "func readBase64(_ key: String) -> SecureReadResult"
+            }
+          }
+        },
+        {
+          "key": "SecureStorage::GetKeysWithPrefix",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns all stored keys in this scope that begin with the given prefix.",
+            "details": "Keys are returned in sorted lexicographical order. An empty prefix returns all keys in the scope.",
+            "params": [
+              {
+                "name": "prefix",
+                "text": "Key prefix to match. Must not contain embedded NUL bytes."
+              }
+            ],
+            "returns": "Sorted list of matching keys, or an empty vector if none match or storage is unavailable.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "Read() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetKeysWithPrefix",
+              "signature": "std::vector<std::string> GetKeysWithPrefix(std::string prefix) const"
+            },
+            "csharp": {
+              "name": "GetKeysWithPrefix",
+              "signature": "public string[] GetKeysWithPrefix(string prefix)"
+            },
+            "dart": {
+              "name": "getKeysWithPrefix",
+              "signature": "List<String> getKeysWithPrefix(String prefix)"
+            },
+            "go": {
+              "name": "KeysWithPrefix",
+              "signature": "func (ss *SecureStorage) KeysWithPrefix(prefix string) []string"
+            },
+            "js": {
+              "name": "getKeysWithPrefix",
+              "signature": "getKeysWithPrefix(prefix: string): string[]"
+            },
+            "python": {
+              "name": "get_keys_with_prefix",
+              "signature": "def get_keys_with_prefix(self, prefix: str) -> list[str]:"
+            },
+            "rust": {
+              "name": "get_keys_with_prefix",
+              "signature": "pub fn get_keys_with_prefix(&self, prefix: &str) -> Vec<String>"
+            },
+            "swift": {
+              "name": "getKeysWithPrefix",
+              "signature": "func getKeysWithPrefix(_ prefix: String) -> [String]"
+            }
+          }
+        },
+        {
           "key": "SecureStorage::GetScope",
           "kind": "method",
           "doc": {
-            "summary": "Get the scope.",
-            "returns": "The scope identifier used for this secure storage instance"
+            "summary": "Gets the scope identifier used for this secure storage instance.",
+            "returns": "The scope identifier string."
           },
           "signatures": {
             "cpp": {
@@ -549,46 +971,708 @@
               "signature": "var scope: String?"
             }
           }
+        }
+      ]
+    },
+    {
+      "key": "SecureReadResult",
+      "kind": "struct",
+      "doc": {
+        "summary": "Structured result of reading a value from SecureStorage."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "SecureReadResult",
+          "signature": "struct SecureReadResult"
         },
+        "csharp": {
+          "name": "SecureReadResult",
+          "signature": "public struct SecureReadResult"
+        },
+        "dart": {
+          "name": "SecureReadResult",
+          "signature": "class SecureReadResult"
+        },
+        "go": {
+          "name": "SecureReadResult",
+          "signature": "type SecureReadResult struct"
+        },
+        "js": {
+          "name": "SecureReadResult",
+          "signature": "export interface SecureReadResult"
+        },
+        "python": {
+          "name": "SecureReadResult",
+          "signature": "@dataclass\nclass SecureReadResult:"
+        },
+        "rust": {
+          "name": "SecureReadResult",
+          "signature": "pub struct SecureReadResult"
+        },
+        "swift": {
+          "name": "SecureReadResult",
+          "signature": "struct SecureReadResult"
+        }
+      },
+      "members": [
         {
-          "key": "SecureStorage::IsAvailable",
-          "kind": "static",
+          "key": "SecureReadResult::status",
+          "kind": "field",
           "doc": {
-            "summary": "Check if secure storage is available on this platform.",
-            "returns": "true if platform supports secure storage, false otherwise"
+            "summary": "Outcome of the read operation."
           },
           "signatures": {
             "cpp": {
-              "name": "IsAvailable",
-              "signature": "static bool IsAvailable()"
+              "name": "status",
+              "signature": "SecureStorageStatus status"
             },
             "csharp": {
-              "name": "IsAvailable",
-              "signature": "public static bool IsAvailable()"
+              "name": "Status",
+              "signature": "public SecureStorageStatus Status;"
             },
             "dart": {
-              "name": "isAvailable",
-              "signature": "static bool isAvailable()"
+              "name": "status",
+              "signature": "final SecureStorageStatus status"
             },
             "go": {
-              "name": "SecureStorageIsAvailable",
-              "signature": "func SecureStorageIsAvailable() bool"
+              "name": "Status",
+              "signature": "Status SecureStorageStatus"
             },
             "js": {
-              "name": "isAvailable",
-              "signature": "static isAvailable(): boolean"
+              "name": "status",
+              "signature": "status: SecureStorageStatus"
             },
             "python": {
-              "name": "is_available",
-              "signature": "@staticmethod\ndef is_available() -> bool:"
+              "name": "status",
+              "signature": "status: SecureStorageStatus = field(default_factory=lambda: SecureStorageStatus.OK)"
             },
             "rust": {
-              "name": "is_available",
-              "signature": "pub fn is_available() -> bool"
+              "name": "status",
+              "signature": "pub status: SecureStorageStatus"
             },
             "swift": {
-              "name": "isAvailable",
-              "signature": "static func isAvailable() -> Bool"
+              "name": "status",
+              "signature": "var status: SecureStorageStatus"
+            }
+          }
+        },
+        {
+          "key": "SecureReadResult::value",
+          "kind": "field",
+          "doc": {
+            "summary": "Decrypted payload when status is Ok; empty otherwise."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "value",
+              "signature": "std::string value"
+            },
+            "csharp": {
+              "name": "Value",
+              "signature": "public string? Value;"
+            },
+            "dart": {
+              "name": "value",
+              "signature": "final String? value"
+            },
+            "go": {
+              "name": "Value",
+              "signature": "Value string"
+            },
+            "js": {
+              "name": "value",
+              "signature": "value: string"
+            },
+            "python": {
+              "name": "value",
+              "signature": "value: str = \"\""
+            },
+            "rust": {
+              "name": "value",
+              "signature": "pub value: Option<String>"
+            },
+            "swift": {
+              "name": "value",
+              "signature": "var value: String?"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "SecureStorageAccessibility",
+      "kind": "enum",
+      "doc": {
+        "summary": "Device lock and backup accessibility policy for newly stored secure items.",
+        "details": "Controls when an encrypted entry can be decrypted and whether it may be included in device backups or cross-device sync where the platform supports those distinctions."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "SecureStorageAccessibility",
+          "signature": "enum class SecureStorageAccessibility"
+        },
+        "csharp": {
+          "name": "SecureStorageAccessibility",
+          "signature": "public enum SecureStorageAccessibility"
+        },
+        "dart": {
+          "name": "SecureStorageAccessibility",
+          "signature": "enum SecureStorageAccessibility"
+        },
+        "go": {
+          "name": "SecureStorageAccessibility",
+          "signature": "type SecureStorageAccessibility int32"
+        },
+        "js": {
+          "name": "SecureStorageAccessibility",
+          "signature": "export const SecureStorageAccessibility =\nexport type SecureStorageAccessibility = (typeof SecureStorageAccessibility)[keyof typeof SecureStorageAccessibility]"
+        },
+        "python": {
+          "name": "SecureStorageAccessibility",
+          "signature": "class SecureStorageAccessibility(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "SecureStorageAccessibility",
+          "signature": "pub enum SecureStorageAccessibility"
+        },
+        "swift": {
+          "name": "SecureStorageAccessibility",
+          "signature": "enum SecureStorageAccessibility: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "SecureStorageAccessibility::AfterFirstUnlock",
+          "kind": "variant",
+          "doc": {
+            "summary": "Accessible after the first device unlock following restart; backup/sync follows platform defaults."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "AfterFirstUnlock",
+              "signature": "AfterFirstUnlock = 0"
+            },
+            "csharp": {
+              "name": "SecureStorageAccessibility.AfterFirstUnlock",
+              "signature": "AfterFirstUnlock = 0"
+            },
+            "dart": {
+              "name": "SecureStorageAccessibility.afterFirstUnlock",
+              "signature": "afterFirstUnlock(0)"
+            },
+            "go": {
+              "name": "SecureStorageAccessibilityAfterFirstUnlock",
+              "signature": "const SecureStorageAccessibilityAfterFirstUnlock SecureStorageAccessibility = 0"
+            },
+            "js": {
+              "name": "SecureStorageAccessibility.AfterFirstUnlock",
+              "signature": "AfterFirstUnlock: 0"
+            },
+            "python": {
+              "name": "AFTER_FIRST_UNLOCK",
+              "signature": "AFTER_FIRST_UNLOCK = 0"
+            },
+            "rust": {
+              "name": "SecureStorageAccessibility::AfterFirstUnlock",
+              "signature": "AfterFirstUnlock = 0"
+            },
+            "swift": {
+              "name": "afterFirstUnlock",
+              "signature": "case afterFirstUnlock = 0"
+            }
+          }
+        },
+        {
+          "key": "SecureStorageAccessibility::WhenUnlocked",
+          "kind": "variant",
+          "doc": {
+            "summary": "Accessible only while the device is unlocked; backup/sync follows platform defaults."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "WhenUnlocked",
+              "signature": "WhenUnlocked = 1"
+            },
+            "csharp": {
+              "name": "SecureStorageAccessibility.WhenUnlocked",
+              "signature": "WhenUnlocked = 1"
+            },
+            "dart": {
+              "name": "SecureStorageAccessibility.whenUnlocked",
+              "signature": "whenUnlocked(1)"
+            },
+            "go": {
+              "name": "SecureStorageAccessibilityWhenUnlocked",
+              "signature": "const SecureStorageAccessibilityWhenUnlocked SecureStorageAccessibility = 1"
+            },
+            "js": {
+              "name": "SecureStorageAccessibility.WhenUnlocked",
+              "signature": "WhenUnlocked: 1"
+            },
+            "python": {
+              "name": "WHEN_UNLOCKED",
+              "signature": "WHEN_UNLOCKED = 1"
+            },
+            "rust": {
+              "name": "SecureStorageAccessibility::WhenUnlocked",
+              "signature": "WhenUnlocked = 1"
+            },
+            "swift": {
+              "name": "whenUnlocked",
+              "signature": "case whenUnlocked = 1"
+            }
+          }
+        },
+        {
+          "key": "SecureStorageAccessibility::AfterFirstUnlockThisDeviceOnly",
+          "kind": "variant",
+          "doc": {
+            "summary": "Accessible after the first device unlock following restart; bound to this device only."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "AfterFirstUnlockThisDeviceOnly",
+              "signature": "AfterFirstUnlockThisDeviceOnly = 2"
+            },
+            "csharp": {
+              "name": "SecureStorageAccessibility.AfterFirstUnlockThisDeviceOnly",
+              "signature": "AfterFirstUnlockThisDeviceOnly = 2"
+            },
+            "dart": {
+              "name": "SecureStorageAccessibility.afterFirstUnlockThisDeviceOnly",
+              "signature": "afterFirstUnlockThisDeviceOnly(2)"
+            },
+            "go": {
+              "name": "SecureStorageAccessibilityAfterFirstUnlockThisDeviceOnly",
+              "signature": "const SecureStorageAccessibilityAfterFirstUnlockThisDeviceOnly SecureStorageAccessibility = 2"
+            },
+            "js": {
+              "name": "SecureStorageAccessibility.AfterFirstUnlockThisDeviceOnly",
+              "signature": "AfterFirstUnlockThisDeviceOnly: 2"
+            },
+            "python": {
+              "name": "AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY",
+              "signature": "AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY = 2"
+            },
+            "rust": {
+              "name": "SecureStorageAccessibility::AfterFirstUnlockThisDeviceOnly",
+              "signature": "AfterFirstUnlockThisDeviceOnly = 2"
+            },
+            "swift": {
+              "name": "afterFirstUnlockThisDeviceOnly",
+              "signature": "case afterFirstUnlockThisDeviceOnly = 2"
+            }
+          }
+        },
+        {
+          "key": "SecureStorageAccessibility::WhenUnlockedThisDeviceOnly",
+          "kind": "variant",
+          "doc": {
+            "summary": "Accessible only while the device is unlocked; bound to this device only."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "WhenUnlockedThisDeviceOnly",
+              "signature": "WhenUnlockedThisDeviceOnly = 3"
+            },
+            "csharp": {
+              "name": "SecureStorageAccessibility.WhenUnlockedThisDeviceOnly",
+              "signature": "WhenUnlockedThisDeviceOnly = 3"
+            },
+            "dart": {
+              "name": "SecureStorageAccessibility.whenUnlockedThisDeviceOnly",
+              "signature": "whenUnlockedThisDeviceOnly(3)"
+            },
+            "go": {
+              "name": "SecureStorageAccessibilityWhenUnlockedThisDeviceOnly",
+              "signature": "const SecureStorageAccessibilityWhenUnlockedThisDeviceOnly SecureStorageAccessibility = 3"
+            },
+            "js": {
+              "name": "SecureStorageAccessibility.WhenUnlockedThisDeviceOnly",
+              "signature": "WhenUnlockedThisDeviceOnly: 3"
+            },
+            "python": {
+              "name": "WHEN_UNLOCKED_THIS_DEVICE_ONLY",
+              "signature": "WHEN_UNLOCKED_THIS_DEVICE_ONLY = 3"
+            },
+            "rust": {
+              "name": "SecureStorageAccessibility::WhenUnlockedThisDeviceOnly",
+              "signature": "WhenUnlockedThisDeviceOnly = 3"
+            },
+            "swift": {
+              "name": "whenUnlockedThisDeviceOnly",
+              "signature": "case whenUnlockedThisDeviceOnly = 3"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "SecureStorageStatus",
+      "kind": "enum",
+      "doc": {
+        "summary": "Status code returned by structured SecureStorage read operations."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "SecureStorageStatus",
+          "signature": "enum class SecureStorageStatus"
+        },
+        "csharp": {
+          "name": "SecureStorageStatus",
+          "signature": "public enum SecureStorageStatus"
+        },
+        "dart": {
+          "name": "SecureStorageStatus",
+          "signature": "enum SecureStorageStatus"
+        },
+        "go": {
+          "name": "SecureStorageStatus",
+          "signature": "type SecureStorageStatus int32"
+        },
+        "js": {
+          "name": "SecureStorageStatus",
+          "signature": "export const SecureStorageStatus =\nexport type SecureStorageStatus = (typeof SecureStorageStatus)[keyof typeof SecureStorageStatus]"
+        },
+        "python": {
+          "name": "SecureStorageStatus",
+          "signature": "class SecureStorageStatus(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "SecureStorageStatus",
+          "signature": "pub enum SecureStorageStatus"
+        },
+        "swift": {
+          "name": "SecureStorageStatus",
+          "signature": "enum SecureStorageStatus: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "SecureStorageStatus::Ok",
+          "kind": "variant",
+          "doc": {
+            "summary": "Entry was read and decrypted successfully (including empty values)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Ok",
+              "signature": "Ok = 0"
+            },
+            "csharp": {
+              "name": "SecureStorageStatus.Ok",
+              "signature": "Ok = 0"
+            },
+            "dart": {
+              "name": "SecureStorageStatus.ok",
+              "signature": "ok(0)"
+            },
+            "go": {
+              "name": "SecureStorageStatusOk",
+              "signature": "const SecureStorageStatusOk SecureStorageStatus = 0"
+            },
+            "js": {
+              "name": "SecureStorageStatus.Ok",
+              "signature": "Ok: 0"
+            },
+            "python": {
+              "name": "OK",
+              "signature": "OK = 0"
+            },
+            "rust": {
+              "name": "SecureStorageStatus::Ok",
+              "signature": "Ok = 0"
+            },
+            "swift": {
+              "name": "ok",
+              "signature": "case ok = 0"
+            }
+          }
+        },
+        {
+          "key": "SecureStorageStatus::NotFound",
+          "kind": "variant",
+          "doc": {
+            "summary": "No entry exists for the requested key in this scope."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "NotFound",
+              "signature": "NotFound = 1"
+            },
+            "csharp": {
+              "name": "SecureStorageStatus.NotFound",
+              "signature": "NotFound = 1"
+            },
+            "dart": {
+              "name": "SecureStorageStatus.notFound",
+              "signature": "notFound(1)"
+            },
+            "go": {
+              "name": "SecureStorageStatusNotFound",
+              "signature": "const SecureStorageStatusNotFound SecureStorageStatus = 1"
+            },
+            "js": {
+              "name": "SecureStorageStatus.NotFound",
+              "signature": "NotFound: 1"
+            },
+            "python": {
+              "name": "NOT_FOUND",
+              "signature": "NOT_FOUND = 1"
+            },
+            "rust": {
+              "name": "SecureStorageStatus::NotFound",
+              "signature": "NotFound = 1"
+            },
+            "swift": {
+              "name": "notFound",
+              "signature": "case notFound = 1"
+            }
+          }
+        },
+        {
+          "key": "SecureStorageStatus::AccessDenied",
+          "kind": "variant",
+          "doc": {
+            "summary": "Access was denied, or the backing key or ciphertext is invalidated or tampered."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "AccessDenied",
+              "signature": "AccessDenied = 2"
+            },
+            "csharp": {
+              "name": "SecureStorageStatus.AccessDenied",
+              "signature": "AccessDenied = 2"
+            },
+            "dart": {
+              "name": "SecureStorageStatus.accessDenied",
+              "signature": "accessDenied(2)"
+            },
+            "go": {
+              "name": "SecureStorageStatusAccessDenied",
+              "signature": "const SecureStorageStatusAccessDenied SecureStorageStatus = 2"
+            },
+            "js": {
+              "name": "SecureStorageStatus.AccessDenied",
+              "signature": "AccessDenied: 2"
+            },
+            "python": {
+              "name": "ACCESS_DENIED",
+              "signature": "ACCESS_DENIED = 2"
+            },
+            "rust": {
+              "name": "SecureStorageStatus::AccessDenied",
+              "signature": "AccessDenied = 2"
+            },
+            "swift": {
+              "name": "accessDenied",
+              "signature": "case accessDenied = 2"
+            }
+          }
+        },
+        {
+          "key": "SecureStorageStatus::DeviceLocked",
+          "kind": "variant",
+          "doc": {
+            "summary": "Device or keychain is currently locked and cannot decrypt the entry."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "DeviceLocked",
+              "signature": "DeviceLocked = 3"
+            },
+            "csharp": {
+              "name": "SecureStorageStatus.DeviceLocked",
+              "signature": "DeviceLocked = 3"
+            },
+            "dart": {
+              "name": "SecureStorageStatus.deviceLocked",
+              "signature": "deviceLocked(3)"
+            },
+            "go": {
+              "name": "SecureStorageStatusDeviceLocked",
+              "signature": "const SecureStorageStatusDeviceLocked SecureStorageStatus = 3"
+            },
+            "js": {
+              "name": "SecureStorageStatus.DeviceLocked",
+              "signature": "DeviceLocked: 3"
+            },
+            "python": {
+              "name": "DEVICE_LOCKED",
+              "signature": "DEVICE_LOCKED = 3"
+            },
+            "rust": {
+              "name": "SecureStorageStatus::DeviceLocked",
+              "signature": "DeviceLocked = 3"
+            },
+            "swift": {
+              "name": "deviceLocked",
+              "signature": "case deviceLocked = 3"
+            }
+          }
+        },
+        {
+          "key": "SecureStorageStatus::InvalidArgument",
+          "kind": "variant",
+          "doc": {
+            "summary": "Scope, key, or encoded payload argument is invalid (for example, embedded NUL or malformed Base64)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "InvalidArgument",
+              "signature": "InvalidArgument = 4"
+            },
+            "csharp": {
+              "name": "SecureStorageStatus.InvalidArgument",
+              "signature": "InvalidArgument = 4"
+            },
+            "dart": {
+              "name": "SecureStorageStatus.invalidArgument",
+              "signature": "invalidArgument(4)"
+            },
+            "go": {
+              "name": "SecureStorageStatusInvalidArgument",
+              "signature": "const SecureStorageStatusInvalidArgument SecureStorageStatus = 4"
+            },
+            "js": {
+              "name": "SecureStorageStatus.InvalidArgument",
+              "signature": "InvalidArgument: 4"
+            },
+            "python": {
+              "name": "INVALID_ARGUMENT",
+              "signature": "INVALID_ARGUMENT = 4"
+            },
+            "rust": {
+              "name": "SecureStorageStatus::InvalidArgument",
+              "signature": "InvalidArgument = 4"
+            },
+            "swift": {
+              "name": "invalidArgument",
+              "signature": "case invalidArgument = 4"
+            }
+          }
+        },
+        {
+          "key": "SecureStorageStatus::TooLarge",
+          "kind": "variant",
+          "doc": {
+            "summary": "Value exceeds the maximum supported payload size (64 KiB)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "TooLarge",
+              "signature": "TooLarge = 5"
+            },
+            "csharp": {
+              "name": "SecureStorageStatus.TooLarge",
+              "signature": "TooLarge = 5"
+            },
+            "dart": {
+              "name": "SecureStorageStatus.tooLarge",
+              "signature": "tooLarge(5)"
+            },
+            "go": {
+              "name": "SecureStorageStatusTooLarge",
+              "signature": "const SecureStorageStatusTooLarge SecureStorageStatus = 5"
+            },
+            "js": {
+              "name": "SecureStorageStatus.TooLarge",
+              "signature": "TooLarge: 5"
+            },
+            "python": {
+              "name": "TOO_LARGE",
+              "signature": "TOO_LARGE = 5"
+            },
+            "rust": {
+              "name": "SecureStorageStatus::TooLarge",
+              "signature": "TooLarge = 5"
+            },
+            "swift": {
+              "name": "tooLarge",
+              "signature": "case tooLarge = 5"
+            }
+          }
+        },
+        {
+          "key": "SecureStorageStatus::IoError",
+          "kind": "variant",
+          "doc": {
+            "summary": "Platform storage or cryptographic subsystem failed with an I/O or internal error."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IoError",
+              "signature": "IoError = 6"
+            },
+            "csharp": {
+              "name": "SecureStorageStatus.IoError",
+              "signature": "IoError = 6"
+            },
+            "dart": {
+              "name": "SecureStorageStatus.ioError",
+              "signature": "ioError(6)"
+            },
+            "go": {
+              "name": "SecureStorageStatusIoError",
+              "signature": "const SecureStorageStatusIoError SecureStorageStatus = 6"
+            },
+            "js": {
+              "name": "SecureStorageStatus.IoError",
+              "signature": "IoError: 6"
+            },
+            "python": {
+              "name": "IO_ERROR",
+              "signature": "IO_ERROR = 6"
+            },
+            "rust": {
+              "name": "SecureStorageStatus::IoError",
+              "signature": "IoError = 6"
+            },
+            "swift": {
+              "name": "ioError",
+              "signature": "case ioError = 6"
+            }
+          }
+        },
+        {
+          "key": "SecureStorageStatus::Unsupported",
+          "kind": "variant",
+          "doc": {
+            "summary": "SecureStorage or its backing platform service is unavailable on this platform."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Unsupported",
+              "signature": "Unsupported = 7"
+            },
+            "csharp": {
+              "name": "SecureStorageStatus.Unsupported",
+              "signature": "Unsupported = 7"
+            },
+            "dart": {
+              "name": "SecureStorageStatus.unsupported",
+              "signature": "unsupported(7)"
+            },
+            "go": {
+              "name": "SecureStorageStatusUnsupported",
+              "signature": "const SecureStorageStatusUnsupported SecureStorageStatus = 7"
+            },
+            "js": {
+              "name": "SecureStorageStatus.Unsupported",
+              "signature": "Unsupported: 7"
+            },
+            "python": {
+              "name": "UNSUPPORTED",
+              "signature": "UNSUPPORTED = 7"
+            },
+            "rust": {
+              "name": "SecureStorageStatus::Unsupported",
+              "signature": "Unsupported = 7"
+            },
+            "swift": {
+              "name": "unsupported",
+              "signature": "case unsupported = 7"
             }
           }
         }

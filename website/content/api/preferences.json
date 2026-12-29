@@ -8,11 +8,11 @@
       "kind": "class",
       "doc": {
         "summary": "General-purpose key-value storage for application preferences.",
-        "details": "Similar to Web Storage's localStorage, this provides persistent storage for non-sensitive application data. Data is stored in plain text.",
+        "details": "Similar to Web Storage's localStorage, this provides persistent storage for non-sensitive application data. Data is stored in plain text.\n\n```cpp\nif (nativeapi::Preferences::IsSupported()) {\n  nativeapi::Preferences prefs(\"settings\");\n  prefs.Set(\"theme\", \"dark\");\n  auto theme = prefs.GetOptional(\"theme\");\n}\n```",
         "notes": [
           {
             "kind": "note",
-            "text": "Platform availability:\n- macOS: ✅ NSUserDefaults\n- Windows: ✅ Registry (HKEY_CURRENT_USER) or INI files\n- Linux: ✅ Configuration files (XDG Base Directory)\n- Android: ❌ Not implemented - Mutations fail and getters return defaults\n- iOS: ❌ Not implemented - Mutations fail and getters return defaults\n- OHOS: NDK Preferences in the application sandbox (API 23+); writes, removals and clearing flush before returning. Instances with the same exact scope share a synchronized SDK store until the final nativeapi owner closes. SDK key/value/filename limits apply; embedded NUL keys/values are rejected."
+            "text": "Platform availability:\n- macOS: ✅ Fully supported - NSUserDefaults suite per scope\n- Windows: ✅ Fully supported - Registry (HKEY_CURRENT_USER)\n- Linux: ✅ Fully supported - Configuration files (XDG Base Directory)\n- Android: ✅ Fully supported - SharedPreferences (requires Android runtime initialization)\n- iOS: ✅ Fully supported - NSUserDefaults (prefixed in standardUserDefaults; scopes starting with \"group.\" use initWithSuiteName: for App Group sharing)\n- OpenHarmony: ✅ Fully supported - NDK Preferences in the application sandbox (API 23+); writes, removals and clearing flush before returning. Instances with the same exact scope share a synchronized SDK store until the final nativeapi owner closes. SDK key/value/filename limits apply; embedded NUL keys/values are rejected."
           },
           {
             "kind": "warning",
@@ -145,6 +145,48 @@
           }
         },
         {
+          "key": "Preferences::IsSupported",
+          "kind": "static",
+          "doc": {
+            "summary": "Checks whether persistent preferences storage is supported on the current platform.",
+            "returns": "true if preferences storage is available; false when the platform backend is unavailable (for example on WASI, or on Android before the Android runtime is initialized)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsSupported",
+              "signature": "static bool IsSupported()"
+            },
+            "csharp": {
+              "name": "IsSupported",
+              "signature": "public static bool IsSupported()"
+            },
+            "dart": {
+              "name": "isSupported",
+              "signature": "static bool isSupported()"
+            },
+            "go": {
+              "name": "PreferencesIsSupported",
+              "signature": "func PreferencesIsSupported() bool"
+            },
+            "js": {
+              "name": "isSupported",
+              "signature": "static isSupported(): boolean"
+            },
+            "python": {
+              "name": "is_supported",
+              "signature": "@staticmethod\ndef is_supported() -> bool:"
+            },
+            "rust": {
+              "name": "is_supported",
+              "signature": "pub fn is_supported() -> bool"
+            },
+            "swift": {
+              "name": "isSupported",
+              "signature": "static func isSupported() -> Bool"
+            }
+          }
+        },
+        {
           "key": "Preferences::Set",
           "kind": "method",
           "doc": {
@@ -245,6 +287,55 @@
             "swift": {
               "name": "get",
               "signature": "func get(_ key: String, defaultValue: String) -> String?"
+            }
+          }
+        },
+        {
+          "key": "Preferences::GetOptional",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns the stored UTF-8 value for `key`, or std::nullopt when `key` does not exist.",
+            "details": "Unlike Get(), this distinguishes a missing key (std::nullopt) from a key stored with an empty string value (\"\").",
+            "params": [
+              {
+                "name": "key",
+                "text": "The key to retrieve"
+              }
+            ],
+            "returns": "The stored UTF-8 value if `key` exists, or std::nullopt if absent or unreadable"
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetOptional",
+              "signature": "std::optional<std::string> GetOptional(std::string key) const"
+            },
+            "csharp": {
+              "name": "GetOptional",
+              "signature": "public string? GetOptional(string key)"
+            },
+            "dart": {
+              "name": "getOptional",
+              "signature": "String? getOptional(String key)"
+            },
+            "go": {
+              "name": "Optional",
+              "signature": "func (p *Preferences) Optional(key string) *string"
+            },
+            "js": {
+              "name": "getOptional",
+              "signature": "getOptional(key: string): string | null"
+            },
+            "python": {
+              "name": "get_optional",
+              "signature": "def get_optional(self, key: str) -> str | None:"
+            },
+            "rust": {
+              "name": "get_optional",
+              "signature": "pub fn get_optional(&self, key: &str) -> Option<String>"
+            },
+            "swift": {
+              "name": "getOptional",
+              "signature": "func getOptional(_ key: String) -> String?"
             }
           }
         },

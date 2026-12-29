@@ -212,7 +212,10 @@ from .scroll_view import (
     ScrollView,
 )
 from .secure_storage import (
+    SecureReadResult,
     SecureStorage,
+    SecureStorageAccessibility,
+    SecureStorageStatus,
 )
 from .shortcut import (
     Shortcut,
@@ -517,7 +520,10 @@ __all__ = [
     "ScreenRecordingStartedEvent",
     "ScreenRecordingState",
     "ScrollView",
+    "SecureReadResult",
     "SecureStorage",
+    "SecureStorageAccessibility",
+    "SecureStorageStatus",
     "Separator",
     "SeparatorOrientation",
     "Shortcut",

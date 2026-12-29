@@ -374,6 +374,84 @@ enum ControlSize {
   };
 }
 
+/// Device lock and backup accessibility policy for newly stored secure items.
+///
+/// Controls when an encrypted entry can be decrypted and whether it may be included in device backups or cross-device sync where the platform supports those distinctions.
+enum SecureStorageAccessibility {
+  /// Accessible after the first device unlock following restart; backup/sync follows platform defaults.
+  afterFirstUnlock(0),
+
+  /// Accessible only while the device is unlocked; backup/sync follows platform defaults.
+  whenUnlocked(1),
+
+  /// Accessible after the first device unlock following restart; bound to this device only.
+  afterFirstUnlockThisDeviceOnly(2),
+
+  /// Accessible only while the device is unlocked; bound to this device only.
+  whenUnlockedThisDeviceOnly(3);
+
+  /// Creates a [SecureStorageAccessibility] with its native integer [value].
+  const SecureStorageAccessibility(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [SecureStorageAccessibility] matching [value], falling back to [SecureStorageAccessibility.afterFirstUnlock].
+  static SecureStorageAccessibility fromValue(int value) => switch (value) {
+    0 => SecureStorageAccessibility.afterFirstUnlock,
+    1 => SecureStorageAccessibility.whenUnlocked,
+    2 => SecureStorageAccessibility.afterFirstUnlockThisDeviceOnly,
+    3 => SecureStorageAccessibility.whenUnlockedThisDeviceOnly,
+    _ => SecureStorageAccessibility.afterFirstUnlock,
+  };
+}
+
+/// Status code returned by structured SecureStorage read operations.
+enum SecureStorageStatus {
+  /// Entry was read and decrypted successfully (including empty values).
+  ok(0),
+
+  /// No entry exists for the requested key in this scope.
+  notFound(1),
+
+  /// Access was denied, or the backing key or ciphertext is invalidated or tampered.
+  accessDenied(2),
+
+  /// Device or keychain is currently locked and cannot decrypt the entry.
+  deviceLocked(3),
+
+  /// Scope, key, or encoded payload argument is invalid (for example, embedded NUL or malformed Base64).
+  invalidArgument(4),
+
+  /// Value exceeds the maximum supported payload size (64 KiB).
+  tooLarge(5),
+
+  /// Platform storage or cryptographic subsystem failed with an I/O or internal error.
+  ioError(6),
+
+  /// SecureStorage or its backing platform service is unavailable on this platform.
+  unsupported(7);
+
+  /// Creates a [SecureStorageStatus] with its native integer [value].
+  const SecureStorageStatus(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [SecureStorageStatus] matching [value], falling back to [SecureStorageStatus.ok].
+  static SecureStorageStatus fromValue(int value) => switch (value) {
+    0 => SecureStorageStatus.ok,
+    1 => SecureStorageStatus.notFound,
+    2 => SecureStorageStatus.accessDenied,
+    3 => SecureStorageStatus.deviceLocked,
+    4 => SecureStorageStatus.invalidArgument,
+    5 => SecureStorageStatus.tooLarge,
+    6 => SecureStorageStatus.ioError,
+    7 => SecureStorageStatus.unsupported,
+    _ => SecureStorageStatus.ok,
+  };
+}
+
 /// Result of the most recently dismissed extended dialog. None while open.
 enum MessageDialogResult {
   none(0),

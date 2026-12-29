@@ -4,6 +4,84 @@
 
 import CNativeAPI
 
+public enum SecureStorageAccessibility: CInt {
+  case afterFirstUnlock = 0
+  case whenUnlocked = 1
+  case afterFirstUnlockThisDeviceOnly = 2
+  case whenUnlockedThisDeviceOnly = 3
+
+  init(raw: native_secure_storage_accessibility_t) {
+    switch raw {
+    case NATIVE_SECURE_STORAGE_ACCESSIBILITY_AFTER_FIRST_UNLOCK: self = .afterFirstUnlock
+    case NATIVE_SECURE_STORAGE_ACCESSIBILITY_WHEN_UNLOCKED: self = .whenUnlocked
+    case NATIVE_SECURE_STORAGE_ACCESSIBILITY_AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: self = .afterFirstUnlockThisDeviceOnly
+    case NATIVE_SECURE_STORAGE_ACCESSIBILITY_WHEN_UNLOCKED_THIS_DEVICE_ONLY: self = .whenUnlockedThisDeviceOnly
+    default: self = .afterFirstUnlock
+    }
+  }
+
+  var raw: native_secure_storage_accessibility_t {
+    native_secure_storage_accessibility_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
+public enum SecureStorageStatus: CInt {
+  case ok = 0
+  case notFound = 1
+  case accessDenied = 2
+  case deviceLocked = 3
+  case invalidArgument = 4
+  case tooLarge = 5
+  case ioError = 6
+  case unsupported = 7
+
+  init(raw: native_secure_storage_status_t) {
+    switch raw {
+    case NATIVE_SECURE_STORAGE_STATUS_OK: self = .ok
+    case NATIVE_SECURE_STORAGE_STATUS_NOT_FOUND: self = .notFound
+    case NATIVE_SECURE_STORAGE_STATUS_ACCESS_DENIED: self = .accessDenied
+    case NATIVE_SECURE_STORAGE_STATUS_DEVICE_LOCKED: self = .deviceLocked
+    case NATIVE_SECURE_STORAGE_STATUS_INVALID_ARGUMENT: self = .invalidArgument
+    case NATIVE_SECURE_STORAGE_STATUS_TOO_LARGE: self = .tooLarge
+    case NATIVE_SECURE_STORAGE_STATUS_IO_ERROR: self = .ioError
+    case NATIVE_SECURE_STORAGE_STATUS_UNSUPPORTED: self = .unsupported
+    default: self = .ok
+    }
+  }
+
+  var raw: native_secure_storage_status_t {
+    native_secure_storage_status_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
+public struct SecureReadResult {
+  public var status: SecureStorageStatus
+  public var value: String?
+
+  public init(status: SecureStorageStatus, value: String? = nil) {
+    self.status = status
+    self.value = value
+  }
+}
+
+extension SecureReadResult {
+  init(raw: native_secure_read_result_t) {
+    self.init(status: SecureStorageStatus(raw: raw.status), value: raw.value.map { String(cString: $0) })
+  }
+
+  func toRaw() -> native_secure_read_result_t {
+    var raw = native_secure_read_result_t()
+    raw.status = self.status.raw
+    raw.value = self.value.flatMap { nativeapiStrdup($0) }
+    return raw
+  }
+
+  static func releaseRaw(_ raw: inout native_secure_read_result_t) {
+    nativeapiFree(raw.value)
+    raw.value = nil
+  }
+}
+
 /// Owned handle to a native `SecureStorage`.
 public class SecureStorage: NativeHandleObject {
   override func performReleaseNativeHandle() { native_secure_storage_free(nativeHandle) }
@@ -22,6 +100,22 @@ public class SecureStorage: NativeHandleObject {
     let handle = native_secure_storage_create_with_scope(scopeCString)
     guard handle != NATIVE_INVALID_SECURE_STORAGE else { return nil }
     return SecureStorage(nativeHandle: handle)
+  }
+
+  public static func isSupported() -> Bool {
+    return native_secure_storage_is_supported()
+  }
+
+  public static func isAvailable() -> Bool {
+    return native_secure_storage_is_available()
+  }
+
+  public func setAccessibility(_ accessibility: SecureStorageAccessibility) -> Void {
+    native_secure_storage_set_accessibility(nativeHandle, accessibility.raw)
+  }
+
+  public var accessibility: SecureStorageAccessibility {
+    return SecureStorageAccessibility(raw: native_secure_storage_get_accessibility(nativeHandle))
   }
 
   public func set(_ key: String, value: String) -> Bool {
@@ -76,14 +170,45 @@ public class SecureStorage: NativeHandleObject {
     return entries
   }
 
+  public func read(_ key: String) -> SecureReadResult {
+    let keyCString = nativeapiStrdup(key)
+    defer { nativeapiFree(keyCString) }
+    var raw = native_secure_storage_read(nativeHandle, keyCString)
+    let result = SecureReadResult(raw: raw)
+    native_secure_read_result_free(&raw)
+    return result
+  }
+
+  public func writeBase64(_ key: String, base64Data: String) -> Bool {
+    let keyCString = nativeapiStrdup(key)
+    defer { nativeapiFree(keyCString) }
+    let base64DataCString = nativeapiStrdup(base64Data)
+    defer { nativeapiFree(base64DataCString) }
+    return native_secure_storage_write_base64(nativeHandle, keyCString, base64DataCString)
+  }
+
+  public func readBase64(_ key: String) -> SecureReadResult {
+    let keyCString = nativeapiStrdup(key)
+    defer { nativeapiFree(keyCString) }
+    var raw = native_secure_storage_read_base64(nativeHandle, keyCString)
+    let result = SecureReadResult(raw: raw)
+    native_secure_read_result_free(&raw)
+    return result
+  }
+
+  public func getKeysWithPrefix(_ prefix: String) -> [String] {
+    let prefixCString = nativeapiStrdup(prefix)
+    defer { nativeapiFree(prefixCString) }
+    var list = native_secure_storage_get_keys_with_prefix(nativeHandle, prefixCString)
+    let items = nativeapiStringList(list)
+    native_string_list_free(&list)
+    return items
+  }
+
   public var scope: String? {
     guard let value = native_secure_storage_get_scope(nativeHandle) else { return nil }
     defer { free_c_str(value) }
     return String(cString: value)
-  }
-
-  public static func isAvailable() -> Bool {
-    return native_secure_storage_is_available()
   }
 
 }

@@ -91,7 +91,7 @@ pub use protocol_handler::{ProtocolHandlerEvent, ProtocolHandler};
 pub use screen_capturer::{CaptureSourceSelectionOptions, ScreenCaptureOptions, ScreenCapturer};
 pub use screen_recorder::{ScreenRecordingState, ScreenRecordingOptions, ScreenRecordingEvent, ScreenRecorder, ScreenRecorderRef};
 pub use scroll_view::{ScrollView, ScrollViewRef};
-pub use secure_storage::{SecureStorage, SecureStorageRef};
+pub use secure_storage::{SecureStorageAccessibility, SecureStorageStatus, SecureReadResult, SecureStorage, SecureStorageRef};
 pub use shortcut::{ShortcutId, ShortcutScope, ShortcutOptions, ShortcutEvent, Shortcut, ShortcutRef};
 pub use shortcut_manager::{ShortcutManager};
 pub use system_typography::{ControlSize, SystemFontInfo, ControlSizingMetrics, SystemTypographySnapshot, SystemTypographyEvent, SystemTypography};

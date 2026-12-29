@@ -2111,6 +2111,10 @@ func NewPreferencesWithScope(scope string) (*Preferences, error) {
 	}
 	return wrapPreferences(uint64(result), false), nil
 }
+func PreferencesIsSupported() bool {
+	result := C.native_preferences_is_supported()
+	return bool(result)
+}
 func (p *Preferences) Set(key, value string) error {
 	cArg0 := C.CString(key)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -2130,6 +2134,13 @@ func (p *Preferences) Get(key, defaultValue string) string {
 	result := C.native_preferences_get(C.native_preferences_t(p.nativeHandleValue()), cArg0, cArg1)
 	defer C.free_c_str(result)
 	return C.GoString(result)
+}
+func (p *Preferences) Optional(key string) *string {
+	cArg0 := C.CString(key)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_preferences_get_optional(C.native_preferences_t(p.nativeHandleValue()), cArg0)
+	defer C.free_c_str(result)
+	return optionalStringFromC(result)
 }
 func (p *Preferences) Remove(key string) error {
 	cArg0 := C.CString(key)
@@ -2173,6 +2184,53 @@ func (p *Preferences) Scope() string {
 	return C.GoString(result)
 }
 
+type SecureStorageAccessibility int32
+
+const (
+	SecureStorageAccessibilityAfterFirstUnlock               SecureStorageAccessibility = 0
+	SecureStorageAccessibilityWhenUnlocked                   SecureStorageAccessibility = 1
+	SecureStorageAccessibilityAfterFirstUnlockThisDeviceOnly SecureStorageAccessibility = 2
+	SecureStorageAccessibilityWhenUnlockedThisDeviceOnly     SecureStorageAccessibility = 3
+)
+
+type SecureStorageStatus int32
+
+const (
+	SecureStorageStatusOk              SecureStorageStatus = 0
+	SecureStorageStatusNotFound        SecureStorageStatus = 1
+	SecureStorageStatusAccessDenied    SecureStorageStatus = 2
+	SecureStorageStatusDeviceLocked    SecureStorageStatus = 3
+	SecureStorageStatusInvalidArgument SecureStorageStatus = 4
+	SecureStorageStatusTooLarge        SecureStorageStatus = 5
+	SecureStorageStatusIoError         SecureStorageStatus = 6
+	SecureStorageStatusUnsupported     SecureStorageStatus = 7
+)
+
+type SecureReadResult struct {
+	Status SecureStorageStatus
+	Value  string
+}
+
+func fromCSecureReadResult(raw C.native_secure_read_result_t) SecureReadResult {
+	return SecureReadResult{
+		Status: SecureStorageStatus(raw.status),
+		Value:  C.GoString(raw.value),
+	}
+}
+func toCSecureReadResult(value SecureReadResult) (C.native_secure_read_result_t, func()) {
+	var raw C.native_secure_read_result_t
+	var cleanup []func()
+	raw.status = C.native_secure_storage_status_t(value.Status)
+	cField1 := C.CString(value.Value)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField1)) })
+	raw.value = cField1
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
 type SecureStorage struct{ *nativeHandle }
 
 func wrapSecureStorage(value uint64, borrowed bool) *SecureStorage {
@@ -2210,6 +2268,21 @@ func NewSecureStorageWithScope(scope string) (*SecureStorage, error) {
 		return nil, nativeError("NewSecureStorageWithScope")
 	}
 	return wrapSecureStorage(uint64(result), false), nil
+}
+func SecureStorageIsSupported() bool {
+	result := C.native_secure_storage_is_supported()
+	return bool(result)
+}
+func SecureStorageIsAvailable() bool {
+	result := C.native_secure_storage_is_available()
+	return bool(result)
+}
+func (ss *SecureStorage) SetAccessibility(accessibility SecureStorageAccessibility) {
+	C.native_secure_storage_set_accessibility(C.native_secure_storage_t(ss.nativeHandleValue()), C.native_secure_storage_accessibility_t(accessibility))
+}
+func (ss *SecureStorage) Accessibility() SecureStorageAccessibility {
+	result := C.native_secure_storage_get_accessibility(C.native_secure_storage_t(ss.nativeHandleValue()))
+	return SecureStorageAccessibility(result)
 }
 func (ss *SecureStorage) Set(key, value string) error {
 	cArg0 := C.CString(key)
@@ -2267,14 +2340,42 @@ func (ss *SecureStorage) All() map[string]string {
 	defer C.native_string_map_free(&result)
 	return mapFromC(result)
 }
+func (ss *SecureStorage) Read(key string) SecureReadResult {
+	cArg0 := C.CString(key)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_secure_storage_read(C.native_secure_storage_t(ss.nativeHandleValue()), cArg0)
+	defer C.native_secure_read_result_free(&result)
+	return fromCSecureReadResult(result)
+}
+func (ss *SecureStorage) WriteBase64(key, base64Data string) error {
+	cArg0 := C.CString(key)
+	defer C.free(unsafe.Pointer(cArg0))
+	cArg1 := C.CString(base64Data)
+	defer C.free(unsafe.Pointer(cArg1))
+	result := C.native_secure_storage_write_base64(C.native_secure_storage_t(ss.nativeHandleValue()), cArg0, cArg1)
+	if !bool(result) {
+		return nativeError("SecureStorage.WriteBase64")
+	}
+	return nil
+}
+func (ss *SecureStorage) ReadBase64(key string) SecureReadResult {
+	cArg0 := C.CString(key)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_secure_storage_read_base64(C.native_secure_storage_t(ss.nativeHandleValue()), cArg0)
+	defer C.native_secure_read_result_free(&result)
+	return fromCSecureReadResult(result)
+}
+func (ss *SecureStorage) KeysWithPrefix(prefix string) []string {
+	cArg0 := C.CString(prefix)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_secure_storage_get_keys_with_prefix(C.native_secure_storage_t(ss.nativeHandleValue()), cArg0)
+	defer C.native_string_list_free(&result)
+	return stringsFromC(result)
+}
 func (ss *SecureStorage) Scope() string {
 	result := C.native_secure_storage_get_scope(C.native_secure_storage_t(ss.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
-}
-func SecureStorageIsAvailable() bool {
-	result := C.native_secure_storage_is_available()
-	return bool(result)
 }
 
 type LaunchAtLogin struct{ *nativeHandle }

@@ -847,8 +847,10 @@ class Preferences {
   void dispose() => unsupported();
   static Preferences? create() => unsupported();
   static Preferences? createWithScope(String scope) => unsupported();
+  static bool isSupported() => unsupported();
   bool set(String key, String value) => unsupported();
   String? get(String key, String defaultValue) => unsupported();
+  String? getOptional(String key) => unsupported();
   bool remove(String key) => unsupported();
   bool clear() => unsupported();
   bool contains(String key) => unsupported();
@@ -858,6 +860,26 @@ class Preferences {
   String? get scope => unsupported();
 }
 
+class SecureReadResult {
+  const SecureReadResult({required this.status, required this.value});
+
+  final SecureStorageStatus status;
+  final String? value;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SecureReadResult &&
+          other.status == status &&
+          other.value == value);
+
+  @override
+  int get hashCode => Object.hash(status, value);
+
+  @override
+  String toString() => 'SecureReadResult(status: $status, value: $value)';
+}
+
 class SecureStorage {
   SecureStorage.fromHandle(this.nativeHandle);
   SecureStorage.borrowed(this.nativeHandle);
@@ -865,6 +887,10 @@ class SecureStorage {
   void dispose() => unsupported();
   static SecureStorage? create() => unsupported();
   static SecureStorage? createWithScope(String scope) => unsupported();
+  static bool isSupported() => unsupported();
+  static bool isAvailable() => unsupported();
+  set accessibility(SecureStorageAccessibility value) => unsupported();
+  SecureStorageAccessibility get accessibility => unsupported();
   bool set(String key, String value) => unsupported();
   String? get(String key, String defaultValue) => unsupported();
   bool remove(String key) => unsupported();
@@ -873,8 +899,11 @@ class SecureStorage {
   List<String> get keys => unsupported();
   int get size => unsupported();
   Map<String, String> get all => unsupported();
+  SecureReadResult read(String key) => unsupported();
+  bool writeBase64(String key, String base64Data) => unsupported();
+  SecureReadResult readBase64(String key) => unsupported();
+  List<String> getKeysWithPrefix(String prefix) => unsupported();
   String? get scope => unsupported();
-  static bool isAvailable() => unsupported();
 }
 
 class LaunchAtLogin {

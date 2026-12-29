@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Use `Preferences.getOptional(key)` to distinguish a missing preference from an empty string. Android and iOS now support persistent preferences.
+- Read secure values with `SecureStorage.read(key)`, inspect the returned status, and use `writeBase64` and `readBase64` for binary data. On Windows, opening a scope migrates its Credential Manager entries to DPAPI files.
 - List local disk mount points with `FileManager.instance.getDiskMountPoints()` and query an existing directory with `getDiskSpaceForPath(path)`. Check `DiskSpace.success` before reading `totalBytes`, `usedBytes` and `availableBytes`.
 
 ## 0.6.4

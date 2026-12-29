@@ -24,6 +24,10 @@ public class Preferences: NativeHandleObject {
     return Preferences(nativeHandle: handle)
   }
 
+  public static func isSupported() -> Bool {
+    return native_preferences_is_supported()
+  }
+
   public func set(_ key: String, value: String) -> Bool {
     let keyCString = nativeapiStrdup(key)
     defer { nativeapiFree(keyCString) }
@@ -38,6 +42,14 @@ public class Preferences: NativeHandleObject {
     let defaultValueCString = nativeapiStrdup(defaultValue)
     defer { nativeapiFree(defaultValueCString) }
     guard let value = native_preferences_get(nativeHandle, keyCString, defaultValueCString) else { return nil }
+    defer { free_c_str(value) }
+    return String(cString: value)
+  }
+
+  public func getOptional(_ key: String) -> String? {
+    let keyCString = nativeapiStrdup(key)
+    defer { nativeapiFree(keyCString) }
+    guard let value = native_preferences_get_optional(nativeHandle, keyCString) else { return nil }
     defer { free_c_str(value) }
     return String(cString: value)
   }
