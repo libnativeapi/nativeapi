@@ -66,5 +66,21 @@ impl UrlOpener {
         }
     }
 
+    pub fn open_async(url: &str, callback: impl Fn(UrlOpenResult) + Send + Sync + 'static) {
+        let url_native = CString::new(url).expect("string argument contains interior nul byte");
+        unsafe extern "C" fn trampoline(arg0: *const cnativeapi::native_url_open_result_t, delivery: cnativeapi::native_event_delivery_t, user_data: *mut std::ffi::c_void) {
+            let mut _guard = crate::support::DeliveryGuard::new(delivery);
+            if !cnativeapi::native_event_delivery_is_active(delivery) { return; }
+            if user_data.is_null() { return; }
+            if arg0.is_null() { return; }
+            let cb = &*(user_data as *const std::sync::Arc<dyn Fn(UrlOpenResult) + Send + Sync>);
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| cb(UrlOpenResult::from_raw(&(*arg0))))).is_ok() { _guard.accept(); }
+        }
+        let callback_user_data = crate::support::box_user_data::<std::sync::Arc<dyn Fn(UrlOpenResult) + Send + Sync>>(std::sync::Arc::new(callback));
+        unsafe {
+            cnativeapi::native_url_opener_open_async(url_native.as_ptr(), Some(trampoline), callback_user_data, Some(crate::support::release_user_data::<std::sync::Arc<dyn Fn(UrlOpenResult) + Send + Sync>>));
+        }
+    }
+
 }
 

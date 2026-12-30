@@ -1138,6 +1138,97 @@ napi_value Js_native_window_start_resizing(napi_env env, napi_callback_info info
   return Undefined(env);
 }
 
+napi_value Js_native_window_get_safe_area_insets(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_window_get_safe_area_insets(self); });
+  Value value = ToValue(result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_window_get_keyboard_insets(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_window_get_keyboard_insets(self); });
+  Value value = ToValue(result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_window_set_edge_to_edge(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  bool p0 = {}; NATIVEAPI_CHECK(GetBool(env, args[1], &p0));
+  auto result = OnMainThread([&] { return native_window_set_edge_to_edge(self, p0); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_window_is_edge_to_edge(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_window_is_edge_to_edge(self); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_window_set_system_bar_content_brightness(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  native_brightness_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[1], &p0));
+  auto result = OnMainThread([&] { return native_window_set_system_bar_content_brightness(self, p0); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_window_get_system_bar_content_brightness(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_window_get_system_bar_content_brightness(self); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
+napi_value Js_native_window_set_keep_screen_on(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  bool p0 = {}; NATIVEAPI_CHECK(GetBool(env, args[1], &p0));
+  auto result = OnMainThread([&] { return native_window_set_keep_screen_on(self, p0); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_window_is_keep_screen_on(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_window_is_keep_screen_on(self); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_window_set_preferred_orientation(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  native_window_orientation_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[1], &p0));
+  auto result = OnMainThread([&] { return native_window_set_preferred_orientation(self, p0); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_window_get_preferred_orientation(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_window_get_preferred_orientation(self); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
+napi_value Js_native_window_set_screen_luminance(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  double p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[1], &p0));
+  auto result = OnMainThread([&] { return native_window_set_screen_luminance(self, p0); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_window_get_screen_luminance(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_window_get_screen_luminance(self); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
 napi_value Js_native_window_add_listener(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   NATIVEAPI_SELF;
@@ -1309,6 +1400,18 @@ void RegisterWindow(napi_env env, napi_value exports) {
   Export(env, exports, "native_window_perform_title_bar_double_click", Js_native_window_perform_title_bar_double_click);
   Export(env, exports, "native_window_start_dragging", Js_native_window_start_dragging);
   Export(env, exports, "native_window_start_resizing", Js_native_window_start_resizing);
+  Export(env, exports, "native_window_get_safe_area_insets", Js_native_window_get_safe_area_insets);
+  Export(env, exports, "native_window_get_keyboard_insets", Js_native_window_get_keyboard_insets);
+  Export(env, exports, "native_window_set_edge_to_edge", Js_native_window_set_edge_to_edge);
+  Export(env, exports, "native_window_is_edge_to_edge", Js_native_window_is_edge_to_edge);
+  Export(env, exports, "native_window_set_system_bar_content_brightness", Js_native_window_set_system_bar_content_brightness);
+  Export(env, exports, "native_window_get_system_bar_content_brightness", Js_native_window_get_system_bar_content_brightness);
+  Export(env, exports, "native_window_set_keep_screen_on", Js_native_window_set_keep_screen_on);
+  Export(env, exports, "native_window_is_keep_screen_on", Js_native_window_is_keep_screen_on);
+  Export(env, exports, "native_window_set_preferred_orientation", Js_native_window_set_preferred_orientation);
+  Export(env, exports, "native_window_get_preferred_orientation", Js_native_window_get_preferred_orientation);
+  Export(env, exports, "native_window_set_screen_luminance", Js_native_window_set_screen_luminance);
+  Export(env, exports, "native_window_get_screen_luminance", Js_native_window_get_screen_luminance);
   Export(env, exports, "native_window_add_listener", Js_native_window_add_listener);
   Export(env, exports, "native_window_remove_listener", Js_native_window_remove_listener);
 }

@@ -16,17 +16,22 @@
 #include "capi/display_c.h"
 #include "capi/display_manager_c.h"
 #include "capi/url_opener_c.h"
+#include "capi/in_app_review_c.h"
 #include "capi/file_manager_c.h"
 #include "capi/protocol_handler_c.h"
 #include "capi/app_info_c.h"
 #include "capi/device_info_c.h"
+#include "capi/network_monitor_c.h"
+#include "capi/power_monitor_c.h"
 #include "capi/system_typography_c.h"
 #include "capi/font_manager_c.h"
 #include "capi/preferences_c.h"
 #include "capi/secure_storage_c.h"
+#include "capi/biometric_auth_c.h"
 #include "capi/launch_at_login_c.h"
 #include "capi/message_dialog_c.h"
 #include "capi/file_dialog_c.h"
+#include "capi/contact_picker_c.h"
 #include "capi/notification_manager_c.h"
 #include "capi/image_c.h"
 #include "capi/capture_source_c.h"
@@ -42,6 +47,7 @@
 #include "capi/canvas_view_c.h"
 #include "capi/window_taskbar_c.h"
 #include "capi/window_c.h"
+#include "capi/web_auth_session_c.h"
 #include "capi/window_manager_c.h"
 #include "capi/window_drag_session_c.h"
 #include "capi/drag_source_c.h"
@@ -85,6 +91,10 @@ inline Value ToValue(const native_disk_space_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_disk_space_t* out, Arena& arena);
 inline Value ToValue(const native_file_watch_event_t& event);
 inline Value ToValue(const native_protocol_handler_event_t& event);
+inline Value ToValue(const native_network_state_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_network_state_t* out, Arena& arena);
+inline Value ToValue(const native_network_event_t& event);
+inline Value ToValue(const native_power_event_t& event);
 inline Value ToValue(const native_system_font_info_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_system_font_info_t* out, Arena& arena);
 inline Value ToValue(const native_control_sizing_metrics_t& value);
@@ -97,6 +107,18 @@ inline bool FromJs(napi_env env, napi_value value, native_font_family_info_t* ou
 inline Value ToValue(const native_font_manager_event_t& event);
 inline Value ToValue(const native_secure_read_result_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_secure_read_result_t* out, Arena& arena);
+inline Value ToValue(const native_biometric_auth_options_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_biometric_auth_options_t* out, Arena& arena);
+inline Value ToValue(const native_biometric_auth_result_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_biometric_auth_result_t* out, Arena& arena);
+inline Value ToValue(const native_notification_permission_options_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_notification_permission_options_t* out, Arena& arena);
+inline Value ToValue(const native_notification_permission_result_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_notification_permission_result_t* out, Arena& arena);
+inline Value ToValue(const native_notification_channel_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_notification_channel_t* out, Arena& arena);
+inline Value ToValue(const native_notification_request_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_notification_request_t* out, Arena& arena);
 inline Value ToValue(const native_notification_event_t& event);
 inline Value ToValue(const native_capture_source_selection_options_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_capture_source_selection_options_t* out, Arena& arena);
@@ -127,6 +149,8 @@ inline Value ToValue(const native_taskbar_flash_options_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_taskbar_flash_options_t* out, Arena& arena);
 inline Value ToValue(const native_taskbar_event_t& event);
 inline Value ToValue(const native_window_event_t& event);
+inline Value ToValue(const native_web_auth_result_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_web_auth_result_t* out, Arena& arena);
 inline Value ToValue(const native_window_drag_event_t& event);
 inline Value ToValue(const native_drag_source_event_t& event);
 inline Value ToValue(const native_drop_target_event_t& event);
@@ -148,6 +172,8 @@ inline Value ToValue(const native_clipboard_data_t& value) {
   result.Set("rtf", Value::String(value.rtf));
   result.Set("image", Value::BigInt(value.image));
   result.Set("filePaths", CopyStringList(value.file_paths));
+  result.Set("isConcealed", Value::Bool(value.is_concealed));
+  result.Set("isLocalOnly", Value::Bool(value.is_local_only));
   return result;
 }
 
@@ -164,6 +190,10 @@ inline bool FromJs(napi_env env, napi_value value, native_clipboard_data_t* out,
   if (field != nullptr && !GetHandle(env, field, &out->image)) return false;
   if (!GetOptionalField(env, value, "filePaths", &field)) return false;
   if (field != nullptr && !GetStringList(env, field, arena, &out->file_paths)) return false;
+  if (!GetField(env, value, "isConcealed", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_concealed)) return false;
+  if (!GetField(env, value, "isLocalOnly", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_local_only)) return false;
   return true;
 }
 
@@ -464,6 +494,79 @@ inline Value ToValue(const native_protocol_handler_event_t& event) {
   return result;
 }
 
+inline Value ToValue(const native_network_state_t& value) {
+  Value result = Value::Object();
+  result.Set("connectivity", Value::Number(static_cast<double>(value.connectivity)));
+  result.Set("primaryTransport", Value::Number(static_cast<double>(value.primary_transport)));
+  result.Set("cellularGeneration", Value::Number(static_cast<double>(value.cellular_generation)));
+  result.Set("isOnline", Value::Bool(value.is_online));
+  result.Set("isMetered", Value::Bool(value.is_metered));
+  result.Set("isConstrained", Value::Bool(value.is_constrained));
+  result.Set("isVpnActive", Value::Bool(value.is_vpn_active));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_network_state_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "NetworkState")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "connectivity", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->connectivity)) return false;
+  if (!GetField(env, value, "primaryTransport", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->primary_transport)) return false;
+  if (!GetField(env, value, "cellularGeneration", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->cellular_generation)) return false;
+  if (!GetField(env, value, "isOnline", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_online)) return false;
+  if (!GetField(env, value, "isMetered", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_metered)) return false;
+  if (!GetField(env, value, "isConstrained", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_constrained)) return false;
+  if (!GetField(env, value, "isVpnActive", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_vpn_active)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_network_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_NETWORK_EVENT_TYPE_CHANGED:
+      result.Set("type", Value::String("changed"));
+      result.Set("state", ToValue(event.data.changed.state));
+      break;
+    default:
+      return Value::Null();
+  }
+  return result;
+}
+
+inline Value ToValue(const native_power_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_POWER_EVENT_TYPE_BATTERY_CHANGED:
+      result.Set("type", Value::String("batteryChanged"));
+      result.Set("batteryLevel", Value::Number(static_cast<double>(event.data.battery_changed.battery_level)));
+      result.Set("batteryState", Value::Number(static_cast<double>(event.data.battery_changed.battery_state)));
+      break;
+    case NATIVE_POWER_EVENT_TYPE_SAVE_MODE_CHANGED:
+      result.Set("type", Value::String("saveModeChanged"));
+      result.Set("isPowerSaveMode", Value::Bool(event.data.save_mode_changed.is_power_save_mode));
+      break;
+    case NATIVE_POWER_EVENT_TYPE_THERMAL_STATE_CHANGED:
+      result.Set("type", Value::String("thermalStateChanged"));
+      result.Set("thermalState", Value::Number(static_cast<double>(event.data.thermal_state_changed.thermal_state)));
+      break;
+    case NATIVE_POWER_EVENT_TYPE_SYSTEM_SUSPENDED:
+      result.Set("type", Value::String("systemSuspended"));
+      break;
+    case NATIVE_POWER_EVENT_TYPE_SYSTEM_RESUMED:
+      result.Set("type", Value::String("systemResumed"));
+      break;
+    default:
+      return Value::Null();
+  }
+  return result;
+}
+
 inline Value ToValue(const native_system_font_info_t& value) {
   Value result = Value::Object();
   result.Set("familyName", Value::String(value.family_name));
@@ -609,12 +712,171 @@ inline bool FromJs(napi_env env, napi_value value, native_secure_read_result_t* 
   return true;
 }
 
+inline Value ToValue(const native_biometric_auth_options_t& value) {
+  Value result = Value::Object();
+  result.Set("title", Value::String(value.title));
+  result.Set("subtitle", Value::String(value.subtitle));
+  result.Set("fallbackButtonTitle", Value::String(value.fallback_button_title));
+  result.Set("allowDeviceCredential", Value::Bool(value.allow_device_credential));
+  result.Set("isConfirmationRequired", Value::Bool(value.is_confirmation_required));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_biometric_auth_options_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "BiometricAuthOptions")) return false;
+  napi_value field = nullptr;
+  if (!GetOptionalField(env, value, "title", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->title)) return false;
+  if (!GetOptionalField(env, value, "subtitle", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->subtitle)) return false;
+  if (!GetOptionalField(env, value, "fallbackButtonTitle", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->fallback_button_title)) return false;
+  if (!GetField(env, value, "allowDeviceCredential", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->allow_device_credential)) return false;
+  if (!GetField(env, value, "isConfirmationRequired", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_confirmation_required)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_biometric_auth_result_t& value) {
+  Value result = Value::Object();
+  result.Set("status", Value::Number(static_cast<double>(value.status)));
+  result.Set("isAuthenticated", Value::Bool(value.is_authenticated));
+  result.Set("errorMessage", Value::String(value.error_message));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_biometric_auth_result_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "BiometricAuthResult")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "status", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->status)) return false;
+  if (!GetField(env, value, "isAuthenticated", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_authenticated)) return false;
+  if (!GetField(env, value, "errorMessage", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->error_message)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_notification_permission_options_t& value) {
+  Value result = Value::Object();
+  result.Set("allowAlert", Value::Bool(value.allow_alert));
+  result.Set("allowSound", Value::Bool(value.allow_sound));
+  result.Set("allowBadge", Value::Bool(value.allow_badge));
+  result.Set("allowProvisional", Value::Bool(value.allow_provisional));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_notification_permission_options_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "NotificationPermissionOptions")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "allowAlert", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->allow_alert)) return false;
+  if (!GetField(env, value, "allowSound", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->allow_sound)) return false;
+  if (!GetField(env, value, "allowBadge", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->allow_badge)) return false;
+  if (!GetField(env, value, "allowProvisional", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->allow_provisional)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_notification_permission_result_t& value) {
+  Value result = Value::Object();
+  result.Set("status", Value::Number(static_cast<double>(value.status)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_notification_permission_result_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "NotificationPermissionResult")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "status", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->status)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_notification_channel_t& value) {
+  Value result = Value::Object();
+  result.Set("id", Value::String(value.id));
+  result.Set("name", Value::String(value.name));
+  result.Set("description", Value::String(value.description));
+  result.Set("importance", Value::Number(static_cast<double>(value.importance)));
+  result.Set("enableSound", Value::Bool(value.enable_sound));
+  result.Set("enableVibration", Value::Bool(value.enable_vibration));
+  result.Set("showBadge", Value::Bool(value.show_badge));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_notification_channel_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "NotificationChannel")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "id", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->id)) return false;
+  if (!GetField(env, value, "name", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->name)) return false;
+  if (!GetField(env, value, "description", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->description)) return false;
+  if (!GetField(env, value, "importance", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->importance)) return false;
+  if (!GetField(env, value, "enableSound", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->enable_sound)) return false;
+  if (!GetField(env, value, "enableVibration", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->enable_vibration)) return false;
+  if (!GetField(env, value, "showBadge", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->show_badge)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_notification_request_t& value) {
+  Value result = Value::Object();
+  result.Set("tag", Value::String(value.tag));
+  result.Set("title", Value::String(value.title));
+  result.Set("subtitle", Value::String(value.subtitle));
+  result.Set("body", Value::String(value.body));
+  result.Set("channelId", Value::String(value.channel_id));
+  result.Set("payload", Value::String(value.payload));
+  result.Set("actions", CopyStringList(value.actions));
+  result.Set("isSilent", Value::Bool(value.is_silent));
+  result.Set("badgeNumber", Value::Number(static_cast<double>(value.badge_number)));
+  result.Set("delayMs", Value::Number(static_cast<double>(value.delay_ms)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_notification_request_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "NotificationRequest")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "tag", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->tag)) return false;
+  if (!GetField(env, value, "title", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->title)) return false;
+  if (!GetField(env, value, "subtitle", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->subtitle)) return false;
+  if (!GetField(env, value, "body", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->body)) return false;
+  if (!GetField(env, value, "channelId", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->channel_id)) return false;
+  if (!GetField(env, value, "payload", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->payload)) return false;
+  if (!GetOptionalField(env, value, "actions", &field)) return false;
+  if (field != nullptr && !GetStringList(env, field, arena, &out->actions)) return false;
+  if (!GetField(env, value, "isSilent", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_silent)) return false;
+  if (!GetField(env, value, "badgeNumber", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->badge_number)) return false;
+  if (!GetField(env, value, "delayMs", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->delay_ms)) return false;
+  return true;
+}
+
 inline Value ToValue(const native_notification_event_t& event) {
   Value result = Value::Object();
   switch (event.type) {
     case NATIVE_NOTIFICATION_EVENT_TYPE_ACTIVATED:
       result.Set("type", Value::String("activated"));
       result.Set("argument", Value::String(event.data.activated.argument));
+      result.Set("tag", Value::String(event.data.activated.tag));
+      result.Set("actionIndex", Value::Number(static_cast<double>(event.data.activated.action_index)));
+      result.Set("payload", Value::String(event.data.activated.payload));
       break;
     case NATIVE_NOTIFICATION_EVENT_TYPE_SHOWN:
       result.Set("type", Value::String("shown"));
@@ -1142,11 +1404,36 @@ inline Value ToValue(const native_window_event_t& event) {
       result.Set("type", Value::String("modifiersChanged"));
       result.Set("modifiers", Value::Number(static_cast<double>(event.data.modifiers_changed.modifiers)));
       break;
+    case NATIVE_WINDOW_EVENT_TYPE_SAFE_AREA_INSETS_CHANGED:
+      result.Set("type", Value::String("safeAreaInsetsChanged"));
+      result.Set("safeAreaInsets", ToValue(event.data.safe_area_insets_changed.safe_area_insets));
+      result.Set("keyboardInsets", ToValue(event.data.safe_area_insets_changed.keyboard_insets));
+      break;
     default:
       return Value::Null();
   }
   result.Set("windowId", Value::Number(static_cast<double>(event.window_id)));
   return result;
+}
+
+inline Value ToValue(const native_web_auth_result_t& value) {
+  Value result = Value::Object();
+  result.Set("status", Value::Number(static_cast<double>(value.status)));
+  result.Set("callbackUrl", Value::String(value.callback_url));
+  result.Set("errorMessage", Value::String(value.error_message));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_web_auth_result_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "WebAuthResult")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "status", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->status)) return false;
+  if (!GetField(env, value, "callbackUrl", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->callback_url)) return false;
+  if (!GetField(env, value, "errorMessage", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->error_message)) return false;
+  return true;
 }
 
 inline Value ToValue(const native_window_drag_event_t& event) {

@@ -20,6 +20,8 @@ test("ClipboardData with null optional fields does not throw TypeError (C15)", (
       rtf: null,
       image: null,
       filePaths: [],
+      isConcealed: false,
+      isLocalOnly: false,
     });
   });
 
@@ -31,6 +33,8 @@ test("ClipboardData with null optional fields does not throw TypeError (C15)", (
       rtf: "{\\rtf1 a\0b}",
       image: null,
       filePaths: [],
+      isConcealed: false,
+      isLocalOnly: false,
     }),
     false,
   );
@@ -40,8 +44,8 @@ test("Clipboard rejects NUL and malformed UTF-16 including rtf", () => {
   assert.equal(Clipboard.writeText("a\0b"), false);
   assert.equal(Clipboard.writeHtml("\ud800"), false);
   assert.equal(Clipboard.writeRtf("{\\rtf1 a\0b}"), false);
-  assert.equal(Clipboard.write({ rtf: "\0" }), false);
-  assert.equal(Clipboard.write({ text: "\0" }), false);
+  assert.equal(Clipboard.write({ rtf: "\0", isConcealed: false, isLocalOnly: false }), false);
+  assert.equal(Clipboard.write({ text: "\0", isConcealed: false, isLocalOnly: false }), false);
   assert.equal(Clipboard.writeFilePaths(["/tmp/a\0b"]), false);
 });
 

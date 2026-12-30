@@ -17,6 +17,9 @@ public struct native_url_open_result_t
     public IntPtr error_message;
 }
 
+[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+public delegate void UrlOpenerOpenAsyncCallbackNativeCallback(IntPtr arg0, ulong delivery, IntPtr userData);
+
 public static partial class Interop
 {
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
@@ -32,5 +35,8 @@ public static partial class Interop
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void native_url_open_result_free(ref native_url_open_result_t value);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_url_opener_open_async([MarshalAs(UnmanagedType.LPUTF8Str)] string? url, UrlOpenerOpenAsyncCallbackNativeCallback callback, IntPtr callback_user_data, ReleaseUserDataNativeCallback callback_release_user_data);
 }
 

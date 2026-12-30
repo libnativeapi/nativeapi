@@ -203,6 +203,10 @@ final class native_clipboard_data_t extends Struct {
   @native_image_t()
   external int image;
   external native_string_list_t file_paths;
+  @Bool()
+  external bool is_concealed;
+  @Bool()
+  external bool is_local_only;
 }
 
 typedef native_clipboard_scope_t = Uint64;
@@ -612,6 +616,17 @@ enum native_url_open_error_code_t {
   );
 }
 
+typedef native_url_opener_open_async_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_url_open_result_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+
 final class native_url_open_result_t extends Struct {
   @Bool()
   external bool success;
@@ -624,6 +639,10 @@ final class native_url_open_result_t extends Struct {
   external Pointer<Char> error_message;
 }
 
+typedef native_in_app_review_request_review_callback_t =
+    Pointer<NativeFunction<Void Function(Bool, Pointer<Void>)>>;
+typedef native_in_app_review_open_store_listing_callback_t =
+    Pointer<NativeFunction<Void Function(Bool, Pointer<Void>)>>;
 typedef native_file_watch_id_t = UnsignedInt;
 
 enum native_file_read_text_status_t {
@@ -755,6 +774,248 @@ typedef native_protocol_handler_event_callback_t_async =
       NativeFunction<
         Void Function(
           Pointer<native_protocol_handler_event_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+
+enum native_network_connectivity_t {
+  NATIVE_NETWORK_CONNECTIVITY_UNKNOWN(0),
+  NATIVE_NETWORK_CONNECTIVITY_NONE(1),
+  NATIVE_NETWORK_CONNECTIVITY_LOCAL(2),
+  NATIVE_NETWORK_CONNECTIVITY_VALIDATED(3);
+
+  final int value;
+  const native_network_connectivity_t(this.value);
+  static native_network_connectivity_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_network_connectivity_t: $value',
+        ),
+      );
+}
+
+enum native_network_transport_t {
+  NATIVE_NETWORK_TRANSPORT_NONE(0),
+  NATIVE_NETWORK_TRANSPORT_WIFI(1),
+  NATIVE_NETWORK_TRANSPORT_CELLULAR(2),
+  NATIVE_NETWORK_TRANSPORT_ETHERNET(3),
+  NATIVE_NETWORK_TRANSPORT_VPN(4),
+  NATIVE_NETWORK_TRANSPORT_BLUETOOTH(5),
+  NATIVE_NETWORK_TRANSPORT_LOOPBACK(6),
+  NATIVE_NETWORK_TRANSPORT_OTHER(7);
+
+  final int value;
+  const native_network_transport_t(this.value);
+  static native_network_transport_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_network_transport_t: $value',
+    ),
+  );
+}
+
+final class native_network_transport_list_t extends Struct {
+  external Pointer<UnsignedInt> values;
+  @Long()
+  external int count;
+}
+
+enum native_cellular_generation_t {
+  NATIVE_CELLULAR_GENERATION_UNKNOWN(0),
+  NATIVE_CELLULAR_GENERATION_GEN2_G(1),
+  NATIVE_CELLULAR_GENERATION_GEN3_G(2),
+  NATIVE_CELLULAR_GENERATION_GEN4_G(3),
+  NATIVE_CELLULAR_GENERATION_GEN5_G(4);
+
+  final int value;
+  const native_cellular_generation_t(this.value);
+  static native_cellular_generation_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_cellular_generation_t: $value',
+    ),
+  );
+}
+
+final class native_network_state_t extends Struct {
+  @UnsignedInt()
+  external int connectivityAsInt;
+  native_network_connectivity_t get connectivity =>
+      native_network_connectivity_t.fromValue(connectivityAsInt);
+  set connectivity(native_network_connectivity_t value) =>
+      connectivityAsInt = value.value;
+  @UnsignedInt()
+  external int primary_transportAsInt;
+  native_network_transport_t get primary_transport =>
+      native_network_transport_t.fromValue(primary_transportAsInt);
+  set primary_transport(native_network_transport_t value) =>
+      primary_transportAsInt = value.value;
+  @UnsignedInt()
+  external int cellular_generationAsInt;
+  native_cellular_generation_t get cellular_generation =>
+      native_cellular_generation_t.fromValue(cellular_generationAsInt);
+  set cellular_generation(native_cellular_generation_t value) =>
+      cellular_generationAsInt = value.value;
+  @Bool()
+  external bool is_online;
+  @Bool()
+  external bool is_metered;
+  @Bool()
+  external bool is_constrained;
+  @Bool()
+  external bool is_vpn_active;
+}
+
+enum native_network_event_type_t {
+  NATIVE_NETWORK_EVENT_TYPE_CHANGED(0);
+
+  final int value;
+  const native_network_event_type_t(this.value);
+  static native_network_event_type_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_network_event_type_t: $value',
+    ),
+  );
+}
+
+final class native_network_event_t extends Struct {
+  @UnsignedInt()
+  external int typeAsInt;
+  native_network_event_type_t get type =>
+      native_network_event_type_t.fromValue(typeAsInt);
+  set type(native_network_event_type_t value) => typeAsInt = value.value;
+  external _native_network_event_data_t data;
+}
+
+final class _native_network_event_data_t extends Union {
+  external _native_network_event_changed_t changed;
+}
+
+final class _native_network_event_changed_t extends Struct {
+  external native_network_state_t state;
+}
+
+typedef native_network_event_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(Pointer<native_network_event_t>, Pointer<Void>)
+      >
+    >;
+typedef native_network_event_callback_t_async =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_network_event_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+
+enum native_battery_state_t {
+  NATIVE_BATTERY_STATE_UNKNOWN(0),
+  NATIVE_BATTERY_STATE_UNPLUGGED(1),
+  NATIVE_BATTERY_STATE_CHARGING(2),
+  NATIVE_BATTERY_STATE_FULL(3),
+  NATIVE_BATTERY_STATE_NO_BATTERY(4);
+
+  final int value;
+  const native_battery_state_t(this.value);
+  static native_battery_state_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () =>
+        throw ArgumentError('Unknown value for native_battery_state_t: $value'),
+  );
+}
+
+enum native_thermal_state_t {
+  NATIVE_THERMAL_STATE_UNKNOWN(0),
+  NATIVE_THERMAL_STATE_NOMINAL(1),
+  NATIVE_THERMAL_STATE_FAIR(2),
+  NATIVE_THERMAL_STATE_SERIOUS(3),
+  NATIVE_THERMAL_STATE_CRITICAL(4);
+
+  final int value;
+  const native_thermal_state_t(this.value);
+  static native_thermal_state_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () =>
+        throw ArgumentError('Unknown value for native_thermal_state_t: $value'),
+  );
+}
+
+enum native_power_event_type_t {
+  NATIVE_POWER_EVENT_TYPE_BATTERY_CHANGED(0),
+  NATIVE_POWER_EVENT_TYPE_SAVE_MODE_CHANGED(1),
+  NATIVE_POWER_EVENT_TYPE_THERMAL_STATE_CHANGED(2),
+  NATIVE_POWER_EVENT_TYPE_SYSTEM_SUSPENDED(3),
+  NATIVE_POWER_EVENT_TYPE_SYSTEM_RESUMED(4);
+
+  final int value;
+  const native_power_event_type_t(this.value);
+  static native_power_event_type_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_power_event_type_t: $value',
+    ),
+  );
+}
+
+final class native_power_event_t extends Struct {
+  @UnsignedInt()
+  external int typeAsInt;
+  native_power_event_type_t get type =>
+      native_power_event_type_t.fromValue(typeAsInt);
+  set type(native_power_event_type_t value) => typeAsInt = value.value;
+  external _native_power_event_data_t data;
+}
+
+final class _native_power_event_data_t extends Union {
+  external _native_power_event_battery_changed_t battery_changed;
+  external _native_power_event_save_mode_changed_t save_mode_changed;
+  external _native_power_event_thermal_state_changed_t thermal_state_changed;
+}
+
+final class _native_power_event_battery_changed_t extends Struct {
+  @Int()
+  external int battery_level;
+  @UnsignedInt()
+  external int battery_stateAsInt;
+  native_battery_state_t get battery_state =>
+      native_battery_state_t.fromValue(battery_stateAsInt);
+  set battery_state(native_battery_state_t value) =>
+      battery_stateAsInt = value.value;
+}
+
+final class _native_power_event_save_mode_changed_t extends Struct {
+  @Bool()
+  external bool is_power_save_mode;
+}
+
+final class _native_power_event_thermal_state_changed_t extends Struct {
+  @UnsignedInt()
+  external int thermal_stateAsInt;
+  native_thermal_state_t get thermal_state =>
+      native_thermal_state_t.fromValue(thermal_stateAsInt);
+  set thermal_state(native_thermal_state_t value) =>
+      thermal_stateAsInt = value.value;
+}
+
+typedef native_power_event_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(Pointer<native_power_event_t>, Pointer<Void>)
+      >
+    >;
+typedef native_power_event_callback_t_async =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_power_event_t>,
           native_event_delivery_t,
           Pointer<Void>,
         )
@@ -980,6 +1241,106 @@ final class native_secure_read_result_t extends Struct {
 
 typedef native_secure_storage_t = Uint64;
 const int NATIVE_INVALID_SECURE_STORAGE = 0;
+typedef native_biometric_auth_request_id_t = UnsignedLongLong;
+
+enum native_biometric_type_t {
+  NATIVE_BIOMETRIC_TYPE_NONE(0),
+  NATIVE_BIOMETRIC_TYPE_FINGERPRINT(1),
+  NATIVE_BIOMETRIC_TYPE_FACE(2),
+  NATIVE_BIOMETRIC_TYPE_IRIS(3),
+  NATIVE_BIOMETRIC_TYPE_OPTIC(4);
+
+  final int value;
+  const native_biometric_type_t(this.value);
+  static native_biometric_type_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_biometric_type_t: $value',
+    ),
+  );
+}
+
+final class native_biometric_type_list_t extends Struct {
+  external Pointer<UnsignedInt> values;
+  @Long()
+  external int count;
+}
+
+enum native_biometric_availability_t {
+  NATIVE_BIOMETRIC_AVAILABILITY_UNKNOWN(0),
+  NATIVE_BIOMETRIC_AVAILABILITY_AVAILABLE(1),
+  NATIVE_BIOMETRIC_AVAILABILITY_NO_HARDWARE(2),
+  NATIVE_BIOMETRIC_AVAILABILITY_HARDWARE_UNAVAILABLE(3),
+  NATIVE_BIOMETRIC_AVAILABILITY_NOT_ENROLLED(4),
+  NATIVE_BIOMETRIC_AVAILABILITY_PASSCODE_NOT_SET(5),
+  NATIVE_BIOMETRIC_AVAILABILITY_SECURITY_UPDATE_REQUIRED(6);
+
+  final int value;
+  const native_biometric_availability_t(this.value);
+  static native_biometric_availability_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_biometric_availability_t: $value',
+        ),
+      );
+}
+
+enum native_biometric_auth_status_t {
+  NATIVE_BIOMETRIC_AUTH_STATUS_AUTHENTICATED(0),
+  NATIVE_BIOMETRIC_AUTH_STATUS_USER_CANCELED(1),
+  NATIVE_BIOMETRIC_AUTH_STATUS_SYSTEM_CANCELED(2),
+  NATIVE_BIOMETRIC_AUTH_STATUS_FALLBACK_REQUESTED(3),
+  NATIVE_BIOMETRIC_AUTH_STATUS_NOT_AVAILABLE(4),
+  NATIVE_BIOMETRIC_AUTH_STATUS_NOT_ENROLLED(5),
+  NATIVE_BIOMETRIC_AUTH_STATUS_PASSCODE_NOT_SET(6),
+  NATIVE_BIOMETRIC_AUTH_STATUS_LOCKOUT(7),
+  NATIVE_BIOMETRIC_AUTH_STATUS_LOCKOUT_PERMANENT(8),
+  NATIVE_BIOMETRIC_AUTH_STATUS_FAILED(9);
+
+  final int value;
+  const native_biometric_auth_status_t(this.value);
+  static native_biometric_auth_status_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_biometric_auth_status_t: $value',
+        ),
+      );
+}
+
+typedef native_biometric_auth_authenticate_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_biometric_auth_result_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+
+final class native_biometric_auth_options_t extends Struct {
+  external Pointer<Char> title;
+  external Pointer<Char> subtitle;
+  external Pointer<Char> fallback_button_title;
+  @Bool()
+  external bool allow_device_credential;
+  @Bool()
+  external bool is_confirmation_required;
+}
+
+final class native_biometric_auth_result_t extends Struct {
+  @UnsignedInt()
+  external int statusAsInt;
+  native_biometric_auth_status_t get status =>
+      native_biometric_auth_status_t.fromValue(statusAsInt);
+  set status(native_biometric_auth_status_t value) => statusAsInt = value.value;
+  @Bool()
+  external bool is_authenticated;
+  external Pointer<Char> error_message;
+}
+
 typedef native_launch_at_login_t = Uint64;
 const int NATIVE_INVALID_LAUNCH_AT_LOGIN = 0;
 
@@ -1043,6 +1404,44 @@ typedef native_file_dialog_open_async_callback_t =
 typedef native_file_dialog_t = Uint64;
 const int NATIVE_INVALID_FILE_DIALOG = 0;
 
+enum native_contact_pick_status_t {
+  NATIVE_CONTACT_PICK_STATUS_OK(0),
+  NATIVE_CONTACT_PICK_STATUS_CANCELLED(1),
+  NATIVE_CONTACT_PICK_STATUS_FAILED(2),
+  NATIVE_CONTACT_PICK_STATUS_UNSUPPORTED(3);
+
+  final int value;
+  const native_contact_pick_status_t(this.value);
+  static native_contact_pick_status_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_contact_pick_status_t: $value',
+    ),
+  );
+}
+
+typedef native_contact_picker_pick_contacts_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          native_contact_pick_session_t,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+typedef native_picked_contact_t = Uint64;
+const int NATIVE_INVALID_PICKED_CONTACT = 0;
+
+final class native_picked_contact_list_t extends Struct {
+  external Pointer<native_picked_contact_t> picked_contacts;
+  @Long()
+  external int count;
+}
+
+typedef native_contact_pick_session_t = Uint64;
+const int NATIVE_INVALID_CONTACT_PICK_SESSION = 0;
+
 enum native_notification_shortcut_policy_t {
   NATIVE_NOTIFICATION_SHORTCUT_POLICY_REQUIRE_CREATE(0),
   NATIVE_NOTIFICATION_SHORTCUT_POLICY_REQUIRE_NO_CREATE(1),
@@ -1073,6 +1472,119 @@ enum native_notification_close_reason_t {
           'Unknown value for native_notification_close_reason_t: $value',
         ),
       );
+}
+
+enum native_notification_permission_status_t {
+  NATIVE_NOTIFICATION_PERMISSION_STATUS_NOT_DETERMINED(0),
+  NATIVE_NOTIFICATION_PERMISSION_STATUS_GRANTED(1),
+  NATIVE_NOTIFICATION_PERMISSION_STATUS_DENIED(2),
+  NATIVE_NOTIFICATION_PERMISSION_STATUS_PERMANENTLY_DENIED(3),
+  NATIVE_NOTIFICATION_PERMISSION_STATUS_PROVISIONAL(4),
+  NATIVE_NOTIFICATION_PERMISSION_STATUS_UNSUPPORTED(5);
+
+  final int value;
+  const native_notification_permission_status_t(this.value);
+  static native_notification_permission_status_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_notification_permission_status_t: $value',
+        ),
+      );
+}
+
+enum native_notification_importance_t {
+  NATIVE_NOTIFICATION_IMPORTANCE_DEFAULT(0),
+  NATIVE_NOTIFICATION_IMPORTANCE_MIN(1),
+  NATIVE_NOTIFICATION_IMPORTANCE_LOW(2),
+  NATIVE_NOTIFICATION_IMPORTANCE_HIGH(3);
+
+  final int value;
+  const native_notification_importance_t(this.value);
+  static native_notification_importance_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_notification_importance_t: $value',
+        ),
+      );
+}
+
+typedef native_notification_manager_get_permission_status_async_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_notification_permission_result_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+typedef native_notification_manager_request_permission_async_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_notification_permission_result_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+typedef native_notification_manager_post_async_callback_t =
+    Pointer<NativeFunction<Void Function(Bool, Pointer<Void>)>>;
+
+final class native_notification_permission_options_t extends Struct {
+  @Bool()
+  external bool allow_alert;
+  @Bool()
+  external bool allow_sound;
+  @Bool()
+  external bool allow_badge;
+  @Bool()
+  external bool allow_provisional;
+}
+
+final class native_notification_permission_result_t extends Struct {
+  @UnsignedInt()
+  external int statusAsInt;
+  native_notification_permission_status_t get status =>
+      native_notification_permission_status_t.fromValue(statusAsInt);
+  set status(native_notification_permission_status_t value) =>
+      statusAsInt = value.value;
+}
+
+final class native_notification_channel_t extends Struct {
+  external Pointer<Char> id;
+  external Pointer<Char> name;
+  external Pointer<Char> description;
+  @UnsignedInt()
+  external int importanceAsInt;
+  native_notification_importance_t get importance =>
+      native_notification_importance_t.fromValue(importanceAsInt);
+  set importance(native_notification_importance_t value) =>
+      importanceAsInt = value.value;
+  @Bool()
+  external bool enable_sound;
+  @Bool()
+  external bool enable_vibration;
+  @Bool()
+  external bool show_badge;
+}
+
+final class native_notification_request_t extends Struct {
+  external Pointer<Char> tag;
+  external Pointer<Char> title;
+  external Pointer<Char> subtitle;
+  external Pointer<Char> body;
+  external Pointer<Char> channel_id;
+  external Pointer<Char> payload;
+  external native_string_list_t actions;
+  @Bool()
+  external bool is_silent;
+  @Int()
+  external int badge_number;
+  @LongLong()
+  external int delay_ms;
 }
 
 enum native_notification_event_type_t {
@@ -1110,6 +1622,10 @@ final class _native_notification_event_data_t extends Union {
 
 final class _native_notification_event_activated_t extends Struct {
   external Pointer<Char> argument;
+  external Pointer<Char> tag;
+  @Int()
+  external int action_index;
+  external Pointer<Char> payload;
 }
 
 final class _native_notification_event_shown_t extends Struct {
@@ -2061,6 +2577,26 @@ enum native_resize_edge_t {
   );
 }
 
+enum native_window_orientation_t {
+  NATIVE_WINDOW_ORIENTATION_UNSPECIFIED(0),
+  NATIVE_WINDOW_ORIENTATION_PORTRAIT(1),
+  NATIVE_WINDOW_ORIENTATION_LANDSCAPE(2),
+  NATIVE_WINDOW_ORIENTATION_PORTRAIT_INVERTED(3),
+  NATIVE_WINDOW_ORIENTATION_LANDSCAPE_INVERTED(4),
+  NATIVE_WINDOW_ORIENTATION_SENSOR(5),
+  NATIVE_WINDOW_ORIENTATION_SENSOR_LANDSCAPE(6),
+  NATIVE_WINDOW_ORIENTATION_USER_LOCKED(7);
+
+  final int value;
+  const native_window_orientation_t(this.value);
+  static native_window_orientation_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_window_orientation_t: $value',
+    ),
+  );
+}
+
 typedef native_window_t = Uint64;
 const int NATIVE_INVALID_WINDOW = 0;
 
@@ -2089,7 +2625,8 @@ enum native_window_event_type_t {
   NATIVE_WINDOW_EVENT_TYPE_UNDOCKED(15),
   NATIVE_WINDOW_EVENT_TYPE_SCALE_FACTOR_CHANGED(16),
   NATIVE_WINDOW_EVENT_TYPE_DISMISS_REQUESTED(17),
-  NATIVE_WINDOW_EVENT_TYPE_MODIFIERS_CHANGED(18);
+  NATIVE_WINDOW_EVENT_TYPE_MODIFIERS_CHANGED(18),
+  NATIVE_WINDOW_EVENT_TYPE_SAFE_AREA_INSETS_CHANGED(19);
 
   final int value;
   const native_window_event_type_t(this.value);
@@ -2121,6 +2658,8 @@ final class _native_window_event_data_t extends Union {
   external _native_window_event_docked_t docked;
   external _native_window_event_scale_factor_changed_t scale_factor_changed;
   external _native_window_event_modifiers_changed_t modifiers_changed;
+  external _native_window_event_safe_area_insets_changed_t
+  safe_area_insets_changed;
 }
 
 final class _native_window_event_moved_t extends Struct {
@@ -2171,6 +2710,11 @@ final class _native_window_event_modifiers_changed_t extends Struct {
   external int modifiers;
 }
 
+final class _native_window_event_safe_area_insets_changed_t extends Struct {
+  external native_edge_insets_t safe_area_insets;
+  external native_edge_insets_t keyboard_insets;
+}
+
 typedef native_window_event_callback_t =
     Pointer<
       NativeFunction<
@@ -2187,6 +2731,49 @@ typedef native_window_event_callback_t_async =
         )
       >
     >;
+
+enum native_web_auth_status_t {
+  NATIVE_WEB_AUTH_STATUS_COMPLETED(0),
+  NATIVE_WEB_AUTH_STATUS_USER_CANCELED(1),
+  NATIVE_WEB_AUTH_STATUS_INVALID_URL(2),
+  NATIVE_WEB_AUTH_STATUS_PRESENTATION_CONTEXT_MISSING(3),
+  NATIVE_WEB_AUTH_STATUS_SESSION_ALREADY_ACTIVE(4),
+  NATIVE_WEB_AUTH_STATUS_BROWSER_UNAVAILABLE(5),
+  NATIVE_WEB_AUTH_STATUS_FAILED(6);
+
+  final int value;
+  const native_web_auth_status_t(this.value);
+  static native_web_auth_status_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_web_auth_status_t: $value',
+    ),
+  );
+}
+
+typedef native_web_auth_session_start_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_web_auth_result_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+
+final class native_web_auth_result_t extends Struct {
+  @UnsignedInt()
+  external int statusAsInt;
+  native_web_auth_status_t get status =>
+      native_web_auth_status_t.fromValue(statusAsInt);
+  set status(native_web_auth_status_t value) => statusAsInt = value.value;
+  external Pointer<Char> callback_url;
+  external Pointer<Char> error_message;
+}
+
+typedef native_web_auth_session_t = Uint64;
+const int NATIVE_INVALID_WEB_AUTH_SESSION = 0;
 typedef native_window_manager_set_will_show_hook_callback_t =
     Pointer<NativeFunction<Void Function(UnsignedInt, Pointer<Void>)>>;
 typedef native_window_manager_set_will_hide_hook_callback_t =
@@ -3611,6 +4198,48 @@ external bool native_url_opener_is_supported();
 external bool native_url_opener_can_open(Pointer<Char> url);
 @Native<native_url_open_result_t Function(Pointer<Char>)>()
 external native_url_open_result_t native_url_opener_open(Pointer<Char> url);
+@Native<
+  Void Function(
+    Pointer<Char>,
+    native_url_opener_open_async_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_url_opener_open_async(
+  Pointer<Char> url,
+  native_url_opener_open_async_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<Bool Function()>()
+external bool native_in_app_review_is_supported();
+@Native<
+  Void Function(
+    native_in_app_review_request_review_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_in_app_review_request_review(
+  native_in_app_review_request_review_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<
+  Void Function(
+    Pointer<Char>,
+    native_in_app_review_open_store_listing_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_in_app_review_open_store_listing(
+  Pointer<Char> app_id,
+  native_in_app_review_open_store_listing_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
 @Native<Void Function(Pointer<native_file_read_text_result_t>)>()
 external void native_file_read_text_result_free(
   Pointer<native_file_read_text_result_t> value,
@@ -3728,6 +4357,95 @@ external Pointer<Char> native_device_info_get_os_version();
 external Pointer<Char> native_device_info_get_kernel_version();
 @Native<Pointer<Char> Function()>()
 external Pointer<Char> native_device_info_get_architecture();
+@Native<Void Function(Pointer<native_network_transport_list_t>)>()
+external void native_network_transport_list_free(
+  Pointer<native_network_transport_list_t> list,
+);
+@Native<Void Function(Pointer<native_network_state_t>)>()
+external void native_network_state_free(Pointer<native_network_state_t> value);
+@Native<Bool Function()>()
+external bool native_network_monitor_is_supported();
+@Native<native_network_state_t Function()>()
+external native_network_state_t native_network_monitor_get_state();
+@Native<native_network_transport_list_t Function()>()
+external native_network_transport_list_t
+native_network_monitor_get_active_transports();
+@Native<Bool Function()>()
+external bool native_network_monitor_is_online();
+@Native<Bool Function()>()
+external bool native_network_monitor_is_metered();
+@Native<Bool Function()>()
+external bool native_network_monitor_is_constrained();
+@Native<
+  native_listener_id_t Function(
+    native_network_event_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_network_monitor_add_listener(
+  native_network_event_callback_t callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<
+  native_listener_id_t Function(
+    native_network_event_callback_t_async,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_network_monitor_add_listener_async(
+  native_network_event_callback_t_async callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<Bool Function(native_listener_id_t)>()
+external bool native_network_monitor_remove_listener(int listener_id);
+@Native<Bool Function()>()
+external bool native_power_monitor_is_supported();
+@Native<Int Function()>()
+external int native_power_monitor_get_battery_level();
+@Native<UnsignedInt Function()>(
+  symbol: 'native_power_monitor_get_battery_state',
+)
+external int _native_power_monitor_get_battery_state();
+native_battery_state_t native_power_monitor_get_battery_state() =>
+    native_battery_state_t.fromValue(_native_power_monitor_get_battery_state());
+@Native<Bool Function()>()
+external bool native_power_monitor_is_power_save_mode();
+@Native<UnsignedInt Function()>(
+  symbol: 'native_power_monitor_get_thermal_state',
+)
+external int _native_power_monitor_get_thermal_state();
+native_thermal_state_t native_power_monitor_get_thermal_state() =>
+    native_thermal_state_t.fromValue(_native_power_monitor_get_thermal_state());
+@Native<
+  native_listener_id_t Function(
+    native_power_event_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_power_monitor_add_listener(
+  native_power_event_callback_t callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<
+  native_listener_id_t Function(
+    native_power_event_callback_t_async,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_power_monitor_add_listener_async(
+  native_power_event_callback_t_async callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<Bool Function(native_listener_id_t)>()
+external bool native_power_monitor_remove_listener(int listener_id);
 @Native<Void Function(Pointer<native_control_size_list_t>)>()
 external void native_control_size_list_free(
   Pointer<native_control_size_list_t> list,
@@ -3980,6 +4698,53 @@ external native_string_list_t native_secure_storage_get_keys_with_prefix(
 external Pointer<Char> native_secure_storage_get_scope(int secure_storage);
 @Native<Void Function(native_secure_storage_t)>()
 external void native_secure_storage_free(int secure_storage);
+@Native<Void Function(Pointer<native_biometric_type_list_t>)>()
+external void native_biometric_type_list_free(
+  Pointer<native_biometric_type_list_t> list,
+);
+@Native<Void Function(Pointer<native_biometric_auth_options_t>)>()
+external void native_biometric_auth_options_free(
+  Pointer<native_biometric_auth_options_t> value,
+);
+@Native<Void Function(Pointer<native_biometric_auth_result_t>)>()
+external void native_biometric_auth_result_free(
+  Pointer<native_biometric_auth_result_t> value,
+);
+@Native<Bool Function()>()
+external bool native_biometric_auth_is_supported();
+@Native<UnsignedInt Function()>(
+  symbol: 'native_biometric_auth_get_availability',
+)
+external int _native_biometric_auth_get_availability();
+native_biometric_availability_t native_biometric_auth_get_availability() =>
+    native_biometric_availability_t.fromValue(
+      _native_biometric_auth_get_availability(),
+    );
+@Native<Bool Function()>()
+external bool native_biometric_auth_is_device_credential_available();
+@Native<native_biometric_type_list_t Function()>()
+external native_biometric_type_list_t
+native_biometric_auth_get_available_types();
+@Native<
+  native_biometric_auth_request_id_t Function(
+    Pointer<Char>,
+    native_biometric_auth_options_t,
+    native_biometric_auth_authenticate_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_biometric_auth_authenticate(
+  Pointer<Char> reason,
+  native_biometric_auth_options_t options,
+  native_biometric_auth_authenticate_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<Bool Function(native_biometric_auth_request_id_t)>()
+external bool native_biometric_auth_cancel_authentication(int request_id);
+@Native<Bool Function(native_biometric_auth_request_id_t)>()
+external bool native_biometric_auth_is_authentication_pending(int request_id);
 @Native<native_launch_at_login_t Function()>()
 external int native_launch_at_login_create();
 @Native<native_launch_at_login_t Function(Pointer<Char>)>()
@@ -4253,6 +5018,81 @@ external void native_file_dialog_clear_selected_files(int file_dialog);
 external Pointer<Char> native_file_dialog_get_last_error(int file_dialog);
 @Native<Void Function(native_file_dialog_t)>()
 external void native_file_dialog_free(int file_dialog);
+@Native<Pointer<Char> Function(native_picked_contact_t)>()
+external Pointer<Char> native_picked_contact_get_identifier(int picked_contact);
+@Native<Pointer<Char> Function(native_picked_contact_t)>()
+external Pointer<Char> native_picked_contact_get_display_name(
+  int picked_contact,
+);
+@Native<native_string_list_t Function(native_picked_contact_t)>()
+external native_string_list_t native_picked_contact_get_phone_numbers(
+  int picked_contact,
+);
+@Native<native_string_list_t Function(native_picked_contact_t)>()
+external native_string_list_t native_picked_contact_get_emails(
+  int picked_contact,
+);
+@Native<Void Function(native_picked_contact_t)>()
+external void native_picked_contact_free(int picked_contact);
+@Native<Void Function(Pointer<native_picked_contact_list_t>)>()
+external void native_picked_contact_list_free(
+  Pointer<native_picked_contact_list_t> list,
+);
+@Native<Void Function(Pointer<native_picked_contact_list_t>)>()
+external void native_picked_contact_list_release(
+  Pointer<native_picked_contact_list_t> list,
+);
+@Native<UnsignedInt Function(native_contact_pick_session_t)>(
+  symbol: 'native_contact_pick_session_get_status',
+)
+external int _native_contact_pick_session_get_status(int contact_pick_session);
+native_contact_pick_status_t native_contact_pick_session_get_status(
+  int contact_pick_session,
+) => native_contact_pick_status_t.fromValue(
+  _native_contact_pick_session_get_status(contact_pick_session),
+);
+@Native<Pointer<Char> Function(native_contact_pick_session_t)>()
+external Pointer<Char> native_contact_pick_session_get_error_message(
+  int contact_pick_session,
+);
+@Native<native_picked_contact_list_t Function(native_contact_pick_session_t)>()
+external native_picked_contact_list_t native_contact_pick_session_get_contacts(
+  int contact_pick_session,
+);
+@Native<Void Function(native_contact_pick_session_t)>()
+external void native_contact_pick_session_free(int contact_pick_session);
+@Native<Bool Function()>()
+external bool native_contact_picker_is_supported();
+@Native<
+  Void Function(
+    Bool,
+    native_contact_picker_pick_contacts_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_contact_picker_pick_contacts(
+  bool allow_multiple,
+  native_contact_picker_pick_contacts_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<Void Function(Pointer<native_notification_permission_options_t>)>()
+external void native_notification_permission_options_free(
+  Pointer<native_notification_permission_options_t> value,
+);
+@Native<Void Function(Pointer<native_notification_permission_result_t>)>()
+external void native_notification_permission_result_free(
+  Pointer<native_notification_permission_result_t> value,
+);
+@Native<Void Function(Pointer<native_notification_channel_t>)>()
+external void native_notification_channel_free(
+  Pointer<native_notification_channel_t> value,
+);
+@Native<Void Function(Pointer<native_notification_request_t>)>()
+external void native_notification_request_free(
+  Pointer<native_notification_request_t> value,
+);
 @Native<Bool Function()>()
 external bool native_notification_manager_is_supported();
 @Native<Bool Function()>()
@@ -4273,6 +5113,50 @@ bool native_notification_manager_initialize_for_app(
 );
 @Native<Void Function()>()
 external void native_notification_manager_shutdown();
+@Native<
+  Void Function(
+    native_notification_manager_get_permission_status_async_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_notification_manager_get_permission_status_async(
+  native_notification_manager_get_permission_status_async_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<
+  Void Function(
+    native_notification_permission_options_t,
+    native_notification_manager_request_permission_async_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_notification_manager_request_permission_async(
+  native_notification_permission_options_t options,
+  native_notification_manager_request_permission_async_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<Bool Function(native_notification_channel_t)>()
+external bool native_notification_manager_register_channel(
+  native_notification_channel_t channel,
+);
+@Native<
+  Void Function(
+    native_notification_request_t,
+    native_notification_manager_post_async_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_notification_manager_post_async(
+  native_notification_request_t request,
+  native_notification_manager_post_async_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
 @Native<
   Bool Function(Pointer<Char>, Pointer<Char>, Pointer<Char>, Pointer<Char>)
 >()
@@ -4302,6 +5186,8 @@ external bool native_notification_manager_show_local(
 );
 @Native<Bool Function(Pointer<Char>)>()
 external bool native_notification_manager_remove(Pointer<Char> tag);
+@Native<Bool Function()>()
+external bool native_notification_manager_remove_all();
 @Native<Pointer<Char> Function()>()
 external Pointer<Char> native_notification_manager_get_last_error();
 @Native<
@@ -6306,6 +7192,65 @@ external void native_window_start_dragging(int window);
 external void _native_window_start_resizing(int window, int edge);
 void native_window_start_resizing(int window, native_resize_edge_t edge) =>
     _native_window_start_resizing(window, edge.value);
+@Native<native_edge_insets_t Function(native_window_t)>()
+external native_edge_insets_t native_window_get_safe_area_insets(int window);
+@Native<native_edge_insets_t Function(native_window_t)>()
+external native_edge_insets_t native_window_get_keyboard_insets(int window);
+@Native<Bool Function(native_window_t, Bool)>()
+external bool native_window_set_edge_to_edge(int window, bool is_edge_to_edge);
+@Native<Bool Function(native_window_t)>()
+external bool native_window_is_edge_to_edge(int window);
+@Native<Bool Function(native_window_t, UnsignedInt)>(
+  symbol: 'native_window_set_system_bar_content_brightness',
+)
+external bool _native_window_set_system_bar_content_brightness(
+  int window,
+  int brightness,
+);
+bool native_window_set_system_bar_content_brightness(
+  int window,
+  native_brightness_t brightness,
+) => _native_window_set_system_bar_content_brightness(window, brightness.value);
+@Native<UnsignedInt Function(native_window_t)>(
+  symbol: 'native_window_get_system_bar_content_brightness',
+)
+external int _native_window_get_system_bar_content_brightness(int window);
+native_brightness_t native_window_get_system_bar_content_brightness(
+  int window,
+) => native_brightness_t.fromValue(
+  _native_window_get_system_bar_content_brightness(window),
+);
+@Native<Bool Function(native_window_t, Bool)>()
+external bool native_window_set_keep_screen_on(
+  int window,
+  bool is_keep_screen_on,
+);
+@Native<Bool Function(native_window_t)>()
+external bool native_window_is_keep_screen_on(int window);
+@Native<Bool Function(native_window_t, UnsignedInt)>(
+  symbol: 'native_window_set_preferred_orientation',
+)
+external bool _native_window_set_preferred_orientation(
+  int window,
+  int orientation,
+);
+bool native_window_set_preferred_orientation(
+  int window,
+  native_window_orientation_t orientation,
+) => _native_window_set_preferred_orientation(window, orientation.value);
+@Native<UnsignedInt Function(native_window_t)>(
+  symbol: 'native_window_get_preferred_orientation',
+)
+external int _native_window_get_preferred_orientation(int window);
+native_window_orientation_t native_window_get_preferred_orientation(
+  int window,
+) => native_window_orientation_t.fromValue(
+  _native_window_get_preferred_orientation(window),
+);
+@Native<Bool Function(native_window_t, Double)>()
+external bool native_window_set_screen_luminance(int window, double luminance);
+@Native<Double Function(native_window_t)>()
+external double native_window_get_screen_luminance(int window);
 @Native<Pointer<Void> Function(native_window_t)>()
 external Pointer<Void> native_window_get_native_object(int window);
 @Native<Void Function(native_window_t)>()
@@ -6344,6 +7289,77 @@ external int native_window_add_listener_async(
 );
 @Native<Bool Function(native_window_t, native_listener_id_t)>()
 external bool native_window_remove_listener(int window, int listener_id);
+@Native<Void Function(Pointer<native_web_auth_result_t>)>()
+external void native_web_auth_result_free(
+  Pointer<native_web_auth_result_t> value,
+);
+@Native<native_web_auth_session_t Function(Pointer<Char>, Pointer<Char>)>()
+external int native_web_auth_session_create(
+  Pointer<Char> auth_url,
+  Pointer<Char> callback_scheme,
+);
+@Native<Bool Function()>()
+external bool native_web_auth_session_is_supported();
+@Native<Bool Function()>()
+external bool native_web_auth_session_is_ephemeral_supported();
+@Native<Pointer<Char> Function(native_web_auth_session_t)>()
+external Pointer<Char> native_web_auth_session_get_auth_url(
+  int web_auth_session,
+);
+@Native<Pointer<Char> Function(native_web_auth_session_t)>()
+external Pointer<Char> native_web_auth_session_get_callback_scheme(
+  int web_auth_session,
+);
+@Native<
+  Void Function(native_web_auth_session_t, Pointer<Char>, Pointer<Char>)
+>()
+external void native_web_auth_session_set_callback_https_target(
+  int web_auth_session,
+  Pointer<Char> host,
+  Pointer<Char> path,
+);
+@Native<Pointer<Char> Function(native_web_auth_session_t)>()
+external Pointer<Char> native_web_auth_session_get_callback_https_host(
+  int web_auth_session,
+);
+@Native<Pointer<Char> Function(native_web_auth_session_t)>()
+external Pointer<Char> native_web_auth_session_get_callback_https_path(
+  int web_auth_session,
+);
+@Native<Void Function(native_web_auth_session_t, Bool)>()
+external void native_web_auth_session_set_prefers_ephemeral(
+  int web_auth_session,
+  bool is_ephemeral,
+);
+@Native<Bool Function(native_web_auth_session_t)>()
+external bool native_web_auth_session_prefers_ephemeral(int web_auth_session);
+@Native<Void Function(native_web_auth_session_t, native_window_t)>()
+external void native_web_auth_session_set_parent_window(
+  int web_auth_session,
+  int window,
+);
+@Native<native_window_t Function(native_web_auth_session_t)>()
+external int native_web_auth_session_get_parent_window(int web_auth_session);
+@Native<Bool Function(native_web_auth_session_t)>()
+external bool native_web_auth_session_is_active(int web_auth_session);
+@Native<
+  Bool Function(
+    native_web_auth_session_t,
+    native_web_auth_session_start_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external bool native_web_auth_session_start(
+  int web_auth_session,
+  native_web_auth_session_start_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<Void Function(native_web_auth_session_t)>()
+external void native_web_auth_session_cancel(int web_auth_session);
+@Native<Void Function(native_web_auth_session_t)>()
+external void native_web_auth_session_free(int web_auth_session);
 @Native<native_window_t Function(native_window_id_t)>()
 external int native_window_manager_get(int id);
 @Native<native_window_list_t Function()>()

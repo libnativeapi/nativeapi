@@ -7314,6 +7314,618 @@
               "signature": "func startResizing(_ edge: ResizeEdge) -> Void"
             }
           }
+        },
+        {
+          "key": "Window::GetSafeAreaInsets",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the window's system safe-area insets in logical points.",
+            "details": "Reports the unobscured margins needed to avoid system bars, display cutouts (notches and camera holes), and bottom navigation/gesture indicators. Subscribe to WindowSafeAreaInsetsChangedEvent to observe updates.",
+            "returns": "Safe-area insets (top, right, bottom, left) in logical points, or all zeros when the window is invalid or has no safe-area insets.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ⚠️ Partial - Returns `NSScreen.safeAreaInsets` in full screen (e.g. notch top inset) on macOS 12+, otherwise all zeros.\n- Windows: ❌ Not applicable - Always returns `{0, 0, 0, 0}`.\n- Linux: ❌ Not applicable - Always returns `{0, 0, 0, 0}`.\n- Android: ✅ Fully supported - Queries `WindowInsets` (`systemBars | displayCutout`) converted to logical dp using display density.\n- iOS: ✅ Fully supported - Reads `UIWindow.safeAreaInsets` in logical points.\n- OpenHarmony: ✅ Fully supported - Merges `getWindowAvoidArea` (`TYPE_SYSTEM`, `TYPE_CUTOUT`, and `TYPE_NAVIGATION_INDICATOR`) converted to logical vp."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetSafeAreaInsets",
+              "signature": "EdgeInsets GetSafeAreaInsets() const"
+            },
+            "csharp": {
+              "name": "SafeAreaInsets",
+              "signature": "public EdgeInsets SafeAreaInsets"
+            },
+            "dart": {
+              "name": "safeAreaInsets",
+              "signature": "EdgeInsets get safeAreaInsets"
+            },
+            "go": {
+              "name": "SafeAreaInsets",
+              "signature": "func (w *Window) SafeAreaInsets() EdgeInsets"
+            },
+            "js": {
+              "name": "safeAreaInsets",
+              "signature": "get safeAreaInsets(): EdgeInsets"
+            },
+            "python": {
+              "name": "safe_area_insets",
+              "signature": "@property\ndef safe_area_insets(self) -> _geometry.EdgeInsets:"
+            },
+            "rust": {
+              "name": "safe_area_insets",
+              "signature": "pub fn safe_area_insets(&self) -> EdgeInsets"
+            },
+            "swift": {
+              "name": "safeAreaInsets",
+              "signature": "var safeAreaInsets: EdgeInsets"
+            }
+          }
+        },
+        {
+          "key": "Window::GetKeyboardInsets",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the window's on-screen software keyboard occlusion insets in logical points.",
+            "details": "Subscribe to WindowSafeAreaInsetsChangedEvent to observe keyboard show, resize, and hide transitions in real time.",
+            "returns": "Keyboard occlusion insets (top, right, bottom, left) in logical points, or all zeros when the software keyboard is hidden or unsupported.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ❌ Not applicable - Always returns `{0, 0, 0, 0}`.\n- Windows: ❌ Not applicable - Always returns `{0, 0, 0, 0}`.\n- Linux: ❌ Not applicable - Always returns `{0, 0, 0, 0}`.\n- Android: ✅ Fully supported - Queries `WindowInsets` IME insets converted to logical dp.\n- iOS: ✅ Fully supported - Computes the bottom intersection of the keyboard frame from `UIKeyboardWillChangeFrameNotification` with this window.\n- OpenHarmony: ✅ Fully supported - Reads `getWindowAvoidArea(TYPE_KEYBOARD)` and `keyboardHeightChange` converted to logical vp."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetKeyboardInsets",
+              "signature": "EdgeInsets GetKeyboardInsets() const"
+            },
+            "csharp": {
+              "name": "KeyboardInsets",
+              "signature": "public EdgeInsets KeyboardInsets"
+            },
+            "dart": {
+              "name": "keyboardInsets",
+              "signature": "EdgeInsets get keyboardInsets"
+            },
+            "go": {
+              "name": "KeyboardInsets",
+              "signature": "func (w *Window) KeyboardInsets() EdgeInsets"
+            },
+            "js": {
+              "name": "keyboardInsets",
+              "signature": "get keyboardInsets(): EdgeInsets"
+            },
+            "python": {
+              "name": "keyboard_insets",
+              "signature": "@property\ndef keyboard_insets(self) -> _geometry.EdgeInsets:"
+            },
+            "rust": {
+              "name": "keyboard_insets",
+              "signature": "pub fn keyboard_insets(&self) -> EdgeInsets"
+            },
+            "swift": {
+              "name": "keyboardInsets",
+              "signature": "var keyboardInsets: EdgeInsets"
+            }
+          }
+        },
+        {
+          "key": "Window::SetEdgeToEdge",
+          "kind": "method",
+          "doc": {
+            "summary": "Enables or disables immersive edge-to-edge layout behind system bars.",
+            "details": "When enabled, window content extends behind the status bar and bottom navigation/gesture bar; pair with GetSafeAreaInsets() to pad interactive controls appropriately.",
+            "params": [
+              {
+                "name": "is_edge_to_edge",
+                "text": "true to draw edge-to-edge behind system bars, false to restore system-managed bar fitting."
+              }
+            ],
+            "returns": "true if the request was applied or submitted, false if unsupported or the native window is unavailable.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ❌ Not applicable - Always returns false.\n- Windows: ❌ Not applicable - Always returns false.\n- Linux: ❌ Not applicable - Always returns false.\n- Android: ✅ Fully supported - Calls `Window.setDecorFitsSystemWindows` (API 30+) or legacy layout flags with transparent system bars.\n- iOS: ⚠️ Partial - iOS windows are edge-to-edge by default; updates root view controller extended layout and status bar appearance.\n- OpenHarmony: ✅ Fully supported - Calls `setWindowLayoutFullScreen(is_edge_to_edge)`."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetEdgeToEdge",
+              "signature": "bool SetEdgeToEdge(bool is_edge_to_edge)"
+            },
+            "csharp": {
+              "name": "SetEdgeToEdge",
+              "signature": "public bool SetEdgeToEdge(bool isEdgeToEdge)"
+            },
+            "dart": {
+              "name": "setEdgeToEdge",
+              "signature": "bool setEdgeToEdge(bool isEdgeToEdge)"
+            },
+            "go": {
+              "name": "SetEdgeToEdge",
+              "signature": "func (w *Window) SetEdgeToEdge(isEdgeToEdge bool) error"
+            },
+            "js": {
+              "name": "setEdgeToEdge",
+              "signature": "setEdgeToEdge(isEdgeToEdge: boolean): boolean"
+            },
+            "python": {
+              "name": "set_edge_to_edge",
+              "signature": "def set_edge_to_edge(self, is_edge_to_edge: bool) -> bool:"
+            },
+            "rust": {
+              "name": "set_edge_to_edge",
+              "signature": "pub fn set_edge_to_edge(&self, is_edge_to_edge: bool) -> bool"
+            },
+            "swift": {
+              "name": "setEdgeToEdge",
+              "signature": "func setEdgeToEdge(_ isEdgeToEdge: Bool) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "Window::IsEdgeToEdge",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks if edge-to-edge layout is currently enabled for this window.",
+            "returns": "true if edge-to-edge layout is active, false otherwise.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetEdgeToEdge() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsEdgeToEdge",
+              "signature": "bool IsEdgeToEdge() const"
+            },
+            "csharp": {
+              "name": "IsEdgeToEdge",
+              "signature": "public bool IsEdgeToEdge"
+            },
+            "dart": {
+              "name": "isEdgeToEdge",
+              "signature": "bool get isEdgeToEdge"
+            },
+            "go": {
+              "name": "IsEdgeToEdge",
+              "signature": "func (w *Window) IsEdgeToEdge() bool"
+            },
+            "js": {
+              "name": "isEdgeToEdge",
+              "signature": "get isEdgeToEdge(): boolean"
+            },
+            "python": {
+              "name": "is_edge_to_edge",
+              "signature": "@property\ndef is_edge_to_edge(self) -> bool:"
+            },
+            "rust": {
+              "name": "is_edge_to_edge",
+              "signature": "pub fn is_edge_to_edge(&self) -> bool"
+            },
+            "swift": {
+              "name": "isEdgeToEdge",
+              "signature": "var isEdgeToEdge: Bool"
+            }
+          }
+        },
+        {
+          "key": "Window::SetSystemBarContentBrightness",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets the preferred foreground content brightness of system bars over this window.",
+            "details": "`Brightness::Light` requests light status/navigation bar text and icons (for dark window backgrounds); `Brightness::Dark` requests dark text and icons (for light backgrounds); `Brightness::System` follows the system theme.",
+            "params": [
+              {
+                "name": "brightness",
+                "text": "Desired system bar content brightness."
+              }
+            ],
+            "returns": "true if applied or submitted, false if unsupported, invalid, or the native window is unavailable.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ❌ Not applicable - Always returns false.\n- Windows: ❌ Not applicable - Always returns false.\n- Linux: ❌ Not applicable - Always returns false.\n- Android: ✅ Fully supported - Uses `WindowInsetsController.setSystemBarsAppearance` (API 30+) or legacy `SYSTEM_UI_FLAG_LIGHT_STATUS_BAR` / `LIGHT_NAVIGATION_BAR`.\n- iOS: ⚠️ Partial - Records preferred `UIStatusBarStyle` and calls `setNeedsStatusBarAppearanceUpdate` on the root view controller.\n- OpenHarmony: ✅ Fully supported - Calls `setWindowSystemBarProperties` with matching `statusBarContentColor` and `navigationBarContentColor`."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetSystemBarContentBrightness",
+              "signature": "bool SetSystemBarContentBrightness(Brightness brightness)"
+            },
+            "csharp": {
+              "name": "SetSystemBarContentBrightness",
+              "signature": "public bool SetSystemBarContentBrightness(Brightness brightness)"
+            },
+            "dart": {
+              "name": "setSystemBarContentBrightness",
+              "signature": "bool setSystemBarContentBrightness(Brightness brightness)"
+            },
+            "go": {
+              "name": "SetSystemBarContentBrightness",
+              "signature": "func (w *Window) SetSystemBarContentBrightness(brightness Brightness) error"
+            },
+            "js": {
+              "name": "setSystemBarContentBrightness",
+              "signature": "setSystemBarContentBrightness(brightness: Brightness): boolean"
+            },
+            "python": {
+              "name": "set_system_bar_content_brightness",
+              "signature": "def set_system_bar_content_brightness(self, brightness: Brightness) -> bool:"
+            },
+            "rust": {
+              "name": "set_system_bar_content_brightness",
+              "signature": "pub fn set_system_bar_content_brightness(&self, brightness: Brightness) -> bool"
+            },
+            "swift": {
+              "name": "setSystemBarContentBrightness",
+              "signature": "func setSystemBarContentBrightness(_ brightness: Brightness) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "Window::GetSystemBarContentBrightness",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the preferred system bar content brightness for this window.",
+            "returns": "The active system bar content brightness, or `Brightness::System` when unset or unsupported.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetSystemBarContentBrightness() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetSystemBarContentBrightness",
+              "signature": "Brightness GetSystemBarContentBrightness() const"
+            },
+            "csharp": {
+              "name": "SystemBarContentBrightness",
+              "signature": "public Brightness SystemBarContentBrightness"
+            },
+            "dart": {
+              "name": "systemBarContentBrightness",
+              "signature": "Brightness get systemBarContentBrightness"
+            },
+            "go": {
+              "name": "SystemBarContentBrightness",
+              "signature": "func (w *Window) SystemBarContentBrightness() Brightness"
+            },
+            "js": {
+              "name": "systemBarContentBrightness",
+              "signature": "get systemBarContentBrightness(): Brightness"
+            },
+            "python": {
+              "name": "system_bar_content_brightness",
+              "signature": "@property\ndef system_bar_content_brightness(self) -> Brightness:"
+            },
+            "rust": {
+              "name": "system_bar_content_brightness",
+              "signature": "pub fn system_bar_content_brightness(&self) -> Brightness"
+            },
+            "swift": {
+              "name": "systemBarContentBrightness",
+              "signature": "var systemBarContentBrightness: Brightness"
+            }
+          }
+        },
+        {
+          "key": "Window::SetKeepScreenOn",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets whether this window prevents the display from idling to sleep while visible.",
+            "details": "Uses permission-free window-scoped keep-awake mechanisms. Hiding, closing, or destroying the window automatically releases its keep-awake hold so the system resumes normal display sleep timing with no leaked wake locks.",
+            "params": [
+              {
+                "name": "is_keep_screen_on",
+                "text": "true to keep the display awake while this window is visible, false to release this window's hold."
+              }
+            ],
+            "returns": "true if applied or submitted, false if unsupported, unavailable, or rejected by the platform.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Reference-counted `IOPMAssertionCreateWithName` (`kIOPMAssertionTypePreventUserIdleDisplaySleep`) across visible windows.\n- Windows: ✅ Fully supported - Reference-counted `SetThreadExecutionState` (`ES_CONTINUOUS | ES_DISPLAY_REQUIRED`) across visible windows.\n- Linux: ✅ Fully supported - Uses `gtk_application_inhibit(GTK_APPLICATION_INHIBIT_IDLE)` and releases the inhibit cookie on hide or window destruction.\n- Android: ✅ Fully supported - Sets or clears `WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON` (zero permissions).\n- iOS: ✅ Fully supported - Reference-counted `UIApplication.sharedApplication.idleTimerDisabled` across visible windows.\n- OpenHarmony: ✅ Fully supported - Calls `setWindowKeepScreenOn` (zero permissions)."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetKeepScreenOn",
+              "signature": "bool SetKeepScreenOn(bool is_keep_screen_on)"
+            },
+            "csharp": {
+              "name": "SetKeepScreenOn",
+              "signature": "public bool SetKeepScreenOn(bool isKeepScreenOn)"
+            },
+            "dart": {
+              "name": "setKeepScreenOn",
+              "signature": "bool setKeepScreenOn(bool isKeepScreenOn)"
+            },
+            "go": {
+              "name": "SetKeepScreenOn",
+              "signature": "func (w *Window) SetKeepScreenOn(isKeepScreenOn bool) error"
+            },
+            "js": {
+              "name": "setKeepScreenOn",
+              "signature": "setKeepScreenOn(isKeepScreenOn: boolean): boolean"
+            },
+            "python": {
+              "name": "set_keep_screen_on",
+              "signature": "def set_keep_screen_on(self, is_keep_screen_on: bool) -> bool:"
+            },
+            "rust": {
+              "name": "set_keep_screen_on",
+              "signature": "pub fn set_keep_screen_on(&self, is_keep_screen_on: bool) -> bool"
+            },
+            "swift": {
+              "name": "setKeepScreenOn",
+              "signature": "func setKeepScreenOn(_ isKeepScreenOn: Bool) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "Window::IsKeepScreenOn",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks if this window currently requests keeping the display awake.",
+            "returns": "true if keep-screen-on is enabled for this window, false otherwise.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetKeepScreenOn() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsKeepScreenOn",
+              "signature": "bool IsKeepScreenOn() const"
+            },
+            "csharp": {
+              "name": "IsKeepScreenOn",
+              "signature": "public bool IsKeepScreenOn"
+            },
+            "dart": {
+              "name": "isKeepScreenOn",
+              "signature": "bool get isKeepScreenOn"
+            },
+            "go": {
+              "name": "IsKeepScreenOn",
+              "signature": "func (w *Window) IsKeepScreenOn() bool"
+            },
+            "js": {
+              "name": "isKeepScreenOn",
+              "signature": "get isKeepScreenOn(): boolean"
+            },
+            "python": {
+              "name": "is_keep_screen_on",
+              "signature": "@property\ndef is_keep_screen_on(self) -> bool:"
+            },
+            "rust": {
+              "name": "is_keep_screen_on",
+              "signature": "pub fn is_keep_screen_on(&self) -> bool"
+            },
+            "swift": {
+              "name": "isKeepScreenOn",
+              "signature": "var isKeepScreenOn: Bool"
+            }
+          }
+        },
+        {
+          "key": "Window::SetPreferredOrientation",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets the preferred orientation policy for this window.",
+            "params": [
+              {
+                "name": "orientation",
+                "text": "Desired orientation policy."
+              }
+            ],
+            "returns": "true if applied or submitted, false if unsupported, invalid, or the native window is unavailable.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ❌ Not applicable - Always returns false.\n- Windows: ❌ Not applicable - Always returns false.\n- Linux: ❌ Not applicable - Always returns false.\n- Android: ✅ Fully supported - Maps to `Activity.setRequestedOrientation` (`ActivityInfo.SCREEN_ORIENTATION_*`).\n- iOS: ✅ Fully supported - Uses `UIWindowScene.requestGeometryUpdateWithPreferences:` (iOS 16+) and updates supported interface orientations.\n- OpenHarmony: ✅ Fully supported - Calls `setPreferredOrientation`."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetPreferredOrientation",
+              "signature": "bool SetPreferredOrientation(WindowOrientation orientation)"
+            },
+            "csharp": {
+              "name": "SetPreferredOrientation",
+              "signature": "public bool SetPreferredOrientation(WindowOrientation orientation)"
+            },
+            "dart": {
+              "name": "setPreferredOrientation",
+              "signature": "bool setPreferredOrientation(WindowOrientation orientation)"
+            },
+            "go": {
+              "name": "SetPreferredOrientation",
+              "signature": "func (w *Window) SetPreferredOrientation(orientation WindowOrientation) error"
+            },
+            "js": {
+              "name": "setPreferredOrientation",
+              "signature": "setPreferredOrientation(orientation: WindowOrientation): boolean"
+            },
+            "python": {
+              "name": "set_preferred_orientation",
+              "signature": "def set_preferred_orientation(self, orientation: WindowOrientation) -> bool:"
+            },
+            "rust": {
+              "name": "set_preferred_orientation",
+              "signature": "pub fn set_preferred_orientation(&self, orientation: WindowOrientation) -> bool"
+            },
+            "swift": {
+              "name": "setPreferredOrientation",
+              "signature": "func setPreferredOrientation(_ orientation: WindowOrientation) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "Window::GetPreferredOrientation",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the preferred orientation policy for this window.",
+            "returns": "The active orientation policy, or `WindowOrientation::Unspecified` when unset or unsupported.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetPreferredOrientation() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetPreferredOrientation",
+              "signature": "WindowOrientation GetPreferredOrientation() const"
+            },
+            "csharp": {
+              "name": "PreferredOrientation",
+              "signature": "public WindowOrientation PreferredOrientation"
+            },
+            "dart": {
+              "name": "preferredOrientation",
+              "signature": "WindowOrientation get preferredOrientation"
+            },
+            "go": {
+              "name": "PreferredOrientation",
+              "signature": "func (w *Window) PreferredOrientation() WindowOrientation"
+            },
+            "js": {
+              "name": "preferredOrientation",
+              "signature": "get preferredOrientation(): WindowOrientation"
+            },
+            "python": {
+              "name": "preferred_orientation",
+              "signature": "@property\ndef preferred_orientation(self) -> WindowOrientation:"
+            },
+            "rust": {
+              "name": "preferred_orientation",
+              "signature": "pub fn preferred_orientation(&self) -> WindowOrientation"
+            },
+            "swift": {
+              "name": "preferredOrientation",
+              "signature": "var preferredOrientation: WindowOrientation"
+            }
+          }
+        },
+        {
+          "key": "Window::SetScreenLuminance",
+          "kind": "method",
+          "doc": {
+            "summary": "Overrides window screen backlight luminance in `[0.0, 1.0]`.",
+            "details": "Values less than `0.0` restore system automatic brightness. Non-finite values (`NaN` / `Inf`) are rejected and return `false`. Values greater than `1.0` are clamped to `1.0`.",
+            "params": [
+              {
+                "name": "luminance",
+                "text": "Desired backlight luminance in `[0.0, 1.0]`, or a negative value (such as `-1.0`) to restore system auto-brightness."
+              }
+            ],
+            "returns": "true if applied or submitted, false if unsupported, non-finite, or the native window is unavailable.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ❌ Not applicable - Always returns false.\n- Windows: ❌ Not applicable - Always returns false.\n- Linux: ❌ Not applicable - Always returns false.\n- Android: ✅ Fully supported - Sets `WindowManager.LayoutParams.screenBrightness` (`-1.0f` restores system auto-brightness).\n- iOS: ✅ Fully supported - Sets `UIScreen.brightness` and restores saved system luminance when given a negative value.\n- OpenHarmony: ✅ Fully supported - Calls `setWindowBrightness` (`-1` restores system brightness)."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetScreenLuminance",
+              "signature": "bool SetScreenLuminance(double luminance)"
+            },
+            "csharp": {
+              "name": "SetScreenLuminance",
+              "signature": "public bool SetScreenLuminance(double luminance)"
+            },
+            "dart": {
+              "name": "setScreenLuminance",
+              "signature": "bool setScreenLuminance(double luminance)"
+            },
+            "go": {
+              "name": "SetScreenLuminance",
+              "signature": "func (w *Window) SetScreenLuminance(luminance float64) error"
+            },
+            "js": {
+              "name": "setScreenLuminance",
+              "signature": "setScreenLuminance(luminance: number): boolean"
+            },
+            "python": {
+              "name": "set_screen_luminance",
+              "signature": "def set_screen_luminance(self, luminance: float) -> bool:"
+            },
+            "rust": {
+              "name": "set_screen_luminance",
+              "signature": "pub fn set_screen_luminance(&self, luminance: f64) -> bool"
+            },
+            "swift": {
+              "name": "setScreenLuminance",
+              "signature": "func setScreenLuminance(_ luminance: Double) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "Window::GetScreenLuminance",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns active window luminance override in `[0.0, 1.0]`, or current system luminance / `-1.0` if unavailable.",
+            "returns": "Luminance in `[0.0, 1.0]`, or `-1.0` when unavailable or unsupported.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetScreenLuminance() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetScreenLuminance",
+              "signature": "double GetScreenLuminance() const"
+            },
+            "csharp": {
+              "name": "ScreenLuminance",
+              "signature": "public double ScreenLuminance"
+            },
+            "dart": {
+              "name": "screenLuminance",
+              "signature": "double get screenLuminance"
+            },
+            "go": {
+              "name": "ScreenLuminance",
+              "signature": "func (w *Window) ScreenLuminance() float64"
+            },
+            "js": {
+              "name": "screenLuminance",
+              "signature": "get screenLuminance(): number"
+            },
+            "python": {
+              "name": "screen_luminance",
+              "signature": "@property\ndef screen_luminance(self) -> float:"
+            },
+            "rust": {
+              "name": "screen_luminance",
+              "signature": "pub fn screen_luminance(&self) -> f64"
+            },
+            "swift": {
+              "name": "screenLuminance",
+              "signature": "var screenLuminance: Double"
+            }
+          }
         }
       ]
     },
@@ -9674,6 +10286,384 @@
       ]
     },
     {
+      "key": "WindowOrientation",
+      "kind": "enum",
+      "doc": {
+        "summary": "Preferred orientation policy for a top-level window or scene.",
+        "details": "Distinct from the read-only DisplayOrientation reported by Display.",
+        "notes": [
+          {
+            "kind": "see",
+            "text": "Window::SetPreferredOrientation() for platform availability."
+          }
+        ]
+      },
+      "signatures": {
+        "cpp": {
+          "name": "WindowOrientation",
+          "signature": "enum class WindowOrientation"
+        },
+        "csharp": {
+          "name": "WindowOrientation",
+          "signature": "public enum WindowOrientation"
+        },
+        "dart": {
+          "name": "WindowOrientation",
+          "signature": "enum WindowOrientation"
+        },
+        "go": {
+          "name": "WindowOrientation",
+          "signature": "type WindowOrientation int32"
+        },
+        "js": {
+          "name": "WindowOrientation",
+          "signature": "export const WindowOrientation =\nexport type WindowOrientation = (typeof WindowOrientation)[keyof typeof WindowOrientation]"
+        },
+        "python": {
+          "name": "WindowOrientation",
+          "signature": "class WindowOrientation(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "WindowOrientation",
+          "signature": "pub enum WindowOrientation"
+        },
+        "swift": {
+          "name": "WindowOrientation",
+          "signature": "enum WindowOrientation: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "WindowOrientation::Unspecified",
+          "kind": "variant",
+          "doc": {
+            "summary": "Follow the system or application default orientation policy."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Unspecified",
+              "signature": "Unspecified = 0"
+            },
+            "csharp": {
+              "name": "WindowOrientation.Unspecified",
+              "signature": "Unspecified = 0"
+            },
+            "dart": {
+              "name": "WindowOrientation.unspecified",
+              "signature": "unspecified(0)"
+            },
+            "go": {
+              "name": "WindowOrientationUnspecified",
+              "signature": "const WindowOrientationUnspecified WindowOrientation = 0"
+            },
+            "js": {
+              "name": "WindowOrientation.Unspecified",
+              "signature": "Unspecified: 0"
+            },
+            "python": {
+              "name": "UNSPECIFIED",
+              "signature": "UNSPECIFIED = 0"
+            },
+            "rust": {
+              "name": "WindowOrientation::Unspecified",
+              "signature": "Unspecified = 0"
+            },
+            "swift": {
+              "name": "unspecified",
+              "signature": "case unspecified = 0"
+            }
+          }
+        },
+        {
+          "key": "WindowOrientation::Portrait",
+          "kind": "variant",
+          "doc": {
+            "summary": "Lock to upright portrait orientation."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Portrait",
+              "signature": "Portrait = 1"
+            },
+            "csharp": {
+              "name": "WindowOrientation.Portrait",
+              "signature": "Portrait = 1"
+            },
+            "dart": {
+              "name": "WindowOrientation.portrait",
+              "signature": "portrait(1)"
+            },
+            "go": {
+              "name": "WindowOrientationPortrait",
+              "signature": "const WindowOrientationPortrait WindowOrientation = 1"
+            },
+            "js": {
+              "name": "WindowOrientation.Portrait",
+              "signature": "Portrait: 1"
+            },
+            "python": {
+              "name": "PORTRAIT",
+              "signature": "PORTRAIT = 1"
+            },
+            "rust": {
+              "name": "WindowOrientation::Portrait",
+              "signature": "Portrait = 1"
+            },
+            "swift": {
+              "name": "portrait",
+              "signature": "case portrait = 1"
+            }
+          }
+        },
+        {
+          "key": "WindowOrientation::Landscape",
+          "kind": "variant",
+          "doc": {
+            "summary": "Lock to primary landscape orientation."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Landscape",
+              "signature": "Landscape = 2"
+            },
+            "csharp": {
+              "name": "WindowOrientation.Landscape",
+              "signature": "Landscape = 2"
+            },
+            "dart": {
+              "name": "WindowOrientation.landscape",
+              "signature": "landscape(2)"
+            },
+            "go": {
+              "name": "WindowOrientationLandscape",
+              "signature": "const WindowOrientationLandscape WindowOrientation = 2"
+            },
+            "js": {
+              "name": "WindowOrientation.Landscape",
+              "signature": "Landscape: 2"
+            },
+            "python": {
+              "name": "LANDSCAPE",
+              "signature": "LANDSCAPE = 2"
+            },
+            "rust": {
+              "name": "WindowOrientation::Landscape",
+              "signature": "Landscape = 2"
+            },
+            "swift": {
+              "name": "landscape",
+              "signature": "case landscape = 2"
+            }
+          }
+        },
+        {
+          "key": "WindowOrientation::PortraitInverted",
+          "kind": "variant",
+          "doc": {
+            "summary": "Lock to upside-down portrait orientation."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "PortraitInverted",
+              "signature": "PortraitInverted = 3"
+            },
+            "csharp": {
+              "name": "WindowOrientation.PortraitInverted",
+              "signature": "PortraitInverted = 3"
+            },
+            "dart": {
+              "name": "WindowOrientation.portraitInverted",
+              "signature": "portraitInverted(3)"
+            },
+            "go": {
+              "name": "WindowOrientationPortraitInverted",
+              "signature": "const WindowOrientationPortraitInverted WindowOrientation = 3"
+            },
+            "js": {
+              "name": "WindowOrientation.PortraitInverted",
+              "signature": "PortraitInverted: 3"
+            },
+            "python": {
+              "name": "PORTRAIT_INVERTED",
+              "signature": "PORTRAIT_INVERTED = 3"
+            },
+            "rust": {
+              "name": "WindowOrientation::PortraitInverted",
+              "signature": "PortraitInverted = 3"
+            },
+            "swift": {
+              "name": "portraitInverted",
+              "signature": "case portraitInverted = 3"
+            }
+          }
+        },
+        {
+          "key": "WindowOrientation::LandscapeInverted",
+          "kind": "variant",
+          "doc": {
+            "summary": "Lock to secondary (180-degree rotated) landscape orientation."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "LandscapeInverted",
+              "signature": "LandscapeInverted = 4"
+            },
+            "csharp": {
+              "name": "WindowOrientation.LandscapeInverted",
+              "signature": "LandscapeInverted = 4"
+            },
+            "dart": {
+              "name": "WindowOrientation.landscapeInverted",
+              "signature": "landscapeInverted(4)"
+            },
+            "go": {
+              "name": "WindowOrientationLandscapeInverted",
+              "signature": "const WindowOrientationLandscapeInverted WindowOrientation = 4"
+            },
+            "js": {
+              "name": "WindowOrientation.LandscapeInverted",
+              "signature": "LandscapeInverted: 4"
+            },
+            "python": {
+              "name": "LANDSCAPE_INVERTED",
+              "signature": "LANDSCAPE_INVERTED = 4"
+            },
+            "rust": {
+              "name": "WindowOrientation::LandscapeInverted",
+              "signature": "LandscapeInverted = 4"
+            },
+            "swift": {
+              "name": "landscapeInverted",
+              "signature": "case landscapeInverted = 4"
+            }
+          }
+        },
+        {
+          "key": "WindowOrientation::Sensor",
+          "kind": "variant",
+          "doc": {
+            "summary": "Allow any orientation driven by the device sensor."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Sensor",
+              "signature": "Sensor = 5"
+            },
+            "csharp": {
+              "name": "WindowOrientation.Sensor",
+              "signature": "Sensor = 5"
+            },
+            "dart": {
+              "name": "WindowOrientation.sensor",
+              "signature": "sensor(5)"
+            },
+            "go": {
+              "name": "WindowOrientationSensor",
+              "signature": "const WindowOrientationSensor WindowOrientation = 5"
+            },
+            "js": {
+              "name": "WindowOrientation.Sensor",
+              "signature": "Sensor: 5"
+            },
+            "python": {
+              "name": "SENSOR",
+              "signature": "SENSOR = 5"
+            },
+            "rust": {
+              "name": "WindowOrientation::Sensor",
+              "signature": "Sensor = 5"
+            },
+            "swift": {
+              "name": "sensor",
+              "signature": "case sensor = 5"
+            }
+          }
+        },
+        {
+          "key": "WindowOrientation::SensorLandscape",
+          "kind": "variant",
+          "doc": {
+            "summary": "Allow either landscape orientation driven by the device sensor."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SensorLandscape",
+              "signature": "SensorLandscape = 6"
+            },
+            "csharp": {
+              "name": "WindowOrientation.SensorLandscape",
+              "signature": "SensorLandscape = 6"
+            },
+            "dart": {
+              "name": "WindowOrientation.sensorLandscape",
+              "signature": "sensorLandscape(6)"
+            },
+            "go": {
+              "name": "WindowOrientationSensorLandscape",
+              "signature": "const WindowOrientationSensorLandscape WindowOrientation = 6"
+            },
+            "js": {
+              "name": "WindowOrientation.SensorLandscape",
+              "signature": "SensorLandscape: 6"
+            },
+            "python": {
+              "name": "SENSOR_LANDSCAPE",
+              "signature": "SENSOR_LANDSCAPE = 6"
+            },
+            "rust": {
+              "name": "WindowOrientation::SensorLandscape",
+              "signature": "SensorLandscape = 6"
+            },
+            "swift": {
+              "name": "sensorLandscape",
+              "signature": "case sensorLandscape = 6"
+            }
+          }
+        },
+        {
+          "key": "WindowOrientation::UserLocked",
+          "kind": "variant",
+          "doc": {
+            "summary": "Lock to the user's current orientation."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "UserLocked",
+              "signature": "UserLocked = 7"
+            },
+            "csharp": {
+              "name": "WindowOrientation.UserLocked",
+              "signature": "UserLocked = 7"
+            },
+            "dart": {
+              "name": "WindowOrientation.userLocked",
+              "signature": "userLocked(7)"
+            },
+            "go": {
+              "name": "WindowOrientationUserLocked",
+              "signature": "const WindowOrientationUserLocked WindowOrientation = 7"
+            },
+            "js": {
+              "name": "WindowOrientation.UserLocked",
+              "signature": "UserLocked: 7"
+            },
+            "python": {
+              "name": "USER_LOCKED",
+              "signature": "USER_LOCKED = 7"
+            },
+            "rust": {
+              "name": "WindowOrientation::UserLocked",
+              "signature": "UserLocked = 7"
+            },
+            "swift": {
+              "name": "userLocked",
+              "signature": "case userLocked = 7"
+            }
+          }
+        }
+      ]
+    },
+    {
       "key": "WindowEvent",
       "kind": "event",
       "doc": {
@@ -10985,6 +11975,140 @@
             "swift": {
               "name": "modifiers",
               "signature": "var modifiers: UInt32"
+            }
+          }
+        },
+        {
+          "key": "WindowSafeAreaInsetsChangedEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "Emitted when a window's system safe-area insets or on-screen software keyboard insets change.",
+            "details": "Subscribe on the Window instance via Window::AddListener<WindowSafeAreaInsetsChangedEvent>() or on WindowManager to observe safe-area and software keyboard geometry changes.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "Window::GetSafeAreaInsets() and Window::GetKeyboardInsets() for platform availability and logical pixel units."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "WindowSafeAreaInsetsChangedEvent",
+              "signature": "class WindowSafeAreaInsetsChangedEvent : public WindowEvent"
+            },
+            "csharp": {
+              "name": "WindowEvent.SafeAreaInsetsChanged",
+              "signature": "public sealed record SafeAreaInsetsChanged(uint WindowId, EdgeInsets SafeAreaInsets, EdgeInsets KeyboardInsets) : WindowEvent;"
+            },
+            "dart": {
+              "name": "WindowSafeAreaInsetsChangedEvent",
+              "signature": "final class WindowSafeAreaInsetsChangedEvent extends WindowEvent"
+            },
+            "go": {
+              "name": "WindowEventSafeAreaInsetsChanged",
+              "signature": "const WindowEventSafeAreaInsetsChanged WindowEventType = 19"
+            },
+            "js": {
+              "name": "Extract<WindowEvent, { type: \"safeAreaInsetsChanged\" }>",
+              "signature": "| { type: \"safeAreaInsetsChanged\"; windowId: WindowId; safeAreaInsets: EdgeInsets; keyboardInsets: EdgeInsets }"
+            },
+            "python": {
+              "name": "WindowSafeAreaInsetsChangedEvent",
+              "signature": "@dataclass(frozen=True)\nclass WindowSafeAreaInsetsChangedEvent(WindowEvent):"
+            },
+            "rust": {
+              "name": "WindowEvent::SafeAreaInsetsChanged",
+              "signature": "SafeAreaInsetsChanged { window_id: WindowId, safe_area_insets: EdgeInsets, keyboard_insets: EdgeInsets }"
+            },
+            "swift": {
+              "name": "safeAreaInsetsChanged",
+              "signature": "case safeAreaInsetsChanged(windowId: WindowId, safeAreaInsets: EdgeInsets, keyboardInsets: EdgeInsets)"
+            }
+          }
+        },
+        {
+          "key": "WindowSafeAreaInsetsChangedEvent::SafeAreaInsets",
+          "kind": "field",
+          "parent": "WindowSafeAreaInsetsChangedEvent",
+          "doc": {
+            "summary": "Gets the window's updated system safe-area insets in logical points.",
+            "returns": "Safe-area insets (top, right, bottom, left)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SafeAreaInsets",
+              "signature": "EdgeInsets GetSafeAreaInsets() const"
+            },
+            "csharp": {
+              "name": "SafeAreaInsets",
+              "signature": "EdgeInsets SafeAreaInsets"
+            },
+            "dart": {
+              "name": "safeAreaInsets",
+              "signature": "final EdgeInsets safeAreaInsets"
+            },
+            "go": {
+              "name": "SafeAreaInsets",
+              "signature": "SafeAreaInsets EdgeInsets"
+            },
+            "js": {
+              "name": "safeAreaInsets",
+              "signature": "safeAreaInsets: EdgeInsets"
+            },
+            "python": {
+              "name": "safe_area_insets",
+              "signature": "safe_area_insets: _geometry.EdgeInsets"
+            },
+            "rust": {
+              "name": "safe_area_insets",
+              "signature": "safe_area_insets: EdgeInsets"
+            },
+            "swift": {
+              "name": "safeAreaInsets",
+              "signature": "var safeAreaInsets: EdgeInsets"
+            }
+          }
+        },
+        {
+          "key": "WindowSafeAreaInsetsChangedEvent::KeyboardInsets",
+          "kind": "field",
+          "parent": "WindowSafeAreaInsetsChangedEvent",
+          "doc": {
+            "summary": "Gets the window's updated software keyboard occlusion insets in logical points.",
+            "returns": "Keyboard occlusion insets (top, right, bottom, left)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "KeyboardInsets",
+              "signature": "EdgeInsets GetKeyboardInsets() const"
+            },
+            "csharp": {
+              "name": "KeyboardInsets",
+              "signature": "EdgeInsets KeyboardInsets"
+            },
+            "dart": {
+              "name": "keyboardInsets",
+              "signature": "final EdgeInsets keyboardInsets"
+            },
+            "go": {
+              "name": "KeyboardInsets",
+              "signature": "KeyboardInsets EdgeInsets"
+            },
+            "js": {
+              "name": "keyboardInsets",
+              "signature": "keyboardInsets: EdgeInsets"
+            },
+            "python": {
+              "name": "keyboard_insets",
+              "signature": "keyboard_insets: _geometry.EdgeInsets"
+            },
+            "rust": {
+              "name": "keyboard_insets",
+              "signature": "keyboard_insets: EdgeInsets"
+            },
+            "swift": {
+              "name": "keyboardInsets",
+              "signature": "var keyboardInsets: EdgeInsets"
             }
           }
         }

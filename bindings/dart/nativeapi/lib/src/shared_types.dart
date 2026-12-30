@@ -338,6 +338,184 @@ enum FileReadTextStatus {
   };
 }
 
+/// Overall network connectivity level reported by the operating system.
+enum NetworkConnectivity {
+  /// Connectivity state cannot be determined (unsupported platform or missing permission).
+  unknown(0),
+
+  /// Disconnected or Airplane Mode; no active network route.
+  none(1),
+
+  /// Connected to local link/router or behind a captive portal without verified internet.
+  local(2),
+
+  /// Internet reachability verified by the OS connectivity probe.
+  validated(3);
+
+  /// Creates a [NetworkConnectivity] with its native integer [value].
+  const NetworkConnectivity(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [NetworkConnectivity] matching [value], falling back to [NetworkConnectivity.unknown].
+  static NetworkConnectivity fromValue(int value) => switch (value) {
+    0 => NetworkConnectivity.unknown,
+    1 => NetworkConnectivity.none,
+    2 => NetworkConnectivity.local,
+    3 => NetworkConnectivity.validated,
+    _ => NetworkConnectivity.unknown,
+  };
+}
+
+/// Underlying network transport medium.
+enum NetworkTransport {
+  /// No active network transport.
+  none(0),
+
+  /// Wi-Fi wireless transport.
+  wifi(1),
+
+  /// Cellular / mobile data transport.
+  cellular(2),
+
+  /// Wired Ethernet transport.
+  ethernet(3),
+
+  /// Virtual Private Network (VPN) tunnel transport.
+  vpn(4),
+
+  /// Bluetooth PAN / tethering transport.
+  bluetooth(5),
+
+  /// Local loopback interface.
+  loopback(6),
+
+  /// Another active transport not represented by the values above.
+  other(7);
+
+  /// Creates a [NetworkTransport] with its native integer [value].
+  const NetworkTransport(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [NetworkTransport] matching [value], falling back to [NetworkTransport.none].
+  static NetworkTransport fromValue(int value) => switch (value) {
+    0 => NetworkTransport.none,
+    1 => NetworkTransport.wifi,
+    2 => NetworkTransport.cellular,
+    3 => NetworkTransport.ethernet,
+    4 => NetworkTransport.vpn,
+    5 => NetworkTransport.bluetooth,
+    6 => NetworkTransport.loopback,
+    7 => NetworkTransport.other,
+    _ => NetworkTransport.none,
+  };
+}
+
+/// Active cellular radio access generation.
+enum CellularGeneration {
+  /// Cellular generation is unknown, unavailable, or not on a cellular link.
+  unknown(0),
+
+  /// 2G (GPRS, EDGE, CDMA 1x, iDEN, GSM).
+  gen2G(1),
+
+  /// 3G (UMTS, EV-DO, HSDPA, HSUPA, HSPA, HSPA+, TD-SCDMA).
+  gen3G(2),
+
+  /// 4G (LTE, LTE-A, IWLAN).
+  gen4G(3),
+
+  /// 5G (NR SA / NSA).
+  gen5G(4);
+
+  /// Creates a [CellularGeneration] with its native integer [value].
+  const CellularGeneration(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [CellularGeneration] matching [value], falling back to [CellularGeneration.unknown].
+  static CellularGeneration fromValue(int value) => switch (value) {
+    0 => CellularGeneration.unknown,
+    1 => CellularGeneration.gen2G,
+    2 => CellularGeneration.gen3G,
+    3 => CellularGeneration.gen4G,
+    4 => CellularGeneration.gen5G,
+    _ => CellularGeneration.unknown,
+  };
+}
+
+/// Charging and presence state of the system battery.
+enum BatteryState {
+  /// Battery state cannot be determined on the current platform or environment.
+  unknown(0),
+
+  /// Device is running on battery power and not currently charging.
+  unplugged(1),
+
+  /// Battery is connected to external power and actively charging.
+  charging(2),
+
+  /// Battery is connected to external power and fully charged.
+  full(3),
+
+  /// System has no installed battery (for example, a desktop workstation).
+  noBattery(4);
+
+  /// Creates a [BatteryState] with its native integer [value].
+  const BatteryState(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [BatteryState] matching [value], falling back to [BatteryState.unknown].
+  static BatteryState fromValue(int value) => switch (value) {
+    0 => BatteryState.unknown,
+    1 => BatteryState.unplugged,
+    2 => BatteryState.charging,
+    3 => BatteryState.full,
+    4 => BatteryState.noBattery,
+    _ => BatteryState.unknown,
+  };
+}
+
+/// System thermal pressure / throttling state.
+enum ThermalState {
+  /// Thermal state cannot be queried on the current platform or OS version.
+  unknown(0),
+
+  /// Thermal state is within normal operating limits.
+  nominal(1),
+
+  /// Thermal state is slightly elevated; consider trimming non-essential work.
+  fair(2),
+
+  /// Thermal state is high; reduce GPU/CPU load and frame rate.
+  serious(3),
+
+  /// Thermal state is critical; minimize workload to avoid throttling or shutdown.
+  critical(4);
+
+  /// Creates a [ThermalState] with its native integer [value].
+  const ThermalState(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [ThermalState] matching [value], falling back to [ThermalState.unknown].
+  static ThermalState fromValue(int value) => switch (value) {
+    0 => ThermalState.unknown,
+    1 => ThermalState.nominal,
+    2 => ThermalState.fair,
+    3 => ThermalState.serious,
+    4 => ThermalState.critical,
+    _ => ThermalState.unknown,
+  };
+}
+
 /// Standard control size tiers for system-aligned UI controls.
 ///
 /// `Regular` is the default neutral tier. Not every operating system defines native metrics for all five tiers; callers can inspect `ControlSizingMetrics::is_native_tier` or `SystemTypography::GetSupportedControlSizes()` to distinguish native OS tiers from scaled fallback tiers.
@@ -452,6 +630,141 @@ enum SecureStorageStatus {
   };
 }
 
+/// Opaque identifier for an in-flight biometric authentication request.
+///
+/// Non-zero values identify an active request that can be queried with BiometricAuth::IsAuthenticationPending() or canceled with BiometricAuth::CancelAuthentication(). Zero indicates no active request (for example, when authentication completed or failed before a prompt was shown).
+typedef BiometricAuthRequestId = int;
+
+/// Biometric hardware modality supported by the device.
+enum BiometricType {
+  /// No biometric sensor is available.
+  none(0),
+
+  /// Fingerprint / Touch ID sensor.
+  fingerprint(1),
+
+  /// Facial recognition / Face ID sensor.
+  face(2),
+
+  /// Iris scanner.
+  iris(3),
+
+  /// Optic ID sensor.
+  optic(4);
+
+  /// Creates a [BiometricType] with its native integer [value].
+  const BiometricType(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [BiometricType] matching [value], falling back to [BiometricType.none].
+  static BiometricType fromValue(int value) => switch (value) {
+    0 => BiometricType.none,
+    1 => BiometricType.fingerprint,
+    2 => BiometricType.face,
+    3 => BiometricType.iris,
+    4 => BiometricType.optic,
+    _ => BiometricType.none,
+  };
+}
+
+/// Readiness state of biometric authentication on the current device.
+enum BiometricAvailability {
+  /// Availability could not be determined or the module is unsupported.
+  unknown(0),
+
+  /// Biometric authentication hardware is present, enrolled, and ready.
+  available(1),
+
+  /// Device has no biometric authentication hardware.
+  noHardware(2),
+
+  /// Biometric hardware exists but is temporarily unavailable or disabled.
+  hardwareUnavailable(3),
+
+  /// Biometric hardware exists but no biometric credentials are enrolled.
+  notEnrolled(4),
+
+  /// Device has no lock-screen passcode, PIN, or pattern configured.
+  passcodeNotSet(5),
+
+  /// A system security update is required before biometrics can be used.
+  securityUpdateRequired(6);
+
+  /// Creates a [BiometricAvailability] with its native integer [value].
+  const BiometricAvailability(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [BiometricAvailability] matching [value], falling back to [BiometricAvailability.unknown].
+  static BiometricAvailability fromValue(int value) => switch (value) {
+    0 => BiometricAvailability.unknown,
+    1 => BiometricAvailability.available,
+    2 => BiometricAvailability.noHardware,
+    3 => BiometricAvailability.hardwareUnavailable,
+    4 => BiometricAvailability.notEnrolled,
+    5 => BiometricAvailability.passcodeNotSet,
+    6 => BiometricAvailability.securityUpdateRequired,
+    _ => BiometricAvailability.unknown,
+  };
+}
+
+/// Final outcome of a biometric or device-credential authentication request.
+enum BiometricAuthStatus {
+  /// User successfully authenticated.
+  authenticated(0),
+
+  /// Authentication was canceled by the user or via CancelAuthentication().
+  userCanceled(1),
+
+  /// Authentication was canceled by the operating system (for example, app backgrounded or timeout).
+  systemCanceled(2),
+
+  /// User tapped custom fallback button when allow_device_credential is false.
+  fallbackRequested(3),
+
+  /// Biometric authentication is unavailable, unsupported, or missing required configuration.
+  notAvailable(4),
+
+  /// No biometric credentials are enrolled on the device.
+  notEnrolled(5),
+
+  /// Device lock-screen passcode, PIN, or pattern is not configured.
+  passcodeNotSet(6),
+
+  /// Temporary lockout after consecutive failed attempts (~30s).
+  lockout(7),
+
+  /// Permanent biometric lockout until unlocked with device PIN/passcode.
+  lockoutPermanent(8),
+
+  /// Authentication failed due to an unrecognized credential or unexpected error.
+  failed(9);
+
+  /// Creates a [BiometricAuthStatus] with its native integer [value].
+  const BiometricAuthStatus(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [BiometricAuthStatus] matching [value], falling back to [BiometricAuthStatus.authenticated].
+  static BiometricAuthStatus fromValue(int value) => switch (value) {
+    0 => BiometricAuthStatus.authenticated,
+    1 => BiometricAuthStatus.userCanceled,
+    2 => BiometricAuthStatus.systemCanceled,
+    3 => BiometricAuthStatus.fallbackRequested,
+    4 => BiometricAuthStatus.notAvailable,
+    5 => BiometricAuthStatus.notEnrolled,
+    6 => BiometricAuthStatus.passcodeNotSet,
+    7 => BiometricAuthStatus.lockout,
+    8 => BiometricAuthStatus.lockoutPermanent,
+    9 => BiometricAuthStatus.failed,
+    _ => BiometricAuthStatus.authenticated,
+  };
+}
+
 /// Result of the most recently dismissed extended dialog. None while open.
 enum MessageDialogResult {
   none(0),
@@ -545,6 +858,36 @@ enum FileDialogResult {
   };
 }
 
+/// Completion status of a system contact picker session.
+enum ContactPickStatus {
+  /// The user selected one or more contacts.
+  ok(0),
+
+  /// The user dismissed or cancelled the picker without selecting any contact.
+  cancelled(1),
+
+  /// The picker could not be presented or failed to read the selection.
+  failed(2),
+
+  /// System contact picking is not supported on this platform.
+  unsupported(3);
+
+  /// Creates a [ContactPickStatus] with its native integer [value].
+  const ContactPickStatus(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [ContactPickStatus] matching [value], falling back to [ContactPickStatus.ok].
+  static ContactPickStatus fromValue(int value) => switch (value) {
+    0 => ContactPickStatus.ok,
+    1 => ContactPickStatus.cancelled,
+    2 => ContactPickStatus.failed,
+    3 => ContactPickStatus.unsupported,
+    _ => ContactPickStatus.ok,
+  };
+}
+
 /// Start menu shortcut handling for unpackaged Windows apps.
 enum NotificationShortcutPolicy {
   /// Create a missing shortcut or update its application ID.
@@ -594,6 +937,74 @@ enum NotificationCloseReason {
     1 => NotificationCloseReason.userCanceled,
     2 => NotificationCloseReason.timedOut,
     _ => NotificationCloseReason.unknown,
+  };
+}
+
+/// Authorization state for system notifications.
+enum NotificationPermissionStatus {
+  /// Authorization has not yet been requested.
+  notDetermined(0),
+
+  /// Notifications are authorized.
+  granted(1),
+
+  /// Notifications were denied by the user or system settings.
+  denied(2),
+
+  /// Notifications are permanently denied and must be enabled in system settings.
+  permanentlyDenied(3),
+
+  /// Quiet provisional notification delivery is authorized (e.g. iOS).
+  provisional(4),
+
+  /// Notification permissions are not supported on this platform.
+  unsupported(5);
+
+  /// Creates a [NotificationPermissionStatus] with its native integer [value].
+  const NotificationPermissionStatus(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [NotificationPermissionStatus] matching [value], falling back to [NotificationPermissionStatus.notDetermined].
+  static NotificationPermissionStatus fromValue(int value) => switch (value) {
+    0 => NotificationPermissionStatus.notDetermined,
+    1 => NotificationPermissionStatus.granted,
+    2 => NotificationPermissionStatus.denied,
+    3 => NotificationPermissionStatus.permanentlyDenied,
+    4 => NotificationPermissionStatus.provisional,
+    5 => NotificationPermissionStatus.unsupported,
+    _ => NotificationPermissionStatus.notDetermined,
+  };
+}
+
+/// Importance level for a notification channel or slot.
+enum NotificationImportance {
+  /// Default importance (makes sound and appears in the notification shade).
+  default_(0),
+
+  /// Minimal importance (no sound, does not appear in the status bar).
+  min(1),
+
+  /// Low importance (no sound).
+  low(2),
+
+  /// High importance (makes sound and peeks as a heads-up notification).
+  high(3);
+
+  /// Creates a [NotificationImportance] with its native integer [value].
+  const NotificationImportance(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [NotificationImportance] matching [value], falling back to [NotificationImportance.default_].
+  static NotificationImportance fromValue(int value) => switch (value) {
+    0 => NotificationImportance.default_,
+    1 => NotificationImportance.min,
+    2 => NotificationImportance.low,
+    3 => NotificationImportance.high,
+    _ => NotificationImportance.default_,
   };
 }
 
@@ -1363,6 +1774,98 @@ enum ResizeEdge {
     6 => ResizeEdge.bottomLeft,
     7 => ResizeEdge.bottomRight,
     _ => ResizeEdge.top,
+  };
+}
+
+/// Preferred orientation policy for a top-level window or scene.
+///
+/// Distinct from the read-only DisplayOrientation reported by Display.
+///
+/// **See also:** Window::SetPreferredOrientation() for platform availability.
+enum WindowOrientation {
+  /// Follow the system or application default orientation policy.
+  unspecified(0),
+
+  /// Lock to upright portrait orientation.
+  portrait(1),
+
+  /// Lock to primary landscape orientation.
+  landscape(2),
+
+  /// Lock to upside-down portrait orientation.
+  portraitInverted(3),
+
+  /// Lock to secondary (180-degree rotated) landscape orientation.
+  landscapeInverted(4),
+
+  /// Allow any orientation driven by the device sensor.
+  sensor(5),
+
+  /// Allow either landscape orientation driven by the device sensor.
+  sensorLandscape(6),
+
+  /// Lock to the user's current orientation.
+  userLocked(7);
+
+  /// Creates a [WindowOrientation] with its native integer [value].
+  const WindowOrientation(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [WindowOrientation] matching [value], falling back to [WindowOrientation.unspecified].
+  static WindowOrientation fromValue(int value) => switch (value) {
+    0 => WindowOrientation.unspecified,
+    1 => WindowOrientation.portrait,
+    2 => WindowOrientation.landscape,
+    3 => WindowOrientation.portraitInverted,
+    4 => WindowOrientation.landscapeInverted,
+    5 => WindowOrientation.sensor,
+    6 => WindowOrientation.sensorLandscape,
+    7 => WindowOrientation.userLocked,
+    _ => WindowOrientation.unspecified,
+  };
+}
+
+/// Outcome status of a WebAuthSession authentication attempt.
+enum WebAuthStatus {
+  /// Authentication succeeded and callback_url contains the redirect URL.
+  completed(0),
+
+  /// The user dismissed the browser session or Cancel() / destruction aborted it.
+  userCanceled(1),
+
+  /// The auth URL, callback scheme, or HTTPS callback target is invalid.
+  invalidUrl(2),
+
+  /// No eligible presentation window or UI context was available to display the session.
+  presentationContextMissing(3),
+
+  /// Another WebAuthSession is already active in this process.
+  sessionAlreadyActive(4),
+
+  /// No supported system browser or authentication backend is available on this platform.
+  browserUnavailable(5),
+
+  /// The authentication session failed due to an unexpected platform or runtime error.
+  failed(6);
+
+  /// Creates a [WebAuthStatus] with its native integer [value].
+  const WebAuthStatus(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [WebAuthStatus] matching [value], falling back to [WebAuthStatus.completed].
+  static WebAuthStatus fromValue(int value) => switch (value) {
+    0 => WebAuthStatus.completed,
+    1 => WebAuthStatus.userCanceled,
+    2 => WebAuthStatus.invalidUrl,
+    3 => WebAuthStatus.presentationContextMissing,
+    4 => WebAuthStatus.sessionAlreadyActive,
+    5 => WebAuthStatus.browserUnavailable,
+    6 => WebAuthStatus.failed,
+    _ => WebAuthStatus.completed,
   };
 }
 

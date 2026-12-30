@@ -34,7 +34,7 @@ pub type native_clipboard_scope_read_rtf_callback_t = Option<unsafe extern "C" f
 pub type native_clipboard_scope_read_image_callback_t = Option<unsafe extern "C" fn(arg0: bool, arg1: native_image_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
 pub type native_clipboard_scope_read_file_paths_callback_t = Option<unsafe extern "C" fn(arg0: bool, arg1: *const native_string_list_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
 pub type native_clipboard_scope_read_format_base64_callback_t = Option<unsafe extern "C" fn(arg0: bool, arg1: *const c_char, delivery: native_event_delivery_t, user_data: *mut c_void)>;
-#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_clipboard_data_t { pub text: *mut c_char, pub html: *mut c_char, pub rtf: *mut c_char, pub image: native_image_t, pub file_paths: native_string_list_t }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_clipboard_data_t { pub text: *mut c_char, pub html: *mut c_char, pub rtf: *mut c_char, pub image: native_image_t, pub file_paths: native_string_list_t, pub is_concealed: bool, pub is_local_only: bool }
 pub type native_clipboard_scope_t = u64;
 pub type native_clipboard_event_type_t = c_int;
 pub const NATIVE_CLIPBOARD_EVENT_TYPE_CHANGED: native_clipboard_event_type_t = 0;
@@ -122,7 +122,10 @@ pub const NATIVE_URL_OPEN_ERROR_CODE_INVALID_URL_MISSING_SCHEME: native_url_open
 pub const NATIVE_URL_OPEN_ERROR_CODE_INVALID_URL_UNSUPPORTED_SCHEME: native_url_open_error_code_t = 3;
 pub const NATIVE_URL_OPEN_ERROR_CODE_UNSUPPORTED_PLATFORM: native_url_open_error_code_t = 4;
 pub const NATIVE_URL_OPEN_ERROR_CODE_INVOCATION_FAILED: native_url_open_error_code_t = 5;
+pub type native_url_opener_open_async_callback_t = Option<unsafe extern "C" fn(arg0: *const native_url_open_result_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_url_open_result_t { pub success: bool, pub error_code: native_url_open_error_code_t, pub error_message: *mut c_char }
+pub type native_in_app_review_request_review_callback_t = Option<unsafe extern "C" fn(arg0: bool, user_data: *mut c_void)>;
+pub type native_in_app_review_open_store_listing_callback_t = Option<unsafe extern "C" fn(arg0: bool, user_data: *mut c_void)>;
 pub type native_file_watch_id_t = c_uint;
 pub type native_file_read_text_status_t = c_int;
 pub const NATIVE_FILE_READ_TEXT_STATUS_OK: native_file_read_text_status_t = 0;
@@ -148,6 +151,60 @@ pub const NATIVE_PROTOCOL_HANDLER_EVENT_TYPE_PROTOCOL_URL_RECEIVED: native_proto
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_protocol_handler_event_protocol_url_received_t { pub url: *mut c_char }
 pub type native_protocol_handler_event_callback_t = Option<unsafe extern "C" fn(event: *const native_protocol_handler_event_t, user_data: *mut c_void)>;
 pub type native_protocol_handler_event_callback_t_async = Option<unsafe extern "C" fn(event: *const native_protocol_handler_event_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
+pub type native_network_connectivity_t = c_int;
+pub const NATIVE_NETWORK_CONNECTIVITY_UNKNOWN: native_network_connectivity_t = 0;
+pub const NATIVE_NETWORK_CONNECTIVITY_NONE: native_network_connectivity_t = 1;
+pub const NATIVE_NETWORK_CONNECTIVITY_LOCAL: native_network_connectivity_t = 2;
+pub const NATIVE_NETWORK_CONNECTIVITY_VALIDATED: native_network_connectivity_t = 3;
+pub type native_network_transport_t = c_int;
+pub const NATIVE_NETWORK_TRANSPORT_NONE: native_network_transport_t = 0;
+pub const NATIVE_NETWORK_TRANSPORT_WIFI: native_network_transport_t = 1;
+pub const NATIVE_NETWORK_TRANSPORT_CELLULAR: native_network_transport_t = 2;
+pub const NATIVE_NETWORK_TRANSPORT_ETHERNET: native_network_transport_t = 3;
+pub const NATIVE_NETWORK_TRANSPORT_VPN: native_network_transport_t = 4;
+pub const NATIVE_NETWORK_TRANSPORT_BLUETOOTH: native_network_transport_t = 5;
+pub const NATIVE_NETWORK_TRANSPORT_LOOPBACK: native_network_transport_t = 6;
+pub const NATIVE_NETWORK_TRANSPORT_OTHER: native_network_transport_t = 7;
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_network_transport_list_t { pub values: *mut native_network_transport_t, pub count: c_long }
+pub type native_cellular_generation_t = c_int;
+pub const NATIVE_CELLULAR_GENERATION_UNKNOWN: native_cellular_generation_t = 0;
+pub const NATIVE_CELLULAR_GENERATION_GEN2_G: native_cellular_generation_t = 1;
+pub const NATIVE_CELLULAR_GENERATION_GEN3_G: native_cellular_generation_t = 2;
+pub const NATIVE_CELLULAR_GENERATION_GEN4_G: native_cellular_generation_t = 3;
+pub const NATIVE_CELLULAR_GENERATION_GEN5_G: native_cellular_generation_t = 4;
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_network_state_t { pub connectivity: native_network_connectivity_t, pub primary_transport: native_network_transport_t, pub cellular_generation: native_cellular_generation_t, pub is_online: bool, pub is_metered: bool, pub is_constrained: bool, pub is_vpn_active: bool }
+pub type native_network_event_type_t = c_int;
+pub const NATIVE_NETWORK_EVENT_TYPE_CHANGED: native_network_event_type_t = 0;
+#[repr(C)] #[derive(Copy, Clone)] pub struct native_network_event_t { pub type_: native_network_event_type_t, pub data: native_network_event_data_t }
+#[repr(C)] #[derive(Copy, Clone)] pub union native_network_event_data_t { pub changed: native_network_event_changed_t }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_network_event_changed_t { pub state: native_network_state_t }
+pub type native_network_event_callback_t = Option<unsafe extern "C" fn(event: *const native_network_event_t, user_data: *mut c_void)>;
+pub type native_network_event_callback_t_async = Option<unsafe extern "C" fn(event: *const native_network_event_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
+pub type native_battery_state_t = c_int;
+pub const NATIVE_BATTERY_STATE_UNKNOWN: native_battery_state_t = 0;
+pub const NATIVE_BATTERY_STATE_UNPLUGGED: native_battery_state_t = 1;
+pub const NATIVE_BATTERY_STATE_CHARGING: native_battery_state_t = 2;
+pub const NATIVE_BATTERY_STATE_FULL: native_battery_state_t = 3;
+pub const NATIVE_BATTERY_STATE_NO_BATTERY: native_battery_state_t = 4;
+pub type native_thermal_state_t = c_int;
+pub const NATIVE_THERMAL_STATE_UNKNOWN: native_thermal_state_t = 0;
+pub const NATIVE_THERMAL_STATE_NOMINAL: native_thermal_state_t = 1;
+pub const NATIVE_THERMAL_STATE_FAIR: native_thermal_state_t = 2;
+pub const NATIVE_THERMAL_STATE_SERIOUS: native_thermal_state_t = 3;
+pub const NATIVE_THERMAL_STATE_CRITICAL: native_thermal_state_t = 4;
+pub type native_power_event_type_t = c_int;
+pub const NATIVE_POWER_EVENT_TYPE_BATTERY_CHANGED: native_power_event_type_t = 0;
+pub const NATIVE_POWER_EVENT_TYPE_SAVE_MODE_CHANGED: native_power_event_type_t = 1;
+pub const NATIVE_POWER_EVENT_TYPE_THERMAL_STATE_CHANGED: native_power_event_type_t = 2;
+pub const NATIVE_POWER_EVENT_TYPE_SYSTEM_SUSPENDED: native_power_event_type_t = 3;
+pub const NATIVE_POWER_EVENT_TYPE_SYSTEM_RESUMED: native_power_event_type_t = 4;
+#[repr(C)] #[derive(Copy, Clone)] pub struct native_power_event_t { pub type_: native_power_event_type_t, pub data: native_power_event_data_t }
+#[repr(C)] #[derive(Copy, Clone)] pub union native_power_event_data_t { pub battery_changed: native_power_event_battery_changed_t, pub save_mode_changed: native_power_event_save_mode_changed_t, pub thermal_state_changed: native_power_event_thermal_state_changed_t }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_power_event_battery_changed_t { pub battery_level: c_int, pub battery_state: native_battery_state_t }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_power_event_save_mode_changed_t { pub is_power_save_mode: bool }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_power_event_thermal_state_changed_t { pub thermal_state: native_thermal_state_t }
+pub type native_power_event_callback_t = Option<unsafe extern "C" fn(event: *const native_power_event_t, user_data: *mut c_void)>;
+pub type native_power_event_callback_t_async = Option<unsafe extern "C" fn(event: *const native_power_event_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
 pub type native_control_size_t = c_int;
 pub const NATIVE_CONTROL_SIZE_REGULAR: native_control_size_t = 0;
 pub const NATIVE_CONTROL_SIZE_MINI: native_control_size_t = 1;
@@ -190,6 +247,36 @@ pub const NATIVE_SECURE_STORAGE_STATUS_IO_ERROR: native_secure_storage_status_t 
 pub const NATIVE_SECURE_STORAGE_STATUS_UNSUPPORTED: native_secure_storage_status_t = 7;
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_secure_read_result_t { pub status: native_secure_storage_status_t, pub value: *mut c_char }
 pub type native_secure_storage_t = u64;
+pub type native_biometric_auth_request_id_t = c_ulonglong;
+pub type native_biometric_type_t = c_int;
+pub const NATIVE_BIOMETRIC_TYPE_NONE: native_biometric_type_t = 0;
+pub const NATIVE_BIOMETRIC_TYPE_FINGERPRINT: native_biometric_type_t = 1;
+pub const NATIVE_BIOMETRIC_TYPE_FACE: native_biometric_type_t = 2;
+pub const NATIVE_BIOMETRIC_TYPE_IRIS: native_biometric_type_t = 3;
+pub const NATIVE_BIOMETRIC_TYPE_OPTIC: native_biometric_type_t = 4;
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_biometric_type_list_t { pub values: *mut native_biometric_type_t, pub count: c_long }
+pub type native_biometric_availability_t = c_int;
+pub const NATIVE_BIOMETRIC_AVAILABILITY_UNKNOWN: native_biometric_availability_t = 0;
+pub const NATIVE_BIOMETRIC_AVAILABILITY_AVAILABLE: native_biometric_availability_t = 1;
+pub const NATIVE_BIOMETRIC_AVAILABILITY_NO_HARDWARE: native_biometric_availability_t = 2;
+pub const NATIVE_BIOMETRIC_AVAILABILITY_HARDWARE_UNAVAILABLE: native_biometric_availability_t = 3;
+pub const NATIVE_BIOMETRIC_AVAILABILITY_NOT_ENROLLED: native_biometric_availability_t = 4;
+pub const NATIVE_BIOMETRIC_AVAILABILITY_PASSCODE_NOT_SET: native_biometric_availability_t = 5;
+pub const NATIVE_BIOMETRIC_AVAILABILITY_SECURITY_UPDATE_REQUIRED: native_biometric_availability_t = 6;
+pub type native_biometric_auth_status_t = c_int;
+pub const NATIVE_BIOMETRIC_AUTH_STATUS_AUTHENTICATED: native_biometric_auth_status_t = 0;
+pub const NATIVE_BIOMETRIC_AUTH_STATUS_USER_CANCELED: native_biometric_auth_status_t = 1;
+pub const NATIVE_BIOMETRIC_AUTH_STATUS_SYSTEM_CANCELED: native_biometric_auth_status_t = 2;
+pub const NATIVE_BIOMETRIC_AUTH_STATUS_FALLBACK_REQUESTED: native_biometric_auth_status_t = 3;
+pub const NATIVE_BIOMETRIC_AUTH_STATUS_NOT_AVAILABLE: native_biometric_auth_status_t = 4;
+pub const NATIVE_BIOMETRIC_AUTH_STATUS_NOT_ENROLLED: native_biometric_auth_status_t = 5;
+pub const NATIVE_BIOMETRIC_AUTH_STATUS_PASSCODE_NOT_SET: native_biometric_auth_status_t = 6;
+pub const NATIVE_BIOMETRIC_AUTH_STATUS_LOCKOUT: native_biometric_auth_status_t = 7;
+pub const NATIVE_BIOMETRIC_AUTH_STATUS_LOCKOUT_PERMANENT: native_biometric_auth_status_t = 8;
+pub const NATIVE_BIOMETRIC_AUTH_STATUS_FAILED: native_biometric_auth_status_t = 9;
+pub type native_biometric_auth_authenticate_callback_t = Option<unsafe extern "C" fn(arg0: *const native_biometric_auth_result_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_biometric_auth_options_t { pub title: *mut c_char, pub subtitle: *mut c_char, pub fallback_button_title: *mut c_char, pub allow_device_credential: bool, pub is_confirmation_required: bool }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_biometric_auth_result_t { pub status: native_biometric_auth_status_t, pub is_authenticated: bool, pub error_message: *mut c_char }
 pub type native_launch_at_login_t = u64;
 pub type native_message_dialog_result_t = c_int;
 pub const NATIVE_MESSAGE_DIALOG_RESULT_NONE: native_message_dialog_result_t = 0;
@@ -212,6 +299,15 @@ pub const NATIVE_FILE_DIALOG_RESULT_PERMISSION_DENIED: native_file_dialog_result
 pub const NATIVE_FILE_DIALOG_RESULT_UNSUPPORTED: native_file_dialog_result_t = 5;
 pub type native_file_dialog_open_async_callback_t = Option<unsafe extern "C" fn(arg0: bool, user_data: *mut c_void)>;
 pub type native_file_dialog_t = u64;
+pub type native_contact_pick_status_t = c_int;
+pub const NATIVE_CONTACT_PICK_STATUS_OK: native_contact_pick_status_t = 0;
+pub const NATIVE_CONTACT_PICK_STATUS_CANCELLED: native_contact_pick_status_t = 1;
+pub const NATIVE_CONTACT_PICK_STATUS_FAILED: native_contact_pick_status_t = 2;
+pub const NATIVE_CONTACT_PICK_STATUS_UNSUPPORTED: native_contact_pick_status_t = 3;
+pub type native_contact_picker_pick_contacts_callback_t = Option<unsafe extern "C" fn(arg0: native_contact_pick_session_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
+pub type native_picked_contact_t = u64;
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_picked_contact_list_t { pub picked_contacts: *mut native_picked_contact_t, pub count: c_long }
+pub type native_contact_pick_session_t = u64;
 pub type native_notification_shortcut_policy_t = c_int;
 pub const NATIVE_NOTIFICATION_SHORTCUT_POLICY_REQUIRE_CREATE: native_notification_shortcut_policy_t = 0;
 pub const NATIVE_NOTIFICATION_SHORTCUT_POLICY_REQUIRE_NO_CREATE: native_notification_shortcut_policy_t = 1;
@@ -220,6 +316,25 @@ pub type native_notification_close_reason_t = c_int;
 pub const NATIVE_NOTIFICATION_CLOSE_REASON_UNKNOWN: native_notification_close_reason_t = 0;
 pub const NATIVE_NOTIFICATION_CLOSE_REASON_USER_CANCELED: native_notification_close_reason_t = 1;
 pub const NATIVE_NOTIFICATION_CLOSE_REASON_TIMED_OUT: native_notification_close_reason_t = 2;
+pub type native_notification_permission_status_t = c_int;
+pub const NATIVE_NOTIFICATION_PERMISSION_STATUS_NOT_DETERMINED: native_notification_permission_status_t = 0;
+pub const NATIVE_NOTIFICATION_PERMISSION_STATUS_GRANTED: native_notification_permission_status_t = 1;
+pub const NATIVE_NOTIFICATION_PERMISSION_STATUS_DENIED: native_notification_permission_status_t = 2;
+pub const NATIVE_NOTIFICATION_PERMISSION_STATUS_PERMANENTLY_DENIED: native_notification_permission_status_t = 3;
+pub const NATIVE_NOTIFICATION_PERMISSION_STATUS_PROVISIONAL: native_notification_permission_status_t = 4;
+pub const NATIVE_NOTIFICATION_PERMISSION_STATUS_UNSUPPORTED: native_notification_permission_status_t = 5;
+pub type native_notification_importance_t = c_int;
+pub const NATIVE_NOTIFICATION_IMPORTANCE_DEFAULT: native_notification_importance_t = 0;
+pub const NATIVE_NOTIFICATION_IMPORTANCE_MIN: native_notification_importance_t = 1;
+pub const NATIVE_NOTIFICATION_IMPORTANCE_LOW: native_notification_importance_t = 2;
+pub const NATIVE_NOTIFICATION_IMPORTANCE_HIGH: native_notification_importance_t = 3;
+pub type native_notification_manager_get_permission_status_async_callback_t = Option<unsafe extern "C" fn(arg0: *const native_notification_permission_result_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
+pub type native_notification_manager_request_permission_async_callback_t = Option<unsafe extern "C" fn(arg0: *const native_notification_permission_result_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
+pub type native_notification_manager_post_async_callback_t = Option<unsafe extern "C" fn(arg0: bool, user_data: *mut c_void)>;
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_notification_permission_options_t { pub allow_alert: bool, pub allow_sound: bool, pub allow_badge: bool, pub allow_provisional: bool }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_notification_permission_result_t { pub status: native_notification_permission_status_t }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_notification_channel_t { pub id: *mut c_char, pub name: *mut c_char, pub description: *mut c_char, pub importance: native_notification_importance_t, pub enable_sound: bool, pub enable_vibration: bool, pub show_badge: bool }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_notification_request_t { pub tag: *mut c_char, pub title: *mut c_char, pub subtitle: *mut c_char, pub body: *mut c_char, pub channel_id: *mut c_char, pub payload: *mut c_char, pub actions: native_string_list_t, pub is_silent: bool, pub badge_number: c_int, pub delay_ms: c_longlong }
 pub type native_notification_event_type_t = c_int;
 pub const NATIVE_NOTIFICATION_EVENT_TYPE_ACTIVATED: native_notification_event_type_t = 0;
 pub const NATIVE_NOTIFICATION_EVENT_TYPE_SHOWN: native_notification_event_type_t = 1;
@@ -227,7 +342,7 @@ pub const NATIVE_NOTIFICATION_EVENT_TYPE_CLOSED: native_notification_event_type_
 pub const NATIVE_NOTIFICATION_EVENT_TYPE_FAILED: native_notification_event_type_t = 3;
 #[repr(C)] #[derive(Copy, Clone)] pub struct native_notification_event_t { pub type_: native_notification_event_type_t, pub data: native_notification_event_data_t }
 #[repr(C)] #[derive(Copy, Clone)] pub union native_notification_event_data_t { pub activated: native_notification_event_activated_t, pub shown: native_notification_event_shown_t, pub closed: native_notification_event_closed_t, pub failed: native_notification_event_failed_t }
-#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_notification_event_activated_t { pub argument: *mut c_char }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_notification_event_activated_t { pub argument: *mut c_char, pub tag: *mut c_char, pub action_index: c_int, pub payload: *mut c_char }
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_notification_event_shown_t { pub tag: *mut c_char }
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_notification_event_closed_t { pub tag: *mut c_char, pub reason: native_notification_close_reason_t }
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_notification_event_failed_t { pub tag: *mut c_char, pub message: *mut c_char }
@@ -463,6 +578,15 @@ pub const NATIVE_RESIZE_EDGE_TOP_LEFT: native_resize_edge_t = 4;
 pub const NATIVE_RESIZE_EDGE_TOP_RIGHT: native_resize_edge_t = 5;
 pub const NATIVE_RESIZE_EDGE_BOTTOM_LEFT: native_resize_edge_t = 6;
 pub const NATIVE_RESIZE_EDGE_BOTTOM_RIGHT: native_resize_edge_t = 7;
+pub type native_window_orientation_t = c_int;
+pub const NATIVE_WINDOW_ORIENTATION_UNSPECIFIED: native_window_orientation_t = 0;
+pub const NATIVE_WINDOW_ORIENTATION_PORTRAIT: native_window_orientation_t = 1;
+pub const NATIVE_WINDOW_ORIENTATION_LANDSCAPE: native_window_orientation_t = 2;
+pub const NATIVE_WINDOW_ORIENTATION_PORTRAIT_INVERTED: native_window_orientation_t = 3;
+pub const NATIVE_WINDOW_ORIENTATION_LANDSCAPE_INVERTED: native_window_orientation_t = 4;
+pub const NATIVE_WINDOW_ORIENTATION_SENSOR: native_window_orientation_t = 5;
+pub const NATIVE_WINDOW_ORIENTATION_SENSOR_LANDSCAPE: native_window_orientation_t = 6;
+pub const NATIVE_WINDOW_ORIENTATION_USER_LOCKED: native_window_orientation_t = 7;
 pub type native_window_t = u64;
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_window_list_t { pub windows: *mut native_window_t, pub count: c_long }
 pub type native_window_event_type_t = c_int;
@@ -485,8 +609,9 @@ pub const NATIVE_WINDOW_EVENT_TYPE_UNDOCKED: native_window_event_type_t = 15;
 pub const NATIVE_WINDOW_EVENT_TYPE_SCALE_FACTOR_CHANGED: native_window_event_type_t = 16;
 pub const NATIVE_WINDOW_EVENT_TYPE_DISMISS_REQUESTED: native_window_event_type_t = 17;
 pub const NATIVE_WINDOW_EVENT_TYPE_MODIFIERS_CHANGED: native_window_event_type_t = 18;
+pub const NATIVE_WINDOW_EVENT_TYPE_SAFE_AREA_INSETS_CHANGED: native_window_event_type_t = 19;
 #[repr(C)] #[derive(Copy, Clone)] pub struct native_window_event_t { pub type_: native_window_event_type_t, pub window_id: native_window_id_t, pub data: native_window_event_data_t }
-#[repr(C)] #[derive(Copy, Clone)] pub union native_window_event_data_t { pub moved: native_window_event_moved_t, pub resized: native_window_event_resized_t, pub close_requested: native_window_event_close_requested_t, pub property_changed: native_window_event_property_changed_t, pub occlusion_changed: native_window_event_occlusion_changed_t, pub docked: native_window_event_docked_t, pub scale_factor_changed: native_window_event_scale_factor_changed_t, pub modifiers_changed: native_window_event_modifiers_changed_t }
+#[repr(C)] #[derive(Copy, Clone)] pub union native_window_event_data_t { pub moved: native_window_event_moved_t, pub resized: native_window_event_resized_t, pub close_requested: native_window_event_close_requested_t, pub property_changed: native_window_event_property_changed_t, pub occlusion_changed: native_window_event_occlusion_changed_t, pub docked: native_window_event_docked_t, pub scale_factor_changed: native_window_event_scale_factor_changed_t, pub modifiers_changed: native_window_event_modifiers_changed_t, pub safe_area_insets_changed: native_window_event_safe_area_insets_changed_t }
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_window_event_moved_t { pub new_position: native_point_t }
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_window_event_resized_t { pub new_size: native_size_t }
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_window_event_close_requested_t { pub request: native_event_request_t }
@@ -495,8 +620,20 @@ pub const NATIVE_WINDOW_EVENT_TYPE_MODIFIERS_CHANGED: native_window_event_type_t
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_window_event_docked_t { pub side: native_window_dock_side_t }
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_window_event_scale_factor_changed_t { pub scale_factor: f64 }
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_window_event_modifiers_changed_t { pub modifiers: c_uint }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_window_event_safe_area_insets_changed_t { pub safe_area_insets: native_edge_insets_t, pub keyboard_insets: native_edge_insets_t }
 pub type native_window_event_callback_t = Option<unsafe extern "C" fn(event: *const native_window_event_t, user_data: *mut c_void)>;
 pub type native_window_event_callback_t_async = Option<unsafe extern "C" fn(event: *const native_window_event_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
+pub type native_web_auth_status_t = c_int;
+pub const NATIVE_WEB_AUTH_STATUS_COMPLETED: native_web_auth_status_t = 0;
+pub const NATIVE_WEB_AUTH_STATUS_USER_CANCELED: native_web_auth_status_t = 1;
+pub const NATIVE_WEB_AUTH_STATUS_INVALID_URL: native_web_auth_status_t = 2;
+pub const NATIVE_WEB_AUTH_STATUS_PRESENTATION_CONTEXT_MISSING: native_web_auth_status_t = 3;
+pub const NATIVE_WEB_AUTH_STATUS_SESSION_ALREADY_ACTIVE: native_web_auth_status_t = 4;
+pub const NATIVE_WEB_AUTH_STATUS_BROWSER_UNAVAILABLE: native_web_auth_status_t = 5;
+pub const NATIVE_WEB_AUTH_STATUS_FAILED: native_web_auth_status_t = 6;
+pub type native_web_auth_session_start_callback_t = Option<unsafe extern "C" fn(arg0: *const native_web_auth_result_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_web_auth_result_t { pub status: native_web_auth_status_t, pub callback_url: *mut c_char, pub error_message: *mut c_char }
+pub type native_web_auth_session_t = u64;
 pub type native_window_manager_set_will_show_hook_callback_t = Option<unsafe extern "C" fn(arg0: c_uint, user_data: *mut c_void)>;
 pub type native_window_manager_set_will_hide_hook_callback_t = Option<unsafe extern "C" fn(arg0: c_uint, user_data: *mut c_void)>;
 pub type native_window_drag_session_t = u64;
@@ -697,7 +834,7 @@ pub const NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_SESSION_CHANGED: native_applicati
 pub type native_application_event_callback_t = Option<unsafe extern "C" fn(event: *const native_application_event_t, user_data: *mut c_void)>;
 pub type native_application_event_callback_t_async = Option<unsafe extern "C" fn(event: *const native_application_event_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
 
-zero_default!(native_bytes_view_t, native_bytes_t, native_string_list_t, native_string_map_t, native_clipboard_data_t, native_clipboard_event_t, native_point_t, native_size_t, native_rectangle_t, native_edge_insets_t, native_color_t, native_keyboard_accelerator_t, native_keyboard_event_t, native_keyboard_event_data_t, native_keyboard_event_modifier_keys_changed_t, native_accessibility_display_preferences_t, native_accessibility_event_t, native_accessibility_event_data_t, native_accessibility_event_display_preferences_changed_t, native_display_list_t, native_display_event_t, native_url_open_result_t, native_file_read_text_result_t, native_disk_space_t, native_file_watch_event_t, native_protocol_handler_event_t, native_protocol_handler_event_data_t, native_protocol_handler_event_protocol_url_received_t, native_control_size_list_t, native_system_font_info_t, native_control_sizing_metrics_t, native_system_typography_snapshot_t, native_system_typography_event_t, native_system_typography_event_data_t, native_system_typography_event_changed_t, native_font_family_info_t, native_font_manager_event_t, native_font_manager_event_data_t, native_font_manager_event_font_list_changed_t, native_secure_read_result_t, native_notification_event_t, native_notification_event_data_t, native_notification_event_activated_t, native_notification_event_shown_t, native_notification_event_closed_t, native_notification_event_failed_t, native_capture_source_selection_options_t, native_screen_capture_options_t, native_screen_recording_options_t, native_screen_recording_event_t, native_screen_recording_event_data_t, native_screen_recording_event_completed_t, native_screen_recording_event_failed_t, native_running_application_list_t, native_audio_capture_event_t, native_audio_capture_event_data_t, native_audio_capture_event_samples_t, native_audio_capture_event_stopped_t, native_text_range_t, native_text_measure_options_t, native_font_metrics_options_t, native_font_metrics_t, native_view_frame_update_t, native_text_run_t, native_view_list_t, native_view_event_t, native_view_event_data_t, native_view_event_text_field_changed_t, native_view_event_resized_t, native_view_event_pointer_t, native_view_event_scroll_t, native_view_event_key_t, native_view_event_text_view_changed_t, native_view_event_text_view_content_height_changed_t, native_view_event_text_view_paste_requested_t, native_path_command_t, native_gradient_stop_t, native_taskbar_flash_options_t, native_taskbar_thumbnail_button_list_t, native_taskbar_event_t, native_taskbar_event_data_t, native_taskbar_event_thumbnail_button_clicked_t, native_window_list_t, native_window_event_t, native_window_event_data_t, native_window_event_moved_t, native_window_event_resized_t, native_window_event_close_requested_t, native_window_event_property_changed_t, native_window_event_occlusion_changed_t, native_window_event_docked_t, native_window_event_scale_factor_changed_t, native_window_event_modifiers_changed_t, native_window_drag_event_t, native_drag_source_event_t, native_drag_source_event_data_t, native_drag_source_event_ended_t, native_drop_target_event_t, native_drop_target_event_data_t, native_drop_target_event_dropped_t, native_drop_target_event_failed_t, native_popup_layout_result_t, native_menu_item_list_t, native_menu_event_t, native_menu_event_data_t, native_menu_event_opened_t, native_menu_event_closed_t, native_menu_event_item_clicked_t, native_menu_event_item_submenu_opened_t, native_menu_event_item_submenu_closed_t, native_menu_event_item_validating_t, native_tray_icon_list_t, native_tray_icon_event_t, native_tray_icon_event_data_t, native_tray_icon_event_clicked_t, native_tray_icon_event_right_clicked_t, native_tray_icon_event_double_clicked_t, native_shortcut_options_t, native_shortcut_list_t, native_shortcut_event_t, native_shortcut_event_data_t, native_shortcut_event_registration_failed_t, native_frontmost_application_t, native_application_event_t, native_application_event_data_t, native_application_event_exiting_t, native_application_event_quit_requested_t, native_application_event_system_brightness_changed_t, native_application_event_second_instance_t, native_application_event_reopened_t, native_application_event_system_shutdown_t, native_application_event_system_session_changed_t);
+zero_default!(native_bytes_view_t, native_bytes_t, native_string_list_t, native_string_map_t, native_clipboard_data_t, native_clipboard_event_t, native_point_t, native_size_t, native_rectangle_t, native_edge_insets_t, native_color_t, native_keyboard_accelerator_t, native_keyboard_event_t, native_keyboard_event_data_t, native_keyboard_event_modifier_keys_changed_t, native_accessibility_display_preferences_t, native_accessibility_event_t, native_accessibility_event_data_t, native_accessibility_event_display_preferences_changed_t, native_display_list_t, native_display_event_t, native_url_open_result_t, native_file_read_text_result_t, native_disk_space_t, native_file_watch_event_t, native_protocol_handler_event_t, native_protocol_handler_event_data_t, native_protocol_handler_event_protocol_url_received_t, native_network_transport_list_t, native_network_state_t, native_network_event_t, native_network_event_data_t, native_network_event_changed_t, native_power_event_t, native_power_event_data_t, native_power_event_battery_changed_t, native_power_event_save_mode_changed_t, native_power_event_thermal_state_changed_t, native_control_size_list_t, native_system_font_info_t, native_control_sizing_metrics_t, native_system_typography_snapshot_t, native_system_typography_event_t, native_system_typography_event_data_t, native_system_typography_event_changed_t, native_font_family_info_t, native_font_manager_event_t, native_font_manager_event_data_t, native_font_manager_event_font_list_changed_t, native_secure_read_result_t, native_biometric_type_list_t, native_biometric_auth_options_t, native_biometric_auth_result_t, native_picked_contact_list_t, native_notification_permission_options_t, native_notification_permission_result_t, native_notification_channel_t, native_notification_request_t, native_notification_event_t, native_notification_event_data_t, native_notification_event_activated_t, native_notification_event_shown_t, native_notification_event_closed_t, native_notification_event_failed_t, native_capture_source_selection_options_t, native_screen_capture_options_t, native_screen_recording_options_t, native_screen_recording_event_t, native_screen_recording_event_data_t, native_screen_recording_event_completed_t, native_screen_recording_event_failed_t, native_running_application_list_t, native_audio_capture_event_t, native_audio_capture_event_data_t, native_audio_capture_event_samples_t, native_audio_capture_event_stopped_t, native_text_range_t, native_text_measure_options_t, native_font_metrics_options_t, native_font_metrics_t, native_view_frame_update_t, native_text_run_t, native_view_list_t, native_view_event_t, native_view_event_data_t, native_view_event_text_field_changed_t, native_view_event_resized_t, native_view_event_pointer_t, native_view_event_scroll_t, native_view_event_key_t, native_view_event_text_view_changed_t, native_view_event_text_view_content_height_changed_t, native_view_event_text_view_paste_requested_t, native_path_command_t, native_gradient_stop_t, native_taskbar_flash_options_t, native_taskbar_thumbnail_button_list_t, native_taskbar_event_t, native_taskbar_event_data_t, native_taskbar_event_thumbnail_button_clicked_t, native_window_list_t, native_window_event_t, native_window_event_data_t, native_window_event_moved_t, native_window_event_resized_t, native_window_event_close_requested_t, native_window_event_property_changed_t, native_window_event_occlusion_changed_t, native_window_event_docked_t, native_window_event_scale_factor_changed_t, native_window_event_modifiers_changed_t, native_window_event_safe_area_insets_changed_t, native_web_auth_result_t, native_window_drag_event_t, native_drag_source_event_t, native_drag_source_event_data_t, native_drag_source_event_ended_t, native_drop_target_event_t, native_drop_target_event_data_t, native_drop_target_event_dropped_t, native_drop_target_event_failed_t, native_popup_layout_result_t, native_menu_item_list_t, native_menu_event_t, native_menu_event_data_t, native_menu_event_opened_t, native_menu_event_closed_t, native_menu_event_item_clicked_t, native_menu_event_item_submenu_opened_t, native_menu_event_item_submenu_closed_t, native_menu_event_item_validating_t, native_tray_icon_list_t, native_tray_icon_event_t, native_tray_icon_event_data_t, native_tray_icon_event_clicked_t, native_tray_icon_event_right_clicked_t, native_tray_icon_event_double_clicked_t, native_shortcut_options_t, native_shortcut_list_t, native_shortcut_event_t, native_shortcut_event_data_t, native_shortcut_event_registration_failed_t, native_frontmost_application_t, native_application_event_t, native_application_event_data_t, native_application_event_exiting_t, native_application_event_quit_requested_t, native_application_event_system_brightness_changed_t, native_application_event_second_instance_t, native_application_event_reopened_t, native_application_event_system_shutdown_t, native_application_event_system_session_changed_t);
 
 unsafe extern "C" {
     pub static NATIVE_COLOR_TRANSPARENT: native_color_t;
@@ -848,6 +985,10 @@ unsafe extern "C" {
     pub fn native_url_opener_is_supported() -> bool;
     pub fn native_url_opener_can_open(url: *const c_char) -> bool;
     pub fn native_url_opener_open(url: *const c_char) -> native_url_open_result_t;
+    pub fn native_url_opener_open_async(url: *const c_char, callback: native_url_opener_open_async_callback_t, callback_user_data: *mut c_void, callback_release_user_data: native_release_user_data_t);
+    pub fn native_in_app_review_is_supported() -> bool;
+    pub fn native_in_app_review_request_review(callback: native_in_app_review_request_review_callback_t, callback_user_data: *mut c_void, callback_release_user_data: native_release_user_data_t);
+    pub fn native_in_app_review_open_store_listing(app_id: *const c_char, callback: native_in_app_review_open_store_listing_callback_t, callback_user_data: *mut c_void, callback_release_user_data: native_release_user_data_t);
     pub fn native_file_read_text_result_free(value: *mut native_file_read_text_result_t);
     pub fn native_disk_space_free(value: *mut native_disk_space_t);
     pub fn native_file_manager_is_supported() -> bool;
@@ -883,6 +1024,25 @@ unsafe extern "C" {
     pub fn native_device_info_get_os_version() -> *mut c_char;
     pub fn native_device_info_get_kernel_version() -> *mut c_char;
     pub fn native_device_info_get_architecture() -> *mut c_char;
+    pub fn native_network_transport_list_free(list: *mut native_network_transport_list_t);
+    pub fn native_network_state_free(value: *mut native_network_state_t);
+    pub fn native_network_monitor_is_supported() -> bool;
+    pub fn native_network_monitor_get_state() -> native_network_state_t;
+    pub fn native_network_monitor_get_active_transports() -> native_network_transport_list_t;
+    pub fn native_network_monitor_is_online() -> bool;
+    pub fn native_network_monitor_is_metered() -> bool;
+    pub fn native_network_monitor_is_constrained() -> bool;
+    pub fn native_network_monitor_add_listener(callback: native_network_event_callback_t, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
+    pub fn native_network_monitor_add_listener_async(callback: native_network_event_callback_t_async, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
+    pub fn native_network_monitor_remove_listener(listener_id: native_listener_id_t) -> bool;
+    pub fn native_power_monitor_is_supported() -> bool;
+    pub fn native_power_monitor_get_battery_level() -> c_int;
+    pub fn native_power_monitor_get_battery_state() -> native_battery_state_t;
+    pub fn native_power_monitor_is_power_save_mode() -> bool;
+    pub fn native_power_monitor_get_thermal_state() -> native_thermal_state_t;
+    pub fn native_power_monitor_add_listener(callback: native_power_event_callback_t, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
+    pub fn native_power_monitor_add_listener_async(callback: native_power_event_callback_t_async, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
+    pub fn native_power_monitor_remove_listener(listener_id: native_listener_id_t) -> bool;
     pub fn native_control_size_list_free(list: *mut native_control_size_list_t);
     pub fn native_system_font_info_free(value: *mut native_system_font_info_t);
     pub fn native_control_sizing_metrics_free(value: *mut native_control_sizing_metrics_t);
@@ -943,6 +1103,16 @@ unsafe extern "C" {
     pub fn native_secure_storage_get_keys_with_prefix(secure_storage: native_secure_storage_t, prefix: *const c_char) -> native_string_list_t;
     pub fn native_secure_storage_get_scope(secure_storage: native_secure_storage_t) -> *mut c_char;
     pub fn native_secure_storage_free(secure_storage: native_secure_storage_t);
+    pub fn native_biometric_type_list_free(list: *mut native_biometric_type_list_t);
+    pub fn native_biometric_auth_options_free(value: *mut native_biometric_auth_options_t);
+    pub fn native_biometric_auth_result_free(value: *mut native_biometric_auth_result_t);
+    pub fn native_biometric_auth_is_supported() -> bool;
+    pub fn native_biometric_auth_get_availability() -> native_biometric_availability_t;
+    pub fn native_biometric_auth_is_device_credential_available() -> bool;
+    pub fn native_biometric_auth_get_available_types() -> native_biometric_type_list_t;
+    pub fn native_biometric_auth_authenticate(reason: *const c_char, options: native_biometric_auth_options_t, callback: native_biometric_auth_authenticate_callback_t, callback_user_data: *mut c_void, callback_release_user_data: native_release_user_data_t) -> native_biometric_auth_request_id_t;
+    pub fn native_biometric_auth_cancel_authentication(request_id: native_biometric_auth_request_id_t) -> bool;
+    pub fn native_biometric_auth_is_authentication_pending(request_id: native_biometric_auth_request_id_t) -> bool;
     pub fn native_launch_at_login_create() -> native_launch_at_login_t;
     pub fn native_launch_at_login_create_with_id(id: *const c_char) -> native_launch_at_login_t;
     pub fn native_launch_at_login_create_with_id_and_display_name(id: *const c_char, display_name: *const c_char) -> native_launch_at_login_t;
@@ -1005,13 +1175,35 @@ unsafe extern "C" {
     pub fn native_file_dialog_clear_selected_files(file_dialog: native_file_dialog_t);
     pub fn native_file_dialog_get_last_error(file_dialog: native_file_dialog_t) -> *mut c_char;
     pub fn native_file_dialog_free(file_dialog: native_file_dialog_t);
+    pub fn native_picked_contact_get_identifier(picked_contact: native_picked_contact_t) -> *mut c_char;
+    pub fn native_picked_contact_get_display_name(picked_contact: native_picked_contact_t) -> *mut c_char;
+    pub fn native_picked_contact_get_phone_numbers(picked_contact: native_picked_contact_t) -> native_string_list_t;
+    pub fn native_picked_contact_get_emails(picked_contact: native_picked_contact_t) -> native_string_list_t;
+    pub fn native_picked_contact_free(picked_contact: native_picked_contact_t);
+    pub fn native_picked_contact_list_free(list: *mut native_picked_contact_list_t);
+    pub fn native_picked_contact_list_release(list: *mut native_picked_contact_list_t);
+    pub fn native_contact_pick_session_get_status(contact_pick_session: native_contact_pick_session_t) -> native_contact_pick_status_t;
+    pub fn native_contact_pick_session_get_error_message(contact_pick_session: native_contact_pick_session_t) -> *mut c_char;
+    pub fn native_contact_pick_session_get_contacts(contact_pick_session: native_contact_pick_session_t) -> native_picked_contact_list_t;
+    pub fn native_contact_pick_session_free(contact_pick_session: native_contact_pick_session_t);
+    pub fn native_contact_picker_is_supported() -> bool;
+    pub fn native_contact_picker_pick_contacts(allow_multiple: bool, callback: native_contact_picker_pick_contacts_callback_t, callback_user_data: *mut c_void, callback_release_user_data: native_release_user_data_t);
+    pub fn native_notification_permission_options_free(value: *mut native_notification_permission_options_t);
+    pub fn native_notification_permission_result_free(value: *mut native_notification_permission_result_t);
+    pub fn native_notification_channel_free(value: *mut native_notification_channel_t);
+    pub fn native_notification_request_free(value: *mut native_notification_request_t);
     pub fn native_notification_manager_is_supported() -> bool;
     pub fn native_notification_manager_initialize() -> bool;
     pub fn native_notification_manager_initialize_for_app(app_name: *const c_char, shortcut_policy: native_notification_shortcut_policy_t) -> bool;
     pub fn native_notification_manager_shutdown();
+    pub fn native_notification_manager_get_permission_status_async(callback: native_notification_manager_get_permission_status_async_callback_t, callback_user_data: *mut c_void, callback_release_user_data: native_release_user_data_t);
+    pub fn native_notification_manager_request_permission_async(options: native_notification_permission_options_t, callback: native_notification_manager_request_permission_async_callback_t, callback_user_data: *mut c_void, callback_release_user_data: native_release_user_data_t);
+    pub fn native_notification_manager_register_channel(channel: native_notification_channel_t) -> bool;
+    pub fn native_notification_manager_post_async(request: native_notification_request_t, callback: native_notification_manager_post_async_callback_t, callback_user_data: *mut c_void, callback_release_user_data: native_release_user_data_t);
     pub fn native_notification_manager_show(title: *const c_char, message: *const c_char, tag: *const c_char, button_label: *const c_char) -> bool;
     pub fn native_notification_manager_show_local(tag: *const c_char, title: *const c_char, subtitle: *const c_char, message: *const c_char, is_silent: bool, actions: native_string_list_t) -> bool;
     pub fn native_notification_manager_remove(tag: *const c_char) -> bool;
+    pub fn native_notification_manager_remove_all() -> bool;
     pub fn native_notification_manager_get_last_error() -> *mut c_char;
     pub fn native_notification_manager_add_listener(callback: native_notification_event_callback_t, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
     pub fn native_notification_manager_add_listener_async(callback: native_notification_event_callback_t_async, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
@@ -1557,6 +1749,18 @@ unsafe extern "C" {
     pub fn native_window_perform_title_bar_double_click(window: native_window_t) -> bool;
     pub fn native_window_start_dragging(window: native_window_t);
     pub fn native_window_start_resizing(window: native_window_t, edge: native_resize_edge_t);
+    pub fn native_window_get_safe_area_insets(window: native_window_t) -> native_edge_insets_t;
+    pub fn native_window_get_keyboard_insets(window: native_window_t) -> native_edge_insets_t;
+    pub fn native_window_set_edge_to_edge(window: native_window_t, is_edge_to_edge: bool) -> bool;
+    pub fn native_window_is_edge_to_edge(window: native_window_t) -> bool;
+    pub fn native_window_set_system_bar_content_brightness(window: native_window_t, brightness: native_brightness_t) -> bool;
+    pub fn native_window_get_system_bar_content_brightness(window: native_window_t) -> native_brightness_t;
+    pub fn native_window_set_keep_screen_on(window: native_window_t, is_keep_screen_on: bool) -> bool;
+    pub fn native_window_is_keep_screen_on(window: native_window_t) -> bool;
+    pub fn native_window_set_preferred_orientation(window: native_window_t, orientation: native_window_orientation_t) -> bool;
+    pub fn native_window_get_preferred_orientation(window: native_window_t) -> native_window_orientation_t;
+    pub fn native_window_set_screen_luminance(window: native_window_t, luminance: f64) -> bool;
+    pub fn native_window_get_screen_luminance(window: native_window_t) -> f64;
     pub fn native_window_get_native_object(window: native_window_t) -> *mut c_void;
     pub fn native_window_free(window: native_window_t);
     pub fn native_window_list_free(list: *mut native_window_list_t);
@@ -1564,6 +1768,23 @@ unsafe extern "C" {
     pub fn native_window_add_listener(window: native_window_t, callback: native_window_event_callback_t, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
     pub fn native_window_add_listener_async(window: native_window_t, callback: native_window_event_callback_t_async, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
     pub fn native_window_remove_listener(window: native_window_t, listener_id: native_listener_id_t) -> bool;
+    pub fn native_web_auth_result_free(value: *mut native_web_auth_result_t);
+    pub fn native_web_auth_session_create(auth_url: *const c_char, callback_scheme: *const c_char) -> native_web_auth_session_t;
+    pub fn native_web_auth_session_is_supported() -> bool;
+    pub fn native_web_auth_session_is_ephemeral_supported() -> bool;
+    pub fn native_web_auth_session_get_auth_url(web_auth_session: native_web_auth_session_t) -> *mut c_char;
+    pub fn native_web_auth_session_get_callback_scheme(web_auth_session: native_web_auth_session_t) -> *mut c_char;
+    pub fn native_web_auth_session_set_callback_https_target(web_auth_session: native_web_auth_session_t, host: *const c_char, path: *const c_char);
+    pub fn native_web_auth_session_get_callback_https_host(web_auth_session: native_web_auth_session_t) -> *mut c_char;
+    pub fn native_web_auth_session_get_callback_https_path(web_auth_session: native_web_auth_session_t) -> *mut c_char;
+    pub fn native_web_auth_session_set_prefers_ephemeral(web_auth_session: native_web_auth_session_t, is_ephemeral: bool);
+    pub fn native_web_auth_session_prefers_ephemeral(web_auth_session: native_web_auth_session_t) -> bool;
+    pub fn native_web_auth_session_set_parent_window(web_auth_session: native_web_auth_session_t, window: native_window_t);
+    pub fn native_web_auth_session_get_parent_window(web_auth_session: native_web_auth_session_t) -> native_window_t;
+    pub fn native_web_auth_session_is_active(web_auth_session: native_web_auth_session_t) -> bool;
+    pub fn native_web_auth_session_start(web_auth_session: native_web_auth_session_t, callback: native_web_auth_session_start_callback_t, callback_user_data: *mut c_void, callback_release_user_data: native_release_user_data_t) -> bool;
+    pub fn native_web_auth_session_cancel(web_auth_session: native_web_auth_session_t);
+    pub fn native_web_auth_session_free(web_auth_session: native_web_auth_session_t);
     pub fn native_window_manager_get(id: native_window_id_t) -> native_window_t;
     pub fn native_window_manager_get_all() -> native_window_list_t;
     pub fn native_window_manager_get_current() -> native_window_t;

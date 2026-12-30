@@ -10,19 +10,23 @@ public struct ClipboardData {
   public var rtf: String?
   public var image: Image?
   public var filePaths: [String]
+  public var isConcealed: Bool
+  public var isLocalOnly: Bool
 
-  public init(text: String? = nil, html: String? = nil, rtf: String? = nil, image: Image? = nil, filePaths: [String] = []) {
+  public init(text: String? = nil, html: String? = nil, rtf: String? = nil, image: Image? = nil, filePaths: [String] = [], isConcealed: Bool, isLocalOnly: Bool) {
     self.text = text
     self.html = html
     self.rtf = rtf
     self.image = image
     self.filePaths = filePaths
+    self.isConcealed = isConcealed
+    self.isLocalOnly = isLocalOnly
   }
 }
 
 extension ClipboardData {
   init(raw: native_clipboard_data_t) {
-    self.init(text: raw.text.map { String(cString: $0) }, html: raw.html.map { String(cString: $0) }, rtf: raw.rtf.map { String(cString: $0) }, image: nativeapiOwned(raw.image) { Image(nativeHandle: $0) }, filePaths: nativeapiStringList(raw.file_paths))
+    self.init(text: raw.text.map { String(cString: $0) }, html: raw.html.map { String(cString: $0) }, rtf: raw.rtf.map { String(cString: $0) }, image: nativeapiOwned(raw.image) { Image(nativeHandle: $0) }, filePaths: nativeapiStringList(raw.file_paths), isConcealed: raw.is_concealed, isLocalOnly: raw.is_local_only)
   }
 
   func toRaw() -> native_clipboard_data_t {
@@ -37,6 +41,8 @@ extension ClipboardData {
       raw.file_paths.items = UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>.allocate(capacity: pointers.count)
       for (index, pointer) in pointers.enumerated() { raw.file_paths.items[index] = pointer }
     }
+    raw.is_concealed = self.isConcealed
+    raw.is_local_only = self.isLocalOnly
     return raw
   }
 

@@ -70,6 +70,8 @@ fn clipboard_rejects_nul_including_rtf() {
         rtf: Some("{\\rtf1 \0}".to_owned()),
         image: None,
         file_paths: Vec::new(),
+        is_concealed: false,
+        is_local_only: false,
     }));
     assert!(!Clipboard::write(&ClipboardData {
         text: Some("\0".to_owned()),
@@ -77,6 +79,8 @@ fn clipboard_rejects_nul_including_rtf() {
         rtf: None,
         image: None,
         file_paths: Vec::new(),
+        is_concealed: false,
+        is_local_only: false,
     }));
     assert!(!Clipboard::write_file_paths(&["/tmp/a\0b".to_owned()]));
 }

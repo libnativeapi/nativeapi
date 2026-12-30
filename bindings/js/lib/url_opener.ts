@@ -1,7 +1,7 @@
 // AUTO-GENERATED. DO NOT EDIT.
 // Any manual changes WILL BE LOST when this file is regenerated.
 
-import { native } from "./runtime.ts";
+import { native, deliverEvent } from "./runtime.ts";
 
 export const UrlOpenErrorCode = {
   None: 0,
@@ -32,5 +32,9 @@ export class UrlOpener {
 
   static open(url: string): UrlOpenResult {
     return native.native_url_opener_open(url);
+  }
+
+  static openAsync(url: string, callback: (arg0: UrlOpenResult) => void): void {
+    native.native_url_opener_open_async(url, (arg0: any, delivery: bigint) => deliverEvent(delivery, () => [arg0] as const, (values) => callback(...values)));
   }
 }

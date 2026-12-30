@@ -20,6 +20,8 @@ class ClipboardData {
     this.rtf,
     this.image,
     this.filePaths = const [],
+    required this.isConcealed,
+    required this.isLocalOnly,
   });
 
   final String? text;
@@ -27,6 +29,8 @@ class ClipboardData {
   final String? rtf;
   final Image? image;
   final List<String> filePaths;
+  final bool isConcealed;
+  final bool isLocalOnly;
 
   @override
   bool operator ==(Object other) =>
@@ -36,15 +40,24 @@ class ClipboardData {
           other.html == html &&
           other.rtf == rtf &&
           other.image == image &&
-          _listEquals(other.filePaths, filePaths));
+          _listEquals(other.filePaths, filePaths) &&
+          other.isConcealed == isConcealed &&
+          other.isLocalOnly == isLocalOnly);
 
   @override
-  int get hashCode =>
-      Object.hash(text, html, rtf, image, Object.hashAll(filePaths));
+  int get hashCode => Object.hash(
+    text,
+    html,
+    rtf,
+    image,
+    Object.hashAll(filePaths),
+    isConcealed,
+    isLocalOnly,
+  );
 
   @override
   String toString() =>
-      'ClipboardData(text: $text, html: $html, rtf: $rtf, image: $image, filePaths: $filePaths)';
+      'ClipboardData(text: $text, html: $html, rtf: $rtf, image: $image, filePaths: $filePaths, isConcealed: $isConcealed, isLocalOnly: $isLocalOnly)';
 
   static bool _listEquals<T>(List<T> a, List<T> b) {
     if (a.length != b.length) return false;
@@ -512,6 +525,17 @@ class UrlOpener {
   bool isSupported() => unsupported();
   bool canOpen(String url) => unsupported();
   UrlOpenResult open(String url) => unsupported();
+  void openAsync(String url, void Function(UrlOpenResult) callback) =>
+      unsupported();
+}
+
+class InAppReview {
+  const InAppReview._();
+  static const InAppReview instance = InAppReview._();
+  bool isSupported() => unsupported();
+  void requestReview(void Function(bool) callback) => unsupported();
+  void openStoreListing(String appId, void Function(bool) callback) =>
+      unsupported();
 }
 
 class FileReadTextResult {
@@ -644,6 +668,124 @@ class DeviceInfo {
   String? getOsVersion() => unsupported();
   String? getKernelVersion() => unsupported();
   String? getArchitecture() => unsupported();
+}
+
+class NetworkState {
+  const NetworkState({
+    required this.connectivity,
+    required this.primaryTransport,
+    required this.cellularGeneration,
+    required this.isOnline,
+    required this.isMetered,
+    required this.isConstrained,
+    required this.isVpnActive,
+  });
+
+  final NetworkConnectivity connectivity;
+  final NetworkTransport primaryTransport;
+  final CellularGeneration cellularGeneration;
+  final bool isOnline;
+  final bool isMetered;
+  final bool isConstrained;
+  final bool isVpnActive;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is NetworkState &&
+          other.connectivity == connectivity &&
+          other.primaryTransport == primaryTransport &&
+          other.cellularGeneration == cellularGeneration &&
+          other.isOnline == isOnline &&
+          other.isMetered == isMetered &&
+          other.isConstrained == isConstrained &&
+          other.isVpnActive == isVpnActive);
+
+  @override
+  int get hashCode => Object.hash(
+    connectivity,
+    primaryTransport,
+    cellularGeneration,
+    isOnline,
+    isMetered,
+    isConstrained,
+    isVpnActive,
+  );
+
+  @override
+  String toString() =>
+      'NetworkState(connectivity: $connectivity, primaryTransport: $primaryTransport, cellularGeneration: $cellularGeneration, isOnline: $isOnline, isMetered: $isMetered, isConstrained: $isConstrained, isVpnActive: $isVpnActive)';
+}
+
+sealed class NetworkEvent {
+  const NetworkEvent();
+}
+
+final class NetworkChangedEvent extends NetworkEvent {
+  const NetworkChangedEvent({required this.state});
+
+  final NetworkState state;
+}
+
+class NetworkMonitor {
+  const NetworkMonitor._();
+  static const NetworkMonitor instance = NetworkMonitor._();
+  bool isSupported() => unsupported();
+  NetworkState getState() => unsupported();
+  List<NetworkTransport> getActiveTransports() => unsupported();
+  bool isOnline() => unsupported();
+  bool isMetered() => unsupported();
+  bool isConstrained() => unsupported();
+  ListenerId addListener(FutureOr<void> Function(NetworkEvent) callback) =>
+      unsupported();
+  bool removeListener(ListenerId listenerId) => unsupported();
+}
+
+sealed class PowerEvent {
+  const PowerEvent();
+}
+
+final class PowerBatteryChangedEvent extends PowerEvent {
+  const PowerBatteryChangedEvent({
+    required this.batteryLevel,
+    required this.batteryState,
+  });
+
+  final int batteryLevel;
+  final BatteryState batteryState;
+}
+
+final class PowerSaveModeChangedEvent extends PowerEvent {
+  const PowerSaveModeChangedEvent({required this.isPowerSaveMode});
+
+  final bool isPowerSaveMode;
+}
+
+final class PowerThermalStateChangedEvent extends PowerEvent {
+  const PowerThermalStateChangedEvent({required this.thermalState});
+
+  final ThermalState thermalState;
+}
+
+final class SystemSuspendedEvent extends PowerEvent {
+  const SystemSuspendedEvent();
+}
+
+final class SystemResumedEvent extends PowerEvent {
+  const SystemResumedEvent();
+}
+
+class PowerMonitor {
+  const PowerMonitor._();
+  static const PowerMonitor instance = PowerMonitor._();
+  bool isSupported() => unsupported();
+  int getBatteryLevel() => unsupported();
+  BatteryState getBatteryState() => unsupported();
+  bool isPowerSaveMode() => unsupported();
+  ThermalState getThermalState() => unsupported();
+  ListenerId addListener(FutureOr<void> Function(PowerEvent) callback) =>
+      unsupported();
+  bool removeListener(ListenerId listenerId) => unsupported();
 }
 
 class SystemFontInfo {
@@ -909,6 +1051,89 @@ class SecureStorage {
   String? get scope => unsupported();
 }
 
+class BiometricAuthOptions {
+  const BiometricAuthOptions({
+    this.title,
+    this.subtitle,
+    this.fallbackButtonTitle,
+    required this.allowDeviceCredential,
+    required this.isConfirmationRequired,
+  });
+
+  final String? title;
+  final String? subtitle;
+  final String? fallbackButtonTitle;
+  final bool allowDeviceCredential;
+  final bool isConfirmationRequired;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BiometricAuthOptions &&
+          other.title == title &&
+          other.subtitle == subtitle &&
+          other.fallbackButtonTitle == fallbackButtonTitle &&
+          other.allowDeviceCredential == allowDeviceCredential &&
+          other.isConfirmationRequired == isConfirmationRequired);
+
+  @override
+  int get hashCode => Object.hash(
+    title,
+    subtitle,
+    fallbackButtonTitle,
+    allowDeviceCredential,
+    isConfirmationRequired,
+  );
+
+  @override
+  String toString() =>
+      'BiometricAuthOptions(title: $title, subtitle: $subtitle, fallbackButtonTitle: $fallbackButtonTitle, allowDeviceCredential: $allowDeviceCredential, isConfirmationRequired: $isConfirmationRequired)';
+}
+
+class BiometricAuthResult {
+  const BiometricAuthResult({
+    required this.status,
+    required this.isAuthenticated,
+    required this.errorMessage,
+  });
+
+  final BiometricAuthStatus status;
+  final bool isAuthenticated;
+  final String? errorMessage;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BiometricAuthResult &&
+          other.status == status &&
+          other.isAuthenticated == isAuthenticated &&
+          other.errorMessage == errorMessage);
+
+  @override
+  int get hashCode => Object.hash(status, isAuthenticated, errorMessage);
+
+  @override
+  String toString() =>
+      'BiometricAuthResult(status: $status, isAuthenticated: $isAuthenticated, errorMessage: $errorMessage)';
+}
+
+class BiometricAuth {
+  const BiometricAuth._();
+  static const BiometricAuth instance = BiometricAuth._();
+  bool isSupported() => unsupported();
+  BiometricAvailability getAvailability() => unsupported();
+  bool isDeviceCredentialAvailable() => unsupported();
+  List<BiometricType> getAvailableTypes() => unsupported();
+  BiometricAuthRequestId authenticate(
+    String reason,
+    BiometricAuthOptions options,
+    void Function(BiometricAuthResult) callback,
+  ) => unsupported();
+  bool cancelAuthentication(BiometricAuthRequestId requestId) => unsupported();
+  bool isAuthenticationPending(BiometricAuthRequestId requestId) =>
+      unsupported();
+}
+
 class LaunchAtLogin {
   LaunchAtLogin.fromHandle(this.nativeHandle);
   LaunchAtLogin.borrowed(this.nativeHandle);
@@ -994,14 +1219,215 @@ class FileDialog {
   String? get lastError => unsupported();
 }
 
+class PickedContact {
+  PickedContact.fromHandle(this.nativeHandle);
+  PickedContact.borrowed(this.nativeHandle);
+  final int nativeHandle;
+  void dispose() => unsupported();
+  String? get identifier => unsupported();
+  String? get displayName => unsupported();
+  List<String> get phoneNumbers => unsupported();
+  List<String> get emails => unsupported();
+}
+
+class ContactPickSession {
+  ContactPickSession.fromHandle(this.nativeHandle);
+  ContactPickSession.borrowed(this.nativeHandle);
+  final int nativeHandle;
+  void dispose() => unsupported();
+  ContactPickStatus get status => unsupported();
+  String? get errorMessage => unsupported();
+  List<PickedContact> get contacts => unsupported();
+}
+
+class ContactPicker {
+  const ContactPicker._();
+  static const ContactPicker instance = ContactPicker._();
+  bool isSupported() => unsupported();
+  void pickContacts(
+    bool allowMultiple,
+    void Function(ContactPickSession?) callback,
+  ) => unsupported();
+}
+
+class NotificationPermissionOptions {
+  const NotificationPermissionOptions({
+    required this.allowAlert,
+    required this.allowSound,
+    required this.allowBadge,
+    required this.allowProvisional,
+  });
+
+  final bool allowAlert;
+  final bool allowSound;
+  final bool allowBadge;
+  final bool allowProvisional;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is NotificationPermissionOptions &&
+          other.allowAlert == allowAlert &&
+          other.allowSound == allowSound &&
+          other.allowBadge == allowBadge &&
+          other.allowProvisional == allowProvisional);
+
+  @override
+  int get hashCode =>
+      Object.hash(allowAlert, allowSound, allowBadge, allowProvisional);
+
+  @override
+  String toString() =>
+      'NotificationPermissionOptions(allowAlert: $allowAlert, allowSound: $allowSound, allowBadge: $allowBadge, allowProvisional: $allowProvisional)';
+}
+
+class NotificationPermissionResult {
+  const NotificationPermissionResult({required this.status});
+
+  final NotificationPermissionStatus status;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is NotificationPermissionResult && other.status == status);
+
+  @override
+  int get hashCode => status.hashCode;
+
+  @override
+  String toString() => 'NotificationPermissionResult(status: $status)';
+}
+
+class NotificationChannel {
+  const NotificationChannel({
+    required this.id,
+    required this.name,
+    required this.description,
+    required this.importance,
+    required this.enableSound,
+    required this.enableVibration,
+    required this.showBadge,
+  });
+
+  final String? id;
+  final String? name;
+  final String? description;
+  final NotificationImportance importance;
+  final bool enableSound;
+  final bool enableVibration;
+  final bool showBadge;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is NotificationChannel &&
+          other.id == id &&
+          other.name == name &&
+          other.description == description &&
+          other.importance == importance &&
+          other.enableSound == enableSound &&
+          other.enableVibration == enableVibration &&
+          other.showBadge == showBadge);
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    description,
+    importance,
+    enableSound,
+    enableVibration,
+    showBadge,
+  );
+
+  @override
+  String toString() =>
+      'NotificationChannel(id: $id, name: $name, description: $description, importance: $importance, enableSound: $enableSound, enableVibration: $enableVibration, showBadge: $showBadge)';
+}
+
+class NotificationRequest {
+  const NotificationRequest({
+    required this.tag,
+    required this.title,
+    required this.subtitle,
+    required this.body,
+    required this.channelId,
+    required this.payload,
+    this.actions = const [],
+    required this.isSilent,
+    required this.badgeNumber,
+    required this.delayMs,
+  });
+
+  final String? tag;
+  final String? title;
+  final String? subtitle;
+  final String? body;
+  final String? channelId;
+  final String? payload;
+  final List<String> actions;
+  final bool isSilent;
+  final int badgeNumber;
+  final int delayMs;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is NotificationRequest &&
+          other.tag == tag &&
+          other.title == title &&
+          other.subtitle == subtitle &&
+          other.body == body &&
+          other.channelId == channelId &&
+          other.payload == payload &&
+          _listEquals(other.actions, actions) &&
+          other.isSilent == isSilent &&
+          other.badgeNumber == badgeNumber &&
+          other.delayMs == delayMs);
+
+  @override
+  int get hashCode => Object.hash(
+    tag,
+    title,
+    subtitle,
+    body,
+    channelId,
+    payload,
+    Object.hashAll(actions),
+    isSilent,
+    badgeNumber,
+    delayMs,
+  );
+
+  @override
+  String toString() =>
+      'NotificationRequest(tag: $tag, title: $title, subtitle: $subtitle, body: $body, channelId: $channelId, payload: $payload, actions: $actions, isSilent: $isSilent, badgeNumber: $badgeNumber, delayMs: $delayMs)';
+
+  static bool _listEquals<T>(List<T> a, List<T> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+}
+
 sealed class NotificationEvent {
   const NotificationEvent();
 }
 
 final class NotificationActivatedEvent extends NotificationEvent {
-  const NotificationActivatedEvent({required this.argument});
+  const NotificationActivatedEvent({
+    required this.argument,
+    required this.tag,
+    required this.actionIndex,
+    required this.payload,
+  });
 
   final String? argument;
+  final String? tag;
+  final int actionIndex;
+  final String? payload;
 }
 
 final class NotificationShownEvent extends NotificationEvent {
@@ -1034,6 +1460,16 @@ class NotificationManager {
     NotificationShortcutPolicy shortcutPolicy,
   ) => unsupported();
   void shutdown() => unsupported();
+  void getPermissionStatusAsync(
+    void Function(NotificationPermissionResult) callback,
+  ) => unsupported();
+  void requestPermissionAsync(
+    NotificationPermissionOptions options,
+    void Function(NotificationPermissionResult) callback,
+  ) => unsupported();
+  bool registerChannel(NotificationChannel channel) => unsupported();
+  void postAsync(NotificationRequest request, void Function(bool) callback) =>
+      unsupported();
   bool show(String title, String message, String tag, String buttonLabel) =>
       unsupported();
   bool showLocal(
@@ -1045,6 +1481,7 @@ class NotificationManager {
     List<String> actions,
   ) => unsupported();
   bool remove(String tag) => unsupported();
+  bool removeAll() => unsupported();
   String? getLastError() => unsupported();
   ListenerId addListener(FutureOr<void> Function(NotificationEvent) callback) =>
       unsupported();
@@ -2360,6 +2797,19 @@ final class WindowModifiersChangedEvent extends WindowEvent {
   final int modifiers;
 }
 
+final class WindowSafeAreaInsetsChangedEvent extends WindowEvent {
+  const WindowSafeAreaInsetsChangedEvent({
+    required this.windowId,
+    required this.safeAreaInsets,
+    required this.keyboardInsets,
+  });
+
+  @override
+  final WindowId windowId;
+  final EdgeInsets safeAreaInsets;
+  final EdgeInsets keyboardInsets;
+}
+
 class Window {
   Window.fromHandle(this.nativeHandle);
   Window.borrowed(this.nativeHandle);
@@ -2515,9 +2965,71 @@ class Window {
   bool performTitleBarDoubleClick() => unsupported();
   void startDragging() => unsupported();
   void startResizing(ResizeEdge edge) => unsupported();
+  EdgeInsets get safeAreaInsets => unsupported();
+  EdgeInsets get keyboardInsets => unsupported();
+  bool setEdgeToEdge(bool isEdgeToEdge) => unsupported();
+  bool get isEdgeToEdge => unsupported();
+  bool setSystemBarContentBrightness(Brightness brightness) => unsupported();
+  Brightness get systemBarContentBrightness => unsupported();
+  bool setKeepScreenOn(bool isKeepScreenOn) => unsupported();
+  bool get isKeepScreenOn => unsupported();
+  bool setPreferredOrientation(WindowOrientation orientation) => unsupported();
+  WindowOrientation get preferredOrientation => unsupported();
+  bool setScreenLuminance(double luminance) => unsupported();
+  double get screenLuminance => unsupported();
   ListenerId addListener(FutureOr<void> Function(WindowEvent) callback) =>
       unsupported();
   bool removeListener(ListenerId listenerId) => unsupported();
+}
+
+class WebAuthResult {
+  const WebAuthResult({
+    required this.status,
+    required this.callbackUrl,
+    required this.errorMessage,
+  });
+
+  final WebAuthStatus status;
+  final String? callbackUrl;
+  final String? errorMessage;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is WebAuthResult &&
+          other.status == status &&
+          other.callbackUrl == callbackUrl &&
+          other.errorMessage == errorMessage);
+
+  @override
+  int get hashCode => Object.hash(status, callbackUrl, errorMessage);
+
+  @override
+  String toString() =>
+      'WebAuthResult(status: $status, callbackUrl: $callbackUrl, errorMessage: $errorMessage)';
+}
+
+class WebAuthSession {
+  WebAuthSession.fromHandle(this.nativeHandle);
+  WebAuthSession.borrowed(this.nativeHandle);
+  final int nativeHandle;
+  void dispose() => unsupported();
+  static WebAuthSession? create(String authUrl, String callbackScheme) =>
+      unsupported();
+  static bool isSupported() => unsupported();
+  static bool isEphemeralSupported() => unsupported();
+  String? get authUrl => unsupported();
+  String? get callbackScheme => unsupported();
+  void setCallbackHttpsTarget(String host, String path) => unsupported();
+  String? get callbackHttpsHost => unsupported();
+  String? get callbackHttpsPath => unsupported();
+  void setPrefersEphemeral(bool isEphemeral) => unsupported();
+  bool prefersEphemeral() => unsupported();
+  set parentWindow(Window? value) => unsupported();
+  Window? get parentWindow => unsupported();
+  bool get isActive => unsupported();
+  bool start(void Function(WebAuthResult) callback) => unsupported();
+  void cancel() => unsupported();
 }
 
 class WindowManager {

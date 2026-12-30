@@ -36,20 +36,24 @@ func releaseNativeHandle(h *nativeHandle, free func(uint64)) {
 }
 
 type ClipboardData struct {
-	Text      *string
-	HTML      *string
-	Rtf       *string
-	Image     *Image
-	FilePaths []string
+	Text        *string
+	HTML        *string
+	Rtf         *string
+	Image       *Image
+	FilePaths   []string
+	IsConcealed bool
+	IsLocalOnly bool
 }
 
 func fromCClipboardData(raw C.native_clipboard_data_t) ClipboardData {
 	return ClipboardData{
-		Text:      optionalStringFromC(raw.text),
-		HTML:      optionalStringFromC(raw.html),
-		Rtf:       optionalStringFromC(raw.rtf),
-		Image:     wrapImage(uint64(C.native_handle_retain(raw.image)), false),
-		FilePaths: stringsFromC(raw.file_paths),
+		Text:        optionalStringFromC(raw.text),
+		HTML:        optionalStringFromC(raw.html),
+		Rtf:         optionalStringFromC(raw.rtf),
+		Image:       wrapImage(uint64(C.native_handle_retain(raw.image)), false),
+		FilePaths:   stringsFromC(raw.file_paths),
+		IsConcealed: bool(raw.is_concealed),
+		IsLocalOnly: bool(raw.is_local_only),
 	}
 }
 func toCClipboardData(value ClipboardData) (C.native_clipboard_data_t, func()) {
@@ -77,6 +81,8 @@ func toCClipboardData(value ClipboardData) (C.native_clipboard_data_t, func()) {
 	cField4, cField4Cleanup := stringsToC(value.FilePaths)
 	cleanup = append(cleanup, func() { cField4Cleanup() })
 	raw.file_paths = cField4
+	raw.is_concealed = C.bool(value.IsConcealed)
+	raw.is_local_only = C.bool(value.IsLocalOnly)
 	return raw, func() {
 		for i := len(cleanup) - 1; i >= 0; i-- {
 			cleanup[i]()
@@ -1404,6 +1410,52 @@ func (uo urlOpener) Open(url string) URLOpenResult {
 	defer C.native_url_open_result_free(&result)
 	return fromCURLOpenResult(result)
 }
+func (uo urlOpener) OpenAsync(url string, callback func(URLOpenResult)) {
+	cArg0 := C.CString(url)
+	defer C.free(unsafe.Pointer(cArg0))
+	var cArg1Fn C.native_url_opener_open_async_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if callback != nil {
+		cArg1Data = newCallback(callback)
+		cArg1Fn = C.native_url_opener_open_async_callback_t(C.go_get_native_url_opener_open_async_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_url_opener_open_async(cArg0, cArg1Fn, cArg1Data, cArg1Release)
+}
+
+type inAppReview struct{}
+
+var InAppReview = inAppReview{}
+
+func (iar inAppReview) IsSupported() bool {
+	result := C.native_in_app_review_is_supported()
+	return bool(result)
+}
+func (iar inAppReview) RequestReview(callback func(bool)) {
+	var cArg0Fn C.native_in_app_review_request_review_callback_t
+	var cArg0Data unsafe.Pointer
+	var cArg0Release C.native_release_user_data_t
+	if callback != nil {
+		cArg0Data = newCallback(callback)
+		cArg0Fn = C.native_in_app_review_request_review_callback_t(C.go_get_native_in_app_review_request_review_callback_t())
+		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_in_app_review_request_review(cArg0Fn, cArg0Data, cArg0Release)
+}
+func (iar inAppReview) OpenStoreListing(appID string, callback func(bool)) {
+	cArg0 := C.CString(appID)
+	defer C.free(unsafe.Pointer(cArg0))
+	var cArg1Fn C.native_in_app_review_open_store_listing_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if callback != nil {
+		cArg1Data = newCallback(callback)
+		cArg1Fn = C.native_in_app_review_open_store_listing_callback_t(C.go_get_native_in_app_review_open_store_listing_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_in_app_review_open_store_listing(cArg0, cArg1Fn, cArg1Data, cArg1Release)
+}
 
 type FileWatchID uint32
 type FileReadTextStatus int32
@@ -1740,6 +1792,273 @@ func (di deviceInfo) Architecture() string {
 	result := C.native_device_info_get_architecture()
 	defer C.free_c_str(result)
 	return C.GoString(result)
+}
+
+type NetworkConnectivity int32
+
+const (
+	NetworkConnectivityUnknown   NetworkConnectivity = 0
+	NetworkConnectivityNone      NetworkConnectivity = 1
+	NetworkConnectivityLocal     NetworkConnectivity = 2
+	NetworkConnectivityValidated NetworkConnectivity = 3
+)
+
+type NetworkTransport int32
+
+const (
+	NetworkTransportNone      NetworkTransport = 0
+	NetworkTransportWifi      NetworkTransport = 1
+	NetworkTransportCellular  NetworkTransport = 2
+	NetworkTransportEthernet  NetworkTransport = 3
+	NetworkTransportVpn       NetworkTransport = 4
+	NetworkTransportBluetooth NetworkTransport = 5
+	NetworkTransportLoopback  NetworkTransport = 6
+	NetworkTransportOther     NetworkTransport = 7
+)
+
+type CellularGeneration int32
+
+const (
+	CellularGenerationUnknown CellularGeneration = 0
+	CellularGenerationGen2G   CellularGeneration = 1
+	CellularGenerationGen3G   CellularGeneration = 2
+	CellularGenerationGen4G   CellularGeneration = 3
+	CellularGenerationGen5G   CellularGeneration = 4
+)
+
+type NetworkState struct {
+	Connectivity       NetworkConnectivity
+	PrimaryTransport   NetworkTransport
+	CellularGeneration CellularGeneration
+	IsOnline           bool
+	IsMetered          bool
+	IsConstrained      bool
+	IsVpnActive        bool
+}
+
+func fromCNetworkState(raw C.native_network_state_t) NetworkState {
+	return NetworkState{
+		Connectivity:       NetworkConnectivity(raw.connectivity),
+		PrimaryTransport:   NetworkTransport(raw.primary_transport),
+		CellularGeneration: CellularGeneration(raw.cellular_generation),
+		IsOnline:           bool(raw.is_online),
+		IsMetered:          bool(raw.is_metered),
+		IsConstrained:      bool(raw.is_constrained),
+		IsVpnActive:        bool(raw.is_vpn_active),
+	}
+}
+func toCNetworkState(value NetworkState) (C.native_network_state_t, func()) {
+	var raw C.native_network_state_t
+	var cleanup []func()
+	raw.connectivity = C.native_network_connectivity_t(value.Connectivity)
+	raw.primary_transport = C.native_network_transport_t(value.PrimaryTransport)
+	raw.cellular_generation = C.native_cellular_generation_t(value.CellularGeneration)
+	raw.is_online = C.bool(value.IsOnline)
+	raw.is_metered = C.bool(value.IsMetered)
+	raw.is_constrained = C.bool(value.IsConstrained)
+	raw.is_vpn_active = C.bool(value.IsVpnActive)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+// NetworkEventType identifies the active event variant.
+type NetworkEventType int32
+
+const (
+	NetworkEventChanged NetworkEventType = 0
+)
+
+// NetworkEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type NetworkEvent struct {
+	Type  NetworkEventType
+	State NetworkState
+}
+
+func fromCNetworkEvent(raw *C.native_network_event_t) NetworkEvent {
+	value := NetworkEvent{Type: NetworkEventType(raw._type)}
+	switch value.Type {
+	case NetworkEventChanged:
+		value.State = fromCNetworkState(C.go_native_network_event_t_changed_State(raw))
+	}
+	return value
+}
+
+//export goEvent_native_network_event_t
+func goEvent_native_network_event_t(handle C.uintptr_t, event *C.native_network_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(NetworkEvent))(fromCNetworkEvent(event))
+}
+
+type networkMonitor struct{}
+
+var NetworkMonitor = networkMonitor{}
+
+func (nm networkMonitor) IsSupported() bool {
+	result := C.native_network_monitor_is_supported()
+	return bool(result)
+}
+func (nm networkMonitor) State() NetworkState {
+	result := C.native_network_monitor_get_state()
+	return fromCNetworkState(result)
+}
+func (nm networkMonitor) ActiveTransports() []NetworkTransport {
+	result := C.native_network_monitor_get_active_transports()
+	defer C.native_network_transport_list_free(&result)
+	return func() []NetworkTransport {
+		if (result).values == nil || (result).count <= 0 {
+			return make([]NetworkTransport, 0)
+		}
+		values := unsafe.Slice((result).values, int((result).count))
+		result := make([]NetworkTransport, len(values))
+		for i, v := range values {
+			result[i] = NetworkTransport(v)
+		}
+		return result
+	}()
+}
+func (nm networkMonitor) IsOnline() bool {
+	result := C.native_network_monitor_is_online()
+	return bool(result)
+}
+func (nm networkMonitor) IsMetered() bool {
+	result := C.native_network_monitor_is_metered()
+	return bool(result)
+}
+func (nm networkMonitor) IsConstrained() bool {
+	result := C.native_network_monitor_is_constrained()
+	return bool(result)
+}
+func (nm networkMonitor) AddListener(callback func(NetworkEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("NetworkMonitor.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_network_monitor_add_listener(C.native_network_event_callback_t(C.go_get_native_network_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("NetworkMonitor.AddListener")
+	}
+	return ListenerID(id), nil
+}
+func (nm networkMonitor) RemoveListener(id ListenerID) error {
+	if !bool(C.native_network_monitor_remove_listener(C.native_listener_id_t(id))) {
+		return nativeError("NetworkMonitor.RemoveListener")
+	}
+	return nil
+}
+
+type BatteryState int32
+
+const (
+	BatteryStateUnknown   BatteryState = 0
+	BatteryStateUnplugged BatteryState = 1
+	BatteryStateCharging  BatteryState = 2
+	BatteryStateFull      BatteryState = 3
+	BatteryStateNoBattery BatteryState = 4
+)
+
+type ThermalState int32
+
+const (
+	ThermalStateUnknown  ThermalState = 0
+	ThermalStateNominal  ThermalState = 1
+	ThermalStateFair     ThermalState = 2
+	ThermalStateSerious  ThermalState = 3
+	ThermalStateCritical ThermalState = 4
+)
+
+// PowerEventType identifies the active event variant.
+type PowerEventType int32
+
+const (
+	PowerEventBatteryChanged      PowerEventType = 0
+	PowerEventSaveModeChanged     PowerEventType = 1
+	PowerEventThermalStateChanged PowerEventType = 2
+	PowerEventSystemSuspended     PowerEventType = 3
+	PowerEventSystemResumed       PowerEventType = 4
+)
+
+// PowerEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type PowerEvent struct {
+	Type            PowerEventType
+	BatteryLevel    int32
+	BatteryState    BatteryState
+	IsPowerSaveMode bool
+	ThermalState    ThermalState
+}
+
+func fromCPowerEvent(raw *C.native_power_event_t) PowerEvent {
+	value := PowerEvent{Type: PowerEventType(raw._type)}
+	switch value.Type {
+	case PowerEventBatteryChanged:
+		value.BatteryLevel = int32(C.go_native_power_event_t_battery_changed_BatteryLevel(raw))
+		value.BatteryState = BatteryState(C.go_native_power_event_t_battery_changed_BatteryState(raw))
+	case PowerEventSaveModeChanged:
+		value.IsPowerSaveMode = bool(C.go_native_power_event_t_save_mode_changed_IsPowerSaveMode(raw))
+	case PowerEventThermalStateChanged:
+		value.ThermalState = ThermalState(C.go_native_power_event_t_thermal_state_changed_ThermalState(raw))
+	case PowerEventSystemSuspended:
+	case PowerEventSystemResumed:
+	}
+	return value
+}
+
+//export goEvent_native_power_event_t
+func goEvent_native_power_event_t(handle C.uintptr_t, event *C.native_power_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(PowerEvent))(fromCPowerEvent(event))
+}
+
+type powerMonitor struct{}
+
+var PowerMonitor = powerMonitor{}
+
+func (pm powerMonitor) IsSupported() bool {
+	result := C.native_power_monitor_is_supported()
+	return bool(result)
+}
+func (pm powerMonitor) BatteryLevel() int32 {
+	result := C.native_power_monitor_get_battery_level()
+	return int32(result)
+}
+func (pm powerMonitor) BatteryState() BatteryState {
+	result := C.native_power_monitor_get_battery_state()
+	return BatteryState(result)
+}
+func (pm powerMonitor) IsPowerSaveMode() bool {
+	result := C.native_power_monitor_is_power_save_mode()
+	return bool(result)
+}
+func (pm powerMonitor) ThermalState() ThermalState {
+	result := C.native_power_monitor_get_thermal_state()
+	return ThermalState(result)
+}
+func (pm powerMonitor) AddListener(callback func(PowerEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("PowerMonitor.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_power_monitor_add_listener(C.native_power_event_callback_t(C.go_get_native_power_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("PowerMonitor.AddListener")
+	}
+	return ListenerID(id), nil
+}
+func (pm powerMonitor) RemoveListener(id ListenerID) error {
+	if !bool(C.native_power_monitor_remove_listener(C.native_listener_id_t(id))) {
+		return nativeError("PowerMonitor.RemoveListener")
+	}
+	return nil
 }
 
 type ControlSize int32
@@ -2385,6 +2704,178 @@ func (ss *SecureStorage) Scope() string {
 	return C.GoString(result)
 }
 
+type BiometricAuthRequestID uint64
+type BiometricType int32
+
+const (
+	BiometricTypeNone        BiometricType = 0
+	BiometricTypeFingerprint BiometricType = 1
+	BiometricTypeFace        BiometricType = 2
+	BiometricTypeIris        BiometricType = 3
+	BiometricTypeOptic       BiometricType = 4
+)
+
+type BiometricAvailability int32
+
+const (
+	BiometricAvailabilityUnknown                BiometricAvailability = 0
+	BiometricAvailabilityAvailable              BiometricAvailability = 1
+	BiometricAvailabilityNoHardware             BiometricAvailability = 2
+	BiometricAvailabilityHardwareUnavailable    BiometricAvailability = 3
+	BiometricAvailabilityNotEnrolled            BiometricAvailability = 4
+	BiometricAvailabilityPasscodeNotSet         BiometricAvailability = 5
+	BiometricAvailabilitySecurityUpdateRequired BiometricAvailability = 6
+)
+
+type BiometricAuthStatus int32
+
+const (
+	BiometricAuthStatusAuthenticated     BiometricAuthStatus = 0
+	BiometricAuthStatusUserCanceled      BiometricAuthStatus = 1
+	BiometricAuthStatusSystemCanceled    BiometricAuthStatus = 2
+	BiometricAuthStatusFallbackRequested BiometricAuthStatus = 3
+	BiometricAuthStatusNotAvailable      BiometricAuthStatus = 4
+	BiometricAuthStatusNotEnrolled       BiometricAuthStatus = 5
+	BiometricAuthStatusPasscodeNotSet    BiometricAuthStatus = 6
+	BiometricAuthStatusLockout           BiometricAuthStatus = 7
+	BiometricAuthStatusLockoutPermanent  BiometricAuthStatus = 8
+	BiometricAuthStatusFailed            BiometricAuthStatus = 9
+)
+
+type BiometricAuthOptions struct {
+	Title                  *string
+	Subtitle               *string
+	FallbackButtonTitle    *string
+	AllowDeviceCredential  bool
+	IsConfirmationRequired bool
+}
+
+func fromCBiometricAuthOptions(raw C.native_biometric_auth_options_t) BiometricAuthOptions {
+	return BiometricAuthOptions{
+		Title:                  optionalStringFromC(raw.title),
+		Subtitle:               optionalStringFromC(raw.subtitle),
+		FallbackButtonTitle:    optionalStringFromC(raw.fallback_button_title),
+		AllowDeviceCredential:  bool(raw.allow_device_credential),
+		IsConfirmationRequired: bool(raw.is_confirmation_required),
+	}
+}
+func toCBiometricAuthOptions(value BiometricAuthOptions) (C.native_biometric_auth_options_t, func()) {
+	var raw C.native_biometric_auth_options_t
+	var cleanup []func()
+	var cField0 *C.char
+	if value.Title != nil {
+		cField0 = C.CString(*value.Title)
+		cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField0)) })
+	}
+	raw.title = cField0
+	var cField1 *C.char
+	if value.Subtitle != nil {
+		cField1 = C.CString(*value.Subtitle)
+		cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField1)) })
+	}
+	raw.subtitle = cField1
+	var cField2 *C.char
+	if value.FallbackButtonTitle != nil {
+		cField2 = C.CString(*value.FallbackButtonTitle)
+		cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField2)) })
+	}
+	raw.fallback_button_title = cField2
+	raw.allow_device_credential = C.bool(value.AllowDeviceCredential)
+	raw.is_confirmation_required = C.bool(value.IsConfirmationRequired)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type BiometricAuthResult struct {
+	Status          BiometricAuthStatus
+	IsAuthenticated bool
+	ErrorMessage    string
+}
+
+func fromCBiometricAuthResult(raw C.native_biometric_auth_result_t) BiometricAuthResult {
+	return BiometricAuthResult{
+		Status:          BiometricAuthStatus(raw.status),
+		IsAuthenticated: bool(raw.is_authenticated),
+		ErrorMessage:    C.GoString(raw.error_message),
+	}
+}
+func toCBiometricAuthResult(value BiometricAuthResult) (C.native_biometric_auth_result_t, func()) {
+	var raw C.native_biometric_auth_result_t
+	var cleanup []func()
+	raw.status = C.native_biometric_auth_status_t(value.Status)
+	raw.is_authenticated = C.bool(value.IsAuthenticated)
+	cField2 := C.CString(value.ErrorMessage)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField2)) })
+	raw.error_message = cField2
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type biometricAuth struct{}
+
+var BiometricAuth = biometricAuth{}
+
+func (ba biometricAuth) IsSupported() bool {
+	result := C.native_biometric_auth_is_supported()
+	return bool(result)
+}
+func (ba biometricAuth) Availability() BiometricAvailability {
+	result := C.native_biometric_auth_get_availability()
+	return BiometricAvailability(result)
+}
+func (ba biometricAuth) IsDeviceCredentialAvailable() bool {
+	result := C.native_biometric_auth_is_device_credential_available()
+	return bool(result)
+}
+func (ba biometricAuth) AvailableTypes() []BiometricType {
+	result := C.native_biometric_auth_get_available_types()
+	defer C.native_biometric_type_list_free(&result)
+	return func() []BiometricType {
+		if (result).values == nil || (result).count <= 0 {
+			return make([]BiometricType, 0)
+		}
+		values := unsafe.Slice((result).values, int((result).count))
+		result := make([]BiometricType, len(values))
+		for i, v := range values {
+			result[i] = BiometricType(v)
+		}
+		return result
+	}()
+}
+func (ba biometricAuth) Authenticate(reason string, options BiometricAuthOptions, callback func(BiometricAuthResult)) BiometricAuthRequestID {
+	cArg0 := C.CString(reason)
+	defer C.free(unsafe.Pointer(cArg0))
+	cArg1, cArg1Cleanup := toCBiometricAuthOptions(options)
+	defer cArg1Cleanup()
+	var cArg2Fn C.native_biometric_auth_authenticate_callback_t
+	var cArg2Data unsafe.Pointer
+	var cArg2Release C.native_release_user_data_t
+	if callback != nil {
+		cArg2Data = newCallback(callback)
+		cArg2Fn = C.native_biometric_auth_authenticate_callback_t(C.go_get_native_biometric_auth_authenticate_callback_t())
+		cArg2Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	result := C.native_biometric_auth_authenticate(cArg0, cArg1, cArg2Fn, cArg2Data, cArg2Release)
+	return BiometricAuthRequestID(result)
+}
+func (ba biometricAuth) CancelAuthentication(requestID BiometricAuthRequestID) error {
+	result := C.native_biometric_auth_cancel_authentication(C.native_biometric_auth_request_id_t(requestID))
+	if !bool(result) {
+		return nativeError("BiometricAuth.CancelAuthentication")
+	}
+	return nil
+}
+func (ba biometricAuth) IsAuthenticationPending(requestID BiometricAuthRequestID) bool {
+	result := C.native_biometric_auth_is_authentication_pending(C.native_biometric_auth_request_id_t(requestID))
+	return bool(result)
+}
+
 type LaunchAtLogin struct{ *nativeHandle }
 
 func wrapLaunchAtLogin(value uint64, borrowed bool) *LaunchAtLogin {
@@ -2855,6 +3346,115 @@ func (fd *FileDialog) LastError() string {
 	return C.GoString(result)
 }
 
+type ContactPickStatus int32
+
+const (
+	ContactPickStatusOk          ContactPickStatus = 0
+	ContactPickStatusCancelled   ContactPickStatus = 1
+	ContactPickStatusFailed      ContactPickStatus = 2
+	ContactPickStatusUnsupported ContactPickStatus = 3
+)
+
+type PickedContact struct{ *nativeHandle }
+
+func wrapPickedContact(value uint64, borrowed bool) *PickedContact {
+	if value == 0 {
+		return nil
+	}
+	return wrapPickedContactState(newNativeHandle(value, borrowed))
+}
+func wrapPickedContactState(state *nativeHandle) *PickedContact {
+	return &PickedContact{state}
+}
+func (pc *PickedContact) nativeHandleValue() uint64 {
+	if pc == nil || pc.nativeHandle == nil {
+		return 0
+	}
+	return pc.nativeHandle.nativeHandleValue()
+}
+func (pc *PickedContact) Release() {
+	if pc.nativeHandleValue() != 0 {
+		releaseNativeHandle(pc.nativeHandle, func(v uint64) { C.native_picked_contact_free(C.native_picked_contact_t(v)) })
+	}
+}
+func (pc *PickedContact) Identifier() string {
+	result := C.native_picked_contact_get_identifier(C.native_picked_contact_t(pc.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (pc *PickedContact) DisplayName() string {
+	result := C.native_picked_contact_get_display_name(C.native_picked_contact_t(pc.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (pc *PickedContact) PhoneNumbers() []string {
+	result := C.native_picked_contact_get_phone_numbers(C.native_picked_contact_t(pc.nativeHandleValue()))
+	defer C.native_string_list_free(&result)
+	return stringsFromC(result)
+}
+func (pc *PickedContact) Emails() []string {
+	result := C.native_picked_contact_get_emails(C.native_picked_contact_t(pc.nativeHandleValue()))
+	defer C.native_string_list_free(&result)
+	return stringsFromC(result)
+}
+
+type ContactPickSession struct{ *nativeHandle }
+
+func wrapContactPickSession(value uint64, borrowed bool) *ContactPickSession {
+	if value == 0 {
+		return nil
+	}
+	return wrapContactPickSessionState(newNativeHandle(value, borrowed))
+}
+func wrapContactPickSessionState(state *nativeHandle) *ContactPickSession {
+	return &ContactPickSession{state}
+}
+func (cps *ContactPickSession) nativeHandleValue() uint64 {
+	if cps == nil || cps.nativeHandle == nil {
+		return 0
+	}
+	return cps.nativeHandle.nativeHandleValue()
+}
+func (cps *ContactPickSession) Release() {
+	if cps.nativeHandleValue() != 0 {
+		releaseNativeHandle(cps.nativeHandle, func(v uint64) { C.native_contact_pick_session_free(C.native_contact_pick_session_t(v)) })
+	}
+}
+func (cps *ContactPickSession) Status() ContactPickStatus {
+	result := C.native_contact_pick_session_get_status(C.native_contact_pick_session_t(cps.nativeHandleValue()))
+	return ContactPickStatus(result)
+}
+func (cps *ContactPickSession) ErrorMessage() string {
+	result := C.native_contact_pick_session_get_error_message(C.native_contact_pick_session_t(cps.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (cps *ContactPickSession) Contacts() []*PickedContact {
+	result := C.native_contact_pick_session_get_contacts(C.native_contact_pick_session_t(cps.nativeHandleValue()))
+	defer C.native_picked_contact_list_release(&result)
+	return listPickedContactFromC(result, false)
+}
+
+type contactPicker struct{}
+
+var ContactPicker = contactPicker{}
+
+func (cp contactPicker) IsSupported() bool {
+	result := C.native_contact_picker_is_supported()
+	return bool(result)
+}
+func (cp contactPicker) PickContacts(allowMultiple bool, callback func(*ContactPickSession)) {
+	var cArg1Fn C.native_contact_picker_pick_contacts_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if callback != nil {
+		cArg1Data = newCallback(callback)
+		cArg1Fn = C.native_contact_picker_pick_contacts_callback_t(C.go_get_native_contact_picker_pick_contacts_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_contact_picker_pick_contacts(C.bool(allowMultiple), cArg1Fn, cArg1Data, cArg1Release)
+}
+
 type NotificationShortcutPolicy int32
 
 const (
@@ -2871,6 +3471,180 @@ const (
 	NotificationCloseReasonTimedOut     NotificationCloseReason = 2
 )
 
+type NotificationPermissionStatus int32
+
+const (
+	NotificationPermissionStatusNotDetermined     NotificationPermissionStatus = 0
+	NotificationPermissionStatusGranted           NotificationPermissionStatus = 1
+	NotificationPermissionStatusDenied            NotificationPermissionStatus = 2
+	NotificationPermissionStatusPermanentlyDenied NotificationPermissionStatus = 3
+	NotificationPermissionStatusProvisional       NotificationPermissionStatus = 4
+	NotificationPermissionStatusUnsupported       NotificationPermissionStatus = 5
+)
+
+type NotificationImportance int32
+
+const (
+	NotificationImportanceDefault NotificationImportance = 0
+	NotificationImportanceMin     NotificationImportance = 1
+	NotificationImportanceLow     NotificationImportance = 2
+	NotificationImportanceHigh    NotificationImportance = 3
+)
+
+type NotificationPermissionOptions struct {
+	AllowAlert       bool
+	AllowSound       bool
+	AllowBadge       bool
+	AllowProvisional bool
+}
+
+func fromCNotificationPermissionOptions(raw C.native_notification_permission_options_t) NotificationPermissionOptions {
+	return NotificationPermissionOptions{
+		AllowAlert:       bool(raw.allow_alert),
+		AllowSound:       bool(raw.allow_sound),
+		AllowBadge:       bool(raw.allow_badge),
+		AllowProvisional: bool(raw.allow_provisional),
+	}
+}
+func toCNotificationPermissionOptions(value NotificationPermissionOptions) (C.native_notification_permission_options_t, func()) {
+	var raw C.native_notification_permission_options_t
+	var cleanup []func()
+	raw.allow_alert = C.bool(value.AllowAlert)
+	raw.allow_sound = C.bool(value.AllowSound)
+	raw.allow_badge = C.bool(value.AllowBadge)
+	raw.allow_provisional = C.bool(value.AllowProvisional)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type NotificationPermissionResult struct {
+	Status NotificationPermissionStatus
+}
+
+func fromCNotificationPermissionResult(raw C.native_notification_permission_result_t) NotificationPermissionResult {
+	return NotificationPermissionResult{
+		Status: NotificationPermissionStatus(raw.status),
+	}
+}
+func toCNotificationPermissionResult(value NotificationPermissionResult) (C.native_notification_permission_result_t, func()) {
+	var raw C.native_notification_permission_result_t
+	var cleanup []func()
+	raw.status = C.native_notification_permission_status_t(value.Status)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type NotificationChannel struct {
+	ID              string
+	Name            string
+	Description     string
+	Importance      NotificationImportance
+	EnableSound     bool
+	EnableVibration bool
+	ShowBadge       bool
+}
+
+func fromCNotificationChannel(raw C.native_notification_channel_t) NotificationChannel {
+	return NotificationChannel{
+		ID:              C.GoString(raw.id),
+		Name:            C.GoString(raw.name),
+		Description:     C.GoString(raw.description),
+		Importance:      NotificationImportance(raw.importance),
+		EnableSound:     bool(raw.enable_sound),
+		EnableVibration: bool(raw.enable_vibration),
+		ShowBadge:       bool(raw.show_badge),
+	}
+}
+func toCNotificationChannel(value NotificationChannel) (C.native_notification_channel_t, func()) {
+	var raw C.native_notification_channel_t
+	var cleanup []func()
+	cField0 := C.CString(value.ID)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField0)) })
+	raw.id = cField0
+	cField1 := C.CString(value.Name)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField1)) })
+	raw.name = cField1
+	cField2 := C.CString(value.Description)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField2)) })
+	raw.description = cField2
+	raw.importance = C.native_notification_importance_t(value.Importance)
+	raw.enable_sound = C.bool(value.EnableSound)
+	raw.enable_vibration = C.bool(value.EnableVibration)
+	raw.show_badge = C.bool(value.ShowBadge)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type NotificationRequest struct {
+	Tag         string
+	Title       string
+	Subtitle    string
+	Body        string
+	ChannelID   string
+	Payload     string
+	Actions     []string
+	IsSilent    bool
+	BadgeNumber int32
+	DelayMs     int64
+}
+
+func fromCNotificationRequest(raw C.native_notification_request_t) NotificationRequest {
+	return NotificationRequest{
+		Tag:         C.GoString(raw.tag),
+		Title:       C.GoString(raw.title),
+		Subtitle:    C.GoString(raw.subtitle),
+		Body:        C.GoString(raw.body),
+		ChannelID:   C.GoString(raw.channel_id),
+		Payload:     C.GoString(raw.payload),
+		Actions:     stringsFromC(raw.actions),
+		IsSilent:    bool(raw.is_silent),
+		BadgeNumber: int32(raw.badge_number),
+		DelayMs:     int64(raw.delay_ms),
+	}
+}
+func toCNotificationRequest(value NotificationRequest) (C.native_notification_request_t, func()) {
+	var raw C.native_notification_request_t
+	var cleanup []func()
+	cField0 := C.CString(value.Tag)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField0)) })
+	raw.tag = cField0
+	cField1 := C.CString(value.Title)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField1)) })
+	raw.title = cField1
+	cField2 := C.CString(value.Subtitle)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField2)) })
+	raw.subtitle = cField2
+	cField3 := C.CString(value.Body)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField3)) })
+	raw.body = cField3
+	cField4 := C.CString(value.ChannelID)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField4)) })
+	raw.channel_id = cField4
+	cField5 := C.CString(value.Payload)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField5)) })
+	raw.payload = cField5
+	cField6, cField6Cleanup := stringsToC(value.Actions)
+	cleanup = append(cleanup, func() { cField6Cleanup() })
+	raw.actions = cField6
+	raw.is_silent = C.bool(value.IsSilent)
+	raw.badge_number = C.int(value.BadgeNumber)
+	raw.delay_ms = C.longlong(value.DelayMs)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
 // NotificationEventType identifies the active event variant.
 type NotificationEventType int32
 
@@ -2884,11 +3658,13 @@ const (
 // NotificationEvent copies an event payload. Handle fields are borrowed until the callback returns.
 // Only fields belonging to Type are populated.
 type NotificationEvent struct {
-	Type     NotificationEventType
-	Argument string
-	Tag      string
-	Reason   NotificationCloseReason
-	Message  string
+	Type        NotificationEventType
+	Argument    string
+	Tag         string
+	ActionIndex int32
+	Payload     string
+	Reason      NotificationCloseReason
+	Message     string
 }
 
 func fromCNotificationEvent(raw *C.native_notification_event_t) NotificationEvent {
@@ -2896,6 +3672,9 @@ func fromCNotificationEvent(raw *C.native_notification_event_t) NotificationEven
 	switch value.Type {
 	case NotificationEventActivated:
 		value.Argument = C.GoString(C.go_native_notification_event_t_activated_Argument(raw))
+		value.Tag = C.GoString(C.go_native_notification_event_t_activated_Tag(raw))
+		value.ActionIndex = int32(C.go_native_notification_event_t_activated_ActionIndex(raw))
+		value.Payload = C.GoString(C.go_native_notification_event_t_activated_Payload(raw))
 	case NotificationEventShown:
 		value.Tag = C.GoString(C.go_native_notification_event_t_shown_Tag(raw))
 	case NotificationEventClosed:
@@ -2944,6 +3723,52 @@ func (nm notificationManager) InitializeForApp(appName string, shortcutPolicy No
 func (nm notificationManager) Shutdown() {
 	C.native_notification_manager_shutdown()
 }
+func (nm notificationManager) PermissionStatusAsync(callback func(NotificationPermissionResult)) {
+	var cArg0Fn C.native_notification_manager_get_permission_status_async_callback_t
+	var cArg0Data unsafe.Pointer
+	var cArg0Release C.native_release_user_data_t
+	if callback != nil {
+		cArg0Data = newCallback(callback)
+		cArg0Fn = C.native_notification_manager_get_permission_status_async_callback_t(C.go_get_native_notification_manager_get_permission_status_async_callback_t())
+		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_notification_manager_get_permission_status_async(cArg0Fn, cArg0Data, cArg0Release)
+}
+func (nm notificationManager) RequestPermissionAsync(options NotificationPermissionOptions, callback func(NotificationPermissionResult)) {
+	cArg0, cArg0Cleanup := toCNotificationPermissionOptions(options)
+	defer cArg0Cleanup()
+	var cArg1Fn C.native_notification_manager_request_permission_async_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if callback != nil {
+		cArg1Data = newCallback(callback)
+		cArg1Fn = C.native_notification_manager_request_permission_async_callback_t(C.go_get_native_notification_manager_request_permission_async_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_notification_manager_request_permission_async(cArg0, cArg1Fn, cArg1Data, cArg1Release)
+}
+func (nm notificationManager) RegisterChannel(channel NotificationChannel) error {
+	cArg0, cArg0Cleanup := toCNotificationChannel(channel)
+	defer cArg0Cleanup()
+	result := C.native_notification_manager_register_channel(cArg0)
+	if !bool(result) {
+		return nativeError("NotificationManager.RegisterChannel")
+	}
+	return nil
+}
+func (nm notificationManager) PostAsync(request NotificationRequest, callback func(bool)) {
+	cArg0, cArg0Cleanup := toCNotificationRequest(request)
+	defer cArg0Cleanup()
+	var cArg1Fn C.native_notification_manager_post_async_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if callback != nil {
+		cArg1Data = newCallback(callback)
+		cArg1Fn = C.native_notification_manager_post_async_callback_t(C.go_get_native_notification_manager_post_async_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_notification_manager_post_async(cArg0, cArg1Fn, cArg1Data, cArg1Release)
+}
 func (nm notificationManager) Show(title, message, tag, buttonLabel string) error {
 	cArg0 := C.CString(title)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -2982,6 +3807,13 @@ func (nm notificationManager) Remove(tag string) error {
 	result := C.native_notification_manager_remove(cArg0)
 	if !bool(result) {
 		return nativeError("NotificationManager.Remove")
+	}
+	return nil
+}
+func (nm notificationManager) RemoveAll() error {
+	result := C.native_notification_manager_remove_all()
+	if !bool(result) {
+		return nativeError("NotificationManager.RemoveAll")
 	}
 	return nil
 }
@@ -6148,29 +6980,43 @@ const (
 	ResizeEdgeBottomRight ResizeEdge = 7
 )
 
+type WindowOrientation int32
+
+const (
+	WindowOrientationUnspecified       WindowOrientation = 0
+	WindowOrientationPortrait          WindowOrientation = 1
+	WindowOrientationLandscape         WindowOrientation = 2
+	WindowOrientationPortraitInverted  WindowOrientation = 3
+	WindowOrientationLandscapeInverted WindowOrientation = 4
+	WindowOrientationSensor            WindowOrientation = 5
+	WindowOrientationSensorLandscape   WindowOrientation = 6
+	WindowOrientationUserLocked        WindowOrientation = 7
+)
+
 // WindowEventType identifies the active event variant.
 type WindowEventType int32
 
 const (
-	WindowEventFocused            WindowEventType = 0
-	WindowEventBlurred            WindowEventType = 1
-	WindowEventMinimized          WindowEventType = 2
-	WindowEventMaximized          WindowEventType = 3
-	WindowEventRestored           WindowEventType = 4
-	WindowEventMoved              WindowEventType = 5
-	WindowEventResized            WindowEventType = 6
-	WindowEventCreated            WindowEventType = 7
-	WindowEventClosed             WindowEventType = 8
-	WindowEventEnteredFullScreen  WindowEventType = 9
-	WindowEventExitedFullScreen   WindowEventType = 10
-	WindowEventCloseRequested     WindowEventType = 11
-	WindowEventPropertyChanged    WindowEventType = 12
-	WindowEventOcclusionChanged   WindowEventType = 13
-	WindowEventDocked             WindowEventType = 14
-	WindowEventUndocked           WindowEventType = 15
-	WindowEventScaleFactorChanged WindowEventType = 16
-	WindowEventDismissRequested   WindowEventType = 17
-	WindowEventModifiersChanged   WindowEventType = 18
+	WindowEventFocused               WindowEventType = 0
+	WindowEventBlurred               WindowEventType = 1
+	WindowEventMinimized             WindowEventType = 2
+	WindowEventMaximized             WindowEventType = 3
+	WindowEventRestored              WindowEventType = 4
+	WindowEventMoved                 WindowEventType = 5
+	WindowEventResized               WindowEventType = 6
+	WindowEventCreated               WindowEventType = 7
+	WindowEventClosed                WindowEventType = 8
+	WindowEventEnteredFullScreen     WindowEventType = 9
+	WindowEventExitedFullScreen      WindowEventType = 10
+	WindowEventCloseRequested        WindowEventType = 11
+	WindowEventPropertyChanged       WindowEventType = 12
+	WindowEventOcclusionChanged      WindowEventType = 13
+	WindowEventDocked                WindowEventType = 14
+	WindowEventUndocked              WindowEventType = 15
+	WindowEventScaleFactorChanged    WindowEventType = 16
+	WindowEventDismissRequested      WindowEventType = 17
+	WindowEventModifiersChanged      WindowEventType = 18
+	WindowEventSafeAreaInsetsChanged WindowEventType = 19
 )
 
 // WindowEvent copies an event payload. Handle fields are borrowed until the callback returns.
@@ -6186,6 +7032,8 @@ type WindowEvent struct {
 	Side           WindowDockSide
 	ScaleFactor    float64
 	Modifiers      uint32
+	SafeAreaInsets EdgeInsets
+	KeyboardInsets EdgeInsets
 }
 
 func fromCWindowEvent(raw *C.native_window_event_t) WindowEvent {
@@ -6219,6 +7067,9 @@ func fromCWindowEvent(raw *C.native_window_event_t) WindowEvent {
 	case WindowEventDismissRequested:
 	case WindowEventModifiersChanged:
 		value.Modifiers = uint32(C.go_native_window_event_t_modifiers_changed_Modifiers(raw))
+	case WindowEventSafeAreaInsetsChanged:
+		value.SafeAreaInsets = fromCEdgeInsets(C.go_native_window_event_t_safe_area_insets_changed_SafeAreaInsets(raw))
+		value.KeyboardInsets = fromCEdgeInsets(C.go_native_window_event_t_safe_area_insets_changed_KeyboardInsets(raw))
 	}
 	return value
 }
@@ -6937,6 +7788,69 @@ func (w *Window) StartDragging() {
 func (w *Window) StartResizing(edge ResizeEdge) {
 	C.native_window_start_resizing(C.native_window_t(w.nativeHandleValue()), C.native_resize_edge_t(edge))
 }
+func (w *Window) SafeAreaInsets() EdgeInsets {
+	result := C.native_window_get_safe_area_insets(C.native_window_t(w.nativeHandleValue()))
+	return fromCEdgeInsets(result)
+}
+func (w *Window) KeyboardInsets() EdgeInsets {
+	result := C.native_window_get_keyboard_insets(C.native_window_t(w.nativeHandleValue()))
+	return fromCEdgeInsets(result)
+}
+func (w *Window) SetEdgeToEdge(isEdgeToEdge bool) error {
+	result := C.native_window_set_edge_to_edge(C.native_window_t(w.nativeHandleValue()), C.bool(isEdgeToEdge))
+	if !bool(result) {
+		return nativeError("Window.SetEdgeToEdge")
+	}
+	return nil
+}
+func (w *Window) IsEdgeToEdge() bool {
+	result := C.native_window_is_edge_to_edge(C.native_window_t(w.nativeHandleValue()))
+	return bool(result)
+}
+func (w *Window) SetSystemBarContentBrightness(brightness Brightness) error {
+	result := C.native_window_set_system_bar_content_brightness(C.native_window_t(w.nativeHandleValue()), C.native_brightness_t(brightness))
+	if !bool(result) {
+		return nativeError("Window.SetSystemBarContentBrightness")
+	}
+	return nil
+}
+func (w *Window) SystemBarContentBrightness() Brightness {
+	result := C.native_window_get_system_bar_content_brightness(C.native_window_t(w.nativeHandleValue()))
+	return Brightness(result)
+}
+func (w *Window) SetKeepScreenOn(isKeepScreenOn bool) error {
+	result := C.native_window_set_keep_screen_on(C.native_window_t(w.nativeHandleValue()), C.bool(isKeepScreenOn))
+	if !bool(result) {
+		return nativeError("Window.SetKeepScreenOn")
+	}
+	return nil
+}
+func (w *Window) IsKeepScreenOn() bool {
+	result := C.native_window_is_keep_screen_on(C.native_window_t(w.nativeHandleValue()))
+	return bool(result)
+}
+func (w *Window) SetPreferredOrientation(orientation WindowOrientation) error {
+	result := C.native_window_set_preferred_orientation(C.native_window_t(w.nativeHandleValue()), C.native_window_orientation_t(orientation))
+	if !bool(result) {
+		return nativeError("Window.SetPreferredOrientation")
+	}
+	return nil
+}
+func (w *Window) PreferredOrientation() WindowOrientation {
+	result := C.native_window_get_preferred_orientation(C.native_window_t(w.nativeHandleValue()))
+	return WindowOrientation(result)
+}
+func (w *Window) SetScreenLuminance(luminance float64) error {
+	result := C.native_window_set_screen_luminance(C.native_window_t(w.nativeHandleValue()), C.double(luminance))
+	if !bool(result) {
+		return nativeError("Window.SetScreenLuminance")
+	}
+	return nil
+}
+func (w *Window) ScreenLuminance() float64 {
+	result := C.native_window_get_screen_luminance(C.native_window_t(w.nativeHandleValue()))
+	return float64(result)
+}
 func (w *Window) NativeObject() unsafe.Pointer {
 	return C.native_window_get_native_object(C.native_window_t(w.nativeHandleValue()))
 }
@@ -6956,6 +7870,156 @@ func (w *Window) RemoveListener(id ListenerID) error {
 		return nativeError("Window.RemoveListener")
 	}
 	return nil
+}
+
+type WebAuthStatus int32
+
+const (
+	WebAuthStatusCompleted                  WebAuthStatus = 0
+	WebAuthStatusUserCanceled               WebAuthStatus = 1
+	WebAuthStatusInvalidURL                 WebAuthStatus = 2
+	WebAuthStatusPresentationContextMissing WebAuthStatus = 3
+	WebAuthStatusSessionAlreadyActive       WebAuthStatus = 4
+	WebAuthStatusBrowserUnavailable         WebAuthStatus = 5
+	WebAuthStatusFailed                     WebAuthStatus = 6
+)
+
+type WebAuthResult struct {
+	Status       WebAuthStatus
+	CallbackURL  string
+	ErrorMessage string
+}
+
+func fromCWebAuthResult(raw C.native_web_auth_result_t) WebAuthResult {
+	return WebAuthResult{
+		Status:       WebAuthStatus(raw.status),
+		CallbackURL:  C.GoString(raw.callback_url),
+		ErrorMessage: C.GoString(raw.error_message),
+	}
+}
+func toCWebAuthResult(value WebAuthResult) (C.native_web_auth_result_t, func()) {
+	var raw C.native_web_auth_result_t
+	var cleanup []func()
+	raw.status = C.native_web_auth_status_t(value.Status)
+	cField1 := C.CString(value.CallbackURL)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField1)) })
+	raw.callback_url = cField1
+	cField2 := C.CString(value.ErrorMessage)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField2)) })
+	raw.error_message = cField2
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type WebAuthSession struct{ *nativeHandle }
+
+func wrapWebAuthSession(value uint64, borrowed bool) *WebAuthSession {
+	if value == 0 {
+		return nil
+	}
+	return wrapWebAuthSessionState(newNativeHandle(value, borrowed))
+}
+func wrapWebAuthSessionState(state *nativeHandle) *WebAuthSession {
+	return &WebAuthSession{state}
+}
+func (was *WebAuthSession) nativeHandleValue() uint64 {
+	if was == nil || was.nativeHandle == nil {
+		return 0
+	}
+	return was.nativeHandle.nativeHandleValue()
+}
+func (was *WebAuthSession) Release() {
+	if was.nativeHandleValue() != 0 {
+		releaseNativeHandle(was.nativeHandle, func(v uint64) { C.native_web_auth_session_free(C.native_web_auth_session_t(v)) })
+	}
+}
+func NewWebAuthSession(authURL, callbackScheme string) (*WebAuthSession, error) {
+	cArg0 := C.CString(authURL)
+	defer C.free(unsafe.Pointer(cArg0))
+	cArg1 := C.CString(callbackScheme)
+	defer C.free(unsafe.Pointer(cArg1))
+	result := C.native_web_auth_session_create(cArg0, cArg1)
+	if result == 0 {
+		return nil, nativeError("NewWebAuthSession")
+	}
+	return wrapWebAuthSession(uint64(result), false), nil
+}
+func WebAuthSessionIsSupported() bool {
+	result := C.native_web_auth_session_is_supported()
+	return bool(result)
+}
+func WebAuthSessionIsEphemeralSupported() bool {
+	result := C.native_web_auth_session_is_ephemeral_supported()
+	return bool(result)
+}
+func (was *WebAuthSession) AuthURL() string {
+	result := C.native_web_auth_session_get_auth_url(C.native_web_auth_session_t(was.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (was *WebAuthSession) CallbackScheme() string {
+	result := C.native_web_auth_session_get_callback_scheme(C.native_web_auth_session_t(was.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (was *WebAuthSession) SetCallbackHTTPSTarget(host, path string) {
+	cArg0 := C.CString(host)
+	defer C.free(unsafe.Pointer(cArg0))
+	cArg1 := C.CString(path)
+	defer C.free(unsafe.Pointer(cArg1))
+	C.native_web_auth_session_set_callback_https_target(C.native_web_auth_session_t(was.nativeHandleValue()), cArg0, cArg1)
+}
+func (was *WebAuthSession) CallbackHTTPSHost() string {
+	result := C.native_web_auth_session_get_callback_https_host(C.native_web_auth_session_t(was.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (was *WebAuthSession) CallbackHTTPSPath() string {
+	result := C.native_web_auth_session_get_callback_https_path(C.native_web_auth_session_t(was.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (was *WebAuthSession) SetPrefersEphemeral(isEphemeral bool) {
+	C.native_web_auth_session_set_prefers_ephemeral(C.native_web_auth_session_t(was.nativeHandleValue()), C.bool(isEphemeral))
+}
+func (was *WebAuthSession) PrefersEphemeral() error {
+	result := C.native_web_auth_session_prefers_ephemeral(C.native_web_auth_session_t(was.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("WebAuthSession.PrefersEphemeral")
+	}
+	return nil
+}
+func (was *WebAuthSession) SetParentWindow(window *Window) {
+	C.native_web_auth_session_set_parent_window(C.native_web_auth_session_t(was.nativeHandleValue()), C.native_window_t(window.nativeHandleValue()))
+}
+func (was *WebAuthSession) ParentWindow() *Window {
+	result := C.native_web_auth_session_get_parent_window(C.native_web_auth_session_t(was.nativeHandleValue()))
+	return wrapWindow(uint64(result), false)
+}
+func (was *WebAuthSession) IsActive() bool {
+	result := C.native_web_auth_session_is_active(C.native_web_auth_session_t(was.nativeHandleValue()))
+	return bool(result)
+}
+func (was *WebAuthSession) Start(callback func(WebAuthResult)) error {
+	var cArg0Fn C.native_web_auth_session_start_callback_t
+	var cArg0Data unsafe.Pointer
+	var cArg0Release C.native_release_user_data_t
+	if callback != nil {
+		cArg0Data = newCallback(callback)
+		cArg0Fn = C.native_web_auth_session_start_callback_t(C.go_get_native_web_auth_session_start_callback_t())
+		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	result := C.native_web_auth_session_start(C.native_web_auth_session_t(was.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
+	if !bool(result) {
+		return nativeError("WebAuthSession.Start")
+	}
+	return nil
+}
+func (was *WebAuthSession) Cancel() {
+	C.native_web_auth_session_cancel(C.native_web_auth_session_t(was.nativeHandleValue()))
 }
 
 type windowManager struct{}
@@ -8954,6 +10018,13 @@ func listMenuItemFromC(raw C.native_menu_item_list_t, borrowed bool) []*MenuItem
 	}
 	return result
 }
+func listPickedContactFromC(raw C.native_picked_contact_list_t, borrowed bool) []*PickedContact {
+	result := make([]*PickedContact, int(raw.count))
+	for i, handle := range unsafe.Slice(raw.picked_contacts, int(raw.count)) {
+		result[i] = wrapPickedContact(uint64(handle), borrowed)
+	}
+	return result
+}
 func listRunningApplicationFromC(raw C.native_running_application_list_t, borrowed bool) []*RunningApplication {
 	result := make([]*RunningApplication, int(raw.count))
 	for i, handle := range unsafe.Slice(raw.running_applications, int(raw.count)) {
@@ -8995,6 +10066,25 @@ func listWindowFromC(raw C.native_window_list_t, borrowed bool) []*Window {
 		result[i] = wrapWindow(uint64(handle), borrowed)
 	}
 	return result
+}
+
+//export goCall_native_biometric_auth_authenticate_callback_t
+func goCall_native_biometric_auth_authenticate_callback_t(handle C.uintptr_t, arg0 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	if arg0 == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(BiometricAuthResult))(fromCBiometricAuthResult(*(*C.native_biometric_auth_result_t)(arg0)))
+	accept = true
 }
 
 //export goCall_native_checkbox_set_changed_handler_callback_t
@@ -9251,10 +10341,82 @@ func goCall_native_clipboard_write_text_async_callback_t(handle C.uintptr_t, arg
 	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
 }
 
+//export goCall_native_contact_picker_pick_contacts_callback_t
+func goCall_native_contact_picker_pick_contacts_callback_t(handle C.uintptr_t, arg0 C.native_contact_pick_session_t, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	cgo.Handle(handle).Value().(func(*ContactPickSession))(wrapContactPickSession(uint64(C.native_handle_retain(arg0)), false))
+	accept = true
+}
+
 //export goCall_native_file_dialog_open_async_callback_t
 func goCall_native_file_dialog_open_async_callback_t(handle C.uintptr_t, arg0 C.bool) {
 	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
+//export goCall_native_in_app_review_open_store_listing_callback_t
+func goCall_native_in_app_review_open_store_listing_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	defer func() { _ = recover() }()
+	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
+//export goCall_native_in_app_review_request_review_callback_t
+func goCall_native_in_app_review_request_review_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	defer func() { _ = recover() }()
+	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
+//export goCall_native_notification_manager_get_permission_status_async_callback_t
+func goCall_native_notification_manager_get_permission_status_async_callback_t(handle C.uintptr_t, arg0 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	if arg0 == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(NotificationPermissionResult))(fromCNotificationPermissionResult(*(*C.native_notification_permission_result_t)(arg0)))
+	accept = true
+}
+
+//export goCall_native_notification_manager_post_async_callback_t
+func goCall_native_notification_manager_post_async_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	defer func() { _ = recover() }()
+	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
+//export goCall_native_notification_manager_request_permission_async_callback_t
+func goCall_native_notification_manager_request_permission_async_callback_t(handle C.uintptr_t, arg0 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	if arg0 == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(NotificationPermissionResult))(fromCNotificationPermissionResult(*(*C.native_notification_permission_result_t)(arg0)))
+	accept = true
 }
 
 //export goCall_native_picker_set_selection_changed_handler_callback_t
@@ -9337,6 +10499,25 @@ func goCall_native_toggle_set_changed_handler_callback_t(handle C.uintptr_t, arg
 	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
 }
 
+//export goCall_native_url_opener_open_async_callback_t
+func goCall_native_url_opener_open_async_callback_t(handle C.uintptr_t, arg0 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	if arg0 == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(URLOpenResult))(fromCURLOpenResult(*(*C.native_url_open_result_t)(arg0)))
+	accept = true
+}
+
 //export goCall_native_virtual_list_set_bind_slot_handler_callback_t
 func goCall_native_virtual_list_set_bind_slot_handler_callback_t(handle C.uintptr_t, arg0 C.longlong, arg1 C.int) {
 	defer func() { _ = recover() }()
@@ -9359,6 +10540,25 @@ func goCall_native_virtual_list_set_scrolled_handler_callback_t(handle C.uintptr
 func goCall_native_virtual_list_set_teardown_slot_handler_callback_t(handle C.uintptr_t, arg0 C.longlong) {
 	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func(int64))(int64(arg0))
+}
+
+//export goCall_native_web_auth_session_start_callback_t
+func goCall_native_web_auth_session_start_callback_t(handle C.uintptr_t, arg0 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	if arg0 == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(WebAuthResult))(fromCWebAuthResult(*(*C.native_web_auth_result_t)(arg0)))
+	accept = true
 }
 
 //export goCall_native_window_manager_set_will_hide_hook_callback_t

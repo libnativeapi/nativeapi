@@ -18,6 +18,8 @@ export interface ClipboardData {
   rtf?: string | null;
   image?: Image | null;
   filePaths?: string[];
+  isConcealed: boolean;
+  isLocalOnly: boolean;
 }
 
 export type ClipboardEvent =

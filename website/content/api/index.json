@@ -534,6 +534,27 @@
       ]
     },
     {
+      "id": "in_app_review",
+      "header": "in_app_review.h",
+      "items": [
+        {
+          "key": "InAppReview",
+          "kind": "singleton",
+          "summary": "Requests native in-app review prompts and opens platform app store listing pages.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "file_manager",
       "header": "file_manager.h",
       "items": [
@@ -635,7 +656,7 @@
         {
           "key": "ProtocolHandler",
           "kind": "singleton",
-          "summary": "Receives URLs of the application's custom schemes (deep links).",
+          "summary": "Receives inbound custom-scheme URLs (`myapp://...`) and associated-domain HTTPS links (Android App Links, iOS Universal Links, OpenHarmony App Linking).",
           "languages": [
             "cpp",
             "csharp",
@@ -650,7 +671,7 @@
         {
           "key": "ProtocolHandlerEvent",
           "kind": "event",
-          "summary": "Base class for incoming custom protocol (deep link) notifications.",
+          "summary": "Base class for incoming custom protocol and associated-domain link notifications.",
           "languages": [
             "cpp",
             "csharp",
@@ -693,6 +714,168 @@
           "key": "DeviceInfo",
           "kind": "singleton",
           "summary": "Read-only description of the machine the process runs on.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "network_monitor",
+      "header": "network_monitor.h",
+      "items": [
+        {
+          "key": "NetworkMonitor",
+          "kind": "singleton",
+          "summary": "Monitors system network connectivity, transport media, metered/low-data state, and delivers deduplicated change notifications on the platform main thread.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NetworkState",
+          "kind": "struct",
+          "summary": "Pure POD snapshot of current network state (zero heap ownership across Event C ABI).",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NetworkConnectivity",
+          "kind": "enum",
+          "summary": "Overall network connectivity level reported by the operating system.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NetworkTransport",
+          "kind": "enum",
+          "summary": "Underlying network transport medium.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "CellularGeneration",
+          "kind": "enum",
+          "summary": "Active cellular radio access generation.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NetworkEvent",
+          "kind": "event",
+          "summary": "Base class for network monitoring events.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "power_monitor",
+      "header": "power_monitor.h",
+      "items": [
+        {
+          "key": "PowerMonitor",
+          "kind": "singleton",
+          "summary": "Singleton monitor for system battery, power-save mode, thermal state, and suspend/resume transitions.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "BatteryState",
+          "kind": "enum",
+          "summary": "Charging and presence state of the system battery.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ThermalState",
+          "kind": "enum",
+          "summary": "System thermal pressure / throttling state.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "PowerEvent",
+          "kind": "event",
+          "summary": "Base class for power, battery, thermal, and system sleep/wake events.",
           "languages": [
             "cpp",
             "csharp",
@@ -941,6 +1124,116 @@
       ]
     },
     {
+      "id": "biometric_auth",
+      "header": "biometric_auth.h",
+      "items": [
+        {
+          "key": "BiometricAuth",
+          "kind": "singleton",
+          "summary": "Cross-platform biometric and device-credential user authentication.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "BiometricAuthOptions",
+          "kind": "struct",
+          "summary": "Configuration options for a biometric authentication prompt.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "BiometricAuthResult",
+          "kind": "struct",
+          "summary": "Outcome payload delivered when an authentication request settles.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "BiometricType",
+          "kind": "enum",
+          "summary": "Biometric hardware modality supported by the device.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "BiometricAvailability",
+          "kind": "enum",
+          "summary": "Readiness state of biometric authentication on the current device.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "BiometricAuthStatus",
+          "kind": "enum",
+          "summary": "Final outcome of a biometric or device-credential authentication request.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "BiometricAuthRequestId",
+          "kind": "alias",
+          "summary": "Opaque identifier for an in-flight biometric authentication request.",
+          "languages": [
+            "cpp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "launch_at_login",
       "header": "launch_at_login.h",
       "items": [
@@ -1047,13 +1340,139 @@
       ]
     },
     {
+      "id": "contact_picker",
+      "header": "contact_picker.h",
+      "items": [
+        {
+          "key": "PickedContact",
+          "kind": "class",
+          "summary": "Immutable user-selected contact entry returned by ContactPicker.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ContactPickSession",
+          "kind": "class",
+          "summary": "Immutable snapshot of a completed system contact picker session.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ContactPicker",
+          "kind": "singleton",
+          "summary": "Zero-permission system contact picker singleton.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ContactPickStatus",
+          "kind": "enum",
+          "summary": "Completion status of a system contact picker session.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "notification_manager",
       "header": "notification_manager.h",
       "items": [
         {
           "key": "NotificationManager",
           "kind": "singleton",
-          "summary": "Posts system notifications. Subscribe before initialization for activation events. Desktop calls belong on the UI thread. Events use the main dispatcher.",
+          "summary": "Posts system notifications across desktop and mobile platforms. Subscribe before initialization to receive cold-launch activation events. Desktop calls belong on the UI thread. Events and async callbacks use the main dispatcher.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NotificationPermissionOptions",
+          "kind": "struct",
+          "summary": "Options for requesting notification authorization.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NotificationPermissionResult",
+          "kind": "struct",
+          "summary": "Result of a notification permission query or request. Value wrapper required by codegen (avoids bare scalar Enum callback C++ type mismatch).",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NotificationChannel",
+          "kind": "struct",
+          "summary": "Configuration for a notification channel (Android) or slot (OpenHarmony).",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NotificationRequest",
+          "kind": "struct",
+          "summary": "Structured local notification request.",
           "languages": [
             "cpp",
             "csharp",
@@ -1084,6 +1503,36 @@
           "key": "NotificationCloseReason",
           "kind": "enum",
           "summary": "Reason reported by the desktop notification service.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NotificationPermissionStatus",
+          "kind": "enum",
+          "summary": "Authorization state for system notifications.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NotificationImportance",
+          "kind": "enum",
+          "summary": "Importance level for a notification channel or slot.",
           "languages": [
             "cpp",
             "csharp",
@@ -2168,6 +2617,21 @@
           ]
         },
         {
+          "key": "WindowOrientation",
+          "kind": "enum",
+          "summary": "Preferred orientation policy for a top-level window or scene.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
           "key": "WindowEvent",
           "kind": "event",
           "summary": "Base class for all window-related events",
@@ -2216,6 +2680,57 @@
           "summary": "Native window-server number; distinct from nativeapi's WindowId.",
           "languages": [
             "cpp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "web_auth_session",
+      "header": "web_auth_session.h",
+      "items": [
+        {
+          "key": "WebAuthSession",
+          "kind": "class",
+          "summary": "System secure browser authentication session for OAuth 2.0 / OIDC / SSO (IdTypeTag = 48).",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "WebAuthResult",
+          "kind": "struct",
+          "summary": "Result delivered once when a WebAuthSession finishes or fails.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "WebAuthStatus",
+          "kind": "enum",
+          "summary": "Outcome status of a WebAuthSession authentication attempt.",
+          "languages": [
+            "cpp",
+            "csharp",
             "dart",
             "go",
             "js",

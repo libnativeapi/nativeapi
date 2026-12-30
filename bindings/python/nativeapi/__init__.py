@@ -45,6 +45,15 @@ from .audio_capturer import (
     AudioCaptureStoppedEvent,
     RunningApplication,
 )
+from .biometric_auth import (
+    BiometricAuth,
+    BiometricAuthOptions,
+    BiometricAuthRequestId,
+    BiometricAuthResult,
+    BiometricAuthStatus,
+    BiometricAvailability,
+    BiometricType,
+)
 from .canvas_view import (
     CanvasView,
     GradientStop,
@@ -63,6 +72,12 @@ from .clipboard import (
 )
 from .color import (
     Color,
+)
+from .contact_picker import (
+    ContactPicker,
+    ContactPickSession,
+    ContactPickStatus,
+    PickedContact,
 )
 from .device_info import (
     DeviceInfo,
@@ -132,6 +147,9 @@ from .geometry import (
 from .image import (
     Image,
 )
+from .in_app_review import (
+    InAppReview,
+)
 from .keyboard import (
     KeyboardAccelerator,
     KeyboardEvent,
@@ -167,13 +185,28 @@ from .message_dialog import (
     MessageDialog,
     MessageDialogResult,
 )
+from .network_monitor import (
+    CellularGeneration,
+    NetworkChangedEvent,
+    NetworkConnectivity,
+    NetworkEvent,
+    NetworkMonitor,
+    NetworkState,
+    NetworkTransport,
+)
 from .notification_manager import (
     NotificationActivatedEvent,
+    NotificationChannel,
     NotificationClosedEvent,
     NotificationCloseReason,
     NotificationEvent,
     NotificationFailedEvent,
+    NotificationImportance,
     NotificationManager,
+    NotificationPermissionOptions,
+    NotificationPermissionResult,
+    NotificationPermissionStatus,
+    NotificationRequest,
     NotificationShortcutPolicy,
     NotificationShownEvent,
 )
@@ -184,6 +217,17 @@ from .positioning_strategy import (
     PopupLayoutResult,
     PositioningStrategy,
     PositioningStrategyType,
+)
+from .power_monitor import (
+    BatteryState,
+    PowerBatteryChangedEvent,
+    PowerEvent,
+    PowerMonitor,
+    PowerSaveModeChangedEvent,
+    PowerThermalStateChangedEvent,
+    SystemResumedEvent,
+    SystemSuspendedEvent,
+    ThermalState,
 )
 from .preferences import (
     Preferences,
@@ -308,6 +352,11 @@ from .view_controls import (
 from .virtual_list import (
     VirtualList,
 )
+from .web_auth_session import (
+    WebAuthResult,
+    WebAuthSession,
+    WebAuthStatus,
+)
 from .window import (
     Brightness,
     ResizeEdge,
@@ -336,10 +385,12 @@ from .window import (
     WindowNumber,
     WindowOcclusionChangedEvent,
     WindowOcclusionState,
+    WindowOrientation,
     WindowProperty,
     WindowPropertyChangedEvent,
     WindowResizedEvent,
     WindowRestoredEvent,
+    WindowSafeAreaInsetsChangedEvent,
     WindowScaleFactorChangedEvent,
     WindowUndockedEvent,
 )
@@ -394,6 +445,14 @@ __all__ = [
     "AudioCaptureSamplesEvent",
     "AudioCaptureStoppedEvent",
     "AudioCapturer",
+    "BatteryState",
+    "BiometricAuth",
+    "BiometricAuthOptions",
+    "BiometricAuthRequestId",
+    "BiometricAuthResult",
+    "BiometricAuthStatus",
+    "BiometricAvailability",
+    "BiometricType",
     "Brightness",
     "Button",
     "ButtonClickedEvent",
@@ -401,6 +460,7 @@ __all__ = [
     "CaptureSource",
     "CaptureSourceSelectionOptions",
     "CaptureSourceType",
+    "CellularGeneration",
     "Checkbox",
     "Clipboard",
     "ClipboardChangedEvent",
@@ -408,6 +468,9 @@ __all__ = [
     "ClipboardEvent",
     "ClipboardScope",
     "Color",
+    "ContactPickSession",
+    "ContactPickStatus",
+    "ContactPicker",
     "ContextMenuTrigger",
     "ControlSize",
     "ControlSizingMetrics",
@@ -457,6 +520,7 @@ __all__ = [
     "GradientStop",
     "Image",
     "ImageView",
+    "InAppReview",
     "KeyPressedEvent",
     "KeyReleasedEvent",
     "KeyboardAccelerator",
@@ -486,21 +550,39 @@ __all__ = [
     "ModifierKeysChangedEvent",
     "NativeApiError",
     "NativeObject",
+    "NetworkChangedEvent",
+    "NetworkConnectivity",
+    "NetworkEvent",
+    "NetworkMonitor",
+    "NetworkState",
+    "NetworkTransport",
     "NotificationActivatedEvent",
+    "NotificationChannel",
     "NotificationCloseReason",
     "NotificationClosedEvent",
     "NotificationEvent",
     "NotificationFailedEvent",
+    "NotificationImportance",
     "NotificationManager",
+    "NotificationPermissionOptions",
+    "NotificationPermissionResult",
+    "NotificationPermissionStatus",
+    "NotificationRequest",
     "NotificationShortcutPolicy",
     "NotificationShownEvent",
     "PathCommand",
+    "PickedContact",
     "Picker",
     "Placement",
     "Point",
     "PopupLayoutResult",
     "PositioningStrategy",
     "PositioningStrategyType",
+    "PowerBatteryChangedEvent",
+    "PowerEvent",
+    "PowerMonitor",
+    "PowerSaveModeChangedEvent",
+    "PowerThermalStateChangedEvent",
     "Preferences",
     "ProgressBar",
     "ProtocolHandler",
@@ -540,8 +622,10 @@ __all__ = [
     "Size",
     "Slider",
     "SystemFontInfo",
+    "SystemResumedEvent",
     "SystemSessionChangeReason",
     "SystemShutdownReason",
+    "SystemSuspendedEvent",
     "SystemTypography",
     "SystemTypographyChangedEvent",
     "SystemTypographyEvent",
@@ -566,6 +650,7 @@ __all__ = [
     "TextViewPasteRequestedEvent",
     "TextViewSubmitMode",
     "TextViewSubmittedEvent",
+    "ThermalState",
     "TitleBarStyle",
     "Toggle",
     "TrayIcon",
@@ -597,6 +682,9 @@ __all__ = [
     "ViewUpdatingEvent",
     "VirtualList",
     "VisualEffect",
+    "WebAuthResult",
+    "WebAuthSession",
+    "WebAuthStatus",
     "Window",
     "WindowBlurredEvent",
     "WindowCloseRequestedEvent",
@@ -626,10 +714,12 @@ __all__ = [
     "WindowNumber",
     "WindowOcclusionChangedEvent",
     "WindowOcclusionState",
+    "WindowOrientation",
     "WindowProperty",
     "WindowPropertyChangedEvent",
     "WindowResizedEvent",
     "WindowRestoredEvent",
+    "WindowSafeAreaInsetsChangedEvent",
     "WindowScaleFactorChangedEvent",
     "WindowShadow",
     "WindowShape",

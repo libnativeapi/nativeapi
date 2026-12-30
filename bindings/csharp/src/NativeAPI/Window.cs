@@ -93,6 +93,18 @@ public enum ResizeEdge
     BottomRight = 7,
 }
 
+public enum WindowOrientation
+{
+    Unspecified = 0,
+    Portrait = 1,
+    Landscape = 2,
+    PortraitInverted = 3,
+    LandscapeInverted = 4,
+    Sensor = 5,
+    SensorLandscape = 6,
+    UserLocked = 7,
+}
+
 /// <summary>One WindowEvent, in its concrete form.</summary>
 public abstract record WindowEvent
 {
@@ -117,6 +129,7 @@ public abstract record WindowEvent
     public sealed record ScaleFactorChanged(uint WindowId, double ScaleFactor) : WindowEvent;
     public sealed record DismissRequested(uint WindowId) : WindowEvent;
     public sealed record ModifiersChanged(uint WindowId, uint Modifiers) : WindowEvent;
+    public sealed record SafeAreaInsetsChanged(uint WindowId, EdgeInsets SafeAreaInsets, EdgeInsets KeyboardInsets) : WindowEvent;
 
     internal static WindowEvent? FromRaw(in native_window_event_t raw)
     {
@@ -141,6 +154,7 @@ public abstract record WindowEvent
             case 16: return new ScaleFactorChanged(raw.window_id, raw.data.scale_factor_changed.scale_factor);
             case 17: return new DismissRequested(raw.window_id);
             case 18: return new ModifiersChanged(raw.window_id, raw.data.modifiers_changed.modifiers);
+            case 19: return new SafeAreaInsetsChanged(raw.window_id, EdgeInsets.FromRaw(in raw.data.safe_area_insets_changed.safe_area_insets), EdgeInsets.FromRaw(in raw.data.safe_area_insets_changed.keyboard_insets));
             default: return null;
         }
     }
@@ -618,6 +632,30 @@ public sealed partial class Window : IDisposable
     public void StartDragging() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_start_dragging(__h));
 
     public void StartResizing(ResizeEdge edge) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_start_resizing(__h, (int)edge));
+
+    public EdgeInsets SafeAreaInsets => Interop.WithHandle(this, NativeHandle, __h => EdgeInsets.FromRaw(Interop.native_window_get_safe_area_insets(__h)));
+
+    public EdgeInsets KeyboardInsets => Interop.WithHandle(this, NativeHandle, __h => EdgeInsets.FromRaw(Interop.native_window_get_keyboard_insets(__h)));
+
+    public bool SetEdgeToEdge(bool isEdgeToEdge) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_set_edge_to_edge(__h, isEdgeToEdge));
+
+    public bool IsEdgeToEdge => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_is_edge_to_edge(__h));
+
+    public bool SetSystemBarContentBrightness(Brightness brightness) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_set_system_bar_content_brightness(__h, (int)brightness));
+
+    public Brightness SystemBarContentBrightness => Interop.WithHandle(this, NativeHandle, __h => (Brightness)Interop.native_window_get_system_bar_content_brightness(__h));
+
+    public bool SetKeepScreenOn(bool isKeepScreenOn) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_set_keep_screen_on(__h, isKeepScreenOn));
+
+    public bool IsKeepScreenOn => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_is_keep_screen_on(__h));
+
+    public bool SetPreferredOrientation(WindowOrientation orientation) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_set_preferred_orientation(__h, (int)orientation));
+
+    public WindowOrientation PreferredOrientation => Interop.WithHandle(this, NativeHandle, __h => (WindowOrientation)Interop.native_window_get_preferred_orientation(__h));
+
+    public bool SetScreenLuminance(double luminance) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_set_screen_luminance(__h, luminance));
+
+    public double ScreenLuminance => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_get_screen_luminance(__h));
 
     /// <summary>Platform-specific native object behind this handle.</summary>
     public IntPtr NativeObject => Interop.WithHandle(this, NativeHandle, Interop.native_window_get_native_object);

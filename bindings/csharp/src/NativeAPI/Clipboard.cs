@@ -17,19 +17,23 @@ public struct ClipboardData
     public string? Rtf;
     public Image? Image;
     public string[] FilePaths;
+    public bool IsConcealed;
+    public bool IsLocalOnly;
 
-    public ClipboardData(string? text, string? html, string? rtf, Image? image, string[] filePaths)
+    public ClipboardData(string? text, string? html, string? rtf, Image? image, string[] filePaths, bool isConcealed, bool isLocalOnly)
     {
         Text = text;
         Html = html;
         Rtf = rtf;
         Image = image;
         FilePaths = filePaths;
+        IsConcealed = isConcealed;
+        IsLocalOnly = isLocalOnly;
     }
 
     internal static ClipboardData FromRaw(in native_clipboard_data_t raw)
     {
-        return new ClipboardData(Marshal.PtrToStringUTF8(raw.text), Marshal.PtrToStringUTF8(raw.html), Marshal.PtrToStringUTF8(raw.rtf), Interop.RetainOwned(raw.image, static h => new Image(h)), Interop.ReadStringList(in raw.file_paths));
+        return new ClipboardData(Marshal.PtrToStringUTF8(raw.text), Marshal.PtrToStringUTF8(raw.html), Marshal.PtrToStringUTF8(raw.rtf), Interop.RetainOwned(raw.image, static h => new Image(h)), Interop.ReadStringList(in raw.file_paths), raw.is_concealed != 0, raw.is_local_only != 0);
     }
 
     internal native_clipboard_data_t ToRaw()
@@ -43,6 +47,8 @@ public struct ClipboardData
         raw.file_paths.count = new CLong(file_pathsValues.Length);
         raw.file_paths.items = Marshal.AllocCoTaskMem(IntPtr.Size * file_pathsValues.Length);
         for (var i = 0; i < file_pathsValues.Length; ++i) Marshal.WriteIntPtr(raw.file_paths.items, i * IntPtr.Size, Marshal.StringToCoTaskMemUTF8(file_pathsValues[i]));
+        raw.is_concealed = (byte)(IsConcealed ? 1 : 0);
+        raw.is_local_only = (byte)(IsLocalOnly ? 1 : 0);
         return raw;
     }
 

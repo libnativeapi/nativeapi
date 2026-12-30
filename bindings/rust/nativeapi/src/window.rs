@@ -41,6 +41,8 @@ define_enum!(VisualEffect, cnativeapi::native_visual_effect_t, None, None => NAT
 
 define_enum!(ResizeEdge, cnativeapi::native_resize_edge_t, Top, Top => NATIVE_RESIZE_EDGE_TOP = 0, Left => NATIVE_RESIZE_EDGE_LEFT = 1, Right => NATIVE_RESIZE_EDGE_RIGHT = 2, Bottom => NATIVE_RESIZE_EDGE_BOTTOM = 3, TopLeft => NATIVE_RESIZE_EDGE_TOP_LEFT = 4, TopRight => NATIVE_RESIZE_EDGE_TOP_RIGHT = 5, BottomLeft => NATIVE_RESIZE_EDGE_BOTTOM_LEFT = 6, BottomRight => NATIVE_RESIZE_EDGE_BOTTOM_RIGHT = 7);
 
+define_enum!(WindowOrientation, cnativeapi::native_window_orientation_t, Unspecified, Unspecified => NATIVE_WINDOW_ORIENTATION_UNSPECIFIED = 0, Portrait => NATIVE_WINDOW_ORIENTATION_PORTRAIT = 1, Landscape => NATIVE_WINDOW_ORIENTATION_LANDSCAPE = 2, PortraitInverted => NATIVE_WINDOW_ORIENTATION_PORTRAIT_INVERTED = 3, LandscapeInverted => NATIVE_WINDOW_ORIENTATION_LANDSCAPE_INVERTED = 4, Sensor => NATIVE_WINDOW_ORIENTATION_SENSOR = 5, SensorLandscape => NATIVE_WINDOW_ORIENTATION_SENSOR_LANDSCAPE = 6, UserLocked => NATIVE_WINDOW_ORIENTATION_USER_LOCKED = 7);
+
 /// One `WindowEvent`, in its concrete form.
 #[derive(Debug, Clone, PartialEq)]
 pub enum WindowEvent {
@@ -63,6 +65,7 @@ pub enum WindowEvent {
     ScaleFactorChanged { window_id: WindowId, scale_factor: f64 },
     DismissRequested { window_id: WindowId },
     ModifiersChanged { window_id: WindowId, modifiers: u32 },
+    SafeAreaInsetsChanged { window_id: WindowId, safe_area_insets: EdgeInsets, keyboard_insets: EdgeInsets },
 }
 
 impl WindowEvent {
@@ -87,6 +90,7 @@ impl WindowEvent {
             cnativeapi::NATIVE_WINDOW_EVENT_TYPE_SCALE_FACTOR_CHANGED => Self::ScaleFactorChanged { window_id: raw.window_id, scale_factor: raw.data.scale_factor_changed.scale_factor },
             cnativeapi::NATIVE_WINDOW_EVENT_TYPE_DISMISS_REQUESTED => Self::DismissRequested { window_id: raw.window_id },
             cnativeapi::NATIVE_WINDOW_EVENT_TYPE_MODIFIERS_CHANGED => Self::ModifiersChanged { window_id: raw.window_id, modifiers: raw.data.modifiers_changed.modifiers },
+            cnativeapi::NATIVE_WINDOW_EVENT_TYPE_SAFE_AREA_INSETS_CHANGED => Self::SafeAreaInsetsChanged { window_id: raw.window_id, safe_area_insets: EdgeInsets::from_raw(&raw.data.safe_area_insets_changed.safe_area_insets), keyboard_insets: EdgeInsets::from_raw(&raw.data.safe_area_insets_changed.keyboard_insets) },
             _ => return None,
         })
     }
@@ -1033,6 +1037,80 @@ impl Window {
     pub fn start_resizing(&self, edge: ResizeEdge) {
         unsafe {
             cnativeapi::native_window_start_resizing(self.handle, edge.to_raw());
+        }
+    }
+
+    pub fn safe_area_insets(&self) -> EdgeInsets {
+        unsafe {
+            let raw = cnativeapi::native_window_get_safe_area_insets(self.handle);
+            EdgeInsets::from_raw(&raw)
+        }
+    }
+
+    pub fn keyboard_insets(&self) -> EdgeInsets {
+        unsafe {
+            let raw = cnativeapi::native_window_get_keyboard_insets(self.handle);
+            EdgeInsets::from_raw(&raw)
+        }
+    }
+
+    pub fn set_edge_to_edge(&self, is_edge_to_edge: bool) -> bool {
+        unsafe {
+            cnativeapi::native_window_set_edge_to_edge(self.handle, is_edge_to_edge)
+        }
+    }
+
+    pub fn is_edge_to_edge(&self) -> bool {
+        unsafe {
+            cnativeapi::native_window_is_edge_to_edge(self.handle)
+        }
+    }
+
+    pub fn set_system_bar_content_brightness(&self, brightness: Brightness) -> bool {
+        unsafe {
+            cnativeapi::native_window_set_system_bar_content_brightness(self.handle, brightness.to_raw())
+        }
+    }
+
+    pub fn system_bar_content_brightness(&self) -> Brightness {
+        unsafe {
+            Brightness::from_raw(cnativeapi::native_window_get_system_bar_content_brightness(self.handle))
+        }
+    }
+
+    pub fn set_keep_screen_on(&self, is_keep_screen_on: bool) -> bool {
+        unsafe {
+            cnativeapi::native_window_set_keep_screen_on(self.handle, is_keep_screen_on)
+        }
+    }
+
+    pub fn is_keep_screen_on(&self) -> bool {
+        unsafe {
+            cnativeapi::native_window_is_keep_screen_on(self.handle)
+        }
+    }
+
+    pub fn set_preferred_orientation(&self, orientation: WindowOrientation) -> bool {
+        unsafe {
+            cnativeapi::native_window_set_preferred_orientation(self.handle, orientation.to_raw())
+        }
+    }
+
+    pub fn preferred_orientation(&self) -> WindowOrientation {
+        unsafe {
+            WindowOrientation::from_raw(cnativeapi::native_window_get_preferred_orientation(self.handle))
+        }
+    }
+
+    pub fn set_screen_luminance(&self, luminance: f64) -> bool {
+        unsafe {
+            cnativeapi::native_window_set_screen_luminance(self.handle, luminance)
+        }
+    }
+
+    pub fn screen_luminance(&self) -> f64 {
+        unsafe {
+            cnativeapi::native_window_get_screen_luminance(self.handle)
         }
     }
 

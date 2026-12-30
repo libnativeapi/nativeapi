@@ -150,6 +150,42 @@ class native_protocol_handler_event_t(Structure):
     pass
 
 
+class native_network_state_t(Structure):
+    pass
+
+
+class native_network_event_changed_t(Structure):
+    pass
+
+
+class native_network_event_data_t(Union):
+    pass
+
+
+class native_network_event_t(Structure):
+    pass
+
+
+class native_power_event_battery_changed_t(Structure):
+    pass
+
+
+class native_power_event_save_mode_changed_t(Structure):
+    pass
+
+
+class native_power_event_thermal_state_changed_t(Structure):
+    pass
+
+
+class native_power_event_data_t(Union):
+    pass
+
+
+class native_power_event_t(Structure):
+    pass
+
+
 class native_system_font_info_t(Structure):
     pass
 
@@ -191,6 +227,30 @@ class native_font_manager_event_t(Structure):
 
 
 class native_secure_read_result_t(Structure):
+    pass
+
+
+class native_biometric_auth_options_t(Structure):
+    pass
+
+
+class native_biometric_auth_result_t(Structure):
+    pass
+
+
+class native_notification_permission_options_t(Structure):
+    pass
+
+
+class native_notification_permission_result_t(Structure):
+    pass
+
+
+class native_notification_channel_t(Structure):
+    pass
+
+
+class native_notification_request_t(Structure):
     pass
 
 
@@ -382,11 +442,19 @@ class native_window_event_modifiers_changed_t(Structure):
     pass
 
 
+class native_window_event_safe_area_insets_changed_t(Structure):
+    pass
+
+
 class native_window_event_data_t(Union):
     pass
 
 
 class native_window_event_t(Structure):
+    pass
+
+
+class native_web_auth_result_t(Structure):
     pass
 
 
@@ -534,7 +602,15 @@ class native_application_event_t(Structure):
     pass
 
 
+class native_biometric_type_list_t(Structure):
+    pass
+
+
 class native_control_size_list_t(Structure):
+    pass
+
+
+class native_network_transport_list_t(Structure):
     pass
 
 
@@ -543,6 +619,10 @@ class native_display_list_t(Structure):
 
 
 class native_menu_item_list_t(Structure):
+    pass
+
+
+class native_picked_contact_list_t(Structure):
     pass
 
 
@@ -588,6 +668,12 @@ native_audio_capture_event_callback_t = CFUNCTYPE(
     c_void_p,
 )
 native_bool_callback_t = CFUNCTYPE(None, c_bool, c_void_p)
+native_callback_biometric_auth_result_payload_t = CFUNCTYPE(
+    None,
+    POINTER(native_biometric_auth_result_t),
+    c_uint64,
+    c_void_p,
+)
 native_callback_bool_capture_source_payload_t = CFUNCTYPE(
     None,
     c_bool,
@@ -620,6 +706,30 @@ native_callback_bool_std_vector_std_string_payload_t = CFUNCTYPE(
     None,
     c_bool,
     POINTER(native_string_list_t),
+    c_uint64,
+    c_void_p,
+)
+native_callback_contact_pick_session_payload_t = CFUNCTYPE(
+    None,
+    c_uint64,
+    c_uint64,
+    c_void_p,
+)
+native_callback_notification_permission_result_payload_t = CFUNCTYPE(
+    None,
+    POINTER(native_notification_permission_result_t),
+    c_uint64,
+    c_void_p,
+)
+native_callback_url_open_result_payload_t = CFUNCTYPE(
+    None,
+    POINTER(native_url_open_result_t),
+    c_uint64,
+    c_void_p,
+)
+native_callback_web_auth_result_payload_t = CFUNCTYPE(
+    None,
+    POINTER(native_web_auth_result_t),
     c_uint64,
     c_void_p,
 )
@@ -664,11 +774,17 @@ native_keyboard_event_callback_t = CFUNCTYPE(
 native_longlong_callback_t = CFUNCTYPE(None, c_longlong, c_void_p)
 native_longlong_int_callback_t = CFUNCTYPE(None, c_longlong, c_int, c_void_p)
 native_menu_event_callback_t = CFUNCTYPE(None, POINTER(native_menu_event_t), c_void_p)
+native_network_event_callback_t = CFUNCTYPE(
+    None,
+    POINTER(native_network_event_t),
+    c_void_p,
+)
 native_notification_event_callback_t = CFUNCTYPE(
     None,
     POINTER(native_notification_event_t),
     c_void_p,
 )
+native_power_event_callback_t = CFUNCTYPE(None, POINTER(native_power_event_t), c_void_p)
 native_protocol_handler_event_callback_t = CFUNCTYPE(
     None,
     POINTER(native_protocol_handler_event_t),
@@ -722,6 +838,8 @@ native_clipboard_data_t._fields_ = [
     ("rtf", c_char_p),
     ("image", c_uint64),
     ("file_paths", native_string_list_t),
+    ("is_concealed", c_bool),
+    ("is_local_only", c_bool),
 ]
 native_clipboard_event_t._fields_ = [
     ("type", c_int),
@@ -821,6 +939,44 @@ native_protocol_handler_event_t._fields_ = [
     ("type", c_int),
     ("data", native_protocol_handler_event_data_t),
 ]
+native_network_state_t._fields_ = [
+    ("connectivity", c_int),
+    ("primary_transport", c_int),
+    ("cellular_generation", c_int),
+    ("is_online", c_bool),
+    ("is_metered", c_bool),
+    ("is_constrained", c_bool),
+    ("is_vpn_active", c_bool),
+]
+native_network_event_changed_t._fields_ = [
+    ("state", native_network_state_t),
+]
+native_network_event_data_t._fields_ = [
+    ("changed", native_network_event_changed_t),
+]
+native_network_event_t._fields_ = [
+    ("type", c_int),
+    ("data", native_network_event_data_t),
+]
+native_power_event_battery_changed_t._fields_ = [
+    ("battery_level", c_int),
+    ("battery_state", c_int),
+]
+native_power_event_save_mode_changed_t._fields_ = [
+    ("is_power_save_mode", c_bool),
+]
+native_power_event_thermal_state_changed_t._fields_ = [
+    ("thermal_state", c_int),
+]
+native_power_event_data_t._fields_ = [
+    ("battery_changed", native_power_event_battery_changed_t),
+    ("save_mode_changed", native_power_event_save_mode_changed_t),
+    ("thermal_state_changed", native_power_event_thermal_state_changed_t),
+]
+native_power_event_t._fields_ = [
+    ("type", c_int),
+    ("data", native_power_event_data_t),
+]
 native_system_font_info_t._fields_ = [
     ("family_name", c_char_p),
     ("size", c_double),
@@ -873,8 +1029,53 @@ native_secure_read_result_t._fields_ = [
     ("status", c_int),
     ("value", c_char_p),
 ]
+native_biometric_auth_options_t._fields_ = [
+    ("title", c_char_p),
+    ("subtitle", c_char_p),
+    ("fallback_button_title", c_char_p),
+    ("allow_device_credential", c_bool),
+    ("is_confirmation_required", c_bool),
+]
+native_biometric_auth_result_t._fields_ = [
+    ("status", c_int),
+    ("is_authenticated", c_bool),
+    ("error_message", c_char_p),
+]
+native_notification_permission_options_t._fields_ = [
+    ("allow_alert", c_bool),
+    ("allow_sound", c_bool),
+    ("allow_badge", c_bool),
+    ("allow_provisional", c_bool),
+]
+native_notification_permission_result_t._fields_ = [
+    ("status", c_int),
+]
+native_notification_channel_t._fields_ = [
+    ("id", c_char_p),
+    ("name", c_char_p),
+    ("description", c_char_p),
+    ("importance", c_int),
+    ("enable_sound", c_bool),
+    ("enable_vibration", c_bool),
+    ("show_badge", c_bool),
+]
+native_notification_request_t._fields_ = [
+    ("tag", c_char_p),
+    ("title", c_char_p),
+    ("subtitle", c_char_p),
+    ("body", c_char_p),
+    ("channel_id", c_char_p),
+    ("payload", c_char_p),
+    ("actions", native_string_list_t),
+    ("is_silent", c_bool),
+    ("badge_number", c_int),
+    ("delay_ms", c_longlong),
+]
 native_notification_event_activated_t._fields_ = [
     ("argument", c_char_p),
+    ("tag", c_char_p),
+    ("action_index", c_int),
+    ("payload", c_char_p),
 ]
 native_notification_event_shown_t._fields_ = [
     ("tag", c_char_p),
@@ -1098,6 +1299,10 @@ native_window_event_scale_factor_changed_t._fields_ = [
 native_window_event_modifiers_changed_t._fields_ = [
     ("modifiers", c_uint),
 ]
+native_window_event_safe_area_insets_changed_t._fields_ = [
+    ("safe_area_insets", native_edge_insets_t),
+    ("keyboard_insets", native_edge_insets_t),
+]
 native_window_event_data_t._fields_ = [
     ("moved", native_window_event_moved_t),
     ("resized", native_window_event_resized_t),
@@ -1107,11 +1312,17 @@ native_window_event_data_t._fields_ = [
     ("docked", native_window_event_docked_t),
     ("scale_factor_changed", native_window_event_scale_factor_changed_t),
     ("modifiers_changed", native_window_event_modifiers_changed_t),
+    ("safe_area_insets_changed", native_window_event_safe_area_insets_changed_t),
 ]
 native_window_event_t._fields_ = [
     ("type", c_int),
     ("window_id", c_uint),
     ("data", native_window_event_data_t),
+]
+native_web_auth_result_t._fields_ = [
+    ("status", c_int),
+    ("callback_url", c_char_p),
+    ("error_message", c_char_p),
 ]
 native_window_drag_event_t._fields_ = [
     ("type", c_int),
@@ -1263,7 +1474,15 @@ native_application_event_t._fields_ = [
     ("type", c_int),
     ("data", native_application_event_data_t),
 ]
+native_biometric_type_list_t._fields_ = [
+    ("values", POINTER(c_int)),
+    ("count", c_long),
+]
 native_control_size_list_t._fields_ = [
+    ("values", POINTER(c_int)),
+    ("count", c_long),
+]
+native_network_transport_list_t._fields_ = [
     ("values", POINTER(c_int)),
     ("count", c_long),
 ]
@@ -1273,6 +1492,10 @@ native_display_list_t._fields_ = [
 ]
 native_menu_item_list_t._fields_ = [
     ("menu_items", POINTER(c_uint64)),
+    ("count", c_long),
+]
+native_picked_contact_list_t._fields_ = [
+    ("picked_contacts", POINTER(c_uint64)),
     ("count", c_long),
 ]
 native_running_application_list_t._fields_ = [
@@ -1456,6 +1679,13 @@ native_url_open_result_free = function("native_url_open_result_free", None, [POI
 native_url_opener_is_supported = function("native_url_opener_is_supported", c_bool, [])
 native_url_opener_can_open = function("native_url_opener_can_open", c_bool, [c_char_p])
 native_url_opener_open = function("native_url_opener_open", native_url_open_result_t, [c_char_p])
+native_url_opener_open_async = function("native_url_opener_open_async", None, [c_char_p, native_callback_url_open_result_payload_t, c_void_p, native_release_user_data_t])
+
+# in_app_review.h
+
+native_in_app_review_is_supported = function("native_in_app_review_is_supported", c_bool, [])
+native_in_app_review_request_review = function("native_in_app_review_request_review", None, [native_bool_callback_t, c_void_p, native_release_user_data_t])
+native_in_app_review_open_store_listing = function("native_in_app_review_open_store_listing", None, [c_char_p, native_bool_callback_t, c_void_p, native_release_user_data_t])
 
 # file_manager.h
 
@@ -1500,6 +1730,28 @@ native_device_info_get_os_name = function("native_device_info_get_os_name", c_vo
 native_device_info_get_os_version = function("native_device_info_get_os_version", c_void_p, [])
 native_device_info_get_kernel_version = function("native_device_info_get_kernel_version", c_void_p, [])
 native_device_info_get_architecture = function("native_device_info_get_architecture", c_void_p, [])
+
+# network_monitor.h
+
+native_network_transport_list_free = function("native_network_transport_list_free", None, [POINTER(native_network_transport_list_t)])
+native_network_monitor_is_supported = function("native_network_monitor_is_supported", c_bool, [])
+native_network_monitor_get_state = function("native_network_monitor_get_state", native_network_state_t, [])
+native_network_monitor_get_active_transports = function("native_network_monitor_get_active_transports", native_network_transport_list_t, [])
+native_network_monitor_is_online = function("native_network_monitor_is_online", c_bool, [])
+native_network_monitor_is_metered = function("native_network_monitor_is_metered", c_bool, [])
+native_network_monitor_is_constrained = function("native_network_monitor_is_constrained", c_bool, [])
+native_network_monitor_add_listener = function("native_network_monitor_add_listener", c_uint64, [native_network_event_callback_t, c_void_p, native_release_user_data_t])
+native_network_monitor_remove_listener = function("native_network_monitor_remove_listener", c_bool, [c_uint64])
+
+# power_monitor.h
+
+native_power_monitor_is_supported = function("native_power_monitor_is_supported", c_bool, [])
+native_power_monitor_get_battery_level = function("native_power_monitor_get_battery_level", c_int, [])
+native_power_monitor_get_battery_state = function("native_power_monitor_get_battery_state", c_int, [])
+native_power_monitor_is_power_save_mode = function("native_power_monitor_is_power_save_mode", c_bool, [])
+native_power_monitor_get_thermal_state = function("native_power_monitor_get_thermal_state", c_int, [])
+native_power_monitor_add_listener = function("native_power_monitor_add_listener", c_uint64, [native_power_event_callback_t, c_void_p, native_release_user_data_t])
+native_power_monitor_remove_listener = function("native_power_monitor_remove_listener", c_bool, [c_uint64])
 
 # system_typography.h
 
@@ -1569,6 +1821,19 @@ native_secure_storage_write_base64 = function("native_secure_storage_write_base6
 native_secure_storage_read_base64 = function("native_secure_storage_read_base64", native_secure_read_result_t, [c_uint64, c_char_p])
 native_secure_storage_get_keys_with_prefix = function("native_secure_storage_get_keys_with_prefix", native_string_list_t, [c_uint64, c_char_p])
 native_secure_storage_get_scope = function("native_secure_storage_get_scope", c_void_p, [c_uint64])
+
+# biometric_auth.h
+
+native_biometric_auth_options_free = function("native_biometric_auth_options_free", None, [POINTER(native_biometric_auth_options_t)])
+native_biometric_auth_result_free = function("native_biometric_auth_result_free", None, [POINTER(native_biometric_auth_result_t)])
+native_biometric_type_list_free = function("native_biometric_type_list_free", None, [POINTER(native_biometric_type_list_t)])
+native_biometric_auth_is_supported = function("native_biometric_auth_is_supported", c_bool, [])
+native_biometric_auth_get_availability = function("native_biometric_auth_get_availability", c_int, [])
+native_biometric_auth_is_device_credential_available = function("native_biometric_auth_is_device_credential_available", c_bool, [])
+native_biometric_auth_get_available_types = function("native_biometric_auth_get_available_types", native_biometric_type_list_t, [])
+native_biometric_auth_authenticate = function("native_biometric_auth_authenticate", c_uint64, [c_char_p, native_biometric_auth_options_t, native_callback_biometric_auth_result_payload_t, c_void_p, native_release_user_data_t])
+native_biometric_auth_cancel_authentication = function("native_biometric_auth_cancel_authentication", c_bool, [c_uint64])
+native_biometric_auth_is_authentication_pending = function("native_biometric_auth_is_authentication_pending", c_bool, [c_uint64])
 
 # launch_at_login.h
 
@@ -1641,15 +1906,38 @@ native_file_dialog_get_selected_file_data_base64 = function("native_file_dialog_
 native_file_dialog_clear_selected_files = function("native_file_dialog_clear_selected_files", None, [c_uint64])
 native_file_dialog_get_last_error = function("native_file_dialog_get_last_error", c_void_p, [c_uint64])
 
+# contact_picker.h
+
+native_picked_contact_list_free = function("native_picked_contact_list_free", None, [POINTER(native_picked_contact_list_t)])
+native_picked_contact_list_release = function("native_picked_contact_list_release", None, [POINTER(native_picked_contact_list_t)])
+native_picked_contact_free = function("native_picked_contact_free", None, [c_uint64])
+native_picked_contact_get_identifier = function("native_picked_contact_get_identifier", c_void_p, [c_uint64])
+native_picked_contact_get_display_name = function("native_picked_contact_get_display_name", c_void_p, [c_uint64])
+native_picked_contact_get_phone_numbers = function("native_picked_contact_get_phone_numbers", native_string_list_t, [c_uint64])
+native_picked_contact_get_emails = function("native_picked_contact_get_emails", native_string_list_t, [c_uint64])
+native_contact_pick_session_free = function("native_contact_pick_session_free", None, [c_uint64])
+native_contact_pick_session_get_status = function("native_contact_pick_session_get_status", c_int, [c_uint64])
+native_contact_pick_session_get_error_message = function("native_contact_pick_session_get_error_message", c_void_p, [c_uint64])
+native_contact_pick_session_get_contacts = function("native_contact_pick_session_get_contacts", native_picked_contact_list_t, [c_uint64])
+native_contact_picker_is_supported = function("native_contact_picker_is_supported", c_bool, [])
+native_contact_picker_pick_contacts = function("native_contact_picker_pick_contacts", None, [c_bool, native_callback_contact_pick_session_payload_t, c_void_p, native_release_user_data_t])
+
 # notification_manager.h
 
+native_notification_channel_free = function("native_notification_channel_free", None, [POINTER(native_notification_channel_t)])
+native_notification_request_free = function("native_notification_request_free", None, [POINTER(native_notification_request_t)])
 native_notification_manager_is_supported = function("native_notification_manager_is_supported", c_bool, [])
 native_notification_manager_initialize = function("native_notification_manager_initialize", c_bool, [])
 native_notification_manager_initialize_for_app = function("native_notification_manager_initialize_for_app", c_bool, [c_char_p, c_int])
 native_notification_manager_shutdown = function("native_notification_manager_shutdown", None, [])
+native_notification_manager_get_permission_status_async = function("native_notification_manager_get_permission_status_async", None, [native_callback_notification_permission_result_payload_t, c_void_p, native_release_user_data_t])
+native_notification_manager_request_permission_async = function("native_notification_manager_request_permission_async", None, [native_notification_permission_options_t, native_callback_notification_permission_result_payload_t, c_void_p, native_release_user_data_t])
+native_notification_manager_register_channel = function("native_notification_manager_register_channel", c_bool, [native_notification_channel_t])
+native_notification_manager_post_async = function("native_notification_manager_post_async", None, [native_notification_request_t, native_bool_callback_t, c_void_p, native_release_user_data_t])
 native_notification_manager_show = function("native_notification_manager_show", c_bool, [c_char_p, c_char_p, c_char_p, c_char_p])
 native_notification_manager_show_local = function("native_notification_manager_show_local", c_bool, [c_char_p, c_char_p, c_char_p, c_char_p, c_bool, native_string_list_t])
 native_notification_manager_remove = function("native_notification_manager_remove", c_bool, [c_char_p])
+native_notification_manager_remove_all = function("native_notification_manager_remove_all", c_bool, [])
 native_notification_manager_get_last_error = function("native_notification_manager_get_last_error", c_void_p, [])
 native_notification_manager_add_listener = function("native_notification_manager_add_listener", c_uint64, [native_notification_event_callback_t, c_void_p, native_release_user_data_t])
 native_notification_manager_remove_listener = function("native_notification_manager_remove_listener", c_bool, [c_uint64])
@@ -2232,8 +2520,40 @@ native_window_is_maximize_button_bounds_supported = function("native_window_is_m
 native_window_perform_title_bar_double_click = function("native_window_perform_title_bar_double_click", c_bool, [c_uint64])
 native_window_start_dragging = function("native_window_start_dragging", None, [c_uint64])
 native_window_start_resizing = function("native_window_start_resizing", None, [c_uint64, c_int])
+native_window_get_safe_area_insets = function("native_window_get_safe_area_insets", native_edge_insets_t, [c_uint64])
+native_window_get_keyboard_insets = function("native_window_get_keyboard_insets", native_edge_insets_t, [c_uint64])
+native_window_set_edge_to_edge = function("native_window_set_edge_to_edge", c_bool, [c_uint64, c_bool])
+native_window_is_edge_to_edge = function("native_window_is_edge_to_edge", c_bool, [c_uint64])
+native_window_set_system_bar_content_brightness = function("native_window_set_system_bar_content_brightness", c_bool, [c_uint64, c_int])
+native_window_get_system_bar_content_brightness = function("native_window_get_system_bar_content_brightness", c_int, [c_uint64])
+native_window_set_keep_screen_on = function("native_window_set_keep_screen_on", c_bool, [c_uint64, c_bool])
+native_window_is_keep_screen_on = function("native_window_is_keep_screen_on", c_bool, [c_uint64])
+native_window_set_preferred_orientation = function("native_window_set_preferred_orientation", c_bool, [c_uint64, c_int])
+native_window_get_preferred_orientation = function("native_window_get_preferred_orientation", c_int, [c_uint64])
+native_window_set_screen_luminance = function("native_window_set_screen_luminance", c_bool, [c_uint64, c_double])
+native_window_get_screen_luminance = function("native_window_get_screen_luminance", c_double, [c_uint64])
 native_window_add_listener = function("native_window_add_listener", c_uint64, [c_uint64, native_window_event_callback_t, c_void_p, native_release_user_data_t])
 native_window_remove_listener = function("native_window_remove_listener", c_bool, [c_uint64, c_uint64])
+
+# web_auth_session.h
+
+native_web_auth_result_free = function("native_web_auth_result_free", None, [POINTER(native_web_auth_result_t)])
+native_web_auth_session_free = function("native_web_auth_session_free", None, [c_uint64])
+native_web_auth_session_create = function("native_web_auth_session_create", c_uint64, [c_char_p, c_char_p])
+native_web_auth_session_is_supported = function("native_web_auth_session_is_supported", c_bool, [])
+native_web_auth_session_is_ephemeral_supported = function("native_web_auth_session_is_ephemeral_supported", c_bool, [])
+native_web_auth_session_get_auth_url = function("native_web_auth_session_get_auth_url", c_void_p, [c_uint64])
+native_web_auth_session_get_callback_scheme = function("native_web_auth_session_get_callback_scheme", c_void_p, [c_uint64])
+native_web_auth_session_set_callback_https_target = function("native_web_auth_session_set_callback_https_target", None, [c_uint64, c_char_p, c_char_p])
+native_web_auth_session_get_callback_https_host = function("native_web_auth_session_get_callback_https_host", c_void_p, [c_uint64])
+native_web_auth_session_get_callback_https_path = function("native_web_auth_session_get_callback_https_path", c_void_p, [c_uint64])
+native_web_auth_session_set_prefers_ephemeral = function("native_web_auth_session_set_prefers_ephemeral", None, [c_uint64, c_bool])
+native_web_auth_session_prefers_ephemeral = function("native_web_auth_session_prefers_ephemeral", c_bool, [c_uint64])
+native_web_auth_session_set_parent_window = function("native_web_auth_session_set_parent_window", None, [c_uint64, c_uint64])
+native_web_auth_session_get_parent_window = function("native_web_auth_session_get_parent_window", c_uint64, [c_uint64])
+native_web_auth_session_is_active = function("native_web_auth_session_is_active", c_bool, [c_uint64])
+native_web_auth_session_start = function("native_web_auth_session_start", c_bool, [c_uint64, native_callback_web_auth_result_payload_t, c_void_p, native_release_user_data_t])
+native_web_auth_session_cancel = function("native_web_auth_session_cancel", None, [c_uint64])
 
 # window_manager.h
 

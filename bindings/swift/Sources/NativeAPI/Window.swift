@@ -221,6 +221,35 @@ public enum ResizeEdge: CInt {
   }
 }
 
+public enum WindowOrientation: CInt {
+  case unspecified = 0
+  case portrait = 1
+  case landscape = 2
+  case portraitInverted = 3
+  case landscapeInverted = 4
+  case sensor = 5
+  case sensorLandscape = 6
+  case userLocked = 7
+
+  init(raw: native_window_orientation_t) {
+    switch raw {
+    case NATIVE_WINDOW_ORIENTATION_UNSPECIFIED: self = .unspecified
+    case NATIVE_WINDOW_ORIENTATION_PORTRAIT: self = .portrait
+    case NATIVE_WINDOW_ORIENTATION_LANDSCAPE: self = .landscape
+    case NATIVE_WINDOW_ORIENTATION_PORTRAIT_INVERTED: self = .portraitInverted
+    case NATIVE_WINDOW_ORIENTATION_LANDSCAPE_INVERTED: self = .landscapeInverted
+    case NATIVE_WINDOW_ORIENTATION_SENSOR: self = .sensor
+    case NATIVE_WINDOW_ORIENTATION_SENSOR_LANDSCAPE: self = .sensorLandscape
+    case NATIVE_WINDOW_ORIENTATION_USER_LOCKED: self = .userLocked
+    default: self = .unspecified
+    }
+  }
+
+  var raw: native_window_orientation_t {
+    native_window_orientation_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
 /// One `WindowEvent`, in its concrete form.
 public enum WindowEvent {
   case focused(windowId: WindowId)
@@ -242,6 +271,7 @@ public enum WindowEvent {
   case scaleFactorChanged(windowId: WindowId, scaleFactor: Double)
   case dismissRequested(windowId: WindowId)
   case modifiersChanged(windowId: WindowId, modifiers: UInt32)
+  case safeAreaInsetsChanged(windowId: WindowId, safeAreaInsets: EdgeInsets, keyboardInsets: EdgeInsets)
 
   init?(raw: native_window_event_t) {
     switch raw.type {
@@ -264,6 +294,7 @@ public enum WindowEvent {
     case NATIVE_WINDOW_EVENT_TYPE_SCALE_FACTOR_CHANGED: self = .scaleFactorChanged(windowId: raw.window_id, scaleFactor: raw.data.scale_factor_changed.scale_factor)
     case NATIVE_WINDOW_EVENT_TYPE_DISMISS_REQUESTED: self = .dismissRequested(windowId: raw.window_id)
     case NATIVE_WINDOW_EVENT_TYPE_MODIFIERS_CHANGED: self = .modifiersChanged(windowId: raw.window_id, modifiers: raw.data.modifiers_changed.modifiers)
+    case NATIVE_WINDOW_EVENT_TYPE_SAFE_AREA_INSETS_CHANGED: self = .safeAreaInsetsChanged(windowId: raw.window_id, safeAreaInsets: EdgeInsets(raw: raw.data.safe_area_insets_changed.safe_area_insets), keyboardInsets: EdgeInsets(raw: raw.data.safe_area_insets_changed.keyboard_insets))
     default: return nil
     }
   }
@@ -904,6 +935,54 @@ public class Window: NativeHandleObject {
 
   public func startResizing(_ edge: ResizeEdge) -> Void {
     native_window_start_resizing(nativeHandle, edge.raw)
+  }
+
+  public var safeAreaInsets: EdgeInsets {
+    return EdgeInsets(raw: native_window_get_safe_area_insets(nativeHandle))
+  }
+
+  public var keyboardInsets: EdgeInsets {
+    return EdgeInsets(raw: native_window_get_keyboard_insets(nativeHandle))
+  }
+
+  public func setEdgeToEdge(_ isEdgeToEdge: Bool) -> Bool {
+    return native_window_set_edge_to_edge(nativeHandle, isEdgeToEdge)
+  }
+
+  public var isEdgeToEdge: Bool {
+    return native_window_is_edge_to_edge(nativeHandle)
+  }
+
+  public func setSystemBarContentBrightness(_ brightness: Brightness) -> Bool {
+    return native_window_set_system_bar_content_brightness(nativeHandle, brightness.raw)
+  }
+
+  public var systemBarContentBrightness: Brightness {
+    return Brightness(raw: native_window_get_system_bar_content_brightness(nativeHandle))
+  }
+
+  public func setKeepScreenOn(_ isKeepScreenOn: Bool) -> Bool {
+    return native_window_set_keep_screen_on(nativeHandle, isKeepScreenOn)
+  }
+
+  public var isKeepScreenOn: Bool {
+    return native_window_is_keep_screen_on(nativeHandle)
+  }
+
+  public func setPreferredOrientation(_ orientation: WindowOrientation) -> Bool {
+    return native_window_set_preferred_orientation(nativeHandle, orientation.raw)
+  }
+
+  public var preferredOrientation: WindowOrientation {
+    return WindowOrientation(raw: native_window_get_preferred_orientation(nativeHandle))
+  }
+
+  public func setScreenLuminance(_ luminance: Double) -> Bool {
+    return native_window_set_screen_luminance(nativeHandle, luminance)
+  }
+
+  public var screenLuminance: Double {
+    return native_window_get_screen_luminance(nativeHandle)
   }
 
   /// Platform-specific native object behind this handle.

@@ -18,6 +18,8 @@ pub struct ClipboardData {
     pub rtf: Option<String>,
     pub image: Option<Image>,
     pub file_paths: Vec<String>,
+    pub is_concealed: bool,
+    pub is_local_only: bool,
 }
 
 impl ClipboardData {
@@ -28,6 +30,8 @@ impl ClipboardData {
             rtf: if raw.rtf.is_null() { None } else { Some(CStr::from_ptr(raw.rtf).to_string_lossy().into_owned()) },
             image: Image::from_raw(cnativeapi::native_handle_retain(raw.image)),
             file_paths: if raw.file_paths.items.is_null() { Vec::new() } else { (0..raw.file_paths.count as usize).map(|index| { let ptr = *raw.file_paths.items.add(index); if ptr.is_null() { String::new() } else { CStr::from_ptr(ptr).to_string_lossy().into_owned() } }).collect() },
+            is_concealed: raw.is_concealed,
+            is_local_only: raw.is_local_only,
         }
     }
 
@@ -43,6 +47,8 @@ impl ClipboardData {
         let file_paths_owned: Vec<CString> = self.file_paths.iter().map(|v| CString::new(v.as_str()).expect("interior NUL")).collect();
         let mut file_paths_items: Vec<*mut std::os::raw::c_char> = file_paths_owned.iter().map(|v| v.as_ptr() as *mut _).collect();
         raw.file_paths = cnativeapi::native_string_list_t { items: file_paths_items.as_mut_ptr(), count: file_paths_items.len() as _ };
+        raw.is_concealed = self.is_concealed;
+        raw.is_local_only = self.is_local_only;
         RawOfClipboardData { raw, _owned: (text_owned, html_owned, rtf_owned, file_paths_owned, file_paths_items) }
     }
 }

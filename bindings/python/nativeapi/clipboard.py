@@ -20,6 +20,8 @@ class ClipboardData:
     rtf: str | None = None
     image: _image.Image | None = None
     file_paths: list[str] = field(default_factory=list)
+    is_concealed: bool = False
+    is_local_only: bool = False
 
     @classmethod
     def _from_c(cls, raw: _C.native_clipboard_data_t) -> ClipboardData:
@@ -29,6 +31,8 @@ class ClipboardData:
             None if raw.rtf is None else _rt.decode(raw.rtf),
             _image.Image._owned(_rt.retain_handle(raw.image)),
             _rt.read_str_list(raw.file_paths),
+            bool(raw.is_concealed),
+            bool(raw.is_local_only),
         )
 
     def _to_c(self) -> _C.native_clipboard_data_t:
@@ -41,6 +45,8 @@ class ClipboardData:
         _file_paths_buf = _rt.str_list(self.file_paths)
         kept.append(_file_paths_buf)
         raw.file_paths = _file_paths_buf
+        raw.is_concealed = self.is_concealed
+        raw.is_local_only = self.is_local_only
         raw._keep = kept
         return raw
 

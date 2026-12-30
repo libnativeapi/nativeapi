@@ -26,6 +26,8 @@ Future<void> run() async {
         html: '<b>中文</b>',
         image: image,
         filePaths: ['/tmp/file', '/tmp/directory'],
+        isConcealed: false,
+        isLocalOnly: false,
       ),
     ),
   );

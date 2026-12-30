@@ -699,7 +699,43 @@ fn render_c_header(
         }
     }
 
-    let callback_structs: BTreeSet<String> = collect_callbacks(header, prefix)
+    let callbacks = collect_callbacks(header, prefix);
+    let mut early_handles: BTreeSet<String> = callbacks
+        .iter()
+        .flat_map(|callback| &callback.params)
+        .filter_map(|ty| match ty.unwrap_optional() {
+            TypeRef::Object { name, .. } => Some(name.clone()),
+            TypeRef::Vector { element } => match element.as_ref() {
+                TypeRef::Object { name, .. } => Some(name.clone()),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect();
+    for item in &header.structs {
+        for field in &item.fields {
+            match field.ty.unwrap_optional() {
+                TypeRef::Object { name, .. } => {
+                    early_handles.insert(name.clone());
+                }
+                TypeRef::Vector { element } => {
+                    if let TypeRef::Object { name, .. } = element.as_ref() {
+                        early_handles.insert(name.clone());
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    for class in header
+        .classes
+        .iter()
+        .filter(|class| class.is_instance() && early_handles.contains(&class.name))
+    {
+        render_c_handle_types(&mut out, class, listed.contains(&class.name), prefix);
+    }
+
+    let callback_structs: BTreeSet<String> = callbacks
         .iter()
         .flat_map(|callback| &callback.params)
         .filter_map(|ty| match ty.unwrap_optional() {
@@ -716,7 +752,7 @@ fn render_c_header(
         emit!(out, "typedef struct {name} {name};");
     }
     // Function-pointer typedefs come before anything that names them.
-    for callback in collect_callbacks(header, prefix) {
+    for callback in callbacks {
         render_callback_typedef(&mut out, &callback, prefix);
     }
 
@@ -731,7 +767,11 @@ fn render_c_header(
 
     // Opaque handle for every instance class; list types only where some API
     // actually returns a vector of them.
-    for class in header.classes.iter().filter(|class| class.is_instance()) {
+    for class in header
+        .classes
+        .iter()
+        .filter(|class| class.is_instance() && !early_handles.contains(&class.name))
+    {
         render_c_handle_types(&mut out, class, listed.contains(&class.name), prefix);
     }
 

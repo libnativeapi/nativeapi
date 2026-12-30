@@ -8,11 +8,11 @@
       "kind": "singleton",
       "doc": {
         "summary": "Opens URLs with the system's registered handler.",
-        "details": "Supports any syntactically valid RFC 3986 scheme that has a registered OS handler — including http:, https:, mailto:, tel:, sms:, file:, system settings URIs (such as ms-settings: and x-apple.systempreferences:), and custom application URL schemes.",
+        "details": "Supports any syntactically valid RFC 3986 scheme that has a registered OS handler — including `http:`, `https:`, `mailto:`, `tel:`, `sms:`, `file:`, system settings URIs (such as `ms-settings:` and `x-apple.systempreferences:`), and custom application URL schemes.\n\nPrefer OpenAsync() from UI event handlers and cross-platform code: it is safe to call from the UI main thread or any worker thread on every platform and delivers the UrlOpenResult once on the main UI thread without blocking.\n\n```cpp\nUrlOpener::GetInstance().OpenAsync(\"https://example.com\",\n    [](const UrlOpenResult& result) {\n      if (!result.success) {\n        // Inspect result.error_code and result.error_message.\n      }\n    });\n```",
         "notes": [
           {
             "kind": "note",
-            "text": "Platform availability:\n- macOS: ✅ NSWorkspace URL dispatch and handler probing (including file:).\n- Windows: ✅ ShellExecuteW URL dispatch with COM initialization and AssocQueryStringW / file: handler probing.\n- Linux: ✅ GIO desktop URI dispatch and scheme / file: handler probing.\n- Android: ❌ Not implemented in this native layer.\n- iOS: ✅ UIApplication URL dispatch and canOpenURL probing.\n- OpenHarmony: ✅ Public UIAbilityContext dispatch after host/context attachment.\n- WASI: ❌ No system URL handler."
+            "text": "Platform availability:\n- macOS: ✅ NSWorkspace URL dispatch and handler probing (including file:).\n- Windows: ✅ ShellExecuteW URL dispatch with COM initialization and AssocQueryStringW / file: handler probing.\n- Linux: ✅ GIO desktop URI dispatch and scheme / file: handler probing.\n- Android: ✅ Intent.ACTION_VIEW dispatch via android_runtime (adds FLAG_ACTIVITY_NEW_TASK when no foreground Activity is attached).\n- iOS: ✅ UIApplication URL dispatch and canOpenURL probing.\n- OpenHarmony: ✅ UIAbilityContext.openLink (with startAbility fallback for non-http/https schemes such as mailto:/tel:) after host/context attachment.\n- WASI: ❌ No system URL handler."
           }
         ]
       },
@@ -93,7 +93,15 @@
           "key": "UrlOpener::CanOpen",
           "kind": "method",
           "doc": {
-            "summary": "Checks the URL's RFC 3986 scheme syntax and whether the OS reports a handler for the URL. Unsupported platforms return false. Desktop systems check the target path for file: URLs. On iOS, declare custom schemes in LSApplicationQueriesSchemes for both CanOpen and the Open preflight. OpenHarmony queries the public bundle manager; declare target schemes in the host module's querySchemes. A missing declaration, invalid link, or unavailable handler returns false."
+            "summary": "Checks whether a URL has a valid RFC 3986 scheme and an available system handler.",
+            "details": "Desktop systems check the target path for `file:` URLs. On Android 11+ (API 30+), target schemes/intents must be declared in the app manifest `<queries>` element for package visibility. On iOS, declare custom schemes in `LSApplicationQueriesSchemes`. OpenHarmony queries the public bundle manager; declare target schemes in `querySchemes` in `module.json5`.",
+            "params": [
+              {
+                "name": "url",
+                "text": "The URL to probe."
+              }
+            ],
+            "returns": "true if the URL is valid and the platform reports a handler; false for an invalid URL, unavailable handler, or missing manifest visibility."
           },
           "signatures": {
             "cpp": {
@@ -134,7 +142,15 @@
           "key": "UrlOpener::Open",
           "kind": "method",
           "doc": {
-            "summary": "Requests system URL dispatch. On iOS 10+, success means the handler preflight passed and the request was submitted to UIKit. UIKit reports completion asynchronously, so a later failure is logged only. OpenHarmony requires a worker while the ArkTS UI thread processes the SDK completion callback. UI-thread calls fail explicitly. SDK foreground and permission rules apply. Launch failure returns kInvocationFailed with its SDK diagnostic. Success does not guarantee the page has loaded."
+            "summary": "Synchronously requests system URL dispatch.",
+            "details": "OpenHarmony requires a worker thread while the ArkTS UI thread processes the SDK completion callback; UI-thread calls fail explicitly. Prefer OpenAsync() when calling from the UI main thread.",
+            "params": [
+              {
+                "name": "url",
+                "text": "The URL to open."
+              }
+            ],
+            "returns": "UrlOpenResult describing dispatch success or failure. Success acknowledges system dispatch, not network loading of the destination."
           },
           "signatures": {
             "cpp": {
@@ -168,6 +184,64 @@
             "swift": {
               "name": "`open`",
               "signature": "func `open`(_ url: String) -> UrlOpenResult"
+            }
+          }
+        },
+        {
+          "key": "UrlOpener::OpenAsync",
+          "kind": "method",
+          "doc": {
+            "summary": "Non-blocking URL dispatch safe to invoke from the UI main thread or any worker thread.",
+            "details": "Supports http/https links as well as system schemes declared by the host (mailto:, tel:, sms:, custom schemes). Invokes `callback` (if non-null) exactly once on the main UI thread with the dispatch outcome.",
+            "params": [
+              {
+                "name": "url",
+                "text": "The URL to open."
+              },
+              {
+                "name": "callback",
+                "text": "Completion callback invoked once on the main UI thread with the UrlOpenResult."
+              }
+            ],
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - NSWorkspace dispatch with async RunOnMainThread callback\n- Windows: ✅ Fully supported - ShellExecute dispatch with async RunOnMainThread callback\n- Linux: ✅ Fully supported - GIO URI dispatch with async RunOnMainThread callback\n- Android: ✅ Fully supported - Intent.ACTION_VIEW dispatch on the main Looper (adds FLAG_ACTIVITY_NEW_TASK when no foreground Activity is attached)\n- iOS: ✅ Fully supported - -[UIApplication openURL:options:completionHandler:] on the main queue with zero blocking or nested run loops\n- OpenHarmony: ✅ Fully supported - UIAbilityContext.openLink (mailto:/tel:/sms: fall back to startAbility) via non-blocking Promise callbacks on the ArkTS UI thread; safe to call directly from the UI main thread"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "OpenAsync",
+              "signature": "void OpenAsync(std::string url, std::function<void(UrlOpenResult)> callback) const"
+            },
+            "csharp": {
+              "name": "OpenAsync",
+              "signature": "public void OpenAsync(string url, Action<UrlOpenResult> callback)"
+            },
+            "dart": {
+              "name": "openAsync",
+              "signature": "void openAsync(String url, void Function(UrlOpenResult) callback)"
+            },
+            "go": {
+              "name": "OpenAsync",
+              "signature": "func (uo urlOpener) OpenAsync(url string, callback func(URLOpenResult))"
+            },
+            "js": {
+              "name": "openAsync",
+              "signature": "static openAsync(url: string, callback: (arg0: UrlOpenResult) => void): void"
+            },
+            "python": {
+              "name": "open_async",
+              "signature": "@staticmethod\ndef open_async(url: str, callback: Callable[[UrlOpenResult], None]) -> None:"
+            },
+            "rust": {
+              "name": "open_async",
+              "signature": "pub fn open_async(url: &str, callback: impl Fn(UrlOpenResult) + Send + Sync + 'static)"
+            },
+            "swift": {
+              "name": "openAsync",
+              "signature": "func openAsync(_ url: String, callback: @escaping (UrlOpenResult) -> Void) -> Void"
             }
           }
         }

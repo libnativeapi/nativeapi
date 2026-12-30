@@ -42,16 +42,232 @@ public enum NotificationCloseReason: CInt {
   }
 }
 
+public enum NotificationPermissionStatus: CInt {
+  case notDetermined = 0
+  case granted = 1
+  case denied = 2
+  case permanentlyDenied = 3
+  case provisional = 4
+  case unsupported = 5
+
+  init(raw: native_notification_permission_status_t) {
+    switch raw {
+    case NATIVE_NOTIFICATION_PERMISSION_STATUS_NOT_DETERMINED: self = .notDetermined
+    case NATIVE_NOTIFICATION_PERMISSION_STATUS_GRANTED: self = .granted
+    case NATIVE_NOTIFICATION_PERMISSION_STATUS_DENIED: self = .denied
+    case NATIVE_NOTIFICATION_PERMISSION_STATUS_PERMANENTLY_DENIED: self = .permanentlyDenied
+    case NATIVE_NOTIFICATION_PERMISSION_STATUS_PROVISIONAL: self = .provisional
+    case NATIVE_NOTIFICATION_PERMISSION_STATUS_UNSUPPORTED: self = .unsupported
+    default: self = .notDetermined
+    }
+  }
+
+  var raw: native_notification_permission_status_t {
+    native_notification_permission_status_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
+public enum NotificationImportance: CInt {
+  case `default` = 0
+  case min = 1
+  case low = 2
+  case high = 3
+
+  init(raw: native_notification_importance_t) {
+    switch raw {
+    case NATIVE_NOTIFICATION_IMPORTANCE_DEFAULT: self = .`default`
+    case NATIVE_NOTIFICATION_IMPORTANCE_MIN: self = .min
+    case NATIVE_NOTIFICATION_IMPORTANCE_LOW: self = .low
+    case NATIVE_NOTIFICATION_IMPORTANCE_HIGH: self = .high
+    default: self = .`default`
+    }
+  }
+
+  var raw: native_notification_importance_t {
+    native_notification_importance_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
+public struct NotificationPermissionOptions {
+  public var allowAlert: Bool
+  public var allowSound: Bool
+  public var allowBadge: Bool
+  public var allowProvisional: Bool
+
+  public init(allowAlert: Bool, allowSound: Bool, allowBadge: Bool, allowProvisional: Bool) {
+    self.allowAlert = allowAlert
+    self.allowSound = allowSound
+    self.allowBadge = allowBadge
+    self.allowProvisional = allowProvisional
+  }
+}
+
+extension NotificationPermissionOptions {
+  init(raw: native_notification_permission_options_t) {
+    self.init(allowAlert: raw.allow_alert, allowSound: raw.allow_sound, allowBadge: raw.allow_badge, allowProvisional: raw.allow_provisional)
+  }
+
+  func toRaw() -> native_notification_permission_options_t {
+    var raw = native_notification_permission_options_t()
+    raw.allow_alert = self.allowAlert
+    raw.allow_sound = self.allowSound
+    raw.allow_badge = self.allowBadge
+    raw.allow_provisional = self.allowProvisional
+    return raw
+  }
+}
+
+public struct NotificationPermissionResult {
+  public var status: NotificationPermissionStatus
+
+  public init(status: NotificationPermissionStatus) {
+    self.status = status
+  }
+}
+
+extension NotificationPermissionResult {
+  init(raw: native_notification_permission_result_t) {
+    self.init(status: NotificationPermissionStatus(raw: raw.status))
+  }
+
+  func toRaw() -> native_notification_permission_result_t {
+    var raw = native_notification_permission_result_t()
+    raw.status = self.status.raw
+    return raw
+  }
+}
+
+public struct NotificationChannel {
+  public var id: String?
+  public var name: String?
+  public var description: String?
+  public var importance: NotificationImportance
+  public var enableSound: Bool
+  public var enableVibration: Bool
+  public var showBadge: Bool
+
+  public init(id: String? = nil, name: String? = nil, description: String? = nil, importance: NotificationImportance, enableSound: Bool, enableVibration: Bool, showBadge: Bool) {
+    self.id = id
+    self.name = name
+    self.description = description
+    self.importance = importance
+    self.enableSound = enableSound
+    self.enableVibration = enableVibration
+    self.showBadge = showBadge
+  }
+}
+
+extension NotificationChannel {
+  init(raw: native_notification_channel_t) {
+    self.init(id: raw.id.map { String(cString: $0) }, name: raw.name.map { String(cString: $0) }, description: raw.description.map { String(cString: $0) }, importance: NotificationImportance(raw: raw.importance), enableSound: raw.enable_sound, enableVibration: raw.enable_vibration, showBadge: raw.show_badge)
+  }
+
+  func toRaw() -> native_notification_channel_t {
+    var raw = native_notification_channel_t()
+    raw.id = self.id.flatMap { nativeapiStrdup($0) }
+    raw.name = self.name.flatMap { nativeapiStrdup($0) }
+    raw.description = self.description.flatMap { nativeapiStrdup($0) }
+    raw.importance = self.importance.raw
+    raw.enable_sound = self.enableSound
+    raw.enable_vibration = self.enableVibration
+    raw.show_badge = self.showBadge
+    return raw
+  }
+
+  static func releaseRaw(_ raw: inout native_notification_channel_t) {
+    nativeapiFree(raw.id)
+    raw.id = nil
+    nativeapiFree(raw.name)
+    raw.name = nil
+    nativeapiFree(raw.description)
+    raw.description = nil
+  }
+}
+
+public struct NotificationRequest {
+  public var tag: String?
+  public var title: String?
+  public var subtitle: String?
+  public var body: String?
+  public var channelId: String?
+  public var payload: String?
+  public var actions: [String]
+  public var isSilent: Bool
+  public var badgeNumber: CInt
+  public var delayMs: Int64
+
+  public init(tag: String? = nil, title: String? = nil, subtitle: String? = nil, body: String? = nil, channelId: String? = nil, payload: String? = nil, actions: [String] = [], isSilent: Bool, badgeNumber: CInt, delayMs: Int64) {
+    self.tag = tag
+    self.title = title
+    self.subtitle = subtitle
+    self.body = body
+    self.channelId = channelId
+    self.payload = payload
+    self.actions = actions
+    self.isSilent = isSilent
+    self.badgeNumber = badgeNumber
+    self.delayMs = delayMs
+  }
+}
+
+extension NotificationRequest {
+  init(raw: native_notification_request_t) {
+    self.init(tag: raw.tag.map { String(cString: $0) }, title: raw.title.map { String(cString: $0) }, subtitle: raw.subtitle.map { String(cString: $0) }, body: raw.body.map { String(cString: $0) }, channelId: raw.channel_id.map { String(cString: $0) }, payload: raw.payload.map { String(cString: $0) }, actions: nativeapiStringList(raw.actions), isSilent: raw.is_silent, badgeNumber: raw.badge_number, delayMs: raw.delay_ms)
+  }
+
+  func toRaw() -> native_notification_request_t {
+    var raw = native_notification_request_t()
+    raw.tag = self.tag.flatMap { nativeapiStrdup($0) }
+    raw.title = self.title.flatMap { nativeapiStrdup($0) }
+    raw.subtitle = self.subtitle.flatMap { nativeapiStrdup($0) }
+    raw.body = self.body.flatMap { nativeapiStrdup($0) }
+    raw.channel_id = self.channelId.flatMap { nativeapiStrdup($0) }
+    raw.payload = self.payload.flatMap { nativeapiStrdup($0) }
+    if !self.actions.isEmpty {
+      let pointers = self.actions.map { nativeapiStrdup($0) }
+      raw.actions.count = numericCast(pointers.count)
+      raw.actions.items = UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>.allocate(capacity: pointers.count)
+      for (index, pointer) in pointers.enumerated() { raw.actions.items[index] = pointer }
+    }
+    raw.is_silent = self.isSilent
+    raw.badge_number = self.badgeNumber
+    raw.delay_ms = self.delayMs
+    return raw
+  }
+
+  static func releaseRaw(_ raw: inout native_notification_request_t) {
+    nativeapiFree(raw.tag)
+    raw.tag = nil
+    nativeapiFree(raw.title)
+    raw.title = nil
+    nativeapiFree(raw.subtitle)
+    raw.subtitle = nil
+    nativeapiFree(raw.body)
+    raw.body = nil
+    nativeapiFree(raw.channel_id)
+    raw.channel_id = nil
+    nativeapiFree(raw.payload)
+    raw.payload = nil
+    if let items = raw.actions.items {
+      for index in 0..<Int(raw.actions.count) {
+        nativeapiFree(items[index])
+      }
+      items.deallocate()
+    }
+    raw.actions = native_string_list_t()
+  }
+}
+
 /// One `NotificationEvent`, in its concrete form.
 public enum NotificationEvent {
-  case activated(argument: String?)
+  case activated(argument: String?, tag: String?, actionIndex: CInt, payload: String?)
   case shown(tag: String?)
   case closed(tag: String?, reason: NotificationCloseReason)
   case failed(tag: String?, message: String?)
 
   init?(raw: native_notification_event_t) {
     switch raw.type {
-    case NATIVE_NOTIFICATION_EVENT_TYPE_ACTIVATED: self = .activated(argument: raw.data.activated.argument.map { String(cString: $0) })
+    case NATIVE_NOTIFICATION_EVENT_TYPE_ACTIVATED: self = .activated(argument: raw.data.activated.argument.map { String(cString: $0) }, tag: raw.data.activated.tag.map { String(cString: $0) }, actionIndex: raw.data.activated.action_index, payload: raw.data.activated.payload.map { String(cString: $0) })
     case NATIVE_NOTIFICATION_EVENT_TYPE_SHOWN: self = .shown(tag: raw.data.shown.tag.map { String(cString: $0) })
     case NATIVE_NOTIFICATION_EVENT_TYPE_CLOSED: self = .closed(tag: raw.data.closed.tag.map { String(cString: $0) }, reason: NotificationCloseReason(raw: raw.data.closed.reason))
     case NATIVE_NOTIFICATION_EVENT_TYPE_FAILED: self = .failed(tag: raw.data.failed.tag.map { String(cString: $0) }, message: raw.data.failed.message.map { String(cString: $0) })
@@ -82,6 +298,50 @@ public final class NotificationManager: Sendable {
 
   public func shutdown() -> Void {
     native_notification_manager_shutdown()
+  }
+
+  public func getPermissionStatusAsync(_ callback: @escaping (NotificationPermissionResult) -> Void) -> Void {
+    let callbackContext = Unmanaged.passRetained(CallbackBox1<NotificationPermissionResult>(callback)).toOpaque()
+    let callbackTrampoline: @convention(c) (UnsafePointer<native_notification_permission_result_t>?, native_event_delivery_t, UnsafeMutableRawPointer?) -> Void = { arg0, delivery, userData in
+      nativeapiDeliver(delivery) {
+        guard let userData else { return false }
+        guard let value = arg0 else { return false }
+        Unmanaged<CallbackBox1<NotificationPermissionResult>>.fromOpaque(userData).takeUnretainedValue().body(NotificationPermissionResult(raw: value.pointee))
+        return true
+      }
+    }
+    native_notification_manager_get_permission_status_async(callbackTrampoline, callbackContext, nativeapiReleaseUserData)
+  }
+
+  public func requestPermissionAsync(_ options: NotificationPermissionOptions, callback: @escaping (NotificationPermissionResult) -> Void) -> Void {
+    let optionsRaw = options.toRaw()
+    let callbackContext = Unmanaged.passRetained(CallbackBox1<NotificationPermissionResult>(callback)).toOpaque()
+    let callbackTrampoline: @convention(c) (UnsafePointer<native_notification_permission_result_t>?, native_event_delivery_t, UnsafeMutableRawPointer?) -> Void = { arg0, delivery, userData in
+      nativeapiDeliver(delivery) {
+        guard let userData else { return false }
+        guard let value = arg0 else { return false }
+        Unmanaged<CallbackBox1<NotificationPermissionResult>>.fromOpaque(userData).takeUnretainedValue().body(NotificationPermissionResult(raw: value.pointee))
+        return true
+      }
+    }
+    native_notification_manager_request_permission_async(optionsRaw, callbackTrampoline, callbackContext, nativeapiReleaseUserData)
+  }
+
+  public func registerChannel(_ channel: NotificationChannel) -> Bool {
+    var channelRaw = channel.toRaw()
+    defer { NotificationChannel.releaseRaw(&channelRaw) }
+    return native_notification_manager_register_channel(channelRaw)
+  }
+
+  public func postAsync(_ request: NotificationRequest, callback: @escaping (Bool) -> Void) -> Void {
+    var requestRaw = request.toRaw()
+    defer { NotificationRequest.releaseRaw(&requestRaw) }
+    let callbackContext = Unmanaged.passRetained(CallbackBox1<Bool>(callback)).toOpaque()
+    let callbackTrampoline: @convention(c) (Bool, UnsafeMutableRawPointer?) -> Void = { arg0, userData in
+      guard let userData else { return }
+      Unmanaged<CallbackBox1<Bool>>.fromOpaque(userData).takeUnretainedValue().body(arg0)
+    }
+    native_notification_manager_post_async(requestRaw, callbackTrampoline, callbackContext, nativeapiReleaseUserData)
   }
 
   public func show(_ title: String, message: String, tag: String, buttonLabel: String) -> Bool {
@@ -121,6 +381,10 @@ public final class NotificationManager: Sendable {
     let tagCString = nativeapiStrdup(tag)
     defer { nativeapiFree(tagCString) }
     return native_notification_manager_remove(tagCString)
+  }
+
+  public func removeAll() -> Bool {
+    return native_notification_manager_remove_all()
   }
 
   public func getLastError() -> String? {
