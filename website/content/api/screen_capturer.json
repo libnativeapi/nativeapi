@@ -429,6 +429,1188 @@
               "signature": "static func capture(_ source: CaptureSource?, options: ScreenCaptureOptions, callback: @escaping (Bool, Image?) -> Void) -> Void"
             }
           }
+        },
+        {
+          "key": "ScreenCapturer::IsViewCaptureSupported",
+          "kind": "static",
+          "doc": {
+            "summary": "Checks whether single-view capture is supported for the default view backend.",
+            "details": "Equivalent to IsViewCaptureSupportedForBackend(View::GetDefaultBackend(), method). Never prompts for permission, never creates UI, and does not guarantee runtime permission or target validity.",
+            "params": [
+              {
+                "name": "method",
+                "text": "Capture strategy to query (Auto, DirectSnapshot, or WindowCrop)."
+              }
+            ],
+            "returns": "true if the current platform and default view backend support `method`; false otherwise.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ DirectSnapshot supported via AppKit/CoreAnimation on all supported macOS versions; ⚠️ WindowCrop requires macOS 14+ ScreenCaptureKit and Screen Recording permission.\n- Windows: ✅ DirectSnapshot supported independently on both classic Win32 (PrintWindow/GDI, opaque surface) and WinUI 3 (RenderTargetBitmap, preserves per-pixel transparency when compiled with NATIVEAPI_ENABLE_WINUI3); ⚠️ WindowCrop requires Windows 10 2004+ Windows.Graphics.Capture in an interactive desktop session.\n- Linux: ✅ DirectSnapshot supported on GTK 4 (GtkWidgetPaintable/GSK) and GTK 3 (Cairo surface draw); ⚠️ WindowCrop supported on GTK 4 only (❌ on GTK 3).\n- Android: ❌ Not implemented - Always returns false.\n- iOS: ❌ Not implemented - Always returns false.\n- OpenHarmony: ❌ Not implemented - Always returns false."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsViewCaptureSupported",
+              "signature": "static bool IsViewCaptureSupported(ViewCaptureMethod method)"
+            },
+            "csharp": {
+              "name": "IsViewCaptureSupported",
+              "signature": "public static bool IsViewCaptureSupported(ViewCaptureMethod method)"
+            },
+            "dart": {
+              "name": "isViewCaptureSupported",
+              "signature": "static bool isViewCaptureSupported(ViewCaptureMethod method)"
+            },
+            "go": {
+              "name": "ScreenCapturerIsViewCaptureSupported",
+              "signature": "func ScreenCapturerIsViewCaptureSupported(method ViewCaptureMethod) bool"
+            },
+            "js": {
+              "name": "isViewCaptureSupported",
+              "signature": "static isViewCaptureSupported(method: ViewCaptureMethod): boolean"
+            },
+            "python": {
+              "name": "is_view_capture_supported",
+              "signature": "@staticmethod\ndef is_view_capture_supported(method: ViewCaptureMethod) -> bool:"
+            },
+            "rust": {
+              "name": "is_view_capture_supported",
+              "signature": "pub fn is_view_capture_supported(method: ViewCaptureMethod) -> bool"
+            },
+            "swift": {
+              "name": "isViewCaptureSupported",
+              "signature": "static func isViewCaptureSupported(_ method: ViewCaptureMethod) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "ScreenCapturer::IsViewCaptureSupportedForBackend",
+          "kind": "static",
+          "doc": {
+            "summary": "Checks whether single-view capture is supported for a specific ViewBackend.",
+            "details": "Allows callers on Windows to query classic Win32 (ViewBackend::Native) and WinUI 3 (ViewBackend::WinUI3) capture capabilities independently without confusing the capture API with the view toolkit backend.",
+            "params": [
+              {
+                "name": "backend",
+                "text": "View toolkit backend to test."
+              },
+              {
+                "name": "method",
+                "text": "Capture strategy to test."
+              }
+            ],
+            "returns": "true if `backend` is available in this build and supports `method`; false otherwise.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "IsViewCaptureSupported() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsViewCaptureSupportedForBackend",
+              "signature": "static bool IsViewCaptureSupportedForBackend(ViewBackend backend, ViewCaptureMethod method)"
+            },
+            "csharp": {
+              "name": "IsViewCaptureSupportedForBackend",
+              "signature": "public static bool IsViewCaptureSupportedForBackend(ViewBackend backend, ViewCaptureMethod method)"
+            },
+            "dart": {
+              "name": "isViewCaptureSupportedForBackend",
+              "signature": "static bool isViewCaptureSupportedForBackend(ViewBackend backend, ViewCaptureMethod method)"
+            },
+            "go": {
+              "name": "ScreenCapturerIsViewCaptureSupportedForBackend",
+              "signature": "func ScreenCapturerIsViewCaptureSupportedForBackend(backend ViewBackend, method ViewCaptureMethod) bool"
+            },
+            "js": {
+              "name": "isViewCaptureSupportedForBackend",
+              "signature": "static isViewCaptureSupportedForBackend(backend: ViewBackend, method: ViewCaptureMethod): boolean"
+            },
+            "python": {
+              "name": "is_view_capture_supported_for_backend",
+              "signature": "@staticmethod\ndef is_view_capture_supported_for_backend(\n    backend: _view.ViewBackend,\n    method: ViewCaptureMethod,\n) -> bool:"
+            },
+            "rust": {
+              "name": "is_view_capture_supported_for_backend",
+              "signature": "pub fn is_view_capture_supported_for_backend(backend: ViewBackend, method: ViewCaptureMethod) -> bool"
+            },
+            "swift": {
+              "name": "isViewCaptureSupportedForBackend",
+              "signature": "static func isViewCaptureSupportedForBackend(_ backend: ViewBackend, method: ViewCaptureMethod) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "ScreenCapturer::CaptureView",
+          "kind": "static",
+          "doc": {
+            "summary": "Asynchronously captures a single View (or sub-region) into an independent SDR image.",
+            "details": "Calls use the host UI thread and require a running event loop. When the main-thread dispatcher is active, `callback` is invoked on a later UI-loop turn exactly once (never synchronously re-entrant on the caller stack), and IsViewCapturePending() returns false by the time `callback` runs. Without a dispatcher, `callback` is invoked synchronously on the caller thread with ViewCaptureStatus::Failed and 0 is returned. An empty `callback` does nothing and returns 0. Runtime shutdown may revoke pending deliveries.\n\nFailure and lifecycle guarantees:\n- Null or detached view -> ViewCaptureStatus::NotMounted.\n- Hidden view, hidden ancestor, hidden window, or minimized window -> ViewCaptureStatus::Hidden.\n- Zero-size view or region clipped to empty -> ViewCaptureStatus::EmptyRegion.\n- Non-finite, negative, zero-area, or out-of-view `region` -> ViewCaptureStatus::InvalidRegion.\n- Unauthorized WindowCrop -> ViewCaptureStatus::PermissionDenied (never bypasses platform authorization or falls back to DirectSnapshot).\n- Owning window closed/destroyed while in flight -> ViewCaptureStatus::WindowDestroyed.\n- Cancelled via CancelViewCapture() -> ViewCaptureStatus::Cancelled.\n- Unsupported backend, method, or option combination (e.g., include_cursor with DirectSnapshot, clip_to_ancestors == false with WindowCrop/Win32, or preserve_transparency == true on opaque backends) -> ViewCaptureStatus::Unsupported.",
+            "params": [
+              {
+                "name": "view",
+                "text": "Target view to capture; retained weakly/safely so destruction is detected."
+              },
+              {
+                "name": "options",
+                "text": "Method, clipping, transparency, cursor, optional window source, and view-local logical sub-region configuration (copied when submitted)."
+              },
+              {
+                "name": "callback",
+                "text": "Completion callback invoked once with the image and full capture metadata."
+              }
+            ],
+            "returns": "Non-zero request identifier for querying or cancelling the in-flight capture, or 0 if `callback` is empty or settled synchronously without a dispatcher.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ ViewBackend::Native DirectSnapshot renders the NSView/CALayer subtree into an sRGB Bgra8Premultiplied bitmap at NSWindow.backingScaleFactor, preserving transparent backgrounds, nested semi-transparent subviews, parent masksToBounds, NSScrollView viewport clipping, and CALayer transforms, immune to external window occlusion. WindowCrop (macOS 14+) captures via ScreenCaptureKit with initWithDesktopIndependentWindow: (occlusion excluded, requires Screen Recording permission, preserves alpha only when NSWindow.opaque is false).\n- Windows (Classic Win32 / ViewBackend::Native): ✅ DirectSnapshot renders the owning window client surface via PrintWindow (PW_CLIENTONLY | PW_RENDERFULLCONTENT) at Per-Monitor V2 DPI and crops to the view's clipped HWND bounds (Bgra8Straight, sRGB, occlusion excluded; flattens transparent backgrounds to opaque so preserve_transparency == true and clip_to_ancestors == false report Unsupported; child HWND transforms are stored only). WindowCrop uses Windows.Graphics.Capture (Bgra8Straight, sRGB, occlusion excluded, opaque).\n- Windows (WinUI 3 / ViewBackend::WinUI3): ✅ DirectSnapshot renders the XAML UIElement via RenderTargetBitmap at XamlRoot.RasterizationScale (unpremultiplied to Bgra8Straight, sRGB, occlusion excluded, preserves per-pixel transparent backgrounds, nested semi-transparent controls, ScrollViewer clipping, Clip, and CompositeTransform; supports both clip_to_ancestors true and false). WindowCrop uses Windows.Graphics.Capture cropped to TransformToVisual bounds (Bgra8Straight, sRGB, occlusion excluded, opaque).\n- Linux: ✅ ViewBackend::Native DirectSnapshot uses GtkWidgetPaintable + GSK Cairo renderer on GTK 4 or gtk_widget_draw to a Cairo ARGB32 surface on GTK 3 at gtk_widget_get_scale_factor (Rgba8Straight, sRGB, occlusion excluded, preserves transparent backgrounds, ScrollView/overflow clipping, and GTK 4 CSS transforms). WindowCrop is supported on GTK 4 (GtkWindow paintable crop) and unsupported on GTK 3.\n- Android: ❌ Not implemented - Completes with ViewCaptureStatus::Unsupported.\n- iOS: ❌ Not implemented - Completes with ViewCaptureStatus::Unsupported.\n- OpenHarmony: ❌ Not implemented - Completes with ViewCaptureStatus::Unsupported."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "CaptureView",
+              "signature": "static ViewCaptureRequestId CaptureView(std::shared_ptr<View> view, ViewCaptureOptions options, std::function<void(ViewCaptureResult)> callback)"
+            },
+            "csharp": {
+              "name": "CaptureView",
+              "signature": "public static ulong CaptureView(View? view, ViewCaptureOptions options, Action<ViewCaptureResult> callback)"
+            },
+            "dart": {
+              "name": "captureView",
+              "signature": "static ViewCaptureRequestId captureView(View? view, ViewCaptureOptions options, void Function(ViewCaptureResult) callback)"
+            },
+            "go": {
+              "name": "ScreenCapturerCaptureView",
+              "signature": "func ScreenCapturerCaptureView(view *View, options ViewCaptureOptions, callback func(ViewCaptureResult)) ViewCaptureRequestID"
+            },
+            "js": {
+              "name": "captureView",
+              "signature": "static captureView(view: View | null, options: ViewCaptureOptions, callback: (arg0: ViewCaptureResult) => void): ViewCaptureRequestId"
+            },
+            "python": {
+              "name": "capture_view",
+              "signature": "@staticmethod\ndef capture_view(\n    view: _view.View | None,\n    options: ViewCaptureOptions,\n    callback: Callable[[ViewCaptureResult], None],\n) -> ViewCaptureRequestId:"
+            },
+            "rust": {
+              "name": "capture_view",
+              "signature": "pub fn capture_view(view: Option<&View>, options: &ViewCaptureOptions, callback: impl Fn(ViewCaptureResult) + Send + Sync + 'static) -> ViewCaptureRequestId"
+            },
+            "swift": {
+              "name": "captureView",
+              "signature": "static func captureView(_ view: View?, options: ViewCaptureOptions, callback: @escaping (ViewCaptureResult) -> Void) -> ViewCaptureRequestId"
+            }
+          }
+        },
+        {
+          "key": "ScreenCapturer::CancelViewCapture",
+          "kind": "static",
+          "doc": {
+            "summary": "Cancels an in-flight asynchronous view capture request.",
+            "details": "When `request_id` refers to a pending request, aborts underlying native capture work where possible and delivers ViewCaptureStatus::Cancelled exactly once to the request's callback on the main thread. Safe to call multiple times or after settlement.",
+            "params": [
+              {
+                "name": "request_id",
+                "text": "Identifier returned by CaptureView()."
+              }
+            ],
+            "returns": "true if the request was pending and cancellation was accepted; false if `request_id` is 0, unknown, or already settled."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "CancelViewCapture",
+              "signature": "static bool CancelViewCapture(ViewCaptureRequestId request_id)"
+            },
+            "csharp": {
+              "name": "CancelViewCapture",
+              "signature": "public static bool CancelViewCapture(ulong requestId)"
+            },
+            "dart": {
+              "name": "cancelViewCapture",
+              "signature": "static bool cancelViewCapture(ViewCaptureRequestId requestId)"
+            },
+            "go": {
+              "name": "ScreenCapturerCancelViewCapture",
+              "signature": "func ScreenCapturerCancelViewCapture(requestID ViewCaptureRequestID) error"
+            },
+            "js": {
+              "name": "cancelViewCapture",
+              "signature": "static cancelViewCapture(requestId: ViewCaptureRequestId): boolean"
+            },
+            "python": {
+              "name": "cancel_view_capture",
+              "signature": "@staticmethod\ndef cancel_view_capture(request_id: ViewCaptureRequestId) -> bool:"
+            },
+            "rust": {
+              "name": "cancel_view_capture",
+              "signature": "pub fn cancel_view_capture(request_id: ViewCaptureRequestId) -> bool"
+            },
+            "swift": {
+              "name": "cancelViewCapture",
+              "signature": "static func cancelViewCapture(_ requestId: ViewCaptureRequestId) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "ScreenCapturer::IsViewCapturePending",
+          "kind": "static",
+          "doc": {
+            "summary": "Checks whether a view capture request is still in flight.",
+            "params": [
+              {
+                "name": "request_id",
+                "text": "Identifier returned by CaptureView()."
+              }
+            ],
+            "returns": "true while the request has not yet settled or been cancelled; false otherwise."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsViewCapturePending",
+              "signature": "static bool IsViewCapturePending(ViewCaptureRequestId request_id)"
+            },
+            "csharp": {
+              "name": "IsViewCapturePending",
+              "signature": "public static bool IsViewCapturePending(ulong requestId)"
+            },
+            "dart": {
+              "name": "isViewCapturePending",
+              "signature": "static bool isViewCapturePending(ViewCaptureRequestId requestId)"
+            },
+            "go": {
+              "name": "ScreenCapturerIsViewCapturePending",
+              "signature": "func ScreenCapturerIsViewCapturePending(requestID ViewCaptureRequestID) bool"
+            },
+            "js": {
+              "name": "isViewCapturePending",
+              "signature": "static isViewCapturePending(requestId: ViewCaptureRequestId): boolean"
+            },
+            "python": {
+              "name": "is_view_capture_pending",
+              "signature": "@staticmethod\ndef is_view_capture_pending(request_id: ViewCaptureRequestId) -> bool:"
+            },
+            "rust": {
+              "name": "is_view_capture_pending",
+              "signature": "pub fn is_view_capture_pending(request_id: ViewCaptureRequestId) -> bool"
+            },
+            "swift": {
+              "name": "isViewCapturePending",
+              "signature": "static func isViewCapturePending(_ requestId: ViewCaptureRequestId) -> Bool"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "ViewCaptureOptions",
+      "kind": "struct",
+      "doc": {
+        "summary": "Configuration for capturing a single View with ScreenCapturer::CaptureView().",
+        "details": "Logical coordinates in `region` use the view-local coordinate system: origin at the view's top-left corner, y growing downwards, measured in logical points (DIPs).\n\nCapture semantics:\n- Subviews: child views are included in z-order.\n- Parent clipping & scroll viewports: when `clip_to_ancestors` is true, the effective capture rectangle is intersected with every clipping ancestor (View::SetClipToBounds(true)), enclosing ScrollView viewport, and the owning window's content area. If the intersection is empty, the request fails with ViewCaptureStatus::EmptyRegion.\n- Transforms: 2D scale and rotation transforms (View::SetTransform()) expand the effective axis-aligned bounding box in owning-window content coordinates on backends that natively apply transforms (macOS CALayer, Windows WinUI 3 CompositeTransform, Linux GTK 4 CSS transform); classic Win32 and GTK 3 store transforms without applying them natively.\n- Logical-to-pixel rounding: given effective logical bounds `{x, y, width, height}` and actual scale factor `s > 0`, pixel boundaries are rounded outward with epsilon guarding: `left = floor(x * s + 1e-9)`, `top = floor(y * s + 1e-9)`, `right = ceil((x + width) * s - 1e-9)`, `bottom = ceil((y + height) * s - 1e-9)`, and clamped to the capture surface bounds when clipping applies."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "ViewCaptureOptions",
+          "signature": "struct ViewCaptureOptions"
+        },
+        "csharp": {
+          "name": "ViewCaptureOptions",
+          "signature": "public struct ViewCaptureOptions"
+        },
+        "dart": {
+          "name": "ViewCaptureOptions",
+          "signature": "class ViewCaptureOptions"
+        },
+        "go": {
+          "name": "ViewCaptureOptions",
+          "signature": "type ViewCaptureOptions struct"
+        },
+        "js": {
+          "name": "ViewCaptureOptions",
+          "signature": "export interface ViewCaptureOptions"
+        },
+        "python": {
+          "name": "ViewCaptureOptions",
+          "signature": "@dataclass\nclass ViewCaptureOptions:"
+        },
+        "rust": {
+          "name": "ViewCaptureOptions",
+          "signature": "pub struct ViewCaptureOptions"
+        },
+        "swift": {
+          "name": "ViewCaptureOptions",
+          "signature": "struct ViewCaptureOptions"
+        }
+      },
+      "members": [
+        {
+          "key": "ViewCaptureOptions::method",
+          "kind": "field",
+          "doc": {
+            "summary": "Capture strategy to use. Auto prefers DirectSnapshot where supported without prompting for OS screen-recording permission."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "method",
+              "signature": "ViewCaptureMethod method"
+            },
+            "csharp": {
+              "name": "Method",
+              "signature": "public ViewCaptureMethod Method;"
+            },
+            "dart": {
+              "name": "method",
+              "signature": "final ViewCaptureMethod method"
+            },
+            "go": {
+              "name": "Method",
+              "signature": "Method ViewCaptureMethod"
+            },
+            "js": {
+              "name": "method",
+              "signature": "method: ViewCaptureMethod"
+            },
+            "python": {
+              "name": "method",
+              "signature": "method: ViewCaptureMethod = field(default_factory=lambda: ViewCaptureMethod.AUTO)"
+            },
+            "rust": {
+              "name": "method",
+              "signature": "pub method: ViewCaptureMethod"
+            },
+            "swift": {
+              "name": "method",
+              "signature": "var method: ViewCaptureMethod"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureOptions::window_source",
+          "kind": "field",
+          "doc": {
+            "summary": "Optional authorized window capture source to reuse when `method` is ViewCaptureMethod::WindowCrop. Must refer to the target view's owning window; mismatched, non-window, unidentifiable, or busy sources fail cleanly without expanding capture scope. Passing a non-null source with ViewCaptureMethod::DirectSnapshot fails with ViewCaptureStatus::Unsupported."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "window_source",
+              "signature": "std::shared_ptr<CaptureSource> window_source"
+            },
+            "csharp": {
+              "name": "WindowSource",
+              "signature": "public CaptureSource? WindowSource;"
+            },
+            "dart": {
+              "name": "windowSource",
+              "signature": "final CaptureSource? windowSource"
+            },
+            "go": {
+              "name": "WindowSource",
+              "signature": "WindowSource *CaptureSource"
+            },
+            "js": {
+              "name": "windowSource",
+              "signature": "windowSource?: CaptureSource | null"
+            },
+            "python": {
+              "name": "window_source",
+              "signature": "window_source: _capture_source.CaptureSource | None = None"
+            },
+            "rust": {
+              "name": "window_source",
+              "signature": "pub window_source: Option<CaptureSource>"
+            },
+            "swift": {
+              "name": "windowSource",
+              "signature": "var windowSource: CaptureSource?"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureOptions::clip_to_ancestors",
+          "kind": "field",
+          "doc": {
+            "summary": "Clip the captured bounds to clipping ancestors, ScrollView viewports, and the owning window's content area. Setting false requests unclipped view-local rendering and fails with ViewCaptureStatus::Unsupported on methods/backends that cannot render outside ancestor or window clips (including WindowCrop and classic Win32 DirectSnapshot)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "clip_to_ancestors",
+              "signature": "bool clip_to_ancestors"
+            },
+            "csharp": {
+              "name": "ClipToAncestors",
+              "signature": "public bool ClipToAncestors;"
+            },
+            "dart": {
+              "name": "clipToAncestors",
+              "signature": "final bool clipToAncestors"
+            },
+            "go": {
+              "name": "ClipToAncestors",
+              "signature": "ClipToAncestors bool"
+            },
+            "js": {
+              "name": "clipToAncestors",
+              "signature": "clipToAncestors: boolean"
+            },
+            "python": {
+              "name": "clip_to_ancestors",
+              "signature": "clip_to_ancestors: bool = False"
+            },
+            "rust": {
+              "name": "clip_to_ancestors",
+              "signature": "pub clip_to_ancestors: bool"
+            },
+            "swift": {
+              "name": "clipToAncestors",
+              "signature": "var clipToAncestors: Bool"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureOptions::preserve_transparency",
+          "kind": "field",
+          "doc": {
+            "summary": "Require transparent backgrounds to be preserved with per-pixel alpha. When true, backends or methods that flatten transparent backgrounds onto an opaque window surface (such as Windows.Graphics.Capture WindowCrop, classic Win32 GDI DirectSnapshot, or opaque macOS windows under WindowCrop) fail explicitly with ViewCaptureStatus::Unsupported instead of silently returning an opaque image. When false, transparent backgrounds are preserved whenever the chosen backend natively supports it, as reported by ViewCaptureResult::preserves_transparency."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "preserve_transparency",
+              "signature": "bool preserve_transparency"
+            },
+            "csharp": {
+              "name": "PreserveTransparency",
+              "signature": "public bool PreserveTransparency;"
+            },
+            "dart": {
+              "name": "preserveTransparency",
+              "signature": "final bool preserveTransparency"
+            },
+            "go": {
+              "name": "PreserveTransparency",
+              "signature": "PreserveTransparency bool"
+            },
+            "js": {
+              "name": "preserveTransparency",
+              "signature": "preserveTransparency: boolean"
+            },
+            "python": {
+              "name": "preserve_transparency",
+              "signature": "preserve_transparency: bool = False"
+            },
+            "rust": {
+              "name": "preserve_transparency",
+              "signature": "pub preserve_transparency: bool"
+            },
+            "swift": {
+              "name": "preserveTransparency",
+              "signature": "var preserveTransparency: Bool"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureOptions::include_cursor",
+          "kind": "field",
+          "doc": {
+            "summary": "Include the hardware pointer in the captured pixels when using WindowCrop. Always fails with ViewCaptureStatus::Unsupported when used with DirectSnapshot."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "include_cursor",
+              "signature": "bool include_cursor"
+            },
+            "csharp": {
+              "name": "IncludeCursor",
+              "signature": "public bool IncludeCursor;"
+            },
+            "dart": {
+              "name": "includeCursor",
+              "signature": "final bool includeCursor"
+            },
+            "go": {
+              "name": "IncludeCursor",
+              "signature": "IncludeCursor bool"
+            },
+            "js": {
+              "name": "includeCursor",
+              "signature": "includeCursor: boolean"
+            },
+            "python": {
+              "name": "include_cursor",
+              "signature": "include_cursor: bool = False"
+            },
+            "rust": {
+              "name": "include_cursor",
+              "signature": "pub include_cursor: bool"
+            },
+            "swift": {
+              "name": "includeCursor",
+              "signature": "var includeCursor: Bool"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureOptions::region_enabled",
+          "kind": "field",
+          "doc": {
+            "summary": "Capture only the view-local sub-rectangle `region` instead of the full view bounds. When false, `region` is ignored."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "region_enabled",
+              "signature": "bool region_enabled"
+            },
+            "csharp": {
+              "name": "RegionEnabled",
+              "signature": "public bool RegionEnabled;"
+            },
+            "dart": {
+              "name": "regionEnabled",
+              "signature": "final bool regionEnabled"
+            },
+            "go": {
+              "name": "RegionEnabled",
+              "signature": "RegionEnabled bool"
+            },
+            "js": {
+              "name": "regionEnabled",
+              "signature": "regionEnabled: boolean"
+            },
+            "python": {
+              "name": "region_enabled",
+              "signature": "region_enabled: bool = False"
+            },
+            "rust": {
+              "name": "region_enabled",
+              "signature": "pub region_enabled: bool"
+            },
+            "swift": {
+              "name": "regionEnabled",
+              "signature": "var regionEnabled: Bool"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureOptions::region",
+          "kind": "field",
+          "doc": {
+            "summary": "Sub-rectangle in view-local logical points (top-left origin, y downwards). Must have finite components with x >= 0, y >= 0, width > 0, height > 0, and lie within the view's logical bounds when `region_enabled` is true."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "region",
+              "signature": "Rectangle region"
+            },
+            "csharp": {
+              "name": "Region",
+              "signature": "public Rectangle Region;"
+            },
+            "dart": {
+              "name": "region",
+              "signature": "final Rectangle region"
+            },
+            "go": {
+              "name": "Region",
+              "signature": "Region Rectangle"
+            },
+            "js": {
+              "name": "region",
+              "signature": "region: Rectangle"
+            },
+            "python": {
+              "name": "region",
+              "signature": "region: _geometry.Rectangle = field(default_factory=lambda: _geometry.Rectangle())"
+            },
+            "rust": {
+              "name": "region",
+              "signature": "pub region: Rectangle"
+            },
+            "swift": {
+              "name": "region",
+              "signature": "var region: Rectangle"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "ViewCaptureResult",
+      "kind": "struct",
+      "doc": {
+        "summary": "Result and metadata delivered once when ScreenCapturer::CaptureView() settles.",
+        "details": "When `status` is ViewCaptureStatus::Succeeded, `image` is a non-null independent SDR image whose dimensions equal `pixel_size` (and `pixel_bounds`.width x `pixel_bounds`.height). On any non-success status, `image` is nullptr and `error_message` provides a human-readable diagnostic."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "ViewCaptureResult",
+          "signature": "struct ViewCaptureResult"
+        },
+        "csharp": {
+          "name": "ViewCaptureResult",
+          "signature": "public struct ViewCaptureResult"
+        },
+        "dart": {
+          "name": "ViewCaptureResult",
+          "signature": "class ViewCaptureResult"
+        },
+        "go": {
+          "name": "ViewCaptureResult",
+          "signature": "type ViewCaptureResult struct"
+        },
+        "js": {
+          "name": "ViewCaptureResult",
+          "signature": "export interface ViewCaptureResult"
+        },
+        "python": {
+          "name": "ViewCaptureResult",
+          "signature": "@dataclass\nclass ViewCaptureResult:"
+        },
+        "rust": {
+          "name": "ViewCaptureResult",
+          "signature": "pub struct ViewCaptureResult"
+        },
+        "swift": {
+          "name": "ViewCaptureResult",
+          "signature": "struct ViewCaptureResult"
+        }
+      },
+      "members": [
+        {
+          "key": "ViewCaptureResult::status",
+          "kind": "field",
+          "doc": {
+            "summary": "Machine-readable outcome status."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "status",
+              "signature": "ViewCaptureStatus status"
+            },
+            "csharp": {
+              "name": "Status",
+              "signature": "public ViewCaptureStatus Status;"
+            },
+            "dart": {
+              "name": "status",
+              "signature": "final ViewCaptureStatus status"
+            },
+            "go": {
+              "name": "Status",
+              "signature": "Status ViewCaptureStatus"
+            },
+            "js": {
+              "name": "status",
+              "signature": "status: ViewCaptureStatus"
+            },
+            "python": {
+              "name": "status",
+              "signature": "status: ViewCaptureStatus = field(default_factory=lambda: ViewCaptureStatus.NONE)"
+            },
+            "rust": {
+              "name": "status",
+              "signature": "pub status: ViewCaptureStatus"
+            },
+            "swift": {
+              "name": "status",
+              "signature": "var status: ViewCaptureStatus"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureResult::method",
+          "kind": "field",
+          "doc": {
+            "summary": "Actual capture method executed (DirectSnapshot or WindowCrop on success)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "method",
+              "signature": "ViewCaptureMethod method"
+            },
+            "csharp": {
+              "name": "Method",
+              "signature": "public ViewCaptureMethod Method;"
+            },
+            "dart": {
+              "name": "method",
+              "signature": "final ViewCaptureMethod method"
+            },
+            "go": {
+              "name": "Method",
+              "signature": "Method ViewCaptureMethod"
+            },
+            "js": {
+              "name": "method",
+              "signature": "method: ViewCaptureMethod"
+            },
+            "python": {
+              "name": "method",
+              "signature": "method: ViewCaptureMethod = field(default_factory=lambda: ViewCaptureMethod.AUTO)"
+            },
+            "rust": {
+              "name": "method",
+              "signature": "pub method: ViewCaptureMethod"
+            },
+            "swift": {
+              "name": "method",
+              "signature": "var method: ViewCaptureMethod"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureResult::view_backend",
+          "kind": "field",
+          "doc": {
+            "summary": "Actual UI toolkit backend of the target view (Native vs WinUI3)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "view_backend",
+              "signature": "ViewBackend view_backend"
+            },
+            "csharp": {
+              "name": "ViewBackend",
+              "signature": "public ViewBackend ViewBackend;"
+            },
+            "dart": {
+              "name": "viewBackend",
+              "signature": "final ViewBackend viewBackend"
+            },
+            "go": {
+              "name": "ViewBackend",
+              "signature": "ViewBackend ViewBackend"
+            },
+            "js": {
+              "name": "viewBackend",
+              "signature": "viewBackend: ViewBackend"
+            },
+            "python": {
+              "name": "view_backend",
+              "signature": "view_backend: _view.ViewBackend = (\n    field(default_factory=lambda: _view.ViewBackend.NATIVE)\n)"
+            },
+            "rust": {
+              "name": "view_backend",
+              "signature": "pub view_backend: ViewBackend"
+            },
+            "swift": {
+              "name": "viewBackend",
+              "signature": "var viewBackend: ViewBackend"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureResult::image",
+          "kind": "field",
+          "doc": {
+            "summary": "Independent captured SDR image, or nullptr when status != Succeeded."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "image",
+              "signature": "std::shared_ptr<Image> image"
+            },
+            "csharp": {
+              "name": "Image",
+              "signature": "public Image? Image;"
+            },
+            "dart": {
+              "name": "image",
+              "signature": "final Image? image"
+            },
+            "go": {
+              "name": "Image",
+              "signature": "Image *Image"
+            },
+            "js": {
+              "name": "image",
+              "signature": "image?: Image | null"
+            },
+            "python": {
+              "name": "image",
+              "signature": "image: _image.Image | None = None"
+            },
+            "rust": {
+              "name": "image",
+              "signature": "pub image: Option<Image>"
+            },
+            "swift": {
+              "name": "image",
+              "signature": "var image: Image?"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureResult::pixel_size",
+          "kind": "field",
+          "doc": {
+            "summary": "Captured image dimensions in physical pixels, matching image->GetSize()."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "pixel_size",
+              "signature": "Size pixel_size"
+            },
+            "csharp": {
+              "name": "PixelSize",
+              "signature": "public Size PixelSize;"
+            },
+            "dart": {
+              "name": "pixelSize",
+              "signature": "final Size pixelSize"
+            },
+            "go": {
+              "name": "PixelSize",
+              "signature": "PixelSize Size"
+            },
+            "js": {
+              "name": "pixelSize",
+              "signature": "pixelSize: Size"
+            },
+            "python": {
+              "name": "pixel_size",
+              "signature": "pixel_size: _geometry.Size = field(default_factory=lambda: _geometry.Size())"
+            },
+            "rust": {
+              "name": "pixel_size",
+              "signature": "pub pixel_size: Size"
+            },
+            "swift": {
+              "name": "pixelSize",
+              "signature": "var pixelSize: Size"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureResult::scale_factor",
+          "kind": "field",
+          "doc": {
+            "summary": "Actual backing pixel-to-logical scale factor (> 0 on success, 0 on failure)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "scale_factor",
+              "signature": "double scale_factor"
+            },
+            "csharp": {
+              "name": "ScaleFactor",
+              "signature": "public double ScaleFactor;"
+            },
+            "dart": {
+              "name": "scaleFactor",
+              "signature": "final double scaleFactor"
+            },
+            "go": {
+              "name": "ScaleFactor",
+              "signature": "ScaleFactor float64"
+            },
+            "js": {
+              "name": "scaleFactor",
+              "signature": "scaleFactor: number"
+            },
+            "python": {
+              "name": "scale_factor",
+              "signature": "scale_factor: float = 0.0"
+            },
+            "rust": {
+              "name": "scale_factor",
+              "signature": "pub scale_factor: f64"
+            },
+            "swift": {
+              "name": "scaleFactor",
+              "signature": "var scaleFactor: Double"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureResult::pixel_format",
+          "kind": "field",
+          "doc": {
+            "summary": "Pixel channel layout and alpha association of `image`."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "pixel_format",
+              "signature": "ViewCapturePixelFormat pixel_format"
+            },
+            "csharp": {
+              "name": "PixelFormat",
+              "signature": "public ViewCapturePixelFormat PixelFormat;"
+            },
+            "dart": {
+              "name": "pixelFormat",
+              "signature": "final ViewCapturePixelFormat pixelFormat"
+            },
+            "go": {
+              "name": "PixelFormat",
+              "signature": "PixelFormat ViewCapturePixelFormat"
+            },
+            "js": {
+              "name": "pixelFormat",
+              "signature": "pixelFormat: ViewCapturePixelFormat"
+            },
+            "python": {
+              "name": "pixel_format",
+              "signature": "pixel_format: ViewCapturePixelFormat = (\n    field(default_factory=lambda: ViewCapturePixelFormat.UNKNOWN)\n)"
+            },
+            "rust": {
+              "name": "pixel_format",
+              "signature": "pub pixel_format: ViewCapturePixelFormat"
+            },
+            "swift": {
+              "name": "pixelFormat",
+              "signature": "var pixelFormat: ViewCapturePixelFormat"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureResult::color_space",
+          "kind": "field",
+          "doc": {
+            "summary": "Color space of `image` (ViewCaptureColorSpace::Srgb on success)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "color_space",
+              "signature": "ViewCaptureColorSpace color_space"
+            },
+            "csharp": {
+              "name": "ColorSpace",
+              "signature": "public ViewCaptureColorSpace ColorSpace;"
+            },
+            "dart": {
+              "name": "colorSpace",
+              "signature": "final ViewCaptureColorSpace colorSpace"
+            },
+            "go": {
+              "name": "ColorSpace",
+              "signature": "ColorSpace ViewCaptureColorSpace"
+            },
+            "js": {
+              "name": "colorSpace",
+              "signature": "colorSpace: ViewCaptureColorSpace"
+            },
+            "python": {
+              "name": "color_space",
+              "signature": "color_space: ViewCaptureColorSpace = (\n    field(default_factory=lambda: ViewCaptureColorSpace.UNKNOWN)\n)"
+            },
+            "rust": {
+              "name": "color_space",
+              "signature": "pub color_space: ViewCaptureColorSpace"
+            },
+            "swift": {
+              "name": "colorSpace",
+              "signature": "var colorSpace: ViewCaptureColorSpace"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureResult::occlusion_behavior",
+          "kind": "field",
+          "doc": {
+            "summary": "Occlusion semantics of the capture path that produced `image`."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "occlusion_behavior",
+              "signature": "ViewCaptureOcclusionBehavior occlusion_behavior"
+            },
+            "csharp": {
+              "name": "OcclusionBehavior",
+              "signature": "public ViewCaptureOcclusionBehavior OcclusionBehavior;"
+            },
+            "dart": {
+              "name": "occlusionBehavior",
+              "signature": "final ViewCaptureOcclusionBehavior occlusionBehavior"
+            },
+            "go": {
+              "name": "OcclusionBehavior",
+              "signature": "OcclusionBehavior ViewCaptureOcclusionBehavior"
+            },
+            "js": {
+              "name": "occlusionBehavior",
+              "signature": "occlusionBehavior: ViewCaptureOcclusionBehavior"
+            },
+            "python": {
+              "name": "occlusion_behavior",
+              "signature": "occlusion_behavior: ViewCaptureOcclusionBehavior = (\n    field(default_factory=lambda: ViewCaptureOcclusionBehavior.UNKNOWN)\n)"
+            },
+            "rust": {
+              "name": "occlusion_behavior",
+              "signature": "pub occlusion_behavior: ViewCaptureOcclusionBehavior"
+            },
+            "swift": {
+              "name": "occlusionBehavior",
+              "signature": "var occlusionBehavior: ViewCaptureOcclusionBehavior"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureResult::logical_bounds",
+          "kind": "field",
+          "doc": {
+            "summary": "Effective captured rectangle in owning-window content logical points (top-left origin, y downwards) after optional `region` selection and ancestor/viewport clipping."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "logical_bounds",
+              "signature": "Rectangle logical_bounds"
+            },
+            "csharp": {
+              "name": "LogicalBounds",
+              "signature": "public Rectangle LogicalBounds;"
+            },
+            "dart": {
+              "name": "logicalBounds",
+              "signature": "final Rectangle logicalBounds"
+            },
+            "go": {
+              "name": "LogicalBounds",
+              "signature": "LogicalBounds Rectangle"
+            },
+            "js": {
+              "name": "logicalBounds",
+              "signature": "logicalBounds: Rectangle"
+            },
+            "python": {
+              "name": "logical_bounds",
+              "signature": "logical_bounds: _geometry.Rectangle = (\n    field(default_factory=lambda: _geometry.Rectangle())\n)"
+            },
+            "rust": {
+              "name": "logical_bounds",
+              "signature": "pub logical_bounds: Rectangle"
+            },
+            "swift": {
+              "name": "logicalBounds",
+              "signature": "var logicalBounds: Rectangle"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureResult::pixel_bounds",
+          "kind": "field",
+          "doc": {
+            "summary": "Rounded integer physical-pixel rectangle corresponding to `logical_bounds` (in window-surface pixels for WindowCrop or content-aligned pixels for DirectSnapshot), using floor(min * scale + 1e-9) and ceil(max * scale - 1e-9)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "pixel_bounds",
+              "signature": "Rectangle pixel_bounds"
+            },
+            "csharp": {
+              "name": "PixelBounds",
+              "signature": "public Rectangle PixelBounds;"
+            },
+            "dart": {
+              "name": "pixelBounds",
+              "signature": "final Rectangle pixelBounds"
+            },
+            "go": {
+              "name": "PixelBounds",
+              "signature": "PixelBounds Rectangle"
+            },
+            "js": {
+              "name": "pixelBounds",
+              "signature": "pixelBounds: Rectangle"
+            },
+            "python": {
+              "name": "pixel_bounds",
+              "signature": "pixel_bounds: _geometry.Rectangle = (\n    field(default_factory=lambda: _geometry.Rectangle())\n)"
+            },
+            "rust": {
+              "name": "pixel_bounds",
+              "signature": "pub pixel_bounds: Rectangle"
+            },
+            "swift": {
+              "name": "pixelBounds",
+              "signature": "var pixelBounds: Rectangle"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureResult::preserves_transparency",
+          "kind": "field",
+          "doc": {
+            "summary": "True when the captured image preserves transparent backgrounds with alpha rather than flattening against an opaque window backdrop."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "preserves_transparency",
+              "signature": "bool preserves_transparency"
+            },
+            "csharp": {
+              "name": "PreservesTransparency",
+              "signature": "public bool PreservesTransparency;"
+            },
+            "dart": {
+              "name": "preservesTransparency",
+              "signature": "final bool preservesTransparency"
+            },
+            "go": {
+              "name": "PreservesTransparency",
+              "signature": "PreservesTransparency bool"
+            },
+            "js": {
+              "name": "preservesTransparency",
+              "signature": "preservesTransparency: boolean"
+            },
+            "python": {
+              "name": "preserves_transparency",
+              "signature": "preserves_transparency: bool = False"
+            },
+            "rust": {
+              "name": "preserves_transparency",
+              "signature": "pub preserves_transparency: bool"
+            },
+            "swift": {
+              "name": "preservesTransparency",
+              "signature": "var preservesTransparency: Bool"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureResult::error_message",
+          "kind": "field",
+          "doc": {
+            "summary": "Human-readable diagnostic message on failure; empty on success."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "error_message",
+              "signature": "std::string error_message"
+            },
+            "csharp": {
+              "name": "ErrorMessage",
+              "signature": "public string? ErrorMessage;"
+            },
+            "dart": {
+              "name": "errorMessage",
+              "signature": "final String? errorMessage"
+            },
+            "go": {
+              "name": "ErrorMessage",
+              "signature": "ErrorMessage string"
+            },
+            "js": {
+              "name": "errorMessage",
+              "signature": "errorMessage: string"
+            },
+            "python": {
+              "name": "error_message",
+              "signature": "error_message: str = \"\""
+            },
+            "rust": {
+              "name": "error_message",
+              "signature": "pub error_message: Option<String>"
+            },
+            "swift": {
+              "name": "errorMessage",
+              "signature": "var errorMessage: String?"
+            }
+          }
         }
       ]
     },
@@ -804,6 +1986,1244 @@
           }
         }
       ]
+    },
+    {
+      "key": "ViewCaptureMethod",
+      "kind": "enum",
+      "doc": {
+        "summary": "Strategy used to capture a single View into an independent SDR image.",
+        "details": "Separates offscreen direct rendering of a view subtree from cropping an OS-authorized window capture. Backends never silently switch from an explicitly requested method to another, never bypass platform screen recording authorization, and never silently widen the capture scope beyond the view."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "ViewCaptureMethod",
+          "signature": "enum class ViewCaptureMethod"
+        },
+        "csharp": {
+          "name": "ViewCaptureMethod",
+          "signature": "public enum ViewCaptureMethod"
+        },
+        "dart": {
+          "name": "ViewCaptureMethod",
+          "signature": "enum ViewCaptureMethod"
+        },
+        "go": {
+          "name": "ViewCaptureMethod",
+          "signature": "type ViewCaptureMethod int32"
+        },
+        "js": {
+          "name": "ViewCaptureMethod",
+          "signature": "export const ViewCaptureMethod =\nexport type ViewCaptureMethod = (typeof ViewCaptureMethod)[keyof typeof ViewCaptureMethod]"
+        },
+        "python": {
+          "name": "ViewCaptureMethod",
+          "signature": "class ViewCaptureMethod(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "ViewCaptureMethod",
+          "signature": "pub enum ViewCaptureMethod"
+        },
+        "swift": {
+          "name": "ViewCaptureMethod",
+          "signature": "enum ViewCaptureMethod: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "ViewCaptureMethod::Auto",
+          "kind": "variant",
+          "doc": {
+            "summary": "Automatically choose the backend's preferred supported direct capture method without prompting for OS screen-recording permission. Currently resolves to DirectSnapshot on platforms that support view rendering."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Auto",
+              "signature": "Auto = 0"
+            },
+            "csharp": {
+              "name": "ViewCaptureMethod.Auto",
+              "signature": "Auto = 0"
+            },
+            "dart": {
+              "name": "ViewCaptureMethod.auto",
+              "signature": "auto(0)"
+            },
+            "go": {
+              "name": "ViewCaptureMethodAuto",
+              "signature": "const ViewCaptureMethodAuto ViewCaptureMethod = 0"
+            },
+            "js": {
+              "name": "ViewCaptureMethod.Auto",
+              "signature": "Auto: 0"
+            },
+            "python": {
+              "name": "AUTO",
+              "signature": "AUTO = 0"
+            },
+            "rust": {
+              "name": "ViewCaptureMethod::Auto",
+              "signature": "Auto = 0"
+            },
+            "swift": {
+              "name": "auto",
+              "signature": "case auto = 0"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureMethod::DirectSnapshot",
+          "kind": "variant",
+          "doc": {
+            "summary": "Directly render the view's visual subtree offscreen without capturing other windows or requiring OS screen-recording authorization. Immune to occlusion by overlapping external windows."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "DirectSnapshot",
+              "signature": "DirectSnapshot = 1"
+            },
+            "csharp": {
+              "name": "ViewCaptureMethod.DirectSnapshot",
+              "signature": "DirectSnapshot = 1"
+            },
+            "dart": {
+              "name": "ViewCaptureMethod.directSnapshot",
+              "signature": "directSnapshot(1)"
+            },
+            "go": {
+              "name": "ViewCaptureMethodDirectSnapshot",
+              "signature": "const ViewCaptureMethodDirectSnapshot ViewCaptureMethod = 1"
+            },
+            "js": {
+              "name": "ViewCaptureMethod.DirectSnapshot",
+              "signature": "DirectSnapshot: 1"
+            },
+            "python": {
+              "name": "DIRECT_SNAPSHOT",
+              "signature": "DIRECT_SNAPSHOT = 1"
+            },
+            "rust": {
+              "name": "ViewCaptureMethod::DirectSnapshot",
+              "signature": "DirectSnapshot = 1"
+            },
+            "swift": {
+              "name": "directSnapshot",
+              "signature": "case directSnapshot = 1"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureMethod::WindowCrop",
+          "kind": "variant",
+          "doc": {
+            "summary": "Capture the owning window through the authorized window capture pipeline (ScreenCaptureKit on macOS 14+, Windows.Graphics.Capture on Windows 10 2004+, or GTK 4 window snapshot on Linux) and crop strictly to the view's rounded physical-pixel bounds inside that window. Obeys ScreenCapturer authorization and source exclusivity rules and never silently falls back to DirectSnapshot."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "WindowCrop",
+              "signature": "WindowCrop = 2"
+            },
+            "csharp": {
+              "name": "ViewCaptureMethod.WindowCrop",
+              "signature": "WindowCrop = 2"
+            },
+            "dart": {
+              "name": "ViewCaptureMethod.windowCrop",
+              "signature": "windowCrop(2)"
+            },
+            "go": {
+              "name": "ViewCaptureMethodWindowCrop",
+              "signature": "const ViewCaptureMethodWindowCrop ViewCaptureMethod = 2"
+            },
+            "js": {
+              "name": "ViewCaptureMethod.WindowCrop",
+              "signature": "WindowCrop: 2"
+            },
+            "python": {
+              "name": "WINDOW_CROP",
+              "signature": "WINDOW_CROP = 2"
+            },
+            "rust": {
+              "name": "ViewCaptureMethod::WindowCrop",
+              "signature": "WindowCrop = 2"
+            },
+            "swift": {
+              "name": "windowCrop",
+              "signature": "case windowCrop = 2"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "ViewCapturePixelFormat",
+      "kind": "enum",
+      "doc": {
+        "summary": "Pixel channel layout and alpha association of a captured view image."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "ViewCapturePixelFormat",
+          "signature": "enum class ViewCapturePixelFormat"
+        },
+        "csharp": {
+          "name": "ViewCapturePixelFormat",
+          "signature": "public enum ViewCapturePixelFormat"
+        },
+        "dart": {
+          "name": "ViewCapturePixelFormat",
+          "signature": "enum ViewCapturePixelFormat"
+        },
+        "go": {
+          "name": "ViewCapturePixelFormat",
+          "signature": "type ViewCapturePixelFormat int32"
+        },
+        "js": {
+          "name": "ViewCapturePixelFormat",
+          "signature": "export const ViewCapturePixelFormat =\nexport type ViewCapturePixelFormat = (typeof ViewCapturePixelFormat)[keyof typeof ViewCapturePixelFormat]"
+        },
+        "python": {
+          "name": "ViewCapturePixelFormat",
+          "signature": "class ViewCapturePixelFormat(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "ViewCapturePixelFormat",
+          "signature": "pub enum ViewCapturePixelFormat"
+        },
+        "swift": {
+          "name": "ViewCapturePixelFormat",
+          "signature": "enum ViewCapturePixelFormat: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "ViewCapturePixelFormat::Unknown",
+          "kind": "variant",
+          "doc": {
+            "summary": "Pixel format is unavailable (for example, when capture did not succeed)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Unknown",
+              "signature": "Unknown = 0"
+            },
+            "csharp": {
+              "name": "ViewCapturePixelFormat.Unknown",
+              "signature": "Unknown = 0"
+            },
+            "dart": {
+              "name": "ViewCapturePixelFormat.unknown",
+              "signature": "unknown(0)"
+            },
+            "go": {
+              "name": "ViewCapturePixelFormatUnknown",
+              "signature": "const ViewCapturePixelFormatUnknown ViewCapturePixelFormat = 0"
+            },
+            "js": {
+              "name": "ViewCapturePixelFormat.Unknown",
+              "signature": "Unknown: 0"
+            },
+            "python": {
+              "name": "UNKNOWN",
+              "signature": "UNKNOWN = 0"
+            },
+            "rust": {
+              "name": "ViewCapturePixelFormat::Unknown",
+              "signature": "Unknown = 0"
+            },
+            "swift": {
+              "name": "unknown",
+              "signature": "case unknown = 0"
+            }
+          }
+        },
+        {
+          "key": "ViewCapturePixelFormat::Bgra8Premultiplied",
+          "kind": "variant",
+          "doc": {
+            "summary": "8-bit per channel BGRA with premultiplied alpha (32 bits per pixel)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Bgra8Premultiplied",
+              "signature": "Bgra8Premultiplied = 1"
+            },
+            "csharp": {
+              "name": "ViewCapturePixelFormat.Bgra8Premultiplied",
+              "signature": "Bgra8Premultiplied = 1"
+            },
+            "dart": {
+              "name": "ViewCapturePixelFormat.bgra8Premultiplied",
+              "signature": "bgra8Premultiplied(1)"
+            },
+            "go": {
+              "name": "ViewCapturePixelFormatBgra8Premultiplied",
+              "signature": "const ViewCapturePixelFormatBgra8Premultiplied ViewCapturePixelFormat = 1"
+            },
+            "js": {
+              "name": "ViewCapturePixelFormat.Bgra8Premultiplied",
+              "signature": "Bgra8Premultiplied: 1"
+            },
+            "python": {
+              "name": "BGRA8_PREMULTIPLIED",
+              "signature": "BGRA8_PREMULTIPLIED = 1"
+            },
+            "rust": {
+              "name": "ViewCapturePixelFormat::Bgra8Premultiplied",
+              "signature": "Bgra8Premultiplied = 1"
+            },
+            "swift": {
+              "name": "bgra8Premultiplied",
+              "signature": "case bgra8Premultiplied = 1"
+            }
+          }
+        },
+        {
+          "key": "ViewCapturePixelFormat::Bgra8Straight",
+          "kind": "variant",
+          "doc": {
+            "summary": "8-bit per channel BGRA with straight (unassociated) alpha (32 bits per pixel)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Bgra8Straight",
+              "signature": "Bgra8Straight = 2"
+            },
+            "csharp": {
+              "name": "ViewCapturePixelFormat.Bgra8Straight",
+              "signature": "Bgra8Straight = 2"
+            },
+            "dart": {
+              "name": "ViewCapturePixelFormat.bgra8Straight",
+              "signature": "bgra8Straight(2)"
+            },
+            "go": {
+              "name": "ViewCapturePixelFormatBgra8Straight",
+              "signature": "const ViewCapturePixelFormatBgra8Straight ViewCapturePixelFormat = 2"
+            },
+            "js": {
+              "name": "ViewCapturePixelFormat.Bgra8Straight",
+              "signature": "Bgra8Straight: 2"
+            },
+            "python": {
+              "name": "BGRA8_STRAIGHT",
+              "signature": "BGRA8_STRAIGHT = 2"
+            },
+            "rust": {
+              "name": "ViewCapturePixelFormat::Bgra8Straight",
+              "signature": "Bgra8Straight = 2"
+            },
+            "swift": {
+              "name": "bgra8Straight",
+              "signature": "case bgra8Straight = 2"
+            }
+          }
+        },
+        {
+          "key": "ViewCapturePixelFormat::Rgba8Premultiplied",
+          "kind": "variant",
+          "doc": {
+            "summary": "8-bit per channel RGBA with premultiplied alpha (32 bits per pixel)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Rgba8Premultiplied",
+              "signature": "Rgba8Premultiplied = 3"
+            },
+            "csharp": {
+              "name": "ViewCapturePixelFormat.Rgba8Premultiplied",
+              "signature": "Rgba8Premultiplied = 3"
+            },
+            "dart": {
+              "name": "ViewCapturePixelFormat.rgba8Premultiplied",
+              "signature": "rgba8Premultiplied(3)"
+            },
+            "go": {
+              "name": "ViewCapturePixelFormatRGBA8Premultiplied",
+              "signature": "const ViewCapturePixelFormatRGBA8Premultiplied ViewCapturePixelFormat = 3"
+            },
+            "js": {
+              "name": "ViewCapturePixelFormat.Rgba8Premultiplied",
+              "signature": "Rgba8Premultiplied: 3"
+            },
+            "python": {
+              "name": "RGBA8_PREMULTIPLIED",
+              "signature": "RGBA8_PREMULTIPLIED = 3"
+            },
+            "rust": {
+              "name": "ViewCapturePixelFormat::Rgba8Premultiplied",
+              "signature": "Rgba8Premultiplied = 3"
+            },
+            "swift": {
+              "name": "rgba8Premultiplied",
+              "signature": "case rgba8Premultiplied = 3"
+            }
+          }
+        },
+        {
+          "key": "ViewCapturePixelFormat::Rgba8Straight",
+          "kind": "variant",
+          "doc": {
+            "summary": "8-bit per channel RGBA with straight (unassociated) alpha (32 bits per pixel)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Rgba8Straight",
+              "signature": "Rgba8Straight = 4"
+            },
+            "csharp": {
+              "name": "ViewCapturePixelFormat.Rgba8Straight",
+              "signature": "Rgba8Straight = 4"
+            },
+            "dart": {
+              "name": "ViewCapturePixelFormat.rgba8Straight",
+              "signature": "rgba8Straight(4)"
+            },
+            "go": {
+              "name": "ViewCapturePixelFormatRGBA8Straight",
+              "signature": "const ViewCapturePixelFormatRGBA8Straight ViewCapturePixelFormat = 4"
+            },
+            "js": {
+              "name": "ViewCapturePixelFormat.Rgba8Straight",
+              "signature": "Rgba8Straight: 4"
+            },
+            "python": {
+              "name": "RGBA8_STRAIGHT",
+              "signature": "RGBA8_STRAIGHT = 4"
+            },
+            "rust": {
+              "name": "ViewCapturePixelFormat::Rgba8Straight",
+              "signature": "Rgba8Straight = 4"
+            },
+            "swift": {
+              "name": "rgba8Straight",
+              "signature": "case rgba8Straight = 4"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "ViewCaptureColorSpace",
+      "kind": "enum",
+      "doc": {
+        "summary": "Color space of the SDR pixels returned by a view capture."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "ViewCaptureColorSpace",
+          "signature": "enum class ViewCaptureColorSpace"
+        },
+        "csharp": {
+          "name": "ViewCaptureColorSpace",
+          "signature": "public enum ViewCaptureColorSpace"
+        },
+        "dart": {
+          "name": "ViewCaptureColorSpace",
+          "signature": "enum ViewCaptureColorSpace"
+        },
+        "go": {
+          "name": "ViewCaptureColorSpace",
+          "signature": "type ViewCaptureColorSpace int32"
+        },
+        "js": {
+          "name": "ViewCaptureColorSpace",
+          "signature": "export const ViewCaptureColorSpace =\nexport type ViewCaptureColorSpace = (typeof ViewCaptureColorSpace)[keyof typeof ViewCaptureColorSpace]"
+        },
+        "python": {
+          "name": "ViewCaptureColorSpace",
+          "signature": "class ViewCaptureColorSpace(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "ViewCaptureColorSpace",
+          "signature": "pub enum ViewCaptureColorSpace"
+        },
+        "swift": {
+          "name": "ViewCaptureColorSpace",
+          "signature": "enum ViewCaptureColorSpace: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "ViewCaptureColorSpace::Unknown",
+          "kind": "variant",
+          "doc": {
+            "summary": "Color space is unavailable (for example, when capture did not succeed)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Unknown",
+              "signature": "Unknown = 0"
+            },
+            "csharp": {
+              "name": "ViewCaptureColorSpace.Unknown",
+              "signature": "Unknown = 0"
+            },
+            "dart": {
+              "name": "ViewCaptureColorSpace.unknown",
+              "signature": "unknown(0)"
+            },
+            "go": {
+              "name": "ViewCaptureColorSpaceUnknown",
+              "signature": "const ViewCaptureColorSpaceUnknown ViewCaptureColorSpace = 0"
+            },
+            "js": {
+              "name": "ViewCaptureColorSpace.Unknown",
+              "signature": "Unknown: 0"
+            },
+            "python": {
+              "name": "UNKNOWN",
+              "signature": "UNKNOWN = 0"
+            },
+            "rust": {
+              "name": "ViewCaptureColorSpace::Unknown",
+              "signature": "Unknown = 0"
+            },
+            "swift": {
+              "name": "unknown",
+              "signature": "case unknown = 0"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureColorSpace::Srgb",
+          "kind": "variant",
+          "doc": {
+            "summary": "Standard IEC 61966-2-1 sRGB SDR color space."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Srgb",
+              "signature": "Srgb = 1"
+            },
+            "csharp": {
+              "name": "ViewCaptureColorSpace.Srgb",
+              "signature": "Srgb = 1"
+            },
+            "dart": {
+              "name": "ViewCaptureColorSpace.srgb",
+              "signature": "srgb(1)"
+            },
+            "go": {
+              "name": "ViewCaptureColorSpaceSrgb",
+              "signature": "const ViewCaptureColorSpaceSrgb ViewCaptureColorSpace = 1"
+            },
+            "js": {
+              "name": "ViewCaptureColorSpace.Srgb",
+              "signature": "Srgb: 1"
+            },
+            "python": {
+              "name": "SRGB",
+              "signature": "SRGB = 1"
+            },
+            "rust": {
+              "name": "ViewCaptureColorSpace::Srgb",
+              "signature": "Srgb = 1"
+            },
+            "swift": {
+              "name": "srgb",
+              "signature": "case srgb = 1"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "ViewCaptureOcclusionBehavior",
+      "kind": "enum",
+      "doc": {
+        "summary": "Occlusion semantics of the capture method that produced a view image."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "ViewCaptureOcclusionBehavior",
+          "signature": "enum class ViewCaptureOcclusionBehavior"
+        },
+        "csharp": {
+          "name": "ViewCaptureOcclusionBehavior",
+          "signature": "public enum ViewCaptureOcclusionBehavior"
+        },
+        "dart": {
+          "name": "ViewCaptureOcclusionBehavior",
+          "signature": "enum ViewCaptureOcclusionBehavior"
+        },
+        "go": {
+          "name": "ViewCaptureOcclusionBehavior",
+          "signature": "type ViewCaptureOcclusionBehavior int32"
+        },
+        "js": {
+          "name": "ViewCaptureOcclusionBehavior",
+          "signature": "export const ViewCaptureOcclusionBehavior =\nexport type ViewCaptureOcclusionBehavior = (typeof ViewCaptureOcclusionBehavior)[keyof typeof ViewCaptureOcclusionBehavior]"
+        },
+        "python": {
+          "name": "ViewCaptureOcclusionBehavior",
+          "signature": "class ViewCaptureOcclusionBehavior(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "ViewCaptureOcclusionBehavior",
+          "signature": "pub enum ViewCaptureOcclusionBehavior"
+        },
+        "swift": {
+          "name": "ViewCaptureOcclusionBehavior",
+          "signature": "enum ViewCaptureOcclusionBehavior: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "ViewCaptureOcclusionBehavior::Unknown",
+          "kind": "variant",
+          "doc": {
+            "summary": "Occlusion semantics are unavailable (for example, when capture did not succeed)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Unknown",
+              "signature": "Unknown = 0"
+            },
+            "csharp": {
+              "name": "ViewCaptureOcclusionBehavior.Unknown",
+              "signature": "Unknown = 0"
+            },
+            "dart": {
+              "name": "ViewCaptureOcclusionBehavior.unknown",
+              "signature": "unknown(0)"
+            },
+            "go": {
+              "name": "ViewCaptureOcclusionBehaviorUnknown",
+              "signature": "const ViewCaptureOcclusionBehaviorUnknown ViewCaptureOcclusionBehavior = 0"
+            },
+            "js": {
+              "name": "ViewCaptureOcclusionBehavior.Unknown",
+              "signature": "Unknown: 0"
+            },
+            "python": {
+              "name": "UNKNOWN",
+              "signature": "UNKNOWN = 0"
+            },
+            "rust": {
+              "name": "ViewCaptureOcclusionBehavior::Unknown",
+              "signature": "Unknown = 0"
+            },
+            "swift": {
+              "name": "unknown",
+              "signature": "case unknown = 0"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureOcclusionBehavior::Excluded",
+          "kind": "variant",
+          "doc": {
+            "summary": "Overlapping external windows are excluded from the captured image because the view or its owning window surface is captured independently of other desktop windows."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Excluded",
+              "signature": "Excluded = 1"
+            },
+            "csharp": {
+              "name": "ViewCaptureOcclusionBehavior.Excluded",
+              "signature": "Excluded = 1"
+            },
+            "dart": {
+              "name": "ViewCaptureOcclusionBehavior.excluded",
+              "signature": "excluded(1)"
+            },
+            "go": {
+              "name": "ViewCaptureOcclusionBehaviorExcluded",
+              "signature": "const ViewCaptureOcclusionBehaviorExcluded ViewCaptureOcclusionBehavior = 1"
+            },
+            "js": {
+              "name": "ViewCaptureOcclusionBehavior.Excluded",
+              "signature": "Excluded: 1"
+            },
+            "python": {
+              "name": "EXCLUDED",
+              "signature": "EXCLUDED = 1"
+            },
+            "rust": {
+              "name": "ViewCaptureOcclusionBehavior::Excluded",
+              "signature": "Excluded = 1"
+            },
+            "swift": {
+              "name": "excluded",
+              "signature": "case excluded = 1"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureOcclusionBehavior::MayOcclude",
+          "kind": "variant",
+          "doc": {
+            "summary": "Overlapping external windows or desktop surfaces may occlude the captured pixels."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "MayOcclude",
+              "signature": "MayOcclude = 2"
+            },
+            "csharp": {
+              "name": "ViewCaptureOcclusionBehavior.MayOcclude",
+              "signature": "MayOcclude = 2"
+            },
+            "dart": {
+              "name": "ViewCaptureOcclusionBehavior.mayOcclude",
+              "signature": "mayOcclude(2)"
+            },
+            "go": {
+              "name": "ViewCaptureOcclusionBehaviorMayOcclude",
+              "signature": "const ViewCaptureOcclusionBehaviorMayOcclude ViewCaptureOcclusionBehavior = 2"
+            },
+            "js": {
+              "name": "ViewCaptureOcclusionBehavior.MayOcclude",
+              "signature": "MayOcclude: 2"
+            },
+            "python": {
+              "name": "MAY_OCCLUDE",
+              "signature": "MAY_OCCLUDE = 2"
+            },
+            "rust": {
+              "name": "ViewCaptureOcclusionBehavior::MayOcclude",
+              "signature": "MayOcclude = 2"
+            },
+            "swift": {
+              "name": "mayOcclude",
+              "signature": "case mayOcclude = 2"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "ViewCaptureStatus",
+      "kind": "enum",
+      "doc": {
+        "summary": "Machine-readable outcome of a single view capture request."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "ViewCaptureStatus",
+          "signature": "enum class ViewCaptureStatus"
+        },
+        "csharp": {
+          "name": "ViewCaptureStatus",
+          "signature": "public enum ViewCaptureStatus"
+        },
+        "dart": {
+          "name": "ViewCaptureStatus",
+          "signature": "enum ViewCaptureStatus"
+        },
+        "go": {
+          "name": "ViewCaptureStatus",
+          "signature": "type ViewCaptureStatus int32"
+        },
+        "js": {
+          "name": "ViewCaptureStatus",
+          "signature": "export const ViewCaptureStatus =\nexport type ViewCaptureStatus = (typeof ViewCaptureStatus)[keyof typeof ViewCaptureStatus]"
+        },
+        "python": {
+          "name": "ViewCaptureStatus",
+          "signature": "class ViewCaptureStatus(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "ViewCaptureStatus",
+          "signature": "pub enum ViewCaptureStatus"
+        },
+        "swift": {
+          "name": "ViewCaptureStatus",
+          "signature": "enum ViewCaptureStatus: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "ViewCaptureStatus::None",
+          "kind": "variant",
+          "doc": {
+            "summary": "No outcome yet (neutral default)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "None",
+              "signature": "None = 0"
+            },
+            "csharp": {
+              "name": "ViewCaptureStatus.None",
+              "signature": "None = 0"
+            },
+            "dart": {
+              "name": "ViewCaptureStatus.none",
+              "signature": "none(0)"
+            },
+            "go": {
+              "name": "ViewCaptureStatusNone",
+              "signature": "const ViewCaptureStatusNone ViewCaptureStatus = 0"
+            },
+            "js": {
+              "name": "ViewCaptureStatus.None",
+              "signature": "None: 0"
+            },
+            "python": {
+              "name": "NONE",
+              "signature": "NONE = 0"
+            },
+            "rust": {
+              "name": "ViewCaptureStatus::None",
+              "signature": "None = 0"
+            },
+            "swift": {
+              "name": "none",
+              "signature": "case none = 0"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureStatus::Succeeded",
+          "kind": "variant",
+          "doc": {
+            "summary": "Capture succeeded and ViewCaptureResult::image holds an independent SDR image."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Succeeded",
+              "signature": "Succeeded = 1"
+            },
+            "csharp": {
+              "name": "ViewCaptureStatus.Succeeded",
+              "signature": "Succeeded = 1"
+            },
+            "dart": {
+              "name": "ViewCaptureStatus.succeeded",
+              "signature": "succeeded(1)"
+            },
+            "go": {
+              "name": "ViewCaptureStatusSucceeded",
+              "signature": "const ViewCaptureStatusSucceeded ViewCaptureStatus = 1"
+            },
+            "js": {
+              "name": "ViewCaptureStatus.Succeeded",
+              "signature": "Succeeded: 1"
+            },
+            "python": {
+              "name": "SUCCEEDED",
+              "signature": "SUCCEEDED = 1"
+            },
+            "rust": {
+              "name": "ViewCaptureStatus::Succeeded",
+              "signature": "Succeeded = 1"
+            },
+            "swift": {
+              "name": "succeeded",
+              "signature": "case succeeded = 1"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureStatus::NotMounted",
+          "kind": "variant",
+          "doc": {
+            "summary": "Target view was null or is not mounted in a live window."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "NotMounted",
+              "signature": "NotMounted = 2"
+            },
+            "csharp": {
+              "name": "ViewCaptureStatus.NotMounted",
+              "signature": "NotMounted = 2"
+            },
+            "dart": {
+              "name": "ViewCaptureStatus.notMounted",
+              "signature": "notMounted(2)"
+            },
+            "go": {
+              "name": "ViewCaptureStatusNotMounted",
+              "signature": "const ViewCaptureStatusNotMounted ViewCaptureStatus = 2"
+            },
+            "js": {
+              "name": "ViewCaptureStatus.NotMounted",
+              "signature": "NotMounted: 2"
+            },
+            "python": {
+              "name": "NOT_MOUNTED",
+              "signature": "NOT_MOUNTED = 2"
+            },
+            "rust": {
+              "name": "ViewCaptureStatus::NotMounted",
+              "signature": "NotMounted = 2"
+            },
+            "swift": {
+              "name": "notMounted",
+              "signature": "case notMounted = 2"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureStatus::Hidden",
+          "kind": "variant",
+          "doc": {
+            "summary": "Target view, an ancestor view, or the owning window is hidden or minimized."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Hidden",
+              "signature": "Hidden = 3"
+            },
+            "csharp": {
+              "name": "ViewCaptureStatus.Hidden",
+              "signature": "Hidden = 3"
+            },
+            "dart": {
+              "name": "ViewCaptureStatus.hidden",
+              "signature": "hidden(3)"
+            },
+            "go": {
+              "name": "ViewCaptureStatusHidden",
+              "signature": "const ViewCaptureStatusHidden ViewCaptureStatus = 3"
+            },
+            "js": {
+              "name": "ViewCaptureStatus.Hidden",
+              "signature": "Hidden: 3"
+            },
+            "python": {
+              "name": "HIDDEN",
+              "signature": "HIDDEN = 3"
+            },
+            "rust": {
+              "name": "ViewCaptureStatus::Hidden",
+              "signature": "Hidden = 3"
+            },
+            "swift": {
+              "name": "hidden",
+              "signature": "case hidden = 3"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureStatus::EmptyRegion",
+          "kind": "variant",
+          "doc": {
+            "summary": "Target view or requested sub-region resolved to an empty pixel area after clipping."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "EmptyRegion",
+              "signature": "EmptyRegion = 4"
+            },
+            "csharp": {
+              "name": "ViewCaptureStatus.EmptyRegion",
+              "signature": "EmptyRegion = 4"
+            },
+            "dart": {
+              "name": "ViewCaptureStatus.emptyRegion",
+              "signature": "emptyRegion(4)"
+            },
+            "go": {
+              "name": "ViewCaptureStatusEmptyRegion",
+              "signature": "const ViewCaptureStatusEmptyRegion ViewCaptureStatus = 4"
+            },
+            "js": {
+              "name": "ViewCaptureStatus.EmptyRegion",
+              "signature": "EmptyRegion: 4"
+            },
+            "python": {
+              "name": "EMPTY_REGION",
+              "signature": "EMPTY_REGION = 4"
+            },
+            "rust": {
+              "name": "ViewCaptureStatus::EmptyRegion",
+              "signature": "EmptyRegion = 4"
+            },
+            "swift": {
+              "name": "emptyRegion",
+              "signature": "case emptyRegion = 4"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureStatus::InvalidRegion",
+          "kind": "variant",
+          "doc": {
+            "summary": "Requested sub-region or option values are invalid (non-finite, negative, or out of view bounds)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "InvalidRegion",
+              "signature": "InvalidRegion = 5"
+            },
+            "csharp": {
+              "name": "ViewCaptureStatus.InvalidRegion",
+              "signature": "InvalidRegion = 5"
+            },
+            "dart": {
+              "name": "ViewCaptureStatus.invalidRegion",
+              "signature": "invalidRegion(5)"
+            },
+            "go": {
+              "name": "ViewCaptureStatusInvalidRegion",
+              "signature": "const ViewCaptureStatusInvalidRegion ViewCaptureStatus = 5"
+            },
+            "js": {
+              "name": "ViewCaptureStatus.InvalidRegion",
+              "signature": "InvalidRegion: 5"
+            },
+            "python": {
+              "name": "INVALID_REGION",
+              "signature": "INVALID_REGION = 5"
+            },
+            "rust": {
+              "name": "ViewCaptureStatus::InvalidRegion",
+              "signature": "InvalidRegion = 5"
+            },
+            "swift": {
+              "name": "invalidRegion",
+              "signature": "case invalidRegion = 5"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureStatus::PermissionDenied",
+          "kind": "variant",
+          "doc": {
+            "summary": "Platform screen or window capture authorization was denied or not granted."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "PermissionDenied",
+              "signature": "PermissionDenied = 6"
+            },
+            "csharp": {
+              "name": "ViewCaptureStatus.PermissionDenied",
+              "signature": "PermissionDenied = 6"
+            },
+            "dart": {
+              "name": "ViewCaptureStatus.permissionDenied",
+              "signature": "permissionDenied(6)"
+            },
+            "go": {
+              "name": "ViewCaptureStatusPermissionDenied",
+              "signature": "const ViewCaptureStatusPermissionDenied ViewCaptureStatus = 6"
+            },
+            "js": {
+              "name": "ViewCaptureStatus.PermissionDenied",
+              "signature": "PermissionDenied: 6"
+            },
+            "python": {
+              "name": "PERMISSION_DENIED",
+              "signature": "PERMISSION_DENIED = 6"
+            },
+            "rust": {
+              "name": "ViewCaptureStatus::PermissionDenied",
+              "signature": "PermissionDenied = 6"
+            },
+            "swift": {
+              "name": "permissionDenied",
+              "signature": "case permissionDenied = 6"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureStatus::WindowDestroyed",
+          "kind": "variant",
+          "doc": {
+            "summary": "The owning window was closed or destroyed while the asynchronous capture was in flight."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "WindowDestroyed",
+              "signature": "WindowDestroyed = 7"
+            },
+            "csharp": {
+              "name": "ViewCaptureStatus.WindowDestroyed",
+              "signature": "WindowDestroyed = 7"
+            },
+            "dart": {
+              "name": "ViewCaptureStatus.windowDestroyed",
+              "signature": "windowDestroyed(7)"
+            },
+            "go": {
+              "name": "ViewCaptureStatusWindowDestroyed",
+              "signature": "const ViewCaptureStatusWindowDestroyed ViewCaptureStatus = 7"
+            },
+            "js": {
+              "name": "ViewCaptureStatus.WindowDestroyed",
+              "signature": "WindowDestroyed: 7"
+            },
+            "python": {
+              "name": "WINDOW_DESTROYED",
+              "signature": "WINDOW_DESTROYED = 7"
+            },
+            "rust": {
+              "name": "ViewCaptureStatus::WindowDestroyed",
+              "signature": "WindowDestroyed = 7"
+            },
+            "swift": {
+              "name": "windowDestroyed",
+              "signature": "case windowDestroyed = 7"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureStatus::Cancelled",
+          "kind": "variant",
+          "doc": {
+            "summary": "The capture was cancelled via ScreenCapturer::CancelViewCapture() before settlement."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Cancelled",
+              "signature": "Cancelled = 8"
+            },
+            "csharp": {
+              "name": "ViewCaptureStatus.Cancelled",
+              "signature": "Cancelled = 8"
+            },
+            "dart": {
+              "name": "ViewCaptureStatus.cancelled",
+              "signature": "cancelled(8)"
+            },
+            "go": {
+              "name": "ViewCaptureStatusCancelled",
+              "signature": "const ViewCaptureStatusCancelled ViewCaptureStatus = 8"
+            },
+            "js": {
+              "name": "ViewCaptureStatus.Cancelled",
+              "signature": "Cancelled: 8"
+            },
+            "python": {
+              "name": "CANCELLED",
+              "signature": "CANCELLED = 8"
+            },
+            "rust": {
+              "name": "ViewCaptureStatus::Cancelled",
+              "signature": "Cancelled = 8"
+            },
+            "swift": {
+              "name": "cancelled",
+              "signature": "case cancelled = 8"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureStatus::Unsupported",
+          "kind": "variant",
+          "doc": {
+            "summary": "The requested capture method, view backend, or option combination is unsupported."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Unsupported",
+              "signature": "Unsupported = 9"
+            },
+            "csharp": {
+              "name": "ViewCaptureStatus.Unsupported",
+              "signature": "Unsupported = 9"
+            },
+            "dart": {
+              "name": "ViewCaptureStatus.unsupported",
+              "signature": "unsupported(9)"
+            },
+            "go": {
+              "name": "ViewCaptureStatusUnsupported",
+              "signature": "const ViewCaptureStatusUnsupported ViewCaptureStatus = 9"
+            },
+            "js": {
+              "name": "ViewCaptureStatus.Unsupported",
+              "signature": "Unsupported: 9"
+            },
+            "python": {
+              "name": "UNSUPPORTED",
+              "signature": "UNSUPPORTED = 9"
+            },
+            "rust": {
+              "name": "ViewCaptureStatus::Unsupported",
+              "signature": "Unsupported = 9"
+            },
+            "swift": {
+              "name": "unsupported",
+              "signature": "case unsupported = 9"
+            }
+          }
+        },
+        {
+          "key": "ViewCaptureStatus::Failed",
+          "kind": "variant",
+          "doc": {
+            "summary": "Capture failed due to an unexpected platform rendering, cropping, source-mismatch, or runtime error."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Failed",
+              "signature": "Failed = 10"
+            },
+            "csharp": {
+              "name": "ViewCaptureStatus.Failed",
+              "signature": "Failed = 10"
+            },
+            "dart": {
+              "name": "ViewCaptureStatus.failed",
+              "signature": "failed(10)"
+            },
+            "go": {
+              "name": "ViewCaptureStatusFailed",
+              "signature": "const ViewCaptureStatusFailed ViewCaptureStatus = 10"
+            },
+            "js": {
+              "name": "ViewCaptureStatus.Failed",
+              "signature": "Failed: 10"
+            },
+            "python": {
+              "name": "FAILED",
+              "signature": "FAILED = 10"
+            },
+            "rust": {
+              "name": "ViewCaptureStatus::Failed",
+              "signature": "Failed = 10"
+            },
+            "swift": {
+              "name": "failed",
+              "signature": "case failed = 10"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "ViewCaptureRequestId",
+      "kind": "alias",
+      "doc": {
+        "summary": "Opaque identifier for an in-flight view capture request.",
+        "details": "Non-zero values identify a pending asynchronous capture started by ScreenCapturer::CaptureView() that can be queried with ScreenCapturer::IsViewCapturePending() or cancelled with ScreenCapturer::CancelViewCapture(). Zero indicates the call did not start a pending request (empty callback or synchronous settlement without a main-thread dispatcher)."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "ViewCaptureRequestId",
+          "signature": "using ViewCaptureRequestId = unsigned long long"
+        },
+        "dart": {
+          "name": "ViewCaptureRequestId",
+          "signature": "typedef ViewCaptureRequestId = int"
+        },
+        "go": {
+          "name": "ViewCaptureRequestID",
+          "signature": "type ViewCaptureRequestID uint64"
+        },
+        "js": {
+          "name": "ViewCaptureRequestId",
+          "signature": "export type ViewCaptureRequestId = number"
+        },
+        "python": {
+          "name": "ViewCaptureRequestId",
+          "signature": "ViewCaptureRequestId = int"
+        },
+        "rust": {
+          "name": "ViewCaptureRequestId",
+          "signature": "pub type ViewCaptureRequestId = u64;"
+        },
+        "swift": {
+          "name": "ViewCaptureRequestId",
+          "signature": "typealias ViewCaptureRequestId = UInt64"
+        }
+      }
     }
   ]
 }

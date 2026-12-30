@@ -4,6 +4,44 @@
 
 import CNativeAPI
 
+public enum StrokeLineCap: CInt {
+  case butt = 0
+  case round = 1
+  case square = 2
+
+  init(raw: native_stroke_line_cap_t) {
+    switch raw {
+    case NATIVE_STROKE_LINE_CAP_BUTT: self = .butt
+    case NATIVE_STROKE_LINE_CAP_ROUND: self = .round
+    case NATIVE_STROKE_LINE_CAP_SQUARE: self = .square
+    default: self = .butt
+    }
+  }
+
+  var raw: native_stroke_line_cap_t {
+    native_stroke_line_cap_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
+public enum StrokeLineJoin: CInt {
+  case miter = 0
+  case round = 1
+  case bevel = 2
+
+  init(raw: native_stroke_line_join_t) {
+    switch raw {
+    case NATIVE_STROKE_LINE_JOIN_MITER: self = .miter
+    case NATIVE_STROKE_LINE_JOIN_ROUND: self = .round
+    case NATIVE_STROKE_LINE_JOIN_BEVEL: self = .bevel
+    default: self = .miter
+    }
+  }
+
+  var raw: native_stroke_line_join_t {
+    native_stroke_line_join_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
 public struct PathCommand {
   public var op: CInt
   public var x1: Double
@@ -65,6 +103,58 @@ extension GradientStop {
   }
 }
 
+public struct StrokeDash {
+  public var length: Double
+
+  public init(length: Double) {
+    self.length = length
+  }
+}
+
+extension StrokeDash {
+  init(raw: native_stroke_dash_t) {
+    self.init(length: raw.length)
+  }
+
+  func toRaw() -> native_stroke_dash_t {
+    var raw = native_stroke_dash_t()
+    raw.length = self.length
+    return raw
+  }
+}
+
+public struct CanvasStrokeStyle {
+  public var width: Double
+  public var lineCap: StrokeLineCap
+  public var lineJoin: StrokeLineJoin
+  public var miterLimit: Double
+  public var dashPhase: Double
+
+  public init(width: Double, lineCap: StrokeLineCap, lineJoin: StrokeLineJoin, miterLimit: Double, dashPhase: Double) {
+    self.width = width
+    self.lineCap = lineCap
+    self.lineJoin = lineJoin
+    self.miterLimit = miterLimit
+    self.dashPhase = dashPhase
+  }
+}
+
+extension CanvasStrokeStyle {
+  init(raw: native_canvas_stroke_style_t) {
+    self.init(width: raw.width, lineCap: StrokeLineCap(raw: raw.line_cap), lineJoin: StrokeLineJoin(raw: raw.line_join), miterLimit: raw.miter_limit, dashPhase: raw.dash_phase)
+  }
+
+  func toRaw() -> native_canvas_stroke_style_t {
+    var raw = native_canvas_stroke_style_t()
+    raw.width = self.width
+    raw.line_cap = self.lineCap.raw
+    raw.line_join = self.lineJoin.raw
+    raw.miter_limit = self.miterLimit
+    raw.dash_phase = self.dashPhase
+    return raw
+  }
+}
+
 /// Owned handle to a native `CanvasView`.
 public class CanvasView: View {
   override func performReleaseNativeHandle() { native_canvas_view_free(nativeHandle) }
@@ -74,6 +164,10 @@ public class CanvasView: View {
     let handle = native_canvas_view_create()
     guard handle != NATIVE_INVALID_CANVAS_VIEW else { return nil }
     return CanvasView(nativeHandle: handle)
+  }
+
+  public static func isAntialiasingControlSupported() -> Bool {
+    return native_canvas_view_is_antialiasing_control_supported()
   }
 
   public func setPath(_ commands: [PathCommand], evenOdd: Bool) -> Void {
@@ -105,6 +199,45 @@ public class CanvasView: View {
   public func setStroke(_ color: Color, width: Double) -> Void {
     let colorRaw = color.toRaw()
     native_canvas_view_set_stroke(nativeHandle, colorRaw, width)
+  }
+
+  public func setStrokeStyle(_ color: Color, style: CanvasStrokeStyle, dashes: [StrokeDash]) -> Void {
+    let colorRaw = color.toRaw()
+    let styleRaw = style.toRaw()
+    let dashesPointer: UnsafeMutablePointer<native_stroke_dash_t>? = dashes.isEmpty ? nil : {
+      let pointer = UnsafeMutablePointer<native_stroke_dash_t>.allocate(capacity: dashes.count)
+      for (index, item) in dashes.enumerated() {
+        pointer.advanced(by: index).initialize(to: item.toRaw())
+      }
+      return pointer
+    }()
+    defer {
+      if let pointer = dashesPointer {
+        pointer.deinitialize(count: dashes.count)
+        pointer.deallocate()
+      }
+    }
+    native_canvas_view_set_stroke_style(nativeHandle, colorRaw, styleRaw, dashesPointer, numericCast(dashes.count))
+  }
+
+  public var strokeStyle: CanvasStrokeStyle {
+    return CanvasStrokeStyle(raw: native_canvas_view_get_stroke_style(nativeHandle))
+  }
+
+  public var strokeColor: Color {
+    return Color(raw: native_canvas_view_get_stroke_color(nativeHandle))
+  }
+
+  public var hasStroke: Bool {
+    return native_canvas_view_has_stroke(nativeHandle)
+  }
+
+  public var strokeDashCount: CUnsignedLong {
+    return native_canvas_view_get_stroke_dash_count(nativeHandle)
+  }
+
+  public func getStrokeDashAt(_ index: CUnsignedLong) -> Double {
+    return native_canvas_view_get_stroke_dash_at(nativeHandle, index)
   }
 
   public func clearStroke() -> Void {
@@ -164,6 +297,14 @@ public class CanvasView: View {
       }
     }
     native_canvas_view_set_angular_gradient(nativeHandle, centerRaw, startAngleDegrees, endAngleDegrees, stopsPointer, numericCast(stops.count))
+  }
+
+  public func setAntialiased(_ isAntialiased: Bool) -> Bool {
+    return native_canvas_view_set_antialiased(nativeHandle, isAntialiased)
+  }
+
+  public var isAntialiased: Bool {
+    return native_canvas_view_is_antialiased(nativeHandle)
   }
 
   public func clearDrawing() -> Void {

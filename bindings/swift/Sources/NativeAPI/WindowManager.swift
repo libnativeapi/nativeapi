@@ -38,6 +38,24 @@ public final class WindowManager: Sendable {
     return Window(nativeHandle: handle)
   }
 
+  public func getFocused() -> Window? {
+    let handle = native_window_manager_get_focused()
+    guard handle != NATIVE_INVALID_WINDOW else { return nil }
+    return Window(nativeHandle: handle)
+  }
+
+  public func getKeyWindow() -> Window? {
+    let handle = native_window_manager_get_key_window()
+    guard handle != NATIVE_INVALID_WINDOW else { return nil }
+    return Window(nativeHandle: handle)
+  }
+
+  public func getMainWindow() -> Window? {
+    let handle = native_window_manager_get_main_window()
+    guard handle != NATIVE_INVALID_WINDOW else { return nil }
+    return Window(nativeHandle: handle)
+  }
+
   public func getWindowAtPoint(_ point: Point, excludedWindowId: WindowId) -> Window? {
     let pointRaw = point.toRaw()
     let handle = native_window_manager_get_window_at_point(pointRaw, excludedWindowId)

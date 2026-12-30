@@ -47,6 +47,12 @@ static inline native_system_typography_snapshot_t go_native_system_typography_ev
 extern void goEvent_native_system_typography_event_t(uintptr_t handle, native_system_typography_event_t* event);
 static inline void go_native_system_typography_event_callback_t(const native_system_typography_event_t* event, void* data) { if (!data || !event) return; goEvent_native_system_typography_event_t(*(uintptr_t*)data, (native_system_typography_event_t*)event); }
 static inline native_system_typography_event_callback_t go_get_native_system_typography_event_callback_t(void) { return go_native_system_typography_event_callback_t; }
+static inline native_window_id_t go_native_system_colors_event_t_changed_WindowId(const native_system_colors_event_t* event) { return event->data.changed.window_id; }
+static inline native_system_color_change_reason_t go_native_system_colors_event_t_changed_ChangeReason(const native_system_colors_event_t* event) { return event->data.changed.change_reason; }
+static inline native_system_colors_snapshot_t go_native_system_colors_event_t_changed_Snapshot(const native_system_colors_event_t* event) { return event->data.changed.snapshot; }
+extern void goEvent_native_system_colors_event_t(uintptr_t handle, native_system_colors_event_t* event);
+static inline void go_native_system_colors_event_callback_t(const native_system_colors_event_t* event, void* data) { if (!data || !event) return; goEvent_native_system_colors_event_t(*(uintptr_t*)data, (native_system_colors_event_t*)event); }
+static inline native_system_colors_event_callback_t go_get_native_system_colors_event_callback_t(void) { return go_native_system_colors_event_callback_t; }
 static inline native_string_list_t go_native_font_manager_event_t_font_list_changed_AddedFamilies(const native_font_manager_event_t* event) { return event->data.font_list_changed.added_families; }
 static inline native_string_list_t go_native_font_manager_event_t_font_list_changed_RemovedFamilies(const native_font_manager_event_t* event) { return event->data.font_list_changed.removed_families; }
 extern void goEvent_native_font_manager_event_t(uintptr_t handle, native_font_manager_event_t* event);
@@ -75,6 +81,7 @@ static inline char* go_native_audio_capture_event_t_stopped_Message(const native
 extern void goEvent_native_audio_capture_event_t(uintptr_t handle, native_audio_capture_event_t* event);
 static inline void go_native_audio_capture_event_callback_t(const native_audio_capture_event_t* event, void* data) { if (!data || !event) return; goEvent_native_audio_capture_event_t(*(uintptr_t*)data, (native_audio_capture_event_t*)event); }
 static inline native_audio_capture_event_callback_t go_get_native_audio_capture_event_callback_t(void) { return go_native_audio_capture_event_callback_t; }
+static inline native_view_interaction_state_t go_native_view_event_t_interaction_state_changed_State(const native_view_event_t* event) { return event->data.interaction_state_changed.state; }
 static inline char* go_native_view_event_t_text_field_changed_Text(const native_view_event_t* event) { return event->data.text_field_changed.text; }
 static inline native_size_t go_native_view_event_t_resized_NewSize(const native_view_event_t* event) { return event->data.resized.new_size; }
 static inline native_view_pointer_event_kind_t go_native_view_event_t_pointer_Kind(const native_view_event_t* event) { return event->data.pointer.kind; }
@@ -95,6 +102,12 @@ static inline native_event_request_t go_native_view_event_t_key_Request(const na
 static inline char* go_native_view_event_t_text_view_changed_Text(const native_view_event_t* event) { return event->data.text_view_changed.text; }
 static inline double go_native_view_event_t_text_view_content_height_changed_ContentHeight(const native_view_event_t* event) { return event->data.text_view_content_height_changed.content_height; }
 static inline native_event_request_t go_native_view_event_t_text_view_paste_requested_Request(const native_view_event_t* event) { return event->data.text_view_paste_requested.request; }
+static inline unsigned long long go_native_view_event_t_frame_notification_UpdateId(const native_view_event_t* event) { return event->data.frame_notification.update_id; }
+static inline unsigned long long go_native_view_event_t_frame_notification_PresentedUpdateId(const native_view_event_t* event) { return event->data.frame_notification.presented_update_id; }
+static inline native_view_backend_t go_native_view_event_t_frame_notification_Backend(const native_view_event_t* event) { return event->data.frame_notification.backend; }
+static inline native_view_frame_stage_t go_native_view_event_t_frame_notification_RequestedStage(const native_view_event_t* event) { return event->data.frame_notification.requested_stage; }
+static inline native_view_frame_stage_t go_native_view_event_t_frame_notification_ReachedStage(const native_view_event_t* event) { return event->data.frame_notification.reached_stage; }
+static inline native_view_frame_notification_status_t go_native_view_event_t_frame_notification_Status(const native_view_event_t* event) { return event->data.frame_notification.status; }
 extern void goEvent_native_view_event_t(uintptr_t handle, native_view_event_t* event);
 static inline void go_native_view_event_callback_t(const native_view_event_t* event, void* data) { if (!data || !event) return; goEvent_native_view_event_t(*(uintptr_t*)data, (native_view_event_t*)event); }
 static inline native_view_event_callback_t go_get_native_view_event_callback_t(void) { return go_native_view_event_callback_t; }
@@ -240,6 +253,9 @@ static inline native_picker_set_selection_changed_handler_callback_t go_get_nati
 extern void goCall_native_screen_capturer_capture_callback_t(uintptr_t handle, bool arg0, native_image_t arg1, native_event_delivery_t delivery);
 static inline void go_native_screen_capturer_capture_callback_t(bool arg0, native_image_t arg1, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_screen_capturer_capture_callback_t(*(uintptr_t*)data, arg0, arg1, delivery); }
 static inline native_screen_capturer_capture_callback_t go_get_native_screen_capturer_capture_callback_t(void) { return go_native_screen_capturer_capture_callback_t; }
+extern void goCall_native_screen_capturer_capture_view_callback_t(uintptr_t handle, void* arg0, native_event_delivery_t delivery);
+static inline void go_native_screen_capturer_capture_view_callback_t(const native_view_capture_result_t* arg0, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_screen_capturer_capture_view_callback_t(*(uintptr_t*)data, (void*)arg0, delivery); }
+static inline native_screen_capturer_capture_view_callback_t go_get_native_screen_capturer_capture_view_callback_t(void) { return go_native_screen_capturer_capture_view_callback_t; }
 extern void goCall_native_screen_capturer_select_source_callback_t(uintptr_t handle, bool arg0, native_capture_source_t arg1, native_event_delivery_t delivery);
 static inline void go_native_screen_capturer_select_source_callback_t(bool arg0, native_capture_source_t arg1, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_screen_capturer_select_source_callback_t(*(uintptr_t*)data, arg0, arg1, delivery); }
 static inline native_screen_capturer_select_source_callback_t go_get_native_screen_capturer_select_source_callback_t(void) { return go_native_screen_capturer_select_source_callback_t; }

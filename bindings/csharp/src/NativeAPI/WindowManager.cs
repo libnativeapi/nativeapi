@@ -34,6 +34,12 @@ public sealed partial class WindowManager
 
     public Window? GetCurrent() => Interop.WrapOwned(Interop.native_window_manager_get_current(), static __h => new Window(__h));
 
+    public Window? GetFocused() => Interop.WrapOwned(Interop.native_window_manager_get_focused(), static __h => new Window(__h));
+
+    public Window? GetKeyWindow() => Interop.WrapOwned(Interop.native_window_manager_get_key_window(), static __h => new Window(__h));
+
+    public Window? GetMainWindow() => Interop.WrapOwned(Interop.native_window_manager_get_main_window(), static __h => new Window(__h));
+
     public Window? GetWindowAtPoint(Point point, uint excludedWindowId)
     {
         var rawPoint = point.ToRaw();

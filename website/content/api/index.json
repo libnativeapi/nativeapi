@@ -986,13 +986,154 @@
       ]
     },
     {
+      "id": "system_colors",
+      "header": "system_colors.h",
+      "items": [
+        {
+          "key": "SystemColors",
+          "kind": "singleton",
+          "summary": "Singleton querying platform semantic system colors per window and observing theme, accent, high-contrast, and appearance changes.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "SystemColorEntry",
+          "kind": "struct",
+          "summary": "A single resolved semantic system color with availability and provenance.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "SystemColorsSnapshot",
+          "kind": "struct",
+          "summary": "Immutable snapshot of resolved semantic system colors for a window or system context.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "SystemColorRole",
+          "kind": "enum",
+          "summary": "Semantic system color roles resolved against window or system appearance.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "SystemColorSpace",
+          "kind": "enum",
+          "summary": "Color space of resolved semantic colors in a SystemColorsSnapshot.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "SystemColorSource",
+          "kind": "enum",
+          "summary": "Provenance indicating how a semantic color entry was resolved.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "SystemColorBackend",
+          "kind": "enum",
+          "summary": "Toolkit backend used to sample semantic system colors.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "SystemColorChangeReason",
+          "kind": "enum",
+          "summary": "Reason a SystemColorsChangedEvent was emitted.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "SystemColorsEvent",
+          "kind": "event",
+          "summary": "Base class for system color change events.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "font_manager",
       "header": "font_manager.h",
       "items": [
         {
           "key": "FontManager",
           "kind": "singleton",
-          "summary": "Singleton for enumerating installed font families and observing font installation and removal.",
+          "summary": "Singleton for enumerating installed font families, inspecting actual resolved font faces/weights/fallback outcomes, and observing font installation and removal.",
           "languages": [
             "cpp",
             "csharp",
@@ -1008,6 +1149,111 @@
           "key": "FontFamilyInfo",
           "kind": "struct",
           "summary": "Metadata for a single available font family.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "FontMatchOptions",
+          "kind": "struct",
+          "summary": "Request parameters for FontManager::ResolveFont().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "FontMatchResult",
+          "kind": "struct",
+          "summary": "Actual font face, weight, and fallback result returned by FontManager::ResolveFont().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "FontFaceInfo",
+          "kind": "struct",
+          "summary": "Metadata for a single concrete font face within a font family, returned by FontManager::GetFamilyFaceAt().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "FontFamilyCapabilities",
+          "kind": "struct",
+          "summary": "Supported weights, variable-font range, and fallback granularity for a font family on the active backend, returned by FontManager::GetFamilyCapabilities().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "FontMatchStatus",
+          "kind": "enum",
+          "summary": "Status of a native font match query returned by FontManager::ResolveFont().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "FontFallbackGranularity",
+          "kind": "enum",
+          "summary": "Granularity at which the active backend inspects font substitution and missing-glyph fallback.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "FontWeightMatchingMode",
+          "kind": "enum",
+          "summary": "How a font family matches requested numeric weights (100-900) on the active backend.",
           "languages": [
             "cpp",
             "csharp",
@@ -1638,6 +1884,36 @@
           ]
         },
         {
+          "key": "ViewCaptureOptions",
+          "kind": "struct",
+          "summary": "Configuration for capturing a single View with ScreenCapturer::CaptureView().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ViewCaptureResult",
+          "kind": "struct",
+          "summary": "Result and metadata delivered once when ScreenCapturer::CaptureView() settles.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
           "key": "CaptureSourceSelectionOptions",
           "kind": "struct",
           "summary": "Allowed source types and the owner of the system selection UI.",
@@ -1659,6 +1935,95 @@
           "languages": [
             "cpp",
             "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ViewCaptureMethod",
+          "kind": "enum",
+          "summary": "Strategy used to capture a single View into an independent SDR image.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ViewCapturePixelFormat",
+          "kind": "enum",
+          "summary": "Pixel channel layout and alpha association of a captured view image.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ViewCaptureColorSpace",
+          "kind": "enum",
+          "summary": "Color space of the SDR pixels returned by a view capture.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ViewCaptureOcclusionBehavior",
+          "kind": "enum",
+          "summary": "Occlusion semantics of the capture method that produced a view image.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ViewCaptureStatus",
+          "kind": "enum",
+          "summary": "Machine-readable outcome of a single view capture request.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ViewCaptureRequestId",
+          "kind": "alias",
+          "summary": "Opaque identifier for an in-flight view capture request.",
+          "languages": [
+            "cpp",
             "dart",
             "go",
             "js",
@@ -2013,6 +2378,126 @@
           ]
         },
         {
+          "key": "TextLayoutOptions",
+          "kind": "struct",
+          "summary": "Options for backend-consistent text layout measurement with View::MeasureTextLayout() and View::MeasureTextRunsLayout().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "TextLayoutMetrics",
+          "kind": "struct",
+          "summary": "Backend-consistent text layout, baseline, and ink overhang metrics returned by View::MeasureTextLayout(), View::MeasureTextRunsLayout(), and Label::GetTextLayoutMetrics().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "TextMetrics",
+          "kind": "struct",
+          "summary": "Separate text layout box, glyph ink bounds, and anti-clipping safety margin returned by View::MeasureTextMetrics().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ViewTextDiagnostics",
+          "kind": "struct",
+          "summary": "Runtime text layout and resolved font diagnostics for a text-bearing View.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ViewDiagnostics",
+          "kind": "struct",
+          "summary": "Runtime geometry, backend, clipping, and text diagnostics for a View.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ControlMeasureOptions",
+          "kind": "struct",
+          "summary": "Style and scalar content inputs for View::MeasureControl().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ControlMeasureResult",
+          "kind": "struct",
+          "summary": "Native sizing metrics for a control, returned by View::MeasureControl().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ViewInteractionState",
+          "kind": "struct",
+          "summary": "Snapshot of a view or control's presented interaction and control states.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
           "key": "ViewLayout",
           "kind": "enum",
           "summary": "How a View places its subviews.",
@@ -2058,6 +2543,36 @@
           ]
         },
         {
+          "key": "TextVerticalAlignment",
+          "kind": "enum",
+          "summary": "Vertical placement of text inside a Label's content box.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "TextTruncationMode",
+          "kind": "enum",
+          "summary": "Where an ellipsis is inserted when a Label or measured text overflows its available line limit and width.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
           "key": "ViewCursor",
           "kind": "enum",
           "summary": "Mouse cursor shape associated with a View.",
@@ -2088,6 +2603,66 @@
           ]
         },
         {
+          "key": "TextInkMetricsSource",
+          "kind": "enum",
+          "summary": "Indicates how glyph ink bounds in TextMetrics were obtained.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ViewFeature",
+          "kind": "enum",
+          "summary": "Individual rendering or host capability queried on a View or ViewBackend.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ViewFeatureSupport",
+          "kind": "enum",
+          "summary": "Degree of support for a ViewFeature on the active rendering backend and control or host context.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ControlKind",
+          "kind": "enum",
+          "summary": "Native control kind supported by View::MeasureControl().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
           "key": "ViewPointerEventKind",
           "kind": "enum",
           "summary": "Kind of pointer interaction reported by ViewPointerEvent.",
@@ -2103,9 +2678,54 @@
           ]
         },
         {
+          "key": "ViewStateValue",
+          "kind": "enum",
+          "summary": "Four-valued result of querying a native view or control state.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
           "key": "TextViewSubmitMode",
           "kind": "enum",
           "summary": "Return key handling outside marked text.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ViewFrameStage",
+          "kind": "enum",
+          "summary": "Rendering pipeline stage guaranteed or reached for a view update.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ViewFrameNotificationStatus",
+          "kind": "enum",
+          "summary": "Terminal outcome reported by ViewFrameNotificationEvent.",
           "languages": [
             "cpp",
             "csharp",
@@ -2339,6 +2959,66 @@
           "key": "GradientStop",
           "kind": "struct",
           "summary": "One colour stop along a CanvasView gradient.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "StrokeDash",
+          "kind": "struct",
+          "summary": "One alternating dash or gap length in a CanvasView stroke dash pattern.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "CanvasStrokeStyle",
+          "kind": "struct",
+          "summary": "Stroke geometry and styling parameters consumed by CanvasView::SetStrokeStyle().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "StrokeLineCap",
+          "kind": "enum",
+          "summary": "Cap style applied to open endpoints of a stroked path and dash segments.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "StrokeLineJoin",
+          "kind": "enum",
+          "summary": "Join style applied where two consecutive stroked path segments meet.",
           "languages": [
             "cpp",
             "csharp",

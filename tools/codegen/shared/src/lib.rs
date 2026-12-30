@@ -31,6 +31,7 @@ pub const API_HEADERS: &[&str] = &[
     "network_monitor.h",
     "power_monitor.h",
     "system_typography.h",
+    "system_colors.h",
     "font_manager.h",
     "preferences.h",
     "secure_storage.h",

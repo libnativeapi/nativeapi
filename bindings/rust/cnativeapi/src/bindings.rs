@@ -222,7 +222,65 @@ pub const NATIVE_SYSTEM_TYPOGRAPHY_EVENT_TYPE_CHANGED: native_system_typography_
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_system_typography_event_changed_t { pub snapshot: native_system_typography_snapshot_t }
 pub type native_system_typography_event_callback_t = Option<unsafe extern "C" fn(event: *const native_system_typography_event_t, user_data: *mut c_void)>;
 pub type native_system_typography_event_callback_t_async = Option<unsafe extern "C" fn(event: *const native_system_typography_event_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
+pub type native_system_color_role_t = c_int;
+pub const NATIVE_SYSTEM_COLOR_ROLE_PRIMARY_TEXT: native_system_color_role_t = 0;
+pub const NATIVE_SYSTEM_COLOR_ROLE_SECONDARY_TEXT: native_system_color_role_t = 1;
+pub const NATIVE_SYSTEM_COLOR_ROLE_DISABLED_TEXT: native_system_color_role_t = 2;
+pub const NATIVE_SYSTEM_COLOR_ROLE_WINDOW_BACKGROUND: native_system_color_role_t = 3;
+pub const NATIVE_SYSTEM_COLOR_ROLE_CONTROL_BACKGROUND: native_system_color_role_t = 4;
+pub const NATIVE_SYSTEM_COLOR_ROLE_SEPARATOR: native_system_color_role_t = 5;
+pub const NATIVE_SYSTEM_COLOR_ROLE_ACCENT: native_system_color_role_t = 6;
+pub const NATIVE_SYSTEM_COLOR_ROLE_SELECTED_BACKGROUND: native_system_color_role_t = 7;
+pub const NATIVE_SYSTEM_COLOR_ROLE_SELECTED_TEXT: native_system_color_role_t = 8;
+pub const NATIVE_SYSTEM_COLOR_ROLE_UNFOCUSED_SELECTED_BACKGROUND: native_system_color_role_t = 9;
+pub const NATIVE_SYSTEM_COLOR_ROLE_UNFOCUSED_SELECTED_TEXT: native_system_color_role_t = 10;
+pub const NATIVE_SYSTEM_COLOR_ROLE_FOCUS_RING: native_system_color_role_t = 11;
+pub type native_system_color_space_t = c_int;
+pub const NATIVE_SYSTEM_COLOR_SPACE_UNKNOWN: native_system_color_space_t = 0;
+pub const NATIVE_SYSTEM_COLOR_SPACE_SRGB: native_system_color_space_t = 1;
+pub type native_system_color_source_t = c_int;
+pub const NATIVE_SYSTEM_COLOR_SOURCE_MISSING: native_system_color_source_t = 0;
+pub const NATIVE_SYSTEM_COLOR_SOURCE_NATIVE: native_system_color_source_t = 1;
+pub const NATIVE_SYSTEM_COLOR_SOURCE_HIGH_CONTRAST: native_system_color_source_t = 2;
+pub const NATIVE_SYSTEM_COLOR_SOURCE_DERIVED: native_system_color_source_t = 3;
+pub const NATIVE_SYSTEM_COLOR_SOURCE_SYSTEM_FALLBACK: native_system_color_source_t = 4;
+pub type native_system_color_backend_t = c_int;
+pub const NATIVE_SYSTEM_COLOR_BACKEND_AUTO: native_system_color_backend_t = 0;
+pub const NATIVE_SYSTEM_COLOR_BACKEND_NATIVE: native_system_color_backend_t = 1;
+pub const NATIVE_SYSTEM_COLOR_BACKEND_WIN_UI3: native_system_color_backend_t = 2;
+pub type native_system_color_change_reason_t = c_int;
+pub const NATIVE_SYSTEM_COLOR_CHANGE_REASON_UNKNOWN: native_system_color_change_reason_t = 0;
+pub const NATIVE_SYSTEM_COLOR_CHANGE_REASON_THEME: native_system_color_change_reason_t = 1;
+pub const NATIVE_SYSTEM_COLOR_CHANGE_REASON_ACCENT_COLOR: native_system_color_change_reason_t = 2;
+pub const NATIVE_SYSTEM_COLOR_CHANGE_REASON_HIGH_CONTRAST: native_system_color_change_reason_t = 3;
+pub const NATIVE_SYSTEM_COLOR_CHANGE_REASON_WINDOW_ACTIVATION: native_system_color_change_reason_t = 4;
+pub const NATIVE_SYSTEM_COLOR_CHANGE_REASON_WINDOW_APPEARANCE: native_system_color_change_reason_t = 5;
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_system_color_entry_t { pub available: bool, pub color: native_color_t, pub source: native_system_color_source_t }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_system_colors_snapshot_t { pub valid: bool, pub window_id: native_window_id_t, pub backend: native_system_color_backend_t, pub color_space: native_system_color_space_t, pub effective_brightness: native_brightness_t, pub high_contrast: bool, pub window_active: bool, pub per_window_appearance_supported: bool, pub primary_text: native_system_color_entry_t, pub secondary_text: native_system_color_entry_t, pub disabled_text: native_system_color_entry_t, pub window_background: native_system_color_entry_t, pub control_background: native_system_color_entry_t, pub separator: native_system_color_entry_t, pub accent: native_system_color_entry_t, pub selected_background: native_system_color_entry_t, pub selected_text: native_system_color_entry_t, pub unfocused_selected_background: native_system_color_entry_t, pub unfocused_selected_text: native_system_color_entry_t, pub focus_ring: native_system_color_entry_t }
+pub type native_system_colors_event_type_t = c_int;
+pub const NATIVE_SYSTEM_COLORS_EVENT_TYPE_CHANGED: native_system_colors_event_type_t = 0;
+#[repr(C)] #[derive(Copy, Clone)] pub struct native_system_colors_event_t { pub type_: native_system_colors_event_type_t, pub data: native_system_colors_event_data_t }
+#[repr(C)] #[derive(Copy, Clone)] pub union native_system_colors_event_data_t { pub changed: native_system_colors_event_changed_t }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_system_colors_event_changed_t { pub window_id: native_window_id_t, pub change_reason: native_system_color_change_reason_t, pub snapshot: native_system_colors_snapshot_t }
+pub type native_system_colors_event_callback_t = Option<unsafe extern "C" fn(event: *const native_system_colors_event_t, user_data: *mut c_void)>;
+pub type native_system_colors_event_callback_t_async = Option<unsafe extern "C" fn(event: *const native_system_colors_event_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
+pub type native_font_match_status_t = c_int;
+pub const NATIVE_FONT_MATCH_STATUS_UNAVAILABLE: native_font_match_status_t = 0;
+pub const NATIVE_FONT_MATCH_STATUS_RESOLVED: native_font_match_status_t = 1;
+pub type native_font_fallback_granularity_t = c_int;
+pub const NATIVE_FONT_FALLBACK_GRANULARITY_UNAVAILABLE: native_font_fallback_granularity_t = 0;
+pub const NATIVE_FONT_FALLBACK_GRANULARITY_FAMILY: native_font_fallback_granularity_t = 1;
+pub const NATIVE_FONT_FALLBACK_GRANULARITY_FACE: native_font_fallback_granularity_t = 2;
+pub const NATIVE_FONT_FALLBACK_GRANULARITY_GLYPH_RUN: native_font_fallback_granularity_t = 3;
+pub type native_font_weight_matching_mode_t = c_int;
+pub const NATIVE_FONT_WEIGHT_MATCHING_MODE_UNAVAILABLE: native_font_weight_matching_mode_t = 0;
+pub const NATIVE_FONT_WEIGHT_MATCHING_MODE_DISCRETE_FACES: native_font_weight_matching_mode_t = 1;
+pub const NATIVE_FONT_WEIGHT_MATCHING_MODE_VARIABLE_AXIS: native_font_weight_matching_mode_t = 2;
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_font_family_info_t { pub name: *mut c_char, pub display_name: *mut c_char, pub is_monospace: bool, pub is_available: bool }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_font_match_options_t { pub font_family: *mut c_char, pub font_size: f64, pub font_weight: c_int, pub italic: bool, pub sample_text: *mut c_char }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_font_match_result_t { pub status: native_font_match_status_t, pub is_available: bool, pub backend: *mut c_char, pub requested_family: *mut c_char, pub resolved_family: *mut c_char, pub resolved_face: *mut c_char, pub postscript_name: *mut c_char, pub font_size: f64, pub requested_weight: c_int, pub resolved_weight: c_int, pub requested_italic: bool, pub resolved_italic: bool, pub is_variable_font: bool, pub is_synthetic_bold: bool, pub is_synthetic_italic: bool, pub is_family_fallback: bool, pub is_weight_approximated: bool, pub is_glyph_fallback: bool, pub is_fallback: bool, pub fallback_granularity: native_font_fallback_granularity_t, pub glyph_fallback_families: native_string_list_t }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_font_face_info_t { pub is_available: bool, pub family_name: *mut c_char, pub face_name: *mut c_char, pub postscript_name: *mut c_char, pub weight: c_int, pub italic: bool, pub is_variable: bool, pub min_weight: c_int, pub max_weight: c_int }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_font_family_capabilities_t { pub is_available: bool, pub backend: *mut c_char, pub requested_family: *mut c_char, pub resolved_family: *mut c_char, pub weight_matching_mode: native_font_weight_matching_mode_t, pub is_variable_weight: bool, pub min_weight: c_int, pub max_weight: c_int, pub supports_italic: bool, pub fallback_granularity: native_font_fallback_granularity_t, pub face_count: c_ulong, pub face_names: native_string_list_t }
 pub type native_font_manager_event_type_t = c_int;
 pub const NATIVE_FONT_MANAGER_EVENT_TYPE_FONT_LIST_CHANGED: native_font_manager_event_type_t = 0;
 #[repr(C)] #[derive(Copy, Clone)] pub struct native_font_manager_event_t { pub type_: native_font_manager_event_type_t, pub data: native_font_manager_event_data_t }
@@ -355,8 +413,41 @@ pub const NATIVE_CAPTURE_SOURCE_TYPE_DISPLAY: native_capture_source_type_t = 1;
 pub const NATIVE_CAPTURE_SOURCE_TYPE_WINDOW: native_capture_source_type_t = 2;
 pub const NATIVE_CAPTURE_SOURCE_TYPE_UNKNOWN: native_capture_source_type_t = 3;
 pub type native_capture_source_t = u64;
+pub type native_view_capture_request_id_t = c_ulonglong;
+pub type native_view_capture_method_t = c_int;
+pub const NATIVE_VIEW_CAPTURE_METHOD_AUTO: native_view_capture_method_t = 0;
+pub const NATIVE_VIEW_CAPTURE_METHOD_DIRECT_SNAPSHOT: native_view_capture_method_t = 1;
+pub const NATIVE_VIEW_CAPTURE_METHOD_WINDOW_CROP: native_view_capture_method_t = 2;
+pub type native_view_capture_pixel_format_t = c_int;
+pub const NATIVE_VIEW_CAPTURE_PIXEL_FORMAT_UNKNOWN: native_view_capture_pixel_format_t = 0;
+pub const NATIVE_VIEW_CAPTURE_PIXEL_FORMAT_BGRA8_PREMULTIPLIED: native_view_capture_pixel_format_t = 1;
+pub const NATIVE_VIEW_CAPTURE_PIXEL_FORMAT_BGRA8_STRAIGHT: native_view_capture_pixel_format_t = 2;
+pub const NATIVE_VIEW_CAPTURE_PIXEL_FORMAT_RGBA8_PREMULTIPLIED: native_view_capture_pixel_format_t = 3;
+pub const NATIVE_VIEW_CAPTURE_PIXEL_FORMAT_RGBA8_STRAIGHT: native_view_capture_pixel_format_t = 4;
+pub type native_view_capture_color_space_t = c_int;
+pub const NATIVE_VIEW_CAPTURE_COLOR_SPACE_UNKNOWN: native_view_capture_color_space_t = 0;
+pub const NATIVE_VIEW_CAPTURE_COLOR_SPACE_SRGB: native_view_capture_color_space_t = 1;
+pub type native_view_capture_occlusion_behavior_t = c_int;
+pub const NATIVE_VIEW_CAPTURE_OCCLUSION_BEHAVIOR_UNKNOWN: native_view_capture_occlusion_behavior_t = 0;
+pub const NATIVE_VIEW_CAPTURE_OCCLUSION_BEHAVIOR_EXCLUDED: native_view_capture_occlusion_behavior_t = 1;
+pub const NATIVE_VIEW_CAPTURE_OCCLUSION_BEHAVIOR_MAY_OCCLUDE: native_view_capture_occlusion_behavior_t = 2;
+pub type native_view_capture_status_t = c_int;
+pub const NATIVE_VIEW_CAPTURE_STATUS_NONE: native_view_capture_status_t = 0;
+pub const NATIVE_VIEW_CAPTURE_STATUS_SUCCEEDED: native_view_capture_status_t = 1;
+pub const NATIVE_VIEW_CAPTURE_STATUS_NOT_MOUNTED: native_view_capture_status_t = 2;
+pub const NATIVE_VIEW_CAPTURE_STATUS_HIDDEN: native_view_capture_status_t = 3;
+pub const NATIVE_VIEW_CAPTURE_STATUS_EMPTY_REGION: native_view_capture_status_t = 4;
+pub const NATIVE_VIEW_CAPTURE_STATUS_INVALID_REGION: native_view_capture_status_t = 5;
+pub const NATIVE_VIEW_CAPTURE_STATUS_PERMISSION_DENIED: native_view_capture_status_t = 6;
+pub const NATIVE_VIEW_CAPTURE_STATUS_WINDOW_DESTROYED: native_view_capture_status_t = 7;
+pub const NATIVE_VIEW_CAPTURE_STATUS_CANCELLED: native_view_capture_status_t = 8;
+pub const NATIVE_VIEW_CAPTURE_STATUS_UNSUPPORTED: native_view_capture_status_t = 9;
+pub const NATIVE_VIEW_CAPTURE_STATUS_FAILED: native_view_capture_status_t = 10;
 pub type native_screen_capturer_select_source_callback_t = Option<unsafe extern "C" fn(arg0: bool, arg1: native_capture_source_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
 pub type native_screen_capturer_capture_callback_t = Option<unsafe extern "C" fn(arg0: bool, arg1: native_image_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
+pub type native_screen_capturer_capture_view_callback_t = Option<unsafe extern "C" fn(arg0: *const native_view_capture_result_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_view_capture_options_t { pub method: native_view_capture_method_t, pub window_source: native_capture_source_t, pub clip_to_ancestors: bool, pub preserve_transparency: bool, pub include_cursor: bool, pub region_enabled: bool, pub region: native_rectangle_t }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_view_capture_result_t { pub status: native_view_capture_status_t, pub method: native_view_capture_method_t, pub view_backend: native_view_backend_t, pub image: native_image_t, pub pixel_size: native_size_t, pub scale_factor: f64, pub pixel_format: native_view_capture_pixel_format_t, pub color_space: native_view_capture_color_space_t, pub occlusion_behavior: native_view_capture_occlusion_behavior_t, pub logical_bounds: native_rectangle_t, pub pixel_bounds: native_rectangle_t, pub preserves_transparency: bool, pub error_message: *mut c_char }
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_capture_source_selection_options_t { pub allow_displays: bool, pub allow_windows: bool, pub parent_window: native_window_t }
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_screen_capture_options_t { pub include_cursor: bool, pub exclude_own_windows: bool, pub crop_enabled: bool, pub crop: native_rectangle_t }
 pub type native_screen_recording_state_t = c_int;
@@ -408,6 +499,15 @@ pub type native_text_alignment_t = c_int;
 pub const NATIVE_TEXT_ALIGNMENT_START: native_text_alignment_t = 0;
 pub const NATIVE_TEXT_ALIGNMENT_CENTER: native_text_alignment_t = 1;
 pub const NATIVE_TEXT_ALIGNMENT_END: native_text_alignment_t = 2;
+pub type native_text_vertical_alignment_t = c_int;
+pub const NATIVE_TEXT_VERTICAL_ALIGNMENT_TOP: native_text_vertical_alignment_t = 0;
+pub const NATIVE_TEXT_VERTICAL_ALIGNMENT_CENTER: native_text_vertical_alignment_t = 1;
+pub const NATIVE_TEXT_VERTICAL_ALIGNMENT_BOTTOM: native_text_vertical_alignment_t = 2;
+pub type native_text_truncation_mode_t = c_int;
+pub const NATIVE_TEXT_TRUNCATION_MODE_TAIL: native_text_truncation_mode_t = 0;
+pub const NATIVE_TEXT_TRUNCATION_MODE_HEAD: native_text_truncation_mode_t = 1;
+pub const NATIVE_TEXT_TRUNCATION_MODE_MIDDLE: native_text_truncation_mode_t = 2;
+pub const NATIVE_TEXT_TRUNCATION_MODE_NONE: native_text_truncation_mode_t = 3;
 pub type native_view_cursor_t = c_int;
 pub const NATIVE_VIEW_CURSOR_INHERIT: native_view_cursor_t = 0;
 pub const NATIVE_VIEW_CURSOR_DEFAULT: native_view_cursor_t = 1;
@@ -422,6 +522,28 @@ pub const NATIVE_VIEW_CURSOR_NOT_ALLOWED: native_view_cursor_t = 9;
 pub type native_view_backend_t = c_int;
 pub const NATIVE_VIEW_BACKEND_NATIVE: native_view_backend_t = 0;
 pub const NATIVE_VIEW_BACKEND_WIN_UI3: native_view_backend_t = 1;
+pub type native_text_ink_metrics_source_t = c_int;
+pub const NATIVE_TEXT_INK_METRICS_SOURCE_UNAVAILABLE: native_text_ink_metrics_source_t = 0;
+pub const NATIVE_TEXT_INK_METRICS_SOURCE_NATIVE_GLYPH_BOUNDS: native_text_ink_metrics_source_t = 1;
+pub const NATIVE_TEXT_INK_METRICS_SOURCE_NATIVE_OVERHANG: native_text_ink_metrics_source_t = 2;
+pub type native_view_feature_t = c_int;
+pub const NATIVE_VIEW_FEATURE_FIXED_LINE_HEIGHT: native_view_feature_t = 0;
+pub const NATIVE_VIEW_FEATURE_TEXT_TRUNCATION: native_view_feature_t = 1;
+pub const NATIVE_VIEW_FEATURE_FONT_WEIGHT_RESOLUTION: native_view_feature_t = 2;
+pub const NATIVE_VIEW_FEATURE_ROUNDED_CORNER_CLIPPING: native_view_feature_t = 3;
+pub const NATIVE_VIEW_FEATURE_ANTIALIASING: native_view_feature_t = 4;
+pub const NATIVE_VIEW_FEATURE_PARTIAL_CAPTURE: native_view_feature_t = 5;
+pub const NATIVE_VIEW_FEATURE_FRAME_NOTIFICATION: native_view_feature_t = 6;
+pub type native_view_feature_support_t = c_int;
+pub const NATIVE_VIEW_FEATURE_SUPPORT_UNKNOWN: native_view_feature_support_t = 0;
+pub const NATIVE_VIEW_FEATURE_SUPPORT_NATIVE: native_view_feature_support_t = 1;
+pub const NATIVE_VIEW_FEATURE_SUPPORT_APPROXIMATE: native_view_feature_support_t = 2;
+pub const NATIVE_VIEW_FEATURE_SUPPORT_STORED_ONLY: native_view_feature_support_t = 3;
+pub const NATIVE_VIEW_FEATURE_SUPPORT_UNAVAILABLE: native_view_feature_support_t = 4;
+pub type native_control_kind_t = c_int;
+pub const NATIVE_CONTROL_KIND_BUTTON: native_control_kind_t = 0;
+pub const NATIVE_CONTROL_KIND_CHECKBOX: native_control_kind_t = 1;
+pub const NATIVE_CONTROL_KIND_PICKER: native_control_kind_t = 2;
 pub type native_view_pointer_event_kind_t = c_int;
 pub const NATIVE_VIEW_POINTER_EVENT_KIND_DOWN: native_view_pointer_event_kind_t = 0;
 pub const NATIVE_VIEW_POINTER_EVENT_KIND_MOVE: native_view_pointer_event_kind_t = 1;
@@ -430,16 +552,45 @@ pub const NATIVE_VIEW_POINTER_EVENT_KIND_CANCEL: native_view_pointer_event_kind_
 pub const NATIVE_VIEW_POINTER_EVENT_KIND_ENTER: native_view_pointer_event_kind_t = 4;
 pub const NATIVE_VIEW_POINTER_EVENT_KIND_LEAVE: native_view_pointer_event_kind_t = 5;
 pub const NATIVE_VIEW_POINTER_EVENT_KIND_SECONDARY_DOWN: native_view_pointer_event_kind_t = 6;
+pub type native_view_state_value_t = c_int;
+pub const NATIVE_VIEW_STATE_VALUE_UNSUPPORTED: native_view_state_value_t = 0;
+pub const NATIVE_VIEW_STATE_VALUE_NOT_APPLICABLE: native_view_state_value_t = 1;
+pub const NATIVE_VIEW_STATE_VALUE_INACTIVE: native_view_state_value_t = 2;
+pub const NATIVE_VIEW_STATE_VALUE_ACTIVE: native_view_state_value_t = 3;
 pub type native_text_view_submit_mode_t = c_int;
 pub const NATIVE_TEXT_VIEW_SUBMIT_MODE_NEWLINE: native_text_view_submit_mode_t = 0;
 pub const NATIVE_TEXT_VIEW_SUBMIT_MODE_RETURN: native_text_view_submit_mode_t = 1;
 pub const NATIVE_TEXT_VIEW_SUBMIT_MODE_COMMAND_RETURN: native_text_view_submit_mode_t = 2;
+pub type native_view_frame_stage_t = c_int;
+pub const NATIVE_VIEW_FRAME_STAGE_NONE: native_view_frame_stage_t = 0;
+pub const NATIVE_VIEW_FRAME_STAGE_LAYOUT_COMMITTED: native_view_frame_stage_t = 1;
+pub const NATIVE_VIEW_FRAME_STAGE_PAINTED: native_view_frame_stage_t = 2;
+pub const NATIVE_VIEW_FRAME_STAGE_PRESENTED: native_view_frame_stage_t = 3;
+pub const NATIVE_VIEW_FRAME_STAGE_CAPTURABLE: native_view_frame_stage_t = 4;
+pub type native_view_frame_notification_status_t = c_int;
+pub const NATIVE_VIEW_FRAME_NOTIFICATION_STATUS_NONE: native_view_frame_notification_status_t = 0;
+pub const NATIVE_VIEW_FRAME_NOTIFICATION_STATUS_COMPLETED: native_view_frame_notification_status_t = 1;
+pub const NATIVE_VIEW_FRAME_NOTIFICATION_STATUS_COALESCED: native_view_frame_notification_status_t = 2;
+pub const NATIVE_VIEW_FRAME_NOTIFICATION_STATUS_WINDOW_HIDDEN: native_view_frame_notification_status_t = 3;
+pub const NATIVE_VIEW_FRAME_NOTIFICATION_STATUS_WINDOW_MINIMIZED: native_view_frame_notification_status_t = 4;
+pub const NATIVE_VIEW_FRAME_NOTIFICATION_STATUS_WINDOW_CLOSED: native_view_frame_notification_status_t = 5;
+pub const NATIVE_VIEW_FRAME_NOTIFICATION_STATUS_VIEW_DETACHED: native_view_frame_notification_status_t = 6;
+pub const NATIVE_VIEW_FRAME_NOTIFICATION_STATUS_UNSUPPORTED: native_view_frame_notification_status_t = 7;
+pub const NATIVE_VIEW_FRAME_NOTIFICATION_STATUS_UNAVAILABLE: native_view_frame_notification_status_t = 8;
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_text_range_t { pub start: c_ulong, pub length: c_ulong }
-#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_text_measure_options_t { pub font_family: *mut c_char, pub font_size: f64, pub font_weight: c_int, pub italic: bool, pub max_width: f64, pub line_limit: c_int, pub line_spacing: f64, pub tracking: f64 }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_text_measure_options_t { pub font_family: *mut c_char, pub font_size: f64, pub font_weight: c_int, pub italic: bool, pub max_width: f64, pub line_limit: c_int, pub line_spacing: f64, pub tracking: f64, pub truncation_mode: native_text_truncation_mode_t }
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_font_metrics_options_t { pub font_family: *mut c_char, pub font_size: f64, pub font_weight: c_int, pub italic: bool }
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_font_metrics_t { pub valid: bool, pub is_fallback: bool, pub resolved_family: *mut c_char, pub font_size: f64, pub ascent: f64, pub descent: f64, pub leading: f64, pub line_height: f64, pub cap_height: f64, pub x_height: f64 }
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_view_frame_update_t { pub view_id: native_view_id_t, pub frame: native_rectangle_t }
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_text_run_t { pub text: *mut c_char, pub font_family: *mut c_char, pub font_size: f64, pub font_weight: c_int, pub italic: bool, pub underline: bool, pub strikethrough: bool, pub has_foreground: bool, pub foreground: native_color_t, pub tracking: f64, pub link_index: c_int }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_text_layout_options_t { pub font_family: *mut c_char, pub font_size: f64, pub font_weight: c_int, pub italic: bool, pub max_width: f64, pub line_limit: c_int, pub line_height: f64, pub line_spacing: f64, pub tracking: f64, pub scale_factor: f64, pub text_alignment: native_text_alignment_t }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_text_layout_metrics_t { pub valid: bool, pub backend: native_view_backend_t, pub scale_factor: f64, pub size: native_size_t, pub line_count: c_int, pub first_baseline: f64, pub last_baseline: f64, pub logical_bounds: native_rectangle_t, pub ink_bounds: native_rectangle_t, pub content_insets: native_edge_insets_t, pub clip_margins: native_edge_insets_t }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_text_metrics_t { pub valid: bool, pub backend: native_view_backend_t, pub ink_source: native_text_ink_metrics_source_t, pub has_ink: bool, pub is_truncated: bool, pub line_count: c_int, pub first_baseline: f64, pub last_baseline: f64, pub layout_bounds: native_rectangle_t, pub ink_bounds: native_rectangle_t, pub clipped_ink_bounds: native_rectangle_t, pub ink_overhang: native_edge_insets_t, pub safety_margin: native_edge_insets_t, pub measured_size: native_size_t }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_view_text_diagnostics_t { pub is_text_control: bool, pub available: bool, pub is_secure: bool, pub requested_font_family: *mut c_char, pub has_actual_font_family: bool, pub actual_font_family: *mut c_char, pub has_font_fallback: bool, pub is_font_fallback: bool, pub has_actual_font_weight: bool, pub actual_font_weight: c_int, pub has_actual_font_size: bool, pub actual_font_size: f64, pub has_line_count: bool, pub line_count: c_int, pub has_baselines: bool, pub first_baseline: f64, pub last_baseline: f64, pub has_ink_bounds: bool, pub ink_bounds: native_rectangle_t, pub has_layout_bounds: bool, pub layout_bounds: native_rectangle_t, pub has_truncation: bool, pub is_truncated: bool }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_view_diagnostics_t { pub valid: bool, pub mounted: bool, pub is_visible: bool, pub view_id: native_view_id_t, pub requested_backend: native_view_backend_t, pub actual_backend: native_view_backend_t, pub backend_fell_back: bool, pub backend_name: *mut c_char, pub has_window_scale_factor: bool, pub window_scale_factor: f64, pub has_requested_frame: bool, pub requested_frame: native_rectangle_t, pub has_actual_frame: bool, pub actual_frame: native_rectangle_t, pub has_bounds_in_root: bool, pub bounds_in_root: native_rectangle_t, pub has_visible_bounds: bool, pub visible_bounds_in_root: native_rectangle_t, pub has_screen_bounds: bool, pub screen_bounds: native_rectangle_t, pub has_visible_screen_bounds: bool, pub visible_screen_bounds: native_rectangle_t, pub clipped_by_parent: bool, pub has_parent_clip_bounds: bool, pub parent_clip_bounds_in_root: native_rectangle_t, pub inside_scroll_viewport: bool, pub scroll_viewport_depth: c_int, pub clipped_by_scroll_viewport: bool, pub has_scroll_viewport_bounds: bool, pub scroll_viewport_bounds_in_root: native_rectangle_t, pub has_content_overflow: bool, pub clipped_by_self_overflow: bool, pub overflows_horizontally: bool, pub overflows_vertically: bool, pub text: native_view_text_diagnostics_t }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_control_measure_options_t { pub kind: native_control_kind_t, pub text: *mut c_char, pub font_family: *mut c_char, pub font_size: f64, pub font_weight: c_int, pub italic: bool, pub checked: bool, pub selected_index: c_int }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_control_measure_result_t { pub valid: bool, pub backend: native_view_backend_t, pub natural_size: native_size_t, pub has_minimum_size: bool, pub minimum_size: native_size_t, pub has_content_insets: bool, pub content_insets: native_edge_insets_t, pub has_baseline: bool, pub baseline_from_top: f64, pub scale_factor: f64 }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_view_interaction_state_t { pub hovered: native_view_state_value_t, pub pressed: native_view_state_value_t, pub disabled: native_view_state_value_t, pub focused: native_view_state_value_t, pub window_focused: native_view_state_value_t, pub checked: native_view_state_value_t, pub selected: native_view_state_value_t }
 pub type native_view_t = u64;
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_view_list_t { pub views: *mut native_view_t, pub count: c_long }
 pub type native_label_t = u64;
@@ -450,20 +601,23 @@ pub type native_image_view_t = u64;
 pub type native_view_event_type_t = c_int;
 pub const NATIVE_VIEW_EVENT_TYPE_FOCUSED: native_view_event_type_t = 0;
 pub const NATIVE_VIEW_EVENT_TYPE_BLURRED: native_view_event_type_t = 1;
-pub const NATIVE_VIEW_EVENT_TYPE_BUTTON_CLICKED: native_view_event_type_t = 2;
-pub const NATIVE_VIEW_EVENT_TYPE_TEXT_FIELD_CHANGED: native_view_event_type_t = 3;
-pub const NATIVE_VIEW_EVENT_TYPE_TEXT_FIELD_SUBMITTED: native_view_event_type_t = 4;
-pub const NATIVE_VIEW_EVENT_TYPE_UPDATING: native_view_event_type_t = 5;
-pub const NATIVE_VIEW_EVENT_TYPE_RESIZED: native_view_event_type_t = 6;
-pub const NATIVE_VIEW_EVENT_TYPE_POINTER: native_view_event_type_t = 7;
-pub const NATIVE_VIEW_EVENT_TYPE_SCROLL: native_view_event_type_t = 8;
-pub const NATIVE_VIEW_EVENT_TYPE_KEY: native_view_event_type_t = 9;
-pub const NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CHANGED: native_view_event_type_t = 10;
-pub const NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_SUBMITTED: native_view_event_type_t = 11;
-pub const NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CONTENT_HEIGHT_CHANGED: native_view_event_type_t = 12;
-pub const NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_PASTE_REQUESTED: native_view_event_type_t = 13;
+pub const NATIVE_VIEW_EVENT_TYPE_INTERACTION_STATE_CHANGED: native_view_event_type_t = 2;
+pub const NATIVE_VIEW_EVENT_TYPE_BUTTON_CLICKED: native_view_event_type_t = 3;
+pub const NATIVE_VIEW_EVENT_TYPE_TEXT_FIELD_CHANGED: native_view_event_type_t = 4;
+pub const NATIVE_VIEW_EVENT_TYPE_TEXT_FIELD_SUBMITTED: native_view_event_type_t = 5;
+pub const NATIVE_VIEW_EVENT_TYPE_UPDATING: native_view_event_type_t = 6;
+pub const NATIVE_VIEW_EVENT_TYPE_RESIZED: native_view_event_type_t = 7;
+pub const NATIVE_VIEW_EVENT_TYPE_POINTER: native_view_event_type_t = 8;
+pub const NATIVE_VIEW_EVENT_TYPE_SCROLL: native_view_event_type_t = 9;
+pub const NATIVE_VIEW_EVENT_TYPE_KEY: native_view_event_type_t = 10;
+pub const NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CHANGED: native_view_event_type_t = 11;
+pub const NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_SUBMITTED: native_view_event_type_t = 12;
+pub const NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CONTENT_HEIGHT_CHANGED: native_view_event_type_t = 13;
+pub const NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_PASTE_REQUESTED: native_view_event_type_t = 14;
+pub const NATIVE_VIEW_EVENT_TYPE_FRAME_NOTIFICATION: native_view_event_type_t = 15;
 #[repr(C)] #[derive(Copy, Clone)] pub struct native_view_event_t { pub type_: native_view_event_type_t, pub view_id: native_view_id_t, pub data: native_view_event_data_t }
-#[repr(C)] #[derive(Copy, Clone)] pub union native_view_event_data_t { pub text_field_changed: native_view_event_text_field_changed_t, pub resized: native_view_event_resized_t, pub pointer: native_view_event_pointer_t, pub scroll: native_view_event_scroll_t, pub key: native_view_event_key_t, pub text_view_changed: native_view_event_text_view_changed_t, pub text_view_content_height_changed: native_view_event_text_view_content_height_changed_t, pub text_view_paste_requested: native_view_event_text_view_paste_requested_t }
+#[repr(C)] #[derive(Copy, Clone)] pub union native_view_event_data_t { pub interaction_state_changed: native_view_event_interaction_state_changed_t, pub text_field_changed: native_view_event_text_field_changed_t, pub resized: native_view_event_resized_t, pub pointer: native_view_event_pointer_t, pub scroll: native_view_event_scroll_t, pub key: native_view_event_key_t, pub text_view_changed: native_view_event_text_view_changed_t, pub text_view_content_height_changed: native_view_event_text_view_content_height_changed_t, pub text_view_paste_requested: native_view_event_text_view_paste_requested_t, pub frame_notification: native_view_event_frame_notification_t }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_view_event_interaction_state_changed_t { pub state: native_view_interaction_state_t }
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_view_event_text_field_changed_t { pub text: *mut c_char }
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_view_event_resized_t { pub new_size: native_size_t }
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_view_event_pointer_t { pub kind: native_view_pointer_event_kind_t, pub root_x: f64, pub root_y: f64, pub modifiers: c_int, pub click_count: c_int }
@@ -472,6 +626,7 @@ pub const NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_PASTE_REQUESTED: native_view_event_ty
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_view_event_text_view_changed_t { pub text: *mut c_char }
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_view_event_text_view_content_height_changed_t { pub content_height: f64 }
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_view_event_text_view_paste_requested_t { pub request: native_event_request_t }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_view_event_frame_notification_t { pub update_id: c_ulonglong, pub presented_update_id: c_ulonglong, pub backend: native_view_backend_t, pub requested_stage: native_view_frame_stage_t, pub reached_stage: native_view_frame_stage_t, pub status: native_view_frame_notification_status_t }
 pub type native_view_event_callback_t = Option<unsafe extern "C" fn(event: *const native_view_event_t, user_data: *mut c_void)>;
 pub type native_view_event_callback_t_async = Option<unsafe extern "C" fn(event: *const native_view_event_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
 pub type native_separator_orientation_t = c_int;
@@ -494,8 +649,18 @@ pub type native_virtual_list_set_recycle_slot_handler_callback_t = Option<unsafe
 pub type native_virtual_list_set_teardown_slot_handler_callback_t = Option<unsafe extern "C" fn(arg0: c_longlong, user_data: *mut c_void)>;
 pub type native_virtual_list_set_scrolled_handler_callback_t = Option<unsafe extern "C" fn(arg0: f64, arg1: f64, user_data: *mut c_void)>;
 pub type native_virtual_list_t = u64;
+pub type native_stroke_line_cap_t = c_int;
+pub const NATIVE_STROKE_LINE_CAP_BUTT: native_stroke_line_cap_t = 0;
+pub const NATIVE_STROKE_LINE_CAP_ROUND: native_stroke_line_cap_t = 1;
+pub const NATIVE_STROKE_LINE_CAP_SQUARE: native_stroke_line_cap_t = 2;
+pub type native_stroke_line_join_t = c_int;
+pub const NATIVE_STROKE_LINE_JOIN_MITER: native_stroke_line_join_t = 0;
+pub const NATIVE_STROKE_LINE_JOIN_ROUND: native_stroke_line_join_t = 1;
+pub const NATIVE_STROKE_LINE_JOIN_BEVEL: native_stroke_line_join_t = 2;
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_path_command_t { pub op: c_int, pub x1: f64, pub y1: f64, pub x2: f64, pub y2: f64, pub x3: f64, pub y3: f64 }
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_gradient_stop_t { pub color: native_color_t, pub location: f64 }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_stroke_dash_t { pub length: f64 }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_canvas_stroke_style_t { pub width: f64, pub line_cap: native_stroke_line_cap_t, pub line_join: native_stroke_line_join_t, pub miter_limit: f64, pub dash_phase: f64 }
 pub type native_canvas_view_t = u64;
 pub type native_taskbar_thumbnail_button_id_t = c_uint;
 pub type native_taskbar_progress_state_t = c_int;
@@ -610,6 +775,10 @@ pub const NATIVE_WINDOW_EVENT_TYPE_SCALE_FACTOR_CHANGED: native_window_event_typ
 pub const NATIVE_WINDOW_EVENT_TYPE_DISMISS_REQUESTED: native_window_event_type_t = 17;
 pub const NATIVE_WINDOW_EVENT_TYPE_MODIFIERS_CHANGED: native_window_event_type_t = 18;
 pub const NATIVE_WINDOW_EVENT_TYPE_SAFE_AREA_INSETS_CHANGED: native_window_event_type_t = 19;
+pub const NATIVE_WINDOW_EVENT_TYPE_BECAME_KEY: native_window_event_type_t = 20;
+pub const NATIVE_WINDOW_EVENT_TYPE_RESIGNED_KEY: native_window_event_type_t = 21;
+pub const NATIVE_WINDOW_EVENT_TYPE_BECAME_MAIN: native_window_event_type_t = 22;
+pub const NATIVE_WINDOW_EVENT_TYPE_RESIGNED_MAIN: native_window_event_type_t = 23;
 #[repr(C)] #[derive(Copy, Clone)] pub struct native_window_event_t { pub type_: native_window_event_type_t, pub window_id: native_window_id_t, pub data: native_window_event_data_t }
 #[repr(C)] #[derive(Copy, Clone)] pub union native_window_event_data_t { pub moved: native_window_event_moved_t, pub resized: native_window_event_resized_t, pub close_requested: native_window_event_close_requested_t, pub property_changed: native_window_event_property_changed_t, pub occlusion_changed: native_window_event_occlusion_changed_t, pub docked: native_window_event_docked_t, pub scale_factor_changed: native_window_event_scale_factor_changed_t, pub modifiers_changed: native_window_event_modifiers_changed_t, pub safe_area_insets_changed: native_window_event_safe_area_insets_changed_t }
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_window_event_moved_t { pub new_position: native_point_t }
@@ -834,7 +1003,7 @@ pub const NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_SESSION_CHANGED: native_applicati
 pub type native_application_event_callback_t = Option<unsafe extern "C" fn(event: *const native_application_event_t, user_data: *mut c_void)>;
 pub type native_application_event_callback_t_async = Option<unsafe extern "C" fn(event: *const native_application_event_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
 
-zero_default!(native_bytes_view_t, native_bytes_t, native_string_list_t, native_string_map_t, native_clipboard_data_t, native_clipboard_event_t, native_point_t, native_size_t, native_rectangle_t, native_edge_insets_t, native_color_t, native_keyboard_accelerator_t, native_keyboard_event_t, native_keyboard_event_data_t, native_keyboard_event_modifier_keys_changed_t, native_accessibility_display_preferences_t, native_accessibility_event_t, native_accessibility_event_data_t, native_accessibility_event_display_preferences_changed_t, native_display_list_t, native_display_event_t, native_url_open_result_t, native_file_read_text_result_t, native_disk_space_t, native_file_watch_event_t, native_protocol_handler_event_t, native_protocol_handler_event_data_t, native_protocol_handler_event_protocol_url_received_t, native_network_transport_list_t, native_network_state_t, native_network_event_t, native_network_event_data_t, native_network_event_changed_t, native_power_event_t, native_power_event_data_t, native_power_event_battery_changed_t, native_power_event_save_mode_changed_t, native_power_event_thermal_state_changed_t, native_control_size_list_t, native_system_font_info_t, native_control_sizing_metrics_t, native_system_typography_snapshot_t, native_system_typography_event_t, native_system_typography_event_data_t, native_system_typography_event_changed_t, native_font_family_info_t, native_font_manager_event_t, native_font_manager_event_data_t, native_font_manager_event_font_list_changed_t, native_secure_read_result_t, native_biometric_type_list_t, native_biometric_auth_options_t, native_biometric_auth_result_t, native_picked_contact_list_t, native_notification_permission_options_t, native_notification_permission_result_t, native_notification_channel_t, native_notification_request_t, native_notification_event_t, native_notification_event_data_t, native_notification_event_activated_t, native_notification_event_shown_t, native_notification_event_closed_t, native_notification_event_failed_t, native_capture_source_selection_options_t, native_screen_capture_options_t, native_screen_recording_options_t, native_screen_recording_event_t, native_screen_recording_event_data_t, native_screen_recording_event_completed_t, native_screen_recording_event_failed_t, native_running_application_list_t, native_audio_capture_event_t, native_audio_capture_event_data_t, native_audio_capture_event_samples_t, native_audio_capture_event_stopped_t, native_text_range_t, native_text_measure_options_t, native_font_metrics_options_t, native_font_metrics_t, native_view_frame_update_t, native_text_run_t, native_view_list_t, native_view_event_t, native_view_event_data_t, native_view_event_text_field_changed_t, native_view_event_resized_t, native_view_event_pointer_t, native_view_event_scroll_t, native_view_event_key_t, native_view_event_text_view_changed_t, native_view_event_text_view_content_height_changed_t, native_view_event_text_view_paste_requested_t, native_path_command_t, native_gradient_stop_t, native_taskbar_flash_options_t, native_taskbar_thumbnail_button_list_t, native_taskbar_event_t, native_taskbar_event_data_t, native_taskbar_event_thumbnail_button_clicked_t, native_window_list_t, native_window_event_t, native_window_event_data_t, native_window_event_moved_t, native_window_event_resized_t, native_window_event_close_requested_t, native_window_event_property_changed_t, native_window_event_occlusion_changed_t, native_window_event_docked_t, native_window_event_scale_factor_changed_t, native_window_event_modifiers_changed_t, native_window_event_safe_area_insets_changed_t, native_web_auth_result_t, native_window_drag_event_t, native_drag_source_event_t, native_drag_source_event_data_t, native_drag_source_event_ended_t, native_drop_target_event_t, native_drop_target_event_data_t, native_drop_target_event_dropped_t, native_drop_target_event_failed_t, native_popup_layout_result_t, native_menu_item_list_t, native_menu_event_t, native_menu_event_data_t, native_menu_event_opened_t, native_menu_event_closed_t, native_menu_event_item_clicked_t, native_menu_event_item_submenu_opened_t, native_menu_event_item_submenu_closed_t, native_menu_event_item_validating_t, native_tray_icon_list_t, native_tray_icon_event_t, native_tray_icon_event_data_t, native_tray_icon_event_clicked_t, native_tray_icon_event_right_clicked_t, native_tray_icon_event_double_clicked_t, native_shortcut_options_t, native_shortcut_list_t, native_shortcut_event_t, native_shortcut_event_data_t, native_shortcut_event_registration_failed_t, native_frontmost_application_t, native_application_event_t, native_application_event_data_t, native_application_event_exiting_t, native_application_event_quit_requested_t, native_application_event_system_brightness_changed_t, native_application_event_second_instance_t, native_application_event_reopened_t, native_application_event_system_shutdown_t, native_application_event_system_session_changed_t);
+zero_default!(native_bytes_view_t, native_bytes_t, native_string_list_t, native_string_map_t, native_clipboard_data_t, native_clipboard_event_t, native_point_t, native_size_t, native_rectangle_t, native_edge_insets_t, native_color_t, native_keyboard_accelerator_t, native_keyboard_event_t, native_keyboard_event_data_t, native_keyboard_event_modifier_keys_changed_t, native_accessibility_display_preferences_t, native_accessibility_event_t, native_accessibility_event_data_t, native_accessibility_event_display_preferences_changed_t, native_display_list_t, native_display_event_t, native_url_open_result_t, native_file_read_text_result_t, native_disk_space_t, native_file_watch_event_t, native_protocol_handler_event_t, native_protocol_handler_event_data_t, native_protocol_handler_event_protocol_url_received_t, native_network_transport_list_t, native_network_state_t, native_network_event_t, native_network_event_data_t, native_network_event_changed_t, native_power_event_t, native_power_event_data_t, native_power_event_battery_changed_t, native_power_event_save_mode_changed_t, native_power_event_thermal_state_changed_t, native_control_size_list_t, native_system_font_info_t, native_control_sizing_metrics_t, native_system_typography_snapshot_t, native_system_typography_event_t, native_system_typography_event_data_t, native_system_typography_event_changed_t, native_system_color_entry_t, native_system_colors_snapshot_t, native_system_colors_event_t, native_system_colors_event_data_t, native_system_colors_event_changed_t, native_font_family_info_t, native_font_match_options_t, native_font_match_result_t, native_font_face_info_t, native_font_family_capabilities_t, native_font_manager_event_t, native_font_manager_event_data_t, native_font_manager_event_font_list_changed_t, native_secure_read_result_t, native_biometric_type_list_t, native_biometric_auth_options_t, native_biometric_auth_result_t, native_picked_contact_list_t, native_notification_permission_options_t, native_notification_permission_result_t, native_notification_channel_t, native_notification_request_t, native_notification_event_t, native_notification_event_data_t, native_notification_event_activated_t, native_notification_event_shown_t, native_notification_event_closed_t, native_notification_event_failed_t, native_view_capture_options_t, native_view_capture_result_t, native_capture_source_selection_options_t, native_screen_capture_options_t, native_screen_recording_options_t, native_screen_recording_event_t, native_screen_recording_event_data_t, native_screen_recording_event_completed_t, native_screen_recording_event_failed_t, native_running_application_list_t, native_audio_capture_event_t, native_audio_capture_event_data_t, native_audio_capture_event_samples_t, native_audio_capture_event_stopped_t, native_text_range_t, native_text_measure_options_t, native_font_metrics_options_t, native_font_metrics_t, native_view_frame_update_t, native_text_run_t, native_text_layout_options_t, native_text_layout_metrics_t, native_text_metrics_t, native_view_text_diagnostics_t, native_view_diagnostics_t, native_control_measure_options_t, native_control_measure_result_t, native_view_interaction_state_t, native_view_list_t, native_view_event_t, native_view_event_data_t, native_view_event_interaction_state_changed_t, native_view_event_text_field_changed_t, native_view_event_resized_t, native_view_event_pointer_t, native_view_event_scroll_t, native_view_event_key_t, native_view_event_text_view_changed_t, native_view_event_text_view_content_height_changed_t, native_view_event_text_view_paste_requested_t, native_view_event_frame_notification_t, native_path_command_t, native_gradient_stop_t, native_stroke_dash_t, native_canvas_stroke_style_t, native_taskbar_flash_options_t, native_taskbar_thumbnail_button_list_t, native_taskbar_event_t, native_taskbar_event_data_t, native_taskbar_event_thumbnail_button_clicked_t, native_window_list_t, native_window_event_t, native_window_event_data_t, native_window_event_moved_t, native_window_event_resized_t, native_window_event_close_requested_t, native_window_event_property_changed_t, native_window_event_occlusion_changed_t, native_window_event_docked_t, native_window_event_scale_factor_changed_t, native_window_event_modifiers_changed_t, native_window_event_safe_area_insets_changed_t, native_web_auth_result_t, native_window_drag_event_t, native_drag_source_event_t, native_drag_source_event_data_t, native_drag_source_event_ended_t, native_drop_target_event_t, native_drop_target_event_data_t, native_drop_target_event_dropped_t, native_drop_target_event_failed_t, native_popup_layout_result_t, native_menu_item_list_t, native_menu_event_t, native_menu_event_data_t, native_menu_event_opened_t, native_menu_event_closed_t, native_menu_event_item_clicked_t, native_menu_event_item_submenu_opened_t, native_menu_event_item_submenu_closed_t, native_menu_event_item_validating_t, native_tray_icon_list_t, native_tray_icon_event_t, native_tray_icon_event_data_t, native_tray_icon_event_clicked_t, native_tray_icon_event_right_clicked_t, native_tray_icon_event_double_clicked_t, native_shortcut_options_t, native_shortcut_list_t, native_shortcut_event_t, native_shortcut_event_data_t, native_shortcut_event_registration_failed_t, native_frontmost_application_t, native_application_event_t, native_application_event_data_t, native_application_event_exiting_t, native_application_event_quit_requested_t, native_application_event_system_brightness_changed_t, native_application_event_second_instance_t, native_application_event_reopened_t, native_application_event_system_shutdown_t, native_application_event_system_session_changed_t);
 
 unsafe extern "C" {
     pub static NATIVE_COLOR_TRANSPARENT: native_color_t;
@@ -1056,12 +1225,38 @@ unsafe extern "C" {
     pub fn native_system_typography_add_listener(callback: native_system_typography_event_callback_t, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
     pub fn native_system_typography_add_listener_async(callback: native_system_typography_event_callback_t_async, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
     pub fn native_system_typography_remove_listener(listener_id: native_listener_id_t) -> bool;
+    pub fn native_system_color_entry_free(value: *mut native_system_color_entry_t);
+    pub fn native_system_colors_snapshot_get_color(system_colors_snapshot: native_system_colors_snapshot_t, role: native_system_color_role_t) -> native_system_color_entry_t;
+    pub fn native_system_colors_snapshot_free(value: *mut native_system_colors_snapshot_t);
+    pub fn native_system_colors_is_supported() -> bool;
+    pub fn native_system_colors_is_backend_supported(backend: native_system_color_backend_t) -> bool;
+    pub fn native_system_colors_is_per_window_appearance_supported(backend: native_system_color_backend_t) -> bool;
+    pub fn native_system_colors_get_system_snapshot(backend: native_system_color_backend_t) -> native_system_colors_snapshot_t;
+    pub fn native_system_colors_get_window_snapshot(window: native_window_t, backend: native_system_color_backend_t) -> native_system_colors_snapshot_t;
+    pub fn native_system_colors_get_system_color(role: native_system_color_role_t, backend: native_system_color_backend_t) -> native_system_color_entry_t;
+    pub fn native_system_colors_get_window_color(window: native_window_t, role: native_system_color_role_t, backend: native_system_color_backend_t) -> native_system_color_entry_t;
+    pub fn native_system_colors_observe_window(window: native_window_t, backend: native_system_color_backend_t) -> bool;
+    pub fn native_system_colors_unobserve_window(window_id: native_window_id_t) -> bool;
+    pub fn native_system_colors_is_observing_window(window_id: native_window_id_t) -> bool;
+    pub fn native_system_colors_refresh() -> bool;
+    pub fn native_system_colors_refresh_window(window: native_window_t, backend: native_system_color_backend_t) -> bool;
+    pub fn native_system_colors_add_listener(callback: native_system_colors_event_callback_t, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
+    pub fn native_system_colors_add_listener_async(callback: native_system_colors_event_callback_t_async, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
+    pub fn native_system_colors_remove_listener(listener_id: native_listener_id_t) -> bool;
     pub fn native_font_family_info_free(value: *mut native_font_family_info_t);
+    pub fn native_font_match_options_free(value: *mut native_font_match_options_t);
+    pub fn native_font_match_result_free(value: *mut native_font_match_result_t);
+    pub fn native_font_face_info_free(value: *mut native_font_face_info_t);
+    pub fn native_font_family_capabilities_free(value: *mut native_font_family_capabilities_t);
     pub fn native_font_manager_is_supported() -> bool;
+    pub fn native_font_manager_is_font_matching_supported() -> bool;
     pub fn native_font_manager_get_families() -> native_string_list_t;
     pub fn native_font_manager_get_family_display_names() -> native_string_map_t;
     pub fn native_font_manager_get_family_info(family_name: *const c_char) -> native_font_family_info_t;
     pub fn native_font_manager_has_family(family_name: *const c_char) -> bool;
+    pub fn native_font_manager_resolve_font(options: native_font_match_options_t) -> native_font_match_result_t;
+    pub fn native_font_manager_get_family_capabilities(family_name: *const c_char) -> native_font_family_capabilities_t;
+    pub fn native_font_manager_get_family_face_at(family_name: *const c_char, index: c_ulong) -> native_font_face_info_t;
     pub fn native_font_manager_refresh() -> bool;
     pub fn native_font_manager_add_listener(callback: native_font_manager_event_callback_t, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
     pub fn native_font_manager_add_listener_async(callback: native_font_manager_event_callback_t_async, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
@@ -1221,6 +1416,8 @@ unsafe extern "C" {
     pub fn native_capture_source_get_type(capture_source: native_capture_source_t) -> native_capture_source_type_t;
     pub fn native_capture_source_get_name(capture_source: native_capture_source_t) -> *mut c_char;
     pub fn native_capture_source_free(capture_source: native_capture_source_t);
+    pub fn native_view_capture_options_free(value: *mut native_view_capture_options_t);
+    pub fn native_view_capture_result_free(value: *mut native_view_capture_result_t);
     pub fn native_capture_source_selection_options_free(value: *mut native_capture_source_selection_options_t);
     pub fn native_screen_capture_options_free(value: *mut native_screen_capture_options_t);
     pub fn native_screen_capturer_is_supported() -> bool;
@@ -1231,6 +1428,11 @@ unsafe extern "C" {
     pub fn native_screen_capturer_is_direct_capture_supported(type_: native_capture_source_type_t) -> bool;
     pub fn native_screen_capturer_select_source(options: native_capture_source_selection_options_t, callback: native_screen_capturer_select_source_callback_t, callback_user_data: *mut c_void, callback_release_user_data: native_release_user_data_t);
     pub fn native_screen_capturer_capture(source: native_capture_source_t, options: native_screen_capture_options_t, callback: native_screen_capturer_capture_callback_t, callback_user_data: *mut c_void, callback_release_user_data: native_release_user_data_t);
+    pub fn native_screen_capturer_is_view_capture_supported(method: native_view_capture_method_t) -> bool;
+    pub fn native_screen_capturer_is_view_capture_supported_for_backend(backend: native_view_backend_t, method: native_view_capture_method_t) -> bool;
+    pub fn native_screen_capturer_capture_view(view: native_view_t, options: native_view_capture_options_t, callback: native_screen_capturer_capture_view_callback_t, callback_user_data: *mut c_void, callback_release_user_data: native_release_user_data_t) -> native_view_capture_request_id_t;
+    pub fn native_screen_capturer_cancel_view_capture(request_id: native_view_capture_request_id_t) -> bool;
+    pub fn native_screen_capturer_is_view_capture_pending(request_id: native_view_capture_request_id_t) -> bool;
     pub fn native_screen_recording_options_free(value: *mut native_screen_recording_options_t);
     pub fn native_screen_recorder_create() -> native_screen_recorder_t;
     pub fn native_screen_recorder_is_supported() -> bool;
@@ -1288,23 +1490,43 @@ unsafe extern "C" {
     pub fn native_font_metrics_free(value: *mut native_font_metrics_t);
     pub fn native_view_frame_update_free(value: *mut native_view_frame_update_t);
     pub fn native_text_run_free(value: *mut native_text_run_t);
+    pub fn native_text_layout_options_free(value: *mut native_text_layout_options_t);
+    pub fn native_text_layout_metrics_free(value: *mut native_text_layout_metrics_t);
+    pub fn native_text_metrics_free(value: *mut native_text_metrics_t);
+    pub fn native_view_text_diagnostics_free(value: *mut native_view_text_diagnostics_t);
+    pub fn native_view_diagnostics_free(value: *mut native_view_diagnostics_t);
+    pub fn native_control_measure_options_free(value: *mut native_control_measure_options_t);
+    pub fn native_control_measure_result_free(value: *mut native_control_measure_result_t);
+    pub fn native_view_interaction_state_free(value: *mut native_view_interaction_state_t);
     pub fn native_view_create() -> native_view_t;
     pub fn native_view_create_with_native_view(native_view: *mut c_void) -> native_view_t;
     pub fn native_view_is_supported() -> bool;
     pub fn native_view_is_backend_supported(backend: native_view_backend_t) -> bool;
     pub fn native_view_set_default_backend(backend: native_view_backend_t) -> bool;
     pub fn native_view_get_default_backend() -> native_view_backend_t;
+    pub fn native_view_get_backend_feature_support(backend: native_view_backend_t, feature: native_view_feature_t) -> native_view_feature_support_t;
     pub fn native_view_begin_updates();
     pub fn native_view_end_updates(redraw: bool);
     pub fn native_view_is_updating() -> bool;
     pub fn native_view_set_frames(updates: *const native_view_frame_update_t, updates_count: usize);
     pub fn native_view_measure_text(text: *const c_char, options: native_text_measure_options_t) -> native_size_t;
+    pub fn native_view_measure_text_metrics(text: *const c_char, options: native_text_measure_options_t) -> native_text_metrics_t;
     pub fn native_view_measure_font_metrics(options: native_font_metrics_options_t) -> native_font_metrics_t;
+    pub fn native_view_measure_text_layout(text: *const c_char, options: native_text_layout_options_t) -> native_text_layout_metrics_t;
+    pub fn native_view_measure_text_runs_layout(runs: *const native_text_run_t, runs_count: usize, options: native_text_layout_options_t) -> native_text_layout_metrics_t;
+    pub fn native_view_measure_control(options: native_control_measure_options_t, items: native_string_list_t, window: native_window_t) -> native_control_measure_result_t;
+    pub fn native_view_release_control_measure_resources();
     pub fn native_view_request_update(view: native_view_t) -> bool;
     pub fn native_view_cancel_update(view: native_view_t);
     pub fn native_view_is_update_pending(view: native_view_t) -> bool;
+    pub fn native_view_get_guaranteed_frame_stage(view: native_view_t) -> native_view_frame_stage_t;
+    pub fn native_view_request_frame_notification(view: native_view_t, required_stage: native_view_frame_stage_t) -> c_ulonglong;
+    pub fn native_view_cancel_frame_notification(view: native_view_t, update_id: c_ulonglong) -> bool;
+    pub fn native_view_cancel_all_frame_notifications(view: native_view_t);
+    pub fn native_view_has_pending_frame_notifications(view: native_view_t) -> bool;
     pub fn native_view_get_id(view: native_view_t) -> native_view_id_t;
     pub fn native_view_get_backend(view: native_view_t) -> native_view_backend_t;
+    pub fn native_view_get_feature_support(view: native_view_t, feature: native_view_feature_t) -> native_view_feature_support_t;
     pub fn native_view_add_subview(view: native_view_t, subview: native_view_t);
     pub fn native_view_insert_subview(view: native_view_t, index: c_ulong, subview: native_view_t);
     pub fn native_view_remove_subview(view: native_view_t, subview: native_view_t) -> bool;
@@ -1318,6 +1540,7 @@ unsafe extern "C" {
     pub fn native_view_set_frame(view: native_view_t, frame: native_rectangle_t);
     pub fn native_view_get_frame(view: native_view_t) -> native_rectangle_t;
     pub fn native_view_get_bounds_in_root(view: native_view_t) -> native_rectangle_t;
+    pub fn native_view_get_diagnostics(view: native_view_t) -> native_view_diagnostics_t;
     pub fn native_view_set_preferred_size(view: native_view_t, size: native_size_t);
     pub fn native_view_get_preferred_size(view: native_view_t) -> native_size_t;
     pub fn native_view_get_intrinsic_size(view: native_view_t) -> native_size_t;
@@ -1364,6 +1587,7 @@ unsafe extern "C" {
     pub fn native_view_focus(view: native_view_t);
     pub fn native_view_blur(view: native_view_t);
     pub fn native_view_is_focused(view: native_view_t) -> bool;
+    pub fn native_view_get_interaction_state(view: native_view_t) -> native_view_interaction_state_t;
     pub fn native_view_get_native_object(view: native_view_t) -> *mut c_void;
     pub fn native_view_free(view: native_view_t);
     pub fn native_view_list_free(list: *mut native_view_list_t);
@@ -1384,8 +1608,13 @@ unsafe extern "C" {
     pub fn native_label_get_font_weight(label: native_label_t) -> c_int;
     pub fn native_label_set_text_alignment(label: native_label_t, alignment: native_text_alignment_t);
     pub fn native_label_get_text_alignment(label: native_label_t) -> native_text_alignment_t;
+    pub fn native_label_set_text_vertical_alignment(label: native_label_t, alignment: native_text_vertical_alignment_t);
+    pub fn native_label_get_text_vertical_alignment(label: native_label_t) -> native_text_vertical_alignment_t;
+    pub fn native_label_get_text_layout_metrics(label: native_label_t) -> native_text_layout_metrics_t;
     pub fn native_label_set_line_limit(label: native_label_t, limit: c_int);
     pub fn native_label_get_line_limit(label: native_label_t) -> c_int;
+    pub fn native_label_set_truncation_mode(label: native_label_t, mode: native_text_truncation_mode_t);
+    pub fn native_label_get_truncation_mode(label: native_label_t) -> native_text_truncation_mode_t;
     pub fn native_label_set_line_height(label: native_label_t, height: f64);
     pub fn native_label_get_line_height(label: native_label_t) -> f64;
     pub fn native_label_set_line_spacing(label: native_label_t, spacing: f64);
@@ -1537,15 +1766,26 @@ unsafe extern "C" {
     pub fn native_virtual_list_free(virtual_list: native_virtual_list_t);
     pub fn native_path_command_free(value: *mut native_path_command_t);
     pub fn native_gradient_stop_free(value: *mut native_gradient_stop_t);
+    pub fn native_stroke_dash_free(value: *mut native_stroke_dash_t);
+    pub fn native_canvas_stroke_style_free(value: *mut native_canvas_stroke_style_t);
     pub fn native_canvas_view_create() -> native_canvas_view_t;
+    pub fn native_canvas_view_is_antialiasing_control_supported() -> bool;
     pub fn native_canvas_view_set_path(canvas_view: native_canvas_view_t, commands: *const native_path_command_t, commands_count: usize, even_odd: bool);
     pub fn native_canvas_view_set_fill_color(canvas_view: native_canvas_view_t, color: native_color_t);
     pub fn native_canvas_view_clear_fill(canvas_view: native_canvas_view_t);
     pub fn native_canvas_view_set_stroke(canvas_view: native_canvas_view_t, color: native_color_t, width: f64);
+    pub fn native_canvas_view_set_stroke_style(canvas_view: native_canvas_view_t, color: native_color_t, style: native_canvas_stroke_style_t, dashes: *const native_stroke_dash_t, dashes_count: usize);
+    pub fn native_canvas_view_get_stroke_style(canvas_view: native_canvas_view_t) -> native_canvas_stroke_style_t;
+    pub fn native_canvas_view_get_stroke_color(canvas_view: native_canvas_view_t) -> native_color_t;
+    pub fn native_canvas_view_has_stroke(canvas_view: native_canvas_view_t) -> bool;
+    pub fn native_canvas_view_get_stroke_dash_count(canvas_view: native_canvas_view_t) -> c_ulong;
+    pub fn native_canvas_view_get_stroke_dash_at(canvas_view: native_canvas_view_t, index: c_ulong) -> f64;
     pub fn native_canvas_view_clear_stroke(canvas_view: native_canvas_view_t);
     pub fn native_canvas_view_set_linear_gradient(canvas_view: native_canvas_view_t, start: native_point_t, end: native_point_t, stops: *const native_gradient_stop_t, stops_count: usize);
     pub fn native_canvas_view_set_radial_gradient(canvas_view: native_canvas_view_t, center: native_point_t, start_radius: f64, end_radius: f64, stops: *const native_gradient_stop_t, stops_count: usize);
     pub fn native_canvas_view_set_angular_gradient(canvas_view: native_canvas_view_t, center: native_point_t, start_angle_degrees: f64, end_angle_degrees: f64, stops: *const native_gradient_stop_t, stops_count: usize);
+    pub fn native_canvas_view_set_antialiased(canvas_view: native_canvas_view_t, is_antialiased: bool) -> bool;
+    pub fn native_canvas_view_is_antialiased(canvas_view: native_canvas_view_t) -> bool;
     pub fn native_canvas_view_clear_drawing(canvas_view: native_canvas_view_t);
     pub fn native_canvas_view_free(canvas_view: native_canvas_view_t);
     pub fn native_taskbar_flash_options_free(value: *mut native_taskbar_flash_options_t);
@@ -1609,6 +1849,10 @@ unsafe extern "C" {
     pub fn native_window_focus(window: native_window_t);
     pub fn native_window_blur(window: native_window_t);
     pub fn native_window_is_focused(window: native_window_t) -> bool;
+    pub fn native_window_is_key_window(window: native_window_t) -> bool;
+    pub fn native_window_is_key_window_supported() -> bool;
+    pub fn native_window_is_main_window(window: native_window_t) -> bool;
+    pub fn native_window_is_main_window_supported() -> bool;
     pub fn native_window_get_current_modifiers(window: native_window_t) -> c_uint;
     pub fn native_window_is_caps_lock_on(window: native_window_t) -> bool;
     pub fn native_window_save_focus(window: native_window_t) -> native_window_focus_id_t;
@@ -1646,6 +1890,7 @@ unsafe extern "C" {
     pub fn native_window_client_to_screen(window: native_window_t, client_point: native_point_t) -> native_point_t;
     pub fn native_window_screen_to_client(window: native_window_t, screen_point: native_point_t) -> native_point_t;
     pub fn native_window_get_frame_insets(window: native_window_t) -> native_edge_insets_t;
+    pub fn native_window_get_scale_factor(window: native_window_t) -> f64;
     pub fn native_window_set_size(window: native_window_t, size: native_size_t, animate: bool);
     pub fn native_window_get_size(window: native_window_t) -> native_size_t;
     pub fn native_window_set_content_size(window: native_window_t, size: native_size_t);
@@ -1788,6 +2033,9 @@ unsafe extern "C" {
     pub fn native_window_manager_get(id: native_window_id_t) -> native_window_t;
     pub fn native_window_manager_get_all() -> native_window_list_t;
     pub fn native_window_manager_get_current() -> native_window_t;
+    pub fn native_window_manager_get_focused() -> native_window_t;
+    pub fn native_window_manager_get_key_window() -> native_window_t;
+    pub fn native_window_manager_get_main_window() -> native_window_t;
     pub fn native_window_manager_get_window_at_point(point: native_point_t, excluded_window_id: native_window_id_t) -> native_window_t;
     pub fn native_window_manager_set_will_show_hook(hook: native_window_manager_set_will_show_hook_callback_t, hook_user_data: *mut c_void, hook_release_user_data: native_release_user_data_t);
     pub fn native_window_manager_set_will_hide_hook(hook: native_window_manager_set_will_hide_hook_callback_t, hook_user_data: *mut c_void, hook_release_user_data: native_release_user_data_t);

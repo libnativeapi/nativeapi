@@ -2269,6 +2269,341 @@ func (st systemTypography) RemoveListener(id ListenerID) error {
 	return nil
 }
 
+type SystemColorRole int32
+
+const (
+	SystemColorRolePrimaryText                 SystemColorRole = 0
+	SystemColorRoleSecondaryText               SystemColorRole = 1
+	SystemColorRoleDisabledText                SystemColorRole = 2
+	SystemColorRoleWindowBackground            SystemColorRole = 3
+	SystemColorRoleControlBackground           SystemColorRole = 4
+	SystemColorRoleSeparator                   SystemColorRole = 5
+	SystemColorRoleAccent                      SystemColorRole = 6
+	SystemColorRoleSelectedBackground          SystemColorRole = 7
+	SystemColorRoleSelectedText                SystemColorRole = 8
+	SystemColorRoleUnfocusedSelectedBackground SystemColorRole = 9
+	SystemColorRoleUnfocusedSelectedText       SystemColorRole = 10
+	SystemColorRoleFocusRing                   SystemColorRole = 11
+)
+
+type SystemColorSpace int32
+
+const (
+	SystemColorSpaceUnknown SystemColorSpace = 0
+	SystemColorSpaceSrgb    SystemColorSpace = 1
+)
+
+type SystemColorSource int32
+
+const (
+	SystemColorSourceMissing        SystemColorSource = 0
+	SystemColorSourceNative         SystemColorSource = 1
+	SystemColorSourceHighContrast   SystemColorSource = 2
+	SystemColorSourceDerived        SystemColorSource = 3
+	SystemColorSourceSystemFallback SystemColorSource = 4
+)
+
+type SystemColorBackend int32
+
+const (
+	SystemColorBackendAuto   SystemColorBackend = 0
+	SystemColorBackendNative SystemColorBackend = 1
+	SystemColorBackendWinUI3 SystemColorBackend = 2
+)
+
+type SystemColorChangeReason int32
+
+const (
+	SystemColorChangeReasonUnknown          SystemColorChangeReason = 0
+	SystemColorChangeReasonTheme            SystemColorChangeReason = 1
+	SystemColorChangeReasonAccentColor      SystemColorChangeReason = 2
+	SystemColorChangeReasonHighContrast     SystemColorChangeReason = 3
+	SystemColorChangeReasonWindowActivation SystemColorChangeReason = 4
+	SystemColorChangeReasonWindowAppearance SystemColorChangeReason = 5
+)
+
+type SystemColorEntry struct {
+	Available bool
+	Color     Color
+	Source    SystemColorSource
+}
+
+func fromCSystemColorEntry(raw C.native_system_color_entry_t) SystemColorEntry {
+	return SystemColorEntry{
+		Available: bool(raw.available),
+		Color:     fromCColor(raw.color),
+		Source:    SystemColorSource(raw.source),
+	}
+}
+func toCSystemColorEntry(value SystemColorEntry) (C.native_system_color_entry_t, func()) {
+	var raw C.native_system_color_entry_t
+	var cleanup []func()
+	raw.available = C.bool(value.Available)
+	cField1, cField1Cleanup := toCColor(value.Color)
+	cleanup = append(cleanup, func() { cField1Cleanup() })
+	raw.color = cField1
+	raw.source = C.native_system_color_source_t(value.Source)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type SystemColorsSnapshot struct {
+	Valid                        bool
+	WindowID                     WindowID
+	Backend                      SystemColorBackend
+	ColorSpace                   SystemColorSpace
+	EffectiveBrightness          Brightness
+	HighContrast                 bool
+	WindowActive                 bool
+	PerWindowAppearanceSupported bool
+	PrimaryText                  SystemColorEntry
+	SecondaryText                SystemColorEntry
+	DisabledText                 SystemColorEntry
+	WindowBackground             SystemColorEntry
+	ControlBackground            SystemColorEntry
+	Separator                    SystemColorEntry
+	Accent                       SystemColorEntry
+	SelectedBackground           SystemColorEntry
+	SelectedText                 SystemColorEntry
+	UnfocusedSelectedBackground  SystemColorEntry
+	UnfocusedSelectedText        SystemColorEntry
+	FocusRing                    SystemColorEntry
+}
+
+func fromCSystemColorsSnapshot(raw C.native_system_colors_snapshot_t) SystemColorsSnapshot {
+	return SystemColorsSnapshot{
+		Valid:                        bool(raw.valid),
+		WindowID:                     WindowID(raw.window_id),
+		Backend:                      SystemColorBackend(raw.backend),
+		ColorSpace:                   SystemColorSpace(raw.color_space),
+		EffectiveBrightness:          Brightness(raw.effective_brightness),
+		HighContrast:                 bool(raw.high_contrast),
+		WindowActive:                 bool(raw.window_active),
+		PerWindowAppearanceSupported: bool(raw.per_window_appearance_supported),
+		PrimaryText:                  fromCSystemColorEntry(raw.primary_text),
+		SecondaryText:                fromCSystemColorEntry(raw.secondary_text),
+		DisabledText:                 fromCSystemColorEntry(raw.disabled_text),
+		WindowBackground:             fromCSystemColorEntry(raw.window_background),
+		ControlBackground:            fromCSystemColorEntry(raw.control_background),
+		Separator:                    fromCSystemColorEntry(raw.separator),
+		Accent:                       fromCSystemColorEntry(raw.accent),
+		SelectedBackground:           fromCSystemColorEntry(raw.selected_background),
+		SelectedText:                 fromCSystemColorEntry(raw.selected_text),
+		UnfocusedSelectedBackground:  fromCSystemColorEntry(raw.unfocused_selected_background),
+		UnfocusedSelectedText:        fromCSystemColorEntry(raw.unfocused_selected_text),
+		FocusRing:                    fromCSystemColorEntry(raw.focus_ring),
+	}
+}
+func toCSystemColorsSnapshot(value SystemColorsSnapshot) (C.native_system_colors_snapshot_t, func()) {
+	var raw C.native_system_colors_snapshot_t
+	var cleanup []func()
+	raw.valid = C.bool(value.Valid)
+	raw.window_id = C.native_window_id_t(value.WindowID)
+	raw.backend = C.native_system_color_backend_t(value.Backend)
+	raw.color_space = C.native_system_color_space_t(value.ColorSpace)
+	raw.effective_brightness = C.native_brightness_t(value.EffectiveBrightness)
+	raw.high_contrast = C.bool(value.HighContrast)
+	raw.window_active = C.bool(value.WindowActive)
+	raw.per_window_appearance_supported = C.bool(value.PerWindowAppearanceSupported)
+	cField8, cField8Cleanup := toCSystemColorEntry(value.PrimaryText)
+	cleanup = append(cleanup, func() { cField8Cleanup() })
+	raw.primary_text = cField8
+	cField9, cField9Cleanup := toCSystemColorEntry(value.SecondaryText)
+	cleanup = append(cleanup, func() { cField9Cleanup() })
+	raw.secondary_text = cField9
+	cField10, cField10Cleanup := toCSystemColorEntry(value.DisabledText)
+	cleanup = append(cleanup, func() { cField10Cleanup() })
+	raw.disabled_text = cField10
+	cField11, cField11Cleanup := toCSystemColorEntry(value.WindowBackground)
+	cleanup = append(cleanup, func() { cField11Cleanup() })
+	raw.window_background = cField11
+	cField12, cField12Cleanup := toCSystemColorEntry(value.ControlBackground)
+	cleanup = append(cleanup, func() { cField12Cleanup() })
+	raw.control_background = cField12
+	cField13, cField13Cleanup := toCSystemColorEntry(value.Separator)
+	cleanup = append(cleanup, func() { cField13Cleanup() })
+	raw.separator = cField13
+	cField14, cField14Cleanup := toCSystemColorEntry(value.Accent)
+	cleanup = append(cleanup, func() { cField14Cleanup() })
+	raw.accent = cField14
+	cField15, cField15Cleanup := toCSystemColorEntry(value.SelectedBackground)
+	cleanup = append(cleanup, func() { cField15Cleanup() })
+	raw.selected_background = cField15
+	cField16, cField16Cleanup := toCSystemColorEntry(value.SelectedText)
+	cleanup = append(cleanup, func() { cField16Cleanup() })
+	raw.selected_text = cField16
+	cField17, cField17Cleanup := toCSystemColorEntry(value.UnfocusedSelectedBackground)
+	cleanup = append(cleanup, func() { cField17Cleanup() })
+	raw.unfocused_selected_background = cField17
+	cField18, cField18Cleanup := toCSystemColorEntry(value.UnfocusedSelectedText)
+	cleanup = append(cleanup, func() { cField18Cleanup() })
+	raw.unfocused_selected_text = cField18
+	cField19, cField19Cleanup := toCSystemColorEntry(value.FocusRing)
+	cleanup = append(cleanup, func() { cField19Cleanup() })
+	raw.focus_ring = cField19
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+func (scs SystemColorsSnapshot) Color(role SystemColorRole) SystemColorEntry {
+	cSelf, cSelfCleanup := toCSystemColorsSnapshot(scs)
+	defer cSelfCleanup()
+	result := C.native_system_colors_snapshot_get_color(cSelf, C.native_system_color_role_t(role))
+	defer C.native_system_color_entry_free(&result)
+	return fromCSystemColorEntry(result)
+}
+
+// SystemColorsEventType identifies the active event variant.
+type SystemColorsEventType int32
+
+const (
+	SystemColorsEventChanged SystemColorsEventType = 0
+)
+
+// SystemColorsEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type SystemColorsEvent struct {
+	Type         SystemColorsEventType
+	WindowID     WindowID
+	ChangeReason SystemColorChangeReason
+	Snapshot     SystemColorsSnapshot
+}
+
+func fromCSystemColorsEvent(raw *C.native_system_colors_event_t) SystemColorsEvent {
+	value := SystemColorsEvent{Type: SystemColorsEventType(raw._type)}
+	switch value.Type {
+	case SystemColorsEventChanged:
+		value.WindowID = WindowID(C.go_native_system_colors_event_t_changed_WindowId(raw))
+		value.ChangeReason = SystemColorChangeReason(C.go_native_system_colors_event_t_changed_ChangeReason(raw))
+		value.Snapshot = fromCSystemColorsSnapshot(C.go_native_system_colors_event_t_changed_Snapshot(raw))
+	}
+	return value
+}
+
+//export goEvent_native_system_colors_event_t
+func goEvent_native_system_colors_event_t(handle C.uintptr_t, event *C.native_system_colors_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(SystemColorsEvent))(fromCSystemColorsEvent(event))
+}
+
+type systemColors struct{}
+
+var SystemColors = systemColors{}
+
+func (sc systemColors) IsSupported() bool {
+	result := C.native_system_colors_is_supported()
+	return bool(result)
+}
+func (sc systemColors) IsBackendSupported(backend SystemColorBackend) bool {
+	result := C.native_system_colors_is_backend_supported(C.native_system_color_backend_t(backend))
+	return bool(result)
+}
+func (sc systemColors) IsPerWindowAppearanceSupported(backend SystemColorBackend) bool {
+	result := C.native_system_colors_is_per_window_appearance_supported(C.native_system_color_backend_t(backend))
+	return bool(result)
+}
+func (sc systemColors) SystemSnapshot(backend SystemColorBackend) SystemColorsSnapshot {
+	result := C.native_system_colors_get_system_snapshot(C.native_system_color_backend_t(backend))
+	defer C.native_system_colors_snapshot_free(&result)
+	return fromCSystemColorsSnapshot(result)
+}
+func (sc systemColors) WindowSnapshot(window *Window, backend SystemColorBackend) SystemColorsSnapshot {
+	result := C.native_system_colors_get_window_snapshot(C.native_window_t(window.nativeHandleValue()), C.native_system_color_backend_t(backend))
+	defer C.native_system_colors_snapshot_free(&result)
+	return fromCSystemColorsSnapshot(result)
+}
+func (sc systemColors) SystemColor(role SystemColorRole, backend SystemColorBackend) SystemColorEntry {
+	result := C.native_system_colors_get_system_color(C.native_system_color_role_t(role), C.native_system_color_backend_t(backend))
+	defer C.native_system_color_entry_free(&result)
+	return fromCSystemColorEntry(result)
+}
+func (sc systemColors) WindowColor(window *Window, role SystemColorRole, backend SystemColorBackend) SystemColorEntry {
+	result := C.native_system_colors_get_window_color(C.native_window_t(window.nativeHandleValue()), C.native_system_color_role_t(role), C.native_system_color_backend_t(backend))
+	defer C.native_system_color_entry_free(&result)
+	return fromCSystemColorEntry(result)
+}
+func (sc systemColors) ObserveWindow(window *Window, backend SystemColorBackend) error {
+	result := C.native_system_colors_observe_window(C.native_window_t(window.nativeHandleValue()), C.native_system_color_backend_t(backend))
+	if !bool(result) {
+		return nativeError("SystemColors.ObserveWindow")
+	}
+	return nil
+}
+func (sc systemColors) UnobserveWindow(windowID WindowID) error {
+	result := C.native_system_colors_unobserve_window(C.native_window_id_t(windowID))
+	if !bool(result) {
+		return nativeError("SystemColors.UnobserveWindow")
+	}
+	return nil
+}
+func (sc systemColors) IsObservingWindow(windowID WindowID) bool {
+	result := C.native_system_colors_is_observing_window(C.native_window_id_t(windowID))
+	return bool(result)
+}
+func (sc systemColors) Refresh() error {
+	result := C.native_system_colors_refresh()
+	if !bool(result) {
+		return nativeError("SystemColors.Refresh")
+	}
+	return nil
+}
+func (sc systemColors) RefreshWindow(window *Window, backend SystemColorBackend) error {
+	result := C.native_system_colors_refresh_window(C.native_window_t(window.nativeHandleValue()), C.native_system_color_backend_t(backend))
+	if !bool(result) {
+		return nativeError("SystemColors.RefreshWindow")
+	}
+	return nil
+}
+func (sc systemColors) AddListener(callback func(SystemColorsEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("SystemColors.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_system_colors_add_listener(C.native_system_colors_event_callback_t(C.go_get_native_system_colors_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("SystemColors.AddListener")
+	}
+	return ListenerID(id), nil
+}
+func (sc systemColors) RemoveListener(id ListenerID) error {
+	if !bool(C.native_system_colors_remove_listener(C.native_listener_id_t(id))) {
+		return nativeError("SystemColors.RemoveListener")
+	}
+	return nil
+}
+
+type FontMatchStatus int32
+
+const (
+	FontMatchStatusUnavailable FontMatchStatus = 0
+	FontMatchStatusResolved    FontMatchStatus = 1
+)
+
+type FontFallbackGranularity int32
+
+const (
+	FontFallbackGranularityUnavailable FontFallbackGranularity = 0
+	FontFallbackGranularityFamily      FontFallbackGranularity = 1
+	FontFallbackGranularityFace        FontFallbackGranularity = 2
+	FontFallbackGranularityGlyphRun    FontFallbackGranularity = 3
+)
+
+type FontWeightMatchingMode int32
+
+const (
+	FontWeightMatchingModeUnavailable   FontWeightMatchingMode = 0
+	FontWeightMatchingModeDiscreteFaces FontWeightMatchingMode = 1
+	FontWeightMatchingModeVariableAxis  FontWeightMatchingMode = 2
+)
+
 type FontFamilyInfo struct {
 	Name        string
 	DisplayName string
@@ -2295,6 +2630,245 @@ func toCFontFamilyInfo(value FontFamilyInfo) (C.native_font_family_info_t, func(
 	raw.display_name = cField1
 	raw.is_monospace = C.bool(value.IsMonospace)
 	raw.is_available = C.bool(value.IsAvailable)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type FontMatchOptions struct {
+	FontFamily string
+	FontSize   float64
+	FontWeight int32
+	Italic     bool
+	SampleText string
+}
+
+func fromCFontMatchOptions(raw C.native_font_match_options_t) FontMatchOptions {
+	return FontMatchOptions{
+		FontFamily: C.GoString(raw.font_family),
+		FontSize:   float64(raw.font_size),
+		FontWeight: int32(raw.font_weight),
+		Italic:     bool(raw.italic),
+		SampleText: C.GoString(raw.sample_text),
+	}
+}
+func toCFontMatchOptions(value FontMatchOptions) (C.native_font_match_options_t, func()) {
+	var raw C.native_font_match_options_t
+	var cleanup []func()
+	cField0 := C.CString(value.FontFamily)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField0)) })
+	raw.font_family = cField0
+	raw.font_size = C.double(value.FontSize)
+	raw.font_weight = C.int(value.FontWeight)
+	raw.italic = C.bool(value.Italic)
+	cField4 := C.CString(value.SampleText)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField4)) })
+	raw.sample_text = cField4
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type FontMatchResult struct {
+	Status                FontMatchStatus
+	IsAvailable           bool
+	Backend               string
+	RequestedFamily       string
+	ResolvedFamily        string
+	ResolvedFace          string
+	PostscriptName        string
+	FontSize              float64
+	RequestedWeight       int32
+	ResolvedWeight        int32
+	RequestedItalic       bool
+	ResolvedItalic        bool
+	IsVariableFont        bool
+	IsSyntheticBold       bool
+	IsSyntheticItalic     bool
+	IsFamilyFallback      bool
+	IsWeightApproximated  bool
+	IsGlyphFallback       bool
+	IsFallback            bool
+	FallbackGranularity   FontFallbackGranularity
+	GlyphFallbackFamilies []string
+}
+
+func fromCFontMatchResult(raw C.native_font_match_result_t) FontMatchResult {
+	return FontMatchResult{
+		Status:                FontMatchStatus(raw.status),
+		IsAvailable:           bool(raw.is_available),
+		Backend:               C.GoString(raw.backend),
+		RequestedFamily:       C.GoString(raw.requested_family),
+		ResolvedFamily:        C.GoString(raw.resolved_family),
+		ResolvedFace:          C.GoString(raw.resolved_face),
+		PostscriptName:        C.GoString(raw.postscript_name),
+		FontSize:              float64(raw.font_size),
+		RequestedWeight:       int32(raw.requested_weight),
+		ResolvedWeight:        int32(raw.resolved_weight),
+		RequestedItalic:       bool(raw.requested_italic),
+		ResolvedItalic:        bool(raw.resolved_italic),
+		IsVariableFont:        bool(raw.is_variable_font),
+		IsSyntheticBold:       bool(raw.is_synthetic_bold),
+		IsSyntheticItalic:     bool(raw.is_synthetic_italic),
+		IsFamilyFallback:      bool(raw.is_family_fallback),
+		IsWeightApproximated:  bool(raw.is_weight_approximated),
+		IsGlyphFallback:       bool(raw.is_glyph_fallback),
+		IsFallback:            bool(raw.is_fallback),
+		FallbackGranularity:   FontFallbackGranularity(raw.fallback_granularity),
+		GlyphFallbackFamilies: stringsFromC(raw.glyph_fallback_families),
+	}
+}
+func toCFontMatchResult(value FontMatchResult) (C.native_font_match_result_t, func()) {
+	var raw C.native_font_match_result_t
+	var cleanup []func()
+	raw.status = C.native_font_match_status_t(value.Status)
+	raw.is_available = C.bool(value.IsAvailable)
+	cField2 := C.CString(value.Backend)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField2)) })
+	raw.backend = cField2
+	cField3 := C.CString(value.RequestedFamily)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField3)) })
+	raw.requested_family = cField3
+	cField4 := C.CString(value.ResolvedFamily)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField4)) })
+	raw.resolved_family = cField4
+	cField5 := C.CString(value.ResolvedFace)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField5)) })
+	raw.resolved_face = cField5
+	cField6 := C.CString(value.PostscriptName)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField6)) })
+	raw.postscript_name = cField6
+	raw.font_size = C.double(value.FontSize)
+	raw.requested_weight = C.int(value.RequestedWeight)
+	raw.resolved_weight = C.int(value.ResolvedWeight)
+	raw.requested_italic = C.bool(value.RequestedItalic)
+	raw.resolved_italic = C.bool(value.ResolvedItalic)
+	raw.is_variable_font = C.bool(value.IsVariableFont)
+	raw.is_synthetic_bold = C.bool(value.IsSyntheticBold)
+	raw.is_synthetic_italic = C.bool(value.IsSyntheticItalic)
+	raw.is_family_fallback = C.bool(value.IsFamilyFallback)
+	raw.is_weight_approximated = C.bool(value.IsWeightApproximated)
+	raw.is_glyph_fallback = C.bool(value.IsGlyphFallback)
+	raw.is_fallback = C.bool(value.IsFallback)
+	raw.fallback_granularity = C.native_font_fallback_granularity_t(value.FallbackGranularity)
+	cField20, cField20Cleanup := stringsToC(value.GlyphFallbackFamilies)
+	cleanup = append(cleanup, func() { cField20Cleanup() })
+	raw.glyph_fallback_families = cField20
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type FontFaceInfo struct {
+	IsAvailable    bool
+	FamilyName     string
+	FaceName       string
+	PostscriptName string
+	Weight         int32
+	Italic         bool
+	IsVariable     bool
+	MinWeight      int32
+	MaxWeight      int32
+}
+
+func fromCFontFaceInfo(raw C.native_font_face_info_t) FontFaceInfo {
+	return FontFaceInfo{
+		IsAvailable:    bool(raw.is_available),
+		FamilyName:     C.GoString(raw.family_name),
+		FaceName:       C.GoString(raw.face_name),
+		PostscriptName: C.GoString(raw.postscript_name),
+		Weight:         int32(raw.weight),
+		Italic:         bool(raw.italic),
+		IsVariable:     bool(raw.is_variable),
+		MinWeight:      int32(raw.min_weight),
+		MaxWeight:      int32(raw.max_weight),
+	}
+}
+func toCFontFaceInfo(value FontFaceInfo) (C.native_font_face_info_t, func()) {
+	var raw C.native_font_face_info_t
+	var cleanup []func()
+	raw.is_available = C.bool(value.IsAvailable)
+	cField1 := C.CString(value.FamilyName)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField1)) })
+	raw.family_name = cField1
+	cField2 := C.CString(value.FaceName)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField2)) })
+	raw.face_name = cField2
+	cField3 := C.CString(value.PostscriptName)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField3)) })
+	raw.postscript_name = cField3
+	raw.weight = C.int(value.Weight)
+	raw.italic = C.bool(value.Italic)
+	raw.is_variable = C.bool(value.IsVariable)
+	raw.min_weight = C.int(value.MinWeight)
+	raw.max_weight = C.int(value.MaxWeight)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type FontFamilyCapabilities struct {
+	IsAvailable         bool
+	Backend             string
+	RequestedFamily     string
+	ResolvedFamily      string
+	WeightMatchingMode  FontWeightMatchingMode
+	IsVariableWeight    bool
+	MinWeight           int32
+	MaxWeight           int32
+	SupportsItalic      bool
+	FallbackGranularity FontFallbackGranularity
+	FaceCount           uint64
+	FaceNames           []string
+}
+
+func fromCFontFamilyCapabilities(raw C.native_font_family_capabilities_t) FontFamilyCapabilities {
+	return FontFamilyCapabilities{
+		IsAvailable:         bool(raw.is_available),
+		Backend:             C.GoString(raw.backend),
+		RequestedFamily:     C.GoString(raw.requested_family),
+		ResolvedFamily:      C.GoString(raw.resolved_family),
+		WeightMatchingMode:  FontWeightMatchingMode(raw.weight_matching_mode),
+		IsVariableWeight:    bool(raw.is_variable_weight),
+		MinWeight:           int32(raw.min_weight),
+		MaxWeight:           int32(raw.max_weight),
+		SupportsItalic:      bool(raw.supports_italic),
+		FallbackGranularity: FontFallbackGranularity(raw.fallback_granularity),
+		FaceCount:           uint64(raw.face_count),
+		FaceNames:           stringsFromC(raw.face_names),
+	}
+}
+func toCFontFamilyCapabilities(value FontFamilyCapabilities) (C.native_font_family_capabilities_t, func()) {
+	var raw C.native_font_family_capabilities_t
+	var cleanup []func()
+	raw.is_available = C.bool(value.IsAvailable)
+	cField1 := C.CString(value.Backend)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField1)) })
+	raw.backend = cField1
+	cField2 := C.CString(value.RequestedFamily)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField2)) })
+	raw.requested_family = cField2
+	cField3 := C.CString(value.ResolvedFamily)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField3)) })
+	raw.resolved_family = cField3
+	raw.weight_matching_mode = C.native_font_weight_matching_mode_t(value.WeightMatchingMode)
+	raw.is_variable_weight = C.bool(value.IsVariableWeight)
+	raw.min_weight = C.int(value.MinWeight)
+	raw.max_weight = C.int(value.MaxWeight)
+	raw.supports_italic = C.bool(value.SupportsItalic)
+	raw.fallback_granularity = C.native_font_fallback_granularity_t(value.FallbackGranularity)
+	raw.face_count = C.ulong(value.FaceCount)
+	cField11, cField11Cleanup := stringsToC(value.FaceNames)
+	cleanup = append(cleanup, func() { cField11Cleanup() })
+	raw.face_names = cField11
 	return raw, func() {
 		for i := len(cleanup) - 1; i >= 0; i-- {
 			cleanup[i]()
@@ -2344,6 +2918,10 @@ func (fm fontManager) IsSupported() bool {
 	result := C.native_font_manager_is_supported()
 	return bool(result)
 }
+func (fm fontManager) IsFontMatchingSupported() bool {
+	result := C.native_font_manager_is_font_matching_supported()
+	return bool(result)
+}
 func (fm fontManager) Families() []string {
 	result := C.native_font_manager_get_families()
 	defer C.native_string_list_free(&result)
@@ -2366,6 +2944,27 @@ func (fm fontManager) HasFamily(familyName string) bool {
 	defer C.free(unsafe.Pointer(cArg0))
 	result := C.native_font_manager_has_family(cArg0)
 	return bool(result)
+}
+func (fm fontManager) ResolveFont(options FontMatchOptions) FontMatchResult {
+	cArg0, cArg0Cleanup := toCFontMatchOptions(options)
+	defer cArg0Cleanup()
+	result := C.native_font_manager_resolve_font(cArg0)
+	defer C.native_font_match_result_free(&result)
+	return fromCFontMatchResult(result)
+}
+func (fm fontManager) FamilyCapabilities(familyName string) FontFamilyCapabilities {
+	cArg0 := C.CString(familyName)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_font_manager_get_family_capabilities(cArg0)
+	defer C.native_font_family_capabilities_free(&result)
+	return fromCFontFamilyCapabilities(result)
+}
+func (fm fontManager) FamilyFaceAt(familyName string, index uint64) FontFaceInfo {
+	cArg0 := C.CString(familyName)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_font_manager_get_family_face_at(cArg0, C.ulong(index))
+	defer C.native_font_face_info_free(&result)
+	return fromCFontFaceInfo(result)
 }
 func (fm fontManager) Refresh() error {
 	result := C.native_font_manager_refresh()
@@ -3962,6 +4561,160 @@ func (cs *CaptureSource) Name() string {
 	return C.GoString(result)
 }
 
+type ViewCaptureRequestID uint64
+type ViewCaptureMethod int32
+
+const (
+	ViewCaptureMethodAuto           ViewCaptureMethod = 0
+	ViewCaptureMethodDirectSnapshot ViewCaptureMethod = 1
+	ViewCaptureMethodWindowCrop     ViewCaptureMethod = 2
+)
+
+type ViewCapturePixelFormat int32
+
+const (
+	ViewCapturePixelFormatUnknown            ViewCapturePixelFormat = 0
+	ViewCapturePixelFormatBgra8Premultiplied ViewCapturePixelFormat = 1
+	ViewCapturePixelFormatBgra8Straight      ViewCapturePixelFormat = 2
+	ViewCapturePixelFormatRGBA8Premultiplied ViewCapturePixelFormat = 3
+	ViewCapturePixelFormatRGBA8Straight      ViewCapturePixelFormat = 4
+)
+
+type ViewCaptureColorSpace int32
+
+const (
+	ViewCaptureColorSpaceUnknown ViewCaptureColorSpace = 0
+	ViewCaptureColorSpaceSrgb    ViewCaptureColorSpace = 1
+)
+
+type ViewCaptureOcclusionBehavior int32
+
+const (
+	ViewCaptureOcclusionBehaviorUnknown    ViewCaptureOcclusionBehavior = 0
+	ViewCaptureOcclusionBehaviorExcluded   ViewCaptureOcclusionBehavior = 1
+	ViewCaptureOcclusionBehaviorMayOcclude ViewCaptureOcclusionBehavior = 2
+)
+
+type ViewCaptureStatus int32
+
+const (
+	ViewCaptureStatusNone             ViewCaptureStatus = 0
+	ViewCaptureStatusSucceeded        ViewCaptureStatus = 1
+	ViewCaptureStatusNotMounted       ViewCaptureStatus = 2
+	ViewCaptureStatusHidden           ViewCaptureStatus = 3
+	ViewCaptureStatusEmptyRegion      ViewCaptureStatus = 4
+	ViewCaptureStatusInvalidRegion    ViewCaptureStatus = 5
+	ViewCaptureStatusPermissionDenied ViewCaptureStatus = 6
+	ViewCaptureStatusWindowDestroyed  ViewCaptureStatus = 7
+	ViewCaptureStatusCancelled        ViewCaptureStatus = 8
+	ViewCaptureStatusUnsupported      ViewCaptureStatus = 9
+	ViewCaptureStatusFailed           ViewCaptureStatus = 10
+)
+
+type ViewCaptureOptions struct {
+	Method               ViewCaptureMethod
+	WindowSource         *CaptureSource
+	ClipToAncestors      bool
+	PreserveTransparency bool
+	IncludeCursor        bool
+	RegionEnabled        bool
+	Region               Rectangle
+}
+
+func fromCViewCaptureOptions(raw C.native_view_capture_options_t) ViewCaptureOptions {
+	return ViewCaptureOptions{
+		Method:               ViewCaptureMethod(raw.method),
+		WindowSource:         wrapCaptureSource(uint64(C.native_handle_retain(raw.window_source)), false),
+		ClipToAncestors:      bool(raw.clip_to_ancestors),
+		PreserveTransparency: bool(raw.preserve_transparency),
+		IncludeCursor:        bool(raw.include_cursor),
+		RegionEnabled:        bool(raw.region_enabled),
+		Region:               fromCRectangle(raw.region),
+	}
+}
+func toCViewCaptureOptions(value ViewCaptureOptions) (C.native_view_capture_options_t, func()) {
+	var raw C.native_view_capture_options_t
+	var cleanup []func()
+	raw.method = C.native_view_capture_method_t(value.Method)
+	raw.window_source = C.native_capture_source_t(value.WindowSource.nativeHandleValue())
+	raw.clip_to_ancestors = C.bool(value.ClipToAncestors)
+	raw.preserve_transparency = C.bool(value.PreserveTransparency)
+	raw.include_cursor = C.bool(value.IncludeCursor)
+	raw.region_enabled = C.bool(value.RegionEnabled)
+	cField6, cField6Cleanup := toCRectangle(value.Region)
+	cleanup = append(cleanup, func() { cField6Cleanup() })
+	raw.region = cField6
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type ViewCaptureResult struct {
+	Status                ViewCaptureStatus
+	Method                ViewCaptureMethod
+	ViewBackend           ViewBackend
+	Image                 *Image
+	PixelSize             Size
+	ScaleFactor           float64
+	PixelFormat           ViewCapturePixelFormat
+	ColorSpace            ViewCaptureColorSpace
+	OcclusionBehavior     ViewCaptureOcclusionBehavior
+	LogicalBounds         Rectangle
+	PixelBounds           Rectangle
+	PreservesTransparency bool
+	ErrorMessage          string
+}
+
+func fromCViewCaptureResult(raw C.native_view_capture_result_t) ViewCaptureResult {
+	return ViewCaptureResult{
+		Status:                ViewCaptureStatus(raw.status),
+		Method:                ViewCaptureMethod(raw.method),
+		ViewBackend:           ViewBackend(raw.view_backend),
+		Image:                 wrapImage(uint64(C.native_handle_retain(raw.image)), false),
+		PixelSize:             fromCSize(raw.pixel_size),
+		ScaleFactor:           float64(raw.scale_factor),
+		PixelFormat:           ViewCapturePixelFormat(raw.pixel_format),
+		ColorSpace:            ViewCaptureColorSpace(raw.color_space),
+		OcclusionBehavior:     ViewCaptureOcclusionBehavior(raw.occlusion_behavior),
+		LogicalBounds:         fromCRectangle(raw.logical_bounds),
+		PixelBounds:           fromCRectangle(raw.pixel_bounds),
+		PreservesTransparency: bool(raw.preserves_transparency),
+		ErrorMessage:          C.GoString(raw.error_message),
+	}
+}
+func toCViewCaptureResult(value ViewCaptureResult) (C.native_view_capture_result_t, func()) {
+	var raw C.native_view_capture_result_t
+	var cleanup []func()
+	raw.status = C.native_view_capture_status_t(value.Status)
+	raw.method = C.native_view_capture_method_t(value.Method)
+	raw.view_backend = C.native_view_backend_t(value.ViewBackend)
+	raw.image = C.native_image_t(value.Image.nativeHandleValue())
+	cField4, cField4Cleanup := toCSize(value.PixelSize)
+	cleanup = append(cleanup, func() { cField4Cleanup() })
+	raw.pixel_size = cField4
+	raw.scale_factor = C.double(value.ScaleFactor)
+	raw.pixel_format = C.native_view_capture_pixel_format_t(value.PixelFormat)
+	raw.color_space = C.native_view_capture_color_space_t(value.ColorSpace)
+	raw.occlusion_behavior = C.native_view_capture_occlusion_behavior_t(value.OcclusionBehavior)
+	cField9, cField9Cleanup := toCRectangle(value.LogicalBounds)
+	cleanup = append(cleanup, func() { cField9Cleanup() })
+	raw.logical_bounds = cField9
+	cField10, cField10Cleanup := toCRectangle(value.PixelBounds)
+	cleanup = append(cleanup, func() { cField10Cleanup() })
+	raw.pixel_bounds = cField10
+	raw.preserves_transparency = C.bool(value.PreservesTransparency)
+	cField12 := C.CString(value.ErrorMessage)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField12)) })
+	raw.error_message = cField12
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
 type CaptureSourceSelectionOptions struct {
 	AllowDisplays bool
 	AllowWindows  bool
@@ -4073,6 +4826,39 @@ func ScreenCapturerCapture(source *CaptureSource, options ScreenCaptureOptions, 
 		cArg2Release = C.native_release_user_data_t(C.go_get_release_callback())
 	}
 	C.native_screen_capturer_capture(C.native_capture_source_t(source.nativeHandleValue()), cArg1, cArg2Fn, cArg2Data, cArg2Release)
+}
+func ScreenCapturerIsViewCaptureSupported(method ViewCaptureMethod) bool {
+	result := C.native_screen_capturer_is_view_capture_supported(C.native_view_capture_method_t(method))
+	return bool(result)
+}
+func ScreenCapturerIsViewCaptureSupportedForBackend(backend ViewBackend, method ViewCaptureMethod) bool {
+	result := C.native_screen_capturer_is_view_capture_supported_for_backend(C.native_view_backend_t(backend), C.native_view_capture_method_t(method))
+	return bool(result)
+}
+func ScreenCapturerCaptureView(view *View, options ViewCaptureOptions, callback func(ViewCaptureResult)) ViewCaptureRequestID {
+	cArg1, cArg1Cleanup := toCViewCaptureOptions(options)
+	defer cArg1Cleanup()
+	var cArg2Fn C.native_screen_capturer_capture_view_callback_t
+	var cArg2Data unsafe.Pointer
+	var cArg2Release C.native_release_user_data_t
+	if callback != nil {
+		cArg2Data = newCallback(callback)
+		cArg2Fn = C.native_screen_capturer_capture_view_callback_t(C.go_get_native_screen_capturer_capture_view_callback_t())
+		cArg2Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	result := C.native_screen_capturer_capture_view(C.native_view_t(view.nativeHandleValue()), cArg1, cArg2Fn, cArg2Data, cArg2Release)
+	return ViewCaptureRequestID(result)
+}
+func ScreenCapturerCancelViewCapture(requestID ViewCaptureRequestID) error {
+	result := C.native_screen_capturer_cancel_view_capture(C.native_view_capture_request_id_t(requestID))
+	if !bool(result) {
+		return nativeError("ScreenCapturerCancelViewCapture")
+	}
+	return nil
+}
+func ScreenCapturerIsViewCapturePending(requestID ViewCaptureRequestID) bool {
+	result := C.native_screen_capturer_is_view_capture_pending(C.native_view_capture_request_id_t(requestID))
+	return bool(result)
 }
 
 type ScreenRecordingState int32
@@ -4570,6 +5356,23 @@ const (
 	TextAlignmentEnd    TextAlignment = 2
 )
 
+type TextVerticalAlignment int32
+
+const (
+	TextVerticalAlignmentTop    TextVerticalAlignment = 0
+	TextVerticalAlignmentCenter TextVerticalAlignment = 1
+	TextVerticalAlignmentBottom TextVerticalAlignment = 2
+)
+
+type TextTruncationMode int32
+
+const (
+	TextTruncationModeTail   TextTruncationMode = 0
+	TextTruncationModeHead   TextTruncationMode = 1
+	TextTruncationModeMiddle TextTruncationMode = 2
+	TextTruncationModeNone   TextTruncationMode = 3
+)
+
 type ViewCursor int32
 
 const (
@@ -4592,6 +5395,44 @@ const (
 	ViewBackendWinUI3 ViewBackend = 1
 )
 
+type TextInkMetricsSource int32
+
+const (
+	TextInkMetricsSourceUnavailable       TextInkMetricsSource = 0
+	TextInkMetricsSourceNativeGlyphBounds TextInkMetricsSource = 1
+	TextInkMetricsSourceNativeOverhang    TextInkMetricsSource = 2
+)
+
+type ViewFeature int32
+
+const (
+	ViewFeatureFixedLineHeight       ViewFeature = 0
+	ViewFeatureTextTruncation        ViewFeature = 1
+	ViewFeatureFontWeightResolution  ViewFeature = 2
+	ViewFeatureRoundedCornerClipping ViewFeature = 3
+	ViewFeatureAntialiasing          ViewFeature = 4
+	ViewFeaturePartialCapture        ViewFeature = 5
+	ViewFeatureFrameNotification     ViewFeature = 6
+)
+
+type ViewFeatureSupport int32
+
+const (
+	ViewFeatureSupportUnknown     ViewFeatureSupport = 0
+	ViewFeatureSupportNative      ViewFeatureSupport = 1
+	ViewFeatureSupportApproximate ViewFeatureSupport = 2
+	ViewFeatureSupportStoredOnly  ViewFeatureSupport = 3
+	ViewFeatureSupportUnavailable ViewFeatureSupport = 4
+)
+
+type ControlKind int32
+
+const (
+	ControlKindButton   ControlKind = 0
+	ControlKindCheckbox ControlKind = 1
+	ControlKindPicker   ControlKind = 2
+)
+
 type ViewPointerEventKind int32
 
 const (
@@ -4604,12 +5445,45 @@ const (
 	ViewPointerEventKindSecondaryDown ViewPointerEventKind = 6
 )
 
+type ViewStateValue int32
+
+const (
+	ViewStateValueUnsupported   ViewStateValue = 0
+	ViewStateValueNotApplicable ViewStateValue = 1
+	ViewStateValueInactive      ViewStateValue = 2
+	ViewStateValueActive        ViewStateValue = 3
+)
+
 type TextViewSubmitMode int32
 
 const (
 	TextViewSubmitModeNewline       TextViewSubmitMode = 0
 	TextViewSubmitModeReturn        TextViewSubmitMode = 1
 	TextViewSubmitModeCommandReturn TextViewSubmitMode = 2
+)
+
+type ViewFrameStage int32
+
+const (
+	ViewFrameStageNone            ViewFrameStage = 0
+	ViewFrameStageLayoutCommitted ViewFrameStage = 1
+	ViewFrameStagePainted         ViewFrameStage = 2
+	ViewFrameStagePresented       ViewFrameStage = 3
+	ViewFrameStageCapturable      ViewFrameStage = 4
+)
+
+type ViewFrameNotificationStatus int32
+
+const (
+	ViewFrameNotificationStatusNone            ViewFrameNotificationStatus = 0
+	ViewFrameNotificationStatusCompleted       ViewFrameNotificationStatus = 1
+	ViewFrameNotificationStatusCoalesced       ViewFrameNotificationStatus = 2
+	ViewFrameNotificationStatusWindowHidden    ViewFrameNotificationStatus = 3
+	ViewFrameNotificationStatusWindowMinimized ViewFrameNotificationStatus = 4
+	ViewFrameNotificationStatusWindowClosed    ViewFrameNotificationStatus = 5
+	ViewFrameNotificationStatusViewDetached    ViewFrameNotificationStatus = 6
+	ViewFrameNotificationStatusUnsupported     ViewFrameNotificationStatus = 7
+	ViewFrameNotificationStatusUnavailable     ViewFrameNotificationStatus = 8
 )
 
 type TextRange struct {
@@ -4636,26 +5510,28 @@ func toCTextRange(value TextRange) (C.native_text_range_t, func()) {
 }
 
 type TextMeasureOptions struct {
-	FontFamily  string
-	FontSize    float64
-	FontWeight  int32
-	Italic      bool
-	MaxWidth    float64
-	LineLimit   int32
-	LineSpacing float64
-	Tracking    float64
+	FontFamily     string
+	FontSize       float64
+	FontWeight     int32
+	Italic         bool
+	MaxWidth       float64
+	LineLimit      int32
+	LineSpacing    float64
+	Tracking       float64
+	TruncationMode TextTruncationMode
 }
 
 func fromCTextMeasureOptions(raw C.native_text_measure_options_t) TextMeasureOptions {
 	return TextMeasureOptions{
-		FontFamily:  C.GoString(raw.font_family),
-		FontSize:    float64(raw.font_size),
-		FontWeight:  int32(raw.font_weight),
-		Italic:      bool(raw.italic),
-		MaxWidth:    float64(raw.max_width),
-		LineLimit:   int32(raw.line_limit),
-		LineSpacing: float64(raw.line_spacing),
-		Tracking:    float64(raw.tracking),
+		FontFamily:     C.GoString(raw.font_family),
+		FontSize:       float64(raw.font_size),
+		FontWeight:     int32(raw.font_weight),
+		Italic:         bool(raw.italic),
+		MaxWidth:       float64(raw.max_width),
+		LineLimit:      int32(raw.line_limit),
+		LineSpacing:    float64(raw.line_spacing),
+		Tracking:       float64(raw.tracking),
+		TruncationMode: TextTruncationMode(raw.truncation_mode),
 	}
 }
 func toCTextMeasureOptions(value TextMeasureOptions) (C.native_text_measure_options_t, func()) {
@@ -4671,6 +5547,7 @@ func toCTextMeasureOptions(value TextMeasureOptions) (C.native_text_measure_opti
 	raw.line_limit = C.int(value.LineLimit)
 	raw.line_spacing = C.double(value.LineSpacing)
 	raw.tracking = C.double(value.Tracking)
+	raw.truncation_mode = C.native_text_truncation_mode_t(value.TruncationMode)
 	return raw, func() {
 		for i := len(cleanup) - 1; i >= 0; i-- {
 			cleanup[i]()
@@ -4839,45 +5716,609 @@ func toCTextRun(value TextRun) (C.native_text_run_t, func()) {
 	}
 }
 
+type TextLayoutOptions struct {
+	FontFamily    string
+	FontSize      float64
+	FontWeight    int32
+	Italic        bool
+	MaxWidth      float64
+	LineLimit     int32
+	LineHeight    float64
+	LineSpacing   float64
+	Tracking      float64
+	ScaleFactor   float64
+	TextAlignment TextAlignment
+}
+
+func fromCTextLayoutOptions(raw C.native_text_layout_options_t) TextLayoutOptions {
+	return TextLayoutOptions{
+		FontFamily:    C.GoString(raw.font_family),
+		FontSize:      float64(raw.font_size),
+		FontWeight:    int32(raw.font_weight),
+		Italic:        bool(raw.italic),
+		MaxWidth:      float64(raw.max_width),
+		LineLimit:     int32(raw.line_limit),
+		LineHeight:    float64(raw.line_height),
+		LineSpacing:   float64(raw.line_spacing),
+		Tracking:      float64(raw.tracking),
+		ScaleFactor:   float64(raw.scale_factor),
+		TextAlignment: TextAlignment(raw.text_alignment),
+	}
+}
+func toCTextLayoutOptions(value TextLayoutOptions) (C.native_text_layout_options_t, func()) {
+	var raw C.native_text_layout_options_t
+	var cleanup []func()
+	cField0 := C.CString(value.FontFamily)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField0)) })
+	raw.font_family = cField0
+	raw.font_size = C.double(value.FontSize)
+	raw.font_weight = C.int(value.FontWeight)
+	raw.italic = C.bool(value.Italic)
+	raw.max_width = C.double(value.MaxWidth)
+	raw.line_limit = C.int(value.LineLimit)
+	raw.line_height = C.double(value.LineHeight)
+	raw.line_spacing = C.double(value.LineSpacing)
+	raw.tracking = C.double(value.Tracking)
+	raw.scale_factor = C.double(value.ScaleFactor)
+	raw.text_alignment = C.native_text_alignment_t(value.TextAlignment)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type TextLayoutMetrics struct {
+	Valid         bool
+	Backend       ViewBackend
+	ScaleFactor   float64
+	Size          Size
+	LineCount     int32
+	FirstBaseline float64
+	LastBaseline  float64
+	LogicalBounds Rectangle
+	InkBounds     Rectangle
+	ContentInsets EdgeInsets
+	ClipMargins   EdgeInsets
+}
+
+func fromCTextLayoutMetrics(raw C.native_text_layout_metrics_t) TextLayoutMetrics {
+	return TextLayoutMetrics{
+		Valid:         bool(raw.valid),
+		Backend:       ViewBackend(raw.backend),
+		ScaleFactor:   float64(raw.scale_factor),
+		Size:          fromCSize(raw.size),
+		LineCount:     int32(raw.line_count),
+		FirstBaseline: float64(raw.first_baseline),
+		LastBaseline:  float64(raw.last_baseline),
+		LogicalBounds: fromCRectangle(raw.logical_bounds),
+		InkBounds:     fromCRectangle(raw.ink_bounds),
+		ContentInsets: fromCEdgeInsets(raw.content_insets),
+		ClipMargins:   fromCEdgeInsets(raw.clip_margins),
+	}
+}
+func toCTextLayoutMetrics(value TextLayoutMetrics) (C.native_text_layout_metrics_t, func()) {
+	var raw C.native_text_layout_metrics_t
+	var cleanup []func()
+	raw.valid = C.bool(value.Valid)
+	raw.backend = C.native_view_backend_t(value.Backend)
+	raw.scale_factor = C.double(value.ScaleFactor)
+	cField3, cField3Cleanup := toCSize(value.Size)
+	cleanup = append(cleanup, func() { cField3Cleanup() })
+	raw.size = cField3
+	raw.line_count = C.int(value.LineCount)
+	raw.first_baseline = C.double(value.FirstBaseline)
+	raw.last_baseline = C.double(value.LastBaseline)
+	cField7, cField7Cleanup := toCRectangle(value.LogicalBounds)
+	cleanup = append(cleanup, func() { cField7Cleanup() })
+	raw.logical_bounds = cField7
+	cField8, cField8Cleanup := toCRectangle(value.InkBounds)
+	cleanup = append(cleanup, func() { cField8Cleanup() })
+	raw.ink_bounds = cField8
+	cField9, cField9Cleanup := toCEdgeInsets(value.ContentInsets)
+	cleanup = append(cleanup, func() { cField9Cleanup() })
+	raw.content_insets = cField9
+	cField10, cField10Cleanup := toCEdgeInsets(value.ClipMargins)
+	cleanup = append(cleanup, func() { cField10Cleanup() })
+	raw.clip_margins = cField10
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type TextMetrics struct {
+	Valid            bool
+	Backend          ViewBackend
+	InkSource        TextInkMetricsSource
+	HasInk           bool
+	IsTruncated      bool
+	LineCount        int32
+	FirstBaseline    float64
+	LastBaseline     float64
+	LayoutBounds     Rectangle
+	InkBounds        Rectangle
+	ClippedInkBounds Rectangle
+	InkOverhang      EdgeInsets
+	SafetyMargin     EdgeInsets
+	MeasuredSize     Size
+}
+
+func fromCTextMetrics(raw C.native_text_metrics_t) TextMetrics {
+	return TextMetrics{
+		Valid:            bool(raw.valid),
+		Backend:          ViewBackend(raw.backend),
+		InkSource:        TextInkMetricsSource(raw.ink_source),
+		HasInk:           bool(raw.has_ink),
+		IsTruncated:      bool(raw.is_truncated),
+		LineCount:        int32(raw.line_count),
+		FirstBaseline:    float64(raw.first_baseline),
+		LastBaseline:     float64(raw.last_baseline),
+		LayoutBounds:     fromCRectangle(raw.layout_bounds),
+		InkBounds:        fromCRectangle(raw.ink_bounds),
+		ClippedInkBounds: fromCRectangle(raw.clipped_ink_bounds),
+		InkOverhang:      fromCEdgeInsets(raw.ink_overhang),
+		SafetyMargin:     fromCEdgeInsets(raw.safety_margin),
+		MeasuredSize:     fromCSize(raw.measured_size),
+	}
+}
+func toCTextMetrics(value TextMetrics) (C.native_text_metrics_t, func()) {
+	var raw C.native_text_metrics_t
+	var cleanup []func()
+	raw.valid = C.bool(value.Valid)
+	raw.backend = C.native_view_backend_t(value.Backend)
+	raw.ink_source = C.native_text_ink_metrics_source_t(value.InkSource)
+	raw.has_ink = C.bool(value.HasInk)
+	raw.is_truncated = C.bool(value.IsTruncated)
+	raw.line_count = C.int(value.LineCount)
+	raw.first_baseline = C.double(value.FirstBaseline)
+	raw.last_baseline = C.double(value.LastBaseline)
+	cField8, cField8Cleanup := toCRectangle(value.LayoutBounds)
+	cleanup = append(cleanup, func() { cField8Cleanup() })
+	raw.layout_bounds = cField8
+	cField9, cField9Cleanup := toCRectangle(value.InkBounds)
+	cleanup = append(cleanup, func() { cField9Cleanup() })
+	raw.ink_bounds = cField9
+	cField10, cField10Cleanup := toCRectangle(value.ClippedInkBounds)
+	cleanup = append(cleanup, func() { cField10Cleanup() })
+	raw.clipped_ink_bounds = cField10
+	cField11, cField11Cleanup := toCEdgeInsets(value.InkOverhang)
+	cleanup = append(cleanup, func() { cField11Cleanup() })
+	raw.ink_overhang = cField11
+	cField12, cField12Cleanup := toCEdgeInsets(value.SafetyMargin)
+	cleanup = append(cleanup, func() { cField12Cleanup() })
+	raw.safety_margin = cField12
+	cField13, cField13Cleanup := toCSize(value.MeasuredSize)
+	cleanup = append(cleanup, func() { cField13Cleanup() })
+	raw.measured_size = cField13
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type ViewTextDiagnostics struct {
+	IsTextControl       bool
+	Available           bool
+	IsSecure            bool
+	RequestedFontFamily string
+	HasActualFontFamily bool
+	ActualFontFamily    string
+	HasFontFallback     bool
+	IsFontFallback      bool
+	HasActualFontWeight bool
+	ActualFontWeight    int32
+	HasActualFontSize   bool
+	ActualFontSize      float64
+	HasLineCount        bool
+	LineCount           int32
+	HasBaselines        bool
+	FirstBaseline       float64
+	LastBaseline        float64
+	HasInkBounds        bool
+	InkBounds           Rectangle
+	HasLayoutBounds     bool
+	LayoutBounds        Rectangle
+	HasTruncation       bool
+	IsTruncated         bool
+}
+
+func fromCViewTextDiagnostics(raw C.native_view_text_diagnostics_t) ViewTextDiagnostics {
+	return ViewTextDiagnostics{
+		IsTextControl:       bool(raw.is_text_control),
+		Available:           bool(raw.available),
+		IsSecure:            bool(raw.is_secure),
+		RequestedFontFamily: C.GoString(raw.requested_font_family),
+		HasActualFontFamily: bool(raw.has_actual_font_family),
+		ActualFontFamily:    C.GoString(raw.actual_font_family),
+		HasFontFallback:     bool(raw.has_font_fallback),
+		IsFontFallback:      bool(raw.is_font_fallback),
+		HasActualFontWeight: bool(raw.has_actual_font_weight),
+		ActualFontWeight:    int32(raw.actual_font_weight),
+		HasActualFontSize:   bool(raw.has_actual_font_size),
+		ActualFontSize:      float64(raw.actual_font_size),
+		HasLineCount:        bool(raw.has_line_count),
+		LineCount:           int32(raw.line_count),
+		HasBaselines:        bool(raw.has_baselines),
+		FirstBaseline:       float64(raw.first_baseline),
+		LastBaseline:        float64(raw.last_baseline),
+		HasInkBounds:        bool(raw.has_ink_bounds),
+		InkBounds:           fromCRectangle(raw.ink_bounds),
+		HasLayoutBounds:     bool(raw.has_layout_bounds),
+		LayoutBounds:        fromCRectangle(raw.layout_bounds),
+		HasTruncation:       bool(raw.has_truncation),
+		IsTruncated:         bool(raw.is_truncated),
+	}
+}
+func toCViewTextDiagnostics(value ViewTextDiagnostics) (C.native_view_text_diagnostics_t, func()) {
+	var raw C.native_view_text_diagnostics_t
+	var cleanup []func()
+	raw.is_text_control = C.bool(value.IsTextControl)
+	raw.available = C.bool(value.Available)
+	raw.is_secure = C.bool(value.IsSecure)
+	cField3 := C.CString(value.RequestedFontFamily)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField3)) })
+	raw.requested_font_family = cField3
+	raw.has_actual_font_family = C.bool(value.HasActualFontFamily)
+	cField5 := C.CString(value.ActualFontFamily)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField5)) })
+	raw.actual_font_family = cField5
+	raw.has_font_fallback = C.bool(value.HasFontFallback)
+	raw.is_font_fallback = C.bool(value.IsFontFallback)
+	raw.has_actual_font_weight = C.bool(value.HasActualFontWeight)
+	raw.actual_font_weight = C.int(value.ActualFontWeight)
+	raw.has_actual_font_size = C.bool(value.HasActualFontSize)
+	raw.actual_font_size = C.double(value.ActualFontSize)
+	raw.has_line_count = C.bool(value.HasLineCount)
+	raw.line_count = C.int(value.LineCount)
+	raw.has_baselines = C.bool(value.HasBaselines)
+	raw.first_baseline = C.double(value.FirstBaseline)
+	raw.last_baseline = C.double(value.LastBaseline)
+	raw.has_ink_bounds = C.bool(value.HasInkBounds)
+	cField18, cField18Cleanup := toCRectangle(value.InkBounds)
+	cleanup = append(cleanup, func() { cField18Cleanup() })
+	raw.ink_bounds = cField18
+	raw.has_layout_bounds = C.bool(value.HasLayoutBounds)
+	cField20, cField20Cleanup := toCRectangle(value.LayoutBounds)
+	cleanup = append(cleanup, func() { cField20Cleanup() })
+	raw.layout_bounds = cField20
+	raw.has_truncation = C.bool(value.HasTruncation)
+	raw.is_truncated = C.bool(value.IsTruncated)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type ViewDiagnostics struct {
+	Valid                      bool
+	Mounted                    bool
+	IsVisible                  bool
+	ViewID                     ViewID
+	RequestedBackend           ViewBackend
+	ActualBackend              ViewBackend
+	BackendFellBack            bool
+	BackendName                string
+	HasWindowScaleFactor       bool
+	WindowScaleFactor          float64
+	HasRequestedFrame          bool
+	RequestedFrame             Rectangle
+	HasActualFrame             bool
+	ActualFrame                Rectangle
+	HasBoundsInRoot            bool
+	BoundsInRoot               Rectangle
+	HasVisibleBounds           bool
+	VisibleBoundsInRoot        Rectangle
+	HasScreenBounds            bool
+	ScreenBounds               Rectangle
+	HasVisibleScreenBounds     bool
+	VisibleScreenBounds        Rectangle
+	ClippedByParent            bool
+	HasParentClipBounds        bool
+	ParentClipBoundsInRoot     Rectangle
+	InsideScrollViewport       bool
+	ScrollViewportDepth        int32
+	ClippedByScrollViewport    bool
+	HasScrollViewportBounds    bool
+	ScrollViewportBoundsInRoot Rectangle
+	HasContentOverflow         bool
+	ClippedBySelfOverflow      bool
+	OverflowsHorizontally      bool
+	OverflowsVertically        bool
+	Text                       ViewTextDiagnostics
+}
+
+func fromCViewDiagnostics(raw C.native_view_diagnostics_t) ViewDiagnostics {
+	return ViewDiagnostics{
+		Valid:                      bool(raw.valid),
+		Mounted:                    bool(raw.mounted),
+		IsVisible:                  bool(raw.is_visible),
+		ViewID:                     ViewID(raw.view_id),
+		RequestedBackend:           ViewBackend(raw.requested_backend),
+		ActualBackend:              ViewBackend(raw.actual_backend),
+		BackendFellBack:            bool(raw.backend_fell_back),
+		BackendName:                C.GoString(raw.backend_name),
+		HasWindowScaleFactor:       bool(raw.has_window_scale_factor),
+		WindowScaleFactor:          float64(raw.window_scale_factor),
+		HasRequestedFrame:          bool(raw.has_requested_frame),
+		RequestedFrame:             fromCRectangle(raw.requested_frame),
+		HasActualFrame:             bool(raw.has_actual_frame),
+		ActualFrame:                fromCRectangle(raw.actual_frame),
+		HasBoundsInRoot:            bool(raw.has_bounds_in_root),
+		BoundsInRoot:               fromCRectangle(raw.bounds_in_root),
+		HasVisibleBounds:           bool(raw.has_visible_bounds),
+		VisibleBoundsInRoot:        fromCRectangle(raw.visible_bounds_in_root),
+		HasScreenBounds:            bool(raw.has_screen_bounds),
+		ScreenBounds:               fromCRectangle(raw.screen_bounds),
+		HasVisibleScreenBounds:     bool(raw.has_visible_screen_bounds),
+		VisibleScreenBounds:        fromCRectangle(raw.visible_screen_bounds),
+		ClippedByParent:            bool(raw.clipped_by_parent),
+		HasParentClipBounds:        bool(raw.has_parent_clip_bounds),
+		ParentClipBoundsInRoot:     fromCRectangle(raw.parent_clip_bounds_in_root),
+		InsideScrollViewport:       bool(raw.inside_scroll_viewport),
+		ScrollViewportDepth:        int32(raw.scroll_viewport_depth),
+		ClippedByScrollViewport:    bool(raw.clipped_by_scroll_viewport),
+		HasScrollViewportBounds:    bool(raw.has_scroll_viewport_bounds),
+		ScrollViewportBoundsInRoot: fromCRectangle(raw.scroll_viewport_bounds_in_root),
+		HasContentOverflow:         bool(raw.has_content_overflow),
+		ClippedBySelfOverflow:      bool(raw.clipped_by_self_overflow),
+		OverflowsHorizontally:      bool(raw.overflows_horizontally),
+		OverflowsVertically:        bool(raw.overflows_vertically),
+		Text:                       fromCViewTextDiagnostics(raw.text),
+	}
+}
+func toCViewDiagnostics(value ViewDiagnostics) (C.native_view_diagnostics_t, func()) {
+	var raw C.native_view_diagnostics_t
+	var cleanup []func()
+	raw.valid = C.bool(value.Valid)
+	raw.mounted = C.bool(value.Mounted)
+	raw.is_visible = C.bool(value.IsVisible)
+	raw.view_id = C.native_view_id_t(value.ViewID)
+	raw.requested_backend = C.native_view_backend_t(value.RequestedBackend)
+	raw.actual_backend = C.native_view_backend_t(value.ActualBackend)
+	raw.backend_fell_back = C.bool(value.BackendFellBack)
+	cField7 := C.CString(value.BackendName)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField7)) })
+	raw.backend_name = cField7
+	raw.has_window_scale_factor = C.bool(value.HasWindowScaleFactor)
+	raw.window_scale_factor = C.double(value.WindowScaleFactor)
+	raw.has_requested_frame = C.bool(value.HasRequestedFrame)
+	cField11, cField11Cleanup := toCRectangle(value.RequestedFrame)
+	cleanup = append(cleanup, func() { cField11Cleanup() })
+	raw.requested_frame = cField11
+	raw.has_actual_frame = C.bool(value.HasActualFrame)
+	cField13, cField13Cleanup := toCRectangle(value.ActualFrame)
+	cleanup = append(cleanup, func() { cField13Cleanup() })
+	raw.actual_frame = cField13
+	raw.has_bounds_in_root = C.bool(value.HasBoundsInRoot)
+	cField15, cField15Cleanup := toCRectangle(value.BoundsInRoot)
+	cleanup = append(cleanup, func() { cField15Cleanup() })
+	raw.bounds_in_root = cField15
+	raw.has_visible_bounds = C.bool(value.HasVisibleBounds)
+	cField17, cField17Cleanup := toCRectangle(value.VisibleBoundsInRoot)
+	cleanup = append(cleanup, func() { cField17Cleanup() })
+	raw.visible_bounds_in_root = cField17
+	raw.has_screen_bounds = C.bool(value.HasScreenBounds)
+	cField19, cField19Cleanup := toCRectangle(value.ScreenBounds)
+	cleanup = append(cleanup, func() { cField19Cleanup() })
+	raw.screen_bounds = cField19
+	raw.has_visible_screen_bounds = C.bool(value.HasVisibleScreenBounds)
+	cField21, cField21Cleanup := toCRectangle(value.VisibleScreenBounds)
+	cleanup = append(cleanup, func() { cField21Cleanup() })
+	raw.visible_screen_bounds = cField21
+	raw.clipped_by_parent = C.bool(value.ClippedByParent)
+	raw.has_parent_clip_bounds = C.bool(value.HasParentClipBounds)
+	cField24, cField24Cleanup := toCRectangle(value.ParentClipBoundsInRoot)
+	cleanup = append(cleanup, func() { cField24Cleanup() })
+	raw.parent_clip_bounds_in_root = cField24
+	raw.inside_scroll_viewport = C.bool(value.InsideScrollViewport)
+	raw.scroll_viewport_depth = C.int(value.ScrollViewportDepth)
+	raw.clipped_by_scroll_viewport = C.bool(value.ClippedByScrollViewport)
+	raw.has_scroll_viewport_bounds = C.bool(value.HasScrollViewportBounds)
+	cField29, cField29Cleanup := toCRectangle(value.ScrollViewportBoundsInRoot)
+	cleanup = append(cleanup, func() { cField29Cleanup() })
+	raw.scroll_viewport_bounds_in_root = cField29
+	raw.has_content_overflow = C.bool(value.HasContentOverflow)
+	raw.clipped_by_self_overflow = C.bool(value.ClippedBySelfOverflow)
+	raw.overflows_horizontally = C.bool(value.OverflowsHorizontally)
+	raw.overflows_vertically = C.bool(value.OverflowsVertically)
+	cField34, cField34Cleanup := toCViewTextDiagnostics(value.Text)
+	cleanup = append(cleanup, func() { cField34Cleanup() })
+	raw.text = cField34
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type ControlMeasureOptions struct {
+	Kind          ControlKind
+	Text          string
+	FontFamily    string
+	FontSize      float64
+	FontWeight    int32
+	Italic        bool
+	Checked       bool
+	SelectedIndex int32
+}
+
+func fromCControlMeasureOptions(raw C.native_control_measure_options_t) ControlMeasureOptions {
+	return ControlMeasureOptions{
+		Kind:          ControlKind(raw.kind),
+		Text:          C.GoString(raw.text),
+		FontFamily:    C.GoString(raw.font_family),
+		FontSize:      float64(raw.font_size),
+		FontWeight:    int32(raw.font_weight),
+		Italic:        bool(raw.italic),
+		Checked:       bool(raw.checked),
+		SelectedIndex: int32(raw.selected_index),
+	}
+}
+func toCControlMeasureOptions(value ControlMeasureOptions) (C.native_control_measure_options_t, func()) {
+	var raw C.native_control_measure_options_t
+	var cleanup []func()
+	raw.kind = C.native_control_kind_t(value.Kind)
+	cField1 := C.CString(value.Text)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField1)) })
+	raw.text = cField1
+	cField2 := C.CString(value.FontFamily)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField2)) })
+	raw.font_family = cField2
+	raw.font_size = C.double(value.FontSize)
+	raw.font_weight = C.int(value.FontWeight)
+	raw.italic = C.bool(value.Italic)
+	raw.checked = C.bool(value.Checked)
+	raw.selected_index = C.int(value.SelectedIndex)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type ControlMeasureResult struct {
+	Valid            bool
+	Backend          ViewBackend
+	NaturalSize      Size
+	HasMinimumSize   bool
+	MinimumSize      Size
+	HasContentInsets bool
+	ContentInsets    EdgeInsets
+	HasBaseline      bool
+	BaselineFromTop  float64
+	ScaleFactor      float64
+}
+
+func fromCControlMeasureResult(raw C.native_control_measure_result_t) ControlMeasureResult {
+	return ControlMeasureResult{
+		Valid:            bool(raw.valid),
+		Backend:          ViewBackend(raw.backend),
+		NaturalSize:      fromCSize(raw.natural_size),
+		HasMinimumSize:   bool(raw.has_minimum_size),
+		MinimumSize:      fromCSize(raw.minimum_size),
+		HasContentInsets: bool(raw.has_content_insets),
+		ContentInsets:    fromCEdgeInsets(raw.content_insets),
+		HasBaseline:      bool(raw.has_baseline),
+		BaselineFromTop:  float64(raw.baseline_from_top),
+		ScaleFactor:      float64(raw.scale_factor),
+	}
+}
+func toCControlMeasureResult(value ControlMeasureResult) (C.native_control_measure_result_t, func()) {
+	var raw C.native_control_measure_result_t
+	var cleanup []func()
+	raw.valid = C.bool(value.Valid)
+	raw.backend = C.native_view_backend_t(value.Backend)
+	cField2, cField2Cleanup := toCSize(value.NaturalSize)
+	cleanup = append(cleanup, func() { cField2Cleanup() })
+	raw.natural_size = cField2
+	raw.has_minimum_size = C.bool(value.HasMinimumSize)
+	cField4, cField4Cleanup := toCSize(value.MinimumSize)
+	cleanup = append(cleanup, func() { cField4Cleanup() })
+	raw.minimum_size = cField4
+	raw.has_content_insets = C.bool(value.HasContentInsets)
+	cField6, cField6Cleanup := toCEdgeInsets(value.ContentInsets)
+	cleanup = append(cleanup, func() { cField6Cleanup() })
+	raw.content_insets = cField6
+	raw.has_baseline = C.bool(value.HasBaseline)
+	raw.baseline_from_top = C.double(value.BaselineFromTop)
+	raw.scale_factor = C.double(value.ScaleFactor)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type ViewInteractionState struct {
+	Hovered       ViewStateValue
+	Pressed       ViewStateValue
+	Disabled      ViewStateValue
+	Focused       ViewStateValue
+	WindowFocused ViewStateValue
+	Checked       ViewStateValue
+	Selected      ViewStateValue
+}
+
+func fromCViewInteractionState(raw C.native_view_interaction_state_t) ViewInteractionState {
+	return ViewInteractionState{
+		Hovered:       ViewStateValue(raw.hovered),
+		Pressed:       ViewStateValue(raw.pressed),
+		Disabled:      ViewStateValue(raw.disabled),
+		Focused:       ViewStateValue(raw.focused),
+		WindowFocused: ViewStateValue(raw.window_focused),
+		Checked:       ViewStateValue(raw.checked),
+		Selected:      ViewStateValue(raw.selected),
+	}
+}
+func toCViewInteractionState(value ViewInteractionState) (C.native_view_interaction_state_t, func()) {
+	var raw C.native_view_interaction_state_t
+	var cleanup []func()
+	raw.hovered = C.native_view_state_value_t(value.Hovered)
+	raw.pressed = C.native_view_state_value_t(value.Pressed)
+	raw.disabled = C.native_view_state_value_t(value.Disabled)
+	raw.focused = C.native_view_state_value_t(value.Focused)
+	raw.window_focused = C.native_view_state_value_t(value.WindowFocused)
+	raw.checked = C.native_view_state_value_t(value.Checked)
+	raw.selected = C.native_view_state_value_t(value.Selected)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
 // ViewEventType identifies the active event variant.
 type ViewEventType int32
 
 const (
 	ViewEventFocused                      ViewEventType = 0
 	ViewEventBlurred                      ViewEventType = 1
-	ViewEventButtonClicked                ViewEventType = 2
-	ViewEventTextFieldChanged             ViewEventType = 3
-	ViewEventTextFieldSubmitted           ViewEventType = 4
-	ViewEventUpdating                     ViewEventType = 5
-	ViewEventResized                      ViewEventType = 6
-	ViewEventPointer                      ViewEventType = 7
-	ViewEventScroll                       ViewEventType = 8
-	ViewEventKey                          ViewEventType = 9
-	ViewEventTextViewChanged              ViewEventType = 10
-	ViewEventTextViewSubmitted            ViewEventType = 11
-	ViewEventTextViewContentHeightChanged ViewEventType = 12
-	ViewEventTextViewPasteRequested       ViewEventType = 13
+	ViewEventInteractionStateChanged      ViewEventType = 2
+	ViewEventButtonClicked                ViewEventType = 3
+	ViewEventTextFieldChanged             ViewEventType = 4
+	ViewEventTextFieldSubmitted           ViewEventType = 5
+	ViewEventUpdating                     ViewEventType = 6
+	ViewEventResized                      ViewEventType = 7
+	ViewEventPointer                      ViewEventType = 8
+	ViewEventScroll                       ViewEventType = 9
+	ViewEventKey                          ViewEventType = 10
+	ViewEventTextViewChanged              ViewEventType = 11
+	ViewEventTextViewSubmitted            ViewEventType = 12
+	ViewEventTextViewContentHeightChanged ViewEventType = 13
+	ViewEventTextViewPasteRequested       ViewEventType = 14
+	ViewEventFrameNotification            ViewEventType = 15
 )
 
 // ViewEvent copies an event payload. Handle fields are borrowed until the callback returns.
 // Only fields belonging to Type are populated.
 type ViewEvent struct {
-	Type          ViewEventType
-	ViewID        ViewID
-	Text          string
-	NewSize       Size
-	Kind          ViewPointerEventKind
-	RootX         float64
-	RootY         float64
-	Modifiers     int32
-	ClickCount    int32
-	DeltaX        float64
-	DeltaY        float64
-	KeyCode       int32
-	KeyDown       bool
-	Characters    string
-	Request       *EventRequest
-	ContentHeight float64
+	Type              ViewEventType
+	ViewID            ViewID
+	State             ViewInteractionState
+	Text              string
+	NewSize           Size
+	Kind              ViewPointerEventKind
+	RootX             float64
+	RootY             float64
+	Modifiers         int32
+	ClickCount        int32
+	DeltaX            float64
+	DeltaY            float64
+	KeyCode           int32
+	KeyDown           bool
+	Characters        string
+	Request           *EventRequest
+	ContentHeight     float64
+	UpdateID          uint64
+	PresentedUpdateID uint64
+	Backend           ViewBackend
+	RequestedStage    ViewFrameStage
+	ReachedStage      ViewFrameStage
+	Status            ViewFrameNotificationStatus
 }
 
 func fromCViewEvent(raw *C.native_view_event_t) ViewEvent {
@@ -4886,6 +6327,8 @@ func fromCViewEvent(raw *C.native_view_event_t) ViewEvent {
 	switch value.Type {
 	case ViewEventFocused:
 	case ViewEventBlurred:
+	case ViewEventInteractionStateChanged:
+		value.State = fromCViewInteractionState(C.go_native_view_event_t_interaction_state_changed_State(raw))
 	case ViewEventButtonClicked:
 	case ViewEventTextFieldChanged:
 		value.Text = C.GoString(C.go_native_view_event_t_text_field_changed_Text(raw))
@@ -4918,6 +6361,13 @@ func fromCViewEvent(raw *C.native_view_event_t) ViewEvent {
 		value.ContentHeight = float64(C.go_native_view_event_t_text_view_content_height_changed_ContentHeight(raw))
 	case ViewEventTextViewPasteRequested:
 		value.Request = wrapEventRequest(uint64(C.go_native_view_event_t_text_view_paste_requested_Request(raw)), true)
+	case ViewEventFrameNotification:
+		value.UpdateID = uint64(C.go_native_view_event_t_frame_notification_UpdateId(raw))
+		value.PresentedUpdateID = uint64(C.go_native_view_event_t_frame_notification_PresentedUpdateId(raw))
+		value.Backend = ViewBackend(C.go_native_view_event_t_frame_notification_Backend(raw))
+		value.RequestedStage = ViewFrameStage(C.go_native_view_event_t_frame_notification_RequestedStage(raw))
+		value.ReachedStage = ViewFrameStage(C.go_native_view_event_t_frame_notification_ReachedStage(raw))
+		value.Status = ViewFrameNotificationStatus(C.go_native_view_event_t_frame_notification_Status(raw))
 	}
 	return value
 }
@@ -4986,6 +6436,10 @@ func ViewDefaultBackend() ViewBackend {
 	result := C.native_view_get_default_backend()
 	return ViewBackend(result)
 }
+func ViewBackendFeatureSupport(backend ViewBackend, feature ViewFeature) ViewFeatureSupport {
+	result := C.native_view_get_backend_feature_support(C.native_view_backend_t(backend), C.native_view_feature_t(feature))
+	return ViewFeatureSupport(result)
+}
 func ViewBeginUpdates() {
 	C.native_view_begin_updates()
 }
@@ -5018,12 +6472,60 @@ func ViewMeasureText(text string, options TextMeasureOptions) Size {
 	result := C.native_view_measure_text(cArg0, cArg1)
 	return fromCSize(result)
 }
+func ViewMeasureTextMetrics(text string, options TextMeasureOptions) TextMetrics {
+	cArg0 := C.CString(text)
+	defer C.free(unsafe.Pointer(cArg0))
+	cArg1, cArg1Cleanup := toCTextMeasureOptions(options)
+	defer cArg1Cleanup()
+	result := C.native_view_measure_text_metrics(cArg0, cArg1)
+	defer C.native_text_metrics_free(&result)
+	return fromCTextMetrics(result)
+}
 func ViewMeasureFontMetrics(options FontMetricsOptions) FontMetrics {
 	cArg0, cArg0Cleanup := toCFontMetricsOptions(options)
 	defer cArg0Cleanup()
 	result := C.native_view_measure_font_metrics(cArg0)
 	defer C.native_font_metrics_free(&result)
 	return fromCFontMetrics(result)
+}
+func ViewMeasureTextLayout(text string, options TextLayoutOptions) TextLayoutMetrics {
+	cArg0 := C.CString(text)
+	defer C.free(unsafe.Pointer(cArg0))
+	cArg1, cArg1Cleanup := toCTextLayoutOptions(options)
+	defer cArg1Cleanup()
+	result := C.native_view_measure_text_layout(cArg0, cArg1)
+	defer C.native_text_layout_metrics_free(&result)
+	return fromCTextLayoutMetrics(result)
+}
+func ViewMeasureTextRunsLayout(runs []TextRun, options TextLayoutOptions) TextLayoutMetrics {
+	var cArg0 *C.native_text_run_t
+	if len(runs) > 0 {
+		cArg0 = (*C.native_text_run_t)(C.malloc(C.size_t(len(runs)) * C.size_t(unsafe.Sizeof(C.native_text_run_t{}))))
+		defer C.free(unsafe.Pointer(cArg0))
+		cArg0Slice := unsafe.Slice(cArg0, len(runs))
+		for i, item := range runs {
+			itemC, itemCleanup := toCTextRun(item)
+			defer itemCleanup()
+			cArg0Slice[i] = itemC
+		}
+	}
+	cArg1, cArg1Cleanup := toCTextLayoutOptions(options)
+	defer cArg1Cleanup()
+	result := C.native_view_measure_text_runs_layout(cArg0, C.size_t(len(runs)), cArg1)
+	defer C.native_text_layout_metrics_free(&result)
+	return fromCTextLayoutMetrics(result)
+}
+func ViewMeasureControl(options ControlMeasureOptions, items []string, window *Window) ControlMeasureResult {
+	cArg0, cArg0Cleanup := toCControlMeasureOptions(options)
+	defer cArg0Cleanup()
+	cArg1, cArg1Cleanup := stringsToC(items)
+	defer cArg1Cleanup()
+	result := C.native_view_measure_control(cArg0, cArg1, C.native_window_t(window.nativeHandleValue()))
+	defer C.native_control_measure_result_free(&result)
+	return fromCControlMeasureResult(result)
+}
+func ViewReleaseControlMeasureResources() {
+	C.native_view_release_control_measure_resources()
 }
 func (v *View) RequestUpdate() error {
 	result := C.native_view_request_update(C.native_view_t(v.nativeHandleValue()))
@@ -5039,6 +6541,28 @@ func (v *View) IsUpdatePending() bool {
 	result := C.native_view_is_update_pending(C.native_view_t(v.nativeHandleValue()))
 	return bool(result)
 }
+func (v *View) GuaranteedFrameStage() ViewFrameStage {
+	result := C.native_view_get_guaranteed_frame_stage(C.native_view_t(v.nativeHandleValue()))
+	return ViewFrameStage(result)
+}
+func (v *View) RequestFrameNotification(requiredStage ViewFrameStage) uint64 {
+	result := C.native_view_request_frame_notification(C.native_view_t(v.nativeHandleValue()), C.native_view_frame_stage_t(requiredStage))
+	return uint64(result)
+}
+func (v *View) CancelFrameNotification(updateID uint64) error {
+	result := C.native_view_cancel_frame_notification(C.native_view_t(v.nativeHandleValue()), C.ulonglong(updateID))
+	if !bool(result) {
+		return nativeError("View.CancelFrameNotification")
+	}
+	return nil
+}
+func (v *View) CancelAllFrameNotifications() {
+	C.native_view_cancel_all_frame_notifications(C.native_view_t(v.nativeHandleValue()))
+}
+func (v *View) HasPendingFrameNotifications() bool {
+	result := C.native_view_has_pending_frame_notifications(C.native_view_t(v.nativeHandleValue()))
+	return bool(result)
+}
 func (v *View) ID() ViewID {
 	result := C.native_view_get_id(C.native_view_t(v.nativeHandleValue()))
 	return ViewID(result)
@@ -5046,6 +6570,10 @@ func (v *View) ID() ViewID {
 func (v *View) Backend() ViewBackend {
 	result := C.native_view_get_backend(C.native_view_t(v.nativeHandleValue()))
 	return ViewBackend(result)
+}
+func (v *View) FeatureSupport(feature ViewFeature) ViewFeatureSupport {
+	result := C.native_view_get_feature_support(C.native_view_t(v.nativeHandleValue()), C.native_view_feature_t(feature))
+	return ViewFeatureSupport(result)
 }
 func (v *View) AddSubview(subview *View) {
 	C.native_view_add_subview(C.native_view_t(v.nativeHandleValue()), C.native_view_t(subview.nativeHandleValue()))
@@ -5103,6 +6631,11 @@ func (v *View) Frame() Rectangle {
 func (v *View) BoundsInRoot() Rectangle {
 	result := C.native_view_get_bounds_in_root(C.native_view_t(v.nativeHandleValue()))
 	return fromCRectangle(result)
+}
+func (v *View) Diagnostics() ViewDiagnostics {
+	result := C.native_view_get_diagnostics(C.native_view_t(v.nativeHandleValue()))
+	defer C.native_view_diagnostics_free(&result)
+	return fromCViewDiagnostics(result)
 }
 func (v *View) SetPreferredSize(size Size) {
 	cArg0, cArg0Cleanup := toCSize(size)
@@ -5286,6 +6819,10 @@ func (v *View) IsFocused() bool {
 	result := C.native_view_is_focused(C.native_view_t(v.nativeHandleValue()))
 	return bool(result)
 }
+func (v *View) InteractionState() ViewInteractionState {
+	result := C.native_view_get_interaction_state(C.native_view_t(v.nativeHandleValue()))
+	return fromCViewInteractionState(result)
+}
 func (v *View) NativeObject() unsafe.Pointer {
 	return C.native_view_get_native_object(C.native_view_t(v.nativeHandleValue()))
 }
@@ -5391,12 +6928,31 @@ func (l *Label) TextAlignment() TextAlignment {
 	result := C.native_label_get_text_alignment(C.native_label_t(l.nativeHandleValue()))
 	return TextAlignment(result)
 }
+func (l *Label) SetTextVerticalAlignment(alignment TextVerticalAlignment) {
+	C.native_label_set_text_vertical_alignment(C.native_label_t(l.nativeHandleValue()), C.native_text_vertical_alignment_t(alignment))
+}
+func (l *Label) TextVerticalAlignment() TextVerticalAlignment {
+	result := C.native_label_get_text_vertical_alignment(C.native_label_t(l.nativeHandleValue()))
+	return TextVerticalAlignment(result)
+}
+func (l *Label) TextLayoutMetrics() TextLayoutMetrics {
+	result := C.native_label_get_text_layout_metrics(C.native_label_t(l.nativeHandleValue()))
+	defer C.native_text_layout_metrics_free(&result)
+	return fromCTextLayoutMetrics(result)
+}
 func (l *Label) SetLineLimit(limit int32) {
 	C.native_label_set_line_limit(C.native_label_t(l.nativeHandleValue()), C.int(limit))
 }
 func (l *Label) LineLimit() int32 {
 	result := C.native_label_get_line_limit(C.native_label_t(l.nativeHandleValue()))
 	return int32(result)
+}
+func (l *Label) SetTruncationMode(mode TextTruncationMode) {
+	C.native_label_set_truncation_mode(C.native_label_t(l.nativeHandleValue()), C.native_text_truncation_mode_t(mode))
+}
+func (l *Label) TruncationMode() TextTruncationMode {
+	result := C.native_label_get_truncation_mode(C.native_label_t(l.nativeHandleValue()))
+	return TextTruncationMode(result)
 }
 func (l *Label) SetLineHeight(height float64) {
 	C.native_label_set_line_height(C.native_label_t(l.nativeHandleValue()), C.double(height))
@@ -6347,6 +7903,22 @@ func (vl *VirtualList) SetScrolledHandler(handler func(float64, float64)) {
 	C.native_virtual_list_set_scrolled_handler(C.native_virtual_list_t(vl.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
 }
 
+type StrokeLineCap int32
+
+const (
+	StrokeLineCapButt   StrokeLineCap = 0
+	StrokeLineCapRound  StrokeLineCap = 1
+	StrokeLineCapSquare StrokeLineCap = 2
+)
+
+type StrokeLineJoin int32
+
+const (
+	StrokeLineJoinMiter StrokeLineJoin = 0
+	StrokeLineJoinRound StrokeLineJoin = 1
+	StrokeLineJoinBevel StrokeLineJoin = 2
+)
+
 type PathCommand struct {
 	Op int32
 	X1 float64
@@ -6410,6 +7982,58 @@ func toCGradientStop(value GradientStop) (C.native_gradient_stop_t, func()) {
 	}
 }
 
+type StrokeDash struct {
+	Length float64
+}
+
+func fromCStrokeDash(raw C.native_stroke_dash_t) StrokeDash {
+	return StrokeDash{
+		Length: float64(raw.length),
+	}
+}
+func toCStrokeDash(value StrokeDash) (C.native_stroke_dash_t, func()) {
+	var raw C.native_stroke_dash_t
+	var cleanup []func()
+	raw.length = C.double(value.Length)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type CanvasStrokeStyle struct {
+	Width      float64
+	LineCap    StrokeLineCap
+	LineJoin   StrokeLineJoin
+	MiterLimit float64
+	DashPhase  float64
+}
+
+func fromCCanvasStrokeStyle(raw C.native_canvas_stroke_style_t) CanvasStrokeStyle {
+	return CanvasStrokeStyle{
+		Width:      float64(raw.width),
+		LineCap:    StrokeLineCap(raw.line_cap),
+		LineJoin:   StrokeLineJoin(raw.line_join),
+		MiterLimit: float64(raw.miter_limit),
+		DashPhase:  float64(raw.dash_phase),
+	}
+}
+func toCCanvasStrokeStyle(value CanvasStrokeStyle) (C.native_canvas_stroke_style_t, func()) {
+	var raw C.native_canvas_stroke_style_t
+	var cleanup []func()
+	raw.width = C.double(value.Width)
+	raw.line_cap = C.native_stroke_line_cap_t(value.LineCap)
+	raw.line_join = C.native_stroke_line_join_t(value.LineJoin)
+	raw.miter_limit = C.double(value.MiterLimit)
+	raw.dash_phase = C.double(value.DashPhase)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
 type CanvasView struct{ *View }
 
 func wrapCanvasView(value uint64, borrowed bool) *CanvasView {
@@ -6439,6 +8063,10 @@ func NewCanvasView() (*CanvasView, error) {
 	}
 	return wrapCanvasView(uint64(result), false), nil
 }
+func CanvasViewIsAntialiasingControlSupported() bool {
+	result := C.native_canvas_view_is_antialiasing_control_supported()
+	return bool(result)
+}
 func (cv *CanvasView) SetPath(commands []PathCommand, evenOdd bool) {
 	var cArg0 *C.native_path_command_t
 	if len(commands) > 0 {
@@ -6465,6 +8093,44 @@ func (cv *CanvasView) SetStroke(color Color, width float64) {
 	cArg0, cArg0Cleanup := toCColor(color)
 	defer cArg0Cleanup()
 	C.native_canvas_view_set_stroke(C.native_canvas_view_t(cv.nativeHandleValue()), cArg0, C.double(width))
+}
+func (cv *CanvasView) SetStrokeStyle(color Color, style CanvasStrokeStyle, dashes []StrokeDash) {
+	cArg0, cArg0Cleanup := toCColor(color)
+	defer cArg0Cleanup()
+	cArg1, cArg1Cleanup := toCCanvasStrokeStyle(style)
+	defer cArg1Cleanup()
+	var cArg2 *C.native_stroke_dash_t
+	if len(dashes) > 0 {
+		cArg2 = (*C.native_stroke_dash_t)(C.malloc(C.size_t(len(dashes)) * C.size_t(unsafe.Sizeof(C.native_stroke_dash_t{}))))
+		defer C.free(unsafe.Pointer(cArg2))
+		cArg2Slice := unsafe.Slice(cArg2, len(dashes))
+		for i, item := range dashes {
+			itemC, itemCleanup := toCStrokeDash(item)
+			defer itemCleanup()
+			cArg2Slice[i] = itemC
+		}
+	}
+	C.native_canvas_view_set_stroke_style(C.native_canvas_view_t(cv.nativeHandleValue()), cArg0, cArg1, cArg2, C.size_t(len(dashes)))
+}
+func (cv *CanvasView) StrokeStyle() CanvasStrokeStyle {
+	result := C.native_canvas_view_get_stroke_style(C.native_canvas_view_t(cv.nativeHandleValue()))
+	return fromCCanvasStrokeStyle(result)
+}
+func (cv *CanvasView) StrokeColor() Color {
+	result := C.native_canvas_view_get_stroke_color(C.native_canvas_view_t(cv.nativeHandleValue()))
+	return fromCColor(result)
+}
+func (cv *CanvasView) HasStroke() bool {
+	result := C.native_canvas_view_has_stroke(C.native_canvas_view_t(cv.nativeHandleValue()))
+	return bool(result)
+}
+func (cv *CanvasView) StrokeDashCount() uint64 {
+	result := C.native_canvas_view_get_stroke_dash_count(C.native_canvas_view_t(cv.nativeHandleValue()))
+	return uint64(result)
+}
+func (cv *CanvasView) StrokeDashAt(index uint64) float64 {
+	result := C.native_canvas_view_get_stroke_dash_at(C.native_canvas_view_t(cv.nativeHandleValue()), C.ulong(index))
+	return float64(result)
 }
 func (cv *CanvasView) ClearStroke() {
 	C.native_canvas_view_clear_stroke(C.native_canvas_view_t(cv.nativeHandleValue()))
@@ -6518,6 +8184,17 @@ func (cv *CanvasView) SetAngularGradient(center Point, startAngleDegrees, endAng
 		}
 	}
 	C.native_canvas_view_set_angular_gradient(C.native_canvas_view_t(cv.nativeHandleValue()), cArg0, C.double(startAngleDegrees), C.double(endAngleDegrees), cArg3, C.size_t(len(stops)))
+}
+func (cv *CanvasView) SetAntialiased(isAntialiased bool) error {
+	result := C.native_canvas_view_set_antialiased(C.native_canvas_view_t(cv.nativeHandleValue()), C.bool(isAntialiased))
+	if !bool(result) {
+		return nativeError("CanvasView.SetAntialiased")
+	}
+	return nil
+}
+func (cv *CanvasView) IsAntialiased() bool {
+	result := C.native_canvas_view_is_antialiased(C.native_canvas_view_t(cv.nativeHandleValue()))
+	return bool(result)
 }
 func (cv *CanvasView) ClearDrawing() {
 	C.native_canvas_view_clear_drawing(C.native_canvas_view_t(cv.nativeHandleValue()))
@@ -7017,6 +8694,10 @@ const (
 	WindowEventDismissRequested      WindowEventType = 17
 	WindowEventModifiersChanged      WindowEventType = 18
 	WindowEventSafeAreaInsetsChanged WindowEventType = 19
+	WindowEventBecameKey             WindowEventType = 20
+	WindowEventResignedKey           WindowEventType = 21
+	WindowEventBecameMain            WindowEventType = 22
+	WindowEventResignedMain          WindowEventType = 23
 )
 
 // WindowEvent copies an event payload. Handle fields are borrowed until the callback returns.
@@ -7070,6 +8751,10 @@ func fromCWindowEvent(raw *C.native_window_event_t) WindowEvent {
 	case WindowEventSafeAreaInsetsChanged:
 		value.SafeAreaInsets = fromCEdgeInsets(C.go_native_window_event_t_safe_area_insets_changed_SafeAreaInsets(raw))
 		value.KeyboardInsets = fromCEdgeInsets(C.go_native_window_event_t_safe_area_insets_changed_KeyboardInsets(raw))
+	case WindowEventBecameKey:
+	case WindowEventResignedKey:
+	case WindowEventBecameMain:
+	case WindowEventResignedMain:
 	}
 	return value
 }
@@ -7150,6 +8835,22 @@ func (w *Window) Blur() {
 }
 func (w *Window) IsFocused() bool {
 	result := C.native_window_is_focused(C.native_window_t(w.nativeHandleValue()))
+	return bool(result)
+}
+func (w *Window) IsKeyWindow() bool {
+	result := C.native_window_is_key_window(C.native_window_t(w.nativeHandleValue()))
+	return bool(result)
+}
+func WindowIsKeyWindowSupported() bool {
+	result := C.native_window_is_key_window_supported()
+	return bool(result)
+}
+func (w *Window) IsMainWindow() bool {
+	result := C.native_window_is_main_window(C.native_window_t(w.nativeHandleValue()))
+	return bool(result)
+}
+func WindowIsMainWindowSupported() bool {
+	result := C.native_window_is_main_window_supported()
 	return bool(result)
 }
 func (w *Window) CurrentModifiers() uint32 {
@@ -7316,6 +9017,10 @@ func (w *Window) ScreenToClient(screenPoint Point) Point {
 func (w *Window) FrameInsets() EdgeInsets {
 	result := C.native_window_get_frame_insets(C.native_window_t(w.nativeHandleValue()))
 	return fromCEdgeInsets(result)
+}
+func (w *Window) ScaleFactor() float64 {
+	result := C.native_window_get_scale_factor(C.native_window_t(w.nativeHandleValue()))
+	return float64(result)
 }
 func (w *Window) SetSize(size Size, animate bool) {
 	cArg0, cArg0Cleanup := toCSize(size)
@@ -8037,6 +9742,18 @@ func (wm windowManager) All() []*Window {
 }
 func (wm windowManager) Current() *Window {
 	result := C.native_window_manager_get_current()
+	return wrapWindow(uint64(result), false)
+}
+func (wm windowManager) Focused() *Window {
+	result := C.native_window_manager_get_focused()
+	return wrapWindow(uint64(result), false)
+}
+func (wm windowManager) KeyWindow() *Window {
+	result := C.native_window_manager_get_key_window()
+	return wrapWindow(uint64(result), false)
+}
+func (wm windowManager) MainWindow() *Window {
+	result := C.native_window_manager_get_main_window()
 	return wrapWindow(uint64(result), false)
 }
 func (wm windowManager) WindowAtPoint(point Point, excludedWindowID WindowID) *Window {
@@ -10438,6 +12155,25 @@ func goCall_native_screen_capturer_capture_callback_t(handle C.uintptr_t, arg0 C
 		return
 	}
 	cgo.Handle(handle).Value().(func(bool, *Image))(bool(arg0), wrapImage(uint64(C.native_handle_retain(arg1)), false))
+	accept = true
+}
+
+//export goCall_native_screen_capturer_capture_view_callback_t
+func goCall_native_screen_capturer_capture_view_callback_t(handle C.uintptr_t, arg0 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	if arg0 == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(ViewCaptureResult))(fromCViewCaptureResult(*(*C.native_view_capture_result_t)(arg0)))
 	accept = true
 }
 

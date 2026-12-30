@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import enum
 from dataclasses import dataclass, field
 
 from . import _capi as _C
@@ -12,6 +13,18 @@ from . import _runtime as _rt
 from . import color as _color
 from . import geometry as _geometry
 from . import view as _view
+
+
+class StrokeLineCap(enum.IntEnum):
+    BUTT = 0
+    ROUND = 1
+    SQUARE = 2
+
+
+class StrokeLineJoin(enum.IntEnum):
+    MITER = 0
+    ROUND = 1
+    BEVEL = 2
 
 
 @dataclass
@@ -60,6 +73,48 @@ class GradientStop:
         return raw
 
 
+@dataclass
+class StrokeDash:
+    length: float = 0.0
+
+    @classmethod
+    def _from_c(cls, raw: _C.native_stroke_dash_t) -> StrokeDash:
+        return cls(raw.length)
+
+    def _to_c(self) -> _C.native_stroke_dash_t:
+        raw = _C.native_stroke_dash_t()
+        raw.length = self.length
+        return raw
+
+
+@dataclass
+class CanvasStrokeStyle:
+    width: float = 0.0
+    line_cap: StrokeLineCap = field(default_factory=lambda: StrokeLineCap.BUTT)
+    line_join: StrokeLineJoin = field(default_factory=lambda: StrokeLineJoin.MITER)
+    miter_limit: float = 0.0
+    dash_phase: float = 0.0
+
+    @classmethod
+    def _from_c(cls, raw: _C.native_canvas_stroke_style_t) -> CanvasStrokeStyle:
+        return cls(
+            raw.width,
+            _rt.to_enum(StrokeLineCap, raw.line_cap),
+            _rt.to_enum(StrokeLineJoin, raw.line_join),
+            raw.miter_limit,
+            raw.dash_phase,
+        )
+
+    def _to_c(self) -> _C.native_canvas_stroke_style_t:
+        raw = _C.native_canvas_stroke_style_t()
+        raw.width = self.width
+        raw.line_cap = int(self.line_cap)
+        raw.line_join = int(self.line_join)
+        raw.miter_limit = self.miter_limit
+        raw.dash_phase = self.dash_phase
+        return raw
+
+
 class CanvasView(_view.View):
     """Owned reference to a native CanvasView.
 
@@ -74,6 +129,11 @@ class CanvasView(_view.View):
         if not handle:
             raise _rt.NativeApiError("failed to create a CanvasView")
         self._adopt(handle)
+
+    @staticmethod
+    def is_antialiasing_control_supported() -> bool:
+        raw = _C.native_canvas_view_is_antialiasing_control_supported()
+        return raw
 
     def set_path(self, commands: list[PathCommand], even_odd: bool) -> None:
         native_commands = (
@@ -93,6 +153,45 @@ class CanvasView(_view.View):
 
     def set_stroke(self, color: _color.Color, width: float) -> None:
         _C.native_canvas_view_set_stroke(self._handle, color._to_c(), width)
+
+    def set_stroke_style(
+        self,
+        color: _color.Color,
+        style: CanvasStrokeStyle,
+        dashes: list[StrokeDash],
+    ) -> None:
+        native_dashes = (
+            (_C.native_stroke_dash_t * len(dashes))(
+                *(item._to_c() for item in dashes)
+            )
+            if dashes
+            else None
+        )
+        _C.native_canvas_view_set_stroke_style(self._handle, color._to_c(), style._to_c(), native_dashes, len(dashes))
+
+    @property
+    def stroke_style(self) -> CanvasStrokeStyle:
+        raw = _C.native_canvas_view_get_stroke_style(self._handle)
+        return CanvasStrokeStyle._from_c(raw)
+
+    @property
+    def stroke_color(self) -> _color.Color:
+        raw = _C.native_canvas_view_get_stroke_color(self._handle)
+        return _color.Color._from_c(raw)
+
+    @property
+    def has_stroke(self) -> bool:
+        raw = _C.native_canvas_view_has_stroke(self._handle)
+        return raw
+
+    @property
+    def stroke_dash_count(self) -> int:
+        raw = _C.native_canvas_view_get_stroke_dash_count(self._handle)
+        return raw
+
+    def get_stroke_dash_at(self, index: int) -> float:
+        raw = _C.native_canvas_view_get_stroke_dash_at(self._handle, index)
+        return raw
 
     def clear_stroke(self) -> None:
         _C.native_canvas_view_clear_stroke(self._handle)
@@ -157,6 +256,15 @@ class CanvasView(_view.View):
             native_stops,
             len(stops),
         )
+
+    def set_antialiased(self, is_antialiased: bool) -> bool:
+        raw = _C.native_canvas_view_set_antialiased(self._handle, is_antialiased)
+        return raw
+
+    @property
+    def is_antialiased(self) -> bool:
+        raw = _C.native_canvas_view_is_antialiased(self._handle)
+        return raw
 
     def clear_drawing(self) -> None:
         _C.native_canvas_view_clear_drawing(self._handle)

@@ -12,6 +12,12 @@ napi_value Js_native_font_manager_is_supported(napi_env env, napi_callback_info 
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_font_manager_is_font_matching_supported(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  auto result = OnMainThread([&] { return native_font_manager_is_font_matching_supported(); });
+  return Value::Bool(result).ToJs(env);
+}
+
 napi_value Js_native_font_manager_get_families(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_font_manager_get_families(); });
@@ -46,6 +52,37 @@ napi_value Js_native_font_manager_has_family(napi_env env, napi_callback_info in
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_font_manager_resolve_font(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  Arena arena;
+  native_font_match_options_t p0 = {}; NATIVEAPI_CHECK(FromJs(env, args[0], &p0, arena));
+  auto result = OnMainThread([&] { return native_font_manager_resolve_font(p0); });
+  Value value = ToValue(result);
+  native_font_match_result_free(&result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_font_manager_get_family_capabilities(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  Arena arena;
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[0], arena, &p0));
+  auto result = OnMainThread([&] { return native_font_manager_get_family_capabilities(p0); });
+  Value value = ToValue(result);
+  native_font_family_capabilities_free(&result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_font_manager_get_family_face_at(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  Arena arena;
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[0], arena, &p0));
+  unsigned long p1 = {}; NATIVEAPI_CHECK(GetNumber(env, args[1], &p1));
+  auto result = OnMainThread([&] { return native_font_manager_get_family_face_at(p0, p1); });
+  Value value = ToValue(result);
+  native_font_face_info_free(&result);
+  return value.ToJs(env);
+}
+
 napi_value Js_native_font_manager_refresh(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_font_manager_refresh(); });
@@ -71,10 +108,14 @@ napi_value Js_native_font_manager_remove_listener(napi_env env, napi_callback_in
 
 void RegisterFontManager(napi_env env, napi_value exports) {
   Export(env, exports, "native_font_manager_is_supported", Js_native_font_manager_is_supported);
+  Export(env, exports, "native_font_manager_is_font_matching_supported", Js_native_font_manager_is_font_matching_supported);
   Export(env, exports, "native_font_manager_get_families", Js_native_font_manager_get_families);
   Export(env, exports, "native_font_manager_get_family_display_names", Js_native_font_manager_get_family_display_names);
   Export(env, exports, "native_font_manager_get_family_info", Js_native_font_manager_get_family_info);
   Export(env, exports, "native_font_manager_has_family", Js_native_font_manager_has_family);
+  Export(env, exports, "native_font_manager_resolve_font", Js_native_font_manager_resolve_font);
+  Export(env, exports, "native_font_manager_get_family_capabilities", Js_native_font_manager_get_family_capabilities);
+  Export(env, exports, "native_font_manager_get_family_face_at", Js_native_font_manager_get_family_face_at);
   Export(env, exports, "native_font_manager_refresh", Js_native_font_manager_refresh);
   Export(env, exports, "native_font_manager_add_listener", Js_native_font_manager_add_listener);
   Export(env, exports, "native_font_manager_remove_listener", Js_native_font_manager_remove_listener);

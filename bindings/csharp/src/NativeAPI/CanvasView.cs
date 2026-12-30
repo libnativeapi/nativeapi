@@ -10,6 +10,20 @@ using CNativeAPI;
 
 namespace NativeAPI;
 
+public enum StrokeLineCap
+{
+    Butt = 0,
+    Round = 1,
+    Square = 2,
+}
+
+public enum StrokeLineJoin
+{
+    Miter = 0,
+    Round = 1,
+    Bevel = 2,
+}
+
 public struct PathCommand
 {
     public int Op;
@@ -79,6 +93,62 @@ public struct GradientStop
     }
 }
 
+public struct StrokeDash
+{
+    public double Length;
+
+    public StrokeDash(double length)
+    {
+        Length = length;
+    }
+
+    internal static StrokeDash FromRaw(in native_stroke_dash_t raw)
+    {
+        return new StrokeDash(raw.length);
+    }
+
+    internal native_stroke_dash_t ToRaw()
+    {
+        var raw = new native_stroke_dash_t();
+        raw.length = Length;
+        return raw;
+    }
+}
+
+public struct CanvasStrokeStyle
+{
+    public double Width;
+    public StrokeLineCap LineCap;
+    public StrokeLineJoin LineJoin;
+    public double MiterLimit;
+    public double DashPhase;
+
+    public CanvasStrokeStyle(double width, StrokeLineCap lineCap, StrokeLineJoin lineJoin, double miterLimit, double dashPhase)
+    {
+        Width = width;
+        LineCap = lineCap;
+        LineJoin = lineJoin;
+        MiterLimit = miterLimit;
+        DashPhase = dashPhase;
+    }
+
+    internal static CanvasStrokeStyle FromRaw(in native_canvas_stroke_style_t raw)
+    {
+        return new CanvasStrokeStyle(raw.width, (StrokeLineCap)raw.line_cap, (StrokeLineJoin)raw.line_join, raw.miter_limit, raw.dash_phase);
+    }
+
+    internal native_canvas_stroke_style_t ToRaw()
+    {
+        var raw = new native_canvas_stroke_style_t();
+        raw.width = Width;
+        raw.line_cap = (int)LineCap;
+        raw.line_join = (int)LineJoin;
+        raw.miter_limit = MiterLimit;
+        raw.dash_phase = DashPhase;
+        return raw;
+    }
+}
+
 /// <summary>Owned handle to a native CanvasView.</summary>
 public partial class CanvasView : View
 {
@@ -86,6 +156,8 @@ public partial class CanvasView : View
 
     /// <summary>Creates a new CanvasView; returns null if the native side failed.</summary>
     public new static CanvasView? Create() => Interop.WrapOwned(Interop.native_canvas_view_create(), static __h => new CanvasView(__h));
+
+    public static bool IsAntialiasingControlSupported() => Interop.native_canvas_view_is_antialiasing_control_supported();
 
     public void SetPath(IReadOnlyList<PathCommand> commands, bool evenOdd)
     {
@@ -145,6 +217,49 @@ public partial class CanvasView : View
             GC.KeepAlive(this);
         }
     }
+
+    public void SetStrokeStyle(Color color, CanvasStrokeStyle style, IReadOnlyList<StrokeDash> dashes)
+    {
+        native_stroke_dash_t[]? rawDashesItems = null;
+        var builtDashesCount = 0;
+        var ptrDashes = IntPtr.Zero;
+        try
+        {
+            var rawColor = color.ToRaw();
+            var rawStyle = style.ToRaw();
+            rawDashesItems = new native_stroke_dash_t[dashes.Count];
+            if (dashes.Count > 0)
+            {
+                var itemSizeDashes = Marshal.SizeOf<native_stroke_dash_t>();
+                ptrDashes = Marshal.AllocHGlobal(itemSizeDashes * dashes.Count);
+                for (var i = 0; i < dashes.Count; ++i)
+                {
+                    rawDashesItems[i] = dashes[i].ToRaw();
+                    builtDashesCount = i + 1;
+                    Marshal.StructureToPtr(rawDashesItems[i], IntPtr.Add(ptrDashes, i * itemSizeDashes), false);
+                }
+            }
+            Interop.native_canvas_view_set_stroke_style(NativeHandle, rawColor, rawStyle, ptrDashes, (nuint)rawDashesItems.Length);
+        }
+        finally
+        {
+            if (ptrDashes != IntPtr.Zero)
+            {
+                Marshal.FreeHGlobal(ptrDashes);
+            }
+            GC.KeepAlive(this);
+        }
+    }
+
+    public CanvasStrokeStyle StrokeStyle => Interop.WithHandle(this, NativeHandle, __h => CanvasStrokeStyle.FromRaw(Interop.native_canvas_view_get_stroke_style(__h)));
+
+    public Color StrokeColor => Interop.WithHandle(this, NativeHandle, __h => Color.FromRaw(Interop.native_canvas_view_get_stroke_color(__h)));
+
+    public bool HasStroke => Interop.WithHandle(this, NativeHandle, __h => Interop.native_canvas_view_has_stroke(__h));
+
+    public ulong StrokeDashCount => Interop.WithHandle(this, NativeHandle, __h => (ulong)Interop.native_canvas_view_get_stroke_dash_count(__h).Value);
+
+    public double GetStrokeDashAt(ulong index) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_canvas_view_get_stroke_dash_at(__h, new CULong(checked((nuint)index))));
 
     public void ClearStroke() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_canvas_view_clear_stroke(__h));
 
@@ -259,6 +374,10 @@ public partial class CanvasView : View
             GC.KeepAlive(this);
         }
     }
+
+    public bool SetAntialiased(bool isAntialiased) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_canvas_view_set_antialiased(__h, isAntialiased));
+
+    public bool IsAntialiased => Interop.WithHandle(this, NativeHandle, __h => Interop.native_canvas_view_is_antialiased(__h));
 
     public void ClearDrawing() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_canvas_view_clear_drawing(__h));
 

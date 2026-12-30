@@ -35,6 +35,21 @@ class WindowManager:
         return _window.Window._owned(raw)
 
     @staticmethod
+    def get_focused() -> _window.Window | None:
+        raw = _C.native_window_manager_get_focused()
+        return _window.Window._owned(raw)
+
+    @staticmethod
+    def get_key_window() -> _window.Window | None:
+        raw = _C.native_window_manager_get_key_window()
+        return _window.Window._owned(raw)
+
+    @staticmethod
+    def get_main_window() -> _window.Window | None:
+        raw = _C.native_window_manager_get_main_window()
+        return _window.Window._owned(raw)
+
+    @staticmethod
     def get_window_at_point(
         point: _geometry.Point,
         excluded_window_id: _window.WindowId,

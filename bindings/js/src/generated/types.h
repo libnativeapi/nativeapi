@@ -24,6 +24,7 @@
 #include "capi/network_monitor_c.h"
 #include "capi/power_monitor_c.h"
 #include "capi/system_typography_c.h"
+#include "capi/system_colors_c.h"
 #include "capi/font_manager_c.h"
 #include "capi/preferences_c.h"
 #include "capi/secure_storage_c.h"
@@ -102,8 +103,21 @@ inline bool FromJs(napi_env env, napi_value value, native_control_sizing_metrics
 inline Value ToValue(const native_system_typography_snapshot_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_system_typography_snapshot_t* out, Arena& arena);
 inline Value ToValue(const native_system_typography_event_t& event);
+inline Value ToValue(const native_system_color_entry_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_system_color_entry_t* out, Arena& arena);
+inline Value ToValue(const native_system_colors_snapshot_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_system_colors_snapshot_t* out, Arena& arena);
+inline Value ToValue(const native_system_colors_event_t& event);
 inline Value ToValue(const native_font_family_info_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_font_family_info_t* out, Arena& arena);
+inline Value ToValue(const native_font_match_options_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_font_match_options_t* out, Arena& arena);
+inline Value ToValue(const native_font_match_result_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_font_match_result_t* out, Arena& arena);
+inline Value ToValue(const native_font_face_info_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_font_face_info_t* out, Arena& arena);
+inline Value ToValue(const native_font_family_capabilities_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_font_family_capabilities_t* out, Arena& arena);
 inline Value ToValue(const native_font_manager_event_t& event);
 inline Value ToValue(const native_secure_read_result_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_secure_read_result_t* out, Arena& arena);
@@ -120,6 +134,10 @@ inline bool FromJs(napi_env env, napi_value value, native_notification_channel_t
 inline Value ToValue(const native_notification_request_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_notification_request_t* out, Arena& arena);
 inline Value ToValue(const native_notification_event_t& event);
+inline Value ToValue(const native_view_capture_options_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_view_capture_options_t* out, Arena& arena);
+inline Value ToValue(const native_view_capture_result_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_view_capture_result_t* out, Arena& arena);
 inline Value ToValue(const native_capture_source_selection_options_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_capture_source_selection_options_t* out, Arena& arena);
 inline Value ToValue(const native_screen_capture_options_t& value);
@@ -140,11 +158,31 @@ inline Value ToValue(const native_view_frame_update_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_view_frame_update_t* out, Arena& arena);
 inline Value ToValue(const native_text_run_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_text_run_t* out, Arena& arena);
+inline Value ToValue(const native_text_layout_options_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_text_layout_options_t* out, Arena& arena);
+inline Value ToValue(const native_text_layout_metrics_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_text_layout_metrics_t* out, Arena& arena);
+inline Value ToValue(const native_text_metrics_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_text_metrics_t* out, Arena& arena);
+inline Value ToValue(const native_view_text_diagnostics_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_view_text_diagnostics_t* out, Arena& arena);
+inline Value ToValue(const native_view_diagnostics_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_view_diagnostics_t* out, Arena& arena);
+inline Value ToValue(const native_control_measure_options_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_control_measure_options_t* out, Arena& arena);
+inline Value ToValue(const native_control_measure_result_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_control_measure_result_t* out, Arena& arena);
+inline Value ToValue(const native_view_interaction_state_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_view_interaction_state_t* out, Arena& arena);
 inline Value ToValue(const native_view_event_t& event);
 inline Value ToValue(const native_path_command_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_path_command_t* out, Arena& arena);
 inline Value ToValue(const native_gradient_stop_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_gradient_stop_t* out, Arena& arena);
+inline Value ToValue(const native_stroke_dash_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_stroke_dash_t* out, Arena& arena);
+inline Value ToValue(const native_canvas_stroke_style_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_canvas_stroke_style_t* out, Arena& arena);
 inline Value ToValue(const native_taskbar_flash_options_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_taskbar_flash_options_t* out, Arena& arena);
 inline Value ToValue(const native_taskbar_event_t& event);
@@ -658,6 +696,112 @@ inline Value ToValue(const native_system_typography_event_t& event) {
   return result;
 }
 
+inline Value ToValue(const native_system_color_entry_t& value) {
+  Value result = Value::Object();
+  result.Set("available", Value::Bool(value.available));
+  result.Set("color", ToValue(value.color));
+  result.Set("source", Value::Number(static_cast<double>(value.source)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_system_color_entry_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "SystemColorEntry")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "available", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->available)) return false;
+  if (!GetField(env, value, "color", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->color, arena)) return false;
+  if (!GetField(env, value, "source", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->source)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_system_colors_snapshot_t& value) {
+  Value result = Value::Object();
+  result.Set("valid", Value::Bool(value.valid));
+  result.Set("windowId", Value::Number(static_cast<double>(value.window_id)));
+  result.Set("backend", Value::Number(static_cast<double>(value.backend)));
+  result.Set("colorSpace", Value::Number(static_cast<double>(value.color_space)));
+  result.Set("effectiveBrightness", Value::Number(static_cast<double>(value.effective_brightness)));
+  result.Set("highContrast", Value::Bool(value.high_contrast));
+  result.Set("windowActive", Value::Bool(value.window_active));
+  result.Set("perWindowAppearanceSupported", Value::Bool(value.per_window_appearance_supported));
+  result.Set("primaryText", ToValue(value.primary_text));
+  result.Set("secondaryText", ToValue(value.secondary_text));
+  result.Set("disabledText", ToValue(value.disabled_text));
+  result.Set("windowBackground", ToValue(value.window_background));
+  result.Set("controlBackground", ToValue(value.control_background));
+  result.Set("separator", ToValue(value.separator));
+  result.Set("accent", ToValue(value.accent));
+  result.Set("selectedBackground", ToValue(value.selected_background));
+  result.Set("selectedText", ToValue(value.selected_text));
+  result.Set("unfocusedSelectedBackground", ToValue(value.unfocused_selected_background));
+  result.Set("unfocusedSelectedText", ToValue(value.unfocused_selected_text));
+  result.Set("focusRing", ToValue(value.focus_ring));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_system_colors_snapshot_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "SystemColorsSnapshot")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "valid", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->valid)) return false;
+  if (!GetField(env, value, "windowId", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->window_id)) return false;
+  if (!GetField(env, value, "backend", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->backend)) return false;
+  if (!GetField(env, value, "colorSpace", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->color_space)) return false;
+  if (!GetField(env, value, "effectiveBrightness", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->effective_brightness)) return false;
+  if (!GetField(env, value, "highContrast", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->high_contrast)) return false;
+  if (!GetField(env, value, "windowActive", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->window_active)) return false;
+  if (!GetField(env, value, "perWindowAppearanceSupported", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->per_window_appearance_supported)) return false;
+  if (!GetField(env, value, "primaryText", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->primary_text, arena)) return false;
+  if (!GetField(env, value, "secondaryText", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->secondary_text, arena)) return false;
+  if (!GetField(env, value, "disabledText", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->disabled_text, arena)) return false;
+  if (!GetField(env, value, "windowBackground", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->window_background, arena)) return false;
+  if (!GetField(env, value, "controlBackground", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->control_background, arena)) return false;
+  if (!GetField(env, value, "separator", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->separator, arena)) return false;
+  if (!GetField(env, value, "accent", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->accent, arena)) return false;
+  if (!GetField(env, value, "selectedBackground", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->selected_background, arena)) return false;
+  if (!GetField(env, value, "selectedText", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->selected_text, arena)) return false;
+  if (!GetField(env, value, "unfocusedSelectedBackground", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->unfocused_selected_background, arena)) return false;
+  if (!GetField(env, value, "unfocusedSelectedText", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->unfocused_selected_text, arena)) return false;
+  if (!GetField(env, value, "focusRing", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->focus_ring, arena)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_system_colors_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_SYSTEM_COLORS_EVENT_TYPE_CHANGED:
+      result.Set("type", Value::String("changed"));
+      result.Set("windowId", Value::Number(static_cast<double>(event.data.changed.window_id)));
+      result.Set("changeReason", Value::Number(static_cast<double>(event.data.changed.change_reason)));
+      result.Set("snapshot", ToValue(event.data.changed.snapshot));
+      break;
+    default:
+      return Value::Null();
+  }
+  return result;
+}
+
 inline Value ToValue(const native_font_family_info_t& value) {
   Value result = Value::Object();
   result.Set("name", Value::String(value.name));
@@ -678,6 +822,191 @@ inline bool FromJs(napi_env env, napi_value value, native_font_family_info_t* ou
   if (field != nullptr && !GetBool(env, field, &out->is_monospace)) return false;
   if (!GetField(env, value, "isAvailable", &field)) return false;
   if (field != nullptr && !GetBool(env, field, &out->is_available)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_font_match_options_t& value) {
+  Value result = Value::Object();
+  result.Set("fontFamily", Value::String(value.font_family));
+  result.Set("fontSize", Value::Number(static_cast<double>(value.font_size)));
+  result.Set("fontWeight", Value::Number(static_cast<double>(value.font_weight)));
+  result.Set("italic", Value::Bool(value.italic));
+  result.Set("sampleText", Value::String(value.sample_text));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_font_match_options_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "FontMatchOptions")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "fontFamily", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->font_family)) return false;
+  if (!GetField(env, value, "fontSize", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->font_size)) return false;
+  if (!GetField(env, value, "fontWeight", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->font_weight)) return false;
+  if (!GetField(env, value, "italic", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->italic)) return false;
+  if (!GetField(env, value, "sampleText", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->sample_text)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_font_match_result_t& value) {
+  Value result = Value::Object();
+  result.Set("status", Value::Number(static_cast<double>(value.status)));
+  result.Set("isAvailable", Value::Bool(value.is_available));
+  result.Set("backend", Value::String(value.backend));
+  result.Set("requestedFamily", Value::String(value.requested_family));
+  result.Set("resolvedFamily", Value::String(value.resolved_family));
+  result.Set("resolvedFace", Value::String(value.resolved_face));
+  result.Set("postscriptName", Value::String(value.postscript_name));
+  result.Set("fontSize", Value::Number(static_cast<double>(value.font_size)));
+  result.Set("requestedWeight", Value::Number(static_cast<double>(value.requested_weight)));
+  result.Set("resolvedWeight", Value::Number(static_cast<double>(value.resolved_weight)));
+  result.Set("requestedItalic", Value::Bool(value.requested_italic));
+  result.Set("resolvedItalic", Value::Bool(value.resolved_italic));
+  result.Set("isVariableFont", Value::Bool(value.is_variable_font));
+  result.Set("isSyntheticBold", Value::Bool(value.is_synthetic_bold));
+  result.Set("isSyntheticItalic", Value::Bool(value.is_synthetic_italic));
+  result.Set("isFamilyFallback", Value::Bool(value.is_family_fallback));
+  result.Set("isWeightApproximated", Value::Bool(value.is_weight_approximated));
+  result.Set("isGlyphFallback", Value::Bool(value.is_glyph_fallback));
+  result.Set("isFallback", Value::Bool(value.is_fallback));
+  result.Set("fallbackGranularity", Value::Number(static_cast<double>(value.fallback_granularity)));
+  result.Set("glyphFallbackFamilies", CopyStringList(value.glyph_fallback_families));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_font_match_result_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "FontMatchResult")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "status", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->status)) return false;
+  if (!GetField(env, value, "isAvailable", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_available)) return false;
+  if (!GetField(env, value, "backend", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->backend)) return false;
+  if (!GetField(env, value, "requestedFamily", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->requested_family)) return false;
+  if (!GetField(env, value, "resolvedFamily", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->resolved_family)) return false;
+  if (!GetField(env, value, "resolvedFace", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->resolved_face)) return false;
+  if (!GetField(env, value, "postscriptName", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->postscript_name)) return false;
+  if (!GetField(env, value, "fontSize", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->font_size)) return false;
+  if (!GetField(env, value, "requestedWeight", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->requested_weight)) return false;
+  if (!GetField(env, value, "resolvedWeight", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->resolved_weight)) return false;
+  if (!GetField(env, value, "requestedItalic", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->requested_italic)) return false;
+  if (!GetField(env, value, "resolvedItalic", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->resolved_italic)) return false;
+  if (!GetField(env, value, "isVariableFont", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_variable_font)) return false;
+  if (!GetField(env, value, "isSyntheticBold", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_synthetic_bold)) return false;
+  if (!GetField(env, value, "isSyntheticItalic", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_synthetic_italic)) return false;
+  if (!GetField(env, value, "isFamilyFallback", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_family_fallback)) return false;
+  if (!GetField(env, value, "isWeightApproximated", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_weight_approximated)) return false;
+  if (!GetField(env, value, "isGlyphFallback", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_glyph_fallback)) return false;
+  if (!GetField(env, value, "isFallback", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_fallback)) return false;
+  if (!GetField(env, value, "fallbackGranularity", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->fallback_granularity)) return false;
+  if (!GetOptionalField(env, value, "glyphFallbackFamilies", &field)) return false;
+  if (field != nullptr && !GetStringList(env, field, arena, &out->glyph_fallback_families)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_font_face_info_t& value) {
+  Value result = Value::Object();
+  result.Set("isAvailable", Value::Bool(value.is_available));
+  result.Set("familyName", Value::String(value.family_name));
+  result.Set("faceName", Value::String(value.face_name));
+  result.Set("postscriptName", Value::String(value.postscript_name));
+  result.Set("weight", Value::Number(static_cast<double>(value.weight)));
+  result.Set("italic", Value::Bool(value.italic));
+  result.Set("isVariable", Value::Bool(value.is_variable));
+  result.Set("minWeight", Value::Number(static_cast<double>(value.min_weight)));
+  result.Set("maxWeight", Value::Number(static_cast<double>(value.max_weight)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_font_face_info_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "FontFaceInfo")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "isAvailable", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_available)) return false;
+  if (!GetField(env, value, "familyName", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->family_name)) return false;
+  if (!GetField(env, value, "faceName", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->face_name)) return false;
+  if (!GetField(env, value, "postscriptName", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->postscript_name)) return false;
+  if (!GetField(env, value, "weight", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->weight)) return false;
+  if (!GetField(env, value, "italic", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->italic)) return false;
+  if (!GetField(env, value, "isVariable", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_variable)) return false;
+  if (!GetField(env, value, "minWeight", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->min_weight)) return false;
+  if (!GetField(env, value, "maxWeight", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->max_weight)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_font_family_capabilities_t& value) {
+  Value result = Value::Object();
+  result.Set("isAvailable", Value::Bool(value.is_available));
+  result.Set("backend", Value::String(value.backend));
+  result.Set("requestedFamily", Value::String(value.requested_family));
+  result.Set("resolvedFamily", Value::String(value.resolved_family));
+  result.Set("weightMatchingMode", Value::Number(static_cast<double>(value.weight_matching_mode)));
+  result.Set("isVariableWeight", Value::Bool(value.is_variable_weight));
+  result.Set("minWeight", Value::Number(static_cast<double>(value.min_weight)));
+  result.Set("maxWeight", Value::Number(static_cast<double>(value.max_weight)));
+  result.Set("supportsItalic", Value::Bool(value.supports_italic));
+  result.Set("fallbackGranularity", Value::Number(static_cast<double>(value.fallback_granularity)));
+  result.Set("faceCount", Value::Number(static_cast<double>(value.face_count)));
+  result.Set("faceNames", CopyStringList(value.face_names));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_font_family_capabilities_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "FontFamilyCapabilities")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "isAvailable", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_available)) return false;
+  if (!GetField(env, value, "backend", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->backend)) return false;
+  if (!GetField(env, value, "requestedFamily", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->requested_family)) return false;
+  if (!GetField(env, value, "resolvedFamily", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->resolved_family)) return false;
+  if (!GetField(env, value, "weightMatchingMode", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->weight_matching_mode)) return false;
+  if (!GetField(env, value, "isVariableWeight", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_variable_weight)) return false;
+  if (!GetField(env, value, "minWeight", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->min_weight)) return false;
+  if (!GetField(env, value, "maxWeight", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->max_weight)) return false;
+  if (!GetField(env, value, "supportsItalic", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->supports_italic)) return false;
+  if (!GetField(env, value, "fallbackGranularity", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->fallback_granularity)) return false;
+  if (!GetField(env, value, "faceCount", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->face_count)) return false;
+  if (!GetOptionalField(env, value, "faceNames", &field)) return false;
+  if (field != nullptr && !GetStringList(env, field, arena, &out->face_names)) return false;
   return true;
 }
 
@@ -898,6 +1227,88 @@ inline Value ToValue(const native_notification_event_t& event) {
   return result;
 }
 
+inline Value ToValue(const native_view_capture_options_t& value) {
+  Value result = Value::Object();
+  result.Set("method", Value::Number(static_cast<double>(value.method)));
+  result.Set("windowSource", Value::BigInt(value.window_source));
+  result.Set("clipToAncestors", Value::Bool(value.clip_to_ancestors));
+  result.Set("preserveTransparency", Value::Bool(value.preserve_transparency));
+  result.Set("includeCursor", Value::Bool(value.include_cursor));
+  result.Set("regionEnabled", Value::Bool(value.region_enabled));
+  result.Set("region", ToValue(value.region));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_view_capture_options_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "ViewCaptureOptions")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "method", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->method)) return false;
+  if (!GetOptionalField(env, value, "windowSource", &field)) return false;
+  if (field != nullptr && !GetHandle(env, field, &out->window_source)) return false;
+  if (!GetField(env, value, "clipToAncestors", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->clip_to_ancestors)) return false;
+  if (!GetField(env, value, "preserveTransparency", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->preserve_transparency)) return false;
+  if (!GetField(env, value, "includeCursor", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->include_cursor)) return false;
+  if (!GetField(env, value, "regionEnabled", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->region_enabled)) return false;
+  if (!GetField(env, value, "region", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->region, arena)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_view_capture_result_t& value) {
+  Value result = Value::Object();
+  result.Set("status", Value::Number(static_cast<double>(value.status)));
+  result.Set("method", Value::Number(static_cast<double>(value.method)));
+  result.Set("viewBackend", Value::Number(static_cast<double>(value.view_backend)));
+  result.Set("image", Value::BigInt(value.image));
+  result.Set("pixelSize", ToValue(value.pixel_size));
+  result.Set("scaleFactor", Value::Number(static_cast<double>(value.scale_factor)));
+  result.Set("pixelFormat", Value::Number(static_cast<double>(value.pixel_format)));
+  result.Set("colorSpace", Value::Number(static_cast<double>(value.color_space)));
+  result.Set("occlusionBehavior", Value::Number(static_cast<double>(value.occlusion_behavior)));
+  result.Set("logicalBounds", ToValue(value.logical_bounds));
+  result.Set("pixelBounds", ToValue(value.pixel_bounds));
+  result.Set("preservesTransparency", Value::Bool(value.preserves_transparency));
+  result.Set("errorMessage", Value::String(value.error_message));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_view_capture_result_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "ViewCaptureResult")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "status", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->status)) return false;
+  if (!GetField(env, value, "method", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->method)) return false;
+  if (!GetField(env, value, "viewBackend", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->view_backend)) return false;
+  if (!GetOptionalField(env, value, "image", &field)) return false;
+  if (field != nullptr && !GetHandle(env, field, &out->image)) return false;
+  if (!GetField(env, value, "pixelSize", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->pixel_size, arena)) return false;
+  if (!GetField(env, value, "scaleFactor", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->scale_factor)) return false;
+  if (!GetField(env, value, "pixelFormat", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->pixel_format)) return false;
+  if (!GetField(env, value, "colorSpace", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->color_space)) return false;
+  if (!GetField(env, value, "occlusionBehavior", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->occlusion_behavior)) return false;
+  if (!GetField(env, value, "logicalBounds", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->logical_bounds, arena)) return false;
+  if (!GetField(env, value, "pixelBounds", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->pixel_bounds, arena)) return false;
+  if (!GetField(env, value, "preservesTransparency", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->preserves_transparency)) return false;
+  if (!GetField(env, value, "errorMessage", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->error_message)) return false;
+  return true;
+}
+
 inline Value ToValue(const native_capture_source_selection_options_t& value) {
   Value result = Value::Object();
   result.Set("allowDisplays", Value::Bool(value.allow_displays));
@@ -1029,6 +1440,7 @@ inline Value ToValue(const native_text_measure_options_t& value) {
   result.Set("lineLimit", Value::Number(static_cast<double>(value.line_limit)));
   result.Set("lineSpacing", Value::Number(static_cast<double>(value.line_spacing)));
   result.Set("tracking", Value::Number(static_cast<double>(value.tracking)));
+  result.Set("truncationMode", Value::Number(static_cast<double>(value.truncation_mode)));
   return result;
 }
 
@@ -1051,6 +1463,8 @@ inline bool FromJs(napi_env env, napi_value value, native_text_measure_options_t
   if (field != nullptr && !GetNumber(env, field, &out->line_spacing)) return false;
   if (!GetField(env, value, "tracking", &field)) return false;
   if (field != nullptr && !GetNumber(env, field, &out->tracking)) return false;
+  if (!GetField(env, value, "truncationMode", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->truncation_mode)) return false;
   return true;
 }
 
@@ -1179,6 +1593,451 @@ inline bool FromJs(napi_env env, napi_value value, native_text_run_t* out, Arena
   return true;
 }
 
+inline Value ToValue(const native_text_layout_options_t& value) {
+  Value result = Value::Object();
+  result.Set("fontFamily", Value::String(value.font_family));
+  result.Set("fontSize", Value::Number(static_cast<double>(value.font_size)));
+  result.Set("fontWeight", Value::Number(static_cast<double>(value.font_weight)));
+  result.Set("italic", Value::Bool(value.italic));
+  result.Set("maxWidth", Value::Number(static_cast<double>(value.max_width)));
+  result.Set("lineLimit", Value::Number(static_cast<double>(value.line_limit)));
+  result.Set("lineHeight", Value::Number(static_cast<double>(value.line_height)));
+  result.Set("lineSpacing", Value::Number(static_cast<double>(value.line_spacing)));
+  result.Set("tracking", Value::Number(static_cast<double>(value.tracking)));
+  result.Set("scaleFactor", Value::Number(static_cast<double>(value.scale_factor)));
+  result.Set("textAlignment", Value::Number(static_cast<double>(value.text_alignment)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_text_layout_options_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "TextLayoutOptions")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "fontFamily", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->font_family)) return false;
+  if (!GetField(env, value, "fontSize", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->font_size)) return false;
+  if (!GetField(env, value, "fontWeight", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->font_weight)) return false;
+  if (!GetField(env, value, "italic", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->italic)) return false;
+  if (!GetField(env, value, "maxWidth", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->max_width)) return false;
+  if (!GetField(env, value, "lineLimit", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->line_limit)) return false;
+  if (!GetField(env, value, "lineHeight", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->line_height)) return false;
+  if (!GetField(env, value, "lineSpacing", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->line_spacing)) return false;
+  if (!GetField(env, value, "tracking", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->tracking)) return false;
+  if (!GetField(env, value, "scaleFactor", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->scale_factor)) return false;
+  if (!GetField(env, value, "textAlignment", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->text_alignment)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_text_layout_metrics_t& value) {
+  Value result = Value::Object();
+  result.Set("valid", Value::Bool(value.valid));
+  result.Set("backend", Value::Number(static_cast<double>(value.backend)));
+  result.Set("scaleFactor", Value::Number(static_cast<double>(value.scale_factor)));
+  result.Set("size", ToValue(value.size));
+  result.Set("lineCount", Value::Number(static_cast<double>(value.line_count)));
+  result.Set("firstBaseline", Value::Number(static_cast<double>(value.first_baseline)));
+  result.Set("lastBaseline", Value::Number(static_cast<double>(value.last_baseline)));
+  result.Set("logicalBounds", ToValue(value.logical_bounds));
+  result.Set("inkBounds", ToValue(value.ink_bounds));
+  result.Set("contentInsets", ToValue(value.content_insets));
+  result.Set("clipMargins", ToValue(value.clip_margins));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_text_layout_metrics_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "TextLayoutMetrics")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "valid", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->valid)) return false;
+  if (!GetField(env, value, "backend", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->backend)) return false;
+  if (!GetField(env, value, "scaleFactor", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->scale_factor)) return false;
+  if (!GetField(env, value, "size", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->size, arena)) return false;
+  if (!GetField(env, value, "lineCount", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->line_count)) return false;
+  if (!GetField(env, value, "firstBaseline", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->first_baseline)) return false;
+  if (!GetField(env, value, "lastBaseline", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->last_baseline)) return false;
+  if (!GetField(env, value, "logicalBounds", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->logical_bounds, arena)) return false;
+  if (!GetField(env, value, "inkBounds", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->ink_bounds, arena)) return false;
+  if (!GetField(env, value, "contentInsets", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->content_insets, arena)) return false;
+  if (!GetField(env, value, "clipMargins", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->clip_margins, arena)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_text_metrics_t& value) {
+  Value result = Value::Object();
+  result.Set("valid", Value::Bool(value.valid));
+  result.Set("backend", Value::Number(static_cast<double>(value.backend)));
+  result.Set("inkSource", Value::Number(static_cast<double>(value.ink_source)));
+  result.Set("hasInk", Value::Bool(value.has_ink));
+  result.Set("isTruncated", Value::Bool(value.is_truncated));
+  result.Set("lineCount", Value::Number(static_cast<double>(value.line_count)));
+  result.Set("firstBaseline", Value::Number(static_cast<double>(value.first_baseline)));
+  result.Set("lastBaseline", Value::Number(static_cast<double>(value.last_baseline)));
+  result.Set("layoutBounds", ToValue(value.layout_bounds));
+  result.Set("inkBounds", ToValue(value.ink_bounds));
+  result.Set("clippedInkBounds", ToValue(value.clipped_ink_bounds));
+  result.Set("inkOverhang", ToValue(value.ink_overhang));
+  result.Set("safetyMargin", ToValue(value.safety_margin));
+  result.Set("measuredSize", ToValue(value.measured_size));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_text_metrics_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "TextMetrics")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "valid", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->valid)) return false;
+  if (!GetField(env, value, "backend", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->backend)) return false;
+  if (!GetField(env, value, "inkSource", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->ink_source)) return false;
+  if (!GetField(env, value, "hasInk", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->has_ink)) return false;
+  if (!GetField(env, value, "isTruncated", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_truncated)) return false;
+  if (!GetField(env, value, "lineCount", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->line_count)) return false;
+  if (!GetField(env, value, "firstBaseline", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->first_baseline)) return false;
+  if (!GetField(env, value, "lastBaseline", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->last_baseline)) return false;
+  if (!GetField(env, value, "layoutBounds", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->layout_bounds, arena)) return false;
+  if (!GetField(env, value, "inkBounds", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->ink_bounds, arena)) return false;
+  if (!GetField(env, value, "clippedInkBounds", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->clipped_ink_bounds, arena)) return false;
+  if (!GetField(env, value, "inkOverhang", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->ink_overhang, arena)) return false;
+  if (!GetField(env, value, "safetyMargin", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->safety_margin, arena)) return false;
+  if (!GetField(env, value, "measuredSize", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->measured_size, arena)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_view_text_diagnostics_t& value) {
+  Value result = Value::Object();
+  result.Set("isTextControl", Value::Bool(value.is_text_control));
+  result.Set("available", Value::Bool(value.available));
+  result.Set("isSecure", Value::Bool(value.is_secure));
+  result.Set("requestedFontFamily", Value::String(value.requested_font_family));
+  result.Set("hasActualFontFamily", Value::Bool(value.has_actual_font_family));
+  result.Set("actualFontFamily", Value::String(value.actual_font_family));
+  result.Set("hasFontFallback", Value::Bool(value.has_font_fallback));
+  result.Set("isFontFallback", Value::Bool(value.is_font_fallback));
+  result.Set("hasActualFontWeight", Value::Bool(value.has_actual_font_weight));
+  result.Set("actualFontWeight", Value::Number(static_cast<double>(value.actual_font_weight)));
+  result.Set("hasActualFontSize", Value::Bool(value.has_actual_font_size));
+  result.Set("actualFontSize", Value::Number(static_cast<double>(value.actual_font_size)));
+  result.Set("hasLineCount", Value::Bool(value.has_line_count));
+  result.Set("lineCount", Value::Number(static_cast<double>(value.line_count)));
+  result.Set("hasBaselines", Value::Bool(value.has_baselines));
+  result.Set("firstBaseline", Value::Number(static_cast<double>(value.first_baseline)));
+  result.Set("lastBaseline", Value::Number(static_cast<double>(value.last_baseline)));
+  result.Set("hasInkBounds", Value::Bool(value.has_ink_bounds));
+  result.Set("inkBounds", ToValue(value.ink_bounds));
+  result.Set("hasLayoutBounds", Value::Bool(value.has_layout_bounds));
+  result.Set("layoutBounds", ToValue(value.layout_bounds));
+  result.Set("hasTruncation", Value::Bool(value.has_truncation));
+  result.Set("isTruncated", Value::Bool(value.is_truncated));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_view_text_diagnostics_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "ViewTextDiagnostics")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "isTextControl", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_text_control)) return false;
+  if (!GetField(env, value, "available", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->available)) return false;
+  if (!GetField(env, value, "isSecure", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_secure)) return false;
+  if (!GetField(env, value, "requestedFontFamily", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->requested_font_family)) return false;
+  if (!GetField(env, value, "hasActualFontFamily", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->has_actual_font_family)) return false;
+  if (!GetField(env, value, "actualFontFamily", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->actual_font_family)) return false;
+  if (!GetField(env, value, "hasFontFallback", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->has_font_fallback)) return false;
+  if (!GetField(env, value, "isFontFallback", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_font_fallback)) return false;
+  if (!GetField(env, value, "hasActualFontWeight", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->has_actual_font_weight)) return false;
+  if (!GetField(env, value, "actualFontWeight", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->actual_font_weight)) return false;
+  if (!GetField(env, value, "hasActualFontSize", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->has_actual_font_size)) return false;
+  if (!GetField(env, value, "actualFontSize", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->actual_font_size)) return false;
+  if (!GetField(env, value, "hasLineCount", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->has_line_count)) return false;
+  if (!GetField(env, value, "lineCount", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->line_count)) return false;
+  if (!GetField(env, value, "hasBaselines", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->has_baselines)) return false;
+  if (!GetField(env, value, "firstBaseline", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->first_baseline)) return false;
+  if (!GetField(env, value, "lastBaseline", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->last_baseline)) return false;
+  if (!GetField(env, value, "hasInkBounds", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->has_ink_bounds)) return false;
+  if (!GetField(env, value, "inkBounds", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->ink_bounds, arena)) return false;
+  if (!GetField(env, value, "hasLayoutBounds", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->has_layout_bounds)) return false;
+  if (!GetField(env, value, "layoutBounds", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->layout_bounds, arena)) return false;
+  if (!GetField(env, value, "hasTruncation", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->has_truncation)) return false;
+  if (!GetField(env, value, "isTruncated", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_truncated)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_view_diagnostics_t& value) {
+  Value result = Value::Object();
+  result.Set("valid", Value::Bool(value.valid));
+  result.Set("mounted", Value::Bool(value.mounted));
+  result.Set("isVisible", Value::Bool(value.is_visible));
+  result.Set("viewId", Value::Number(static_cast<double>(value.view_id)));
+  result.Set("requestedBackend", Value::Number(static_cast<double>(value.requested_backend)));
+  result.Set("actualBackend", Value::Number(static_cast<double>(value.actual_backend)));
+  result.Set("backendFellBack", Value::Bool(value.backend_fell_back));
+  result.Set("backendName", Value::String(value.backend_name));
+  result.Set("hasWindowScaleFactor", Value::Bool(value.has_window_scale_factor));
+  result.Set("windowScaleFactor", Value::Number(static_cast<double>(value.window_scale_factor)));
+  result.Set("hasRequestedFrame", Value::Bool(value.has_requested_frame));
+  result.Set("requestedFrame", ToValue(value.requested_frame));
+  result.Set("hasActualFrame", Value::Bool(value.has_actual_frame));
+  result.Set("actualFrame", ToValue(value.actual_frame));
+  result.Set("hasBoundsInRoot", Value::Bool(value.has_bounds_in_root));
+  result.Set("boundsInRoot", ToValue(value.bounds_in_root));
+  result.Set("hasVisibleBounds", Value::Bool(value.has_visible_bounds));
+  result.Set("visibleBoundsInRoot", ToValue(value.visible_bounds_in_root));
+  result.Set("hasScreenBounds", Value::Bool(value.has_screen_bounds));
+  result.Set("screenBounds", ToValue(value.screen_bounds));
+  result.Set("hasVisibleScreenBounds", Value::Bool(value.has_visible_screen_bounds));
+  result.Set("visibleScreenBounds", ToValue(value.visible_screen_bounds));
+  result.Set("clippedByParent", Value::Bool(value.clipped_by_parent));
+  result.Set("hasParentClipBounds", Value::Bool(value.has_parent_clip_bounds));
+  result.Set("parentClipBoundsInRoot", ToValue(value.parent_clip_bounds_in_root));
+  result.Set("insideScrollViewport", Value::Bool(value.inside_scroll_viewport));
+  result.Set("scrollViewportDepth", Value::Number(static_cast<double>(value.scroll_viewport_depth)));
+  result.Set("clippedByScrollViewport", Value::Bool(value.clipped_by_scroll_viewport));
+  result.Set("hasScrollViewportBounds", Value::Bool(value.has_scroll_viewport_bounds));
+  result.Set("scrollViewportBoundsInRoot", ToValue(value.scroll_viewport_bounds_in_root));
+  result.Set("hasContentOverflow", Value::Bool(value.has_content_overflow));
+  result.Set("clippedBySelfOverflow", Value::Bool(value.clipped_by_self_overflow));
+  result.Set("overflowsHorizontally", Value::Bool(value.overflows_horizontally));
+  result.Set("overflowsVertically", Value::Bool(value.overflows_vertically));
+  result.Set("text", ToValue(value.text));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_view_diagnostics_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "ViewDiagnostics")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "valid", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->valid)) return false;
+  if (!GetField(env, value, "mounted", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->mounted)) return false;
+  if (!GetField(env, value, "isVisible", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->is_visible)) return false;
+  if (!GetField(env, value, "viewId", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->view_id)) return false;
+  if (!GetField(env, value, "requestedBackend", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->requested_backend)) return false;
+  if (!GetField(env, value, "actualBackend", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->actual_backend)) return false;
+  if (!GetField(env, value, "backendFellBack", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->backend_fell_back)) return false;
+  if (!GetField(env, value, "backendName", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->backend_name)) return false;
+  if (!GetField(env, value, "hasWindowScaleFactor", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->has_window_scale_factor)) return false;
+  if (!GetField(env, value, "windowScaleFactor", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->window_scale_factor)) return false;
+  if (!GetField(env, value, "hasRequestedFrame", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->has_requested_frame)) return false;
+  if (!GetField(env, value, "requestedFrame", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->requested_frame, arena)) return false;
+  if (!GetField(env, value, "hasActualFrame", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->has_actual_frame)) return false;
+  if (!GetField(env, value, "actualFrame", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->actual_frame, arena)) return false;
+  if (!GetField(env, value, "hasBoundsInRoot", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->has_bounds_in_root)) return false;
+  if (!GetField(env, value, "boundsInRoot", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->bounds_in_root, arena)) return false;
+  if (!GetField(env, value, "hasVisibleBounds", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->has_visible_bounds)) return false;
+  if (!GetField(env, value, "visibleBoundsInRoot", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->visible_bounds_in_root, arena)) return false;
+  if (!GetField(env, value, "hasScreenBounds", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->has_screen_bounds)) return false;
+  if (!GetField(env, value, "screenBounds", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->screen_bounds, arena)) return false;
+  if (!GetField(env, value, "hasVisibleScreenBounds", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->has_visible_screen_bounds)) return false;
+  if (!GetField(env, value, "visibleScreenBounds", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->visible_screen_bounds, arena)) return false;
+  if (!GetField(env, value, "clippedByParent", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->clipped_by_parent)) return false;
+  if (!GetField(env, value, "hasParentClipBounds", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->has_parent_clip_bounds)) return false;
+  if (!GetField(env, value, "parentClipBoundsInRoot", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->parent_clip_bounds_in_root, arena)) return false;
+  if (!GetField(env, value, "insideScrollViewport", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->inside_scroll_viewport)) return false;
+  if (!GetField(env, value, "scrollViewportDepth", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->scroll_viewport_depth)) return false;
+  if (!GetField(env, value, "clippedByScrollViewport", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->clipped_by_scroll_viewport)) return false;
+  if (!GetField(env, value, "hasScrollViewportBounds", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->has_scroll_viewport_bounds)) return false;
+  if (!GetField(env, value, "scrollViewportBoundsInRoot", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->scroll_viewport_bounds_in_root, arena)) return false;
+  if (!GetField(env, value, "hasContentOverflow", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->has_content_overflow)) return false;
+  if (!GetField(env, value, "clippedBySelfOverflow", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->clipped_by_self_overflow)) return false;
+  if (!GetField(env, value, "overflowsHorizontally", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->overflows_horizontally)) return false;
+  if (!GetField(env, value, "overflowsVertically", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->overflows_vertically)) return false;
+  if (!GetField(env, value, "text", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->text, arena)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_control_measure_options_t& value) {
+  Value result = Value::Object();
+  result.Set("kind", Value::Number(static_cast<double>(value.kind)));
+  result.Set("text", Value::String(value.text));
+  result.Set("fontFamily", Value::String(value.font_family));
+  result.Set("fontSize", Value::Number(static_cast<double>(value.font_size)));
+  result.Set("fontWeight", Value::Number(static_cast<double>(value.font_weight)));
+  result.Set("italic", Value::Bool(value.italic));
+  result.Set("checked", Value::Bool(value.checked));
+  result.Set("selectedIndex", Value::Number(static_cast<double>(value.selected_index)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_control_measure_options_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "ControlMeasureOptions")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "kind", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->kind)) return false;
+  if (!GetField(env, value, "text", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->text)) return false;
+  if (!GetField(env, value, "fontFamily", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->font_family)) return false;
+  if (!GetField(env, value, "fontSize", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->font_size)) return false;
+  if (!GetField(env, value, "fontWeight", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->font_weight)) return false;
+  if (!GetField(env, value, "italic", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->italic)) return false;
+  if (!GetField(env, value, "checked", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->checked)) return false;
+  if (!GetField(env, value, "selectedIndex", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->selected_index)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_control_measure_result_t& value) {
+  Value result = Value::Object();
+  result.Set("valid", Value::Bool(value.valid));
+  result.Set("backend", Value::Number(static_cast<double>(value.backend)));
+  result.Set("naturalSize", ToValue(value.natural_size));
+  result.Set("hasMinimumSize", Value::Bool(value.has_minimum_size));
+  result.Set("minimumSize", ToValue(value.minimum_size));
+  result.Set("hasContentInsets", Value::Bool(value.has_content_insets));
+  result.Set("contentInsets", ToValue(value.content_insets));
+  result.Set("hasBaseline", Value::Bool(value.has_baseline));
+  result.Set("baselineFromTop", Value::Number(static_cast<double>(value.baseline_from_top)));
+  result.Set("scaleFactor", Value::Number(static_cast<double>(value.scale_factor)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_control_measure_result_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "ControlMeasureResult")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "valid", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->valid)) return false;
+  if (!GetField(env, value, "backend", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->backend)) return false;
+  if (!GetField(env, value, "naturalSize", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->natural_size, arena)) return false;
+  if (!GetField(env, value, "hasMinimumSize", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->has_minimum_size)) return false;
+  if (!GetField(env, value, "minimumSize", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->minimum_size, arena)) return false;
+  if (!GetField(env, value, "hasContentInsets", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->has_content_insets)) return false;
+  if (!GetField(env, value, "contentInsets", &field)) return false;
+  if (field != nullptr && !FromJs(env, field, &out->content_insets, arena)) return false;
+  if (!GetField(env, value, "hasBaseline", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->has_baseline)) return false;
+  if (!GetField(env, value, "baselineFromTop", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->baseline_from_top)) return false;
+  if (!GetField(env, value, "scaleFactor", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->scale_factor)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_view_interaction_state_t& value) {
+  Value result = Value::Object();
+  result.Set("hovered", Value::Number(static_cast<double>(value.hovered)));
+  result.Set("pressed", Value::Number(static_cast<double>(value.pressed)));
+  result.Set("disabled", Value::Number(static_cast<double>(value.disabled)));
+  result.Set("focused", Value::Number(static_cast<double>(value.focused)));
+  result.Set("windowFocused", Value::Number(static_cast<double>(value.window_focused)));
+  result.Set("checked", Value::Number(static_cast<double>(value.checked)));
+  result.Set("selected", Value::Number(static_cast<double>(value.selected)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_view_interaction_state_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "ViewInteractionState")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "hovered", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->hovered)) return false;
+  if (!GetField(env, value, "pressed", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->pressed)) return false;
+  if (!GetField(env, value, "disabled", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->disabled)) return false;
+  if (!GetField(env, value, "focused", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->focused)) return false;
+  if (!GetField(env, value, "windowFocused", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->window_focused)) return false;
+  if (!GetField(env, value, "checked", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->checked)) return false;
+  if (!GetField(env, value, "selected", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->selected)) return false;
+  return true;
+}
+
 inline Value ToValue(const native_view_event_t& event) {
   Value result = Value::Object();
   switch (event.type) {
@@ -1187,6 +2046,10 @@ inline Value ToValue(const native_view_event_t& event) {
       break;
     case NATIVE_VIEW_EVENT_TYPE_BLURRED:
       result.Set("type", Value::String("blurred"));
+      break;
+    case NATIVE_VIEW_EVENT_TYPE_INTERACTION_STATE_CHANGED:
+      result.Set("type", Value::String("interactionStateChanged"));
+      result.Set("state", ToValue(event.data.interaction_state_changed.state));
       break;
     case NATIVE_VIEW_EVENT_TYPE_BUTTON_CLICKED:
       result.Set("type", Value::String("buttonClicked"));
@@ -1244,6 +2107,15 @@ inline Value ToValue(const native_view_event_t& event) {
       result.Set("type", Value::String("textViewPasteRequested"));
       result.Set("request", Value::BigInt(event.data.text_view_paste_requested.request));
       break;
+    case NATIVE_VIEW_EVENT_TYPE_FRAME_NOTIFICATION:
+      result.Set("type", Value::String("frameNotification"));
+      result.Set("updateId", Value::Number(static_cast<double>(event.data.frame_notification.update_id)));
+      result.Set("presentedUpdateId", Value::Number(static_cast<double>(event.data.frame_notification.presented_update_id)));
+      result.Set("backend", Value::Number(static_cast<double>(event.data.frame_notification.backend)));
+      result.Set("requestedStage", Value::Number(static_cast<double>(event.data.frame_notification.requested_stage)));
+      result.Set("reachedStage", Value::Number(static_cast<double>(event.data.frame_notification.reached_stage)));
+      result.Set("status", Value::Number(static_cast<double>(event.data.frame_notification.status)));
+      break;
     default:
       return Value::Null();
   }
@@ -1297,6 +2169,46 @@ inline bool FromJs(napi_env env, napi_value value, native_gradient_stop_t* out, 
   if (field != nullptr && !FromJs(env, field, &out->color, arena)) return false;
   if (!GetField(env, value, "location", &field)) return false;
   if (field != nullptr && !GetNumber(env, field, &out->location)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_stroke_dash_t& value) {
+  Value result = Value::Object();
+  result.Set("length", Value::Number(static_cast<double>(value.length)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_stroke_dash_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "StrokeDash")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "length", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->length)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_canvas_stroke_style_t& value) {
+  Value result = Value::Object();
+  result.Set("width", Value::Number(static_cast<double>(value.width)));
+  result.Set("lineCap", Value::Number(static_cast<double>(value.line_cap)));
+  result.Set("lineJoin", Value::Number(static_cast<double>(value.line_join)));
+  result.Set("miterLimit", Value::Number(static_cast<double>(value.miter_limit)));
+  result.Set("dashPhase", Value::Number(static_cast<double>(value.dash_phase)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_canvas_stroke_style_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "CanvasStrokeStyle")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "width", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->width)) return false;
+  if (!GetField(env, value, "lineCap", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->line_cap)) return false;
+  if (!GetField(env, value, "lineJoin", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->line_join)) return false;
+  if (!GetField(env, value, "miterLimit", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->miter_limit)) return false;
+  if (!GetField(env, value, "dashPhase", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->dash_phase)) return false;
   return true;
 }
 
@@ -1408,6 +2320,18 @@ inline Value ToValue(const native_window_event_t& event) {
       result.Set("type", Value::String("safeAreaInsetsChanged"));
       result.Set("safeAreaInsets", ToValue(event.data.safe_area_insets_changed.safe_area_insets));
       result.Set("keyboardInsets", ToValue(event.data.safe_area_insets_changed.keyboard_insets));
+      break;
+    case NATIVE_WINDOW_EVENT_TYPE_BECAME_KEY:
+      result.Set("type", Value::String("becameKey"));
+      break;
+    case NATIVE_WINDOW_EVENT_TYPE_RESIGNED_KEY:
+      result.Set("type", Value::String("resignedKey"));
+      break;
+    case NATIVE_WINDOW_EVENT_TYPE_BECAME_MAIN:
+      result.Set("type", Value::String("becameMain"));
+      break;
+    case NATIVE_WINDOW_EVENT_TYPE_RESIGNED_MAIN:
+      result.Set("type", Value::String("resignedMain"));
       break;
     default:
       return Value::Null();

@@ -524,8 +524,15 @@
           "key": "Window::IsFocused",
           "kind": "method",
           "doc": {
-            "summary": "Checks if the window currently has keyboard focus.",
-            "returns": "true if the window has focus, false otherwise"
+            "summary": "Checks whether this window currently has keyboard input focus.",
+            "details": "This is a strictly read-only query that never activates the application or steals focus. Focus is modeled across four distinct concepts:\n- Application activation: `Application::IsActive()`\n- Window focus: `Window::IsFocused()` / `WindowManager::GetFocused()`\n- Native key / main window roles (where natively defined): `Window::IsKeyWindow()`, `Window::IsMainWindow()`\n- Child control focus inside a window: `View::IsFocused()`\n\nOnce native focus transitions settle, `IsFocused()` agrees with `WindowFocusedEvent` and `WindowBlurredEvent`.",
+            "returns": "true if this window currently receives keyboard input focus; false if unfocused, closed, or unavailable.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Maps to `NSWindow.isKeyWindow` (false when closed). A non-activating panel can be focused/key while `Application::IsActive()` is false and another document window remains the main window (`IsMainWindow()`).\n- Windows: ✅ Fully supported - True when this top-level HWND is the foreground window and thread keyboard focus resides on it or one of its descendants (for both Classic Win32 and WinUI 3 windows).\n- Linux: ✅ Fully supported - Maps to `gtk_window_is_active()` (GTK 3/4).\n- Android: ⚠️ Partial - True when the wrapped Activity window currently has window focus (`hasWindowFocus()`).\n- iOS: ✅ Fully supported - Maps to `UIWindow.isKeyWindow`.\n- OpenHarmony: ✅ Supported - True when the attached native window reports focused state from the host SDK."
+              }
+            ]
           },
           "signatures": {
             "cpp": {
@@ -559,6 +566,200 @@
             "swift": {
               "name": "isFocused",
               "signature": "var isFocused: Bool"
+            }
+          }
+        },
+        {
+          "key": "Window::IsKeyWindow",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks whether this window is natively the application's key window.",
+            "details": "A key window is the native window receiving keyboard input on platforms that explicitly define a key-window role (AppKit `NSWindow.isKeyWindow` on macOS and UIKit `UIWindow.isKeyWindow` on iOS). On platforms without an independent key-window concept, this method does not fabricate or alias `IsFocused()`: check `IsKeyWindowSupported()` and use `IsFocused()` / `WindowManager::GetFocused()` instead.\n\nThis is a strictly read-only query that never activates the application or steals focus. Once transitions settle on supported platforms, it agrees with `WindowBecameKeyEvent` and `WindowResignedKeyEvent`.",
+            "returns": "true if the platform supports key windows and this window is currently the native key window; false otherwise (including on all platforms where `IsKeyWindowSupported()` is false).",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Reads `NSWindow.isKeyWindow` (false when closed).\n- Windows: ❌ Not supported - No independent key-window concept; always returns false.\n- Linux: ❌ Not supported - No independent key-window concept; always returns false.\n- Android: ❌ Not supported - Always returns false.\n- iOS: ✅ Fully supported - Reads `UIWindow.isKeyWindow`.\n- OpenHarmony: ❌ Not supported - Always returns false."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsKeyWindow",
+              "signature": "bool IsKeyWindow() const"
+            },
+            "csharp": {
+              "name": "IsKeyWindow",
+              "signature": "public bool IsKeyWindow"
+            },
+            "dart": {
+              "name": "isKeyWindow",
+              "signature": "bool get isKeyWindow"
+            },
+            "go": {
+              "name": "IsKeyWindow",
+              "signature": "func (w *Window) IsKeyWindow() bool"
+            },
+            "js": {
+              "name": "isKeyWindow",
+              "signature": "get isKeyWindow(): boolean"
+            },
+            "python": {
+              "name": "is_key_window",
+              "signature": "@property\ndef is_key_window(self) -> bool:"
+            },
+            "rust": {
+              "name": "is_key_window",
+              "signature": "pub fn is_key_window(&self) -> bool"
+            },
+            "swift": {
+              "name": "isKeyWindow",
+              "signature": "var isKeyWindow: Bool"
+            }
+          }
+        },
+        {
+          "key": "Window::IsKeyWindowSupported",
+          "kind": "static",
+          "doc": {
+            "summary": "Checks whether this platform natively defines a key-window role.",
+            "returns": "true on macOS and iOS; false on Windows, Linux, Android, and OpenHarmony.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "IsKeyWindow() for semantics and event pairing."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsKeyWindowSupported",
+              "signature": "static bool IsKeyWindowSupported()"
+            },
+            "csharp": {
+              "name": "IsKeyWindowSupported",
+              "signature": "public static bool IsKeyWindowSupported()"
+            },
+            "dart": {
+              "name": "isKeyWindowSupported",
+              "signature": "static bool isKeyWindowSupported()"
+            },
+            "go": {
+              "name": "WindowIsKeyWindowSupported",
+              "signature": "func WindowIsKeyWindowSupported() bool"
+            },
+            "js": {
+              "name": "isKeyWindowSupported",
+              "signature": "static isKeyWindowSupported(): boolean"
+            },
+            "python": {
+              "name": "is_key_window_supported",
+              "signature": "@staticmethod\ndef is_key_window_supported() -> bool:"
+            },
+            "rust": {
+              "name": "is_key_window_supported",
+              "signature": "pub fn is_key_window_supported() -> bool"
+            },
+            "swift": {
+              "name": "isKeyWindowSupported",
+              "signature": "static func isKeyWindowSupported() -> Bool"
+            }
+          }
+        },
+        {
+          "key": "Window::IsMainWindow",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks whether this window is natively the application's main window.",
+            "details": "On macOS, AppKit distinguishes the **main window** (`NSWindow.isMainWindow`, the primary document/content window of the active application that drives main-menu commands) from the **key window** (`NSWindow.isKeyWindow`, which may temporarily be an auxiliary panel, inspector, or non-activating popup while the document window remains main). This is distinct from `Application::GetPrimaryWindow()` (a static application-configured window reference) and from `Window::IsFocused()`.\n\nOn platforms without a native main-window role, this method does not fabricate or alias `IsFocused()` or `Application::GetPrimaryWindow()`: check `IsMainWindowSupported()` first.\n\nThis is a strictly read-only query that never activates the application or steals focus. Once transitions settle on macOS, it agrees with `WindowBecameMainEvent` and `WindowResignedMainEvent`.",
+            "returns": "true if the platform supports native main windows and this window is currently the native main window; false otherwise (including on all platforms where `IsMainWindowSupported()` is false).",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Reads `NSWindow.isMainWindow` (false when closed).\n- Windows: ❌ Not supported - No independent main-window concept; always returns false.\n- Linux: ❌ Not supported - No independent main-window concept; always returns false.\n- Android: ❌ Not supported - Always returns false.\n- iOS: ❌ Not supported - Always returns false.\n- OpenHarmony: ❌ Not supported - Always returns false."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsMainWindow",
+              "signature": "bool IsMainWindow() const"
+            },
+            "csharp": {
+              "name": "IsMainWindow",
+              "signature": "public bool IsMainWindow"
+            },
+            "dart": {
+              "name": "isMainWindow",
+              "signature": "bool get isMainWindow"
+            },
+            "go": {
+              "name": "IsMainWindow",
+              "signature": "func (w *Window) IsMainWindow() bool"
+            },
+            "js": {
+              "name": "isMainWindow",
+              "signature": "get isMainWindow(): boolean"
+            },
+            "python": {
+              "name": "is_main_window",
+              "signature": "@property\ndef is_main_window(self) -> bool:"
+            },
+            "rust": {
+              "name": "is_main_window",
+              "signature": "pub fn is_main_window(&self) -> bool"
+            },
+            "swift": {
+              "name": "isMainWindow",
+              "signature": "var isMainWindow: Bool"
+            }
+          }
+        },
+        {
+          "key": "Window::IsMainWindowSupported",
+          "kind": "static",
+          "doc": {
+            "summary": "Checks whether this platform natively defines a main-window role.",
+            "returns": "true on macOS; false on Windows, Linux, Android, iOS, and OpenHarmony.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "IsMainWindow() for semantics and event pairing."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsMainWindowSupported",
+              "signature": "static bool IsMainWindowSupported()"
+            },
+            "csharp": {
+              "name": "IsMainWindowSupported",
+              "signature": "public static bool IsMainWindowSupported()"
+            },
+            "dart": {
+              "name": "isMainWindowSupported",
+              "signature": "static bool isMainWindowSupported()"
+            },
+            "go": {
+              "name": "WindowIsMainWindowSupported",
+              "signature": "func WindowIsMainWindowSupported() bool"
+            },
+            "js": {
+              "name": "isMainWindowSupported",
+              "signature": "static isMainWindowSupported(): boolean"
+            },
+            "python": {
+              "name": "is_main_window_supported",
+              "signature": "@staticmethod\ndef is_main_window_supported() -> bool:"
+            },
+            "rust": {
+              "name": "is_main_window_supported",
+              "signature": "pub fn is_main_window_supported() -> bool"
+            },
+            "swift": {
+              "name": "isMainWindowSupported",
+              "signature": "static func isMainWindowSupported() -> Bool"
             }
           }
         },
@@ -718,7 +919,7 @@
             "notes": [
               {
                 "kind": "note",
-                "text": "Platform availability:\n- macOS: ✅ Fully supported - Resigns first responder via `makeFirstResponder:nil`.\n- Windows: ✅ Fully supported - Clears thread keyboard focus when a child of this window is focused.\n- Linux: ✅ Fully supported - Calls `gtk_window_set_focus(window, nullptr)`.\n- Android: ❌ Not applicable - Always ignored.\n- iOS: ❌ Not applicable - Always ignored.\n- OpenHarmony: ❌ Not applicable - Always ignored."
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Resigns first responder via `makeFirstResponder:nil`.\n- Windows: ✅ Fully supported - Moves thread keyboard focus from a focused child control back to this top-level window (preserving `Window::IsFocused()` when focusable), or clears it if the window is non-focusable.\n- Linux: ✅ Fully supported - Calls `gtk_window_set_focus(window, nullptr)`.\n- Android: ❌ Not applicable - Always ignored.\n- iOS: ❌ Not applicable - Always ignored.\n- OpenHarmony: ❌ Not applicable - Always ignored."
               }
             ]
           },
@@ -2322,6 +2523,55 @@
             "swift": {
               "name": "frameInsets",
               "signature": "var frameInsets: EdgeInsets"
+            }
+          }
+        },
+        {
+          "key": "Window::GetScaleFactor",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the window's effective backing pixel scale factor.",
+            "details": "Returns the ratio of physical backing pixels to logical points for this window's current display (for example, `1.0` at 96 DPI / 100%, `1.25` at 125%, `1.5` at 150%, `1.75` at 175%, and `2.0` at 200% / Retina).\n\nThis value is distinct from accessibility text scaling (SystemTypographySnapshot::text_scale_factor): `GetScaleFactor()` maps logical coordinates to physical backing pixels, whereas text scaling adjusts font sizes in logical points. Subscribe to WindowScaleFactorChangedEvent to observe cross-display or system DPI transitions.\n\nWhen nativeapi quantizes logical coordinates or rectangles to integer backing pixels, coordinates use consistent half-up rounding (`floor(logical * scale + 0.5 + 1e-8)`) across both positive and negative values, and rectangle boundaries snap each edge (`left = snap(x)`, `right = snap(x + width)`) so adjacent rectangles share exact physical boundaries without 1-pixel gaps or overlaps.",
+            "returns": "A finite positive scale factor, or `1.0` if the native window is unavailable or destroyed.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Queries `NSWindow.backingScaleFactor` (falling back to the window's `NSScreen.backingScaleFactor`).\n- Windows: ✅ Fully supported - Queries Per-Monitor V2 DPI via `GetDpiForWindow` / `GetDpiForMonitor` divided by 96.0 (shared by both classic Win32 and WinUI 3 windows).\n- Linux: ✅ Fully supported - On GTK 4.12+ queries `gdk_surface_get_scale` for fractional Wayland/compositor scale factors when realized, falling back to `gtk_widget_get_scale_factor`; on GTK 3 queries `gtk_widget_get_scale_factor` / `gdk_window_get_scale_factor`.\n- Android: ✅ Fully supported - Queries `DisplayMetrics.density` for the attached activity window.\n- iOS: ✅ Fully supported - Queries `UIWindow.screen.scale` (falling back to `UIScreen.mainScreen.scale`).\n- OpenHarmony: ✅ Fully supported - Queries the attached window's display density scale factor."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetScaleFactor",
+              "signature": "double GetScaleFactor() const"
+            },
+            "csharp": {
+              "name": "ScaleFactor",
+              "signature": "public double ScaleFactor"
+            },
+            "dart": {
+              "name": "scaleFactor",
+              "signature": "double get scaleFactor"
+            },
+            "go": {
+              "name": "ScaleFactor",
+              "signature": "func (w *Window) ScaleFactor() float64"
+            },
+            "js": {
+              "name": "scaleFactor",
+              "signature": "get scaleFactor(): number"
+            },
+            "python": {
+              "name": "scale_factor",
+              "signature": "@property\ndef scale_factor(self) -> float:"
+            },
+            "rust": {
+              "name": "scale_factor",
+              "signature": "pub fn scale_factor(&self) -> f64"
+            },
+            "swift": {
+              "name": "scaleFactor",
+              "signature": "var scaleFactor: Double"
             }
           }
         },
@@ -10751,8 +11001,14 @@
           "key": "WindowFocusedEvent",
           "kind": "variant",
           "doc": {
-            "summary": "Event class for window focus gained",
-            "details": "This event is emitted when a window gains focus and becomes the active window."
+            "summary": "Event emitted when a window gains keyboard focus.",
+            "details": "Subscribe on the Window instance or on WindowManager. Once focus transitions settle, `Window::IsFocused()` returns true and `WindowManager::GetFocused()` returns this window. On macOS, a non-activating panel emits this event (along with `WindowBecameKeyEvent`) without activating the application or changing the main window.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Emitted on `NSWindowDidBecomeKeyNotification`.\n- Windows: ✅ Fully supported - Emitted when foreground activation moves to this top-level window (both Classic Win32 and WinUI 3 windows).\n- Linux: ✅ Fully supported - Emitted when `gtk_window_is_active()` becomes true.\n- Android: ❌ Not implemented - Never emitted.\n- iOS: ✅ Fully supported - Emitted on `UIWindowDidBecomeKeyNotification`.\n- OpenHarmony: ✅ Supported - Emitted when the attached native window gains focus."
+              }
+            ]
           },
           "signatures": {
             "cpp": {
@@ -10793,8 +11049,14 @@
           "key": "WindowBlurredEvent",
           "kind": "variant",
           "doc": {
-            "summary": "Event class for window focus lost",
-            "details": "This event is emitted when a window loses focus and is no longer the active window."
+            "summary": "Event emitted when a window loses keyboard focus.",
+            "details": "Subscribe on the Window instance or on WindowManager. Once focus transitions settle, `Window::IsFocused()` returns false.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Emitted on `NSWindowDidResignKeyNotification`.\n- Windows: ✅ Fully supported - Emitted when foreground activation leaves this top-level window or when a focused window is destroyed (both Classic Win32 and WinUI 3 windows).\n- Linux: ✅ Fully supported - Emitted when `gtk_window_is_active()` becomes false.\n- Android: ❌ Not implemented - Never emitted.\n- iOS: ✅ Fully supported - Emitted on `UIWindowDidResignKeyNotification`.\n- OpenHarmony: ✅ Supported - Emitted when the attached native window loses focus."
+              }
+            ]
           },
           "signatures": {
             "cpp": {
@@ -11753,11 +12015,11 @@
           "kind": "variant",
           "doc": {
             "summary": "Event class for a change of the window's backing pixel scale factor.",
-            "details": "Emitted when the window moves to a display with a different DPI or when the operating system changes the display scale factor of the window's screen.",
+            "details": "Emitted when the window moves to a display with a different DPI or when the operating system changes the display scale factor of the window's screen. By the time this event is delivered, Window::GetScaleFactor() reflects the new backing scale factor. This event tracks backing pixel scale rather than accessibility text scaling (SystemTypographySnapshot::text_scale_factor).",
             "notes": [
               {
                 "kind": "note",
-                "text": "Platform availability:\n- macOS: ✅ Supported - NSWindowDidChangeBackingPropertiesNotification\n- Windows: ✅ Supported - WM_DPICHANGED and per-window DPI changes\n- Linux: ✅ Supported - GtkWidget scale-factor notifications\n- Android: ❌ Not applicable - Never emitted\n- iOS: ❌ Not applicable - Never emitted\n- OpenHarmony: ✅ Supported - Window density and geometry notifications"
+                "text": "Platform availability:\n- macOS: ✅ Supported - NSWindowDidChangeBackingPropertiesNotification\n- Windows: ✅ Supported - WM_DPICHANGED and per-window DPI changes (both classic Win32 and WinUI 3 windows)\n- Linux: ✅ Supported - GTK 4.12+ `GdkSurface::notify::scale` (fractional) and `GtkWidget::notify::scale-factor` notifications\n- Android: ❌ Not applicable - Never emitted\n- iOS: ❌ Not applicable - Never emitted\n- OpenHarmony: ✅ Supported - Window density and geometry notifications"
               }
             ]
           },
@@ -12109,6 +12371,198 @@
             "swift": {
               "name": "keyboardInsets",
               "signature": "var keyboardInsets: EdgeInsets"
+            }
+          }
+        },
+        {
+          "key": "WindowBecameKeyEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "Event emitted when a window becomes the platform's native key window.",
+            "details": "Subscribe on the Window instance or on WindowManager. Only emitted on platforms where `Window::IsKeyWindowSupported()` is true; never synthesized on platforms without a native key-window role. Once transitions settle, `Window::IsKeyWindow()` returns true and `WindowManager::GetKeyWindow()` returns this window.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Emitted on `NSWindowDidBecomeKeyNotification`.\n- Windows: ❌ Not supported - Never emitted.\n- Linux: ❌ Not supported - Never emitted.\n- Android: ❌ Not supported - Never emitted.\n- iOS: ✅ Fully supported - Emitted on `UIWindowDidBecomeKeyNotification`.\n- OpenHarmony: ❌ Not supported - Never emitted."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "WindowBecameKeyEvent",
+              "signature": "class WindowBecameKeyEvent : public WindowEvent"
+            },
+            "csharp": {
+              "name": "WindowEvent.BecameKey",
+              "signature": "public sealed record BecameKey(uint WindowId) : WindowEvent;"
+            },
+            "dart": {
+              "name": "WindowBecameKeyEvent",
+              "signature": "final class WindowBecameKeyEvent extends WindowEvent"
+            },
+            "go": {
+              "name": "WindowEventBecameKey",
+              "signature": "const WindowEventBecameKey WindowEventType = 20"
+            },
+            "js": {
+              "name": "Extract<WindowEvent, { type: \"becameKey\" }>",
+              "signature": "| { type: \"becameKey\"; windowId: WindowId }"
+            },
+            "python": {
+              "name": "WindowBecameKeyEvent",
+              "signature": "@dataclass(frozen=True)\nclass WindowBecameKeyEvent(WindowEvent):"
+            },
+            "rust": {
+              "name": "WindowEvent::BecameKey",
+              "signature": "BecameKey { window_id: WindowId }"
+            },
+            "swift": {
+              "name": "becameKey",
+              "signature": "case becameKey(windowId: WindowId)"
+            }
+          }
+        },
+        {
+          "key": "WindowResignedKeyEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "Event emitted when a window resigns native key-window status.",
+            "details": "Subscribe on the Window instance or on WindowManager. Only emitted on platforms where `Window::IsKeyWindowSupported()` is true. Once transitions settle, `Window::IsKeyWindow()` returns false.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Emitted on `NSWindowDidResignKeyNotification`.\n- Windows: ❌ Not supported - Never emitted.\n- Linux: ❌ Not supported - Never emitted.\n- Android: ❌ Not supported - Never emitted.\n- iOS: ✅ Fully supported - Emitted on `UIWindowDidResignKeyNotification`.\n- OpenHarmony: ❌ Not supported - Never emitted."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "WindowResignedKeyEvent",
+              "signature": "class WindowResignedKeyEvent : public WindowEvent"
+            },
+            "csharp": {
+              "name": "WindowEvent.ResignedKey",
+              "signature": "public sealed record ResignedKey(uint WindowId) : WindowEvent;"
+            },
+            "dart": {
+              "name": "WindowResignedKeyEvent",
+              "signature": "final class WindowResignedKeyEvent extends WindowEvent"
+            },
+            "go": {
+              "name": "WindowEventResignedKey",
+              "signature": "const WindowEventResignedKey WindowEventType = 21"
+            },
+            "js": {
+              "name": "Extract<WindowEvent, { type: \"resignedKey\" }>",
+              "signature": "| { type: \"resignedKey\"; windowId: WindowId }"
+            },
+            "python": {
+              "name": "WindowResignedKeyEvent",
+              "signature": "@dataclass(frozen=True)\nclass WindowResignedKeyEvent(WindowEvent):"
+            },
+            "rust": {
+              "name": "WindowEvent::ResignedKey",
+              "signature": "ResignedKey { window_id: WindowId }"
+            },
+            "swift": {
+              "name": "resignedKey",
+              "signature": "case resignedKey(windowId: WindowId)"
+            }
+          }
+        },
+        {
+          "key": "WindowBecameMainEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "Event emitted when a window becomes the platform's native main window.",
+            "details": "Subscribe on the Window instance or on WindowManager. Only emitted on platforms where `Window::IsMainWindowSupported()` is true; never synthesized on platforms without a native main-window role. Once transitions settle, `Window::IsMainWindow()` returns true and `WindowManager::GetMainWindow()` returns this window.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Emitted on `NSWindowDidBecomeMainNotification`.\n- Windows: ❌ Not supported - Never emitted.\n- Linux: ❌ Not supported - Never emitted.\n- Android: ❌ Not supported - Never emitted.\n- iOS: ❌ Not supported - Never emitted.\n- OpenHarmony: ❌ Not supported - Never emitted."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "WindowBecameMainEvent",
+              "signature": "class WindowBecameMainEvent : public WindowEvent"
+            },
+            "csharp": {
+              "name": "WindowEvent.BecameMain",
+              "signature": "public sealed record BecameMain(uint WindowId) : WindowEvent;"
+            },
+            "dart": {
+              "name": "WindowBecameMainEvent",
+              "signature": "final class WindowBecameMainEvent extends WindowEvent"
+            },
+            "go": {
+              "name": "WindowEventBecameMain",
+              "signature": "const WindowEventBecameMain WindowEventType = 22"
+            },
+            "js": {
+              "name": "Extract<WindowEvent, { type: \"becameMain\" }>",
+              "signature": "| { type: \"becameMain\"; windowId: WindowId }"
+            },
+            "python": {
+              "name": "WindowBecameMainEvent",
+              "signature": "@dataclass(frozen=True)\nclass WindowBecameMainEvent(WindowEvent):"
+            },
+            "rust": {
+              "name": "WindowEvent::BecameMain",
+              "signature": "BecameMain { window_id: WindowId }"
+            },
+            "swift": {
+              "name": "becameMain",
+              "signature": "case becameMain(windowId: WindowId)"
+            }
+          }
+        },
+        {
+          "key": "WindowResignedMainEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "Event emitted when a window resigns native main-window status.",
+            "details": "Subscribe on the Window instance or on WindowManager. Only emitted on platforms where `Window::IsMainWindowSupported()` is true. Once transitions settle, `Window::IsMainWindow()` returns false.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Emitted on `NSWindowDidResignMainNotification`.\n- Windows: ❌ Not supported - Never emitted.\n- Linux: ❌ Not supported - Never emitted.\n- Android: ❌ Not supported - Never emitted.\n- iOS: ❌ Not supported - Never emitted.\n- OpenHarmony: ❌ Not supported - Never emitted."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "WindowResignedMainEvent",
+              "signature": "class WindowResignedMainEvent : public WindowEvent"
+            },
+            "csharp": {
+              "name": "WindowEvent.ResignedMain",
+              "signature": "public sealed record ResignedMain(uint WindowId) : WindowEvent;"
+            },
+            "dart": {
+              "name": "WindowResignedMainEvent",
+              "signature": "final class WindowResignedMainEvent extends WindowEvent"
+            },
+            "go": {
+              "name": "WindowEventResignedMain",
+              "signature": "const WindowEventResignedMain WindowEventType = 23"
+            },
+            "js": {
+              "name": "Extract<WindowEvent, { type: \"resignedMain\" }>",
+              "signature": "| { type: \"resignedMain\"; windowId: WindowId }"
+            },
+            "python": {
+              "name": "WindowResignedMainEvent",
+              "signature": "@dataclass(frozen=True)\nclass WindowResignedMainEvent(WindowEvent):"
+            },
+            "rust": {
+              "name": "WindowEvent::ResignedMain",
+              "signature": "ResignedMain { window_id: WindowId }"
+            },
+            "swift": {
+              "name": "resignedMain",
+              "signature": "case resignedMain(windowId: WindowId)"
             }
           }
         }

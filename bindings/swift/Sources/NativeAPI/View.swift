@@ -65,6 +65,46 @@ public enum TextAlignment: CInt {
   }
 }
 
+public enum TextVerticalAlignment: CInt {
+  case top = 0
+  case center = 1
+  case bottom = 2
+
+  init(raw: native_text_vertical_alignment_t) {
+    switch raw {
+    case NATIVE_TEXT_VERTICAL_ALIGNMENT_TOP: self = .top
+    case NATIVE_TEXT_VERTICAL_ALIGNMENT_CENTER: self = .center
+    case NATIVE_TEXT_VERTICAL_ALIGNMENT_BOTTOM: self = .bottom
+    default: self = .top
+    }
+  }
+
+  var raw: native_text_vertical_alignment_t {
+    native_text_vertical_alignment_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
+public enum TextTruncationMode: CInt {
+  case tail = 0
+  case head = 1
+  case middle = 2
+  case none = 3
+
+  init(raw: native_text_truncation_mode_t) {
+    switch raw {
+    case NATIVE_TEXT_TRUNCATION_MODE_TAIL: self = .tail
+    case NATIVE_TEXT_TRUNCATION_MODE_HEAD: self = .head
+    case NATIVE_TEXT_TRUNCATION_MODE_MIDDLE: self = .middle
+    case NATIVE_TEXT_TRUNCATION_MODE_NONE: self = .none
+    default: self = .tail
+    }
+  }
+
+  var raw: native_text_truncation_mode_t {
+    native_text_truncation_mode_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
 public enum ViewCursor: CInt {
   case inherit = 0
   case `default` = 1
@@ -115,6 +155,94 @@ public enum ViewBackend: CInt {
   }
 }
 
+public enum TextInkMetricsSource: CInt {
+  case unavailable = 0
+  case nativeGlyphBounds = 1
+  case nativeOverhang = 2
+
+  init(raw: native_text_ink_metrics_source_t) {
+    switch raw {
+    case NATIVE_TEXT_INK_METRICS_SOURCE_UNAVAILABLE: self = .unavailable
+    case NATIVE_TEXT_INK_METRICS_SOURCE_NATIVE_GLYPH_BOUNDS: self = .nativeGlyphBounds
+    case NATIVE_TEXT_INK_METRICS_SOURCE_NATIVE_OVERHANG: self = .nativeOverhang
+    default: self = .unavailable
+    }
+  }
+
+  var raw: native_text_ink_metrics_source_t {
+    native_text_ink_metrics_source_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
+public enum ViewFeature: CInt {
+  case fixedLineHeight = 0
+  case textTruncation = 1
+  case fontWeightResolution = 2
+  case roundedCornerClipping = 3
+  case antialiasing = 4
+  case partialCapture = 5
+  case frameNotification = 6
+
+  init(raw: native_view_feature_t) {
+    switch raw {
+    case NATIVE_VIEW_FEATURE_FIXED_LINE_HEIGHT: self = .fixedLineHeight
+    case NATIVE_VIEW_FEATURE_TEXT_TRUNCATION: self = .textTruncation
+    case NATIVE_VIEW_FEATURE_FONT_WEIGHT_RESOLUTION: self = .fontWeightResolution
+    case NATIVE_VIEW_FEATURE_ROUNDED_CORNER_CLIPPING: self = .roundedCornerClipping
+    case NATIVE_VIEW_FEATURE_ANTIALIASING: self = .antialiasing
+    case NATIVE_VIEW_FEATURE_PARTIAL_CAPTURE: self = .partialCapture
+    case NATIVE_VIEW_FEATURE_FRAME_NOTIFICATION: self = .frameNotification
+    default: self = .fixedLineHeight
+    }
+  }
+
+  var raw: native_view_feature_t {
+    native_view_feature_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
+public enum ViewFeatureSupport: CInt {
+  case unknown = 0
+  case native = 1
+  case approximate = 2
+  case storedOnly = 3
+  case unavailable = 4
+
+  init(raw: native_view_feature_support_t) {
+    switch raw {
+    case NATIVE_VIEW_FEATURE_SUPPORT_UNKNOWN: self = .unknown
+    case NATIVE_VIEW_FEATURE_SUPPORT_NATIVE: self = .native
+    case NATIVE_VIEW_FEATURE_SUPPORT_APPROXIMATE: self = .approximate
+    case NATIVE_VIEW_FEATURE_SUPPORT_STORED_ONLY: self = .storedOnly
+    case NATIVE_VIEW_FEATURE_SUPPORT_UNAVAILABLE: self = .unavailable
+    default: self = .unknown
+    }
+  }
+
+  var raw: native_view_feature_support_t {
+    native_view_feature_support_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
+public enum ControlKind: CInt {
+  case button = 0
+  case checkbox = 1
+  case picker = 2
+
+  init(raw: native_control_kind_t) {
+    switch raw {
+    case NATIVE_CONTROL_KIND_BUTTON: self = .button
+    case NATIVE_CONTROL_KIND_CHECKBOX: self = .checkbox
+    case NATIVE_CONTROL_KIND_PICKER: self = .picker
+    default: self = .button
+    }
+  }
+
+  var raw: native_control_kind_t {
+    native_control_kind_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
 public enum ViewPointerEventKind: CInt {
   case down = 0
   case move = 1
@@ -142,6 +270,27 @@ public enum ViewPointerEventKind: CInt {
   }
 }
 
+public enum ViewStateValue: CInt {
+  case unsupported = 0
+  case notApplicable = 1
+  case inactive = 2
+  case active = 3
+
+  init(raw: native_view_state_value_t) {
+    switch raw {
+    case NATIVE_VIEW_STATE_VALUE_UNSUPPORTED: self = .unsupported
+    case NATIVE_VIEW_STATE_VALUE_NOT_APPLICABLE: self = .notApplicable
+    case NATIVE_VIEW_STATE_VALUE_INACTIVE: self = .inactive
+    case NATIVE_VIEW_STATE_VALUE_ACTIVE: self = .active
+    default: self = .unsupported
+    }
+  }
+
+  var raw: native_view_state_value_t {
+    native_view_state_value_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
 public enum TextViewSubmitMode: CInt {
   case newline = 0
   case `return` = 1
@@ -158,6 +307,60 @@ public enum TextViewSubmitMode: CInt {
 
   var raw: native_text_view_submit_mode_t {
     native_text_view_submit_mode_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
+public enum ViewFrameStage: CInt {
+  case none = 0
+  case layoutCommitted = 1
+  case painted = 2
+  case presented = 3
+  case capturable = 4
+
+  init(raw: native_view_frame_stage_t) {
+    switch raw {
+    case NATIVE_VIEW_FRAME_STAGE_NONE: self = .none
+    case NATIVE_VIEW_FRAME_STAGE_LAYOUT_COMMITTED: self = .layoutCommitted
+    case NATIVE_VIEW_FRAME_STAGE_PAINTED: self = .painted
+    case NATIVE_VIEW_FRAME_STAGE_PRESENTED: self = .presented
+    case NATIVE_VIEW_FRAME_STAGE_CAPTURABLE: self = .capturable
+    default: self = .none
+    }
+  }
+
+  var raw: native_view_frame_stage_t {
+    native_view_frame_stage_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
+public enum ViewFrameNotificationStatus: CInt {
+  case none = 0
+  case completed = 1
+  case coalesced = 2
+  case windowHidden = 3
+  case windowMinimized = 4
+  case windowClosed = 5
+  case viewDetached = 6
+  case unsupported = 7
+  case unavailable = 8
+
+  init(raw: native_view_frame_notification_status_t) {
+    switch raw {
+    case NATIVE_VIEW_FRAME_NOTIFICATION_STATUS_NONE: self = .none
+    case NATIVE_VIEW_FRAME_NOTIFICATION_STATUS_COMPLETED: self = .completed
+    case NATIVE_VIEW_FRAME_NOTIFICATION_STATUS_COALESCED: self = .coalesced
+    case NATIVE_VIEW_FRAME_NOTIFICATION_STATUS_WINDOW_HIDDEN: self = .windowHidden
+    case NATIVE_VIEW_FRAME_NOTIFICATION_STATUS_WINDOW_MINIMIZED: self = .windowMinimized
+    case NATIVE_VIEW_FRAME_NOTIFICATION_STATUS_WINDOW_CLOSED: self = .windowClosed
+    case NATIVE_VIEW_FRAME_NOTIFICATION_STATUS_VIEW_DETACHED: self = .viewDetached
+    case NATIVE_VIEW_FRAME_NOTIFICATION_STATUS_UNSUPPORTED: self = .unsupported
+    case NATIVE_VIEW_FRAME_NOTIFICATION_STATUS_UNAVAILABLE: self = .unavailable
+    default: self = .none
+    }
+  }
+
+  var raw: native_view_frame_notification_status_t {
+    native_view_frame_notification_status_t(rawValue: numericCast(self.rawValue))
   }
 }
 
@@ -193,8 +396,9 @@ public struct TextMeasureOptions {
   public var lineLimit: CInt
   public var lineSpacing: Double
   public var tracking: Double
+  public var truncationMode: TextTruncationMode
 
-  public init(fontFamily: String? = nil, fontSize: Double, fontWeight: CInt, italic: Bool, maxWidth: Double, lineLimit: CInt, lineSpacing: Double, tracking: Double) {
+  public init(fontFamily: String? = nil, fontSize: Double, fontWeight: CInt, italic: Bool, maxWidth: Double, lineLimit: CInt, lineSpacing: Double, tracking: Double, truncationMode: TextTruncationMode) {
     self.fontFamily = fontFamily
     self.fontSize = fontSize
     self.fontWeight = fontWeight
@@ -203,12 +407,13 @@ public struct TextMeasureOptions {
     self.lineLimit = lineLimit
     self.lineSpacing = lineSpacing
     self.tracking = tracking
+    self.truncationMode = truncationMode
   }
 }
 
 extension TextMeasureOptions {
   init(raw: native_text_measure_options_t) {
-    self.init(fontFamily: raw.font_family.map { String(cString: $0) }, fontSize: raw.font_size, fontWeight: raw.font_weight, italic: raw.italic, maxWidth: raw.max_width, lineLimit: raw.line_limit, lineSpacing: raw.line_spacing, tracking: raw.tracking)
+    self.init(fontFamily: raw.font_family.map { String(cString: $0) }, fontSize: raw.font_size, fontWeight: raw.font_weight, italic: raw.italic, maxWidth: raw.max_width, lineLimit: raw.line_limit, lineSpacing: raw.line_spacing, tracking: raw.tracking, truncationMode: TextTruncationMode(raw: raw.truncation_mode))
   }
 
   func toRaw() -> native_text_measure_options_t {
@@ -221,6 +426,7 @@ extension TextMeasureOptions {
     raw.line_limit = self.lineLimit
     raw.line_spacing = self.lineSpacing
     raw.tracking = self.tracking
+    raw.truncation_mode = self.truncationMode.raw
     return raw
   }
 
@@ -396,10 +602,529 @@ extension TextRun {
   }
 }
 
+public struct TextLayoutOptions {
+  public var fontFamily: String?
+  public var fontSize: Double
+  public var fontWeight: CInt
+  public var italic: Bool
+  public var maxWidth: Double
+  public var lineLimit: CInt
+  public var lineHeight: Double
+  public var lineSpacing: Double
+  public var tracking: Double
+  public var scaleFactor: Double
+  public var textAlignment: TextAlignment
+
+  public init(fontFamily: String? = nil, fontSize: Double, fontWeight: CInt, italic: Bool, maxWidth: Double, lineLimit: CInt, lineHeight: Double, lineSpacing: Double, tracking: Double, scaleFactor: Double, textAlignment: TextAlignment) {
+    self.fontFamily = fontFamily
+    self.fontSize = fontSize
+    self.fontWeight = fontWeight
+    self.italic = italic
+    self.maxWidth = maxWidth
+    self.lineLimit = lineLimit
+    self.lineHeight = lineHeight
+    self.lineSpacing = lineSpacing
+    self.tracking = tracking
+    self.scaleFactor = scaleFactor
+    self.textAlignment = textAlignment
+  }
+}
+
+extension TextLayoutOptions {
+  init(raw: native_text_layout_options_t) {
+    self.init(fontFamily: raw.font_family.map { String(cString: $0) }, fontSize: raw.font_size, fontWeight: raw.font_weight, italic: raw.italic, maxWidth: raw.max_width, lineLimit: raw.line_limit, lineHeight: raw.line_height, lineSpacing: raw.line_spacing, tracking: raw.tracking, scaleFactor: raw.scale_factor, textAlignment: TextAlignment(raw: raw.text_alignment))
+  }
+
+  func toRaw() -> native_text_layout_options_t {
+    var raw = native_text_layout_options_t()
+    raw.font_family = self.fontFamily.flatMap { nativeapiStrdup($0) }
+    raw.font_size = self.fontSize
+    raw.font_weight = self.fontWeight
+    raw.italic = self.italic
+    raw.max_width = self.maxWidth
+    raw.line_limit = self.lineLimit
+    raw.line_height = self.lineHeight
+    raw.line_spacing = self.lineSpacing
+    raw.tracking = self.tracking
+    raw.scale_factor = self.scaleFactor
+    raw.text_alignment = self.textAlignment.raw
+    return raw
+  }
+
+  static func releaseRaw(_ raw: inout native_text_layout_options_t) {
+    nativeapiFree(raw.font_family)
+    raw.font_family = nil
+  }
+}
+
+public struct TextLayoutMetrics {
+  public var valid: Bool
+  public var backend: ViewBackend
+  public var scaleFactor: Double
+  public var size: Size
+  public var lineCount: CInt
+  public var firstBaseline: Double
+  public var lastBaseline: Double
+  public var logicalBounds: Rectangle
+  public var inkBounds: Rectangle
+  public var contentInsets: EdgeInsets
+  public var clipMargins: EdgeInsets
+
+  public init(valid: Bool, backend: ViewBackend, scaleFactor: Double, size: Size, lineCount: CInt, firstBaseline: Double, lastBaseline: Double, logicalBounds: Rectangle, inkBounds: Rectangle, contentInsets: EdgeInsets, clipMargins: EdgeInsets) {
+    self.valid = valid
+    self.backend = backend
+    self.scaleFactor = scaleFactor
+    self.size = size
+    self.lineCount = lineCount
+    self.firstBaseline = firstBaseline
+    self.lastBaseline = lastBaseline
+    self.logicalBounds = logicalBounds
+    self.inkBounds = inkBounds
+    self.contentInsets = contentInsets
+    self.clipMargins = clipMargins
+  }
+}
+
+extension TextLayoutMetrics {
+  init(raw: native_text_layout_metrics_t) {
+    self.init(valid: raw.valid, backend: ViewBackend(raw: raw.backend), scaleFactor: raw.scale_factor, size: Size(raw: raw.size), lineCount: raw.line_count, firstBaseline: raw.first_baseline, lastBaseline: raw.last_baseline, logicalBounds: Rectangle(raw: raw.logical_bounds), inkBounds: Rectangle(raw: raw.ink_bounds), contentInsets: EdgeInsets(raw: raw.content_insets), clipMargins: EdgeInsets(raw: raw.clip_margins))
+  }
+
+  func toRaw() -> native_text_layout_metrics_t {
+    var raw = native_text_layout_metrics_t()
+    raw.valid = self.valid
+    raw.backend = self.backend.raw
+    raw.scale_factor = self.scaleFactor
+    raw.size = self.size.toRaw()
+    raw.line_count = self.lineCount
+    raw.first_baseline = self.firstBaseline
+    raw.last_baseline = self.lastBaseline
+    raw.logical_bounds = self.logicalBounds.toRaw()
+    raw.ink_bounds = self.inkBounds.toRaw()
+    raw.content_insets = self.contentInsets.toRaw()
+    raw.clip_margins = self.clipMargins.toRaw()
+    return raw
+  }
+}
+
+public struct TextMetrics {
+  public var valid: Bool
+  public var backend: ViewBackend
+  public var inkSource: TextInkMetricsSource
+  public var hasInk: Bool
+  public var isTruncated: Bool
+  public var lineCount: CInt
+  public var firstBaseline: Double
+  public var lastBaseline: Double
+  public var layoutBounds: Rectangle
+  public var inkBounds: Rectangle
+  public var clippedInkBounds: Rectangle
+  public var inkOverhang: EdgeInsets
+  public var safetyMargin: EdgeInsets
+  public var measuredSize: Size
+
+  public init(valid: Bool, backend: ViewBackend, inkSource: TextInkMetricsSource, hasInk: Bool, isTruncated: Bool, lineCount: CInt, firstBaseline: Double, lastBaseline: Double, layoutBounds: Rectangle, inkBounds: Rectangle, clippedInkBounds: Rectangle, inkOverhang: EdgeInsets, safetyMargin: EdgeInsets, measuredSize: Size) {
+    self.valid = valid
+    self.backend = backend
+    self.inkSource = inkSource
+    self.hasInk = hasInk
+    self.isTruncated = isTruncated
+    self.lineCount = lineCount
+    self.firstBaseline = firstBaseline
+    self.lastBaseline = lastBaseline
+    self.layoutBounds = layoutBounds
+    self.inkBounds = inkBounds
+    self.clippedInkBounds = clippedInkBounds
+    self.inkOverhang = inkOverhang
+    self.safetyMargin = safetyMargin
+    self.measuredSize = measuredSize
+  }
+}
+
+extension TextMetrics {
+  init(raw: native_text_metrics_t) {
+    self.init(valid: raw.valid, backend: ViewBackend(raw: raw.backend), inkSource: TextInkMetricsSource(raw: raw.ink_source), hasInk: raw.has_ink, isTruncated: raw.is_truncated, lineCount: raw.line_count, firstBaseline: raw.first_baseline, lastBaseline: raw.last_baseline, layoutBounds: Rectangle(raw: raw.layout_bounds), inkBounds: Rectangle(raw: raw.ink_bounds), clippedInkBounds: Rectangle(raw: raw.clipped_ink_bounds), inkOverhang: EdgeInsets(raw: raw.ink_overhang), safetyMargin: EdgeInsets(raw: raw.safety_margin), measuredSize: Size(raw: raw.measured_size))
+  }
+
+  func toRaw() -> native_text_metrics_t {
+    var raw = native_text_metrics_t()
+    raw.valid = self.valid
+    raw.backend = self.backend.raw
+    raw.ink_source = self.inkSource.raw
+    raw.has_ink = self.hasInk
+    raw.is_truncated = self.isTruncated
+    raw.line_count = self.lineCount
+    raw.first_baseline = self.firstBaseline
+    raw.last_baseline = self.lastBaseline
+    raw.layout_bounds = self.layoutBounds.toRaw()
+    raw.ink_bounds = self.inkBounds.toRaw()
+    raw.clipped_ink_bounds = self.clippedInkBounds.toRaw()
+    raw.ink_overhang = self.inkOverhang.toRaw()
+    raw.safety_margin = self.safetyMargin.toRaw()
+    raw.measured_size = self.measuredSize.toRaw()
+    return raw
+  }
+}
+
+public struct ViewTextDiagnostics {
+  public var isTextControl: Bool
+  public var available: Bool
+  public var isSecure: Bool
+  public var requestedFontFamily: String?
+  public var hasActualFontFamily: Bool
+  public var actualFontFamily: String?
+  public var hasFontFallback: Bool
+  public var isFontFallback: Bool
+  public var hasActualFontWeight: Bool
+  public var actualFontWeight: CInt
+  public var hasActualFontSize: Bool
+  public var actualFontSize: Double
+  public var hasLineCount: Bool
+  public var lineCount: CInt
+  public var hasBaselines: Bool
+  public var firstBaseline: Double
+  public var lastBaseline: Double
+  public var hasInkBounds: Bool
+  public var inkBounds: Rectangle
+  public var hasLayoutBounds: Bool
+  public var layoutBounds: Rectangle
+  public var hasTruncation: Bool
+  public var isTruncated: Bool
+
+  public init(isTextControl: Bool, available: Bool, isSecure: Bool, requestedFontFamily: String? = nil, hasActualFontFamily: Bool, actualFontFamily: String? = nil, hasFontFallback: Bool, isFontFallback: Bool, hasActualFontWeight: Bool, actualFontWeight: CInt, hasActualFontSize: Bool, actualFontSize: Double, hasLineCount: Bool, lineCount: CInt, hasBaselines: Bool, firstBaseline: Double, lastBaseline: Double, hasInkBounds: Bool, inkBounds: Rectangle, hasLayoutBounds: Bool, layoutBounds: Rectangle, hasTruncation: Bool, isTruncated: Bool) {
+    self.isTextControl = isTextControl
+    self.available = available
+    self.isSecure = isSecure
+    self.requestedFontFamily = requestedFontFamily
+    self.hasActualFontFamily = hasActualFontFamily
+    self.actualFontFamily = actualFontFamily
+    self.hasFontFallback = hasFontFallback
+    self.isFontFallback = isFontFallback
+    self.hasActualFontWeight = hasActualFontWeight
+    self.actualFontWeight = actualFontWeight
+    self.hasActualFontSize = hasActualFontSize
+    self.actualFontSize = actualFontSize
+    self.hasLineCount = hasLineCount
+    self.lineCount = lineCount
+    self.hasBaselines = hasBaselines
+    self.firstBaseline = firstBaseline
+    self.lastBaseline = lastBaseline
+    self.hasInkBounds = hasInkBounds
+    self.inkBounds = inkBounds
+    self.hasLayoutBounds = hasLayoutBounds
+    self.layoutBounds = layoutBounds
+    self.hasTruncation = hasTruncation
+    self.isTruncated = isTruncated
+  }
+}
+
+extension ViewTextDiagnostics {
+  init(raw: native_view_text_diagnostics_t) {
+    self.init(isTextControl: raw.is_text_control, available: raw.available, isSecure: raw.is_secure, requestedFontFamily: raw.requested_font_family.map { String(cString: $0) }, hasActualFontFamily: raw.has_actual_font_family, actualFontFamily: raw.actual_font_family.map { String(cString: $0) }, hasFontFallback: raw.has_font_fallback, isFontFallback: raw.is_font_fallback, hasActualFontWeight: raw.has_actual_font_weight, actualFontWeight: raw.actual_font_weight, hasActualFontSize: raw.has_actual_font_size, actualFontSize: raw.actual_font_size, hasLineCount: raw.has_line_count, lineCount: raw.line_count, hasBaselines: raw.has_baselines, firstBaseline: raw.first_baseline, lastBaseline: raw.last_baseline, hasInkBounds: raw.has_ink_bounds, inkBounds: Rectangle(raw: raw.ink_bounds), hasLayoutBounds: raw.has_layout_bounds, layoutBounds: Rectangle(raw: raw.layout_bounds), hasTruncation: raw.has_truncation, isTruncated: raw.is_truncated)
+  }
+
+  func toRaw() -> native_view_text_diagnostics_t {
+    var raw = native_view_text_diagnostics_t()
+    raw.is_text_control = self.isTextControl
+    raw.available = self.available
+    raw.is_secure = self.isSecure
+    raw.requested_font_family = self.requestedFontFamily.flatMap { nativeapiStrdup($0) }
+    raw.has_actual_font_family = self.hasActualFontFamily
+    raw.actual_font_family = self.actualFontFamily.flatMap { nativeapiStrdup($0) }
+    raw.has_font_fallback = self.hasFontFallback
+    raw.is_font_fallback = self.isFontFallback
+    raw.has_actual_font_weight = self.hasActualFontWeight
+    raw.actual_font_weight = self.actualFontWeight
+    raw.has_actual_font_size = self.hasActualFontSize
+    raw.actual_font_size = self.actualFontSize
+    raw.has_line_count = self.hasLineCount
+    raw.line_count = self.lineCount
+    raw.has_baselines = self.hasBaselines
+    raw.first_baseline = self.firstBaseline
+    raw.last_baseline = self.lastBaseline
+    raw.has_ink_bounds = self.hasInkBounds
+    raw.ink_bounds = self.inkBounds.toRaw()
+    raw.has_layout_bounds = self.hasLayoutBounds
+    raw.layout_bounds = self.layoutBounds.toRaw()
+    raw.has_truncation = self.hasTruncation
+    raw.is_truncated = self.isTruncated
+    return raw
+  }
+
+  static func releaseRaw(_ raw: inout native_view_text_diagnostics_t) {
+    nativeapiFree(raw.requested_font_family)
+    raw.requested_font_family = nil
+    nativeapiFree(raw.actual_font_family)
+    raw.actual_font_family = nil
+  }
+}
+
+public struct ViewDiagnostics {
+  public var valid: Bool
+  public var mounted: Bool
+  public var isVisible: Bool
+  public var viewId: ViewId
+  public var requestedBackend: ViewBackend
+  public var actualBackend: ViewBackend
+  public var backendFellBack: Bool
+  public var backendName: String?
+  public var hasWindowScaleFactor: Bool
+  public var windowScaleFactor: Double
+  public var hasRequestedFrame: Bool
+  public var requestedFrame: Rectangle
+  public var hasActualFrame: Bool
+  public var actualFrame: Rectangle
+  public var hasBoundsInRoot: Bool
+  public var boundsInRoot: Rectangle
+  public var hasVisibleBounds: Bool
+  public var visibleBoundsInRoot: Rectangle
+  public var hasScreenBounds: Bool
+  public var screenBounds: Rectangle
+  public var hasVisibleScreenBounds: Bool
+  public var visibleScreenBounds: Rectangle
+  public var clippedByParent: Bool
+  public var hasParentClipBounds: Bool
+  public var parentClipBoundsInRoot: Rectangle
+  public var insideScrollViewport: Bool
+  public var scrollViewportDepth: CInt
+  public var clippedByScrollViewport: Bool
+  public var hasScrollViewportBounds: Bool
+  public var scrollViewportBoundsInRoot: Rectangle
+  public var hasContentOverflow: Bool
+  public var clippedBySelfOverflow: Bool
+  public var overflowsHorizontally: Bool
+  public var overflowsVertically: Bool
+  public var text: ViewTextDiagnostics
+
+  public init(valid: Bool, mounted: Bool, isVisible: Bool, viewId: ViewId, requestedBackend: ViewBackend, actualBackend: ViewBackend, backendFellBack: Bool, backendName: String? = nil, hasWindowScaleFactor: Bool, windowScaleFactor: Double, hasRequestedFrame: Bool, requestedFrame: Rectangle, hasActualFrame: Bool, actualFrame: Rectangle, hasBoundsInRoot: Bool, boundsInRoot: Rectangle, hasVisibleBounds: Bool, visibleBoundsInRoot: Rectangle, hasScreenBounds: Bool, screenBounds: Rectangle, hasVisibleScreenBounds: Bool, visibleScreenBounds: Rectangle, clippedByParent: Bool, hasParentClipBounds: Bool, parentClipBoundsInRoot: Rectangle, insideScrollViewport: Bool, scrollViewportDepth: CInt, clippedByScrollViewport: Bool, hasScrollViewportBounds: Bool, scrollViewportBoundsInRoot: Rectangle, hasContentOverflow: Bool, clippedBySelfOverflow: Bool, overflowsHorizontally: Bool, overflowsVertically: Bool, text: ViewTextDiagnostics) {
+    self.valid = valid
+    self.mounted = mounted
+    self.isVisible = isVisible
+    self.viewId = viewId
+    self.requestedBackend = requestedBackend
+    self.actualBackend = actualBackend
+    self.backendFellBack = backendFellBack
+    self.backendName = backendName
+    self.hasWindowScaleFactor = hasWindowScaleFactor
+    self.windowScaleFactor = windowScaleFactor
+    self.hasRequestedFrame = hasRequestedFrame
+    self.requestedFrame = requestedFrame
+    self.hasActualFrame = hasActualFrame
+    self.actualFrame = actualFrame
+    self.hasBoundsInRoot = hasBoundsInRoot
+    self.boundsInRoot = boundsInRoot
+    self.hasVisibleBounds = hasVisibleBounds
+    self.visibleBoundsInRoot = visibleBoundsInRoot
+    self.hasScreenBounds = hasScreenBounds
+    self.screenBounds = screenBounds
+    self.hasVisibleScreenBounds = hasVisibleScreenBounds
+    self.visibleScreenBounds = visibleScreenBounds
+    self.clippedByParent = clippedByParent
+    self.hasParentClipBounds = hasParentClipBounds
+    self.parentClipBoundsInRoot = parentClipBoundsInRoot
+    self.insideScrollViewport = insideScrollViewport
+    self.scrollViewportDepth = scrollViewportDepth
+    self.clippedByScrollViewport = clippedByScrollViewport
+    self.hasScrollViewportBounds = hasScrollViewportBounds
+    self.scrollViewportBoundsInRoot = scrollViewportBoundsInRoot
+    self.hasContentOverflow = hasContentOverflow
+    self.clippedBySelfOverflow = clippedBySelfOverflow
+    self.overflowsHorizontally = overflowsHorizontally
+    self.overflowsVertically = overflowsVertically
+    self.text = text
+  }
+}
+
+extension ViewDiagnostics {
+  init(raw: native_view_diagnostics_t) {
+    self.init(valid: raw.valid, mounted: raw.mounted, isVisible: raw.is_visible, viewId: raw.view_id, requestedBackend: ViewBackend(raw: raw.requested_backend), actualBackend: ViewBackend(raw: raw.actual_backend), backendFellBack: raw.backend_fell_back, backendName: raw.backend_name.map { String(cString: $0) }, hasWindowScaleFactor: raw.has_window_scale_factor, windowScaleFactor: raw.window_scale_factor, hasRequestedFrame: raw.has_requested_frame, requestedFrame: Rectangle(raw: raw.requested_frame), hasActualFrame: raw.has_actual_frame, actualFrame: Rectangle(raw: raw.actual_frame), hasBoundsInRoot: raw.has_bounds_in_root, boundsInRoot: Rectangle(raw: raw.bounds_in_root), hasVisibleBounds: raw.has_visible_bounds, visibleBoundsInRoot: Rectangle(raw: raw.visible_bounds_in_root), hasScreenBounds: raw.has_screen_bounds, screenBounds: Rectangle(raw: raw.screen_bounds), hasVisibleScreenBounds: raw.has_visible_screen_bounds, visibleScreenBounds: Rectangle(raw: raw.visible_screen_bounds), clippedByParent: raw.clipped_by_parent, hasParentClipBounds: raw.has_parent_clip_bounds, parentClipBoundsInRoot: Rectangle(raw: raw.parent_clip_bounds_in_root), insideScrollViewport: raw.inside_scroll_viewport, scrollViewportDepth: raw.scroll_viewport_depth, clippedByScrollViewport: raw.clipped_by_scroll_viewport, hasScrollViewportBounds: raw.has_scroll_viewport_bounds, scrollViewportBoundsInRoot: Rectangle(raw: raw.scroll_viewport_bounds_in_root), hasContentOverflow: raw.has_content_overflow, clippedBySelfOverflow: raw.clipped_by_self_overflow, overflowsHorizontally: raw.overflows_horizontally, overflowsVertically: raw.overflows_vertically, text: ViewTextDiagnostics(raw: raw.text))
+  }
+
+  func toRaw() -> native_view_diagnostics_t {
+    var raw = native_view_diagnostics_t()
+    raw.valid = self.valid
+    raw.mounted = self.mounted
+    raw.is_visible = self.isVisible
+    raw.view_id = self.viewId
+    raw.requested_backend = self.requestedBackend.raw
+    raw.actual_backend = self.actualBackend.raw
+    raw.backend_fell_back = self.backendFellBack
+    raw.backend_name = self.backendName.flatMap { nativeapiStrdup($0) }
+    raw.has_window_scale_factor = self.hasWindowScaleFactor
+    raw.window_scale_factor = self.windowScaleFactor
+    raw.has_requested_frame = self.hasRequestedFrame
+    raw.requested_frame = self.requestedFrame.toRaw()
+    raw.has_actual_frame = self.hasActualFrame
+    raw.actual_frame = self.actualFrame.toRaw()
+    raw.has_bounds_in_root = self.hasBoundsInRoot
+    raw.bounds_in_root = self.boundsInRoot.toRaw()
+    raw.has_visible_bounds = self.hasVisibleBounds
+    raw.visible_bounds_in_root = self.visibleBoundsInRoot.toRaw()
+    raw.has_screen_bounds = self.hasScreenBounds
+    raw.screen_bounds = self.screenBounds.toRaw()
+    raw.has_visible_screen_bounds = self.hasVisibleScreenBounds
+    raw.visible_screen_bounds = self.visibleScreenBounds.toRaw()
+    raw.clipped_by_parent = self.clippedByParent
+    raw.has_parent_clip_bounds = self.hasParentClipBounds
+    raw.parent_clip_bounds_in_root = self.parentClipBoundsInRoot.toRaw()
+    raw.inside_scroll_viewport = self.insideScrollViewport
+    raw.scroll_viewport_depth = self.scrollViewportDepth
+    raw.clipped_by_scroll_viewport = self.clippedByScrollViewport
+    raw.has_scroll_viewport_bounds = self.hasScrollViewportBounds
+    raw.scroll_viewport_bounds_in_root = self.scrollViewportBoundsInRoot.toRaw()
+    raw.has_content_overflow = self.hasContentOverflow
+    raw.clipped_by_self_overflow = self.clippedBySelfOverflow
+    raw.overflows_horizontally = self.overflowsHorizontally
+    raw.overflows_vertically = self.overflowsVertically
+    raw.text = self.text.toRaw()
+    return raw
+  }
+
+  static func releaseRaw(_ raw: inout native_view_diagnostics_t) {
+    nativeapiFree(raw.backend_name)
+    raw.backend_name = nil
+    ViewTextDiagnostics.releaseRaw(&raw.text)
+  }
+}
+
+public struct ControlMeasureOptions {
+  public var kind: ControlKind
+  public var text: String?
+  public var fontFamily: String?
+  public var fontSize: Double
+  public var fontWeight: CInt
+  public var italic: Bool
+  public var checked: Bool
+  public var selectedIndex: CInt
+
+  public init(kind: ControlKind, text: String? = nil, fontFamily: String? = nil, fontSize: Double, fontWeight: CInt, italic: Bool, checked: Bool, selectedIndex: CInt) {
+    self.kind = kind
+    self.text = text
+    self.fontFamily = fontFamily
+    self.fontSize = fontSize
+    self.fontWeight = fontWeight
+    self.italic = italic
+    self.checked = checked
+    self.selectedIndex = selectedIndex
+  }
+}
+
+extension ControlMeasureOptions {
+  init(raw: native_control_measure_options_t) {
+    self.init(kind: ControlKind(raw: raw.kind), text: raw.text.map { String(cString: $0) }, fontFamily: raw.font_family.map { String(cString: $0) }, fontSize: raw.font_size, fontWeight: raw.font_weight, italic: raw.italic, checked: raw.checked, selectedIndex: raw.selected_index)
+  }
+
+  func toRaw() -> native_control_measure_options_t {
+    var raw = native_control_measure_options_t()
+    raw.kind = self.kind.raw
+    raw.text = self.text.flatMap { nativeapiStrdup($0) }
+    raw.font_family = self.fontFamily.flatMap { nativeapiStrdup($0) }
+    raw.font_size = self.fontSize
+    raw.font_weight = self.fontWeight
+    raw.italic = self.italic
+    raw.checked = self.checked
+    raw.selected_index = self.selectedIndex
+    return raw
+  }
+
+  static func releaseRaw(_ raw: inout native_control_measure_options_t) {
+    nativeapiFree(raw.text)
+    raw.text = nil
+    nativeapiFree(raw.font_family)
+    raw.font_family = nil
+  }
+}
+
+public struct ControlMeasureResult {
+  public var valid: Bool
+  public var backend: ViewBackend
+  public var naturalSize: Size
+  public var hasMinimumSize: Bool
+  public var minimumSize: Size
+  public var hasContentInsets: Bool
+  public var contentInsets: EdgeInsets
+  public var hasBaseline: Bool
+  public var baselineFromTop: Double
+  public var scaleFactor: Double
+
+  public init(valid: Bool, backend: ViewBackend, naturalSize: Size, hasMinimumSize: Bool, minimumSize: Size, hasContentInsets: Bool, contentInsets: EdgeInsets, hasBaseline: Bool, baselineFromTop: Double, scaleFactor: Double) {
+    self.valid = valid
+    self.backend = backend
+    self.naturalSize = naturalSize
+    self.hasMinimumSize = hasMinimumSize
+    self.minimumSize = minimumSize
+    self.hasContentInsets = hasContentInsets
+    self.contentInsets = contentInsets
+    self.hasBaseline = hasBaseline
+    self.baselineFromTop = baselineFromTop
+    self.scaleFactor = scaleFactor
+  }
+}
+
+extension ControlMeasureResult {
+  init(raw: native_control_measure_result_t) {
+    self.init(valid: raw.valid, backend: ViewBackend(raw: raw.backend), naturalSize: Size(raw: raw.natural_size), hasMinimumSize: raw.has_minimum_size, minimumSize: Size(raw: raw.minimum_size), hasContentInsets: raw.has_content_insets, contentInsets: EdgeInsets(raw: raw.content_insets), hasBaseline: raw.has_baseline, baselineFromTop: raw.baseline_from_top, scaleFactor: raw.scale_factor)
+  }
+
+  func toRaw() -> native_control_measure_result_t {
+    var raw = native_control_measure_result_t()
+    raw.valid = self.valid
+    raw.backend = self.backend.raw
+    raw.natural_size = self.naturalSize.toRaw()
+    raw.has_minimum_size = self.hasMinimumSize
+    raw.minimum_size = self.minimumSize.toRaw()
+    raw.has_content_insets = self.hasContentInsets
+    raw.content_insets = self.contentInsets.toRaw()
+    raw.has_baseline = self.hasBaseline
+    raw.baseline_from_top = self.baselineFromTop
+    raw.scale_factor = self.scaleFactor
+    return raw
+  }
+}
+
+public struct ViewInteractionState {
+  public var hovered: ViewStateValue
+  public var pressed: ViewStateValue
+  public var disabled: ViewStateValue
+  public var focused: ViewStateValue
+  public var windowFocused: ViewStateValue
+  public var checked: ViewStateValue
+  public var selected: ViewStateValue
+
+  public init(hovered: ViewStateValue, pressed: ViewStateValue, disabled: ViewStateValue, focused: ViewStateValue, windowFocused: ViewStateValue, checked: ViewStateValue, selected: ViewStateValue) {
+    self.hovered = hovered
+    self.pressed = pressed
+    self.disabled = disabled
+    self.focused = focused
+    self.windowFocused = windowFocused
+    self.checked = checked
+    self.selected = selected
+  }
+}
+
+extension ViewInteractionState {
+  init(raw: native_view_interaction_state_t) {
+    self.init(hovered: ViewStateValue(raw: raw.hovered), pressed: ViewStateValue(raw: raw.pressed), disabled: ViewStateValue(raw: raw.disabled), focused: ViewStateValue(raw: raw.focused), windowFocused: ViewStateValue(raw: raw.window_focused), checked: ViewStateValue(raw: raw.checked), selected: ViewStateValue(raw: raw.selected))
+  }
+
+  func toRaw() -> native_view_interaction_state_t {
+    var raw = native_view_interaction_state_t()
+    raw.hovered = self.hovered.raw
+    raw.pressed = self.pressed.raw
+    raw.disabled = self.disabled.raw
+    raw.focused = self.focused.raw
+    raw.window_focused = self.windowFocused.raw
+    raw.checked = self.checked.raw
+    raw.selected = self.selected.raw
+    return raw
+  }
+}
+
 /// One `ViewEvent`, in its concrete form.
 public enum ViewEvent {
   case focused(viewId: ViewId)
   case blurred(viewId: ViewId)
+  case interactionStateChanged(viewId: ViewId, state: ViewInteractionState)
   case buttonClicked(viewId: ViewId)
   case textFieldChanged(viewId: ViewId, text: String?)
   case textFieldSubmitted(viewId: ViewId)
@@ -412,11 +1137,13 @@ public enum ViewEvent {
   case textViewSubmitted(viewId: ViewId)
   case textViewContentHeightChanged(viewId: ViewId, contentHeight: Double)
   case textViewPasteRequested(viewId: ViewId, request: EventRequest?)
+  case frameNotification(viewId: ViewId, updateId: UInt64, presentedUpdateId: UInt64, backend: ViewBackend, requestedStage: ViewFrameStage, reachedStage: ViewFrameStage, status: ViewFrameNotificationStatus)
 
   init?(raw: native_view_event_t) {
     switch raw.type {
     case NATIVE_VIEW_EVENT_TYPE_FOCUSED: self = .focused(viewId: raw.view_id)
     case NATIVE_VIEW_EVENT_TYPE_BLURRED: self = .blurred(viewId: raw.view_id)
+    case NATIVE_VIEW_EVENT_TYPE_INTERACTION_STATE_CHANGED: self = .interactionStateChanged(viewId: raw.view_id, state: ViewInteractionState(raw: raw.data.interaction_state_changed.state))
     case NATIVE_VIEW_EVENT_TYPE_BUTTON_CLICKED: self = .buttonClicked(viewId: raw.view_id)
     case NATIVE_VIEW_EVENT_TYPE_TEXT_FIELD_CHANGED: self = .textFieldChanged(viewId: raw.view_id, text: raw.data.text_field_changed.text.map { String(cString: $0) })
     case NATIVE_VIEW_EVENT_TYPE_TEXT_FIELD_SUBMITTED: self = .textFieldSubmitted(viewId: raw.view_id)
@@ -429,6 +1156,7 @@ public enum ViewEvent {
     case NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_SUBMITTED: self = .textViewSubmitted(viewId: raw.view_id)
     case NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CONTENT_HEIGHT_CHANGED: self = .textViewContentHeightChanged(viewId: raw.view_id, contentHeight: raw.data.text_view_content_height_changed.content_height)
     case NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_PASTE_REQUESTED: self = .textViewPasteRequested(viewId: raw.view_id, request: nativeapiOwned(raw.data.text_view_paste_requested.request) { EventRequest(nativeHandle: $0) })
+    case NATIVE_VIEW_EVENT_TYPE_FRAME_NOTIFICATION: self = .frameNotification(viewId: raw.view_id, updateId: raw.data.frame_notification.update_id, presentedUpdateId: raw.data.frame_notification.presented_update_id, backend: ViewBackend(raw: raw.data.frame_notification.backend), requestedStage: ViewFrameStage(raw: raw.data.frame_notification.requested_stage), reachedStage: ViewFrameStage(raw: raw.data.frame_notification.reached_stage), status: ViewFrameNotificationStatus(raw: raw.data.frame_notification.status))
     default: return nil
     }
   }
@@ -468,6 +1196,10 @@ public class View: NativeHandleObject {
     return ViewBackend(raw: native_view_get_default_backend())
   }
 
+  public static func getBackendFeatureSupport(_ backend: ViewBackend, feature: ViewFeature) -> ViewFeatureSupport {
+    return ViewFeatureSupport(raw: native_view_get_backend_feature_support(backend.raw, feature.raw))
+  }
+
   public static func beginUpdates() -> Void {
     native_view_begin_updates()
   }
@@ -505,6 +1237,17 @@ public class View: NativeHandleObject {
     return Size(raw: native_view_measure_text(textCString, optionsRaw))
   }
 
+  public static func measureTextMetrics(_ text: String, options: TextMeasureOptions) -> TextMetrics {
+    let textCString = nativeapiStrdup(text)
+    defer { nativeapiFree(textCString) }
+    var optionsRaw = options.toRaw()
+    defer { TextMeasureOptions.releaseRaw(&optionsRaw) }
+    var raw = native_view_measure_text_metrics(textCString, optionsRaw)
+    let result = TextMetrics(raw: raw)
+    native_text_metrics_free(&raw)
+    return result
+  }
+
   public static func measureFontMetrics(_ options: FontMetricsOptions) -> FontMetrics {
     var optionsRaw = options.toRaw()
     defer { FontMetricsOptions.releaseRaw(&optionsRaw) }
@@ -512,6 +1255,64 @@ public class View: NativeHandleObject {
     let result = FontMetrics(raw: raw)
     native_font_metrics_free(&raw)
     return result
+  }
+
+  public static func measureTextLayout(_ text: String, options: TextLayoutOptions) -> TextLayoutMetrics {
+    let textCString = nativeapiStrdup(text)
+    defer { nativeapiFree(textCString) }
+    var optionsRaw = options.toRaw()
+    defer { TextLayoutOptions.releaseRaw(&optionsRaw) }
+    var raw = native_view_measure_text_layout(textCString, optionsRaw)
+    let result = TextLayoutMetrics(raw: raw)
+    native_text_layout_metrics_free(&raw)
+    return result
+  }
+
+  public static func measureTextRunsLayout(_ runs: [TextRun], options: TextLayoutOptions) -> TextLayoutMetrics {
+    let runsPointer: UnsafeMutablePointer<native_text_run_t>? = runs.isEmpty ? nil : {
+      let pointer = UnsafeMutablePointer<native_text_run_t>.allocate(capacity: runs.count)
+      for (index, item) in runs.enumerated() {
+        pointer.advanced(by: index).initialize(to: item.toRaw())
+      }
+      return pointer
+    }()
+    defer {
+      if let pointer = runsPointer {
+        for index in 0..<runs.count {
+          TextRun.releaseRaw(&pointer[index])
+        }
+        pointer.deinitialize(count: runs.count)
+        pointer.deallocate()
+      }
+    }
+    var optionsRaw = options.toRaw()
+    defer { TextLayoutOptions.releaseRaw(&optionsRaw) }
+    var raw = native_view_measure_text_runs_layout(runsPointer, numericCast(runs.count), optionsRaw)
+    let result = TextLayoutMetrics(raw: raw)
+    native_text_layout_metrics_free(&raw)
+    return result
+  }
+
+  public static func measureControl(_ options: ControlMeasureOptions, items: [String], window: Window?) -> ControlMeasureResult {
+    var optionsRaw = options.toRaw()
+    defer { ControlMeasureOptions.releaseRaw(&optionsRaw) }
+    let itemsPointers = items.map { nativeapiStrdup($0) }
+    defer { itemsPointers.forEach { nativeapiFree($0) } }
+    var itemsList = native_string_list_t()
+    itemsList.count = numericCast(itemsPointers.count)
+    if !itemsPointers.isEmpty {
+      itemsList.items = UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>.allocate(capacity: itemsPointers.count)
+      for (index, pointer) in itemsPointers.enumerated() { itemsList.items[index] = pointer }
+    }
+    defer { itemsList.items?.deallocate() }
+    var raw = native_view_measure_control(optionsRaw, itemsList, window?.nativeHandle ?? 0)
+    let result = ControlMeasureResult(raw: raw)
+    native_control_measure_result_free(&raw)
+    return result
+  }
+
+  public static func releaseControlMeasureResources() -> Void {
+    native_view_release_control_measure_resources()
   }
 
   public func requestUpdate() -> Bool {
@@ -526,12 +1327,36 @@ public class View: NativeHandleObject {
     return native_view_is_update_pending(nativeHandle)
   }
 
+  public var guaranteedFrameStage: ViewFrameStage {
+    return ViewFrameStage(raw: native_view_get_guaranteed_frame_stage(nativeHandle))
+  }
+
+  public func requestFrameNotification(_ requiredStage: ViewFrameStage) -> UInt64 {
+    return native_view_request_frame_notification(nativeHandle, requiredStage.raw)
+  }
+
+  public func cancelFrameNotification(_ updateId: UInt64) -> Bool {
+    return native_view_cancel_frame_notification(nativeHandle, updateId)
+  }
+
+  public func cancelAllFrameNotifications() -> Void {
+    native_view_cancel_all_frame_notifications(nativeHandle)
+  }
+
+  public var hasPendingFrameNotifications: Bool {
+    return native_view_has_pending_frame_notifications(nativeHandle)
+  }
+
   public var id: ViewId {
     return native_view_get_id(nativeHandle)
   }
 
   public var backend: ViewBackend {
     return ViewBackend(raw: native_view_get_backend(nativeHandle))
+  }
+
+  public func getFeatureSupport(_ feature: ViewFeature) -> ViewFeatureSupport {
+    return ViewFeatureSupport(raw: native_view_get_feature_support(nativeHandle, feature.raw))
   }
 
   public func addSubview(_ subview: View?) -> Void {
@@ -603,6 +1428,13 @@ public class View: NativeHandleObject {
 
   public var boundsInRoot: Rectangle {
     return Rectangle(raw: native_view_get_bounds_in_root(nativeHandle))
+  }
+
+  public var diagnostics: ViewDiagnostics {
+    var raw = native_view_get_diagnostics(nativeHandle)
+    let result = ViewDiagnostics(raw: raw)
+    native_view_diagnostics_free(&raw)
+    return result
   }
 
   public func setPreferredSize(_ size: Size) -> Void {
@@ -802,6 +1634,10 @@ public class View: NativeHandleObject {
     return native_view_is_focused(nativeHandle)
   }
 
+  public var interactionState: ViewInteractionState {
+    return ViewInteractionState(raw: native_view_get_interaction_state(nativeHandle))
+  }
+
   /// Platform-specific native object behind this handle.
   public var nativeObject: UnsafeMutableRawPointer? {
     native_view_get_native_object(nativeHandle)
@@ -897,12 +1733,35 @@ public class Label: View {
     return TextAlignment(raw: native_label_get_text_alignment(nativeHandle))
   }
 
+  public func setTextVerticalAlignment(_ alignment: TextVerticalAlignment) -> Void {
+    native_label_set_text_vertical_alignment(nativeHandle, alignment.raw)
+  }
+
+  public var textVerticalAlignment: TextVerticalAlignment {
+    return TextVerticalAlignment(raw: native_label_get_text_vertical_alignment(nativeHandle))
+  }
+
+  public var textLayoutMetrics: TextLayoutMetrics {
+    var raw = native_label_get_text_layout_metrics(nativeHandle)
+    let result = TextLayoutMetrics(raw: raw)
+    native_text_layout_metrics_free(&raw)
+    return result
+  }
+
   public func setLineLimit(_ limit: CInt) -> Void {
     native_label_set_line_limit(nativeHandle, limit)
   }
 
   public var lineLimit: CInt {
     return native_label_get_line_limit(nativeHandle)
+  }
+
+  public func setTruncationMode(_ mode: TextTruncationMode) -> Void {
+    native_label_set_truncation_mode(nativeHandle, mode.raw)
+  }
+
+  public var truncationMode: TextTruncationMode {
+    return TextTruncationMode(raw: native_label_get_truncation_mode(nativeHandle))
   }
 
   public func setLineHeight(_ height: Double) -> Void {

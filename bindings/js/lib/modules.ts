@@ -20,6 +20,7 @@ export * from "./device_info.ts";
 export * from "./network_monitor.ts";
 export * from "./power_monitor.ts";
 export * from "./system_typography.ts";
+export * from "./system_colors.ts";
 export * from "./font_manager.ts";
 export * from "./preferences.ts";
 export * from "./secure_storage.ts";

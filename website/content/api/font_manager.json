@@ -7,8 +7,8 @@
       "key": "FontManager",
       "kind": "singleton",
       "doc": {
-        "summary": "Singleton for enumerating installed font families and observing font installation and removal.",
-        "details": "Platform data sources:\n- macOS: CoreText `CTFontManagerCopyAvailableFontFamilyNames()`, AppKit `NSFontManager` localized names and fixed-pitch traits, and `kCTFontManagerRegisteredFontsChangedNotification`.\n- Windows: DirectWrite `IDWriteFactory::GetSystemFontCollection(..., TRUE)` (canonical en-US + user-locale display names) and `WM_FONTCHANGE` monitoring.\n- Linux: Pango `pango_font_map_list_families()` and GLib `GFileMonitor` on user/system font directories.\n\nFailure and empty-list semantics:\n- On unsupported platforms, `IsSupported()` returns `false`, `GetFamilies()` returns an empty vector, `HasFamily()` returns `false`, `GetFamilyInfo()` returns `is_available = false`, and `Refresh()` returns `false`.\n- If a previously selected font family is uninstalled, `HasFamily()` returns `false`, `GetFamilyInfo()` returns `is_available = false`, and subscribers receive `FontListChangedEvent` listing it in `GetRemovedFamilies()`.\n- If a platform enumeration call fails transiently, `Refresh()` returns `false` and preserves the previously cached font list rather than treating the failure as all fonts being removed.\n\nExample usage:\n\n```cpp\nauto& fonts = nativeapi::FontManager::GetInstance();\nif (nativeapi::FontManager::IsSupported()) {\n  for (const auto& name : fonts.GetFamilies()) {\n    auto info = fonts.GetFamilyInfo(name);\n    (void)info.display_name;\n  }\n  auto id = fonts.AddListener<nativeapi::FontListChangedEvent>(\n      [](const nativeapi::FontListChangedEvent& event) {\n        (void)event.GetAddedFamilies();\n        (void)event.GetRemovedFamilies();\n      });\n  fonts.Refresh();\n  fonts.RemoveListener(id);\n}\n```"
+        "summary": "Singleton for enumerating installed font families, inspecting actual resolved font faces/weights/fallback outcomes, and observing font installation and removal.",
+        "details": "Platform data sources:\n- macOS: CoreText (`CTFontManagerCopyAvailableFontFamilyNames()`, `CTFontCopyVariationAxes()`, `CTFontCopyTable(kCTFontTableOS2)`, `CTLine` run fallback inspection), AppKit `NSFont` / `NSFontManager`, and `kCTFontManagerRegisteredFontsChangedNotification`.\n- Windows: DirectWrite (`IDWriteFactory::GetSystemFontCollection(..., TRUE)`, `IDWriteFontFamily::GetFirstMatchingFont()`, `IDWriteFontFace5` variation axes, `IDWriteFontFallback::MapCharacters()`), classic Win32/GDI face realization (`IDWriteGdiInterop::ConvertFontToLOGFONT`, `GetTextFaceW`, `GetOutlineTextMetricsW`) when `ViewBackend::Native` is active, and `WM_FONTCHANGE` monitoring.\n- Linux: Pango (`pango_font_map_list_families()`, `pango_font_map_load_font()`, `pango_layout_get_iter()` run inspection, optional HarfBuzz `wght` axis inspection) and GLib `GFileMonitor` on user/system font directories.\n\nFailure and empty-list semantics:\n- On unsupported platforms, `IsSupported()` and `IsFontMatchingSupported()` return `false`, `GetFamilies()` returns an empty vector, `HasFamily()` returns `false`, `GetFamilyInfo()` returns `is_available = false`, `ResolveFont()` returns `status = FontMatchStatus::Unavailable`, `GetFamilyCapabilities()` and `GetFamilyFaceAt()` return `is_available = false`, and `Refresh()` returns `false`.\n- If a previously selected font family is uninstalled, `HasFamily()` returns `false`, `GetFamilyInfo()` returns `is_available = false`, and subscribers receive `FontListChangedEvent` listing it in `GetRemovedFamilies()`.\n- Calling `Refresh()` (or receiving a native font-change notification) clears cached font match, capability, and view text/font metrics caches so subsequent queries observe updated system fonts.\n- If a platform enumeration call fails transiently, `Refresh()` returns `false` and preserves the previously cached font list rather than treating the failure as all fonts being removed.\n\nExample usage:\n\n```cpp\nauto& fonts = nativeapi::FontManager::GetInstance();\nif (nativeapi::FontManager::IsSupported()) {\n  for (const auto& name : fonts.GetFamilies()) {\n    auto info = fonts.GetFamilyInfo(name);\n    (void)info.display_name;\n  }\n  if (nativeapi::FontManager::IsFontMatchingSupported()) {\n    nativeapi::FontMatchOptions req;\n    req.font_family = \"system-ui\";\n    req.font_size = 13.0;\n    req.font_weight = 600;\n    req.sample_text = \"Hello\";\n    auto matched = fonts.ResolveFont(req);\n    auto caps = fonts.GetFamilyCapabilities(req.font_family);\n    (void)matched.resolved_weight;\n    (void)caps.is_variable_weight;\n  }\n  auto id = fonts.AddListener<nativeapi::FontListChangedEvent>(\n      [](const nativeapi::FontListChangedEvent& event) {\n        (void)event.GetAddedFamilies();\n        (void)event.GetRemovedFamilies();\n      });\n  fonts.Refresh();\n  fonts.RemoveListener(id);\n}\n```"
       },
       "signatures": {
         "cpp": {
@@ -127,6 +127,54 @@
             "swift": {
               "name": "isSupported",
               "signature": "func isSupported() -> Bool"
+            }
+          }
+        },
+        {
+          "key": "FontManager::IsFontMatchingSupported",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks if native font face matching and weight capability inspection (`ResolveFont()`, `GetFamilyCapabilities()`, `GetFamilyFaceAt()`) are supported on this platform.",
+            "returns": "True when the platform can reliably report resolved font faces, weights, and fallback status; false when unsupported.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - CoreText / AppKit face, variation axis, and CTLine glyph fallback inspection\n- Windows: ✅ Fully supported - DirectWrite (WinUI 3) and DirectWrite + GDI realization (Win32/GDI), with IDWriteFontFallback glyph inspection\n- Linux: ✅ Fully supported - Pango font loading, face inspection, and PangoLayout run fallback inspection\n- Android: ❌ Not implemented - Returns false; queries return Unavailable\n- iOS: ❌ Not implemented - Returns false; queries return Unavailable\n- OpenHarmony: ❌ Not implemented - Returns false; queries return Unavailable"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsFontMatchingSupported",
+              "signature": "static bool IsFontMatchingSupported()"
+            },
+            "csharp": {
+              "name": "IsFontMatchingSupported",
+              "signature": "public bool IsFontMatchingSupported()"
+            },
+            "dart": {
+              "name": "isFontMatchingSupported",
+              "signature": "bool isFontMatchingSupported()"
+            },
+            "go": {
+              "name": "IsFontMatchingSupported",
+              "signature": "func (fm fontManager) IsFontMatchingSupported() bool"
+            },
+            "js": {
+              "name": "isFontMatchingSupported",
+              "signature": "static isFontMatchingSupported(): boolean"
+            },
+            "python": {
+              "name": "is_font_matching_supported",
+              "signature": "@staticmethod\ndef is_font_matching_supported() -> bool:"
+            },
+            "rust": {
+              "name": "is_font_matching_supported",
+              "signature": "pub fn is_font_matching_supported() -> bool"
+            },
+            "swift": {
+              "name": "isFontMatchingSupported",
+              "signature": "func isFontMatchingSupported() -> Bool"
             }
           }
         },
@@ -312,11 +360,180 @@
           }
         },
         {
+          "key": "FontManager::ResolveFont",
+          "kind": "method",
+          "doc": {
+            "summary": "Resolves the actual font family, face, weight, and fallback outcome for a font request using the active backend's native text engine.",
+            "details": "Uses the same font resolution path as `View::MeasureText()`, `View::MeasureFontMetrics()`, and native label rendering on the active backend (for example, DirectWrite on WinUI 3 vs GDI realization on classic Win32/GDI). On unsupported backends or when resolution fails, returns `status == FontMatchStatus::Unavailable` (`is_available == false`).",
+            "params": [
+              {
+                "name": "options",
+                "text": "Requested family, logical size in points, numeric weight (100-900), italic flag, and optional UTF-8 sample text."
+              }
+            ],
+            "returns": "Resolved face, weight, and fallback details, or an unavailable result when native resolution cannot be performed reliably.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - CoreText / AppKit resolution with CTLine per-glyph fallback inspection\n- Windows: ✅ Fully supported - DirectWrite (WinUI 3) or DirectWrite + GDI realization (Win32/GDI) with IDWriteFontFallback inspection\n- Linux: ✅ Fully supported - Pango font loading and PangoLayout per-glyph fallback inspection\n- Android: ❌ Not implemented - Returns FontMatchStatus::Unavailable\n- iOS: ❌ Not implemented - Returns FontMatchStatus::Unavailable\n- OpenHarmony: ❌ Not implemented - Returns FontMatchStatus::Unavailable"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ResolveFont",
+              "signature": "FontMatchResult ResolveFont(FontMatchOptions options) const"
+            },
+            "csharp": {
+              "name": "ResolveFont",
+              "signature": "public FontMatchResult ResolveFont(FontMatchOptions options)"
+            },
+            "dart": {
+              "name": "resolveFont",
+              "signature": "FontMatchResult resolveFont(FontMatchOptions options)"
+            },
+            "go": {
+              "name": "ResolveFont",
+              "signature": "func (fm fontManager) ResolveFont(options FontMatchOptions) FontMatchResult"
+            },
+            "js": {
+              "name": "resolveFont",
+              "signature": "static resolveFont(options: FontMatchOptions): FontMatchResult"
+            },
+            "python": {
+              "name": "resolve_font",
+              "signature": "@staticmethod\ndef resolve_font(options: FontMatchOptions) -> FontMatchResult:"
+            },
+            "rust": {
+              "name": "resolve_font",
+              "signature": "pub fn resolve_font(options: &FontMatchOptions) -> FontMatchResult"
+            },
+            "swift": {
+              "name": "resolveFont",
+              "signature": "func resolveFont(_ options: FontMatchOptions) -> FontMatchResult"
+            }
+          }
+        },
+        {
+          "key": "FontManager::GetFamilyCapabilities",
+          "kind": "method",
+          "doc": {
+            "summary": "Queries supported weights, variable-font range, italic support, and fallback granularity for a font family on the active backend.",
+            "details": "Generic aliases (`\"\"`, `\"system-ui\"`, `\"sans-serif\"`, `\"monospace\"`, `\"ui-monospace\"`, `\"serif\"`, `\"ui-serif\"`) resolve to the active backend's concrete system family. Explicit non-generic family names that are not installed return `is_available == false`.",
+            "params": [
+              {
+                "name": "family_name",
+                "text": "Canonical family name, localized display name, or generic alias."
+              }
+            ],
+            "returns": "Family weight and fallback capabilities (`is_available == false` when the family is missing or the backend is unsupported).",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "ResolveFont() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetFamilyCapabilities",
+              "signature": "FontFamilyCapabilities GetFamilyCapabilities(std::string family_name) const"
+            },
+            "csharp": {
+              "name": "GetFamilyCapabilities",
+              "signature": "public FontFamilyCapabilities GetFamilyCapabilities(string familyName)"
+            },
+            "dart": {
+              "name": "getFamilyCapabilities",
+              "signature": "FontFamilyCapabilities getFamilyCapabilities(String familyName)"
+            },
+            "go": {
+              "name": "FamilyCapabilities",
+              "signature": "func (fm fontManager) FamilyCapabilities(familyName string) FontFamilyCapabilities"
+            },
+            "js": {
+              "name": "getFamilyCapabilities",
+              "signature": "static getFamilyCapabilities(familyName: string): FontFamilyCapabilities"
+            },
+            "python": {
+              "name": "get_family_capabilities",
+              "signature": "@staticmethod\ndef get_family_capabilities(family_name: str) -> FontFamilyCapabilities:"
+            },
+            "rust": {
+              "name": "get_family_capabilities",
+              "signature": "pub fn get_family_capabilities(family_name: &str) -> FontFamilyCapabilities"
+            },
+            "swift": {
+              "name": "getFamilyCapabilities",
+              "signature": "func getFamilyCapabilities(_ familyName: String) -> FontFamilyCapabilities"
+            }
+          }
+        },
+        {
+          "key": "FontManager::GetFamilyFaceAt",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns detailed metadata for one installed face of a font family.",
+            "details": "Face indices are zero-based in `[0, GetFamilyCapabilities(family_name).face_count)` and ordered by ascending numeric weight, upright before italic, then face name.",
+            "params": [
+              {
+                "name": "family_name",
+                "text": "Canonical family name, localized display name, or generic alias."
+              },
+              {
+                "name": "index",
+                "text": "Zero-based face index within the family."
+              }
+            ],
+            "returns": "Face metadata with `is_available == false` if the family is missing, `index` is out of range, or the backend is unsupported.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "ResolveFont() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetFamilyFaceAt",
+              "signature": "FontFaceInfo GetFamilyFaceAt(std::string family_name, unsigned long index) const"
+            },
+            "csharp": {
+              "name": "GetFamilyFaceAt",
+              "signature": "public FontFaceInfo GetFamilyFaceAt(string familyName, ulong index)"
+            },
+            "dart": {
+              "name": "getFamilyFaceAt",
+              "signature": "FontFaceInfo getFamilyFaceAt(String familyName, int index)"
+            },
+            "go": {
+              "name": "FamilyFaceAt",
+              "signature": "func (fm fontManager) FamilyFaceAt(familyName string, index uint64) FontFaceInfo"
+            },
+            "js": {
+              "name": "getFamilyFaceAt",
+              "signature": "static getFamilyFaceAt(familyName: string, index: number): FontFaceInfo"
+            },
+            "python": {
+              "name": "get_family_face_at",
+              "signature": "@staticmethod\ndef get_family_face_at(family_name: str, index: int) -> FontFaceInfo:"
+            },
+            "rust": {
+              "name": "get_family_face_at",
+              "signature": "pub fn get_family_face_at(family_name: &str, index: std::os::raw::c_ulong) -> FontFaceInfo"
+            },
+            "swift": {
+              "name": "getFamilyFaceAt",
+              "signature": "func getFamilyFaceAt(_ familyName: String, index: CUnsignedLong) -> FontFaceInfo"
+            }
+          }
+        },
+        {
           "key": "FontManager::Refresh",
           "kind": "method",
           "doc": {
-            "summary": "Re-enumerates available system font families and updates the cache.",
-            "details": "If any families were installed or removed since the previous enumeration, emits `FontListChangedEvent` asynchronously to registered listeners. On enumeration failure, returns `false` and retains the previous cache.",
+            "summary": "Re-enumerates available system font families and invalidates font resolution, capability, and text/font metrics caches.",
+            "details": "If any families were installed or removed since the previous enumeration, emits `FontListChangedEvent` asynchronously to registered listeners. On enumeration failure, returns `false` and retains the previous family cache.",
             "returns": "True if enumeration succeeded; false if unsupported or failed."
           },
           "signatures": {
@@ -559,6 +776,2606 @@
             "swift": {
               "name": "isAvailable",
               "signature": "var isAvailable: Bool"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "FontMatchOptions",
+      "kind": "struct",
+      "doc": {
+        "summary": "Request parameters for FontManager::ResolveFont().",
+        "details": "Units and normalization:\n- `font_size` is in logical points (pt on macOS, DIPs at 96 DPI on Windows, logical pixels on Linux). Values <= 0 or non-finite select the active backend's default system UI font size.\n- `font_weight` is an OpenType/CSS numeric weight in `[100, 900]` (400 = Regular, 700 = Bold). Values <= 0 default to 400; positive values outside `[100, 900]` are clamped.\n- `sample_text` is optional UTF-8 text. When non-empty and the backend supports `FontFallbackGranularity::GlyphRun`, the resolver also checks whether any glyphs require a secondary fallback font beyond the primary matched face."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "FontMatchOptions",
+          "signature": "struct FontMatchOptions"
+        },
+        "csharp": {
+          "name": "FontMatchOptions",
+          "signature": "public struct FontMatchOptions"
+        },
+        "dart": {
+          "name": "FontMatchOptions",
+          "signature": "class FontMatchOptions"
+        },
+        "go": {
+          "name": "FontMatchOptions",
+          "signature": "type FontMatchOptions struct"
+        },
+        "js": {
+          "name": "FontMatchOptions",
+          "signature": "export interface FontMatchOptions"
+        },
+        "python": {
+          "name": "FontMatchOptions",
+          "signature": "@dataclass\nclass FontMatchOptions:"
+        },
+        "rust": {
+          "name": "FontMatchOptions",
+          "signature": "pub struct FontMatchOptions"
+        },
+        "swift": {
+          "name": "FontMatchOptions",
+          "signature": "struct FontMatchOptions"
+        }
+      },
+      "members": [
+        {
+          "key": "FontMatchOptions::font_family",
+          "kind": "field",
+          "doc": {
+            "summary": "Requested font family name. Empty string, `\"system-ui\"`, or `\"sans-serif\"` selects the platform UI font; `\"monospace\"` or `\"ui-monospace\"` selects the system monospace font; `\"serif\"` or `\"ui-serif\"` selects the serif font."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "font_family",
+              "signature": "std::string font_family"
+            },
+            "csharp": {
+              "name": "FontFamily",
+              "signature": "public string? FontFamily;"
+            },
+            "dart": {
+              "name": "fontFamily",
+              "signature": "final String? fontFamily"
+            },
+            "go": {
+              "name": "FontFamily",
+              "signature": "FontFamily string"
+            },
+            "js": {
+              "name": "fontFamily",
+              "signature": "fontFamily: string"
+            },
+            "python": {
+              "name": "font_family",
+              "signature": "font_family: str = \"\""
+            },
+            "rust": {
+              "name": "font_family",
+              "signature": "pub font_family: Option<String>"
+            },
+            "swift": {
+              "name": "fontFamily",
+              "signature": "var fontFamily: String?"
+            }
+          }
+        },
+        {
+          "key": "FontMatchOptions::font_size",
+          "kind": "field",
+          "doc": {
+            "summary": "Requested font size in logical points; values <= 0 use the backend default."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "font_size",
+              "signature": "double font_size"
+            },
+            "csharp": {
+              "name": "FontSize",
+              "signature": "public double FontSize;"
+            },
+            "dart": {
+              "name": "fontSize",
+              "signature": "final double fontSize"
+            },
+            "go": {
+              "name": "FontSize",
+              "signature": "FontSize float64"
+            },
+            "js": {
+              "name": "fontSize",
+              "signature": "fontSize: number"
+            },
+            "python": {
+              "name": "font_size",
+              "signature": "font_size: float = 0.0"
+            },
+            "rust": {
+              "name": "font_size",
+              "signature": "pub font_size: f64"
+            },
+            "swift": {
+              "name": "fontSize",
+              "signature": "var fontSize: Double"
+            }
+          }
+        },
+        {
+          "key": "FontMatchOptions::font_weight",
+          "kind": "field",
+          "doc": {
+            "summary": "Requested numeric font weight in `[100, 900]`; values <= 0 default to 400."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "font_weight",
+              "signature": "int font_weight"
+            },
+            "csharp": {
+              "name": "FontWeight",
+              "signature": "public int FontWeight;"
+            },
+            "dart": {
+              "name": "fontWeight",
+              "signature": "final int fontWeight"
+            },
+            "go": {
+              "name": "FontWeight",
+              "signature": "FontWeight int32"
+            },
+            "js": {
+              "name": "fontWeight",
+              "signature": "fontWeight: number"
+            },
+            "python": {
+              "name": "font_weight",
+              "signature": "font_weight: int = 0"
+            },
+            "rust": {
+              "name": "font_weight",
+              "signature": "pub font_weight: i32"
+            },
+            "swift": {
+              "name": "fontWeight",
+              "signature": "var fontWeight: CInt"
+            }
+          }
+        },
+        {
+          "key": "FontMatchOptions::italic",
+          "kind": "field",
+          "doc": {
+            "summary": "Whether italic or oblique slant is requested."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "italic",
+              "signature": "bool italic"
+            },
+            "csharp": {
+              "name": "Italic",
+              "signature": "public bool Italic;"
+            },
+            "dart": {
+              "name": "italic",
+              "signature": "final bool italic"
+            },
+            "go": {
+              "name": "Italic",
+              "signature": "Italic bool"
+            },
+            "js": {
+              "name": "italic",
+              "signature": "italic: boolean"
+            },
+            "python": {
+              "name": "italic",
+              "signature": "italic: bool = False"
+            },
+            "rust": {
+              "name": "italic",
+              "signature": "pub italic: bool"
+            },
+            "swift": {
+              "name": "italic",
+              "signature": "var italic: Bool"
+            }
+          }
+        },
+        {
+          "key": "FontMatchOptions::sample_text",
+          "kind": "field",
+          "doc": {
+            "summary": "Optional UTF-8 sample text used to inspect per-glyph missing-character fallback."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "sample_text",
+              "signature": "std::string sample_text"
+            },
+            "csharp": {
+              "name": "SampleText",
+              "signature": "public string? SampleText;"
+            },
+            "dart": {
+              "name": "sampleText",
+              "signature": "final String? sampleText"
+            },
+            "go": {
+              "name": "SampleText",
+              "signature": "SampleText string"
+            },
+            "js": {
+              "name": "sampleText",
+              "signature": "sampleText: string"
+            },
+            "python": {
+              "name": "sample_text",
+              "signature": "sample_text: str = \"\""
+            },
+            "rust": {
+              "name": "sample_text",
+              "signature": "pub sample_text: Option<String>"
+            },
+            "swift": {
+              "name": "sampleText",
+              "signature": "var sampleText: String?"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "FontMatchResult",
+      "kind": "struct",
+      "doc": {
+        "summary": "Actual font face, weight, and fallback result returned by FontManager::ResolveFont().",
+        "details": "Unavailable semantics:\n- When the platform or active backend cannot reliably inspect the resolved font face, `status` is `FontMatchStatus::Unavailable` and `is_available` is `false`. Callers must check `is_available` rather than assuming fallback values.\n\nFallback flags:\n- `is_family_fallback`: true when an explicit (non-empty, non-generic) `requested_family` was not installed and the backend substituted another font family.\n- `is_weight_approximated`: true when `resolved_weight` differs from `requested_weight`, or synthetic emboldening (`is_synthetic_bold`) was applied because no native face or variable axis matched `requested_weight`.\n- `is_glyph_fallback`: true when `sample_text` was provided, the backend supports `FontFallbackGranularity::GlyphRun`, and at least one character fell back to a secondary font (`glyph_fallback_families`).\n- `is_fallback`: true when any of `is_family_fallback`, `is_weight_approximated`, `is_glyph_fallback`, `is_synthetic_bold`, or `is_synthetic_italic` is true."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "FontMatchResult",
+          "signature": "struct FontMatchResult"
+        },
+        "csharp": {
+          "name": "FontMatchResult",
+          "signature": "public struct FontMatchResult"
+        },
+        "dart": {
+          "name": "FontMatchResult",
+          "signature": "class FontMatchResult"
+        },
+        "go": {
+          "name": "FontMatchResult",
+          "signature": "type FontMatchResult struct"
+        },
+        "js": {
+          "name": "FontMatchResult",
+          "signature": "export interface FontMatchResult"
+        },
+        "python": {
+          "name": "FontMatchResult",
+          "signature": "@dataclass\nclass FontMatchResult:"
+        },
+        "rust": {
+          "name": "FontMatchResult",
+          "signature": "pub struct FontMatchResult"
+        },
+        "swift": {
+          "name": "FontMatchResult",
+          "signature": "struct FontMatchResult"
+        }
+      },
+      "members": [
+        {
+          "key": "FontMatchResult::status",
+          "kind": "field",
+          "doc": {
+            "summary": "Whether resolution succeeded natively or is unavailable on this backend."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "status",
+              "signature": "FontMatchStatus status"
+            },
+            "csharp": {
+              "name": "Status",
+              "signature": "public FontMatchStatus Status;"
+            },
+            "dart": {
+              "name": "status",
+              "signature": "final FontMatchStatus status"
+            },
+            "go": {
+              "name": "Status",
+              "signature": "Status FontMatchStatus"
+            },
+            "js": {
+              "name": "status",
+              "signature": "status: FontMatchStatus"
+            },
+            "python": {
+              "name": "status",
+              "signature": "status: FontMatchStatus = field(default_factory=lambda: FontMatchStatus.UNAVAILABLE)"
+            },
+            "rust": {
+              "name": "status",
+              "signature": "pub status: FontMatchStatus"
+            },
+            "swift": {
+              "name": "status",
+              "signature": "var status: FontMatchStatus"
+            }
+          }
+        },
+        {
+          "key": "FontMatchResult::is_available",
+          "kind": "field",
+          "doc": {
+            "summary": "Convenience flag equal to `status == FontMatchStatus::Resolved`."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "is_available",
+              "signature": "bool is_available"
+            },
+            "csharp": {
+              "name": "IsAvailable",
+              "signature": "public bool IsAvailable;"
+            },
+            "dart": {
+              "name": "isAvailable",
+              "signature": "final bool isAvailable"
+            },
+            "go": {
+              "name": "IsAvailable",
+              "signature": "IsAvailable bool"
+            },
+            "js": {
+              "name": "isAvailable",
+              "signature": "isAvailable: boolean"
+            },
+            "python": {
+              "name": "is_available",
+              "signature": "is_available: bool = False"
+            },
+            "rust": {
+              "name": "is_available",
+              "signature": "pub is_available: bool"
+            },
+            "swift": {
+              "name": "isAvailable",
+              "signature": "var isAvailable: Bool"
+            }
+          }
+        },
+        {
+          "key": "FontMatchResult::backend",
+          "kind": "field",
+          "doc": {
+            "summary": "Active text backend that performed resolution (e.g. `\"CoreText\"`, `\"DirectWrite/WinUI3\"`, `\"Win32/GDI\"`, `\"Pango/GTK4\"`, `\"Pango/GTK3\"`)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "backend",
+              "signature": "std::string backend"
+            },
+            "csharp": {
+              "name": "Backend",
+              "signature": "public string? Backend;"
+            },
+            "dart": {
+              "name": "backend",
+              "signature": "final String? backend"
+            },
+            "go": {
+              "name": "Backend",
+              "signature": "Backend string"
+            },
+            "js": {
+              "name": "backend",
+              "signature": "backend: string"
+            },
+            "python": {
+              "name": "backend",
+              "signature": "backend: str = \"\""
+            },
+            "rust": {
+              "name": "backend",
+              "signature": "pub backend: Option<String>"
+            },
+            "swift": {
+              "name": "backend",
+              "signature": "var backend: String?"
+            }
+          }
+        },
+        {
+          "key": "FontMatchResult::requested_family",
+          "kind": "field",
+          "doc": {
+            "summary": "Original requested font family name (may be empty or a generic alias)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "requested_family",
+              "signature": "std::string requested_family"
+            },
+            "csharp": {
+              "name": "RequestedFamily",
+              "signature": "public string? RequestedFamily;"
+            },
+            "dart": {
+              "name": "requestedFamily",
+              "signature": "final String? requestedFamily"
+            },
+            "go": {
+              "name": "RequestedFamily",
+              "signature": "RequestedFamily string"
+            },
+            "js": {
+              "name": "requestedFamily",
+              "signature": "requestedFamily: string"
+            },
+            "python": {
+              "name": "requested_family",
+              "signature": "requested_family: str = \"\""
+            },
+            "rust": {
+              "name": "requested_family",
+              "signature": "pub requested_family: Option<String>"
+            },
+            "swift": {
+              "name": "requestedFamily",
+              "signature": "var requestedFamily: String?"
+            }
+          }
+        },
+        {
+          "key": "FontMatchResult::resolved_family",
+          "kind": "field",
+          "doc": {
+            "summary": "Actual resolved canonical font family name (empty when unavailable)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "resolved_family",
+              "signature": "std::string resolved_family"
+            },
+            "csharp": {
+              "name": "ResolvedFamily",
+              "signature": "public string? ResolvedFamily;"
+            },
+            "dart": {
+              "name": "resolvedFamily",
+              "signature": "final String? resolvedFamily"
+            },
+            "go": {
+              "name": "ResolvedFamily",
+              "signature": "ResolvedFamily string"
+            },
+            "js": {
+              "name": "resolvedFamily",
+              "signature": "resolvedFamily: string"
+            },
+            "python": {
+              "name": "resolved_family",
+              "signature": "resolved_family: str = \"\""
+            },
+            "rust": {
+              "name": "resolved_family",
+              "signature": "pub resolved_family: Option<String>"
+            },
+            "swift": {
+              "name": "resolvedFamily",
+              "signature": "var resolvedFamily: String?"
+            }
+          }
+        },
+        {
+          "key": "FontMatchResult::resolved_face",
+          "kind": "field",
+          "doc": {
+            "summary": "Actual resolved font face or style name (e.g. `\"Regular\"`, `\"Semibold\"`, `\"Bold Italic\"`)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "resolved_face",
+              "signature": "std::string resolved_face"
+            },
+            "csharp": {
+              "name": "ResolvedFace",
+              "signature": "public string? ResolvedFace;"
+            },
+            "dart": {
+              "name": "resolvedFace",
+              "signature": "final String? resolvedFace"
+            },
+            "go": {
+              "name": "ResolvedFace",
+              "signature": "ResolvedFace string"
+            },
+            "js": {
+              "name": "resolvedFace",
+              "signature": "resolvedFace: string"
+            },
+            "python": {
+              "name": "resolved_face",
+              "signature": "resolved_face: str = \"\""
+            },
+            "rust": {
+              "name": "resolved_face",
+              "signature": "pub resolved_face: Option<String>"
+            },
+            "swift": {
+              "name": "resolvedFace",
+              "signature": "var resolvedFace: String?"
+            }
+          }
+        },
+        {
+          "key": "FontMatchResult::postscript_name",
+          "kind": "field",
+          "doc": {
+            "summary": "Unique PostScript or full face identifier when reliably available (empty otherwise)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "postscript_name",
+              "signature": "std::string postscript_name"
+            },
+            "csharp": {
+              "name": "PostscriptName",
+              "signature": "public string? PostscriptName;"
+            },
+            "dart": {
+              "name": "postscriptName",
+              "signature": "final String? postscriptName"
+            },
+            "go": {
+              "name": "PostscriptName",
+              "signature": "PostscriptName string"
+            },
+            "js": {
+              "name": "postscriptName",
+              "signature": "postscriptName: string"
+            },
+            "python": {
+              "name": "postscript_name",
+              "signature": "postscript_name: str = \"\""
+            },
+            "rust": {
+              "name": "postscript_name",
+              "signature": "pub postscript_name: Option<String>"
+            },
+            "swift": {
+              "name": "postscriptName",
+              "signature": "var postscriptName: String?"
+            }
+          }
+        },
+        {
+          "key": "FontMatchResult::font_size",
+          "kind": "field",
+          "doc": {
+            "summary": "Effective font size in logical points (> 0 when resolved)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "font_size",
+              "signature": "double font_size"
+            },
+            "csharp": {
+              "name": "FontSize",
+              "signature": "public double FontSize;"
+            },
+            "dart": {
+              "name": "fontSize",
+              "signature": "final double fontSize"
+            },
+            "go": {
+              "name": "FontSize",
+              "signature": "FontSize float64"
+            },
+            "js": {
+              "name": "fontSize",
+              "signature": "fontSize: number"
+            },
+            "python": {
+              "name": "font_size",
+              "signature": "font_size: float = 0.0"
+            },
+            "rust": {
+              "name": "font_size",
+              "signature": "pub font_size: f64"
+            },
+            "swift": {
+              "name": "fontSize",
+              "signature": "var fontSize: Double"
+            }
+          }
+        },
+        {
+          "key": "FontMatchResult::requested_weight",
+          "kind": "field",
+          "doc": {
+            "summary": "Normalized requested numeric font weight in `[100, 900]`."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "requested_weight",
+              "signature": "int requested_weight"
+            },
+            "csharp": {
+              "name": "RequestedWeight",
+              "signature": "public int RequestedWeight;"
+            },
+            "dart": {
+              "name": "requestedWeight",
+              "signature": "final int requestedWeight"
+            },
+            "go": {
+              "name": "RequestedWeight",
+              "signature": "RequestedWeight int32"
+            },
+            "js": {
+              "name": "requestedWeight",
+              "signature": "requestedWeight: number"
+            },
+            "python": {
+              "name": "requested_weight",
+              "signature": "requested_weight: int = 0"
+            },
+            "rust": {
+              "name": "requested_weight",
+              "signature": "pub requested_weight: i32"
+            },
+            "swift": {
+              "name": "requestedWeight",
+              "signature": "var requestedWeight: CInt"
+            }
+          }
+        },
+        {
+          "key": "FontMatchResult::resolved_weight",
+          "kind": "field",
+          "doc": {
+            "summary": "Actual resolved numeric font weight reported by the native face (0 when unavailable)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "resolved_weight",
+              "signature": "int resolved_weight"
+            },
+            "csharp": {
+              "name": "ResolvedWeight",
+              "signature": "public int ResolvedWeight;"
+            },
+            "dart": {
+              "name": "resolvedWeight",
+              "signature": "final int resolvedWeight"
+            },
+            "go": {
+              "name": "ResolvedWeight",
+              "signature": "ResolvedWeight int32"
+            },
+            "js": {
+              "name": "resolvedWeight",
+              "signature": "resolvedWeight: number"
+            },
+            "python": {
+              "name": "resolved_weight",
+              "signature": "resolved_weight: int = 0"
+            },
+            "rust": {
+              "name": "resolved_weight",
+              "signature": "pub resolved_weight: i32"
+            },
+            "swift": {
+              "name": "resolvedWeight",
+              "signature": "var resolvedWeight: CInt"
+            }
+          }
+        },
+        {
+          "key": "FontMatchResult::requested_italic",
+          "kind": "field",
+          "doc": {
+            "summary": "Whether italic or oblique slant was requested."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "requested_italic",
+              "signature": "bool requested_italic"
+            },
+            "csharp": {
+              "name": "RequestedItalic",
+              "signature": "public bool RequestedItalic;"
+            },
+            "dart": {
+              "name": "requestedItalic",
+              "signature": "final bool requestedItalic"
+            },
+            "go": {
+              "name": "RequestedItalic",
+              "signature": "RequestedItalic bool"
+            },
+            "js": {
+              "name": "requestedItalic",
+              "signature": "requestedItalic: boolean"
+            },
+            "python": {
+              "name": "requested_italic",
+              "signature": "requested_italic: bool = False"
+            },
+            "rust": {
+              "name": "requested_italic",
+              "signature": "pub requested_italic: bool"
+            },
+            "swift": {
+              "name": "requestedItalic",
+              "signature": "var requestedItalic: Bool"
+            }
+          }
+        },
+        {
+          "key": "FontMatchResult::resolved_italic",
+          "kind": "field",
+          "doc": {
+            "summary": "Whether the resolved face is italic or oblique (native or synthesized)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "resolved_italic",
+              "signature": "bool resolved_italic"
+            },
+            "csharp": {
+              "name": "ResolvedItalic",
+              "signature": "public bool ResolvedItalic;"
+            },
+            "dart": {
+              "name": "resolvedItalic",
+              "signature": "final bool resolvedItalic"
+            },
+            "go": {
+              "name": "ResolvedItalic",
+              "signature": "ResolvedItalic bool"
+            },
+            "js": {
+              "name": "resolvedItalic",
+              "signature": "resolvedItalic: boolean"
+            },
+            "python": {
+              "name": "resolved_italic",
+              "signature": "resolved_italic: bool = False"
+            },
+            "rust": {
+              "name": "resolved_italic",
+              "signature": "pub resolved_italic: bool"
+            },
+            "swift": {
+              "name": "resolvedItalic",
+              "signature": "var resolvedItalic: Bool"
+            }
+          }
+        },
+        {
+          "key": "FontMatchResult::is_variable_font",
+          "kind": "field",
+          "doc": {
+            "summary": "True when the resolved face is backed by a variable font with a `wght` axis on this backend."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "is_variable_font",
+              "signature": "bool is_variable_font"
+            },
+            "csharp": {
+              "name": "IsVariableFont",
+              "signature": "public bool IsVariableFont;"
+            },
+            "dart": {
+              "name": "isVariableFont",
+              "signature": "final bool isVariableFont"
+            },
+            "go": {
+              "name": "IsVariableFont",
+              "signature": "IsVariableFont bool"
+            },
+            "js": {
+              "name": "isVariableFont",
+              "signature": "isVariableFont: boolean"
+            },
+            "python": {
+              "name": "is_variable_font",
+              "signature": "is_variable_font: bool = False"
+            },
+            "rust": {
+              "name": "is_variable_font",
+              "signature": "pub is_variable_font: bool"
+            },
+            "swift": {
+              "name": "isVariableFont",
+              "signature": "var isVariableFont: Bool"
+            }
+          }
+        },
+        {
+          "key": "FontMatchResult::is_synthetic_bold",
+          "kind": "field",
+          "doc": {
+            "summary": "True when the backend applies synthetic emboldening to approximate the requested weight."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "is_synthetic_bold",
+              "signature": "bool is_synthetic_bold"
+            },
+            "csharp": {
+              "name": "IsSyntheticBold",
+              "signature": "public bool IsSyntheticBold;"
+            },
+            "dart": {
+              "name": "isSyntheticBold",
+              "signature": "final bool isSyntheticBold"
+            },
+            "go": {
+              "name": "IsSyntheticBold",
+              "signature": "IsSyntheticBold bool"
+            },
+            "js": {
+              "name": "isSyntheticBold",
+              "signature": "isSyntheticBold: boolean"
+            },
+            "python": {
+              "name": "is_synthetic_bold",
+              "signature": "is_synthetic_bold: bool = False"
+            },
+            "rust": {
+              "name": "is_synthetic_bold",
+              "signature": "pub is_synthetic_bold: bool"
+            },
+            "swift": {
+              "name": "isSyntheticBold",
+              "signature": "var isSyntheticBold: Bool"
+            }
+          }
+        },
+        {
+          "key": "FontMatchResult::is_synthetic_italic",
+          "kind": "field",
+          "doc": {
+            "summary": "True when the backend applies synthetic obliquing/slanted rendering for italic."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "is_synthetic_italic",
+              "signature": "bool is_synthetic_italic"
+            },
+            "csharp": {
+              "name": "IsSyntheticItalic",
+              "signature": "public bool IsSyntheticItalic;"
+            },
+            "dart": {
+              "name": "isSyntheticItalic",
+              "signature": "final bool isSyntheticItalic"
+            },
+            "go": {
+              "name": "IsSyntheticItalic",
+              "signature": "IsSyntheticItalic bool"
+            },
+            "js": {
+              "name": "isSyntheticItalic",
+              "signature": "isSyntheticItalic: boolean"
+            },
+            "python": {
+              "name": "is_synthetic_italic",
+              "signature": "is_synthetic_italic: bool = False"
+            },
+            "rust": {
+              "name": "is_synthetic_italic",
+              "signature": "pub is_synthetic_italic: bool"
+            },
+            "swift": {
+              "name": "isSyntheticItalic",
+              "signature": "var isSyntheticItalic: Bool"
+            }
+          }
+        },
+        {
+          "key": "FontMatchResult::is_family_fallback",
+          "kind": "field",
+          "doc": {
+            "summary": "True when an explicit requested family was missing and substituted by another family."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "is_family_fallback",
+              "signature": "bool is_family_fallback"
+            },
+            "csharp": {
+              "name": "IsFamilyFallback",
+              "signature": "public bool IsFamilyFallback;"
+            },
+            "dart": {
+              "name": "isFamilyFallback",
+              "signature": "final bool isFamilyFallback"
+            },
+            "go": {
+              "name": "IsFamilyFallback",
+              "signature": "IsFamilyFallback bool"
+            },
+            "js": {
+              "name": "isFamilyFallback",
+              "signature": "isFamilyFallback: boolean"
+            },
+            "python": {
+              "name": "is_family_fallback",
+              "signature": "is_family_fallback: bool = False"
+            },
+            "rust": {
+              "name": "is_family_fallback",
+              "signature": "pub is_family_fallback: bool"
+            },
+            "swift": {
+              "name": "isFamilyFallback",
+              "signature": "var isFamilyFallback: Bool"
+            }
+          }
+        },
+        {
+          "key": "FontMatchResult::is_weight_approximated",
+          "kind": "field",
+          "doc": {
+            "summary": "True when the resolved face's native weight differs from `requested_weight` or is synthesized."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "is_weight_approximated",
+              "signature": "bool is_weight_approximated"
+            },
+            "csharp": {
+              "name": "IsWeightApproximated",
+              "signature": "public bool IsWeightApproximated;"
+            },
+            "dart": {
+              "name": "isWeightApproximated",
+              "signature": "final bool isWeightApproximated"
+            },
+            "go": {
+              "name": "IsWeightApproximated",
+              "signature": "IsWeightApproximated bool"
+            },
+            "js": {
+              "name": "isWeightApproximated",
+              "signature": "isWeightApproximated: boolean"
+            },
+            "python": {
+              "name": "is_weight_approximated",
+              "signature": "is_weight_approximated: bool = False"
+            },
+            "rust": {
+              "name": "is_weight_approximated",
+              "signature": "pub is_weight_approximated: bool"
+            },
+            "swift": {
+              "name": "isWeightApproximated",
+              "signature": "var isWeightApproximated: Bool"
+            }
+          }
+        },
+        {
+          "key": "FontMatchResult::is_glyph_fallback",
+          "kind": "field",
+          "doc": {
+            "summary": "True when one or more characters in `sample_text` fell back to a secondary font."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "is_glyph_fallback",
+              "signature": "bool is_glyph_fallback"
+            },
+            "csharp": {
+              "name": "IsGlyphFallback",
+              "signature": "public bool IsGlyphFallback;"
+            },
+            "dart": {
+              "name": "isGlyphFallback",
+              "signature": "final bool isGlyphFallback"
+            },
+            "go": {
+              "name": "IsGlyphFallback",
+              "signature": "IsGlyphFallback bool"
+            },
+            "js": {
+              "name": "isGlyphFallback",
+              "signature": "isGlyphFallback: boolean"
+            },
+            "python": {
+              "name": "is_glyph_fallback",
+              "signature": "is_glyph_fallback: bool = False"
+            },
+            "rust": {
+              "name": "is_glyph_fallback",
+              "signature": "pub is_glyph_fallback: bool"
+            },
+            "swift": {
+              "name": "isGlyphFallback",
+              "signature": "var isGlyphFallback: Bool"
+            }
+          }
+        },
+        {
+          "key": "FontMatchResult::is_fallback",
+          "kind": "field",
+          "doc": {
+            "summary": "True when any family substitution, weight approximation, synthesis, or glyph fallback occurred."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "is_fallback",
+              "signature": "bool is_fallback"
+            },
+            "csharp": {
+              "name": "IsFallback",
+              "signature": "public bool IsFallback;"
+            },
+            "dart": {
+              "name": "isFallback",
+              "signature": "final bool isFallback"
+            },
+            "go": {
+              "name": "IsFallback",
+              "signature": "IsFallback bool"
+            },
+            "js": {
+              "name": "isFallback",
+              "signature": "isFallback: boolean"
+            },
+            "python": {
+              "name": "is_fallback",
+              "signature": "is_fallback: bool = False"
+            },
+            "rust": {
+              "name": "is_fallback",
+              "signature": "pub is_fallback: bool"
+            },
+            "swift": {
+              "name": "isFallback",
+              "signature": "var isFallback: Bool"
+            }
+          }
+        },
+        {
+          "key": "FontMatchResult::fallback_granularity",
+          "kind": "field",
+          "doc": {
+            "summary": "Granularity at which fallback was inspected by this backend."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "fallback_granularity",
+              "signature": "FontFallbackGranularity fallback_granularity"
+            },
+            "csharp": {
+              "name": "FallbackGranularity",
+              "signature": "public FontFallbackGranularity FallbackGranularity;"
+            },
+            "dart": {
+              "name": "fallbackGranularity",
+              "signature": "final FontFallbackGranularity fallbackGranularity"
+            },
+            "go": {
+              "name": "FallbackGranularity",
+              "signature": "FallbackGranularity FontFallbackGranularity"
+            },
+            "js": {
+              "name": "fallbackGranularity",
+              "signature": "fallbackGranularity: FontFallbackGranularity"
+            },
+            "python": {
+              "name": "fallback_granularity",
+              "signature": "fallback_granularity: FontFallbackGranularity = (\n    field(default_factory=lambda: FontFallbackGranularity.UNAVAILABLE)\n)"
+            },
+            "rust": {
+              "name": "fallback_granularity",
+              "signature": "pub fallback_granularity: FontFallbackGranularity"
+            },
+            "swift": {
+              "name": "fallbackGranularity",
+              "signature": "var fallbackGranularity: FontFallbackGranularity"
+            }
+          }
+        },
+        {
+          "key": "FontMatchResult::glyph_fallback_families",
+          "kind": "field",
+          "doc": {
+            "summary": "Distinct secondary family names used for missing glyphs in `sample_text` (empty if none or unavailable)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "glyph_fallback_families",
+              "signature": "std::vector<std::string> glyph_fallback_families"
+            },
+            "csharp": {
+              "name": "GlyphFallbackFamilies",
+              "signature": "public string[] GlyphFallbackFamilies;"
+            },
+            "dart": {
+              "name": "glyphFallbackFamilies",
+              "signature": "final List<String> glyphFallbackFamilies"
+            },
+            "go": {
+              "name": "GlyphFallbackFamilies",
+              "signature": "GlyphFallbackFamilies []string"
+            },
+            "js": {
+              "name": "glyphFallbackFamilies",
+              "signature": "glyphFallbackFamilies?: string[]"
+            },
+            "python": {
+              "name": "glyph_fallback_families",
+              "signature": "glyph_fallback_families: list[str] = field(default_factory=list)"
+            },
+            "rust": {
+              "name": "glyph_fallback_families",
+              "signature": "pub glyph_fallback_families: Vec<String>"
+            },
+            "swift": {
+              "name": "glyphFallbackFamilies",
+              "signature": "var glyphFallbackFamilies: [String]"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "FontFaceInfo",
+      "kind": "struct",
+      "doc": {
+        "summary": "Metadata for a single concrete font face within a font family, returned by FontManager::GetFamilyFaceAt()."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "FontFaceInfo",
+          "signature": "struct FontFaceInfo"
+        },
+        "csharp": {
+          "name": "FontFaceInfo",
+          "signature": "public struct FontFaceInfo"
+        },
+        "dart": {
+          "name": "FontFaceInfo",
+          "signature": "class FontFaceInfo"
+        },
+        "go": {
+          "name": "FontFaceInfo",
+          "signature": "type FontFaceInfo struct"
+        },
+        "js": {
+          "name": "FontFaceInfo",
+          "signature": "export interface FontFaceInfo"
+        },
+        "python": {
+          "name": "FontFaceInfo",
+          "signature": "@dataclass\nclass FontFaceInfo:"
+        },
+        "rust": {
+          "name": "FontFaceInfo",
+          "signature": "pub struct FontFaceInfo"
+        },
+        "swift": {
+          "name": "FontFaceInfo",
+          "signature": "struct FontFaceInfo"
+        }
+      },
+      "members": [
+        {
+          "key": "FontFaceInfo::is_available",
+          "kind": "field",
+          "doc": {
+            "summary": "True when this face entry is valid and populated from native font data."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "is_available",
+              "signature": "bool is_available"
+            },
+            "csharp": {
+              "name": "IsAvailable",
+              "signature": "public bool IsAvailable;"
+            },
+            "dart": {
+              "name": "isAvailable",
+              "signature": "final bool isAvailable"
+            },
+            "go": {
+              "name": "IsAvailable",
+              "signature": "IsAvailable bool"
+            },
+            "js": {
+              "name": "isAvailable",
+              "signature": "isAvailable: boolean"
+            },
+            "python": {
+              "name": "is_available",
+              "signature": "is_available: bool = False"
+            },
+            "rust": {
+              "name": "is_available",
+              "signature": "pub is_available: bool"
+            },
+            "swift": {
+              "name": "isAvailable",
+              "signature": "var isAvailable: Bool"
+            }
+          }
+        },
+        {
+          "key": "FontFaceInfo::family_name",
+          "kind": "field",
+          "doc": {
+            "summary": "Canonical font family name this face belongs to."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "family_name",
+              "signature": "std::string family_name"
+            },
+            "csharp": {
+              "name": "FamilyName",
+              "signature": "public string? FamilyName;"
+            },
+            "dart": {
+              "name": "familyName",
+              "signature": "final String? familyName"
+            },
+            "go": {
+              "name": "FamilyName",
+              "signature": "FamilyName string"
+            },
+            "js": {
+              "name": "familyName",
+              "signature": "familyName: string"
+            },
+            "python": {
+              "name": "family_name",
+              "signature": "family_name: str = \"\""
+            },
+            "rust": {
+              "name": "family_name",
+              "signature": "pub family_name: Option<String>"
+            },
+            "swift": {
+              "name": "familyName",
+              "signature": "var familyName: String?"
+            }
+          }
+        },
+        {
+          "key": "FontFaceInfo::face_name",
+          "kind": "field",
+          "doc": {
+            "summary": "Face or style name within the family (e.g. `\"Light\"`, `\"Regular\"`, `\"Semibold Italic\"`)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "face_name",
+              "signature": "std::string face_name"
+            },
+            "csharp": {
+              "name": "FaceName",
+              "signature": "public string? FaceName;"
+            },
+            "dart": {
+              "name": "faceName",
+              "signature": "final String? faceName"
+            },
+            "go": {
+              "name": "FaceName",
+              "signature": "FaceName string"
+            },
+            "js": {
+              "name": "faceName",
+              "signature": "faceName: string"
+            },
+            "python": {
+              "name": "face_name",
+              "signature": "face_name: str = \"\""
+            },
+            "rust": {
+              "name": "face_name",
+              "signature": "pub face_name: Option<String>"
+            },
+            "swift": {
+              "name": "faceName",
+              "signature": "var faceName: String?"
+            }
+          }
+        },
+        {
+          "key": "FontFaceInfo::postscript_name",
+          "kind": "field",
+          "doc": {
+            "summary": "PostScript or unique native face identifier when reliably available (empty otherwise)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "postscript_name",
+              "signature": "std::string postscript_name"
+            },
+            "csharp": {
+              "name": "PostscriptName",
+              "signature": "public string? PostscriptName;"
+            },
+            "dart": {
+              "name": "postscriptName",
+              "signature": "final String? postscriptName"
+            },
+            "go": {
+              "name": "PostscriptName",
+              "signature": "PostscriptName string"
+            },
+            "js": {
+              "name": "postscriptName",
+              "signature": "postscriptName: string"
+            },
+            "python": {
+              "name": "postscript_name",
+              "signature": "postscript_name: str = \"\""
+            },
+            "rust": {
+              "name": "postscript_name",
+              "signature": "pub postscript_name: Option<String>"
+            },
+            "swift": {
+              "name": "postscriptName",
+              "signature": "var postscriptName: String?"
+            }
+          }
+        },
+        {
+          "key": "FontFaceInfo::weight",
+          "kind": "field",
+          "doc": {
+            "summary": "Native numeric OpenType/CSS weight of this face (typically 100-900; 0 if unknown)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "weight",
+              "signature": "int weight"
+            },
+            "csharp": {
+              "name": "Weight",
+              "signature": "public int Weight;"
+            },
+            "dart": {
+              "name": "weight",
+              "signature": "final int weight"
+            },
+            "go": {
+              "name": "Weight",
+              "signature": "Weight int32"
+            },
+            "js": {
+              "name": "weight",
+              "signature": "weight: number"
+            },
+            "python": {
+              "name": "weight",
+              "signature": "weight: int = 0"
+            },
+            "rust": {
+              "name": "weight",
+              "signature": "pub weight: i32"
+            },
+            "swift": {
+              "name": "weight",
+              "signature": "var weight: CInt"
+            }
+          }
+        },
+        {
+          "key": "FontFaceInfo::italic",
+          "kind": "field",
+          "doc": {
+            "summary": "True when this face is natively italic or oblique."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "italic",
+              "signature": "bool italic"
+            },
+            "csharp": {
+              "name": "Italic",
+              "signature": "public bool Italic;"
+            },
+            "dart": {
+              "name": "italic",
+              "signature": "final bool italic"
+            },
+            "go": {
+              "name": "Italic",
+              "signature": "Italic bool"
+            },
+            "js": {
+              "name": "italic",
+              "signature": "italic: boolean"
+            },
+            "python": {
+              "name": "italic",
+              "signature": "italic: bool = False"
+            },
+            "rust": {
+              "name": "italic",
+              "signature": "pub italic: bool"
+            },
+            "swift": {
+              "name": "italic",
+              "signature": "var italic: Bool"
+            }
+          }
+        },
+        {
+          "key": "FontFaceInfo::is_variable",
+          "kind": "field",
+          "doc": {
+            "summary": "True when this face exposes a variable weight (`wght`) axis on the active backend."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "is_variable",
+              "signature": "bool is_variable"
+            },
+            "csharp": {
+              "name": "IsVariable",
+              "signature": "public bool IsVariable;"
+            },
+            "dart": {
+              "name": "isVariable",
+              "signature": "final bool isVariable"
+            },
+            "go": {
+              "name": "IsVariable",
+              "signature": "IsVariable bool"
+            },
+            "js": {
+              "name": "isVariable",
+              "signature": "isVariable: boolean"
+            },
+            "python": {
+              "name": "is_variable",
+              "signature": "is_variable: bool = False"
+            },
+            "rust": {
+              "name": "is_variable",
+              "signature": "pub is_variable: bool"
+            },
+            "swift": {
+              "name": "isVariable",
+              "signature": "var isVariable: Bool"
+            }
+          }
+        },
+        {
+          "key": "FontFaceInfo::min_weight",
+          "kind": "field",
+          "doc": {
+            "summary": "Minimum weight supported by this face (equals `weight` for static faces)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "min_weight",
+              "signature": "int min_weight"
+            },
+            "csharp": {
+              "name": "MinWeight",
+              "signature": "public int MinWeight;"
+            },
+            "dart": {
+              "name": "minWeight",
+              "signature": "final int minWeight"
+            },
+            "go": {
+              "name": "MinWeight",
+              "signature": "MinWeight int32"
+            },
+            "js": {
+              "name": "minWeight",
+              "signature": "minWeight: number"
+            },
+            "python": {
+              "name": "min_weight",
+              "signature": "min_weight: int = 0"
+            },
+            "rust": {
+              "name": "min_weight",
+              "signature": "pub min_weight: i32"
+            },
+            "swift": {
+              "name": "minWeight",
+              "signature": "var minWeight: CInt"
+            }
+          }
+        },
+        {
+          "key": "FontFaceInfo::max_weight",
+          "kind": "field",
+          "doc": {
+            "summary": "Maximum weight supported by this face (equals `weight` for static faces)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "max_weight",
+              "signature": "int max_weight"
+            },
+            "csharp": {
+              "name": "MaxWeight",
+              "signature": "public int MaxWeight;"
+            },
+            "dart": {
+              "name": "maxWeight",
+              "signature": "final int maxWeight"
+            },
+            "go": {
+              "name": "MaxWeight",
+              "signature": "MaxWeight int32"
+            },
+            "js": {
+              "name": "maxWeight",
+              "signature": "maxWeight: number"
+            },
+            "python": {
+              "name": "max_weight",
+              "signature": "max_weight: int = 0"
+            },
+            "rust": {
+              "name": "max_weight",
+              "signature": "pub max_weight: i32"
+            },
+            "swift": {
+              "name": "maxWeight",
+              "signature": "var maxWeight: CInt"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "FontFamilyCapabilities",
+      "kind": "struct",
+      "doc": {
+        "summary": "Supported weights, variable-font range, and fallback granularity for a font family on the active backend, returned by FontManager::GetFamilyCapabilities().",
+        "details": "Generic aliases (`\"\"`, `\"system-ui\"`, `\"sans-serif\"`, `\"monospace\"`, `\"ui-monospace\"`, `\"serif\"`, `\"ui-serif\"`) resolve to the active backend's concrete system family. Explicit non-generic family names that are not installed return `is_available == false`."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "FontFamilyCapabilities",
+          "signature": "struct FontFamilyCapabilities"
+        },
+        "csharp": {
+          "name": "FontFamilyCapabilities",
+          "signature": "public struct FontFamilyCapabilities"
+        },
+        "dart": {
+          "name": "FontFamilyCapabilities",
+          "signature": "class FontFamilyCapabilities"
+        },
+        "go": {
+          "name": "FontFamilyCapabilities",
+          "signature": "type FontFamilyCapabilities struct"
+        },
+        "js": {
+          "name": "FontFamilyCapabilities",
+          "signature": "export interface FontFamilyCapabilities"
+        },
+        "python": {
+          "name": "FontFamilyCapabilities",
+          "signature": "@dataclass\nclass FontFamilyCapabilities:"
+        },
+        "rust": {
+          "name": "FontFamilyCapabilities",
+          "signature": "pub struct FontFamilyCapabilities"
+        },
+        "swift": {
+          "name": "FontFamilyCapabilities",
+          "signature": "struct FontFamilyCapabilities"
+        }
+      },
+      "members": [
+        {
+          "key": "FontFamilyCapabilities::is_available",
+          "kind": "field",
+          "doc": {
+            "summary": "True when the family exists and its capabilities were queried natively."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "is_available",
+              "signature": "bool is_available"
+            },
+            "csharp": {
+              "name": "IsAvailable",
+              "signature": "public bool IsAvailable;"
+            },
+            "dart": {
+              "name": "isAvailable",
+              "signature": "final bool isAvailable"
+            },
+            "go": {
+              "name": "IsAvailable",
+              "signature": "IsAvailable bool"
+            },
+            "js": {
+              "name": "isAvailable",
+              "signature": "isAvailable: boolean"
+            },
+            "python": {
+              "name": "is_available",
+              "signature": "is_available: bool = False"
+            },
+            "rust": {
+              "name": "is_available",
+              "signature": "pub is_available: bool"
+            },
+            "swift": {
+              "name": "isAvailable",
+              "signature": "var isAvailable: Bool"
+            }
+          }
+        },
+        {
+          "key": "FontFamilyCapabilities::backend",
+          "kind": "field",
+          "doc": {
+            "summary": "Active backend that reported these capabilities."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "backend",
+              "signature": "std::string backend"
+            },
+            "csharp": {
+              "name": "Backend",
+              "signature": "public string? Backend;"
+            },
+            "dart": {
+              "name": "backend",
+              "signature": "final String? backend"
+            },
+            "go": {
+              "name": "Backend",
+              "signature": "Backend string"
+            },
+            "js": {
+              "name": "backend",
+              "signature": "backend: string"
+            },
+            "python": {
+              "name": "backend",
+              "signature": "backend: str = \"\""
+            },
+            "rust": {
+              "name": "backend",
+              "signature": "pub backend: Option<String>"
+            },
+            "swift": {
+              "name": "backend",
+              "signature": "var backend: String?"
+            }
+          }
+        },
+        {
+          "key": "FontFamilyCapabilities::requested_family",
+          "kind": "field",
+          "doc": {
+            "summary": "Original requested font family name."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "requested_family",
+              "signature": "std::string requested_family"
+            },
+            "csharp": {
+              "name": "RequestedFamily",
+              "signature": "public string? RequestedFamily;"
+            },
+            "dart": {
+              "name": "requestedFamily",
+              "signature": "final String? requestedFamily"
+            },
+            "go": {
+              "name": "RequestedFamily",
+              "signature": "RequestedFamily string"
+            },
+            "js": {
+              "name": "requestedFamily",
+              "signature": "requestedFamily: string"
+            },
+            "python": {
+              "name": "requested_family",
+              "signature": "requested_family: str = \"\""
+            },
+            "rust": {
+              "name": "requested_family",
+              "signature": "pub requested_family: Option<String>"
+            },
+            "swift": {
+              "name": "requestedFamily",
+              "signature": "var requestedFamily: String?"
+            }
+          }
+        },
+        {
+          "key": "FontFamilyCapabilities::resolved_family",
+          "kind": "field",
+          "doc": {
+            "summary": "Resolved canonical font family name (empty when unavailable)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "resolved_family",
+              "signature": "std::string resolved_family"
+            },
+            "csharp": {
+              "name": "ResolvedFamily",
+              "signature": "public string? ResolvedFamily;"
+            },
+            "dart": {
+              "name": "resolvedFamily",
+              "signature": "final String? resolvedFamily"
+            },
+            "go": {
+              "name": "ResolvedFamily",
+              "signature": "ResolvedFamily string"
+            },
+            "js": {
+              "name": "resolvedFamily",
+              "signature": "resolvedFamily: string"
+            },
+            "python": {
+              "name": "resolved_family",
+              "signature": "resolved_family: str = \"\""
+            },
+            "rust": {
+              "name": "resolved_family",
+              "signature": "pub resolved_family: Option<String>"
+            },
+            "swift": {
+              "name": "resolvedFamily",
+              "signature": "var resolvedFamily: String?"
+            }
+          }
+        },
+        {
+          "key": "FontFamilyCapabilities::weight_matching_mode",
+          "kind": "field",
+          "doc": {
+            "summary": "How this family matches requested weights (discrete faces vs variable axis)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "weight_matching_mode",
+              "signature": "FontWeightMatchingMode weight_matching_mode"
+            },
+            "csharp": {
+              "name": "WeightMatchingMode",
+              "signature": "public FontWeightMatchingMode WeightMatchingMode;"
+            },
+            "dart": {
+              "name": "weightMatchingMode",
+              "signature": "final FontWeightMatchingMode weightMatchingMode"
+            },
+            "go": {
+              "name": "WeightMatchingMode",
+              "signature": "WeightMatchingMode FontWeightMatchingMode"
+            },
+            "js": {
+              "name": "weightMatchingMode",
+              "signature": "weightMatchingMode: FontWeightMatchingMode"
+            },
+            "python": {
+              "name": "weight_matching_mode",
+              "signature": "weight_matching_mode: FontWeightMatchingMode = (\n    field(default_factory=lambda: FontWeightMatchingMode.UNAVAILABLE)\n)"
+            },
+            "rust": {
+              "name": "weight_matching_mode",
+              "signature": "pub weight_matching_mode: FontWeightMatchingMode"
+            },
+            "swift": {
+              "name": "weightMatchingMode",
+              "signature": "var weightMatchingMode: FontWeightMatchingMode"
+            }
+          }
+        },
+        {
+          "key": "FontFamilyCapabilities::is_variable_weight",
+          "kind": "field",
+          "doc": {
+            "summary": "True when the family supports a continuous variable weight (`wght`) axis on this backend."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "is_variable_weight",
+              "signature": "bool is_variable_weight"
+            },
+            "csharp": {
+              "name": "IsVariableWeight",
+              "signature": "public bool IsVariableWeight;"
+            },
+            "dart": {
+              "name": "isVariableWeight",
+              "signature": "final bool isVariableWeight"
+            },
+            "go": {
+              "name": "IsVariableWeight",
+              "signature": "IsVariableWeight bool"
+            },
+            "js": {
+              "name": "isVariableWeight",
+              "signature": "isVariableWeight: boolean"
+            },
+            "python": {
+              "name": "is_variable_weight",
+              "signature": "is_variable_weight: bool = False"
+            },
+            "rust": {
+              "name": "is_variable_weight",
+              "signature": "pub is_variable_weight: bool"
+            },
+            "swift": {
+              "name": "isVariableWeight",
+              "signature": "var isVariableWeight: Bool"
+            }
+          }
+        },
+        {
+          "key": "FontFamilyCapabilities::min_weight",
+          "kind": "field",
+          "doc": {
+            "summary": "Minimum natively supported numeric weight (100-900; 0 when unavailable)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "min_weight",
+              "signature": "int min_weight"
+            },
+            "csharp": {
+              "name": "MinWeight",
+              "signature": "public int MinWeight;"
+            },
+            "dart": {
+              "name": "minWeight",
+              "signature": "final int minWeight"
+            },
+            "go": {
+              "name": "MinWeight",
+              "signature": "MinWeight int32"
+            },
+            "js": {
+              "name": "minWeight",
+              "signature": "minWeight: number"
+            },
+            "python": {
+              "name": "min_weight",
+              "signature": "min_weight: int = 0"
+            },
+            "rust": {
+              "name": "min_weight",
+              "signature": "pub min_weight: i32"
+            },
+            "swift": {
+              "name": "minWeight",
+              "signature": "var minWeight: CInt"
+            }
+          }
+        },
+        {
+          "key": "FontFamilyCapabilities::max_weight",
+          "kind": "field",
+          "doc": {
+            "summary": "Maximum natively supported numeric weight (100-900; 0 when unavailable)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "max_weight",
+              "signature": "int max_weight"
+            },
+            "csharp": {
+              "name": "MaxWeight",
+              "signature": "public int MaxWeight;"
+            },
+            "dart": {
+              "name": "maxWeight",
+              "signature": "final int maxWeight"
+            },
+            "go": {
+              "name": "MaxWeight",
+              "signature": "MaxWeight int32"
+            },
+            "js": {
+              "name": "maxWeight",
+              "signature": "maxWeight: number"
+            },
+            "python": {
+              "name": "max_weight",
+              "signature": "max_weight: int = 0"
+            },
+            "rust": {
+              "name": "max_weight",
+              "signature": "pub max_weight: i32"
+            },
+            "swift": {
+              "name": "maxWeight",
+              "signature": "var maxWeight: CInt"
+            }
+          }
+        },
+        {
+          "key": "FontFamilyCapabilities::supports_italic",
+          "kind": "field",
+          "doc": {
+            "summary": "True when the family has at least one native italic or oblique face."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "supports_italic",
+              "signature": "bool supports_italic"
+            },
+            "csharp": {
+              "name": "SupportsItalic",
+              "signature": "public bool SupportsItalic;"
+            },
+            "dart": {
+              "name": "supportsItalic",
+              "signature": "final bool supportsItalic"
+            },
+            "go": {
+              "name": "SupportsItalic",
+              "signature": "SupportsItalic bool"
+            },
+            "js": {
+              "name": "supportsItalic",
+              "signature": "supportsItalic: boolean"
+            },
+            "python": {
+              "name": "supports_italic",
+              "signature": "supports_italic: bool = False"
+            },
+            "rust": {
+              "name": "supports_italic",
+              "signature": "pub supports_italic: bool"
+            },
+            "swift": {
+              "name": "supportsItalic",
+              "signature": "var supportsItalic: Bool"
+            }
+          }
+        },
+        {
+          "key": "FontFamilyCapabilities::fallback_granularity",
+          "kind": "field",
+          "doc": {
+            "summary": "Granularity at which substitution and missing-glyph fallback are inspected."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "fallback_granularity",
+              "signature": "FontFallbackGranularity fallback_granularity"
+            },
+            "csharp": {
+              "name": "FallbackGranularity",
+              "signature": "public FontFallbackGranularity FallbackGranularity;"
+            },
+            "dart": {
+              "name": "fallbackGranularity",
+              "signature": "final FontFallbackGranularity fallbackGranularity"
+            },
+            "go": {
+              "name": "FallbackGranularity",
+              "signature": "FallbackGranularity FontFallbackGranularity"
+            },
+            "js": {
+              "name": "fallbackGranularity",
+              "signature": "fallbackGranularity: FontFallbackGranularity"
+            },
+            "python": {
+              "name": "fallback_granularity",
+              "signature": "fallback_granularity: FontFallbackGranularity = (\n    field(default_factory=lambda: FontFallbackGranularity.UNAVAILABLE)\n)"
+            },
+            "rust": {
+              "name": "fallback_granularity",
+              "signature": "pub fallback_granularity: FontFallbackGranularity"
+            },
+            "swift": {
+              "name": "fallbackGranularity",
+              "signature": "var fallbackGranularity: FontFallbackGranularity"
+            }
+          }
+        },
+        {
+          "key": "FontFamilyCapabilities::face_count",
+          "kind": "field",
+          "doc": {
+            "summary": "Number of distinct installed faces queryable via FontManager::GetFamilyFaceAt()."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "face_count",
+              "signature": "unsigned long face_count"
+            },
+            "csharp": {
+              "name": "FaceCount",
+              "signature": "public ulong FaceCount;"
+            },
+            "dart": {
+              "name": "faceCount",
+              "signature": "final int faceCount"
+            },
+            "go": {
+              "name": "FaceCount",
+              "signature": "FaceCount uint64"
+            },
+            "js": {
+              "name": "faceCount",
+              "signature": "faceCount: number"
+            },
+            "python": {
+              "name": "face_count",
+              "signature": "face_count: int = 0"
+            },
+            "rust": {
+              "name": "face_count",
+              "signature": "pub face_count: std::os::raw::c_ulong"
+            },
+            "swift": {
+              "name": "faceCount",
+              "signature": "var faceCount: CUnsignedLong"
+            }
+          }
+        },
+        {
+          "key": "FontFamilyCapabilities::face_names",
+          "kind": "field",
+          "doc": {
+            "summary": "Ordered face names corresponding 1:1 with indices `0 .. face_count - 1`."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "face_names",
+              "signature": "std::vector<std::string> face_names"
+            },
+            "csharp": {
+              "name": "FaceNames",
+              "signature": "public string[] FaceNames;"
+            },
+            "dart": {
+              "name": "faceNames",
+              "signature": "final List<String> faceNames"
+            },
+            "go": {
+              "name": "FaceNames",
+              "signature": "FaceNames []string"
+            },
+            "js": {
+              "name": "faceNames",
+              "signature": "faceNames?: string[]"
+            },
+            "python": {
+              "name": "face_names",
+              "signature": "face_names: list[str] = field(default_factory=list)"
+            },
+            "rust": {
+              "name": "face_names",
+              "signature": "pub face_names: Vec<String>"
+            },
+            "swift": {
+              "name": "faceNames",
+              "signature": "var faceNames: [String]"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "FontMatchStatus",
+      "kind": "enum",
+      "doc": {
+        "summary": "Status of a native font match query returned by FontManager::ResolveFont()."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "FontMatchStatus",
+          "signature": "enum class FontMatchStatus"
+        },
+        "csharp": {
+          "name": "FontMatchStatus",
+          "signature": "public enum FontMatchStatus"
+        },
+        "dart": {
+          "name": "FontMatchStatus",
+          "signature": "enum FontMatchStatus"
+        },
+        "go": {
+          "name": "FontMatchStatus",
+          "signature": "type FontMatchStatus int32"
+        },
+        "js": {
+          "name": "FontMatchStatus",
+          "signature": "export const FontMatchStatus =\nexport type FontMatchStatus = (typeof FontMatchStatus)[keyof typeof FontMatchStatus]"
+        },
+        "python": {
+          "name": "FontMatchStatus",
+          "signature": "class FontMatchStatus(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "FontMatchStatus",
+          "signature": "pub enum FontMatchStatus"
+        },
+        "swift": {
+          "name": "FontMatchStatus",
+          "signature": "enum FontMatchStatus: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "FontMatchStatus::Unavailable",
+          "kind": "variant",
+          "doc": {
+            "summary": "Native font match resolution is unavailable or failed on this backend."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Unavailable",
+              "signature": "Unavailable = 0"
+            },
+            "csharp": {
+              "name": "FontMatchStatus.Unavailable",
+              "signature": "Unavailable = 0"
+            },
+            "dart": {
+              "name": "FontMatchStatus.unavailable",
+              "signature": "unavailable(0)"
+            },
+            "go": {
+              "name": "FontMatchStatusUnavailable",
+              "signature": "const FontMatchStatusUnavailable FontMatchStatus = 0"
+            },
+            "js": {
+              "name": "FontMatchStatus.Unavailable",
+              "signature": "Unavailable: 0"
+            },
+            "python": {
+              "name": "UNAVAILABLE",
+              "signature": "UNAVAILABLE = 0"
+            },
+            "rust": {
+              "name": "FontMatchStatus::Unavailable",
+              "signature": "Unavailable = 0"
+            },
+            "swift": {
+              "name": "unavailable",
+              "signature": "case unavailable = 0"
+            }
+          }
+        },
+        {
+          "key": "FontMatchStatus::Resolved",
+          "kind": "variant",
+          "doc": {
+            "summary": "A native font face was resolved by the active platform text engine."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Resolved",
+              "signature": "Resolved = 1"
+            },
+            "csharp": {
+              "name": "FontMatchStatus.Resolved",
+              "signature": "Resolved = 1"
+            },
+            "dart": {
+              "name": "FontMatchStatus.resolved",
+              "signature": "resolved(1)"
+            },
+            "go": {
+              "name": "FontMatchStatusResolved",
+              "signature": "const FontMatchStatusResolved FontMatchStatus = 1"
+            },
+            "js": {
+              "name": "FontMatchStatus.Resolved",
+              "signature": "Resolved: 1"
+            },
+            "python": {
+              "name": "RESOLVED",
+              "signature": "RESOLVED = 1"
+            },
+            "rust": {
+              "name": "FontMatchStatus::Resolved",
+              "signature": "Resolved = 1"
+            },
+            "swift": {
+              "name": "resolved",
+              "signature": "case resolved = 1"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "FontFallbackGranularity",
+      "kind": "enum",
+      "doc": {
+        "summary": "Granularity at which the active backend inspects font substitution and missing-glyph fallback."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "FontFallbackGranularity",
+          "signature": "enum class FontFallbackGranularity"
+        },
+        "csharp": {
+          "name": "FontFallbackGranularity",
+          "signature": "public enum FontFallbackGranularity"
+        },
+        "dart": {
+          "name": "FontFallbackGranularity",
+          "signature": "enum FontFallbackGranularity"
+        },
+        "go": {
+          "name": "FontFallbackGranularity",
+          "signature": "type FontFallbackGranularity int32"
+        },
+        "js": {
+          "name": "FontFallbackGranularity",
+          "signature": "export const FontFallbackGranularity =\nexport type FontFallbackGranularity = (typeof FontFallbackGranularity)[keyof typeof FontFallbackGranularity]"
+        },
+        "python": {
+          "name": "FontFallbackGranularity",
+          "signature": "class FontFallbackGranularity(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "FontFallbackGranularity",
+          "signature": "pub enum FontFallbackGranularity"
+        },
+        "swift": {
+          "name": "FontFallbackGranularity",
+          "signature": "enum FontFallbackGranularity: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "FontFallbackGranularity::Unavailable",
+          "kind": "variant",
+          "doc": {
+            "summary": "Fallback inspection is unavailable on this platform or backend."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Unavailable",
+              "signature": "Unavailable = 0"
+            },
+            "csharp": {
+              "name": "FontFallbackGranularity.Unavailable",
+              "signature": "Unavailable = 0"
+            },
+            "dart": {
+              "name": "FontFallbackGranularity.unavailable",
+              "signature": "unavailable(0)"
+            },
+            "go": {
+              "name": "FontFallbackGranularityUnavailable",
+              "signature": "const FontFallbackGranularityUnavailable FontFallbackGranularity = 0"
+            },
+            "js": {
+              "name": "FontFallbackGranularity.Unavailable",
+              "signature": "Unavailable: 0"
+            },
+            "python": {
+              "name": "UNAVAILABLE",
+              "signature": "UNAVAILABLE = 0"
+            },
+            "rust": {
+              "name": "FontFallbackGranularity::Unavailable",
+              "signature": "Unavailable = 0"
+            },
+            "swift": {
+              "name": "unavailable",
+              "signature": "case unavailable = 0"
+            }
+          }
+        },
+        {
+          "key": "FontFallbackGranularity::Family",
+          "kind": "variant",
+          "doc": {
+            "summary": "Fallback is determined at the font-family substitution level only."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Family",
+              "signature": "Family = 1"
+            },
+            "csharp": {
+              "name": "FontFallbackGranularity.Family",
+              "signature": "Family = 1"
+            },
+            "dart": {
+              "name": "FontFallbackGranularity.family",
+              "signature": "family(1)"
+            },
+            "go": {
+              "name": "FontFallbackGranularityFamily",
+              "signature": "const FontFallbackGranularityFamily FontFallbackGranularity = 1"
+            },
+            "js": {
+              "name": "FontFallbackGranularity.Family",
+              "signature": "Family: 1"
+            },
+            "python": {
+              "name": "FAMILY",
+              "signature": "FAMILY = 1"
+            },
+            "rust": {
+              "name": "FontFallbackGranularity::Family",
+              "signature": "Family = 1"
+            },
+            "swift": {
+              "name": "family",
+              "signature": "case family = 1"
+            }
+          }
+        },
+        {
+          "key": "FontFallbackGranularity::Face",
+          "kind": "variant",
+          "doc": {
+            "summary": "Fallback is determined at the font-face level (family, weight, and style)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Face",
+              "signature": "Face = 2"
+            },
+            "csharp": {
+              "name": "FontFallbackGranularity.Face",
+              "signature": "Face = 2"
+            },
+            "dart": {
+              "name": "FontFallbackGranularity.face",
+              "signature": "face(2)"
+            },
+            "go": {
+              "name": "FontFallbackGranularityFace",
+              "signature": "const FontFallbackGranularityFace FontFallbackGranularity = 2"
+            },
+            "js": {
+              "name": "FontFallbackGranularity.Face",
+              "signature": "Face: 2"
+            },
+            "python": {
+              "name": "FACE",
+              "signature": "FACE = 2"
+            },
+            "rust": {
+              "name": "FontFallbackGranularity::Face",
+              "signature": "Face = 2"
+            },
+            "swift": {
+              "name": "face",
+              "signature": "case face = 2"
+            }
+          }
+        },
+        {
+          "key": "FontFallbackGranularity::GlyphRun",
+          "kind": "variant",
+          "doc": {
+            "summary": "Fallback is determined per character / glyph run, distinguishing primary face selection from missing-glyph substitution on sample text."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GlyphRun",
+              "signature": "GlyphRun = 3"
+            },
+            "csharp": {
+              "name": "FontFallbackGranularity.GlyphRun",
+              "signature": "GlyphRun = 3"
+            },
+            "dart": {
+              "name": "FontFallbackGranularity.glyphRun",
+              "signature": "glyphRun(3)"
+            },
+            "go": {
+              "name": "FontFallbackGranularityGlyphRun",
+              "signature": "const FontFallbackGranularityGlyphRun FontFallbackGranularity = 3"
+            },
+            "js": {
+              "name": "FontFallbackGranularity.GlyphRun",
+              "signature": "GlyphRun: 3"
+            },
+            "python": {
+              "name": "GLYPH_RUN",
+              "signature": "GLYPH_RUN = 3"
+            },
+            "rust": {
+              "name": "FontFallbackGranularity::GlyphRun",
+              "signature": "GlyphRun = 3"
+            },
+            "swift": {
+              "name": "glyphRun",
+              "signature": "case glyphRun = 3"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "FontWeightMatchingMode",
+      "kind": "enum",
+      "doc": {
+        "summary": "How a font family matches requested numeric weights (100-900) on the active backend."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "FontWeightMatchingMode",
+          "signature": "enum class FontWeightMatchingMode"
+        },
+        "csharp": {
+          "name": "FontWeightMatchingMode",
+          "signature": "public enum FontWeightMatchingMode"
+        },
+        "dart": {
+          "name": "FontWeightMatchingMode",
+          "signature": "enum FontWeightMatchingMode"
+        },
+        "go": {
+          "name": "FontWeightMatchingMode",
+          "signature": "type FontWeightMatchingMode int32"
+        },
+        "js": {
+          "name": "FontWeightMatchingMode",
+          "signature": "export const FontWeightMatchingMode =\nexport type FontWeightMatchingMode = (typeof FontWeightMatchingMode)[keyof typeof FontWeightMatchingMode]"
+        },
+        "python": {
+          "name": "FontWeightMatchingMode",
+          "signature": "class FontWeightMatchingMode(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "FontWeightMatchingMode",
+          "signature": "pub enum FontWeightMatchingMode"
+        },
+        "swift": {
+          "name": "FontWeightMatchingMode",
+          "signature": "enum FontWeightMatchingMode: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "FontWeightMatchingMode::Unavailable",
+          "kind": "variant",
+          "doc": {
+            "summary": "Weight matching capability cannot be determined on this backend."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Unavailable",
+              "signature": "Unavailable = 0"
+            },
+            "csharp": {
+              "name": "FontWeightMatchingMode.Unavailable",
+              "signature": "Unavailable = 0"
+            },
+            "dart": {
+              "name": "FontWeightMatchingMode.unavailable",
+              "signature": "unavailable(0)"
+            },
+            "go": {
+              "name": "FontWeightMatchingModeUnavailable",
+              "signature": "const FontWeightMatchingModeUnavailable FontWeightMatchingMode = 0"
+            },
+            "js": {
+              "name": "FontWeightMatchingMode.Unavailable",
+              "signature": "Unavailable: 0"
+            },
+            "python": {
+              "name": "UNAVAILABLE",
+              "signature": "UNAVAILABLE = 0"
+            },
+            "rust": {
+              "name": "FontWeightMatchingMode::Unavailable",
+              "signature": "Unavailable = 0"
+            },
+            "swift": {
+              "name": "unavailable",
+              "signature": "case unavailable = 0"
+            }
+          }
+        },
+        {
+          "key": "FontWeightMatchingMode::DiscreteFaces",
+          "kind": "variant",
+          "doc": {
+            "summary": "Discrete installed faces only; requested weights snap to the closest installed face (or apply synthetic emboldening where supported)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "DiscreteFaces",
+              "signature": "DiscreteFaces = 1"
+            },
+            "csharp": {
+              "name": "FontWeightMatchingMode.DiscreteFaces",
+              "signature": "DiscreteFaces = 1"
+            },
+            "dart": {
+              "name": "FontWeightMatchingMode.discreteFaces",
+              "signature": "discreteFaces(1)"
+            },
+            "go": {
+              "name": "FontWeightMatchingModeDiscreteFaces",
+              "signature": "const FontWeightMatchingModeDiscreteFaces FontWeightMatchingMode = 1"
+            },
+            "js": {
+              "name": "FontWeightMatchingMode.DiscreteFaces",
+              "signature": "DiscreteFaces: 1"
+            },
+            "python": {
+              "name": "DISCRETE_FACES",
+              "signature": "DISCRETE_FACES = 1"
+            },
+            "rust": {
+              "name": "FontWeightMatchingMode::DiscreteFaces",
+              "signature": "DiscreteFaces = 1"
+            },
+            "swift": {
+              "name": "discreteFaces",
+              "signature": "case discreteFaces = 1"
+            }
+          }
+        },
+        {
+          "key": "FontWeightMatchingMode::VariableAxis",
+          "kind": "variant",
+          "doc": {
+            "summary": "Continuous variable-font weight axis (`wght`) within `[min_weight, max_weight]`; weights outside the axis clamp to the nearest supported endpoint."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "VariableAxis",
+              "signature": "VariableAxis = 2"
+            },
+            "csharp": {
+              "name": "FontWeightMatchingMode.VariableAxis",
+              "signature": "VariableAxis = 2"
+            },
+            "dart": {
+              "name": "FontWeightMatchingMode.variableAxis",
+              "signature": "variableAxis(2)"
+            },
+            "go": {
+              "name": "FontWeightMatchingModeVariableAxis",
+              "signature": "const FontWeightMatchingModeVariableAxis FontWeightMatchingMode = 2"
+            },
+            "js": {
+              "name": "FontWeightMatchingMode.VariableAxis",
+              "signature": "VariableAxis: 2"
+            },
+            "python": {
+              "name": "VARIABLE_AXIS",
+              "signature": "VARIABLE_AXIS = 2"
+            },
+            "rust": {
+              "name": "FontWeightMatchingMode::VariableAxis",
+              "signature": "VariableAxis = 2"
+            },
+            "swift": {
+              "name": "variableAxis",
+              "signature": "case variableAxis = 2"
             }
           }
         }

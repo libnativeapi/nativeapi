@@ -59,6 +59,14 @@ napi_value Js_native_view_get_default_backend(napi_env env, napi_callback_info i
   return Value::Number(static_cast<double>(result)).ToJs(env);
 }
 
+napi_value Js_native_view_get_backend_feature_support(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  native_view_backend_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[0], &p0));
+  native_view_feature_t p1 = {}; NATIVEAPI_CHECK(GetNumber(env, args[1], &p1));
+  auto result = OnMainThread([&] { return native_view_get_backend_feature_support(p0, p1); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
 napi_value Js_native_view_begin_updates(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   OnMainThread([&] { return native_view_begin_updates(); });
@@ -99,6 +107,17 @@ napi_value Js_native_view_measure_text(napi_env env, napi_callback_info info) {
   return value.ToJs(env);
 }
 
+napi_value Js_native_view_measure_text_metrics(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  Arena arena;
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[0], arena, &p0));
+  native_text_measure_options_t p1 = {}; NATIVEAPI_CHECK(FromJs(env, args[1], &p1, arena));
+  auto result = OnMainThread([&] { return native_view_measure_text_metrics(p0, p1); });
+  Value value = ToValue(result);
+  native_text_metrics_free(&result);
+  return value.ToJs(env);
+}
+
 napi_value Js_native_view_measure_font_metrics(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   Arena arena;
@@ -107,6 +126,49 @@ napi_value Js_native_view_measure_font_metrics(napi_env env, napi_callback_info 
   Value value = ToValue(result);
   native_font_metrics_free(&result);
   return value.ToJs(env);
+}
+
+napi_value Js_native_view_measure_text_layout(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  Arena arena;
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[0], arena, &p0));
+  native_text_layout_options_t p1 = {}; NATIVEAPI_CHECK(FromJs(env, args[1], &p1, arena));
+  auto result = OnMainThread([&] { return native_view_measure_text_layout(p0, p1); });
+  Value value = ToValue(result);
+  native_text_layout_metrics_free(&result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_view_measure_text_runs_layout(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  Arena arena;
+  bool p0_is_array = false; if (napi_is_array(env, args[0], &p0_is_array) != napi_ok || !p0_is_array) { napi_throw_type_error(env, nullptr, "Expected array of TextRun"); return nullptr; }
+  uint32_t p0_len = 0; NATIVEAPI_CHECK(napi_get_array_length(env, args[0], &p0_len) == napi_ok);
+  std::vector<native_text_run_t> p0(p0_len);
+  for (uint32_t i = 0; i < p0_len; ++i) { napi_value elem = nullptr; NATIVEAPI_CHECK(napi_get_element(env, args[0], i, &elem) == napi_ok && FromJs(env, elem, &p0[i], arena)); }
+  native_text_layout_options_t p1 = {}; NATIVEAPI_CHECK(FromJs(env, args[1], &p1, arena));
+  auto result = OnMainThread([&] { return native_view_measure_text_runs_layout(p0.empty() ? nullptr : p0.data(), p0.size(), p1); });
+  Value value = ToValue(result);
+  native_text_layout_metrics_free(&result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_view_measure_control(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  Arena arena;
+  native_control_measure_options_t p0 = {}; NATIVEAPI_CHECK(FromJs(env, args[0], &p0, arena));
+  native_string_list_t p1 = {}; NATIVEAPI_CHECK(GetStringList(env, args[1], arena, &p1));
+  native_window_t p2 = {}; NATIVEAPI_CHECK(GetHandle(env, args[2], &p2));
+  auto result = OnMainThread([&] { return native_view_measure_control(p0, p1, p2); });
+  Value value = ToValue(result);
+  native_control_measure_result_free(&result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_view_release_control_measure_resources(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  OnMainThread([&] { return native_view_release_control_measure_resources(); });
+  return Undefined(env);
 }
 
 napi_value Js_native_view_request_update(napi_env env, napi_callback_info info) {
@@ -130,6 +192,43 @@ napi_value Js_native_view_is_update_pending(napi_env env, napi_callback_info inf
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_view_get_guaranteed_frame_stage(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_view_get_guaranteed_frame_stage(self); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
+napi_value Js_native_view_request_frame_notification(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  native_view_frame_stage_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[1], &p0));
+  auto result = OnMainThread([&] { return native_view_request_frame_notification(self, p0); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
+napi_value Js_native_view_cancel_frame_notification(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  unsigned long long p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[1], &p0));
+  auto result = OnMainThread([&] { return native_view_cancel_frame_notification(self, p0); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_view_cancel_all_frame_notifications(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  OnMainThread([&] { return native_view_cancel_all_frame_notifications(self); });
+  return Undefined(env);
+}
+
+napi_value Js_native_view_has_pending_frame_notifications(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_view_has_pending_frame_notifications(self); });
+  return Value::Bool(result).ToJs(env);
+}
+
 napi_value Js_native_view_get_id(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   NATIVEAPI_SELF;
@@ -141,6 +240,14 @@ napi_value Js_native_view_get_backend(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_view_get_backend(self); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
+napi_value Js_native_view_get_feature_support(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  native_view_feature_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[1], &p0));
+  auto result = OnMainThread([&] { return native_view_get_feature_support(self, p0); });
   return Value::Number(static_cast<double>(result)).ToJs(env);
 }
 
@@ -250,6 +357,15 @@ napi_value Js_native_view_get_bounds_in_root(napi_env env, napi_callback_info in
   NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_view_get_bounds_in_root(self); });
   Value value = ToValue(result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_view_get_diagnostics(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_view_get_diagnostics(self); });
+  Value value = ToValue(result);
+  native_view_diagnostics_free(&result);
   return value.ToJs(env);
 }
 
@@ -617,6 +733,14 @@ napi_value Js_native_view_is_focused(napi_env env, napi_callback_info info) {
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_view_get_interaction_state(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_view_get_interaction_state(self); });
+  Value value = ToValue(result);
+  return value.ToJs(env);
+}
+
 napi_value Js_native_view_add_listener(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   NATIVEAPI_SELF;
@@ -746,6 +870,30 @@ napi_value Js_native_label_get_text_alignment(napi_env env, napi_callback_info i
   return Value::Number(static_cast<double>(result)).ToJs(env);
 }
 
+napi_value Js_native_label_set_text_vertical_alignment(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  native_text_vertical_alignment_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[1], &p0));
+  OnMainThread([&] { return native_label_set_text_vertical_alignment(self, p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_label_get_text_vertical_alignment(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_label_get_text_vertical_alignment(self); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
+napi_value Js_native_label_get_text_layout_metrics(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_label_get_text_layout_metrics(self); });
+  Value value = ToValue(result);
+  native_text_layout_metrics_free(&result);
+  return value.ToJs(env);
+}
+
 napi_value Js_native_label_set_line_limit(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   NATIVEAPI_SELF;
@@ -758,6 +906,21 @@ napi_value Js_native_label_get_line_limit(napi_env env, napi_callback_info info)
   NATIVEAPI_ARGS;
   NATIVEAPI_SELF;
   auto result = OnMainThread([&] { return native_label_get_line_limit(self); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
+napi_value Js_native_label_set_truncation_mode(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  native_text_truncation_mode_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[1], &p0));
+  OnMainThread([&] { return native_label_set_truncation_mode(self, p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_label_get_truncation_mode(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_label_get_truncation_mode(self); });
   return Value::Number(static_cast<double>(result)).ToJs(env);
 }
 
@@ -1374,17 +1537,29 @@ void RegisterView(napi_env env, napi_value exports) {
   Export(env, exports, "native_view_is_backend_supported", Js_native_view_is_backend_supported);
   Export(env, exports, "native_view_set_default_backend", Js_native_view_set_default_backend);
   Export(env, exports, "native_view_get_default_backend", Js_native_view_get_default_backend);
+  Export(env, exports, "native_view_get_backend_feature_support", Js_native_view_get_backend_feature_support);
   Export(env, exports, "native_view_begin_updates", Js_native_view_begin_updates);
   Export(env, exports, "native_view_end_updates", Js_native_view_end_updates);
   Export(env, exports, "native_view_is_updating", Js_native_view_is_updating);
   Export(env, exports, "native_view_set_frames", Js_native_view_set_frames);
   Export(env, exports, "native_view_measure_text", Js_native_view_measure_text);
+  Export(env, exports, "native_view_measure_text_metrics", Js_native_view_measure_text_metrics);
   Export(env, exports, "native_view_measure_font_metrics", Js_native_view_measure_font_metrics);
+  Export(env, exports, "native_view_measure_text_layout", Js_native_view_measure_text_layout);
+  Export(env, exports, "native_view_measure_text_runs_layout", Js_native_view_measure_text_runs_layout);
+  Export(env, exports, "native_view_measure_control", Js_native_view_measure_control);
+  Export(env, exports, "native_view_release_control_measure_resources", Js_native_view_release_control_measure_resources);
   Export(env, exports, "native_view_request_update", Js_native_view_request_update);
   Export(env, exports, "native_view_cancel_update", Js_native_view_cancel_update);
   Export(env, exports, "native_view_is_update_pending", Js_native_view_is_update_pending);
+  Export(env, exports, "native_view_get_guaranteed_frame_stage", Js_native_view_get_guaranteed_frame_stage);
+  Export(env, exports, "native_view_request_frame_notification", Js_native_view_request_frame_notification);
+  Export(env, exports, "native_view_cancel_frame_notification", Js_native_view_cancel_frame_notification);
+  Export(env, exports, "native_view_cancel_all_frame_notifications", Js_native_view_cancel_all_frame_notifications);
+  Export(env, exports, "native_view_has_pending_frame_notifications", Js_native_view_has_pending_frame_notifications);
   Export(env, exports, "native_view_get_id", Js_native_view_get_id);
   Export(env, exports, "native_view_get_backend", Js_native_view_get_backend);
+  Export(env, exports, "native_view_get_feature_support", Js_native_view_get_feature_support);
   Export(env, exports, "native_view_add_subview", Js_native_view_add_subview);
   Export(env, exports, "native_view_insert_subview", Js_native_view_insert_subview);
   Export(env, exports, "native_view_remove_subview", Js_native_view_remove_subview);
@@ -1398,6 +1573,7 @@ void RegisterView(napi_env env, napi_value exports) {
   Export(env, exports, "native_view_set_frame", Js_native_view_set_frame);
   Export(env, exports, "native_view_get_frame", Js_native_view_get_frame);
   Export(env, exports, "native_view_get_bounds_in_root", Js_native_view_get_bounds_in_root);
+  Export(env, exports, "native_view_get_diagnostics", Js_native_view_get_diagnostics);
   Export(env, exports, "native_view_set_preferred_size", Js_native_view_set_preferred_size);
   Export(env, exports, "native_view_get_preferred_size", Js_native_view_get_preferred_size);
   Export(env, exports, "native_view_get_intrinsic_size", Js_native_view_get_intrinsic_size);
@@ -1444,6 +1620,7 @@ void RegisterView(napi_env env, napi_value exports) {
   Export(env, exports, "native_view_focus", Js_native_view_focus);
   Export(env, exports, "native_view_blur", Js_native_view_blur);
   Export(env, exports, "native_view_is_focused", Js_native_view_is_focused);
+  Export(env, exports, "native_view_get_interaction_state", Js_native_view_get_interaction_state);
   Export(env, exports, "native_view_add_listener", Js_native_view_add_listener);
   Export(env, exports, "native_view_remove_listener", Js_native_view_remove_listener);
   Export(env, exports, "native_label_create", Js_native_label_create);
@@ -1460,8 +1637,13 @@ void RegisterView(napi_env env, napi_value exports) {
   Export(env, exports, "native_label_get_font_weight", Js_native_label_get_font_weight);
   Export(env, exports, "native_label_set_text_alignment", Js_native_label_set_text_alignment);
   Export(env, exports, "native_label_get_text_alignment", Js_native_label_get_text_alignment);
+  Export(env, exports, "native_label_set_text_vertical_alignment", Js_native_label_set_text_vertical_alignment);
+  Export(env, exports, "native_label_get_text_vertical_alignment", Js_native_label_get_text_vertical_alignment);
+  Export(env, exports, "native_label_get_text_layout_metrics", Js_native_label_get_text_layout_metrics);
   Export(env, exports, "native_label_set_line_limit", Js_native_label_set_line_limit);
   Export(env, exports, "native_label_get_line_limit", Js_native_label_get_line_limit);
+  Export(env, exports, "native_label_set_truncation_mode", Js_native_label_set_truncation_mode);
+  Export(env, exports, "native_label_get_truncation_mode", Js_native_label_get_truncation_mode);
   Export(env, exports, "native_label_set_line_height", Js_native_label_set_line_height);
   Export(env, exports, "native_label_get_line_height", Js_native_label_get_line_height);
   Export(env, exports, "native_label_set_line_spacing", Js_native_label_set_line_spacing);

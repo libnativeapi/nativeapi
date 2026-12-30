@@ -88,6 +88,32 @@ napi_value Js_native_window_is_focused(napi_env env, napi_callback_info info) {
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_window_is_key_window(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_window_is_key_window(self); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_window_is_key_window_supported(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  auto result = OnMainThread([&] { return native_window_is_key_window_supported(); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_window_is_main_window(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_window_is_main_window(self); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_window_is_main_window_supported(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  auto result = OnMainThread([&] { return native_window_is_main_window_supported(); });
+  return Value::Bool(result).ToJs(env);
+}
+
 napi_value Js_native_window_get_current_modifiers(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   NATIVEAPI_SELF;
@@ -362,6 +388,13 @@ napi_value Js_native_window_get_frame_insets(napi_env env, napi_callback_info in
   auto result = OnMainThread([&] { return native_window_get_frame_insets(self); });
   Value value = ToValue(result);
   return value.ToJs(env);
+}
+
+napi_value Js_native_window_get_scale_factor(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_window_get_scale_factor(self); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
 }
 
 napi_value Js_native_window_set_size(napi_env env, napi_callback_info info) {
@@ -1260,6 +1293,10 @@ void RegisterWindow(napi_env env, napi_value exports) {
   Export(env, exports, "native_window_focus", Js_native_window_focus);
   Export(env, exports, "native_window_blur", Js_native_window_blur);
   Export(env, exports, "native_window_is_focused", Js_native_window_is_focused);
+  Export(env, exports, "native_window_is_key_window", Js_native_window_is_key_window);
+  Export(env, exports, "native_window_is_key_window_supported", Js_native_window_is_key_window_supported);
+  Export(env, exports, "native_window_is_main_window", Js_native_window_is_main_window);
+  Export(env, exports, "native_window_is_main_window_supported", Js_native_window_is_main_window_supported);
   Export(env, exports, "native_window_get_current_modifiers", Js_native_window_get_current_modifiers);
   Export(env, exports, "native_window_is_caps_lock_on", Js_native_window_is_caps_lock_on);
   Export(env, exports, "native_window_save_focus", Js_native_window_save_focus);
@@ -1297,6 +1334,7 @@ void RegisterWindow(napi_env env, napi_value exports) {
   Export(env, exports, "native_window_client_to_screen", Js_native_window_client_to_screen);
   Export(env, exports, "native_window_screen_to_client", Js_native_window_screen_to_client);
   Export(env, exports, "native_window_get_frame_insets", Js_native_window_get_frame_insets);
+  Export(env, exports, "native_window_get_scale_factor", Js_native_window_get_scale_factor);
   Export(env, exports, "native_window_set_size", Js_native_window_set_size);
   Export(env, exports, "native_window_get_size", Js_native_window_get_size);
   Export(env, exports, "native_window_set_content_size", Js_native_window_set_content_size);

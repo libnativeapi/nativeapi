@@ -8,11 +8,11 @@
       "kind": "class",
       "doc": {
         "summary": "A vector path and gradient drawing surface subclassing View.",
-        "details": "CanvasView draws an optional path filled with a solid colour or a linear, radial, or angular gradient, and optionally stroked with a solid colour. When no path commands are set, fill and gradient operations cover the full bounds of the view.\n\nAll coordinates and widths are in logical points with a top-left origin (x increasing right, y increasing down). Every method must be called on the main thread.",
+        "details": "CanvasView draws an optional path filled with a solid colour or a linear, radial, or angular gradient, and optionally stroked with a solid colour. When no path commands are set, fill and gradient operations cover the full bounds of the view.\n\nAll coordinates and widths are in logical points with a top-left origin (x increasing right, y increasing down). Every method must be called on the main thread.\n\nInherited View appearance and boundary properties apply as follows:\n- SetBackgroundColor(), SetBorder(), and SetCornerRadius() round the canvas background and inset border using the clamped corner radius `min(radius, min(width, height) / 2)`.\n- SetClipToBounds(true) clips drawn vector fills, gradients, and strokes to the effective rounded or rectangular bounds while keeping the border outer edge visible. On macOS, classic Win32, and Linux, the canvas backing surface itself is inherently bounded by the CanvasView's own frame rect; when hosted inside a parent View, parent SetClipToBounds() controls whether an overflowing CanvasView is clipped to the parent's bounds.\n- SetOpacity() composites the entire CanvasView once without double-applying alpha to fills, gradients, or strokes.\n- SetTransform() scales then rotates the CanvasView around its centre after local clipping on backends that support view transforms.",
         "notes": [
           {
             "kind": "note",
-            "text": "Platform availability:\n- macOS: ✅ Fully supported - CoreGraphics (`CGContext`) path, stroke, and linear/radial/angular gradients.\n- Windows: ✅ Fully supported - GDI+ vector rendering (and WinUI 3 XAML surface when `NATIVEAPI_ENABLE_WINUI3` is enabled).\n- Linux: ✅ Fully supported - Cairo rendering on `GtkDrawingArea` (GTK 4 and GTK 3).\n- Android: ❌ Not applicable - State is recorded; no native drawing surface is created.\n- iOS: ❌ Not applicable - State is recorded; no native drawing surface is created.\n- OpenHarmony: ⚠️ Recorded state on an ArkUI container node; custom drawing is not rendered natively."
+            "text": "Platform availability:\n- macOS: ✅ Fully supported - CoreGraphics (`CGContext`) path, stroke, and linear/radial/angular gradients; CoreAnimation cornerRadius/masksToBounds/ transform/alphaValue.\n- Windows: ✅ WinUI 3: XAML Path / WriteableBitmap with Grid background, cornerRadius, top border overlay, Composition rounded clip, RenderTransform, and Opacity. Classic Win32: GDI+ vector rendering with rounded background, border, rounded path clipping, and single-pass group opacity (no 2D transform on Win32 child HWNDs).\n- Linux: ✅ Fully supported - Cairo rendering on `GtkDrawingArea` (GTK 4 and GTK 3) with rounded background/border/clip and single-pass widget opacity; GTK 4 also applies CSS transform.\n- Android: ❌ Not applicable - State is recorded; no native drawing surface is created.\n- iOS: ❌ Not applicable - State is recorded; no native drawing surface is created.\n- OpenHarmony: ⚠️ Recorded state on an ArkUI container node; custom drawing is not rendered natively."
           }
         ]
       },
@@ -89,6 +89,54 @@
             "swift": {
               "name": "create",
               "signature": "override class func create() -> CanvasView?"
+            }
+          }
+        },
+        {
+          "key": "CanvasView::IsAntialiasingControlSupported",
+          "kind": "static",
+          "doc": {
+            "summary": "Checks if this platform supports explicitly controlling CanvasView path fill and stroke anti-aliasing.",
+            "returns": "true on platforms with a native CanvasView rendering backend that supports toggling anti-aliasing on and off (macOS, Windows Win32 and WinUI 3, Linux); false on platforms without native CanvasView drawing (Android, iOS, OpenHarmony).",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetAntialiased() for per-platform rendering details."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsAntialiasingControlSupported",
+              "signature": "static bool IsAntialiasingControlSupported()"
+            },
+            "csharp": {
+              "name": "IsAntialiasingControlSupported",
+              "signature": "public static bool IsAntialiasingControlSupported()"
+            },
+            "dart": {
+              "name": "isAntialiasingControlSupported",
+              "signature": "static bool isAntialiasingControlSupported()"
+            },
+            "go": {
+              "name": "CanvasViewIsAntialiasingControlSupported",
+              "signature": "func CanvasViewIsAntialiasingControlSupported() bool"
+            },
+            "js": {
+              "name": "isAntialiasingControlSupported",
+              "signature": "static isAntialiasingControlSupported(): boolean"
+            },
+            "python": {
+              "name": "is_antialiasing_control_supported",
+              "signature": "@staticmethod\ndef is_antialiasing_control_supported() -> bool:"
+            },
+            "rust": {
+              "name": "is_antialiasing_control_supported",
+              "signature": "pub fn is_antialiasing_control_supported() -> bool"
+            },
+            "swift": {
+              "name": "isAntialiasingControlSupported",
+              "signature": "static func isAntialiasingControlSupported() -> Bool"
             }
           }
         },
@@ -236,8 +284,8 @@
           "key": "CanvasView::SetStroke",
           "kind": "method",
           "doc": {
-            "summary": "Sets the stroke colour and width and requests a redraw.",
-            "details": "Non-positive widths clear the stroke.",
+            "summary": "Sets a solid stroke with default style parameters and requests a redraw.",
+            "details": "Equivalent to calling SetStrokeStyle() with `StrokeLineCap::Butt`, `StrokeLineJoin::Miter`, `miter_limit = 10.0`, no dash pattern, and `dash_phase = 0.0`, resetting any previously configured stroke style or dashes. Non-positive or non-finite widths clear the stroke.",
             "params": [
               {
                 "name": "color",
@@ -285,10 +333,296 @@
           }
         },
         {
+          "key": "CanvasView::SetStrokeStyle",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets the stroke colour, cap/join/miter style, and optional dash pattern, and requests a redraw.",
+            "details": "All lengths (`style.width`, `style.dash_phase`, and `StrokeDash::length`) are in logical points. Non-positive or non-finite `style.width` clears the active stroke (equivalent to ClearStroke()). See CanvasStrokeStyle for full normalization rules for empty, zero, negative, non-finite, and micro-cycle dash sequences as well as miter limit handling.",
+            "params": [
+              {
+                "name": "color",
+                "text": "Stroke RGBA colour."
+              },
+              {
+                "name": "style",
+                "text": "Stroke width, line cap, line join, miter limit, and dash phase."
+              },
+              {
+                "name": "dashes",
+                "text": "Alternating dash and gap lengths in logical points; empty for a solid stroke."
+              }
+            ],
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - CoreGraphics (`CGContext`) native line cap, join, miter limit, and dash pattern.\n- Windows: ✅ Fully supported - Classic Win32 uses GDI+ `Pen` (`LineJoinMiterClipped` for bevel fallback; note GDI+ has no `DashCapSquare`, so interior dash ends use flat caps when `StrokeLineCap::Square` is combined with dashes while open path endpoints stay square, and zero-length dash entries use a 1e-4 width epsilon). WinUI 3 uses XAML `Shapes::Path` (`StrokeStartLineCap`, `StrokeEndLineCap`, `StrokeDashCap`, `StrokeLineJoin`, `StrokeMiterLimit`, `StrokeDashArray`, and `StrokeDashOffset` converted to thickness multiples; `PenLineJoin::Miter` uses Direct2D miter limit clamping).\n- Linux: ✅ Fully supported - Cairo (`cairo_t`) native line cap, join, miter limit, and dash pattern (GTK 4 and GTK 3).\n- Android: ❌ Not applicable - Normalized stroke state is recorded; no native drawing surface is created.\n- iOS: ❌ Not applicable - Normalized stroke state is recorded; no native drawing surface is created.\n- OpenHarmony: ⚠️ Normalized stroke state is recorded on an ArkUI container node; custom drawing is not rendered natively."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetStrokeStyle",
+              "signature": "void SetStrokeStyle(Color color, CanvasStrokeStyle style, std::vector<StrokeDash> dashes)"
+            },
+            "csharp": {
+              "name": "SetStrokeStyle",
+              "signature": "public void SetStrokeStyle(Color color, CanvasStrokeStyle style, IReadOnlyList<StrokeDash> dashes)"
+            },
+            "dart": {
+              "name": "setStrokeStyle",
+              "signature": "void setStrokeStyle(Color color, CanvasStrokeStyle style, List<StrokeDash> dashes)"
+            },
+            "go": {
+              "name": "SetStrokeStyle",
+              "signature": "func (cv *CanvasView) SetStrokeStyle(color Color, style CanvasStrokeStyle, dashes []StrokeDash)"
+            },
+            "js": {
+              "name": "setStrokeStyle",
+              "signature": "setStrokeStyle(color: Color, style: CanvasStrokeStyle, dashes: StrokeDash[]): void"
+            },
+            "python": {
+              "name": "set_stroke_style",
+              "signature": "def set_stroke_style(\n    self,\n    color: _color.Color,\n    style: CanvasStrokeStyle,\n    dashes: list[StrokeDash],\n) -> None:"
+            },
+            "rust": {
+              "name": "set_stroke_style",
+              "signature": "pub fn set_stroke_style(&self, color: &Color, style: &CanvasStrokeStyle, dashes: &[StrokeDash])"
+            },
+            "swift": {
+              "name": "setStrokeStyle",
+              "signature": "func setStrokeStyle(_ color: Color, style: CanvasStrokeStyle, dashes: [StrokeDash]) -> Void"
+            }
+          }
+        },
+        {
+          "key": "CanvasView::GetStrokeStyle",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the normalized stroke geometry and style parameters.",
+            "details": "Returns default style values with `width == 0.0` when no stroke is active.",
+            "returns": "Normalized CanvasStrokeStyle.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetStrokeStyle() for platform availability and normalization rules."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetStrokeStyle",
+              "signature": "CanvasStrokeStyle GetStrokeStyle() const"
+            },
+            "csharp": {
+              "name": "StrokeStyle",
+              "signature": "public CanvasStrokeStyle StrokeStyle"
+            },
+            "dart": {
+              "name": "strokeStyle",
+              "signature": "CanvasStrokeStyle get strokeStyle"
+            },
+            "go": {
+              "name": "StrokeStyle",
+              "signature": "func (cv *CanvasView) StrokeStyle() CanvasStrokeStyle"
+            },
+            "js": {
+              "name": "strokeStyle",
+              "signature": "get strokeStyle(): CanvasStrokeStyle"
+            },
+            "python": {
+              "name": "stroke_style",
+              "signature": "@property\ndef stroke_style(self) -> CanvasStrokeStyle:"
+            },
+            "rust": {
+              "name": "stroke_style",
+              "signature": "pub fn stroke_style(&self) -> CanvasStrokeStyle"
+            },
+            "swift": {
+              "name": "strokeStyle",
+              "signature": "var strokeStyle: CanvasStrokeStyle"
+            }
+          }
+        },
+        {
+          "key": "CanvasView::GetStrokeColor",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the active stroke RGBA colour (transparent black when no stroke is active).",
+            "returns": "Current stroke colour."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetStrokeColor",
+              "signature": "Color GetStrokeColor() const"
+            },
+            "csharp": {
+              "name": "StrokeColor",
+              "signature": "public Color StrokeColor"
+            },
+            "dart": {
+              "name": "strokeColor",
+              "signature": "Color get strokeColor"
+            },
+            "go": {
+              "name": "StrokeColor",
+              "signature": "func (cv *CanvasView) StrokeColor() Color"
+            },
+            "js": {
+              "name": "strokeColor",
+              "signature": "get strokeColor(): Color"
+            },
+            "python": {
+              "name": "stroke_color",
+              "signature": "@property\ndef stroke_color(self) -> _color.Color:"
+            },
+            "rust": {
+              "name": "stroke_color",
+              "signature": "pub fn stroke_color(&self) -> Color"
+            },
+            "swift": {
+              "name": "strokeColor",
+              "signature": "var strokeColor: Color"
+            }
+          }
+        },
+        {
+          "key": "CanvasView::HasStroke",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks if an active stroke is currently configured.",
+            "returns": "True when a positive-width stroke is active; false after ClearStroke() or ClearDrawing()."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "HasStroke",
+              "signature": "bool HasStroke() const"
+            },
+            "csharp": {
+              "name": "HasStroke",
+              "signature": "public bool HasStroke"
+            },
+            "dart": {
+              "name": "hasStroke",
+              "signature": "bool get hasStroke"
+            },
+            "go": {
+              "name": "HasStroke",
+              "signature": "func (cv *CanvasView) HasStroke() bool"
+            },
+            "js": {
+              "name": "hasStroke",
+              "signature": "get hasStroke(): boolean"
+            },
+            "python": {
+              "name": "has_stroke",
+              "signature": "@property\ndef has_stroke(self) -> bool:"
+            },
+            "rust": {
+              "name": "has_stroke",
+              "signature": "pub fn has_stroke(&self) -> bool"
+            },
+            "swift": {
+              "name": "hasStroke",
+              "signature": "var hasStroke: Bool"
+            }
+          }
+        },
+        {
+          "key": "CanvasView::GetStrokeDashCount",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the number of entries in the normalized repeating dash pattern.",
+            "details": "Returns `0` for solid strokes (including empty or invalid dash sequences) and when no stroke is active. Valid odd-length sequences are doubled to an even count.",
+            "returns": "Number of normalized dash and gap entries."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetStrokeDashCount",
+              "signature": "unsigned long GetStrokeDashCount() const"
+            },
+            "csharp": {
+              "name": "StrokeDashCount",
+              "signature": "public ulong StrokeDashCount"
+            },
+            "dart": {
+              "name": "strokeDashCount",
+              "signature": "int get strokeDashCount"
+            },
+            "go": {
+              "name": "StrokeDashCount",
+              "signature": "func (cv *CanvasView) StrokeDashCount() uint64"
+            },
+            "js": {
+              "name": "strokeDashCount",
+              "signature": "get strokeDashCount(): number"
+            },
+            "python": {
+              "name": "stroke_dash_count",
+              "signature": "@property\ndef stroke_dash_count(self) -> int:"
+            },
+            "rust": {
+              "name": "stroke_dash_count",
+              "signature": "pub fn stroke_dash_count(&self) -> std::os::raw::c_ulong"
+            },
+            "swift": {
+              "name": "strokeDashCount",
+              "signature": "var strokeDashCount: CUnsignedLong"
+            }
+          }
+        },
+        {
+          "key": "CanvasView::GetStrokeDashAt",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets one length from the normalized repeating dash pattern in logical points.",
+            "params": [
+              {
+                "name": "index",
+                "text": "Zero-based index into the normalized dash sequence."
+              }
+            ],
+            "returns": "Length in logical points, or `0.0` when `index` is out of range."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetStrokeDashAt",
+              "signature": "double GetStrokeDashAt(unsigned long index) const"
+            },
+            "csharp": {
+              "name": "GetStrokeDashAt",
+              "signature": "public double GetStrokeDashAt(ulong index)"
+            },
+            "dart": {
+              "name": "getStrokeDashAt",
+              "signature": "double getStrokeDashAt(int index)"
+            },
+            "go": {
+              "name": "StrokeDashAt",
+              "signature": "func (cv *CanvasView) StrokeDashAt(index uint64) float64"
+            },
+            "js": {
+              "name": "getStrokeDashAt",
+              "signature": "getStrokeDashAt(index: number): number"
+            },
+            "python": {
+              "name": "get_stroke_dash_at",
+              "signature": "def get_stroke_dash_at(self, index: int) -> float:"
+            },
+            "rust": {
+              "name": "get_stroke_dash_at",
+              "signature": "pub fn get_stroke_dash_at(&self, index: std::os::raw::c_ulong) -> f64"
+            },
+            "swift": {
+              "name": "getStrokeDashAt",
+              "signature": "func getStrokeDashAt(_ index: CUnsignedLong) -> Double"
+            }
+          }
+        },
+        {
           "key": "CanvasView::ClearStroke",
           "kind": "method",
           "doc": {
-            "summary": "Clears the active stroke and requests a redraw."
+            "summary": "Clears the active stroke, resets stroke style and dashes to defaults, and requests a redraw."
           },
           "signatures": {
             "cpp": {
@@ -500,10 +834,114 @@
           }
         },
         {
+          "key": "CanvasView::SetAntialiased",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets whether path fill, gradient clip, and stroke edges are anti-aliased, and requests a redraw.",
+            "details": "Anti-aliasing is enabled by default (`true`) so existing callers retain smooth edge rendering. Toggling this option never alters, rounds, or snaps the path coordinates passed to SetPath(); it controls only whether the rendering backend applies edge anti-aliasing during rasterization.\n\nThe setting applies to all vector drawing operations on this CanvasView: solid fills (SetFillColor()), linear/radial/angular gradient fills clipped to the path, and strokes (SetStroke()), for both straight segments and cubic Bézier curves as well as the default full-bounds fill when no path is set. It persists across path/fill/stroke updates, redraws, and ClearDrawing() until changed again.\n\nWhen the active backend or platform cannot control or disable anti-aliasing (or the native canvas surface is unavailable), this method returns `false` and leaves IsAntialiased() unchanged (`true`).",
+            "params": [
+              {
+                "name": "is_antialiased",
+                "text": "true to enable edge anti-aliasing (default); false to rasterize path fill and stroke edges without anti-aliasing (binary edge coverage, no extra edge blending)."
+              }
+            ],
+            "returns": "true if the setting was applied (including when the requested value matches the current state on a supported backend); false if anti-aliasing control is unsupported on this platform/backend or the native canvas is unavailable.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - CoreGraphics `CGContextSetShouldAntialias` applied to path fills, gradient clips, and strokes.\n- Windows: ✅ Fully supported - Classic Win32 uses GDI+ `SmoothingModeAntiAlias` / `SmoothingModeNone` (with `PixelOffsetModeHighQuality`); WinUI 3 uses XAML `Shapes::Path` when enabled and a `RasterizationScale`-matched aliased `WriteableBitmap` rasterization path when disabled.\n- Linux: ✅ Fully supported - Cairo `CAIRO_ANTIALIAS_DEFAULT` / `CAIRO_ANTIALIAS_NONE` on `GtkDrawingArea` (GTK 4 and GTK 3).\n- Android: ❌ Not applicable - Always returns false; IsAntialiased() remains true.\n- iOS: ❌ Not applicable - Always returns false; IsAntialiased() remains true.\n- OpenHarmony: ❌ Not applicable - Always returns false; IsAntialiased() remains true."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetAntialiased",
+              "signature": "bool SetAntialiased(bool is_antialiased)"
+            },
+            "csharp": {
+              "name": "SetAntialiased",
+              "signature": "public bool SetAntialiased(bool isAntialiased)"
+            },
+            "dart": {
+              "name": "setAntialiased",
+              "signature": "bool setAntialiased(bool isAntialiased)"
+            },
+            "go": {
+              "name": "SetAntialiased",
+              "signature": "func (cv *CanvasView) SetAntialiased(isAntialiased bool) error"
+            },
+            "js": {
+              "name": "setAntialiased",
+              "signature": "setAntialiased(isAntialiased: boolean): boolean"
+            },
+            "python": {
+              "name": "set_antialiased",
+              "signature": "def set_antialiased(self, is_antialiased: bool) -> bool:"
+            },
+            "rust": {
+              "name": "set_antialiased",
+              "signature": "pub fn set_antialiased(&self, is_antialiased: bool) -> bool"
+            },
+            "swift": {
+              "name": "setAntialiased",
+              "signature": "func setAntialiased(_ isAntialiased: Bool) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "CanvasView::IsAntialiased",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks if edge anti-aliasing is enabled for path fills and strokes.",
+            "returns": "true when anti-aliasing is enabled (the default, and always true when disabling anti-aliasing is unsupported); false after a successful SetAntialiased(false).",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetAntialiased() for scope and platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsAntialiased",
+              "signature": "bool IsAntialiased() const"
+            },
+            "csharp": {
+              "name": "IsAntialiased",
+              "signature": "public bool IsAntialiased"
+            },
+            "dart": {
+              "name": "isAntialiased",
+              "signature": "bool get isAntialiased"
+            },
+            "go": {
+              "name": "IsAntialiased",
+              "signature": "func (cv *CanvasView) IsAntialiased() bool"
+            },
+            "js": {
+              "name": "isAntialiased",
+              "signature": "get isAntialiased(): boolean"
+            },
+            "python": {
+              "name": "is_antialiased",
+              "signature": "@property\ndef is_antialiased(self) -> bool:"
+            },
+            "rust": {
+              "name": "is_antialiased",
+              "signature": "pub fn is_antialiased(&self) -> bool"
+            },
+            "swift": {
+              "name": "isAntialiased",
+              "signature": "var isAntialiased: Bool"
+            }
+          }
+        },
+        {
           "key": "CanvasView::ClearDrawing",
           "kind": "method",
           "doc": {
-            "summary": "Clears the path, fill, gradient, and stroke and requests a redraw."
+            "summary": "Clears the path, fill, gradient, and stroke and requests a redraw.",
+            "details": "The anti-aliasing preference configured via SetAntialiased() is preserved."
           },
           "signatures": {
             "cpp": {
@@ -993,6 +1431,672 @@
             "swift": {
               "name": "location",
               "signature": "var location: Double"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "StrokeDash",
+      "kind": "struct",
+      "doc": {
+        "summary": "One alternating dash or gap length in a CanvasView stroke dash pattern.",
+        "details": "Even-indexed entries define painted dash lengths and odd-indexed entries define unpainted gap lengths, both in logical points. Odd-length valid sequences are duplicated once internally so the repeating cycle alternates cleanly."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "StrokeDash",
+          "signature": "struct StrokeDash"
+        },
+        "csharp": {
+          "name": "StrokeDash",
+          "signature": "public struct StrokeDash"
+        },
+        "dart": {
+          "name": "StrokeDash",
+          "signature": "class StrokeDash"
+        },
+        "go": {
+          "name": "StrokeDash",
+          "signature": "type StrokeDash struct"
+        },
+        "js": {
+          "name": "StrokeDash",
+          "signature": "export interface StrokeDash"
+        },
+        "python": {
+          "name": "StrokeDash",
+          "signature": "@dataclass\nclass StrokeDash:"
+        },
+        "rust": {
+          "name": "StrokeDash",
+          "signature": "pub struct StrokeDash"
+        },
+        "swift": {
+          "name": "StrokeDash",
+          "signature": "struct StrokeDash"
+        }
+      },
+      "members": [
+        {
+          "key": "StrokeDash::length",
+          "kind": "field",
+          "doc": {
+            "summary": "Length of this dash or gap segment in logical points (`>= 0`)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "length",
+              "signature": "double length"
+            },
+            "csharp": {
+              "name": "Length",
+              "signature": "public double Length;"
+            },
+            "dart": {
+              "name": "length",
+              "signature": "final double length"
+            },
+            "go": {
+              "name": "Length",
+              "signature": "Length float64"
+            },
+            "js": {
+              "name": "length",
+              "signature": "length: number"
+            },
+            "python": {
+              "name": "length",
+              "signature": "length: float = 0.0"
+            },
+            "rust": {
+              "name": "length",
+              "signature": "pub length: f64"
+            },
+            "swift": {
+              "name": "length",
+              "signature": "var length: Double"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "CanvasStrokeStyle",
+      "kind": "struct",
+      "doc": {
+        "summary": "Stroke geometry and styling parameters consumed by CanvasView::SetStrokeStyle().",
+        "details": "Units:\n- `width`, `dash_phase`, and every `StrokeDash::length` are in logical points (pt on macOS, DIPs at 96 DPI on Windows, logical pixels on Linux), matching CanvasView::SetPath() coordinates.\n- `miter_limit` is the dimensionless ratio `miter_length / width` (equivalently `1 / sin(theta / 2)` for interior join angle `theta`).\n\nNormalization and edge-case semantics:\n- `width`: non-finite (`NaN`, `±Inf`) or `<= 0.0` clears the active stroke (same as `CanvasView::ClearStroke()`).\n- `line_cap` / `line_join`: unrecognized values fall back to `StrokeLineCap::Butt` / `StrokeLineJoin::Miter`.\n- `miter_limit`: non-finite values fall back to `10.0`; finite values `< 1.0` are clamped to `1.0`. When a miter join exceeds `miter_limit`, CoreGraphics, Cairo, and Win32 GDI+ (`LineJoinMiterClipped`) fall back to a bevel join; WinUI 3 XAML `Shapes::Path` applies `PenLineJoin::Miter` with `StrokeMiterLimit` (Direct2D miter clamping).\n- `dashes` (passed to `SetStrokeStyle()`): an empty sequence produces a solid stroke. Any sequence containing a negative or non-finite length, or whose total repeating cycle length is non-finite or `< 0.05` logical points (including all-zero sequences), falls back to a solid stroke to prevent backend errors or infinite drawing. Zero-length dashes paired with a positive gap (for example `{0.0, 8.0}` with `StrokeLineCap::Round`) are preserved. Odd-length valid sequences are duplicated once to form an even repeating cycle.\n- `dash_phase`: non-finite values are treated as `0.0`. When a dash pattern is active, `dash_phase` is normalized modulo the full repeating cycle length into `[0.0, cycle_length)`. For solid strokes, `dash_phase` is normalized to `0.0`."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "CanvasStrokeStyle",
+          "signature": "struct CanvasStrokeStyle"
+        },
+        "csharp": {
+          "name": "CanvasStrokeStyle",
+          "signature": "public struct CanvasStrokeStyle"
+        },
+        "dart": {
+          "name": "CanvasStrokeStyle",
+          "signature": "class CanvasStrokeStyle"
+        },
+        "go": {
+          "name": "CanvasStrokeStyle",
+          "signature": "type CanvasStrokeStyle struct"
+        },
+        "js": {
+          "name": "CanvasStrokeStyle",
+          "signature": "export interface CanvasStrokeStyle"
+        },
+        "python": {
+          "name": "CanvasStrokeStyle",
+          "signature": "@dataclass\nclass CanvasStrokeStyle:"
+        },
+        "rust": {
+          "name": "CanvasStrokeStyle",
+          "signature": "pub struct CanvasStrokeStyle"
+        },
+        "swift": {
+          "name": "CanvasStrokeStyle",
+          "signature": "struct CanvasStrokeStyle"
+        }
+      },
+      "members": [
+        {
+          "key": "CanvasStrokeStyle::width",
+          "kind": "field",
+          "doc": {
+            "summary": "Stroke width in logical points; values `<= 0.0` or non-finite clear the stroke."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "width",
+              "signature": "double width"
+            },
+            "csharp": {
+              "name": "Width",
+              "signature": "public double Width;"
+            },
+            "dart": {
+              "name": "width",
+              "signature": "final double width"
+            },
+            "go": {
+              "name": "Width",
+              "signature": "Width float64"
+            },
+            "js": {
+              "name": "width",
+              "signature": "width: number"
+            },
+            "python": {
+              "name": "width",
+              "signature": "width: float = 0.0"
+            },
+            "rust": {
+              "name": "width",
+              "signature": "pub width: f64"
+            },
+            "swift": {
+              "name": "width",
+              "signature": "var width: Double"
+            }
+          }
+        },
+        {
+          "key": "CanvasStrokeStyle::line_cap",
+          "kind": "field",
+          "doc": {
+            "summary": "Cap style for open path endpoints and dash segments."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "line_cap",
+              "signature": "StrokeLineCap line_cap"
+            },
+            "csharp": {
+              "name": "LineCap",
+              "signature": "public StrokeLineCap LineCap;"
+            },
+            "dart": {
+              "name": "lineCap",
+              "signature": "final StrokeLineCap lineCap"
+            },
+            "go": {
+              "name": "LineCap",
+              "signature": "LineCap StrokeLineCap"
+            },
+            "js": {
+              "name": "lineCap",
+              "signature": "lineCap: StrokeLineCap"
+            },
+            "python": {
+              "name": "line_cap",
+              "signature": "line_cap: StrokeLineCap = field(default_factory=lambda: StrokeLineCap.BUTT)"
+            },
+            "rust": {
+              "name": "line_cap",
+              "signature": "pub line_cap: StrokeLineCap"
+            },
+            "swift": {
+              "name": "lineCap",
+              "signature": "var lineCap: StrokeLineCap"
+            }
+          }
+        },
+        {
+          "key": "CanvasStrokeStyle::line_join",
+          "kind": "field",
+          "doc": {
+            "summary": "Join style for corners between connected path segments."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "line_join",
+              "signature": "StrokeLineJoin line_join"
+            },
+            "csharp": {
+              "name": "LineJoin",
+              "signature": "public StrokeLineJoin LineJoin;"
+            },
+            "dart": {
+              "name": "lineJoin",
+              "signature": "final StrokeLineJoin lineJoin"
+            },
+            "go": {
+              "name": "LineJoin",
+              "signature": "LineJoin StrokeLineJoin"
+            },
+            "js": {
+              "name": "lineJoin",
+              "signature": "lineJoin: StrokeLineJoin"
+            },
+            "python": {
+              "name": "line_join",
+              "signature": "line_join: StrokeLineJoin = field(default_factory=lambda: StrokeLineJoin.MITER)"
+            },
+            "rust": {
+              "name": "line_join",
+              "signature": "pub line_join: StrokeLineJoin"
+            },
+            "swift": {
+              "name": "lineJoin",
+              "signature": "var lineJoin: StrokeLineJoin"
+            }
+          }
+        },
+        {
+          "key": "CanvasStrokeStyle::miter_limit",
+          "kind": "field",
+          "doc": {
+            "summary": "Maximum miter-to-width ratio before beveling/clamping (`>= 1.0`, default `10.0`)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "miter_limit",
+              "signature": "double miter_limit"
+            },
+            "csharp": {
+              "name": "MiterLimit",
+              "signature": "public double MiterLimit;"
+            },
+            "dart": {
+              "name": "miterLimit",
+              "signature": "final double miterLimit"
+            },
+            "go": {
+              "name": "MiterLimit",
+              "signature": "MiterLimit float64"
+            },
+            "js": {
+              "name": "miterLimit",
+              "signature": "miterLimit: number"
+            },
+            "python": {
+              "name": "miter_limit",
+              "signature": "miter_limit: float = 0.0"
+            },
+            "rust": {
+              "name": "miter_limit",
+              "signature": "pub miter_limit: f64"
+            },
+            "swift": {
+              "name": "miterLimit",
+              "signature": "var miterLimit: Double"
+            }
+          }
+        },
+        {
+          "key": "CanvasStrokeStyle::dash_phase",
+          "kind": "field",
+          "doc": {
+            "summary": "Starting offset into the dash pattern in logical points (default `0.0`)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "dash_phase",
+              "signature": "double dash_phase"
+            },
+            "csharp": {
+              "name": "DashPhase",
+              "signature": "public double DashPhase;"
+            },
+            "dart": {
+              "name": "dashPhase",
+              "signature": "final double dashPhase"
+            },
+            "go": {
+              "name": "DashPhase",
+              "signature": "DashPhase float64"
+            },
+            "js": {
+              "name": "dashPhase",
+              "signature": "dashPhase: number"
+            },
+            "python": {
+              "name": "dash_phase",
+              "signature": "dash_phase: float = 0.0"
+            },
+            "rust": {
+              "name": "dash_phase",
+              "signature": "pub dash_phase: f64"
+            },
+            "swift": {
+              "name": "dashPhase",
+              "signature": "var dashPhase: Double"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "StrokeLineCap",
+      "kind": "enum",
+      "doc": {
+        "summary": "Cap style applied to open endpoints of a stroked path and dash segments."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "StrokeLineCap",
+          "signature": "enum class StrokeLineCap"
+        },
+        "csharp": {
+          "name": "StrokeLineCap",
+          "signature": "public enum StrokeLineCap"
+        },
+        "dart": {
+          "name": "StrokeLineCap",
+          "signature": "enum StrokeLineCap"
+        },
+        "go": {
+          "name": "StrokeLineCap",
+          "signature": "type StrokeLineCap int32"
+        },
+        "js": {
+          "name": "StrokeLineCap",
+          "signature": "export const StrokeLineCap =\nexport type StrokeLineCap = (typeof StrokeLineCap)[keyof typeof StrokeLineCap]"
+        },
+        "python": {
+          "name": "StrokeLineCap",
+          "signature": "class StrokeLineCap(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "StrokeLineCap",
+          "signature": "pub enum StrokeLineCap"
+        },
+        "swift": {
+          "name": "StrokeLineCap",
+          "signature": "enum StrokeLineCap: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "StrokeLineCap::Butt",
+          "kind": "variant",
+          "doc": {
+            "summary": "Ends each stroke flush at the path endpoint without extension. The default."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Butt",
+              "signature": "Butt = 0"
+            },
+            "csharp": {
+              "name": "StrokeLineCap.Butt",
+              "signature": "Butt = 0"
+            },
+            "dart": {
+              "name": "StrokeLineCap.butt",
+              "signature": "butt(0)"
+            },
+            "go": {
+              "name": "StrokeLineCapButt",
+              "signature": "const StrokeLineCapButt StrokeLineCap = 0"
+            },
+            "js": {
+              "name": "StrokeLineCap.Butt",
+              "signature": "Butt: 0"
+            },
+            "python": {
+              "name": "BUTT",
+              "signature": "BUTT = 0"
+            },
+            "rust": {
+              "name": "StrokeLineCap::Butt",
+              "signature": "Butt = 0"
+            },
+            "swift": {
+              "name": "butt",
+              "signature": "case butt = 0"
+            }
+          }
+        },
+        {
+          "key": "StrokeLineCap::Round",
+          "kind": "variant",
+          "doc": {
+            "summary": "Extends each stroke endpoint with a semicircle of radius `width / 2`."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Round",
+              "signature": "Round = 1"
+            },
+            "csharp": {
+              "name": "StrokeLineCap.Round",
+              "signature": "Round = 1"
+            },
+            "dart": {
+              "name": "StrokeLineCap.round",
+              "signature": "round(1)"
+            },
+            "go": {
+              "name": "StrokeLineCapRound",
+              "signature": "const StrokeLineCapRound StrokeLineCap = 1"
+            },
+            "js": {
+              "name": "StrokeLineCap.Round",
+              "signature": "Round: 1"
+            },
+            "python": {
+              "name": "ROUND",
+              "signature": "ROUND = 1"
+            },
+            "rust": {
+              "name": "StrokeLineCap::Round",
+              "signature": "Round = 1"
+            },
+            "swift": {
+              "name": "round",
+              "signature": "case round = 1"
+            }
+          }
+        },
+        {
+          "key": "StrokeLineCap::Square",
+          "kind": "variant",
+          "doc": {
+            "summary": "Extends each stroke endpoint with a half-square of length `width / 2`."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Square",
+              "signature": "Square = 2"
+            },
+            "csharp": {
+              "name": "StrokeLineCap.Square",
+              "signature": "Square = 2"
+            },
+            "dart": {
+              "name": "StrokeLineCap.square",
+              "signature": "square(2)"
+            },
+            "go": {
+              "name": "StrokeLineCapSquare",
+              "signature": "const StrokeLineCapSquare StrokeLineCap = 2"
+            },
+            "js": {
+              "name": "StrokeLineCap.Square",
+              "signature": "Square: 2"
+            },
+            "python": {
+              "name": "SQUARE",
+              "signature": "SQUARE = 2"
+            },
+            "rust": {
+              "name": "StrokeLineCap::Square",
+              "signature": "Square = 2"
+            },
+            "swift": {
+              "name": "square",
+              "signature": "case square = 2"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "StrokeLineJoin",
+      "kind": "enum",
+      "doc": {
+        "summary": "Join style applied where two consecutive stroked path segments meet."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "StrokeLineJoin",
+          "signature": "enum class StrokeLineJoin"
+        },
+        "csharp": {
+          "name": "StrokeLineJoin",
+          "signature": "public enum StrokeLineJoin"
+        },
+        "dart": {
+          "name": "StrokeLineJoin",
+          "signature": "enum StrokeLineJoin"
+        },
+        "go": {
+          "name": "StrokeLineJoin",
+          "signature": "type StrokeLineJoin int32"
+        },
+        "js": {
+          "name": "StrokeLineJoin",
+          "signature": "export const StrokeLineJoin =\nexport type StrokeLineJoin = (typeof StrokeLineJoin)[keyof typeof StrokeLineJoin]"
+        },
+        "python": {
+          "name": "StrokeLineJoin",
+          "signature": "class StrokeLineJoin(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "StrokeLineJoin",
+          "signature": "pub enum StrokeLineJoin"
+        },
+        "swift": {
+          "name": "StrokeLineJoin",
+          "signature": "enum StrokeLineJoin: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "StrokeLineJoin::Miter",
+          "kind": "variant",
+          "doc": {
+            "summary": "Extends the outer edges until they meet at a sharp point, falling back to a bevel (or miter-limit clamp on WinUI 3) when the miter ratio exceeds `miter_limit`. The default."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Miter",
+              "signature": "Miter = 0"
+            },
+            "csharp": {
+              "name": "StrokeLineJoin.Miter",
+              "signature": "Miter = 0"
+            },
+            "dart": {
+              "name": "StrokeLineJoin.miter",
+              "signature": "miter(0)"
+            },
+            "go": {
+              "name": "StrokeLineJoinMiter",
+              "signature": "const StrokeLineJoinMiter StrokeLineJoin = 0"
+            },
+            "js": {
+              "name": "StrokeLineJoin.Miter",
+              "signature": "Miter: 0"
+            },
+            "python": {
+              "name": "MITER",
+              "signature": "MITER = 0"
+            },
+            "rust": {
+              "name": "StrokeLineJoin::Miter",
+              "signature": "Miter = 0"
+            },
+            "swift": {
+              "name": "miter",
+              "signature": "case miter = 0"
+            }
+          }
+        },
+        {
+          "key": "StrokeLineJoin::Round",
+          "kind": "variant",
+          "doc": {
+            "summary": "Joins segments with a circular arc of radius `width / 2`."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Round",
+              "signature": "Round = 1"
+            },
+            "csharp": {
+              "name": "StrokeLineJoin.Round",
+              "signature": "Round = 1"
+            },
+            "dart": {
+              "name": "StrokeLineJoin.round",
+              "signature": "round(1)"
+            },
+            "go": {
+              "name": "StrokeLineJoinRound",
+              "signature": "const StrokeLineJoinRound StrokeLineJoin = 1"
+            },
+            "js": {
+              "name": "StrokeLineJoin.Round",
+              "signature": "Round: 1"
+            },
+            "python": {
+              "name": "ROUND",
+              "signature": "ROUND = 1"
+            },
+            "rust": {
+              "name": "StrokeLineJoin::Round",
+              "signature": "Round = 1"
+            },
+            "swift": {
+              "name": "round",
+              "signature": "case round = 1"
+            }
+          }
+        },
+        {
+          "key": "StrokeLineJoin::Bevel",
+          "kind": "variant",
+          "doc": {
+            "summary": "Joins segments with a flat beveled corner."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Bevel",
+              "signature": "Bevel = 2"
+            },
+            "csharp": {
+              "name": "StrokeLineJoin.Bevel",
+              "signature": "Bevel = 2"
+            },
+            "dart": {
+              "name": "StrokeLineJoin.bevel",
+              "signature": "bevel(2)"
+            },
+            "go": {
+              "name": "StrokeLineJoinBevel",
+              "signature": "const StrokeLineJoinBevel StrokeLineJoin = 2"
+            },
+            "js": {
+              "name": "StrokeLineJoin.Bevel",
+              "signature": "Bevel: 2"
+            },
+            "python": {
+              "name": "BEVEL",
+              "signature": "BEVEL = 2"
+            },
+            "rust": {
+              "name": "StrokeLineJoin::Bevel",
+              "signature": "Bevel = 2"
+            },
+            "swift": {
+              "name": "bevel",
+              "signature": "case bevel = 2"
             }
           }
         }

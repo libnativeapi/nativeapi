@@ -4,6 +4,220 @@
 
 import CNativeAPI
 
+public typealias ViewCaptureRequestId = UInt64
+
+public enum ViewCaptureMethod: CInt {
+  case auto = 0
+  case directSnapshot = 1
+  case windowCrop = 2
+
+  init(raw: native_view_capture_method_t) {
+    switch raw {
+    case NATIVE_VIEW_CAPTURE_METHOD_AUTO: self = .auto
+    case NATIVE_VIEW_CAPTURE_METHOD_DIRECT_SNAPSHOT: self = .directSnapshot
+    case NATIVE_VIEW_CAPTURE_METHOD_WINDOW_CROP: self = .windowCrop
+    default: self = .auto
+    }
+  }
+
+  var raw: native_view_capture_method_t {
+    native_view_capture_method_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
+public enum ViewCapturePixelFormat: CInt {
+  case unknown = 0
+  case bgra8Premultiplied = 1
+  case bgra8Straight = 2
+  case rgba8Premultiplied = 3
+  case rgba8Straight = 4
+
+  init(raw: native_view_capture_pixel_format_t) {
+    switch raw {
+    case NATIVE_VIEW_CAPTURE_PIXEL_FORMAT_UNKNOWN: self = .unknown
+    case NATIVE_VIEW_CAPTURE_PIXEL_FORMAT_BGRA8_PREMULTIPLIED: self = .bgra8Premultiplied
+    case NATIVE_VIEW_CAPTURE_PIXEL_FORMAT_BGRA8_STRAIGHT: self = .bgra8Straight
+    case NATIVE_VIEW_CAPTURE_PIXEL_FORMAT_RGBA8_PREMULTIPLIED: self = .rgba8Premultiplied
+    case NATIVE_VIEW_CAPTURE_PIXEL_FORMAT_RGBA8_STRAIGHT: self = .rgba8Straight
+    default: self = .unknown
+    }
+  }
+
+  var raw: native_view_capture_pixel_format_t {
+    native_view_capture_pixel_format_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
+public enum ViewCaptureColorSpace: CInt {
+  case unknown = 0
+  case srgb = 1
+
+  init(raw: native_view_capture_color_space_t) {
+    switch raw {
+    case NATIVE_VIEW_CAPTURE_COLOR_SPACE_UNKNOWN: self = .unknown
+    case NATIVE_VIEW_CAPTURE_COLOR_SPACE_SRGB: self = .srgb
+    default: self = .unknown
+    }
+  }
+
+  var raw: native_view_capture_color_space_t {
+    native_view_capture_color_space_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
+public enum ViewCaptureOcclusionBehavior: CInt {
+  case unknown = 0
+  case excluded = 1
+  case mayOcclude = 2
+
+  init(raw: native_view_capture_occlusion_behavior_t) {
+    switch raw {
+    case NATIVE_VIEW_CAPTURE_OCCLUSION_BEHAVIOR_UNKNOWN: self = .unknown
+    case NATIVE_VIEW_CAPTURE_OCCLUSION_BEHAVIOR_EXCLUDED: self = .excluded
+    case NATIVE_VIEW_CAPTURE_OCCLUSION_BEHAVIOR_MAY_OCCLUDE: self = .mayOcclude
+    default: self = .unknown
+    }
+  }
+
+  var raw: native_view_capture_occlusion_behavior_t {
+    native_view_capture_occlusion_behavior_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
+public enum ViewCaptureStatus: CInt {
+  case none = 0
+  case succeeded = 1
+  case notMounted = 2
+  case hidden = 3
+  case emptyRegion = 4
+  case invalidRegion = 5
+  case permissionDenied = 6
+  case windowDestroyed = 7
+  case cancelled = 8
+  case unsupported = 9
+  case failed = 10
+
+  init(raw: native_view_capture_status_t) {
+    switch raw {
+    case NATIVE_VIEW_CAPTURE_STATUS_NONE: self = .none
+    case NATIVE_VIEW_CAPTURE_STATUS_SUCCEEDED: self = .succeeded
+    case NATIVE_VIEW_CAPTURE_STATUS_NOT_MOUNTED: self = .notMounted
+    case NATIVE_VIEW_CAPTURE_STATUS_HIDDEN: self = .hidden
+    case NATIVE_VIEW_CAPTURE_STATUS_EMPTY_REGION: self = .emptyRegion
+    case NATIVE_VIEW_CAPTURE_STATUS_INVALID_REGION: self = .invalidRegion
+    case NATIVE_VIEW_CAPTURE_STATUS_PERMISSION_DENIED: self = .permissionDenied
+    case NATIVE_VIEW_CAPTURE_STATUS_WINDOW_DESTROYED: self = .windowDestroyed
+    case NATIVE_VIEW_CAPTURE_STATUS_CANCELLED: self = .cancelled
+    case NATIVE_VIEW_CAPTURE_STATUS_UNSUPPORTED: self = .unsupported
+    case NATIVE_VIEW_CAPTURE_STATUS_FAILED: self = .failed
+    default: self = .none
+    }
+  }
+
+  var raw: native_view_capture_status_t {
+    native_view_capture_status_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
+public struct ViewCaptureOptions {
+  public var method: ViewCaptureMethod
+  public var windowSource: CaptureSource?
+  public var clipToAncestors: Bool
+  public var preserveTransparency: Bool
+  public var includeCursor: Bool
+  public var regionEnabled: Bool
+  public var region: Rectangle
+
+  public init(method: ViewCaptureMethod, windowSource: CaptureSource? = nil, clipToAncestors: Bool, preserveTransparency: Bool, includeCursor: Bool, regionEnabled: Bool, region: Rectangle) {
+    self.method = method
+    self.windowSource = windowSource
+    self.clipToAncestors = clipToAncestors
+    self.preserveTransparency = preserveTransparency
+    self.includeCursor = includeCursor
+    self.regionEnabled = regionEnabled
+    self.region = region
+  }
+}
+
+extension ViewCaptureOptions {
+  init(raw: native_view_capture_options_t) {
+    self.init(method: ViewCaptureMethod(raw: raw.method), windowSource: nativeapiOwned(raw.window_source) { CaptureSource(nativeHandle: $0) }, clipToAncestors: raw.clip_to_ancestors, preserveTransparency: raw.preserve_transparency, includeCursor: raw.include_cursor, regionEnabled: raw.region_enabled, region: Rectangle(raw: raw.region))
+  }
+
+  func toRaw() -> native_view_capture_options_t {
+    var raw = native_view_capture_options_t()
+    raw.method = self.method.raw
+    raw.window_source = self.windowSource?.nativeHandle ?? 0
+    raw.clip_to_ancestors = self.clipToAncestors
+    raw.preserve_transparency = self.preserveTransparency
+    raw.include_cursor = self.includeCursor
+    raw.region_enabled = self.regionEnabled
+    raw.region = self.region.toRaw()
+    return raw
+  }
+}
+
+public struct ViewCaptureResult {
+  public var status: ViewCaptureStatus
+  public var method: ViewCaptureMethod
+  public var viewBackend: ViewBackend
+  public var image: Image?
+  public var pixelSize: Size
+  public var scaleFactor: Double
+  public var pixelFormat: ViewCapturePixelFormat
+  public var colorSpace: ViewCaptureColorSpace
+  public var occlusionBehavior: ViewCaptureOcclusionBehavior
+  public var logicalBounds: Rectangle
+  public var pixelBounds: Rectangle
+  public var preservesTransparency: Bool
+  public var errorMessage: String?
+
+  public init(status: ViewCaptureStatus, method: ViewCaptureMethod, viewBackend: ViewBackend, image: Image? = nil, pixelSize: Size, scaleFactor: Double, pixelFormat: ViewCapturePixelFormat, colorSpace: ViewCaptureColorSpace, occlusionBehavior: ViewCaptureOcclusionBehavior, logicalBounds: Rectangle, pixelBounds: Rectangle, preservesTransparency: Bool, errorMessage: String? = nil) {
+    self.status = status
+    self.method = method
+    self.viewBackend = viewBackend
+    self.image = image
+    self.pixelSize = pixelSize
+    self.scaleFactor = scaleFactor
+    self.pixelFormat = pixelFormat
+    self.colorSpace = colorSpace
+    self.occlusionBehavior = occlusionBehavior
+    self.logicalBounds = logicalBounds
+    self.pixelBounds = pixelBounds
+    self.preservesTransparency = preservesTransparency
+    self.errorMessage = errorMessage
+  }
+}
+
+extension ViewCaptureResult {
+  init(raw: native_view_capture_result_t) {
+    self.init(status: ViewCaptureStatus(raw: raw.status), method: ViewCaptureMethod(raw: raw.method), viewBackend: ViewBackend(raw: raw.view_backend), image: nativeapiOwned(raw.image) { Image(nativeHandle: $0) }, pixelSize: Size(raw: raw.pixel_size), scaleFactor: raw.scale_factor, pixelFormat: ViewCapturePixelFormat(raw: raw.pixel_format), colorSpace: ViewCaptureColorSpace(raw: raw.color_space), occlusionBehavior: ViewCaptureOcclusionBehavior(raw: raw.occlusion_behavior), logicalBounds: Rectangle(raw: raw.logical_bounds), pixelBounds: Rectangle(raw: raw.pixel_bounds), preservesTransparency: raw.preserves_transparency, errorMessage: raw.error_message.map { String(cString: $0) })
+  }
+
+  func toRaw() -> native_view_capture_result_t {
+    var raw = native_view_capture_result_t()
+    raw.status = self.status.raw
+    raw.method = self.method.raw
+    raw.view_backend = self.viewBackend.raw
+    raw.image = self.image?.nativeHandle ?? 0
+    raw.pixel_size = self.pixelSize.toRaw()
+    raw.scale_factor = self.scaleFactor
+    raw.pixel_format = self.pixelFormat.raw
+    raw.color_space = self.colorSpace.raw
+    raw.occlusion_behavior = self.occlusionBehavior.raw
+    raw.logical_bounds = self.logicalBounds.toRaw()
+    raw.pixel_bounds = self.pixelBounds.toRaw()
+    raw.preserves_transparency = self.preservesTransparency
+    raw.error_message = self.errorMessage.flatMap { nativeapiStrdup($0) }
+    return raw
+  }
+
+  static func releaseRaw(_ raw: inout native_view_capture_result_t) {
+    nativeapiFree(raw.error_message)
+    raw.error_message = nil
+  }
+}
+
 public struct CaptureSourceSelectionOptions {
   public var allowDisplays: Bool
   public var allowWindows: Bool
@@ -108,6 +322,36 @@ public enum ScreenCapturer {
       }
     }
     native_screen_capturer_capture(source?.nativeHandle ?? 0, optionsRaw, callbackTrampoline, callbackContext, nativeapiReleaseUserData)
+  }
+
+  public static func isViewCaptureSupported(_ method: ViewCaptureMethod) -> Bool {
+    return native_screen_capturer_is_view_capture_supported(method.raw)
+  }
+
+  public static func isViewCaptureSupportedForBackend(_ backend: ViewBackend, method: ViewCaptureMethod) -> Bool {
+    return native_screen_capturer_is_view_capture_supported_for_backend(backend.raw, method.raw)
+  }
+
+  public static func captureView(_ view: View?, options: ViewCaptureOptions, callback: @escaping (ViewCaptureResult) -> Void) -> ViewCaptureRequestId {
+    let optionsRaw = options.toRaw()
+    let callbackContext = Unmanaged.passRetained(CallbackBox1<ViewCaptureResult>(callback)).toOpaque()
+    let callbackTrampoline: @convention(c) (UnsafePointer<native_view_capture_result_t>?, native_event_delivery_t, UnsafeMutableRawPointer?) -> Void = { arg0, delivery, userData in
+      nativeapiDeliver(delivery) {
+        guard let userData else { return false }
+        guard let value = arg0 else { return false }
+        Unmanaged<CallbackBox1<ViewCaptureResult>>.fromOpaque(userData).takeUnretainedValue().body(ViewCaptureResult(raw: value.pointee))
+        return true
+      }
+    }
+    return native_screen_capturer_capture_view(view?.nativeHandle ?? 0, optionsRaw, callbackTrampoline, callbackContext, nativeapiReleaseUserData)
+  }
+
+  public static func cancelViewCapture(_ requestId: ViewCaptureRequestId) -> Bool {
+    return native_screen_capturer_cancel_view_capture(requestId)
+  }
+
+  public static func isViewCapturePending(_ requestId: ViewCaptureRequestId) -> Bool {
+    return native_screen_capturer_is_view_capture_pending(requestId)
   }
 
 }

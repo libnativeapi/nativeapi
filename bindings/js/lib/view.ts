@@ -32,6 +32,21 @@ export const TextAlignment = {
 } as const;
 export type TextAlignment = (typeof TextAlignment)[keyof typeof TextAlignment];
 
+export const TextVerticalAlignment = {
+  Top: 0,
+  Center: 1,
+  Bottom: 2,
+} as const;
+export type TextVerticalAlignment = (typeof TextVerticalAlignment)[keyof typeof TextVerticalAlignment];
+
+export const TextTruncationMode = {
+  Tail: 0,
+  Head: 1,
+  Middle: 2,
+  None: 3,
+} as const;
+export type TextTruncationMode = (typeof TextTruncationMode)[keyof typeof TextTruncationMode];
+
 export const ViewCursor = {
   Inherit: 0,
   Default: 1,
@@ -52,6 +67,40 @@ export const ViewBackend = {
 } as const;
 export type ViewBackend = (typeof ViewBackend)[keyof typeof ViewBackend];
 
+export const TextInkMetricsSource = {
+  Unavailable: 0,
+  NativeGlyphBounds: 1,
+  NativeOverhang: 2,
+} as const;
+export type TextInkMetricsSource = (typeof TextInkMetricsSource)[keyof typeof TextInkMetricsSource];
+
+export const ViewFeature = {
+  FixedLineHeight: 0,
+  TextTruncation: 1,
+  FontWeightResolution: 2,
+  RoundedCornerClipping: 3,
+  Antialiasing: 4,
+  PartialCapture: 5,
+  FrameNotification: 6,
+} as const;
+export type ViewFeature = (typeof ViewFeature)[keyof typeof ViewFeature];
+
+export const ViewFeatureSupport = {
+  Unknown: 0,
+  Native: 1,
+  Approximate: 2,
+  StoredOnly: 3,
+  Unavailable: 4,
+} as const;
+export type ViewFeatureSupport = (typeof ViewFeatureSupport)[keyof typeof ViewFeatureSupport];
+
+export const ControlKind = {
+  Button: 0,
+  Checkbox: 1,
+  Picker: 2,
+} as const;
+export type ControlKind = (typeof ControlKind)[keyof typeof ControlKind];
+
 export const ViewPointerEventKind = {
   Down: 0,
   Move: 1,
@@ -63,12 +112,42 @@ export const ViewPointerEventKind = {
 } as const;
 export type ViewPointerEventKind = (typeof ViewPointerEventKind)[keyof typeof ViewPointerEventKind];
 
+export const ViewStateValue = {
+  Unsupported: 0,
+  NotApplicable: 1,
+  Inactive: 2,
+  Active: 3,
+} as const;
+export type ViewStateValue = (typeof ViewStateValue)[keyof typeof ViewStateValue];
+
 export const TextViewSubmitMode = {
   Newline: 0,
   Return: 1,
   CommandReturn: 2,
 } as const;
 export type TextViewSubmitMode = (typeof TextViewSubmitMode)[keyof typeof TextViewSubmitMode];
+
+export const ViewFrameStage = {
+  None: 0,
+  LayoutCommitted: 1,
+  Painted: 2,
+  Presented: 3,
+  Capturable: 4,
+} as const;
+export type ViewFrameStage = (typeof ViewFrameStage)[keyof typeof ViewFrameStage];
+
+export const ViewFrameNotificationStatus = {
+  None: 0,
+  Completed: 1,
+  Coalesced: 2,
+  WindowHidden: 3,
+  WindowMinimized: 4,
+  WindowClosed: 5,
+  ViewDetached: 6,
+  Unsupported: 7,
+  Unavailable: 8,
+} as const;
+export type ViewFrameNotificationStatus = (typeof ViewFrameNotificationStatus)[keyof typeof ViewFrameNotificationStatus];
 
 export interface TextRange {
   start: number;
@@ -84,6 +163,7 @@ export interface TextMeasureOptions {
   lineLimit: number;
   lineSpacing: number;
   tracking: number;
+  truncationMode: TextTruncationMode;
 }
 
 export interface FontMetricsOptions {
@@ -125,9 +205,153 @@ export interface TextRun {
   linkIndex: number;
 }
 
+export interface TextLayoutOptions {
+  fontFamily: string;
+  fontSize: number;
+  fontWeight: number;
+  italic: boolean;
+  maxWidth: number;
+  lineLimit: number;
+  lineHeight: number;
+  lineSpacing: number;
+  tracking: number;
+  scaleFactor: number;
+  textAlignment: TextAlignment;
+}
+
+export interface TextLayoutMetrics {
+  valid: boolean;
+  backend: ViewBackend;
+  scaleFactor: number;
+  size: Size;
+  lineCount: number;
+  firstBaseline: number;
+  lastBaseline: number;
+  logicalBounds: Rectangle;
+  inkBounds: Rectangle;
+  contentInsets: EdgeInsets;
+  clipMargins: EdgeInsets;
+}
+
+export interface TextMetrics {
+  valid: boolean;
+  backend: ViewBackend;
+  inkSource: TextInkMetricsSource;
+  hasInk: boolean;
+  isTruncated: boolean;
+  lineCount: number;
+  firstBaseline: number;
+  lastBaseline: number;
+  layoutBounds: Rectangle;
+  inkBounds: Rectangle;
+  clippedInkBounds: Rectangle;
+  inkOverhang: EdgeInsets;
+  safetyMargin: EdgeInsets;
+  measuredSize: Size;
+}
+
+export interface ViewTextDiagnostics {
+  isTextControl: boolean;
+  available: boolean;
+  isSecure: boolean;
+  requestedFontFamily: string;
+  hasActualFontFamily: boolean;
+  actualFontFamily: string;
+  hasFontFallback: boolean;
+  isFontFallback: boolean;
+  hasActualFontWeight: boolean;
+  actualFontWeight: number;
+  hasActualFontSize: boolean;
+  actualFontSize: number;
+  hasLineCount: boolean;
+  lineCount: number;
+  hasBaselines: boolean;
+  firstBaseline: number;
+  lastBaseline: number;
+  hasInkBounds: boolean;
+  inkBounds: Rectangle;
+  hasLayoutBounds: boolean;
+  layoutBounds: Rectangle;
+  hasTruncation: boolean;
+  isTruncated: boolean;
+}
+
+export interface ViewDiagnostics {
+  valid: boolean;
+  mounted: boolean;
+  isVisible: boolean;
+  viewId: ViewId;
+  requestedBackend: ViewBackend;
+  actualBackend: ViewBackend;
+  backendFellBack: boolean;
+  backendName: string;
+  hasWindowScaleFactor: boolean;
+  windowScaleFactor: number;
+  hasRequestedFrame: boolean;
+  requestedFrame: Rectangle;
+  hasActualFrame: boolean;
+  actualFrame: Rectangle;
+  hasBoundsInRoot: boolean;
+  boundsInRoot: Rectangle;
+  hasVisibleBounds: boolean;
+  visibleBoundsInRoot: Rectangle;
+  hasScreenBounds: boolean;
+  screenBounds: Rectangle;
+  hasVisibleScreenBounds: boolean;
+  visibleScreenBounds: Rectangle;
+  clippedByParent: boolean;
+  hasParentClipBounds: boolean;
+  parentClipBoundsInRoot: Rectangle;
+  insideScrollViewport: boolean;
+  scrollViewportDepth: number;
+  clippedByScrollViewport: boolean;
+  hasScrollViewportBounds: boolean;
+  scrollViewportBoundsInRoot: Rectangle;
+  hasContentOverflow: boolean;
+  clippedBySelfOverflow: boolean;
+  overflowsHorizontally: boolean;
+  overflowsVertically: boolean;
+  text: ViewTextDiagnostics;
+}
+
+export interface ControlMeasureOptions {
+  kind: ControlKind;
+  text: string;
+  fontFamily: string;
+  fontSize: number;
+  fontWeight: number;
+  italic: boolean;
+  checked: boolean;
+  selectedIndex: number;
+}
+
+export interface ControlMeasureResult {
+  valid: boolean;
+  backend: ViewBackend;
+  naturalSize: Size;
+  hasMinimumSize: boolean;
+  minimumSize: Size;
+  hasContentInsets: boolean;
+  contentInsets: EdgeInsets;
+  hasBaseline: boolean;
+  baselineFromTop: number;
+  scaleFactor: number;
+}
+
+export interface ViewInteractionState {
+  hovered: ViewStateValue;
+  pressed: ViewStateValue;
+  disabled: ViewStateValue;
+  focused: ViewStateValue;
+  windowFocused: ViewStateValue;
+  checked: ViewStateValue;
+  selected: ViewStateValue;
+}
+
 export type ViewEvent =
   | { type: "focused"; viewId: ViewId }
   | { type: "blurred"; viewId: ViewId }
+  | { type: "interactionStateChanged"; viewId: ViewId; state: ViewInteractionState }
   | { type: "buttonClicked"; viewId: ViewId }
   | { type: "textFieldChanged"; viewId: ViewId; text: string | null }
   | { type: "textFieldSubmitted"; viewId: ViewId }
@@ -139,7 +363,8 @@ export type ViewEvent =
   | { type: "textViewChanged"; viewId: ViewId; text: string | null }
   | { type: "textViewSubmitted"; viewId: ViewId }
   | { type: "textViewContentHeightChanged"; viewId: ViewId; contentHeight: number }
-  | { type: "textViewPasteRequested"; viewId: ViewId; request: EventRequest | null };
+  | { type: "textViewPasteRequested"; viewId: ViewId; request: EventRequest | null }
+  | { type: "frameNotification"; viewId: ViewId; updateId: number; presentedUpdateId: number; backend: ViewBackend; requestedStage: ViewFrameStage; reachedStage: ViewFrameStage; status: ViewFrameNotificationStatus };
 
 /** A native View, held through an owned handle. */
 export class View extends NativeObject {
@@ -174,6 +399,10 @@ export class View extends NativeObject {
     return native.native_view_get_default_backend();
   }
 
+  static getBackendFeatureSupport(backend: ViewBackend, feature: ViewFeature): ViewFeatureSupport {
+    return native.native_view_get_backend_feature_support(backend, feature);
+  }
+
   static beginUpdates(): void {
     native.native_view_begin_updates();
   }
@@ -194,8 +423,28 @@ export class View extends NativeObject {
     return native.native_view_measure_text(text, options);
   }
 
+  static measureTextMetrics(text: string, options: TextMeasureOptions): TextMetrics {
+    return native.native_view_measure_text_metrics(text, options);
+  }
+
   static measureFontMetrics(options: FontMetricsOptions): FontMetrics {
     return native.native_view_measure_font_metrics(options);
+  }
+
+  static measureTextLayout(text: string, options: TextLayoutOptions): TextLayoutMetrics {
+    return native.native_view_measure_text_layout(text, options);
+  }
+
+  static measureTextRunsLayout(runs: TextRun[], options: TextLayoutOptions): TextLayoutMetrics {
+    return native.native_view_measure_text_runs_layout(runs, options);
+  }
+
+  static measureControl(options: ControlMeasureOptions, items: string[], window: Window | null): ControlMeasureResult {
+    return native.native_view_measure_control(options, items, window?.nativeHandle ?? 0n);
+  }
+
+  static releaseControlMeasureResources(): void {
+    native.native_view_release_control_measure_resources();
   }
 
   requestUpdate(): boolean {
@@ -210,12 +459,36 @@ export class View extends NativeObject {
     return native.native_view_is_update_pending(this.nativeHandle);
   }
 
+  get guaranteedFrameStage(): ViewFrameStage {
+    return native.native_view_get_guaranteed_frame_stage(this.nativeHandle);
+  }
+
+  requestFrameNotification(requiredStage: ViewFrameStage): number {
+    return native.native_view_request_frame_notification(this.nativeHandle, requiredStage);
+  }
+
+  cancelFrameNotification(updateId: number): boolean {
+    return native.native_view_cancel_frame_notification(this.nativeHandle, updateId);
+  }
+
+  cancelAllFrameNotifications(): void {
+    native.native_view_cancel_all_frame_notifications(this.nativeHandle);
+  }
+
+  get hasPendingFrameNotifications(): boolean {
+    return native.native_view_has_pending_frame_notifications(this.nativeHandle);
+  }
+
   get id(): ViewId {
     return native.native_view_get_id(this.nativeHandle);
   }
 
   get backend(): ViewBackend {
     return native.native_view_get_backend(this.nativeHandle);
+  }
+
+  getFeatureSupport(feature: ViewFeature): ViewFeatureSupport {
+    return native.native_view_get_feature_support(this.nativeHandle, feature);
   }
 
   addSubview(subview: View | null): void {
@@ -268,6 +541,10 @@ export class View extends NativeObject {
 
   get boundsInRoot(): Rectangle {
     return native.native_view_get_bounds_in_root(this.nativeHandle);
+  }
+
+  get diagnostics(): ViewDiagnostics {
+    return native.native_view_get_diagnostics(this.nativeHandle);
   }
 
   setPreferredSize(size: Size): void {
@@ -454,6 +731,10 @@ export class View extends NativeObject {
     return native.native_view_is_focused(this.nativeHandle);
   }
 
+  get interactionState(): ViewInteractionState {
+    return native.native_view_get_interaction_state(this.nativeHandle);
+  }
+
   /** The platform object behind this handle, as an address. */
   get nativeObject(): bigint {
     return native.native_view_get_native_object(this.nativeHandle);
@@ -539,12 +820,32 @@ export class Label extends View {
     return native.native_label_get_text_alignment(this.nativeHandle);
   }
 
+  setTextVerticalAlignment(alignment: TextVerticalAlignment): void {
+    native.native_label_set_text_vertical_alignment(this.nativeHandle, alignment);
+  }
+
+  get textVerticalAlignment(): TextVerticalAlignment {
+    return native.native_label_get_text_vertical_alignment(this.nativeHandle);
+  }
+
+  get textLayoutMetrics(): TextLayoutMetrics {
+    return native.native_label_get_text_layout_metrics(this.nativeHandle);
+  }
+
   setLineLimit(limit: number): void {
     native.native_label_set_line_limit(this.nativeHandle, limit);
   }
 
   get lineLimit(): number {
     return native.native_label_get_line_limit(this.nativeHandle);
+  }
+
+  setTruncationMode(mode: TextTruncationMode): void {
+    native.native_label_set_truncation_mode(this.nativeHandle, mode);
+  }
+
+  get truncationMode(): TextTruncationMode {
+    return native.native_label_get_truncation_mode(this.nativeHandle);
   }
 
   setLineHeight(height: number): void {

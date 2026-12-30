@@ -552,6 +552,272 @@ enum ControlSize {
   };
 }
 
+/// Semantic system color roles resolved against window or system appearance.
+///
+/// Each role corresponds to a native UI element color on the active platform backend rather than a cross-platform theme simulation.
+enum SystemColorRole {
+  /// Primary foreground text color for standard body and label content.
+  primaryText(0),
+
+  /// Secondary foreground text color for muted labels, captions, and metadata.
+  secondaryText(1),
+
+  /// Foreground text color for disabled controls and inactive items.
+  disabledText(2),
+
+  /// Primary window surface background color.
+  windowBackground(3),
+
+  /// Standard control surface fill color (buttons, inputs, panels).
+  controlBackground(4),
+
+  /// Hairline separator and divider stroke color.
+  separator(5),
+
+  /// User-configured operating system accent or tint color.
+  accent(6),
+
+  /// Selection highlight background color when the window or control is focused/active.
+  selectedBackground(7),
+
+  /// Foreground text color drawn over an active/focused selection highlight.
+  selectedText(8),
+
+  /// Selection highlight background color when the window or control is unfocused/inactive.
+  unfocusedSelectedBackground(9),
+
+  /// Foreground text color drawn over an unfocused/inactive selection highlight.
+  unfocusedSelectedText(10),
+
+  /// Keyboard focus indicator / focus ring stroke color.
+  focusRing(11);
+
+  /// Creates a [SystemColorRole] with its native integer [value].
+  const SystemColorRole(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [SystemColorRole] matching [value], falling back to [SystemColorRole.primaryText].
+  static SystemColorRole fromValue(int value) => switch (value) {
+    0 => SystemColorRole.primaryText,
+    1 => SystemColorRole.secondaryText,
+    2 => SystemColorRole.disabledText,
+    3 => SystemColorRole.windowBackground,
+    4 => SystemColorRole.controlBackground,
+    5 => SystemColorRole.separator,
+    6 => SystemColorRole.accent,
+    7 => SystemColorRole.selectedBackground,
+    8 => SystemColorRole.selectedText,
+    9 => SystemColorRole.unfocusedSelectedBackground,
+    10 => SystemColorRole.unfocusedSelectedText,
+    11 => SystemColorRole.focusRing,
+    _ => SystemColorRole.primaryText,
+  };
+}
+
+/// Color space of resolved semantic colors in a SystemColorsSnapshot.
+enum SystemColorSpace {
+  /// Color space is unknown because the snapshot is invalid or unsupported.
+  unknown(0),
+
+  /// Standard sRGB (IEC 61966-2-1) color space using 8-bit straight RGBA channels.
+  srgb(1);
+
+  /// Creates a [SystemColorSpace] with its native integer [value].
+  const SystemColorSpace(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [SystemColorSpace] matching [value], falling back to [SystemColorSpace.unknown].
+  static SystemColorSpace fromValue(int value) => switch (value) {
+    0 => SystemColorSpace.unknown,
+    1 => SystemColorSpace.srgb,
+    _ => SystemColorSpace.unknown,
+  };
+}
+
+/// Provenance indicating how a semantic color entry was resolved.
+///
+/// Callers can inspect this value to distinguish direct native per-window tokens from high-contrast palettes, same-backend derivations, application/system-level fallbacks, and missing roles.
+enum SystemColorSource {
+  /// The role is missing or unavailable on the active platform/backend.
+  missing(0),
+
+  /// Resolved directly from a native semantic or dynamic color token on the active backend.
+  native(1),
+
+  /// Resolved from the operating system's native high-contrast palette.
+  highContrast(2),
+
+  /// Derived from another native system color on the same backend because no dedicated token exists for this role.
+  derived(3),
+
+  /// Resolved from an application-level or system-level native source because per-window resolution is unavailable on this backend or theme.
+  systemFallback(4);
+
+  /// Creates a [SystemColorSource] with its native integer [value].
+  const SystemColorSource(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [SystemColorSource] matching [value], falling back to [SystemColorSource.missing].
+  static SystemColorSource fromValue(int value) => switch (value) {
+    0 => SystemColorSource.missing,
+    1 => SystemColorSource.native,
+    2 => SystemColorSource.highContrast,
+    3 => SystemColorSource.derived,
+    4 => SystemColorSource.systemFallback,
+    _ => SystemColorSource.missing,
+  };
+}
+
+/// Toolkit backend used to sample semantic system colors.
+///
+/// On Windows builds compiled with `NATIVEAPI_ENABLE_WINUI3`, classic Win32 (`Native`) and WinUI 3 (`WinUI3`) can be sampled independently.
+enum SystemColorBackend {
+  /// Automatically select the backend matching the queried window or platform default.
+  auto(0),
+
+  /// Platform native toolkit backend: AppKit on macOS, classic Win32/GDI/UxTheme on Windows, GTK on Linux.
+  native(1),
+
+  /// WinUI 3 (Windows App SDK) XAML theme resources (Windows builds with NATIVEAPI_ENABLE_WINUI3 only).
+  winUi3(2);
+
+  /// Creates a [SystemColorBackend] with its native integer [value].
+  const SystemColorBackend(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [SystemColorBackend] matching [value], falling back to [SystemColorBackend.auto].
+  static SystemColorBackend fromValue(int value) => switch (value) {
+    0 => SystemColorBackend.auto,
+    1 => SystemColorBackend.native,
+    2 => SystemColorBackend.winUi3,
+    _ => SystemColorBackend.auto,
+  };
+}
+
+/// Reason a SystemColorsChangedEvent was emitted.
+enum SystemColorChangeReason {
+  /// Unknown, manual refresh, or combined system color change.
+  unknown(0),
+
+  /// Operating system or application light/dark theme changed.
+  theme(1),
+
+  /// Operating system accent or highlight color changed.
+  accentColor(2),
+
+  /// High-contrast or increased-contrast accessibility preference changed.
+  highContrast(3),
+
+  /// An observed window's activation or focus state changed.
+  windowActivation(4),
+
+  /// An observed window's per-window appearance override was applied or cleared.
+  windowAppearance(5);
+
+  /// Creates a [SystemColorChangeReason] with its native integer [value].
+  const SystemColorChangeReason(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [SystemColorChangeReason] matching [value], falling back to [SystemColorChangeReason.unknown].
+  static SystemColorChangeReason fromValue(int value) => switch (value) {
+    0 => SystemColorChangeReason.unknown,
+    1 => SystemColorChangeReason.theme,
+    2 => SystemColorChangeReason.accentColor,
+    3 => SystemColorChangeReason.highContrast,
+    4 => SystemColorChangeReason.windowActivation,
+    5 => SystemColorChangeReason.windowAppearance,
+    _ => SystemColorChangeReason.unknown,
+  };
+}
+
+/// Status of a native font match query returned by FontManager::ResolveFont().
+enum FontMatchStatus {
+  /// Native font match resolution is unavailable or failed on this backend.
+  unavailable(0),
+
+  /// A native font face was resolved by the active platform text engine.
+  resolved(1);
+
+  /// Creates a [FontMatchStatus] with its native integer [value].
+  const FontMatchStatus(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [FontMatchStatus] matching [value], falling back to [FontMatchStatus.unavailable].
+  static FontMatchStatus fromValue(int value) => switch (value) {
+    0 => FontMatchStatus.unavailable,
+    1 => FontMatchStatus.resolved,
+    _ => FontMatchStatus.unavailable,
+  };
+}
+
+/// Granularity at which the active backend inspects font substitution and missing-glyph fallback.
+enum FontFallbackGranularity {
+  /// Fallback inspection is unavailable on this platform or backend.
+  unavailable(0),
+
+  /// Fallback is determined at the font-family substitution level only.
+  family(1),
+
+  /// Fallback is determined at the font-face level (family, weight, and style).
+  face(2),
+
+  /// Fallback is determined per character / glyph run, distinguishing primary face selection from missing-glyph substitution on sample text.
+  glyphRun(3);
+
+  /// Creates a [FontFallbackGranularity] with its native integer [value].
+  const FontFallbackGranularity(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [FontFallbackGranularity] matching [value], falling back to [FontFallbackGranularity.unavailable].
+  static FontFallbackGranularity fromValue(int value) => switch (value) {
+    0 => FontFallbackGranularity.unavailable,
+    1 => FontFallbackGranularity.family,
+    2 => FontFallbackGranularity.face,
+    3 => FontFallbackGranularity.glyphRun,
+    _ => FontFallbackGranularity.unavailable,
+  };
+}
+
+/// How a font family matches requested numeric weights (100-900) on the active backend.
+enum FontWeightMatchingMode {
+  /// Weight matching capability cannot be determined on this backend.
+  unavailable(0),
+
+  /// Discrete installed faces only; requested weights snap to the closest installed face (or apply synthetic emboldening where supported).
+  discreteFaces(1),
+
+  /// Continuous variable-font weight axis (`wght`) within `[min_weight, max_weight]`; weights outside the axis clamp to the nearest supported endpoint.
+  variableAxis(2);
+
+  /// Creates a [FontWeightMatchingMode] with its native integer [value].
+  const FontWeightMatchingMode(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [FontWeightMatchingMode] matching [value], falling back to [FontWeightMatchingMode.unavailable].
+  static FontWeightMatchingMode fromValue(int value) => switch (value) {
+    0 => FontWeightMatchingMode.unavailable,
+    1 => FontWeightMatchingMode.discreteFaces,
+    2 => FontWeightMatchingMode.variableAxis,
+    _ => FontWeightMatchingMode.unavailable,
+  };
+}
+
 /// Device lock and backup accessibility policy for newly stored secure items.
 ///
 /// Controls when an encrypted entry can be decrypted and whether it may be included in device backups or cross-device sync where the platform supports those distinctions.
@@ -1038,6 +1304,179 @@ enum CaptureSourceType {
   };
 }
 
+/// Opaque identifier for an in-flight view capture request.
+///
+/// Non-zero values identify a pending asynchronous capture started by ScreenCapturer::CaptureView() that can be queried with ScreenCapturer::IsViewCapturePending() or cancelled with ScreenCapturer::CancelViewCapture(). Zero indicates the call did not start a pending request (empty callback or synchronous settlement without a main-thread dispatcher).
+typedef ViewCaptureRequestId = int;
+
+/// Strategy used to capture a single View into an independent SDR image.
+///
+/// Separates offscreen direct rendering of a view subtree from cropping an OS-authorized window capture. Backends never silently switch from an explicitly requested method to another, never bypass platform screen recording authorization, and never silently widen the capture scope beyond the view.
+enum ViewCaptureMethod {
+  /// Automatically choose the backend's preferred supported direct capture method without prompting for OS screen-recording permission. Currently resolves to DirectSnapshot on platforms that support view rendering.
+  auto(0),
+
+  /// Directly render the view's visual subtree offscreen without capturing other windows or requiring OS screen-recording authorization. Immune to occlusion by overlapping external windows.
+  directSnapshot(1),
+
+  /// Capture the owning window through the authorized window capture pipeline (ScreenCaptureKit on macOS 14+, Windows.Graphics.Capture on Windows 10 2004+, or GTK 4 window snapshot on Linux) and crop strictly to the view's rounded physical-pixel bounds inside that window. Obeys ScreenCapturer authorization and source exclusivity rules and never silently falls back to DirectSnapshot.
+  windowCrop(2);
+
+  /// Creates a [ViewCaptureMethod] with its native integer [value].
+  const ViewCaptureMethod(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [ViewCaptureMethod] matching [value], falling back to [ViewCaptureMethod.auto].
+  static ViewCaptureMethod fromValue(int value) => switch (value) {
+    0 => ViewCaptureMethod.auto,
+    1 => ViewCaptureMethod.directSnapshot,
+    2 => ViewCaptureMethod.windowCrop,
+    _ => ViewCaptureMethod.auto,
+  };
+}
+
+/// Pixel channel layout and alpha association of a captured view image.
+enum ViewCapturePixelFormat {
+  /// Pixel format is unavailable (for example, when capture did not succeed).
+  unknown(0),
+
+  /// 8-bit per channel BGRA with premultiplied alpha (32 bits per pixel).
+  bgra8Premultiplied(1),
+
+  /// 8-bit per channel BGRA with straight (unassociated) alpha (32 bits per pixel).
+  bgra8Straight(2),
+
+  /// 8-bit per channel RGBA with premultiplied alpha (32 bits per pixel).
+  rgba8Premultiplied(3),
+
+  /// 8-bit per channel RGBA with straight (unassociated) alpha (32 bits per pixel).
+  rgba8Straight(4);
+
+  /// Creates a [ViewCapturePixelFormat] with its native integer [value].
+  const ViewCapturePixelFormat(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [ViewCapturePixelFormat] matching [value], falling back to [ViewCapturePixelFormat.unknown].
+  static ViewCapturePixelFormat fromValue(int value) => switch (value) {
+    0 => ViewCapturePixelFormat.unknown,
+    1 => ViewCapturePixelFormat.bgra8Premultiplied,
+    2 => ViewCapturePixelFormat.bgra8Straight,
+    3 => ViewCapturePixelFormat.rgba8Premultiplied,
+    4 => ViewCapturePixelFormat.rgba8Straight,
+    _ => ViewCapturePixelFormat.unknown,
+  };
+}
+
+/// Color space of the SDR pixels returned by a view capture.
+enum ViewCaptureColorSpace {
+  /// Color space is unavailable (for example, when capture did not succeed).
+  unknown(0),
+
+  /// Standard IEC 61966-2-1 sRGB SDR color space.
+  srgb(1);
+
+  /// Creates a [ViewCaptureColorSpace] with its native integer [value].
+  const ViewCaptureColorSpace(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [ViewCaptureColorSpace] matching [value], falling back to [ViewCaptureColorSpace.unknown].
+  static ViewCaptureColorSpace fromValue(int value) => switch (value) {
+    0 => ViewCaptureColorSpace.unknown,
+    1 => ViewCaptureColorSpace.srgb,
+    _ => ViewCaptureColorSpace.unknown,
+  };
+}
+
+/// Occlusion semantics of the capture method that produced a view image.
+enum ViewCaptureOcclusionBehavior {
+  /// Occlusion semantics are unavailable (for example, when capture did not succeed).
+  unknown(0),
+
+  /// Overlapping external windows are excluded from the captured image because the view or its owning window surface is captured independently of other desktop windows.
+  excluded(1),
+
+  /// Overlapping external windows or desktop surfaces may occlude the captured pixels.
+  mayOcclude(2);
+
+  /// Creates a [ViewCaptureOcclusionBehavior] with its native integer [value].
+  const ViewCaptureOcclusionBehavior(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [ViewCaptureOcclusionBehavior] matching [value], falling back to [ViewCaptureOcclusionBehavior.unknown].
+  static ViewCaptureOcclusionBehavior fromValue(int value) => switch (value) {
+    0 => ViewCaptureOcclusionBehavior.unknown,
+    1 => ViewCaptureOcclusionBehavior.excluded,
+    2 => ViewCaptureOcclusionBehavior.mayOcclude,
+    _ => ViewCaptureOcclusionBehavior.unknown,
+  };
+}
+
+/// Machine-readable outcome of a single view capture request.
+enum ViewCaptureStatus {
+  /// No outcome yet (neutral default).
+  none(0),
+
+  /// Capture succeeded and ViewCaptureResult::image holds an independent SDR image.
+  succeeded(1),
+
+  /// Target view was null or is not mounted in a live window.
+  notMounted(2),
+
+  /// Target view, an ancestor view, or the owning window is hidden or minimized.
+  hidden(3),
+
+  /// Target view or requested sub-region resolved to an empty pixel area after clipping.
+  emptyRegion(4),
+
+  /// Requested sub-region or option values are invalid (non-finite, negative, or out of view bounds).
+  invalidRegion(5),
+
+  /// Platform screen or window capture authorization was denied or not granted.
+  permissionDenied(6),
+
+  /// The owning window was closed or destroyed while the asynchronous capture was in flight.
+  windowDestroyed(7),
+
+  /// The capture was cancelled via ScreenCapturer::CancelViewCapture() before settlement.
+  cancelled(8),
+
+  /// The requested capture method, view backend, or option combination is unsupported.
+  unsupported(9),
+
+  /// Capture failed due to an unexpected platform rendering, cropping, source-mismatch, or runtime error.
+  failed(10);
+
+  /// Creates a [ViewCaptureStatus] with its native integer [value].
+  const ViewCaptureStatus(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [ViewCaptureStatus] matching [value], falling back to [ViewCaptureStatus.none].
+  static ViewCaptureStatus fromValue(int value) => switch (value) {
+    0 => ViewCaptureStatus.none,
+    1 => ViewCaptureStatus.succeeded,
+    2 => ViewCaptureStatus.notMounted,
+    3 => ViewCaptureStatus.hidden,
+    4 => ViewCaptureStatus.emptyRegion,
+    5 => ViewCaptureStatus.invalidRegion,
+    6 => ViewCaptureStatus.permissionDenied,
+    7 => ViewCaptureStatus.windowDestroyed,
+    8 => ViewCaptureStatus.cancelled,
+    9 => ViewCaptureStatus.unsupported,
+    10 => ViewCaptureStatus.failed,
+    _ => ViewCaptureStatus.none,
+  };
+}
+
 /// State of one recording attempt; terminal recorders cannot restart.
 enum ScreenRecordingState {
   /// No request has been accepted.
@@ -1165,6 +1604,66 @@ enum TextAlignment {
   };
 }
 
+/// Vertical placement of text inside a Label's content box.
+///
+/// The vertical alignment reference box is the Label's inner content rectangle (its frame inset by `TextLayoutMetrics::content_insets`), in logical points with the origin at the Label's top-left corner and y growing downwards.
+enum TextVerticalAlignment {
+  /// Aligns the top of the laid-out text block with the top of the content box. The default.
+  top(0),
+
+  /// Centres the laid-out text block vertically within the content box.
+  center(1),
+
+  /// Aligns the bottom of the laid-out text block with the bottom of the content box.
+  bottom(2);
+
+  /// Creates a [TextVerticalAlignment] with its native integer [value].
+  const TextVerticalAlignment(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [TextVerticalAlignment] matching [value], falling back to [TextVerticalAlignment.top].
+  static TextVerticalAlignment fromValue(int value) => switch (value) {
+    0 => TextVerticalAlignment.top,
+    1 => TextVerticalAlignment.center,
+    2 => TextVerticalAlignment.bottom,
+    _ => TextVerticalAlignment.top,
+  };
+}
+
+/// Where an ellipsis is inserted when a Label or measured text overflows its available line limit and width.
+///
+/// `Tail` is the default (value 0) so existing callers that configure `line_limit > 0` without selecting a truncation mode retain trailing-ellipsis behaviour. When `line_limit <= 0` (unlimited lines), text wraps without inserting an ellipsis regardless of truncation mode.
+enum TextTruncationMode {
+  /// Truncate at the trailing edge of the final visible line (`prefix…`). The default.
+  tail(0),
+
+  /// Truncate at the leading edge of the final visible line (`…suffix`).
+  head(1),
+
+  /// Truncate in the middle of the final visible line (`prefix…suffix`), preserving both leading and trailing context whenever room permits.
+  middle(2),
+
+  /// Do not insert an ellipsis; clip or stop at the line limit without ellipsizing.
+  none(3);
+
+  /// Creates a [TextTruncationMode] with its native integer [value].
+  const TextTruncationMode(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [TextTruncationMode] matching [value], falling back to [TextTruncationMode.tail].
+  static TextTruncationMode fromValue(int value) => switch (value) {
+    0 => TextTruncationMode.tail,
+    1 => TextTruncationMode.head,
+    2 => TextTruncationMode.middle,
+    3 => TextTruncationMode.none,
+    _ => TextTruncationMode.tail,
+  };
+}
+
 /// Mouse cursor shape associated with a View.
 ///
 /// Inherit defers to the enclosing parent view's cursor (or the platform default arrow when no ancestor specifies a cursor).
@@ -1225,7 +1724,7 @@ enum ViewCursor {
 ///
 /// A view keeps the backend it was created with. Views of different backends cannot be put in one tree: View::AddSubview() ignores such a subview.
 enum ViewBackend {
-  /// The platform's own controls: AppKit on macOS, Win32 common controls on Windows, GTK 3 on Linux.
+  /// The platform's own controls: AppKit on macOS, Win32 common controls on Windows, GTK 3/4 on Linux, ArkUI on OpenHarmony.
   native(0),
 
   /// WinUI 3 (Windows App SDK) XAML controls. Windows builds with NATIVEAPI_ENABLE_WINUI3 only, where it is the default, as for menus. A window's root view is then a XAML Island covering its content area, and GetNativeObject() of a control returns its XAML element as an IInspectable*.
@@ -1242,6 +1741,134 @@ enum ViewBackend {
     0 => ViewBackend.native,
     1 => ViewBackend.winUi3,
     _ => ViewBackend.native,
+  };
+}
+
+/// Indicates how glyph ink bounds in TextMetrics were obtained.
+enum TextInkMetricsSource {
+  /// Glyph ink bounds are unavailable on this platform/backend or could not be resolved. Do not interpret `ink_bounds` as a valid ink measurement.
+  unavailable(0),
+
+  /// Measured directly from native glyph outlines or font-engine ink extents (CoreText glyph path bounds on macOS, Pango ink extents on Linux, DirectWrite glyph metrics on Windows WinUI 3 / DirectWrite, or Win32 GDI rendered glyph extents on classic Win32).
+  nativeGlyphBounds(1),
+
+  /// Measured from native text-layout overhang metrics rather than per-glyph tight bounding boxes.
+  nativeOverhang(2);
+
+  /// Creates a [TextInkMetricsSource] with its native integer [value].
+  const TextInkMetricsSource(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [TextInkMetricsSource] matching [value], falling back to [TextInkMetricsSource.unavailable].
+  static TextInkMetricsSource fromValue(int value) => switch (value) {
+    0 => TextInkMetricsSource.unavailable,
+    1 => TextInkMetricsSource.nativeGlyphBounds,
+    2 => TextInkMetricsSource.nativeOverhang,
+    _ => TextInkMetricsSource.unavailable,
+  };
+}
+
+/// Individual rendering or host capability queried on a View or ViewBackend.
+enum ViewFeature {
+  /// Fixed line height on text controls (Label::SetLineHeight(), TextView::SetLineHeight()).
+  fixedLineHeight(0),
+
+  /// Single-line and multi-line text truncation / ellipsization (Label::SetLineLimit()).
+  textTruncation(1),
+
+  /// Numeric font weight resolution across 100-900 on controls and text measurement (Label::SetFontWeight(), View::MeasureFontMetrics()).
+  fontWeightResolution(2),
+
+  /// Clipping content and subviews to rounded corners (View::SetCornerRadius() combined with View::SetClipToBounds()).
+  roundedCornerClipping(3),
+
+  /// Anti-aliased vector, shape, and rounded-border rendering (CanvasView paths/strokes and rounded container borders).
+  antialiasing(4),
+
+  /// Region-cropped capture of a window or display via ScreenCapturer::Capture() with ScreenCaptureOptions::crop_enabled. Reports backend capability only; query ScreenCapturer::HasPermission() separately for capture authorization.
+  partialCapture(5),
+
+  /// Coalesced asynchronous update / frame notification delivery via View::RequestUpdate() and ViewUpdatingEvent.
+  frameNotification(6);
+
+  /// Creates a [ViewFeature] with its native integer [value].
+  const ViewFeature(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [ViewFeature] matching [value], falling back to [ViewFeature.fixedLineHeight].
+  static ViewFeature fromValue(int value) => switch (value) {
+    0 => ViewFeature.fixedLineHeight,
+    1 => ViewFeature.textTruncation,
+    2 => ViewFeature.fontWeightResolution,
+    3 => ViewFeature.roundedCornerClipping,
+    4 => ViewFeature.antialiasing,
+    5 => ViewFeature.partialCapture,
+    6 => ViewFeature.frameNotification,
+    _ => ViewFeature.fixedLineHeight,
+  };
+}
+
+/// Degree of support for a ViewFeature on the active rendering backend and control or host context.
+enum ViewFeatureSupport {
+  /// Support cannot be determined in the current host or runtime context (for example, WinUI 3 before runtime startup has been attempted on this thread, Linux before GTK/GDK display initialization, OpenHarmony before ArkTS host initialization, an unbacked/destroyed native handle, or an unrecognized ViewFeature value).
+  unknown(0),
+
+  /// Implemented directly by the active rendering backend with the expected native semantics.
+  native(1),
+
+  /// Implemented through a partial, emulated, or platform-constrained fallback (for example, WinUI 3 baseline-only line height, Win32 custom-painted multi-line ellipsis or aliased HRGN corner regions, Linux GTK 4 in-process window snapshot capture, or coalesced non-vsync update notifications).
+  approximate(2),
+
+  /// The property or drawing state is accepted and retained for getters, but has no rendering effect on this backend or control.
+  storedOnly(3),
+
+  /// Not available on this platform, build configuration, runtime backend, or control/thread state (including after WinUI 3 falls back to classic Win32).
+  unavailable(4);
+
+  /// Creates a [ViewFeatureSupport] with its native integer [value].
+  const ViewFeatureSupport(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [ViewFeatureSupport] matching [value], falling back to [ViewFeatureSupport.unknown].
+  static ViewFeatureSupport fromValue(int value) => switch (value) {
+    0 => ViewFeatureSupport.unknown,
+    1 => ViewFeatureSupport.native,
+    2 => ViewFeatureSupport.approximate,
+    3 => ViewFeatureSupport.storedOnly,
+    4 => ViewFeatureSupport.unavailable,
+    _ => ViewFeatureSupport.unknown,
+  };
+}
+
+/// Native control kind supported by View::MeasureControl().
+enum ControlKind {
+  /// Standard push button (Button). Default value.
+  button(0),
+
+  /// Checkable button with a text label (Checkbox).
+  checkbox(1),
+
+  /// Single-selection dropdown picker (Picker).
+  picker(2);
+
+  /// Creates a [ControlKind] with its native integer [value].
+  const ControlKind(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [ControlKind] matching [value], falling back to [ControlKind.button].
+  static ControlKind fromValue(int value) => switch (value) {
+    0 => ControlKind.button,
+    1 => ControlKind.checkbox,
+    2 => ControlKind.picker,
+    _ => ControlKind.button,
   };
 }
 
@@ -1287,6 +1914,38 @@ enum ViewPointerEventKind {
   };
 }
 
+/// Four-valued result of querying a native view or control state.
+///
+/// Distinguishes a genuinely inactive (false) state from a state that does not apply to the control kind (`NotApplicable`) and from a state that the active platform or backend cannot read natively (`Unsupported`).
+enum ViewStateValue {
+  /// The active platform or backend cannot read this state natively, or the view is invalid.
+  unsupported(0),
+
+  /// This state does not apply to this kind of view or control.
+  notApplicable(1),
+
+  /// The state is supported, applicable, and currently inactive (false).
+  inactive(2),
+
+  /// The state is supported, applicable, and currently active (true).
+  active(3);
+
+  /// Creates a [ViewStateValue] with its native integer [value].
+  const ViewStateValue(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [ViewStateValue] matching [value], falling back to [ViewStateValue.unsupported].
+  static ViewStateValue fromValue(int value) => switch (value) {
+    0 => ViewStateValue.unsupported,
+    1 => ViewStateValue.notApplicable,
+    2 => ViewStateValue.inactive,
+    3 => ViewStateValue.active,
+    _ => ViewStateValue.unsupported,
+  };
+}
+
 /// Return key handling outside marked text.
 enum TextViewSubmitMode {
   /// Always insert a newline.
@@ -1313,6 +1972,92 @@ enum TextViewSubmitMode {
   };
 }
 
+/// Rendering pipeline stage guaranteed or reached for a view update.
+///
+/// Values are ordered from least to most complete so callers can compare reached stages against requested stages.
+enum ViewFrameStage {
+  /// No rendering stage could be confirmed (unsupported, unavailable, or aborted).
+  none(0),
+
+  /// View layout and native geometry/property updates were committed on the UI thread.
+  layoutCommitted(1),
+
+  /// The native toolkit completed its draw/paint pass for the updated view tree.
+  painted(2),
+
+  /// The platform compositor confirmed presentation of the updated frame.
+  presented(3),
+
+  /// The presented frame is committed to the compositor surface and ready to capture.
+  capturable(4);
+
+  /// Creates a [ViewFrameStage] with its native integer [value].
+  const ViewFrameStage(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [ViewFrameStage] matching [value], falling back to [ViewFrameStage.none].
+  static ViewFrameStage fromValue(int value) => switch (value) {
+    0 => ViewFrameStage.none,
+    1 => ViewFrameStage.layoutCommitted,
+    2 => ViewFrameStage.painted,
+    3 => ViewFrameStage.presented,
+    4 => ViewFrameStage.capturable,
+    _ => ViewFrameStage.none,
+  };
+}
+
+/// Terminal outcome reported by ViewFrameNotificationEvent.
+enum ViewFrameNotificationStatus {
+  /// Neutral default; never emitted for a real frame notification.
+  none(0),
+
+  /// The update reached at least the requested stage as the latest committed frame.
+  completed(1),
+
+  /// A newer update was committed in the same rendered frame before this update was presented. GetPresentedUpdateId() identifies the newer update whose pixels are on screen; callers should not attribute that frame to this superseded update ID.
+  coalesced(2),
+
+  /// The owning window was hidden before the requested stage completed.
+  windowHidden(3),
+
+  /// The owning window was minimized before the requested stage completed.
+  windowMinimized(4),
+
+  /// The owning window was closed or destroyed before completion.
+  windowClosed(5),
+
+  /// The view is not attached to a live window or was removed before completion.
+  viewDetached(6),
+
+  /// The platform or backend does not support confirming the requested stage.
+  unsupported(7),
+
+  /// The backend normally supports the requested stage, but the native presentation or display-sync signal is currently unavailable (for example, DWM composition disabled, asleep/inactive display, or missing frame clock).
+  unavailable(8);
+
+  /// Creates a [ViewFrameNotificationStatus] with its native integer [value].
+  const ViewFrameNotificationStatus(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [ViewFrameNotificationStatus] matching [value], falling back to [ViewFrameNotificationStatus.none].
+  static ViewFrameNotificationStatus fromValue(int value) => switch (value) {
+    0 => ViewFrameNotificationStatus.none,
+    1 => ViewFrameNotificationStatus.completed,
+    2 => ViewFrameNotificationStatus.coalesced,
+    3 => ViewFrameNotificationStatus.windowHidden,
+    4 => ViewFrameNotificationStatus.windowMinimized,
+    5 => ViewFrameNotificationStatus.windowClosed,
+    6 => ViewFrameNotificationStatus.viewDetached,
+    7 => ViewFrameNotificationStatus.unsupported,
+    8 => ViewFrameNotificationStatus.unavailable,
+    _ => ViewFrameNotificationStatus.none,
+  };
+}
+
 /// Orientation of a visual Separator line.
 enum SeparatorOrientation {
   /// Horizontal divider line (default).
@@ -1332,6 +2077,58 @@ enum SeparatorOrientation {
     0 => SeparatorOrientation.horizontal,
     1 => SeparatorOrientation.vertical,
     _ => SeparatorOrientation.horizontal,
+  };
+}
+
+/// Cap style applied to open endpoints of a stroked path and dash segments.
+enum StrokeLineCap {
+  /// Ends each stroke flush at the path endpoint without extension. The default.
+  butt(0),
+
+  /// Extends each stroke endpoint with a semicircle of radius `width / 2`.
+  round(1),
+
+  /// Extends each stroke endpoint with a half-square of length `width / 2`.
+  square(2);
+
+  /// Creates a [StrokeLineCap] with its native integer [value].
+  const StrokeLineCap(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [StrokeLineCap] matching [value], falling back to [StrokeLineCap.butt].
+  static StrokeLineCap fromValue(int value) => switch (value) {
+    0 => StrokeLineCap.butt,
+    1 => StrokeLineCap.round,
+    2 => StrokeLineCap.square,
+    _ => StrokeLineCap.butt,
+  };
+}
+
+/// Join style applied where two consecutive stroked path segments meet.
+enum StrokeLineJoin {
+  /// Extends the outer edges until they meet at a sharp point, falling back to a bevel (or miter-limit clamp on WinUI 3) when the miter ratio exceeds `miter_limit`. The default.
+  miter(0),
+
+  /// Joins segments with a circular arc of radius `width / 2`.
+  round(1),
+
+  /// Joins segments with a flat beveled corner.
+  bevel(2);
+
+  /// Creates a [StrokeLineJoin] with its native integer [value].
+  const StrokeLineJoin(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [StrokeLineJoin] matching [value], falling back to [StrokeLineJoin.miter].
+  static StrokeLineJoin fromValue(int value) => switch (value) {
+    0 => StrokeLineJoin.miter,
+    1 => StrokeLineJoin.round,
+    2 => StrokeLineJoin.bevel,
+    _ => StrokeLineJoin.miter,
   };
 }
 

@@ -24,6 +24,7 @@ void RegisterDeviceInfo(napi_env env, napi_value exports);
 void RegisterNetworkMonitor(napi_env env, napi_value exports);
 void RegisterPowerMonitor(napi_env env, napi_value exports);
 void RegisterSystemTypography(napi_env env, napi_value exports);
+void RegisterSystemColors(napi_env env, napi_value exports);
 void RegisterFontManager(napi_env env, napi_value exports);
 void RegisterPreferences(napi_env env, napi_value exports);
 void RegisterSecureStorage(napi_env env, napi_value exports);
@@ -81,6 +82,7 @@ void RegisterGenerated(napi_env env, napi_value exports) {
   RegisterNetworkMonitor(env, exports);
   RegisterPowerMonitor(env, exports);
   RegisterSystemTypography(env, exports);
+  RegisterSystemColors(env, exports);
   RegisterFontManager(env, exports);
   RegisterPreferences(env, exports);
   RegisterSecureStorage(env, exports);

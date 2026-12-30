@@ -44,6 +44,7 @@ export 'shared_types.dart';
 export 'shortcut.dart';
 export 'shortcut_manager.dart';
 export 'support.dart';
+export 'system_colors.dart';
 export 'system_typography.dart';
 export 'tray_icon.dart';
 export 'tray_manager.dart';

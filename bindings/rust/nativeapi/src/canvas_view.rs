@@ -10,6 +10,10 @@ use crate::color::{Color, RawOfColor};
 use crate::geometry::Point;
 use crate::view::View;
 
+define_enum!(StrokeLineCap, cnativeapi::native_stroke_line_cap_t, Butt, Butt => NATIVE_STROKE_LINE_CAP_BUTT = 0, Round => NATIVE_STROKE_LINE_CAP_ROUND = 1, Square => NATIVE_STROKE_LINE_CAP_SQUARE = 2);
+
+define_enum!(StrokeLineJoin, cnativeapi::native_stroke_line_join_t, Miter, Miter => NATIVE_STROKE_LINE_JOIN_MITER = 0, Round => NATIVE_STROKE_LINE_JOIN_ROUND = 1, Bevel => NATIVE_STROKE_LINE_JOIN_BEVEL = 2);
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct PathCommand {
     pub op: i32,
@@ -82,6 +86,68 @@ pub(crate) struct RawOfGradientStop {
     _owned: (RawOfColor, ()),
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct StrokeDash {
+    pub length: f64,
+}
+
+impl StrokeDash {
+    pub(crate) unsafe fn from_raw(raw: &cnativeapi::native_stroke_dash_t) -> Self {
+        Self {
+            length: raw.length,
+        }
+    }
+
+    pub(crate) fn to_raw(&self) -> RawOfStrokeDash {
+        let mut raw = cnativeapi::native_stroke_dash_t::default();
+        raw.length = self.length;
+        RawOfStrokeDash { raw, _owned: () }
+    }
+}
+
+/// `StrokeDash` in its C form, keeping any borrowed buffers alive.
+pub(crate) struct RawOfStrokeDash {
+    pub(crate) raw: cnativeapi::native_stroke_dash_t,
+    _owned: (),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct CanvasStrokeStyle {
+    pub width: f64,
+    pub line_cap: StrokeLineCap,
+    pub line_join: StrokeLineJoin,
+    pub miter_limit: f64,
+    pub dash_phase: f64,
+}
+
+impl CanvasStrokeStyle {
+    pub(crate) unsafe fn from_raw(raw: &cnativeapi::native_canvas_stroke_style_t) -> Self {
+        Self {
+            width: raw.width,
+            line_cap: StrokeLineCap::from_raw(raw.line_cap),
+            line_join: StrokeLineJoin::from_raw(raw.line_join),
+            miter_limit: raw.miter_limit,
+            dash_phase: raw.dash_phase,
+        }
+    }
+
+    pub(crate) fn to_raw(&self) -> RawOfCanvasStrokeStyle {
+        let mut raw = cnativeapi::native_canvas_stroke_style_t::default();
+        raw.width = self.width;
+        raw.line_cap = self.line_cap.to_raw();
+        raw.line_join = self.line_join.to_raw();
+        raw.miter_limit = self.miter_limit;
+        raw.dash_phase = self.dash_phase;
+        RawOfCanvasStrokeStyle { raw, _owned: () }
+    }
+}
+
+/// `CanvasStrokeStyle` in its C form, keeping any borrowed buffers alive.
+pub(crate) struct RawOfCanvasStrokeStyle {
+    pub(crate) raw: cnativeapi::native_canvas_stroke_style_t,
+    _owned: (),
+}
+
 define_handle!(CanvasView, CanvasViewRef, cnativeapi::native_canvas_view_t, native_canvas_view_free, base = View);
 
 impl CanvasView {
@@ -89,6 +155,12 @@ impl CanvasView {
     pub fn new() -> Option<Self> {
         unsafe {
             Self::from_raw(cnativeapi::native_canvas_view_create())
+        }
+    }
+
+    pub fn is_antialiasing_control_supported() -> bool {
+        unsafe {
+            cnativeapi::native_canvas_view_is_antialiasing_control_supported()
         }
     }
 
@@ -117,6 +189,48 @@ impl CanvasView {
         let color_raw = color.to_raw();
         unsafe {
             cnativeapi::native_canvas_view_set_stroke(self.handle, color_raw.raw, width);
+        }
+    }
+
+    pub fn set_stroke_style(&self, color: &Color, style: &CanvasStrokeStyle, dashes: &[StrokeDash]) {
+        let color_raw = color.to_raw();
+        let style_raw = style.to_raw();
+        let dashes_owned: Vec<_> = dashes.iter().map(|value| value.to_raw()).collect();
+        let dashes_raw: Vec<_> = dashes_owned.iter().map(|value| value.raw).collect();
+        unsafe {
+            cnativeapi::native_canvas_view_set_stroke_style(self.handle, color_raw.raw, style_raw.raw, if dashes_raw.is_empty() { std::ptr::null() } else { dashes_raw.as_ptr() }, dashes_raw.len());
+        }
+    }
+
+    pub fn stroke_style(&self) -> CanvasStrokeStyle {
+        unsafe {
+            let raw = cnativeapi::native_canvas_view_get_stroke_style(self.handle);
+            CanvasStrokeStyle::from_raw(&raw)
+        }
+    }
+
+    pub fn stroke_color(&self) -> Color {
+        unsafe {
+            let raw = cnativeapi::native_canvas_view_get_stroke_color(self.handle);
+            Color::from_raw(&raw)
+        }
+    }
+
+    pub fn has_stroke(&self) -> bool {
+        unsafe {
+            cnativeapi::native_canvas_view_has_stroke(self.handle)
+        }
+    }
+
+    pub fn stroke_dash_count(&self) -> std::os::raw::c_ulong {
+        unsafe {
+            cnativeapi::native_canvas_view_get_stroke_dash_count(self.handle)
+        }
+    }
+
+    pub fn get_stroke_dash_at(&self, index: std::os::raw::c_ulong) -> f64 {
+        unsafe {
+            cnativeapi::native_canvas_view_get_stroke_dash_at(self.handle, index)
         }
     }
 
@@ -151,6 +265,18 @@ impl CanvasView {
         let stops_raw: Vec<_> = stops_owned.iter().map(|value| value.raw).collect();
         unsafe {
             cnativeapi::native_canvas_view_set_angular_gradient(self.handle, center_raw.raw, start_angle_degrees, end_angle_degrees, if stops_raw.is_empty() { std::ptr::null() } else { stops_raw.as_ptr() }, stops_raw.len());
+        }
+    }
+
+    pub fn set_antialiased(&self, is_antialiased: bool) -> bool {
+        unsafe {
+            cnativeapi::native_canvas_view_set_antialiased(self.handle, is_antialiased)
+        }
+    }
+
+    pub fn is_antialiased(&self) -> bool {
+        unsafe {
+            cnativeapi::native_canvas_view_is_antialiased(self.handle)
         }
     }
 

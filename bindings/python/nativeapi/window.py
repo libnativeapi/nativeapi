@@ -171,6 +171,14 @@ class WindowEvent:
                 _geometry.EdgeInsets._from_c(data.safe_area_insets),
                 _geometry.EdgeInsets._from_c(data.keyboard_insets),
             )
+        if raw.type == 20:
+            return WindowBecameKeyEvent(raw.window_id)
+        if raw.type == 21:
+            return WindowResignedKeyEvent(raw.window_id)
+        if raw.type == 22:
+            return WindowBecameMainEvent(raw.window_id)
+        if raw.type == 23:
+            return WindowResignedMainEvent(raw.window_id)
         return None
 
 
@@ -275,6 +283,26 @@ class WindowSafeAreaInsetsChangedEvent(WindowEvent):
     keyboard_insets: _geometry.EdgeInsets
 
 
+@dataclass(frozen=True)
+class WindowBecameKeyEvent(WindowEvent):
+    pass
+
+
+@dataclass(frozen=True)
+class WindowResignedKeyEvent(WindowEvent):
+    pass
+
+
+@dataclass(frozen=True)
+class WindowBecameMainEvent(WindowEvent):
+    pass
+
+
+@dataclass(frozen=True)
+class WindowResignedMainEvent(WindowEvent):
+    pass
+
+
 class Window(_rt.NativeObject):
     """Owned reference to a native Window.
 
@@ -331,6 +359,26 @@ class Window(_rt.NativeObject):
     @property
     def is_focused(self) -> bool:
         raw = _C.native_window_is_focused(self._handle)
+        return raw
+
+    @property
+    def is_key_window(self) -> bool:
+        raw = _C.native_window_is_key_window(self._handle)
+        return raw
+
+    @staticmethod
+    def is_key_window_supported() -> bool:
+        raw = _C.native_window_is_key_window_supported()
+        return raw
+
+    @property
+    def is_main_window(self) -> bool:
+        raw = _C.native_window_is_main_window(self._handle)
+        return raw
+
+    @staticmethod
+    def is_main_window_supported() -> bool:
+        raw = _C.native_window_is_main_window_supported()
         return raw
 
     @property
@@ -486,6 +534,11 @@ class Window(_rt.NativeObject):
     def frame_insets(self) -> _geometry.EdgeInsets:
         raw = _C.native_window_get_frame_insets(self._handle)
         return _geometry.EdgeInsets._from_c(raw)
+
+    @property
+    def scale_factor(self) -> float:
+        raw = _C.native_window_get_scale_factor(self._handle)
+        return raw
 
     def set_size(self, size: _geometry.Size, animate: bool) -> None:
         _C.native_window_set_size(self._handle, size._to_c(), animate)

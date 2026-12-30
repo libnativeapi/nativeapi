@@ -229,13 +229,33 @@ final class ApplicationExitingEvent extends ApplicationEvent {
   final int exitCode;
 }
 
-/// Event emitted when the application is activated (brought to foreground)
+/// Event emitted when the application becomes the active foreground application.
+///
+/// Application activation is distinct from individual window focus, key/main window status, and child control focus: switching focus between two windows of this same application does not emit ApplicationDeactivatedEvent or ApplicationActivatedEvent. Once transitions settle, Application::IsActive() returns true.
+///
+/// **Note:** Platform availability:
+/// - macOS: ✅ Fully supported - Emitted on `NSApplicationDidBecomeActiveNotification`.
+/// - Windows: ✅ Fully supported - Emitted when the foreground window transitions from outside this process to a window belonging to this process.
+/// - Linux: ✅ Fully supported - Emitted when any top-level GTK window becomes active while the application was previously inactive.
+/// - Android: ❌ Not implemented - Never emitted.
+/// - iOS: ✅ Fully supported - Emitted on `UIApplicationDidBecomeActiveNotification`.
+/// - OpenHarmony: ✅ Supported - Emitted when the owning UIAbility enters the visible foreground state.
 final class ApplicationActivatedEvent extends ApplicationEvent {
   /// Creates a [ApplicationActivatedEvent].
   const ApplicationActivatedEvent();
 }
 
-/// Event emitted when the application is deactivated (sent to background)
+/// Event emitted when the application loses foreground activation.
+///
+/// Emitted when foreground activation leaves this application for another application or when no window of this application remains active. Switching focus between two windows of this same application does not emit this event. Once transitions settle, Application::IsActive() returns false.
+///
+/// **Note:** Platform availability:
+/// - macOS: ✅ Fully supported - Emitted on `NSApplicationDidResignActiveNotification`.
+/// - Windows: ✅ Fully supported - Emitted when the foreground window transitions from this process to another process or none.
+/// - Linux: ✅ Fully supported - Emitted after the last active top-level GTK window becomes inactive without another window of this app taking focus.
+/// - Android: ❌ Not implemented - Never emitted.
+/// - iOS: ✅ Fully supported - Emitted on `UIApplicationWillResignActiveNotification`.
+/// - OpenHarmony: ✅ Supported - Emitted when the owning UIAbility enters the background or is hidden at the application level.
 final class ApplicationDeactivatedEvent extends ApplicationEvent {
   /// Creates a [ApplicationDeactivatedEvent].
   const ApplicationDeactivatedEvent();
@@ -602,17 +622,21 @@ class Application {
     return c.native_application_should_terminate_after_last_window_closed();
   }
 
-  /// Checks current foreground activity on the UI thread, even before any events.
+  /// Checks whether this application is currently the active foreground application.
   ///
-  /// Returns: false when inactive or unavailable.
+  /// This is a strictly read-only query that never activates the application or steals window/control focus. It reports application-level activation rather than individual window focus (`Window::IsFocused()`), key-window status (`Window::IsKeyWindow()`), main-window status (`Window::IsMainWindow()`), or child control focus (`View::IsFocused()`).
+  ///
+  /// Note that on macOS a non-activating panel (`Window::SetNonActivating(true)`) can be the key window (`IsKeyWindow() == true`, `IsFocused() == true`) while `Application::IsActive()` remains `false`. Once native activation transitions settle, `IsActive()` agrees with `ApplicationActivatedEvent` and `ApplicationDeactivatedEvent`.
+  ///
+  /// Returns: true when this application is currently active in the foreground; false when inactive or unsupported.
   ///
   /// **Note:** Platform availability:
-  /// - macOS: ✅ AppKit activation state.
-  /// - Windows: ✅ Foreground window belongs to this process.
-  /// - Linux: ✅ At least one active GTK top-level window.
-  /// - Android: ❌ Returns false.
-  /// - iOS: ❌ Returns false.
-  /// - OpenHarmony: ❌ Returns false.
+  /// - macOS: ✅ Fully supported - Reads `[NSApplication sharedApplication].active`.
+  /// - Windows: ✅ Fully supported - True when `GetForegroundWindow()` belongs to this process (shared across both Win32 and WinUI 3 windows).
+  /// - Linux: ✅ Fully supported - True when at least one top-level `GtkWindow` reports `gtk_window_is_active()`.
+  /// - Android: ❌ Not supported - Always returns false.
+  /// - iOS: ✅ Fully supported - True when `[UIApplication sharedApplication].applicationState == UIApplicationStateActive`.
+  /// - OpenHarmony: ✅ Supported - True when the attached owning UIAbility is in the visible foreground state.
   bool isActive() {
     return c.native_application_is_active();
   }

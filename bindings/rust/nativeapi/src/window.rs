@@ -66,6 +66,10 @@ pub enum WindowEvent {
     DismissRequested { window_id: WindowId },
     ModifiersChanged { window_id: WindowId, modifiers: u32 },
     SafeAreaInsetsChanged { window_id: WindowId, safe_area_insets: EdgeInsets, keyboard_insets: EdgeInsets },
+    BecameKey { window_id: WindowId },
+    ResignedKey { window_id: WindowId },
+    BecameMain { window_id: WindowId },
+    ResignedMain { window_id: WindowId },
 }
 
 impl WindowEvent {
@@ -91,6 +95,10 @@ impl WindowEvent {
             cnativeapi::NATIVE_WINDOW_EVENT_TYPE_DISMISS_REQUESTED => Self::DismissRequested { window_id: raw.window_id },
             cnativeapi::NATIVE_WINDOW_EVENT_TYPE_MODIFIERS_CHANGED => Self::ModifiersChanged { window_id: raw.window_id, modifiers: raw.data.modifiers_changed.modifiers },
             cnativeapi::NATIVE_WINDOW_EVENT_TYPE_SAFE_AREA_INSETS_CHANGED => Self::SafeAreaInsetsChanged { window_id: raw.window_id, safe_area_insets: EdgeInsets::from_raw(&raw.data.safe_area_insets_changed.safe_area_insets), keyboard_insets: EdgeInsets::from_raw(&raw.data.safe_area_insets_changed.keyboard_insets) },
+            cnativeapi::NATIVE_WINDOW_EVENT_TYPE_BECAME_KEY => Self::BecameKey { window_id: raw.window_id },
+            cnativeapi::NATIVE_WINDOW_EVENT_TYPE_RESIGNED_KEY => Self::ResignedKey { window_id: raw.window_id },
+            cnativeapi::NATIVE_WINDOW_EVENT_TYPE_BECAME_MAIN => Self::BecameMain { window_id: raw.window_id },
+            cnativeapi::NATIVE_WINDOW_EVENT_TYPE_RESIGNED_MAIN => Self::ResignedMain { window_id: raw.window_id },
             _ => return None,
         })
     }
@@ -163,6 +171,30 @@ impl Window {
     pub fn is_focused(&self) -> bool {
         unsafe {
             cnativeapi::native_window_is_focused(self.handle)
+        }
+    }
+
+    pub fn is_key_window(&self) -> bool {
+        unsafe {
+            cnativeapi::native_window_is_key_window(self.handle)
+        }
+    }
+
+    pub fn is_key_window_supported() -> bool {
+        unsafe {
+            cnativeapi::native_window_is_key_window_supported()
+        }
+    }
+
+    pub fn is_main_window(&self) -> bool {
+        unsafe {
+            cnativeapi::native_window_is_main_window(self.handle)
+        }
+    }
+
+    pub fn is_main_window_supported() -> bool {
+        unsafe {
+            cnativeapi::native_window_is_main_window_supported()
         }
     }
 
@@ -395,6 +427,12 @@ impl Window {
         unsafe {
             let raw = cnativeapi::native_window_get_frame_insets(self.handle);
             EdgeInsets::from_raw(&raw)
+        }
+    }
+
+    pub fn scale_factor(&self) -> f64 {
+        unsafe {
+            cnativeapi::native_window_get_scale_factor(self.handle)
         }
     }
 

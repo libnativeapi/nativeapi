@@ -130,6 +130,10 @@ public abstract record WindowEvent
     public sealed record DismissRequested(uint WindowId) : WindowEvent;
     public sealed record ModifiersChanged(uint WindowId, uint Modifiers) : WindowEvent;
     public sealed record SafeAreaInsetsChanged(uint WindowId, EdgeInsets SafeAreaInsets, EdgeInsets KeyboardInsets) : WindowEvent;
+    public sealed record BecameKey(uint WindowId) : WindowEvent;
+    public sealed record ResignedKey(uint WindowId) : WindowEvent;
+    public sealed record BecameMain(uint WindowId) : WindowEvent;
+    public sealed record ResignedMain(uint WindowId) : WindowEvent;
 
     internal static WindowEvent? FromRaw(in native_window_event_t raw)
     {
@@ -155,6 +159,10 @@ public abstract record WindowEvent
             case 17: return new DismissRequested(raw.window_id);
             case 18: return new ModifiersChanged(raw.window_id, raw.data.modifiers_changed.modifiers);
             case 19: return new SafeAreaInsetsChanged(raw.window_id, EdgeInsets.FromRaw(in raw.data.safe_area_insets_changed.safe_area_insets), EdgeInsets.FromRaw(in raw.data.safe_area_insets_changed.keyboard_insets));
+            case 20: return new BecameKey(raw.window_id);
+            case 21: return new ResignedKey(raw.window_id);
+            case 22: return new BecameMain(raw.window_id);
+            case 23: return new ResignedMain(raw.window_id);
             default: return null;
         }
     }
@@ -191,6 +199,14 @@ public sealed partial class Window : IDisposable
     public void Blur() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_blur(__h));
 
     public bool IsFocused => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_is_focused(__h));
+
+    public bool IsKeyWindow => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_is_key_window(__h));
+
+    public static bool IsKeyWindowSupported() => Interop.native_window_is_key_window_supported();
+
+    public bool IsMainWindow => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_is_main_window(__h));
+
+    public static bool IsMainWindowSupported() => Interop.native_window_is_main_window_supported();
 
     public uint CurrentModifiers => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_get_current_modifiers(__h));
 
@@ -323,6 +339,8 @@ public sealed partial class Window : IDisposable
     }
 
     public EdgeInsets FrameInsets => Interop.WithHandle(this, NativeHandle, __h => EdgeInsets.FromRaw(Interop.native_window_get_frame_insets(__h)));
+
+    public double ScaleFactor => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_get_scale_factor(__h));
 
     public void SetSize(Size size, bool animate)
     {

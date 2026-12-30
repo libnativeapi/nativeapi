@@ -229,6 +229,153 @@
           }
         },
         {
+          "key": "WindowManager::GetFocused",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the window of this application that currently holds keyboard focus.",
+            "details": "Unlike GetCurrent(), this query never falls back to an unfocused, last-active, or primary window: it returns `nullptr` whenever no window of this application currently has keyboard focus (`Window::IsFocused() == true`). This query is strictly read-only and never activates the application or steals focus.",
+            "returns": "Shared pointer to the currently focused Window, or `nullptr` if no window of this application is focused.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Returns the non-closed AppKit `keyWindow`, or `nullptr` when no window of this app is key.\n- Windows: ✅ Fully supported - Returns this process's foreground top-level window when it holds focus (for both Classic Win32 and WinUI 3 windows), or `nullptr` otherwise.\n- Linux: ✅ Fully supported - Returns the top-level `GtkWindow` reporting `gtk_window_is_active()`, or `nullptr` when none is active.\n- Android: ⚠️ Partial - Returns the registered window reporting `IsFocused() == true`, or `nullptr`.\n- iOS: ✅ Fully supported - Returns the key `UIWindow` (`isKeyWindow == YES`), or `nullptr` when none is key.\n- OpenHarmony: ✅ Supported - Returns the focused attached window, or `nullptr` (without falling back to the primary window)."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetFocused",
+              "signature": "std::shared_ptr<Window> GetFocused() const"
+            },
+            "csharp": {
+              "name": "GetFocused",
+              "signature": "public Window? GetFocused()"
+            },
+            "dart": {
+              "name": "getFocused",
+              "signature": "Window? getFocused()"
+            },
+            "go": {
+              "name": "Focused",
+              "signature": "func (wm windowManager) Focused() *Window"
+            },
+            "js": {
+              "name": "getFocused",
+              "signature": "static getFocused(): Window | null"
+            },
+            "python": {
+              "name": "get_focused",
+              "signature": "@staticmethod\ndef get_focused() -> _window.Window | None:"
+            },
+            "rust": {
+              "name": "get_focused",
+              "signature": "pub fn get_focused() -> Option<Window>"
+            },
+            "swift": {
+              "name": "getFocused",
+              "signature": "func getFocused() -> Window?"
+            }
+          }
+        },
+        {
+          "key": "WindowManager::GetKeyWindow",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the application's native key window on platforms that define one.",
+            "details": "On platforms where `Window::IsKeyWindowSupported()` is false, this method always returns `nullptr` rather than aliasing `GetFocused()` or `GetCurrent()`. This query is strictly read-only and never activates the application or steals focus.",
+            "returns": "Shared pointer to the native key Window, or `nullptr` when no window is key or when key windows are unsupported on this platform.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Returns the non-closed AppKit `keyWindow`, or `nullptr`.\n- Windows: ❌ Not supported - Always returns `nullptr`.\n- Linux: ❌ Not supported - Always returns `nullptr`.\n- Android: ❌ Not supported - Always returns `nullptr`.\n- iOS: ✅ Fully supported - Returns the key `UIWindow` (`isKeyWindow == YES`), or `nullptr`.\n- OpenHarmony: ❌ Not supported - Always returns `nullptr`."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetKeyWindow",
+              "signature": "std::shared_ptr<Window> GetKeyWindow() const"
+            },
+            "csharp": {
+              "name": "GetKeyWindow",
+              "signature": "public Window? GetKeyWindow()"
+            },
+            "dart": {
+              "name": "getKeyWindow",
+              "signature": "Window? getKeyWindow()"
+            },
+            "go": {
+              "name": "KeyWindow",
+              "signature": "func (wm windowManager) KeyWindow() *Window"
+            },
+            "js": {
+              "name": "getKeyWindow",
+              "signature": "static getKeyWindow(): Window | null"
+            },
+            "python": {
+              "name": "get_key_window",
+              "signature": "@staticmethod\ndef get_key_window() -> _window.Window | None:"
+            },
+            "rust": {
+              "name": "get_key_window",
+              "signature": "pub fn get_key_window() -> Option<Window>"
+            },
+            "swift": {
+              "name": "getKeyWindow",
+              "signature": "func getKeyWindow() -> Window?"
+            }
+          }
+        },
+        {
+          "key": "WindowManager::GetMainWindow",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the application's native main window on platforms that define one.",
+            "details": "On macOS, returns the AppKit `mainWindow` (which remains the document window even while a floating/non-activating panel holds key focus). Distinct from `Application::GetPrimaryWindow()` and `GetFocused()`. On platforms where `Window::IsMainWindowSupported()` is false, always returns `nullptr` rather than fabricating a fallback. This query is strictly read-only and never activates the application or steals focus.",
+            "returns": "Shared pointer to the native main Window, or `nullptr` when no window is main or when main windows are unsupported on this platform.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Returns the non-closed AppKit `mainWindow`, or `nullptr`.\n- Windows: ❌ Not supported - Always returns `nullptr`.\n- Linux: ❌ Not supported - Always returns `nullptr`.\n- Android: ❌ Not supported - Always returns `nullptr`.\n- iOS: ❌ Not supported - Always returns `nullptr`.\n- OpenHarmony: ❌ Not supported - Always returns `nullptr`."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetMainWindow",
+              "signature": "std::shared_ptr<Window> GetMainWindow() const"
+            },
+            "csharp": {
+              "name": "GetMainWindow",
+              "signature": "public Window? GetMainWindow()"
+            },
+            "dart": {
+              "name": "getMainWindow",
+              "signature": "Window? getMainWindow()"
+            },
+            "go": {
+              "name": "MainWindow",
+              "signature": "func (wm windowManager) MainWindow() *Window"
+            },
+            "js": {
+              "name": "getMainWindow",
+              "signature": "static getMainWindow(): Window | null"
+            },
+            "python": {
+              "name": "get_main_window",
+              "signature": "@staticmethod\ndef get_main_window() -> _window.Window | None:"
+            },
+            "rust": {
+              "name": "get_main_window",
+              "signature": "pub fn get_main_window() -> Option<Window>"
+            },
+            "swift": {
+              "name": "getMainWindow",
+              "signature": "func getMainWindow() -> Window?"
+            }
+          }
+        },
+        {
           "key": "WindowManager::GetWindowAtPoint",
           "kind": "method",
           "doc": {

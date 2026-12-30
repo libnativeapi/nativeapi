@@ -131,7 +131,11 @@ export type WindowEvent =
   | { type: "scaleFactorChanged"; windowId: WindowId; scaleFactor: number }
   | { type: "dismissRequested"; windowId: WindowId }
   | { type: "modifiersChanged"; windowId: WindowId; modifiers: number }
-  | { type: "safeAreaInsetsChanged"; windowId: WindowId; safeAreaInsets: EdgeInsets; keyboardInsets: EdgeInsets };
+  | { type: "safeAreaInsetsChanged"; windowId: WindowId; safeAreaInsets: EdgeInsets; keyboardInsets: EdgeInsets }
+  | { type: "becameKey"; windowId: WindowId }
+  | { type: "resignedKey"; windowId: WindowId }
+  | { type: "becameMain"; windowId: WindowId }
+  | { type: "resignedMain"; windowId: WindowId };
 
 /** A native Window, held through an owned handle. */
 export class Window extends NativeObject {
@@ -180,6 +184,22 @@ export class Window extends NativeObject {
 
   get isFocused(): boolean {
     return native.native_window_is_focused(this.nativeHandle);
+  }
+
+  get isKeyWindow(): boolean {
+    return native.native_window_is_key_window(this.nativeHandle);
+  }
+
+  static isKeyWindowSupported(): boolean {
+    return native.native_window_is_key_window_supported();
+  }
+
+  get isMainWindow(): boolean {
+    return native.native_window_is_main_window(this.nativeHandle);
+  }
+
+  static isMainWindowSupported(): boolean {
+    return native.native_window_is_main_window_supported();
   }
 
   get currentModifiers(): number {
@@ -328,6 +348,10 @@ export class Window extends NativeObject {
 
   get frameInsets(): EdgeInsets {
     return native.native_window_get_frame_insets(this.nativeHandle);
+  }
+
+  get scaleFactor(): number {
+    return native.native_window_get_scale_factor(this.nativeHandle);
   }
 
   setSize(size: Size, animate: boolean): void {

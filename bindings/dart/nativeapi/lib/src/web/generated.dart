@@ -925,6 +925,182 @@ class SystemTypography {
   bool removeListener(ListenerId listenerId) => unsupported();
 }
 
+class SystemColorEntry {
+  const SystemColorEntry({
+    required this.available,
+    required this.color,
+    required this.source,
+  });
+
+  final bool available;
+  final Color color;
+  final SystemColorSource source;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SystemColorEntry &&
+          other.available == available &&
+          other.color == color &&
+          other.source == source);
+
+  @override
+  int get hashCode => Object.hash(available, color, source);
+
+  @override
+  String toString() =>
+      'SystemColorEntry(available: $available, color: $color, source: $source)';
+}
+
+class SystemColorsSnapshot {
+  const SystemColorsSnapshot({
+    required this.valid,
+    required this.windowId,
+    required this.backend,
+    required this.colorSpace,
+    required this.effectiveBrightness,
+    required this.highContrast,
+    required this.windowActive,
+    required this.perWindowAppearanceSupported,
+    required this.primaryText,
+    required this.secondaryText,
+    required this.disabledText,
+    required this.windowBackground,
+    required this.controlBackground,
+    required this.separator,
+    required this.accent,
+    required this.selectedBackground,
+    required this.selectedText,
+    required this.unfocusedSelectedBackground,
+    required this.unfocusedSelectedText,
+    required this.focusRing,
+  });
+
+  final bool valid;
+  final WindowId windowId;
+  final SystemColorBackend backend;
+  final SystemColorSpace colorSpace;
+  final Brightness effectiveBrightness;
+  final bool highContrast;
+  final bool windowActive;
+  final bool perWindowAppearanceSupported;
+  final SystemColorEntry primaryText;
+  final SystemColorEntry secondaryText;
+  final SystemColorEntry disabledText;
+  final SystemColorEntry windowBackground;
+  final SystemColorEntry controlBackground;
+  final SystemColorEntry separator;
+  final SystemColorEntry accent;
+  final SystemColorEntry selectedBackground;
+  final SystemColorEntry selectedText;
+  final SystemColorEntry unfocusedSelectedBackground;
+  final SystemColorEntry unfocusedSelectedText;
+  final SystemColorEntry focusRing;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SystemColorsSnapshot &&
+          other.valid == valid &&
+          other.windowId == windowId &&
+          other.backend == backend &&
+          other.colorSpace == colorSpace &&
+          other.effectiveBrightness == effectiveBrightness &&
+          other.highContrast == highContrast &&
+          other.windowActive == windowActive &&
+          other.perWindowAppearanceSupported == perWindowAppearanceSupported &&
+          other.primaryText == primaryText &&
+          other.secondaryText == secondaryText &&
+          other.disabledText == disabledText &&
+          other.windowBackground == windowBackground &&
+          other.controlBackground == controlBackground &&
+          other.separator == separator &&
+          other.accent == accent &&
+          other.selectedBackground == selectedBackground &&
+          other.selectedText == selectedText &&
+          other.unfocusedSelectedBackground == unfocusedSelectedBackground &&
+          other.unfocusedSelectedText == unfocusedSelectedText &&
+          other.focusRing == focusRing);
+
+  @override
+  int get hashCode => Object.hash(
+    valid,
+    windowId,
+    backend,
+    colorSpace,
+    effectiveBrightness,
+    highContrast,
+    windowActive,
+    perWindowAppearanceSupported,
+    primaryText,
+    secondaryText,
+    disabledText,
+    windowBackground,
+    controlBackground,
+    separator,
+    accent,
+    selectedBackground,
+    selectedText,
+    unfocusedSelectedBackground,
+    unfocusedSelectedText,
+    focusRing,
+  );
+
+  @override
+  String toString() =>
+      'SystemColorsSnapshot(valid: $valid, windowId: $windowId, backend: $backend, colorSpace: $colorSpace, effectiveBrightness: $effectiveBrightness, highContrast: $highContrast, windowActive: $windowActive, perWindowAppearanceSupported: $perWindowAppearanceSupported, primaryText: $primaryText, secondaryText: $secondaryText, disabledText: $disabledText, windowBackground: $windowBackground, controlBackground: $controlBackground, separator: $separator, accent: $accent, selectedBackground: $selectedBackground, selectedText: $selectedText, unfocusedSelectedBackground: $unfocusedSelectedBackground, unfocusedSelectedText: $unfocusedSelectedText, focusRing: $focusRing)';
+}
+
+sealed class SystemColorsEvent {
+  const SystemColorsEvent();
+}
+
+final class SystemColorsChangedEvent extends SystemColorsEvent {
+  const SystemColorsChangedEvent({
+    required this.windowId,
+    required this.changeReason,
+    required this.snapshot,
+  });
+
+  final WindowId windowId;
+  final SystemColorChangeReason changeReason;
+  final SystemColorsSnapshot snapshot;
+}
+
+class SystemColors {
+  const SystemColors._();
+  static const SystemColors instance = SystemColors._();
+  bool isSupported() => unsupported();
+  bool isBackendSupported(SystemColorBackend backend) => unsupported();
+  bool isPerWindowAppearanceSupported(SystemColorBackend backend) =>
+      unsupported();
+  SystemColorsSnapshot getSystemSnapshot(SystemColorBackend backend) =>
+      unsupported();
+  SystemColorsSnapshot getWindowSnapshot(
+    Window? window,
+    SystemColorBackend backend,
+  ) => unsupported();
+  SystemColorEntry getSystemColor(
+    SystemColorRole role,
+    SystemColorBackend backend,
+  ) => unsupported();
+  SystemColorEntry getWindowColor(
+    Window? window,
+    SystemColorRole role,
+    SystemColorBackend backend,
+  ) => unsupported();
+  bool observeWindow(Window? window, SystemColorBackend backend) =>
+      unsupported();
+  bool unobserveWindow(WindowId windowId) => unsupported();
+  bool isObservingWindow(WindowId windowId) => unsupported();
+  bool refresh() => unsupported();
+  bool refreshWindow(Window? window, SystemColorBackend backend) =>
+      unsupported();
+  ListenerId addListener(FutureOr<void> Function(SystemColorsEvent) callback) =>
+      unsupported();
+  bool removeListener(ListenerId listenerId) => unsupported();
+}
+
 class FontFamilyInfo {
   const FontFamilyInfo({
     required this.name,
@@ -955,6 +1131,281 @@ class FontFamilyInfo {
       'FontFamilyInfo(name: $name, displayName: $displayName, isMonospace: $isMonospace, isAvailable: $isAvailable)';
 }
 
+class FontMatchOptions {
+  const FontMatchOptions({
+    required this.fontFamily,
+    required this.fontSize,
+    required this.fontWeight,
+    required this.italic,
+    required this.sampleText,
+  });
+
+  final String? fontFamily;
+  final double fontSize;
+  final int fontWeight;
+  final bool italic;
+  final String? sampleText;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FontMatchOptions &&
+          other.fontFamily == fontFamily &&
+          other.fontSize == fontSize &&
+          other.fontWeight == fontWeight &&
+          other.italic == italic &&
+          other.sampleText == sampleText);
+
+  @override
+  int get hashCode =>
+      Object.hash(fontFamily, fontSize, fontWeight, italic, sampleText);
+
+  @override
+  String toString() =>
+      'FontMatchOptions(fontFamily: $fontFamily, fontSize: $fontSize, fontWeight: $fontWeight, italic: $italic, sampleText: $sampleText)';
+}
+
+class FontMatchResult {
+  const FontMatchResult({
+    required this.status,
+    required this.isAvailable,
+    required this.backend,
+    required this.requestedFamily,
+    required this.resolvedFamily,
+    required this.resolvedFace,
+    required this.postscriptName,
+    required this.fontSize,
+    required this.requestedWeight,
+    required this.resolvedWeight,
+    required this.requestedItalic,
+    required this.resolvedItalic,
+    required this.isVariableFont,
+    required this.isSyntheticBold,
+    required this.isSyntheticItalic,
+    required this.isFamilyFallback,
+    required this.isWeightApproximated,
+    required this.isGlyphFallback,
+    required this.isFallback,
+    required this.fallbackGranularity,
+    this.glyphFallbackFamilies = const [],
+  });
+
+  final FontMatchStatus status;
+  final bool isAvailable;
+  final String? backend;
+  final String? requestedFamily;
+  final String? resolvedFamily;
+  final String? resolvedFace;
+  final String? postscriptName;
+  final double fontSize;
+  final int requestedWeight;
+  final int resolvedWeight;
+  final bool requestedItalic;
+  final bool resolvedItalic;
+  final bool isVariableFont;
+  final bool isSyntheticBold;
+  final bool isSyntheticItalic;
+  final bool isFamilyFallback;
+  final bool isWeightApproximated;
+  final bool isGlyphFallback;
+  final bool isFallback;
+  final FontFallbackGranularity fallbackGranularity;
+  final List<String> glyphFallbackFamilies;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FontMatchResult &&
+          other.status == status &&
+          other.isAvailable == isAvailable &&
+          other.backend == backend &&
+          other.requestedFamily == requestedFamily &&
+          other.resolvedFamily == resolvedFamily &&
+          other.resolvedFace == resolvedFace &&
+          other.postscriptName == postscriptName &&
+          other.fontSize == fontSize &&
+          other.requestedWeight == requestedWeight &&
+          other.resolvedWeight == resolvedWeight &&
+          other.requestedItalic == requestedItalic &&
+          other.resolvedItalic == resolvedItalic &&
+          other.isVariableFont == isVariableFont &&
+          other.isSyntheticBold == isSyntheticBold &&
+          other.isSyntheticItalic == isSyntheticItalic &&
+          other.isFamilyFallback == isFamilyFallback &&
+          other.isWeightApproximated == isWeightApproximated &&
+          other.isGlyphFallback == isGlyphFallback &&
+          other.isFallback == isFallback &&
+          other.fallbackGranularity == fallbackGranularity &&
+          _listEquals(other.glyphFallbackFamilies, glyphFallbackFamilies));
+
+  @override
+  int get hashCode => Object.hash(
+    status,
+    isAvailable,
+    backend,
+    requestedFamily,
+    resolvedFamily,
+    resolvedFace,
+    postscriptName,
+    fontSize,
+    requestedWeight,
+    resolvedWeight,
+    requestedItalic,
+    resolvedItalic,
+    isVariableFont,
+    isSyntheticBold,
+    isSyntheticItalic,
+    isFamilyFallback,
+    isWeightApproximated,
+    isGlyphFallback,
+    isFallback,
+    fallbackGranularity,
+    Object.hashAll(glyphFallbackFamilies),
+  );
+
+  @override
+  String toString() =>
+      'FontMatchResult(status: $status, isAvailable: $isAvailable, backend: $backend, requestedFamily: $requestedFamily, resolvedFamily: $resolvedFamily, resolvedFace: $resolvedFace, postscriptName: $postscriptName, fontSize: $fontSize, requestedWeight: $requestedWeight, resolvedWeight: $resolvedWeight, requestedItalic: $requestedItalic, resolvedItalic: $resolvedItalic, isVariableFont: $isVariableFont, isSyntheticBold: $isSyntheticBold, isSyntheticItalic: $isSyntheticItalic, isFamilyFallback: $isFamilyFallback, isWeightApproximated: $isWeightApproximated, isGlyphFallback: $isGlyphFallback, isFallback: $isFallback, fallbackGranularity: $fallbackGranularity, glyphFallbackFamilies: $glyphFallbackFamilies)';
+
+  static bool _listEquals<T>(List<T> a, List<T> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+}
+
+class FontFaceInfo {
+  const FontFaceInfo({
+    required this.isAvailable,
+    required this.familyName,
+    required this.faceName,
+    required this.postscriptName,
+    required this.weight,
+    required this.italic,
+    required this.isVariable,
+    required this.minWeight,
+    required this.maxWeight,
+  });
+
+  final bool isAvailable;
+  final String? familyName;
+  final String? faceName;
+  final String? postscriptName;
+  final int weight;
+  final bool italic;
+  final bool isVariable;
+  final int minWeight;
+  final int maxWeight;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FontFaceInfo &&
+          other.isAvailable == isAvailable &&
+          other.familyName == familyName &&
+          other.faceName == faceName &&
+          other.postscriptName == postscriptName &&
+          other.weight == weight &&
+          other.italic == italic &&
+          other.isVariable == isVariable &&
+          other.minWeight == minWeight &&
+          other.maxWeight == maxWeight);
+
+  @override
+  int get hashCode => Object.hash(
+    isAvailable,
+    familyName,
+    faceName,
+    postscriptName,
+    weight,
+    italic,
+    isVariable,
+    minWeight,
+    maxWeight,
+  );
+
+  @override
+  String toString() =>
+      'FontFaceInfo(isAvailable: $isAvailable, familyName: $familyName, faceName: $faceName, postscriptName: $postscriptName, weight: $weight, italic: $italic, isVariable: $isVariable, minWeight: $minWeight, maxWeight: $maxWeight)';
+}
+
+class FontFamilyCapabilities {
+  const FontFamilyCapabilities({
+    required this.isAvailable,
+    required this.backend,
+    required this.requestedFamily,
+    required this.resolvedFamily,
+    required this.weightMatchingMode,
+    required this.isVariableWeight,
+    required this.minWeight,
+    required this.maxWeight,
+    required this.supportsItalic,
+    required this.fallbackGranularity,
+    required this.faceCount,
+    this.faceNames = const [],
+  });
+
+  final bool isAvailable;
+  final String? backend;
+  final String? requestedFamily;
+  final String? resolvedFamily;
+  final FontWeightMatchingMode weightMatchingMode;
+  final bool isVariableWeight;
+  final int minWeight;
+  final int maxWeight;
+  final bool supportsItalic;
+  final FontFallbackGranularity fallbackGranularity;
+  final int faceCount;
+  final List<String> faceNames;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FontFamilyCapabilities &&
+          other.isAvailable == isAvailable &&
+          other.backend == backend &&
+          other.requestedFamily == requestedFamily &&
+          other.resolvedFamily == resolvedFamily &&
+          other.weightMatchingMode == weightMatchingMode &&
+          other.isVariableWeight == isVariableWeight &&
+          other.minWeight == minWeight &&
+          other.maxWeight == maxWeight &&
+          other.supportsItalic == supportsItalic &&
+          other.fallbackGranularity == fallbackGranularity &&
+          other.faceCount == faceCount &&
+          _listEquals(other.faceNames, faceNames));
+
+  @override
+  int get hashCode => Object.hash(
+    isAvailable,
+    backend,
+    requestedFamily,
+    resolvedFamily,
+    weightMatchingMode,
+    isVariableWeight,
+    minWeight,
+    maxWeight,
+    supportsItalic,
+    fallbackGranularity,
+    faceCount,
+    Object.hashAll(faceNames),
+  );
+
+  @override
+  String toString() =>
+      'FontFamilyCapabilities(isAvailable: $isAvailable, backend: $backend, requestedFamily: $requestedFamily, resolvedFamily: $resolvedFamily, weightMatchingMode: $weightMatchingMode, isVariableWeight: $isVariableWeight, minWeight: $minWeight, maxWeight: $maxWeight, supportsItalic: $supportsItalic, fallbackGranularity: $fallbackGranularity, faceCount: $faceCount, faceNames: $faceNames)';
+
+  static bool _listEquals<T>(List<T> a, List<T> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+}
+
 sealed class FontManagerEvent {
   const FontManagerEvent();
 }
@@ -973,10 +1424,15 @@ class FontManager {
   const FontManager._();
   static const FontManager instance = FontManager._();
   bool isSupported() => unsupported();
+  bool isFontMatchingSupported() => unsupported();
   List<String> getFamilies() => unsupported();
   Map<String, String> getFamilyDisplayNames() => unsupported();
   FontFamilyInfo getFamilyInfo(String familyName) => unsupported();
   bool hasFamily(String familyName) => unsupported();
+  FontMatchResult resolveFont(FontMatchOptions options) => unsupported();
+  FontFamilyCapabilities getFamilyCapabilities(String familyName) =>
+      unsupported();
+  FontFaceInfo getFamilyFaceAt(String familyName, int index) => unsupported();
   bool refresh() => unsupported();
   ListenerId addListener(FutureOr<void> Function(FontManagerEvent) callback) =>
       unsupported();
@@ -1512,6 +1968,124 @@ class CaptureSource {
   String? get name => unsupported();
 }
 
+class ViewCaptureOptions {
+  const ViewCaptureOptions({
+    required this.method,
+    this.windowSource,
+    required this.clipToAncestors,
+    required this.preserveTransparency,
+    required this.includeCursor,
+    required this.regionEnabled,
+    required this.region,
+  });
+
+  final ViewCaptureMethod method;
+  final CaptureSource? windowSource;
+  final bool clipToAncestors;
+  final bool preserveTransparency;
+  final bool includeCursor;
+  final bool regionEnabled;
+  final Rectangle region;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ViewCaptureOptions &&
+          other.method == method &&
+          other.windowSource == windowSource &&
+          other.clipToAncestors == clipToAncestors &&
+          other.preserveTransparency == preserveTransparency &&
+          other.includeCursor == includeCursor &&
+          other.regionEnabled == regionEnabled &&
+          other.region == region);
+
+  @override
+  int get hashCode => Object.hash(
+    method,
+    windowSource,
+    clipToAncestors,
+    preserveTransparency,
+    includeCursor,
+    regionEnabled,
+    region,
+  );
+
+  @override
+  String toString() =>
+      'ViewCaptureOptions(method: $method, windowSource: $windowSource, clipToAncestors: $clipToAncestors, preserveTransparency: $preserveTransparency, includeCursor: $includeCursor, regionEnabled: $regionEnabled, region: $region)';
+}
+
+class ViewCaptureResult {
+  const ViewCaptureResult({
+    required this.status,
+    required this.method,
+    required this.viewBackend,
+    this.image,
+    required this.pixelSize,
+    required this.scaleFactor,
+    required this.pixelFormat,
+    required this.colorSpace,
+    required this.occlusionBehavior,
+    required this.logicalBounds,
+    required this.pixelBounds,
+    required this.preservesTransparency,
+    required this.errorMessage,
+  });
+
+  final ViewCaptureStatus status;
+  final ViewCaptureMethod method;
+  final ViewBackend viewBackend;
+  final Image? image;
+  final Size pixelSize;
+  final double scaleFactor;
+  final ViewCapturePixelFormat pixelFormat;
+  final ViewCaptureColorSpace colorSpace;
+  final ViewCaptureOcclusionBehavior occlusionBehavior;
+  final Rectangle logicalBounds;
+  final Rectangle pixelBounds;
+  final bool preservesTransparency;
+  final String? errorMessage;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ViewCaptureResult &&
+          other.status == status &&
+          other.method == method &&
+          other.viewBackend == viewBackend &&
+          other.image == image &&
+          other.pixelSize == pixelSize &&
+          other.scaleFactor == scaleFactor &&
+          other.pixelFormat == pixelFormat &&
+          other.colorSpace == colorSpace &&
+          other.occlusionBehavior == occlusionBehavior &&
+          other.logicalBounds == logicalBounds &&
+          other.pixelBounds == pixelBounds &&
+          other.preservesTransparency == preservesTransparency &&
+          other.errorMessage == errorMessage);
+
+  @override
+  int get hashCode => Object.hash(
+    status,
+    method,
+    viewBackend,
+    image,
+    pixelSize,
+    scaleFactor,
+    pixelFormat,
+    colorSpace,
+    occlusionBehavior,
+    logicalBounds,
+    pixelBounds,
+    preservesTransparency,
+    errorMessage,
+  );
+
+  @override
+  String toString() =>
+      'ViewCaptureResult(status: $status, method: $method, viewBackend: $viewBackend, image: $image, pixelSize: $pixelSize, scaleFactor: $scaleFactor, pixelFormat: $pixelFormat, colorSpace: $colorSpace, occlusionBehavior: $occlusionBehavior, logicalBounds: $logicalBounds, pixelBounds: $pixelBounds, preservesTransparency: $preservesTransparency, errorMessage: $errorMessage)';
+}
+
 class CaptureSourceSelectionOptions {
   const CaptureSourceSelectionOptions({
     required this.allowDisplays,
@@ -1587,6 +2161,20 @@ class ScreenCapturer {
     ScreenCaptureOptions options,
     void Function(bool, Image?) callback,
   ) => unsupported();
+  static bool isViewCaptureSupported(ViewCaptureMethod method) => unsupported();
+  static bool isViewCaptureSupportedForBackend(
+    ViewBackend backend,
+    ViewCaptureMethod method,
+  ) => unsupported();
+  static ViewCaptureRequestId captureView(
+    View? view,
+    ViewCaptureOptions options,
+    void Function(ViewCaptureResult) callback,
+  ) => unsupported();
+  static bool cancelViewCapture(ViewCaptureRequestId requestId) =>
+      unsupported();
+  static bool isViewCapturePending(ViewCaptureRequestId requestId) =>
+      unsupported();
 }
 
 class ScreenRecordingOptions {
@@ -1771,6 +2359,7 @@ class TextMeasureOptions {
     required this.lineLimit,
     required this.lineSpacing,
     required this.tracking,
+    required this.truncationMode,
   });
 
   final String? fontFamily;
@@ -1781,6 +2370,7 @@ class TextMeasureOptions {
   final int lineLimit;
   final double lineSpacing;
   final double tracking;
+  final TextTruncationMode truncationMode;
 
   @override
   bool operator ==(Object other) =>
@@ -1793,7 +2383,8 @@ class TextMeasureOptions {
           other.maxWidth == maxWidth &&
           other.lineLimit == lineLimit &&
           other.lineSpacing == lineSpacing &&
-          other.tracking == tracking);
+          other.tracking == tracking &&
+          other.truncationMode == truncationMode);
 
   @override
   int get hashCode => Object.hash(
@@ -1805,11 +2396,12 @@ class TextMeasureOptions {
     lineLimit,
     lineSpacing,
     tracking,
+    truncationMode,
   );
 
   @override
   String toString() =>
-      'TextMeasureOptions(fontFamily: $fontFamily, fontSize: $fontSize, fontWeight: $fontWeight, italic: $italic, maxWidth: $maxWidth, lineLimit: $lineLimit, lineSpacing: $lineSpacing, tracking: $tracking)';
+      'TextMeasureOptions(fontFamily: $fontFamily, fontSize: $fontSize, fontWeight: $fontWeight, italic: $italic, maxWidth: $maxWidth, lineLimit: $lineLimit, lineSpacing: $lineSpacing, tracking: $tracking, truncationMode: $truncationMode)';
 }
 
 class FontMetricsOptions {
@@ -1984,6 +2576,634 @@ class TextRun {
       'TextRun(text: $text, fontFamily: $fontFamily, fontSize: $fontSize, fontWeight: $fontWeight, italic: $italic, underline: $underline, strikethrough: $strikethrough, hasForeground: $hasForeground, foreground: $foreground, tracking: $tracking, linkIndex: $linkIndex)';
 }
 
+class TextLayoutOptions {
+  const TextLayoutOptions({
+    required this.fontFamily,
+    required this.fontSize,
+    required this.fontWeight,
+    required this.italic,
+    required this.maxWidth,
+    required this.lineLimit,
+    required this.lineHeight,
+    required this.lineSpacing,
+    required this.tracking,
+    required this.scaleFactor,
+    required this.textAlignment,
+  });
+
+  final String? fontFamily;
+  final double fontSize;
+  final int fontWeight;
+  final bool italic;
+  final double maxWidth;
+  final int lineLimit;
+  final double lineHeight;
+  final double lineSpacing;
+  final double tracking;
+  final double scaleFactor;
+  final TextAlignment textAlignment;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TextLayoutOptions &&
+          other.fontFamily == fontFamily &&
+          other.fontSize == fontSize &&
+          other.fontWeight == fontWeight &&
+          other.italic == italic &&
+          other.maxWidth == maxWidth &&
+          other.lineLimit == lineLimit &&
+          other.lineHeight == lineHeight &&
+          other.lineSpacing == lineSpacing &&
+          other.tracking == tracking &&
+          other.scaleFactor == scaleFactor &&
+          other.textAlignment == textAlignment);
+
+  @override
+  int get hashCode => Object.hash(
+    fontFamily,
+    fontSize,
+    fontWeight,
+    italic,
+    maxWidth,
+    lineLimit,
+    lineHeight,
+    lineSpacing,
+    tracking,
+    scaleFactor,
+    textAlignment,
+  );
+
+  @override
+  String toString() =>
+      'TextLayoutOptions(fontFamily: $fontFamily, fontSize: $fontSize, fontWeight: $fontWeight, italic: $italic, maxWidth: $maxWidth, lineLimit: $lineLimit, lineHeight: $lineHeight, lineSpacing: $lineSpacing, tracking: $tracking, scaleFactor: $scaleFactor, textAlignment: $textAlignment)';
+}
+
+class TextLayoutMetrics {
+  const TextLayoutMetrics({
+    required this.valid,
+    required this.backend,
+    required this.scaleFactor,
+    required this.size,
+    required this.lineCount,
+    required this.firstBaseline,
+    required this.lastBaseline,
+    required this.logicalBounds,
+    required this.inkBounds,
+    required this.contentInsets,
+    required this.clipMargins,
+  });
+
+  final bool valid;
+  final ViewBackend backend;
+  final double scaleFactor;
+  final Size size;
+  final int lineCount;
+  final double firstBaseline;
+  final double lastBaseline;
+  final Rectangle logicalBounds;
+  final Rectangle inkBounds;
+  final EdgeInsets contentInsets;
+  final EdgeInsets clipMargins;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TextLayoutMetrics &&
+          other.valid == valid &&
+          other.backend == backend &&
+          other.scaleFactor == scaleFactor &&
+          other.size == size &&
+          other.lineCount == lineCount &&
+          other.firstBaseline == firstBaseline &&
+          other.lastBaseline == lastBaseline &&
+          other.logicalBounds == logicalBounds &&
+          other.inkBounds == inkBounds &&
+          other.contentInsets == contentInsets &&
+          other.clipMargins == clipMargins);
+
+  @override
+  int get hashCode => Object.hash(
+    valid,
+    backend,
+    scaleFactor,
+    size,
+    lineCount,
+    firstBaseline,
+    lastBaseline,
+    logicalBounds,
+    inkBounds,
+    contentInsets,
+    clipMargins,
+  );
+
+  @override
+  String toString() =>
+      'TextLayoutMetrics(valid: $valid, backend: $backend, scaleFactor: $scaleFactor, size: $size, lineCount: $lineCount, firstBaseline: $firstBaseline, lastBaseline: $lastBaseline, logicalBounds: $logicalBounds, inkBounds: $inkBounds, contentInsets: $contentInsets, clipMargins: $clipMargins)';
+}
+
+class TextMetrics {
+  const TextMetrics({
+    required this.valid,
+    required this.backend,
+    required this.inkSource,
+    required this.hasInk,
+    required this.isTruncated,
+    required this.lineCount,
+    required this.firstBaseline,
+    required this.lastBaseline,
+    required this.layoutBounds,
+    required this.inkBounds,
+    required this.clippedInkBounds,
+    required this.inkOverhang,
+    required this.safetyMargin,
+    required this.measuredSize,
+  });
+
+  final bool valid;
+  final ViewBackend backend;
+  final TextInkMetricsSource inkSource;
+  final bool hasInk;
+  final bool isTruncated;
+  final int lineCount;
+  final double firstBaseline;
+  final double lastBaseline;
+  final Rectangle layoutBounds;
+  final Rectangle inkBounds;
+  final Rectangle clippedInkBounds;
+  final EdgeInsets inkOverhang;
+  final EdgeInsets safetyMargin;
+  final Size measuredSize;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TextMetrics &&
+          other.valid == valid &&
+          other.backend == backend &&
+          other.inkSource == inkSource &&
+          other.hasInk == hasInk &&
+          other.isTruncated == isTruncated &&
+          other.lineCount == lineCount &&
+          other.firstBaseline == firstBaseline &&
+          other.lastBaseline == lastBaseline &&
+          other.layoutBounds == layoutBounds &&
+          other.inkBounds == inkBounds &&
+          other.clippedInkBounds == clippedInkBounds &&
+          other.inkOverhang == inkOverhang &&
+          other.safetyMargin == safetyMargin &&
+          other.measuredSize == measuredSize);
+
+  @override
+  int get hashCode => Object.hash(
+    valid,
+    backend,
+    inkSource,
+    hasInk,
+    isTruncated,
+    lineCount,
+    firstBaseline,
+    lastBaseline,
+    layoutBounds,
+    inkBounds,
+    clippedInkBounds,
+    inkOverhang,
+    safetyMargin,
+    measuredSize,
+  );
+
+  @override
+  String toString() =>
+      'TextMetrics(valid: $valid, backend: $backend, inkSource: $inkSource, hasInk: $hasInk, isTruncated: $isTruncated, lineCount: $lineCount, firstBaseline: $firstBaseline, lastBaseline: $lastBaseline, layoutBounds: $layoutBounds, inkBounds: $inkBounds, clippedInkBounds: $clippedInkBounds, inkOverhang: $inkOverhang, safetyMargin: $safetyMargin, measuredSize: $measuredSize)';
+}
+
+class ViewTextDiagnostics {
+  const ViewTextDiagnostics({
+    required this.isTextControl,
+    required this.available,
+    required this.isSecure,
+    required this.requestedFontFamily,
+    required this.hasActualFontFamily,
+    required this.actualFontFamily,
+    required this.hasFontFallback,
+    required this.isFontFallback,
+    required this.hasActualFontWeight,
+    required this.actualFontWeight,
+    required this.hasActualFontSize,
+    required this.actualFontSize,
+    required this.hasLineCount,
+    required this.lineCount,
+    required this.hasBaselines,
+    required this.firstBaseline,
+    required this.lastBaseline,
+    required this.hasInkBounds,
+    required this.inkBounds,
+    required this.hasLayoutBounds,
+    required this.layoutBounds,
+    required this.hasTruncation,
+    required this.isTruncated,
+  });
+
+  final bool isTextControl;
+  final bool available;
+  final bool isSecure;
+  final String? requestedFontFamily;
+  final bool hasActualFontFamily;
+  final String? actualFontFamily;
+  final bool hasFontFallback;
+  final bool isFontFallback;
+  final bool hasActualFontWeight;
+  final int actualFontWeight;
+  final bool hasActualFontSize;
+  final double actualFontSize;
+  final bool hasLineCount;
+  final int lineCount;
+  final bool hasBaselines;
+  final double firstBaseline;
+  final double lastBaseline;
+  final bool hasInkBounds;
+  final Rectangle inkBounds;
+  final bool hasLayoutBounds;
+  final Rectangle layoutBounds;
+  final bool hasTruncation;
+  final bool isTruncated;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ViewTextDiagnostics &&
+          other.isTextControl == isTextControl &&
+          other.available == available &&
+          other.isSecure == isSecure &&
+          other.requestedFontFamily == requestedFontFamily &&
+          other.hasActualFontFamily == hasActualFontFamily &&
+          other.actualFontFamily == actualFontFamily &&
+          other.hasFontFallback == hasFontFallback &&
+          other.isFontFallback == isFontFallback &&
+          other.hasActualFontWeight == hasActualFontWeight &&
+          other.actualFontWeight == actualFontWeight &&
+          other.hasActualFontSize == hasActualFontSize &&
+          other.actualFontSize == actualFontSize &&
+          other.hasLineCount == hasLineCount &&
+          other.lineCount == lineCount &&
+          other.hasBaselines == hasBaselines &&
+          other.firstBaseline == firstBaseline &&
+          other.lastBaseline == lastBaseline &&
+          other.hasInkBounds == hasInkBounds &&
+          other.inkBounds == inkBounds &&
+          other.hasLayoutBounds == hasLayoutBounds &&
+          other.layoutBounds == layoutBounds &&
+          other.hasTruncation == hasTruncation &&
+          other.isTruncated == isTruncated);
+
+  @override
+  int get hashCode => Object.hash(
+    isTextControl,
+    available,
+    isSecure,
+    requestedFontFamily,
+    hasActualFontFamily,
+    actualFontFamily,
+    hasFontFallback,
+    isFontFallback,
+    hasActualFontWeight,
+    actualFontWeight,
+    hasActualFontSize,
+    actualFontSize,
+    hasLineCount,
+    lineCount,
+    hasBaselines,
+    firstBaseline,
+    lastBaseline,
+    hasInkBounds,
+    inkBounds,
+    hasLayoutBounds,
+    layoutBounds,
+    hasTruncation,
+    isTruncated,
+  );
+
+  @override
+  String toString() =>
+      'ViewTextDiagnostics(isTextControl: $isTextControl, available: $available, isSecure: $isSecure, requestedFontFamily: $requestedFontFamily, hasActualFontFamily: $hasActualFontFamily, actualFontFamily: $actualFontFamily, hasFontFallback: $hasFontFallback, isFontFallback: $isFontFallback, hasActualFontWeight: $hasActualFontWeight, actualFontWeight: $actualFontWeight, hasActualFontSize: $hasActualFontSize, actualFontSize: $actualFontSize, hasLineCount: $hasLineCount, lineCount: $lineCount, hasBaselines: $hasBaselines, firstBaseline: $firstBaseline, lastBaseline: $lastBaseline, hasInkBounds: $hasInkBounds, inkBounds: $inkBounds, hasLayoutBounds: $hasLayoutBounds, layoutBounds: $layoutBounds, hasTruncation: $hasTruncation, isTruncated: $isTruncated)';
+}
+
+class ViewDiagnostics {
+  const ViewDiagnostics({
+    required this.valid,
+    required this.mounted,
+    required this.isVisible,
+    required this.viewId,
+    required this.requestedBackend,
+    required this.actualBackend,
+    required this.backendFellBack,
+    required this.backendName,
+    required this.hasWindowScaleFactor,
+    required this.windowScaleFactor,
+    required this.hasRequestedFrame,
+    required this.requestedFrame,
+    required this.hasActualFrame,
+    required this.actualFrame,
+    required this.hasBoundsInRoot,
+    required this.boundsInRoot,
+    required this.hasVisibleBounds,
+    required this.visibleBoundsInRoot,
+    required this.hasScreenBounds,
+    required this.screenBounds,
+    required this.hasVisibleScreenBounds,
+    required this.visibleScreenBounds,
+    required this.clippedByParent,
+    required this.hasParentClipBounds,
+    required this.parentClipBoundsInRoot,
+    required this.insideScrollViewport,
+    required this.scrollViewportDepth,
+    required this.clippedByScrollViewport,
+    required this.hasScrollViewportBounds,
+    required this.scrollViewportBoundsInRoot,
+    required this.hasContentOverflow,
+    required this.clippedBySelfOverflow,
+    required this.overflowsHorizontally,
+    required this.overflowsVertically,
+    required this.text,
+  });
+
+  final bool valid;
+  final bool mounted;
+  final bool isVisible;
+  final ViewId viewId;
+  final ViewBackend requestedBackend;
+  final ViewBackend actualBackend;
+  final bool backendFellBack;
+  final String? backendName;
+  final bool hasWindowScaleFactor;
+  final double windowScaleFactor;
+  final bool hasRequestedFrame;
+  final Rectangle requestedFrame;
+  final bool hasActualFrame;
+  final Rectangle actualFrame;
+  final bool hasBoundsInRoot;
+  final Rectangle boundsInRoot;
+  final bool hasVisibleBounds;
+  final Rectangle visibleBoundsInRoot;
+  final bool hasScreenBounds;
+  final Rectangle screenBounds;
+  final bool hasVisibleScreenBounds;
+  final Rectangle visibleScreenBounds;
+  final bool clippedByParent;
+  final bool hasParentClipBounds;
+  final Rectangle parentClipBoundsInRoot;
+  final bool insideScrollViewport;
+  final int scrollViewportDepth;
+  final bool clippedByScrollViewport;
+  final bool hasScrollViewportBounds;
+  final Rectangle scrollViewportBoundsInRoot;
+  final bool hasContentOverflow;
+  final bool clippedBySelfOverflow;
+  final bool overflowsHorizontally;
+  final bool overflowsVertically;
+  final ViewTextDiagnostics text;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ViewDiagnostics &&
+          other.valid == valid &&
+          other.mounted == mounted &&
+          other.isVisible == isVisible &&
+          other.viewId == viewId &&
+          other.requestedBackend == requestedBackend &&
+          other.actualBackend == actualBackend &&
+          other.backendFellBack == backendFellBack &&
+          other.backendName == backendName &&
+          other.hasWindowScaleFactor == hasWindowScaleFactor &&
+          other.windowScaleFactor == windowScaleFactor &&
+          other.hasRequestedFrame == hasRequestedFrame &&
+          other.requestedFrame == requestedFrame &&
+          other.hasActualFrame == hasActualFrame &&
+          other.actualFrame == actualFrame &&
+          other.hasBoundsInRoot == hasBoundsInRoot &&
+          other.boundsInRoot == boundsInRoot &&
+          other.hasVisibleBounds == hasVisibleBounds &&
+          other.visibleBoundsInRoot == visibleBoundsInRoot &&
+          other.hasScreenBounds == hasScreenBounds &&
+          other.screenBounds == screenBounds &&
+          other.hasVisibleScreenBounds == hasVisibleScreenBounds &&
+          other.visibleScreenBounds == visibleScreenBounds &&
+          other.clippedByParent == clippedByParent &&
+          other.hasParentClipBounds == hasParentClipBounds &&
+          other.parentClipBoundsInRoot == parentClipBoundsInRoot &&
+          other.insideScrollViewport == insideScrollViewport &&
+          other.scrollViewportDepth == scrollViewportDepth &&
+          other.clippedByScrollViewport == clippedByScrollViewport &&
+          other.hasScrollViewportBounds == hasScrollViewportBounds &&
+          other.scrollViewportBoundsInRoot == scrollViewportBoundsInRoot &&
+          other.hasContentOverflow == hasContentOverflow &&
+          other.clippedBySelfOverflow == clippedBySelfOverflow &&
+          other.overflowsHorizontally == overflowsHorizontally &&
+          other.overflowsVertically == overflowsVertically &&
+          other.text == text);
+
+  @override
+  int get hashCode => Object.hash(
+    valid,
+    mounted,
+    isVisible,
+    viewId,
+    requestedBackend,
+    actualBackend,
+    backendFellBack,
+    backendName,
+    hasWindowScaleFactor,
+    windowScaleFactor,
+    hasRequestedFrame,
+    requestedFrame,
+    hasActualFrame,
+    actualFrame,
+    hasBoundsInRoot,
+    boundsInRoot,
+    hasVisibleBounds,
+    visibleBoundsInRoot,
+    hasScreenBounds,
+    screenBounds,
+    hasVisibleScreenBounds,
+    visibleScreenBounds,
+    clippedByParent,
+    hasParentClipBounds,
+    parentClipBoundsInRoot,
+    insideScrollViewport,
+    scrollViewportDepth,
+    clippedByScrollViewport,
+    hasScrollViewportBounds,
+    scrollViewportBoundsInRoot,
+    hasContentOverflow,
+    clippedBySelfOverflow,
+    overflowsHorizontally,
+    overflowsVertically,
+    text,
+  );
+
+  @override
+  String toString() =>
+      'ViewDiagnostics(valid: $valid, mounted: $mounted, isVisible: $isVisible, viewId: $viewId, requestedBackend: $requestedBackend, actualBackend: $actualBackend, backendFellBack: $backendFellBack, backendName: $backendName, hasWindowScaleFactor: $hasWindowScaleFactor, windowScaleFactor: $windowScaleFactor, hasRequestedFrame: $hasRequestedFrame, requestedFrame: $requestedFrame, hasActualFrame: $hasActualFrame, actualFrame: $actualFrame, hasBoundsInRoot: $hasBoundsInRoot, boundsInRoot: $boundsInRoot, hasVisibleBounds: $hasVisibleBounds, visibleBoundsInRoot: $visibleBoundsInRoot, hasScreenBounds: $hasScreenBounds, screenBounds: $screenBounds, hasVisibleScreenBounds: $hasVisibleScreenBounds, visibleScreenBounds: $visibleScreenBounds, clippedByParent: $clippedByParent, hasParentClipBounds: $hasParentClipBounds, parentClipBoundsInRoot: $parentClipBoundsInRoot, insideScrollViewport: $insideScrollViewport, scrollViewportDepth: $scrollViewportDepth, clippedByScrollViewport: $clippedByScrollViewport, hasScrollViewportBounds: $hasScrollViewportBounds, scrollViewportBoundsInRoot: $scrollViewportBoundsInRoot, hasContentOverflow: $hasContentOverflow, clippedBySelfOverflow: $clippedBySelfOverflow, overflowsHorizontally: $overflowsHorizontally, overflowsVertically: $overflowsVertically, text: $text)';
+}
+
+class ControlMeasureOptions {
+  const ControlMeasureOptions({
+    required this.kind,
+    required this.text,
+    required this.fontFamily,
+    required this.fontSize,
+    required this.fontWeight,
+    required this.italic,
+    required this.checked,
+    required this.selectedIndex,
+  });
+
+  final ControlKind kind;
+  final String? text;
+  final String? fontFamily;
+  final double fontSize;
+  final int fontWeight;
+  final bool italic;
+  final bool checked;
+  final int selectedIndex;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ControlMeasureOptions &&
+          other.kind == kind &&
+          other.text == text &&
+          other.fontFamily == fontFamily &&
+          other.fontSize == fontSize &&
+          other.fontWeight == fontWeight &&
+          other.italic == italic &&
+          other.checked == checked &&
+          other.selectedIndex == selectedIndex);
+
+  @override
+  int get hashCode => Object.hash(
+    kind,
+    text,
+    fontFamily,
+    fontSize,
+    fontWeight,
+    italic,
+    checked,
+    selectedIndex,
+  );
+
+  @override
+  String toString() =>
+      'ControlMeasureOptions(kind: $kind, text: $text, fontFamily: $fontFamily, fontSize: $fontSize, fontWeight: $fontWeight, italic: $italic, checked: $checked, selectedIndex: $selectedIndex)';
+}
+
+class ControlMeasureResult {
+  const ControlMeasureResult({
+    required this.valid,
+    required this.backend,
+    required this.naturalSize,
+    required this.hasMinimumSize,
+    required this.minimumSize,
+    required this.hasContentInsets,
+    required this.contentInsets,
+    required this.hasBaseline,
+    required this.baselineFromTop,
+    required this.scaleFactor,
+  });
+
+  final bool valid;
+  final ViewBackend backend;
+  final Size naturalSize;
+  final bool hasMinimumSize;
+  final Size minimumSize;
+  final bool hasContentInsets;
+  final EdgeInsets contentInsets;
+  final bool hasBaseline;
+  final double baselineFromTop;
+  final double scaleFactor;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ControlMeasureResult &&
+          other.valid == valid &&
+          other.backend == backend &&
+          other.naturalSize == naturalSize &&
+          other.hasMinimumSize == hasMinimumSize &&
+          other.minimumSize == minimumSize &&
+          other.hasContentInsets == hasContentInsets &&
+          other.contentInsets == contentInsets &&
+          other.hasBaseline == hasBaseline &&
+          other.baselineFromTop == baselineFromTop &&
+          other.scaleFactor == scaleFactor);
+
+  @override
+  int get hashCode => Object.hash(
+    valid,
+    backend,
+    naturalSize,
+    hasMinimumSize,
+    minimumSize,
+    hasContentInsets,
+    contentInsets,
+    hasBaseline,
+    baselineFromTop,
+    scaleFactor,
+  );
+
+  @override
+  String toString() =>
+      'ControlMeasureResult(valid: $valid, backend: $backend, naturalSize: $naturalSize, hasMinimumSize: $hasMinimumSize, minimumSize: $minimumSize, hasContentInsets: $hasContentInsets, contentInsets: $contentInsets, hasBaseline: $hasBaseline, baselineFromTop: $baselineFromTop, scaleFactor: $scaleFactor)';
+}
+
+class ViewInteractionState {
+  const ViewInteractionState({
+    required this.hovered,
+    required this.pressed,
+    required this.disabled,
+    required this.focused,
+    required this.windowFocused,
+    required this.checked,
+    required this.selected,
+  });
+
+  final ViewStateValue hovered;
+  final ViewStateValue pressed;
+  final ViewStateValue disabled;
+  final ViewStateValue focused;
+  final ViewStateValue windowFocused;
+  final ViewStateValue checked;
+  final ViewStateValue selected;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ViewInteractionState &&
+          other.hovered == hovered &&
+          other.pressed == pressed &&
+          other.disabled == disabled &&
+          other.focused == focused &&
+          other.windowFocused == windowFocused &&
+          other.checked == checked &&
+          other.selected == selected);
+
+  @override
+  int get hashCode => Object.hash(
+    hovered,
+    pressed,
+    disabled,
+    focused,
+    windowFocused,
+    checked,
+    selected,
+  );
+
+  @override
+  String toString() =>
+      'ViewInteractionState(hovered: $hovered, pressed: $pressed, disabled: $disabled, focused: $focused, windowFocused: $windowFocused, checked: $checked, selected: $selected)';
+}
+
 sealed class ViewEvent {
   const ViewEvent();
 
@@ -2002,6 +3222,17 @@ final class ViewBlurredEvent extends ViewEvent {
 
   @override
   final ViewId viewId;
+}
+
+final class ViewInteractionStateChangedEvent extends ViewEvent {
+  const ViewInteractionStateChangedEvent({
+    required this.viewId,
+    required this.state,
+  });
+
+  @override
+  final ViewId viewId;
+  final ViewInteractionState state;
 }
 
 final class ButtonClickedEvent extends ViewEvent {
@@ -2135,6 +3366,27 @@ final class TextViewPasteRequestedEvent extends ViewEvent {
   final EventRequest request;
 }
 
+final class ViewFrameNotificationEvent extends ViewEvent {
+  const ViewFrameNotificationEvent({
+    required this.viewId,
+    required this.updateId,
+    required this.presentedUpdateId,
+    required this.backend,
+    required this.requestedStage,
+    required this.reachedStage,
+    required this.status,
+  });
+
+  @override
+  final ViewId viewId;
+  final int updateId;
+  final int presentedUpdateId;
+  final ViewBackend backend;
+  final ViewFrameStage requestedStage;
+  final ViewFrameStage reachedStage;
+  final ViewFrameNotificationStatus status;
+}
+
 class View {
   View.fromHandle(this.nativeHandle);
   View.borrowed(this.nativeHandle);
@@ -2145,19 +3397,47 @@ class View {
   static bool isBackendSupported(ViewBackend backend) => unsupported();
   static bool setDefaultBackend(ViewBackend backend) => unsupported();
   static ViewBackend getDefaultBackend() => unsupported();
+  static ViewFeatureSupport getBackendFeatureSupport(
+    ViewBackend backend,
+    ViewFeature feature,
+  ) => unsupported();
   static void beginUpdates() => unsupported();
   static void endUpdates(bool redraw) => unsupported();
   static bool isUpdating() => unsupported();
   static void setFrames(List<ViewFrameUpdate> updates) => unsupported();
   static Size measureText(String text, TextMeasureOptions options) =>
       unsupported();
+  static TextMetrics measureTextMetrics(
+    String text,
+    TextMeasureOptions options,
+  ) => unsupported();
   static FontMetrics measureFontMetrics(FontMetricsOptions options) =>
       unsupported();
+  static TextLayoutMetrics measureTextLayout(
+    String text,
+    TextLayoutOptions options,
+  ) => unsupported();
+  static TextLayoutMetrics measureTextRunsLayout(
+    List<TextRun> runs,
+    TextLayoutOptions options,
+  ) => unsupported();
+  static ControlMeasureResult measureControl(
+    ControlMeasureOptions options,
+    List<String> items,
+    Window? window,
+  ) => unsupported();
+  static void releaseControlMeasureResources() => unsupported();
   bool requestUpdate() => unsupported();
   void cancelUpdate() => unsupported();
   bool get isUpdatePending => unsupported();
+  ViewFrameStage get guaranteedFrameStage => unsupported();
+  int requestFrameNotification(ViewFrameStage requiredStage) => unsupported();
+  bool cancelFrameNotification(int updateId) => unsupported();
+  void cancelAllFrameNotifications() => unsupported();
+  bool get hasPendingFrameNotifications => unsupported();
   ViewId get id => unsupported();
   ViewBackend get backend => unsupported();
+  ViewFeatureSupport getFeatureSupport(ViewFeature feature) => unsupported();
   void addSubview(View? subview) => unsupported();
   void insertSubview(int index, View? subview) => unsupported();
   bool removeSubview(View? subview) => unsupported();
@@ -2171,6 +3451,7 @@ class View {
   set frame(Rectangle value) => unsupported();
   Rectangle get frame => unsupported();
   Rectangle get boundsInRoot => unsupported();
+  ViewDiagnostics get diagnostics => unsupported();
   set preferredSize(Size value) => unsupported();
   Size get preferredSize => unsupported();
   Size get intrinsicSize => unsupported();
@@ -2219,6 +3500,7 @@ class View {
   void focus() => unsupported();
   void blur() => unsupported();
   bool get isFocused => unsupported();
+  ViewInteractionState get interactionState => unsupported();
   ListenerId addListener(FutureOr<void> Function(ViewEvent) callback) =>
       unsupported();
   bool removeListener(ListenerId listenerId) => unsupported();
@@ -2240,8 +3522,13 @@ class Label extends View {
   int get fontWeight => unsupported();
   set textAlignment(TextAlignment value) => unsupported();
   TextAlignment get textAlignment => unsupported();
+  set textVerticalAlignment(TextVerticalAlignment value) => unsupported();
+  TextVerticalAlignment get textVerticalAlignment => unsupported();
+  TextLayoutMetrics get textLayoutMetrics => unsupported();
   set lineLimit(int value) => unsupported();
   int get lineLimit => unsupported();
+  set truncationMode(TextTruncationMode value) => unsupported();
+  TextTruncationMode get truncationMode => unsupported();
   set lineHeight(double value) => unsupported();
   double get lineHeight => unsupported();
   set lineSpacing(double value) => unsupported();
@@ -2504,14 +3791,75 @@ class GradientStop {
   String toString() => 'GradientStop(color: $color, location: $location)';
 }
 
+class StrokeDash {
+  const StrokeDash({required this.length});
+
+  final double length;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || (other is StrokeDash && other.length == length);
+
+  @override
+  int get hashCode => length.hashCode;
+
+  @override
+  String toString() => 'StrokeDash(length: $length)';
+}
+
+class CanvasStrokeStyle {
+  const CanvasStrokeStyle({
+    required this.width,
+    required this.lineCap,
+    required this.lineJoin,
+    required this.miterLimit,
+    required this.dashPhase,
+  });
+
+  final double width;
+  final StrokeLineCap lineCap;
+  final StrokeLineJoin lineJoin;
+  final double miterLimit;
+  final double dashPhase;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CanvasStrokeStyle &&
+          other.width == width &&
+          other.lineCap == lineCap &&
+          other.lineJoin == lineJoin &&
+          other.miterLimit == miterLimit &&
+          other.dashPhase == dashPhase);
+
+  @override
+  int get hashCode =>
+      Object.hash(width, lineCap, lineJoin, miterLimit, dashPhase);
+
+  @override
+  String toString() =>
+      'CanvasStrokeStyle(width: $width, lineCap: $lineCap, lineJoin: $lineJoin, miterLimit: $miterLimit, dashPhase: $dashPhase)';
+}
+
 class CanvasView extends View {
   CanvasView.fromHandle(super.nativeHandle) : super.fromHandle();
   CanvasView.borrowed(super.nativeHandle) : super.borrowed();
   static CanvasView? create() => unsupported();
+  static bool isAntialiasingControlSupported() => unsupported();
   void setPath(List<PathCommand> commands, bool evenOdd) => unsupported();
   void setFillColor(Color color) => unsupported();
   void clearFill() => unsupported();
   void setStroke(Color color, double width) => unsupported();
+  void setStrokeStyle(
+    Color color,
+    CanvasStrokeStyle style,
+    List<StrokeDash> dashes,
+  ) => unsupported();
+  CanvasStrokeStyle get strokeStyle => unsupported();
+  Color get strokeColor => unsupported();
+  bool get hasStroke => unsupported();
+  int get strokeDashCount => unsupported();
+  double getStrokeDashAt(int index) => unsupported();
   void clearStroke() => unsupported();
   void setLinearGradient(Point start, Point end, List<GradientStop> stops) =>
       unsupported();
@@ -2527,6 +3875,8 @@ class CanvasView extends View {
     double endAngleDegrees,
     List<GradientStop> stops,
   ) => unsupported();
+  bool setAntialiased(bool isAntialiased) => unsupported();
+  bool get isAntialiased => unsupported();
   void clearDrawing() => unsupported();
 }
 
@@ -2810,6 +4160,34 @@ final class WindowSafeAreaInsetsChangedEvent extends WindowEvent {
   final EdgeInsets keyboardInsets;
 }
 
+final class WindowBecameKeyEvent extends WindowEvent {
+  const WindowBecameKeyEvent({required this.windowId});
+
+  @override
+  final WindowId windowId;
+}
+
+final class WindowResignedKeyEvent extends WindowEvent {
+  const WindowResignedKeyEvent({required this.windowId});
+
+  @override
+  final WindowId windowId;
+}
+
+final class WindowBecameMainEvent extends WindowEvent {
+  const WindowBecameMainEvent({required this.windowId});
+
+  @override
+  final WindowId windowId;
+}
+
+final class WindowResignedMainEvent extends WindowEvent {
+  const WindowResignedMainEvent({required this.windowId});
+
+  @override
+  final WindowId windowId;
+}
+
 class Window {
   Window.fromHandle(this.nativeHandle);
   Window.borrowed(this.nativeHandle);
@@ -2824,6 +4202,10 @@ class Window {
   void focus() => unsupported();
   void blur() => unsupported();
   bool get isFocused => unsupported();
+  bool get isKeyWindow => unsupported();
+  static bool isKeyWindowSupported() => unsupported();
+  bool get isMainWindow => unsupported();
+  static bool isMainWindowSupported() => unsupported();
   int get currentModifiers => unsupported();
   bool get isCapsLockOn => unsupported();
   WindowFocusId saveFocus() => unsupported();
@@ -2861,6 +4243,7 @@ class Window {
   Point clientToScreen(Point clientPoint) => unsupported();
   Point screenToClient(Point screenPoint) => unsupported();
   EdgeInsets get frameInsets => unsupported();
+  double get scaleFactor => unsupported();
   void setSize(Size size, bool animate) => unsupported();
   Size get size => unsupported();
   set contentSize(Size value) => unsupported();
@@ -3038,6 +4421,9 @@ class WindowManager {
   Window? get(WindowId id) => unsupported();
   List<Window> getAll() => unsupported();
   Window? getCurrent() => unsupported();
+  Window? getFocused() => unsupported();
+  Window? getKeyWindow() => unsupported();
+  Window? getMainWindow() => unsupported();
   Window? getWindowAtPoint(Point point, WindowId excludedWindowId) =>
       unsupported();
   void setWillShowHook(void Function(int)? hook) => unsupported();

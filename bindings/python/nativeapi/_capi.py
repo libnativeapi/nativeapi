@@ -210,7 +210,43 @@ class native_system_typography_event_t(Structure):
     pass
 
 
+class native_system_color_entry_t(Structure):
+    pass
+
+
+class native_system_colors_snapshot_t(Structure):
+    pass
+
+
+class native_system_colors_event_changed_t(Structure):
+    pass
+
+
+class native_system_colors_event_data_t(Union):
+    pass
+
+
+class native_system_colors_event_t(Structure):
+    pass
+
+
 class native_font_family_info_t(Structure):
+    pass
+
+
+class native_font_match_options_t(Structure):
+    pass
+
+
+class native_font_match_result_t(Structure):
+    pass
+
+
+class native_font_face_info_t(Structure):
+    pass
+
+
+class native_font_family_capabilities_t(Structure):
     pass
 
 
@@ -275,6 +311,14 @@ class native_notification_event_data_t(Union):
 
 
 class native_notification_event_t(Structure):
+    pass
+
+
+class native_view_capture_options_t(Structure):
+    pass
+
+
+class native_view_capture_result_t(Structure):
     pass
 
 
@@ -346,6 +390,42 @@ class native_text_run_t(Structure):
     pass
 
 
+class native_text_layout_options_t(Structure):
+    pass
+
+
+class native_text_layout_metrics_t(Structure):
+    pass
+
+
+class native_text_metrics_t(Structure):
+    pass
+
+
+class native_view_text_diagnostics_t(Structure):
+    pass
+
+
+class native_view_diagnostics_t(Structure):
+    pass
+
+
+class native_control_measure_options_t(Structure):
+    pass
+
+
+class native_control_measure_result_t(Structure):
+    pass
+
+
+class native_view_interaction_state_t(Structure):
+    pass
+
+
+class native_view_event_interaction_state_changed_t(Structure):
+    pass
+
+
 class native_view_event_text_field_changed_t(Structure):
     pass
 
@@ -378,6 +458,10 @@ class native_view_event_text_view_paste_requested_t(Structure):
     pass
 
 
+class native_view_event_frame_notification_t(Structure):
+    pass
+
+
 class native_view_event_data_t(Union):
     pass
 
@@ -391,6 +475,14 @@ class native_path_command_t(Structure):
 
 
 class native_gradient_stop_t(Structure):
+    pass
+
+
+class native_stroke_dash_t(Structure):
+    pass
+
+
+class native_canvas_stroke_style_t(Structure):
     pass
 
 
@@ -727,6 +819,12 @@ native_callback_url_open_result_payload_t = CFUNCTYPE(
     c_uint64,
     c_void_p,
 )
+native_callback_view_capture_result_payload_t = CFUNCTYPE(
+    None,
+    POINTER(native_view_capture_result_t),
+    c_uint64,
+    c_void_p,
+)
 native_callback_web_auth_result_payload_t = CFUNCTYPE(
     None,
     POINTER(native_web_auth_result_t),
@@ -799,6 +897,11 @@ native_screen_recording_event_callback_t = CFUNCTYPE(
 native_shortcut_event_callback_t = CFUNCTYPE(
     None,
     POINTER(native_shortcut_event_t),
+    c_void_p,
+)
+native_system_colors_event_callback_t = CFUNCTYPE(
+    None,
+    POINTER(native_system_colors_event_t),
     c_void_p,
 )
 native_system_typography_event_callback_t = CFUNCTYPE(
@@ -1008,11 +1111,105 @@ native_system_typography_event_t._fields_ = [
     ("type", c_int),
     ("data", native_system_typography_event_data_t),
 ]
+native_system_color_entry_t._fields_ = [
+    ("available", c_bool),
+    ("color", native_color_t),
+    ("source", c_int),
+]
+native_system_colors_snapshot_t._fields_ = [
+    ("valid", c_bool),
+    ("window_id", c_uint),
+    ("backend", c_int),
+    ("color_space", c_int),
+    ("effective_brightness", c_int),
+    ("high_contrast", c_bool),
+    ("window_active", c_bool),
+    ("per_window_appearance_supported", c_bool),
+    ("primary_text", native_system_color_entry_t),
+    ("secondary_text", native_system_color_entry_t),
+    ("disabled_text", native_system_color_entry_t),
+    ("window_background", native_system_color_entry_t),
+    ("control_background", native_system_color_entry_t),
+    ("separator", native_system_color_entry_t),
+    ("accent", native_system_color_entry_t),
+    ("selected_background", native_system_color_entry_t),
+    ("selected_text", native_system_color_entry_t),
+    ("unfocused_selected_background", native_system_color_entry_t),
+    ("unfocused_selected_text", native_system_color_entry_t),
+    ("focus_ring", native_system_color_entry_t),
+]
+native_system_colors_event_changed_t._fields_ = [
+    ("window_id", c_uint),
+    ("change_reason", c_int),
+    ("snapshot", native_system_colors_snapshot_t),
+]
+native_system_colors_event_data_t._fields_ = [
+    ("changed", native_system_colors_event_changed_t),
+]
+native_system_colors_event_t._fields_ = [
+    ("type", c_int),
+    ("data", native_system_colors_event_data_t),
+]
 native_font_family_info_t._fields_ = [
     ("name", c_char_p),
     ("display_name", c_char_p),
     ("is_monospace", c_bool),
     ("is_available", c_bool),
+]
+native_font_match_options_t._fields_ = [
+    ("font_family", c_char_p),
+    ("font_size", c_double),
+    ("font_weight", c_int),
+    ("italic", c_bool),
+    ("sample_text", c_char_p),
+]
+native_font_match_result_t._fields_ = [
+    ("status", c_int),
+    ("is_available", c_bool),
+    ("backend", c_char_p),
+    ("requested_family", c_char_p),
+    ("resolved_family", c_char_p),
+    ("resolved_face", c_char_p),
+    ("postscript_name", c_char_p),
+    ("font_size", c_double),
+    ("requested_weight", c_int),
+    ("resolved_weight", c_int),
+    ("requested_italic", c_bool),
+    ("resolved_italic", c_bool),
+    ("is_variable_font", c_bool),
+    ("is_synthetic_bold", c_bool),
+    ("is_synthetic_italic", c_bool),
+    ("is_family_fallback", c_bool),
+    ("is_weight_approximated", c_bool),
+    ("is_glyph_fallback", c_bool),
+    ("is_fallback", c_bool),
+    ("fallback_granularity", c_int),
+    ("glyph_fallback_families", native_string_list_t),
+]
+native_font_face_info_t._fields_ = [
+    ("is_available", c_bool),
+    ("family_name", c_char_p),
+    ("face_name", c_char_p),
+    ("postscript_name", c_char_p),
+    ("weight", c_int),
+    ("italic", c_bool),
+    ("is_variable", c_bool),
+    ("min_weight", c_int),
+    ("max_weight", c_int),
+]
+native_font_family_capabilities_t._fields_ = [
+    ("is_available", c_bool),
+    ("backend", c_char_p),
+    ("requested_family", c_char_p),
+    ("resolved_family", c_char_p),
+    ("weight_matching_mode", c_int),
+    ("is_variable_weight", c_bool),
+    ("min_weight", c_int),
+    ("max_weight", c_int),
+    ("supports_italic", c_bool),
+    ("fallback_granularity", c_int),
+    ("face_count", c_ulong),
+    ("face_names", native_string_list_t),
 ]
 native_font_manager_event_font_list_changed_t._fields_ = [
     ("added_families", native_string_list_t),
@@ -1098,6 +1295,30 @@ native_notification_event_t._fields_ = [
     ("type", c_int),
     ("data", native_notification_event_data_t),
 ]
+native_view_capture_options_t._fields_ = [
+    ("method", c_int),
+    ("window_source", c_uint64),
+    ("clip_to_ancestors", c_bool),
+    ("preserve_transparency", c_bool),
+    ("include_cursor", c_bool),
+    ("region_enabled", c_bool),
+    ("region", native_rectangle_t),
+]
+native_view_capture_result_t._fields_ = [
+    ("status", c_int),
+    ("method", c_int),
+    ("view_backend", c_int),
+    ("image", c_uint64),
+    ("pixel_size", native_size_t),
+    ("scale_factor", c_double),
+    ("pixel_format", c_int),
+    ("color_space", c_int),
+    ("occlusion_behavior", c_int),
+    ("logical_bounds", native_rectangle_t),
+    ("pixel_bounds", native_rectangle_t),
+    ("preserves_transparency", c_bool),
+    ("error_message", c_char_p),
+]
 native_capture_source_selection_options_t._fields_ = [
     ("allow_displays", c_bool),
     ("allow_windows", c_bool),
@@ -1156,6 +1377,7 @@ native_text_measure_options_t._fields_ = [
     ("line_limit", c_int),
     ("line_spacing", c_double),
     ("tracking", c_double),
+    ("truncation_mode", c_int),
 ]
 native_font_metrics_options_t._fields_ = [
     ("font_family", c_char_p),
@@ -1191,6 +1413,144 @@ native_text_run_t._fields_ = [
     ("foreground", native_color_t),
     ("tracking", c_double),
     ("link_index", c_int),
+]
+native_text_layout_options_t._fields_ = [
+    ("font_family", c_char_p),
+    ("font_size", c_double),
+    ("font_weight", c_int),
+    ("italic", c_bool),
+    ("max_width", c_double),
+    ("line_limit", c_int),
+    ("line_height", c_double),
+    ("line_spacing", c_double),
+    ("tracking", c_double),
+    ("scale_factor", c_double),
+    ("text_alignment", c_int),
+]
+native_text_layout_metrics_t._fields_ = [
+    ("valid", c_bool),
+    ("backend", c_int),
+    ("scale_factor", c_double),
+    ("size", native_size_t),
+    ("line_count", c_int),
+    ("first_baseline", c_double),
+    ("last_baseline", c_double),
+    ("logical_bounds", native_rectangle_t),
+    ("ink_bounds", native_rectangle_t),
+    ("content_insets", native_edge_insets_t),
+    ("clip_margins", native_edge_insets_t),
+]
+native_text_metrics_t._fields_ = [
+    ("valid", c_bool),
+    ("backend", c_int),
+    ("ink_source", c_int),
+    ("has_ink", c_bool),
+    ("is_truncated", c_bool),
+    ("line_count", c_int),
+    ("first_baseline", c_double),
+    ("last_baseline", c_double),
+    ("layout_bounds", native_rectangle_t),
+    ("ink_bounds", native_rectangle_t),
+    ("clipped_ink_bounds", native_rectangle_t),
+    ("ink_overhang", native_edge_insets_t),
+    ("safety_margin", native_edge_insets_t),
+    ("measured_size", native_size_t),
+]
+native_view_text_diagnostics_t._fields_ = [
+    ("is_text_control", c_bool),
+    ("available", c_bool),
+    ("is_secure", c_bool),
+    ("requested_font_family", c_char_p),
+    ("has_actual_font_family", c_bool),
+    ("actual_font_family", c_char_p),
+    ("has_font_fallback", c_bool),
+    ("is_font_fallback", c_bool),
+    ("has_actual_font_weight", c_bool),
+    ("actual_font_weight", c_int),
+    ("has_actual_font_size", c_bool),
+    ("actual_font_size", c_double),
+    ("has_line_count", c_bool),
+    ("line_count", c_int),
+    ("has_baselines", c_bool),
+    ("first_baseline", c_double),
+    ("last_baseline", c_double),
+    ("has_ink_bounds", c_bool),
+    ("ink_bounds", native_rectangle_t),
+    ("has_layout_bounds", c_bool),
+    ("layout_bounds", native_rectangle_t),
+    ("has_truncation", c_bool),
+    ("is_truncated", c_bool),
+]
+native_view_diagnostics_t._fields_ = [
+    ("valid", c_bool),
+    ("mounted", c_bool),
+    ("is_visible", c_bool),
+    ("view_id", c_uint),
+    ("requested_backend", c_int),
+    ("actual_backend", c_int),
+    ("backend_fell_back", c_bool),
+    ("backend_name", c_char_p),
+    ("has_window_scale_factor", c_bool),
+    ("window_scale_factor", c_double),
+    ("has_requested_frame", c_bool),
+    ("requested_frame", native_rectangle_t),
+    ("has_actual_frame", c_bool),
+    ("actual_frame", native_rectangle_t),
+    ("has_bounds_in_root", c_bool),
+    ("bounds_in_root", native_rectangle_t),
+    ("has_visible_bounds", c_bool),
+    ("visible_bounds_in_root", native_rectangle_t),
+    ("has_screen_bounds", c_bool),
+    ("screen_bounds", native_rectangle_t),
+    ("has_visible_screen_bounds", c_bool),
+    ("visible_screen_bounds", native_rectangle_t),
+    ("clipped_by_parent", c_bool),
+    ("has_parent_clip_bounds", c_bool),
+    ("parent_clip_bounds_in_root", native_rectangle_t),
+    ("inside_scroll_viewport", c_bool),
+    ("scroll_viewport_depth", c_int),
+    ("clipped_by_scroll_viewport", c_bool),
+    ("has_scroll_viewport_bounds", c_bool),
+    ("scroll_viewport_bounds_in_root", native_rectangle_t),
+    ("has_content_overflow", c_bool),
+    ("clipped_by_self_overflow", c_bool),
+    ("overflows_horizontally", c_bool),
+    ("overflows_vertically", c_bool),
+    ("text", native_view_text_diagnostics_t),
+]
+native_control_measure_options_t._fields_ = [
+    ("kind", c_int),
+    ("text", c_char_p),
+    ("font_family", c_char_p),
+    ("font_size", c_double),
+    ("font_weight", c_int),
+    ("italic", c_bool),
+    ("checked", c_bool),
+    ("selected_index", c_int),
+]
+native_control_measure_result_t._fields_ = [
+    ("valid", c_bool),
+    ("backend", c_int),
+    ("natural_size", native_size_t),
+    ("has_minimum_size", c_bool),
+    ("minimum_size", native_size_t),
+    ("has_content_insets", c_bool),
+    ("content_insets", native_edge_insets_t),
+    ("has_baseline", c_bool),
+    ("baseline_from_top", c_double),
+    ("scale_factor", c_double),
+]
+native_view_interaction_state_t._fields_ = [
+    ("hovered", c_int),
+    ("pressed", c_int),
+    ("disabled", c_int),
+    ("focused", c_int),
+    ("window_focused", c_int),
+    ("checked", c_int),
+    ("selected", c_int),
+]
+native_view_event_interaction_state_changed_t._fields_ = [
+    ("state", native_view_interaction_state_t),
 ]
 native_view_event_text_field_changed_t._fields_ = [
     ("text", c_char_p),
@@ -1228,7 +1588,16 @@ native_view_event_text_view_content_height_changed_t._fields_ = [
 native_view_event_text_view_paste_requested_t._fields_ = [
     ("request", c_uint64),
 ]
+native_view_event_frame_notification_t._fields_ = [
+    ("update_id", c_uint64),
+    ("presented_update_id", c_uint64),
+    ("backend", c_int),
+    ("requested_stage", c_int),
+    ("reached_stage", c_int),
+    ("status", c_int),
+]
 native_view_event_data_t._fields_ = [
+    ("interaction_state_changed", native_view_event_interaction_state_changed_t),
     ("text_field_changed", native_view_event_text_field_changed_t),
     ("resized", native_view_event_resized_t),
     ("pointer", native_view_event_pointer_t),
@@ -1240,6 +1609,7 @@ native_view_event_data_t._fields_ = [
         native_view_event_text_view_content_height_changed_t,
     ),
     ("text_view_paste_requested", native_view_event_text_view_paste_requested_t),
+    ("frame_notification", native_view_event_frame_notification_t),
 ]
 native_view_event_t._fields_ = [
     ("type", c_int),
@@ -1258,6 +1628,16 @@ native_path_command_t._fields_ = [
 native_gradient_stop_t._fields_ = [
     ("color", native_color_t),
     ("location", c_double),
+]
+native_stroke_dash_t._fields_ = [
+    ("length", c_double),
+]
+native_canvas_stroke_style_t._fields_ = [
+    ("width", c_double),
+    ("line_cap", c_int),
+    ("line_join", c_int),
+    ("miter_limit", c_double),
+    ("dash_phase", c_double),
 ]
 native_taskbar_flash_options_t._fields_ = [
     ("target", c_int),
@@ -1767,14 +2147,42 @@ native_system_typography_refresh = function("native_system_typography_refresh", 
 native_system_typography_add_listener = function("native_system_typography_add_listener", c_uint64, [native_system_typography_event_callback_t, c_void_p, native_release_user_data_t])
 native_system_typography_remove_listener = function("native_system_typography_remove_listener", c_bool, [c_uint64])
 
+# system_colors.h
+
+native_system_color_entry_free = function("native_system_color_entry_free", None, [POINTER(native_system_color_entry_t)])
+native_system_colors_snapshot_free = function("native_system_colors_snapshot_free", None, [POINTER(native_system_colors_snapshot_t)])
+native_system_colors_snapshot_get_color = function("native_system_colors_snapshot_get_color", native_system_color_entry_t, [native_system_colors_snapshot_t, c_int])
+native_system_colors_is_supported = function("native_system_colors_is_supported", c_bool, [])
+native_system_colors_is_backend_supported = function("native_system_colors_is_backend_supported", c_bool, [c_int])
+native_system_colors_is_per_window_appearance_supported = function("native_system_colors_is_per_window_appearance_supported", c_bool, [c_int])
+native_system_colors_get_system_snapshot = function("native_system_colors_get_system_snapshot", native_system_colors_snapshot_t, [c_int])
+native_system_colors_get_window_snapshot = function("native_system_colors_get_window_snapshot", native_system_colors_snapshot_t, [c_uint64, c_int])
+native_system_colors_get_system_color = function("native_system_colors_get_system_color", native_system_color_entry_t, [c_int, c_int])
+native_system_colors_get_window_color = function("native_system_colors_get_window_color", native_system_color_entry_t, [c_uint64, c_int, c_int])
+native_system_colors_observe_window = function("native_system_colors_observe_window", c_bool, [c_uint64, c_int])
+native_system_colors_unobserve_window = function("native_system_colors_unobserve_window", c_bool, [c_uint])
+native_system_colors_is_observing_window = function("native_system_colors_is_observing_window", c_bool, [c_uint])
+native_system_colors_refresh = function("native_system_colors_refresh", c_bool, [])
+native_system_colors_refresh_window = function("native_system_colors_refresh_window", c_bool, [c_uint64, c_int])
+native_system_colors_add_listener = function("native_system_colors_add_listener", c_uint64, [native_system_colors_event_callback_t, c_void_p, native_release_user_data_t])
+native_system_colors_remove_listener = function("native_system_colors_remove_listener", c_bool, [c_uint64])
+
 # font_manager.h
 
 native_font_family_info_free = function("native_font_family_info_free", None, [POINTER(native_font_family_info_t)])
+native_font_match_options_free = function("native_font_match_options_free", None, [POINTER(native_font_match_options_t)])
+native_font_match_result_free = function("native_font_match_result_free", None, [POINTER(native_font_match_result_t)])
+native_font_face_info_free = function("native_font_face_info_free", None, [POINTER(native_font_face_info_t)])
+native_font_family_capabilities_free = function("native_font_family_capabilities_free", None, [POINTER(native_font_family_capabilities_t)])
 native_font_manager_is_supported = function("native_font_manager_is_supported", c_bool, [])
+native_font_manager_is_font_matching_supported = function("native_font_manager_is_font_matching_supported", c_bool, [])
 native_font_manager_get_families = function("native_font_manager_get_families", native_string_list_t, [])
 native_font_manager_get_family_display_names = function("native_font_manager_get_family_display_names", native_string_map_t, [])
 native_font_manager_get_family_info = function("native_font_manager_get_family_info", native_font_family_info_t, [c_char_p])
 native_font_manager_has_family = function("native_font_manager_has_family", c_bool, [c_char_p])
+native_font_manager_resolve_font = function("native_font_manager_resolve_font", native_font_match_result_t, [native_font_match_options_t])
+native_font_manager_get_family_capabilities = function("native_font_manager_get_family_capabilities", native_font_family_capabilities_t, [c_char_p])
+native_font_manager_get_family_face_at = function("native_font_manager_get_family_face_at", native_font_face_info_t, [c_char_p, c_ulong])
 native_font_manager_refresh = function("native_font_manager_refresh", c_bool, [])
 native_font_manager_add_listener = function("native_font_manager_add_listener", c_uint64, [native_font_manager_event_callback_t, c_void_p, native_release_user_data_t])
 native_font_manager_remove_listener = function("native_font_manager_remove_listener", c_bool, [c_uint64])
@@ -1963,6 +2371,8 @@ native_capture_source_get_name = function("native_capture_source_get_name", c_vo
 
 # screen_capturer.h
 
+native_view_capture_options_free = function("native_view_capture_options_free", None, [POINTER(native_view_capture_options_t)])
+native_view_capture_result_free = function("native_view_capture_result_free", None, [POINTER(native_view_capture_result_t)])
 native_capture_source_selection_options_free = function("native_capture_source_selection_options_free", None, [POINTER(native_capture_source_selection_options_t)])
 native_screen_capture_options_free = function("native_screen_capture_options_free", None, [POINTER(native_screen_capture_options_t)])
 native_screen_capturer_is_supported = function("native_screen_capturer_is_supported", c_bool, [])
@@ -1973,6 +2383,11 @@ native_screen_capturer_is_source_selection_supported = function("native_screen_c
 native_screen_capturer_is_direct_capture_supported = function("native_screen_capturer_is_direct_capture_supported", c_bool, [c_int])
 native_screen_capturer_select_source = function("native_screen_capturer_select_source", None, [native_capture_source_selection_options_t, native_callback_bool_capture_source_payload_t, c_void_p, native_release_user_data_t])
 native_screen_capturer_capture = function("native_screen_capturer_capture", None, [c_uint64, native_screen_capture_options_t, native_callback_bool_image_payload_t, c_void_p, native_release_user_data_t])
+native_screen_capturer_is_view_capture_supported = function("native_screen_capturer_is_view_capture_supported", c_bool, [c_int])
+native_screen_capturer_is_view_capture_supported_for_backend = function("native_screen_capturer_is_view_capture_supported_for_backend", c_bool, [c_int, c_int])
+native_screen_capturer_capture_view = function("native_screen_capturer_capture_view", c_uint64, [c_uint64, native_view_capture_options_t, native_callback_view_capture_result_payload_t, c_void_p, native_release_user_data_t])
+native_screen_capturer_cancel_view_capture = function("native_screen_capturer_cancel_view_capture", c_bool, [c_uint64])
+native_screen_capturer_is_view_capture_pending = function("native_screen_capturer_is_view_capture_pending", c_bool, [c_uint64])
 
 # screen_recorder.h
 
@@ -2042,6 +2457,13 @@ native_font_metrics_options_free = function("native_font_metrics_options_free", 
 native_font_metrics_free = function("native_font_metrics_free", None, [POINTER(native_font_metrics_t)])
 native_view_frame_update_free = function("native_view_frame_update_free", None, [POINTER(native_view_frame_update_t)])
 native_text_run_free = function("native_text_run_free", None, [POINTER(native_text_run_t)])
+native_text_layout_options_free = function("native_text_layout_options_free", None, [POINTER(native_text_layout_options_t)])
+native_text_layout_metrics_free = function("native_text_layout_metrics_free", None, [POINTER(native_text_layout_metrics_t)])
+native_text_metrics_free = function("native_text_metrics_free", None, [POINTER(native_text_metrics_t)])
+native_view_text_diagnostics_free = function("native_view_text_diagnostics_free", None, [POINTER(native_view_text_diagnostics_t)])
+native_view_diagnostics_free = function("native_view_diagnostics_free", None, [POINTER(native_view_diagnostics_t)])
+native_control_measure_options_free = function("native_control_measure_options_free", None, [POINTER(native_control_measure_options_t)])
+native_control_measure_result_free = function("native_control_measure_result_free", None, [POINTER(native_control_measure_result_t)])
 native_view_list_free = function("native_view_list_free", None, [POINTER(native_view_list_t)])
 native_view_list_release = function("native_view_list_release", None, [POINTER(native_view_list_t)])
 native_view_free = function("native_view_free", None, [c_uint64])
@@ -2052,17 +2474,29 @@ native_view_is_supported = function("native_view_is_supported", c_bool, [])
 native_view_is_backend_supported = function("native_view_is_backend_supported", c_bool, [c_int])
 native_view_set_default_backend = function("native_view_set_default_backend", c_bool, [c_int])
 native_view_get_default_backend = function("native_view_get_default_backend", c_int, [])
+native_view_get_backend_feature_support = function("native_view_get_backend_feature_support", c_int, [c_int, c_int])
 native_view_begin_updates = function("native_view_begin_updates", None, [])
 native_view_end_updates = function("native_view_end_updates", None, [c_bool])
 native_view_is_updating = function("native_view_is_updating", c_bool, [])
 native_view_set_frames = function("native_view_set_frames", None, [POINTER(native_view_frame_update_t), c_size_t])
 native_view_measure_text = function("native_view_measure_text", native_size_t, [c_char_p, native_text_measure_options_t])
+native_view_measure_text_metrics = function("native_view_measure_text_metrics", native_text_metrics_t, [c_char_p, native_text_measure_options_t])
 native_view_measure_font_metrics = function("native_view_measure_font_metrics", native_font_metrics_t, [native_font_metrics_options_t])
+native_view_measure_text_layout = function("native_view_measure_text_layout", native_text_layout_metrics_t, [c_char_p, native_text_layout_options_t])
+native_view_measure_text_runs_layout = function("native_view_measure_text_runs_layout", native_text_layout_metrics_t, [POINTER(native_text_run_t), c_size_t, native_text_layout_options_t])
+native_view_measure_control = function("native_view_measure_control", native_control_measure_result_t, [native_control_measure_options_t, native_string_list_t, c_uint64])
+native_view_release_control_measure_resources = function("native_view_release_control_measure_resources", None, [])
 native_view_request_update = function("native_view_request_update", c_bool, [c_uint64])
 native_view_cancel_update = function("native_view_cancel_update", None, [c_uint64])
 native_view_is_update_pending = function("native_view_is_update_pending", c_bool, [c_uint64])
+native_view_get_guaranteed_frame_stage = function("native_view_get_guaranteed_frame_stage", c_int, [c_uint64])
+native_view_request_frame_notification = function("native_view_request_frame_notification", c_uint64, [c_uint64, c_int])
+native_view_cancel_frame_notification = function("native_view_cancel_frame_notification", c_bool, [c_uint64, c_uint64])
+native_view_cancel_all_frame_notifications = function("native_view_cancel_all_frame_notifications", None, [c_uint64])
+native_view_has_pending_frame_notifications = function("native_view_has_pending_frame_notifications", c_bool, [c_uint64])
 native_view_get_id = function("native_view_get_id", c_uint, [c_uint64])
 native_view_get_backend = function("native_view_get_backend", c_int, [c_uint64])
+native_view_get_feature_support = function("native_view_get_feature_support", c_int, [c_uint64, c_int])
 native_view_add_subview = function("native_view_add_subview", None, [c_uint64, c_uint64])
 native_view_insert_subview = function("native_view_insert_subview", None, [c_uint64, c_ulong, c_uint64])
 native_view_remove_subview = function("native_view_remove_subview", c_bool, [c_uint64, c_uint64])
@@ -2076,6 +2510,7 @@ native_view_get_window = function("native_view_get_window", c_uint64, [c_uint64]
 native_view_set_frame = function("native_view_set_frame", None, [c_uint64, native_rectangle_t])
 native_view_get_frame = function("native_view_get_frame", native_rectangle_t, [c_uint64])
 native_view_get_bounds_in_root = function("native_view_get_bounds_in_root", native_rectangle_t, [c_uint64])
+native_view_get_diagnostics = function("native_view_get_diagnostics", native_view_diagnostics_t, [c_uint64])
 native_view_set_preferred_size = function("native_view_set_preferred_size", None, [c_uint64, native_size_t])
 native_view_get_preferred_size = function("native_view_get_preferred_size", native_size_t, [c_uint64])
 native_view_get_intrinsic_size = function("native_view_get_intrinsic_size", native_size_t, [c_uint64])
@@ -2122,6 +2557,7 @@ native_view_get_accessibility_label = function("native_view_get_accessibility_la
 native_view_focus = function("native_view_focus", None, [c_uint64])
 native_view_blur = function("native_view_blur", None, [c_uint64])
 native_view_is_focused = function("native_view_is_focused", c_bool, [c_uint64])
+native_view_get_interaction_state = function("native_view_get_interaction_state", native_view_interaction_state_t, [c_uint64])
 native_view_add_listener = function("native_view_add_listener", c_uint64, [c_uint64, native_view_event_callback_t, c_void_p, native_release_user_data_t])
 native_view_remove_listener = function("native_view_remove_listener", c_bool, [c_uint64, c_uint64])
 native_label_free = function("native_label_free", None, [c_uint64])
@@ -2138,8 +2574,13 @@ native_label_set_font_weight = function("native_label_set_font_weight", None, [c
 native_label_get_font_weight = function("native_label_get_font_weight", c_int, [c_uint64])
 native_label_set_text_alignment = function("native_label_set_text_alignment", None, [c_uint64, c_int])
 native_label_get_text_alignment = function("native_label_get_text_alignment", c_int, [c_uint64])
+native_label_set_text_vertical_alignment = function("native_label_set_text_vertical_alignment", None, [c_uint64, c_int])
+native_label_get_text_vertical_alignment = function("native_label_get_text_vertical_alignment", c_int, [c_uint64])
+native_label_get_text_layout_metrics = function("native_label_get_text_layout_metrics", native_text_layout_metrics_t, [c_uint64])
 native_label_set_line_limit = function("native_label_set_line_limit", None, [c_uint64, c_int])
 native_label_get_line_limit = function("native_label_get_line_limit", c_int, [c_uint64])
+native_label_set_truncation_mode = function("native_label_set_truncation_mode", None, [c_uint64, c_int])
+native_label_get_truncation_mode = function("native_label_get_truncation_mode", c_int, [c_uint64])
 native_label_set_line_height = function("native_label_set_line_height", None, [c_uint64, c_double])
 native_label_get_line_height = function("native_label_get_line_height", c_double, [c_uint64])
 native_label_set_line_spacing = function("native_label_set_line_spacing", None, [c_uint64, c_double])
@@ -2303,14 +2744,23 @@ native_virtual_list_set_scrolled_handler = function("native_virtual_list_set_scr
 native_gradient_stop_free = function("native_gradient_stop_free", None, [POINTER(native_gradient_stop_t)])
 native_canvas_view_free = function("native_canvas_view_free", None, [c_uint64])
 native_canvas_view_create = function("native_canvas_view_create", c_uint64, [])
+native_canvas_view_is_antialiasing_control_supported = function("native_canvas_view_is_antialiasing_control_supported", c_bool, [])
 native_canvas_view_set_path = function("native_canvas_view_set_path", None, [c_uint64, POINTER(native_path_command_t), c_size_t, c_bool])
 native_canvas_view_set_fill_color = function("native_canvas_view_set_fill_color", None, [c_uint64, native_color_t])
 native_canvas_view_clear_fill = function("native_canvas_view_clear_fill", None, [c_uint64])
 native_canvas_view_set_stroke = function("native_canvas_view_set_stroke", None, [c_uint64, native_color_t, c_double])
+native_canvas_view_set_stroke_style = function("native_canvas_view_set_stroke_style", None, [c_uint64, native_color_t, native_canvas_stroke_style_t, POINTER(native_stroke_dash_t), c_size_t])
+native_canvas_view_get_stroke_style = function("native_canvas_view_get_stroke_style", native_canvas_stroke_style_t, [c_uint64])
+native_canvas_view_get_stroke_color = function("native_canvas_view_get_stroke_color", native_color_t, [c_uint64])
+native_canvas_view_has_stroke = function("native_canvas_view_has_stroke", c_bool, [c_uint64])
+native_canvas_view_get_stroke_dash_count = function("native_canvas_view_get_stroke_dash_count", c_ulong, [c_uint64])
+native_canvas_view_get_stroke_dash_at = function("native_canvas_view_get_stroke_dash_at", c_double, [c_uint64, c_ulong])
 native_canvas_view_clear_stroke = function("native_canvas_view_clear_stroke", None, [c_uint64])
 native_canvas_view_set_linear_gradient = function("native_canvas_view_set_linear_gradient", None, [c_uint64, native_point_t, native_point_t, POINTER(native_gradient_stop_t), c_size_t])
 native_canvas_view_set_radial_gradient = function("native_canvas_view_set_radial_gradient", None, [c_uint64, native_point_t, c_double, c_double, POINTER(native_gradient_stop_t), c_size_t])
 native_canvas_view_set_angular_gradient = function("native_canvas_view_set_angular_gradient", None, [c_uint64, native_point_t, c_double, c_double, POINTER(native_gradient_stop_t), c_size_t])
+native_canvas_view_set_antialiased = function("native_canvas_view_set_antialiased", c_bool, [c_uint64, c_bool])
+native_canvas_view_is_antialiased = function("native_canvas_view_is_antialiased", c_bool, [c_uint64])
 native_canvas_view_clear_drawing = function("native_canvas_view_clear_drawing", None, [c_uint64])
 
 # window_taskbar.h
@@ -2380,6 +2830,10 @@ native_window_get_content_view = function("native_window_get_content_view", c_ui
 native_window_focus = function("native_window_focus", None, [c_uint64])
 native_window_blur = function("native_window_blur", None, [c_uint64])
 native_window_is_focused = function("native_window_is_focused", c_bool, [c_uint64])
+native_window_is_key_window = function("native_window_is_key_window", c_bool, [c_uint64])
+native_window_is_key_window_supported = function("native_window_is_key_window_supported", c_bool, [])
+native_window_is_main_window = function("native_window_is_main_window", c_bool, [c_uint64])
+native_window_is_main_window_supported = function("native_window_is_main_window_supported", c_bool, [])
 native_window_get_current_modifiers = function("native_window_get_current_modifiers", c_uint, [c_uint64])
 native_window_is_caps_lock_on = function("native_window_is_caps_lock_on", c_bool, [c_uint64])
 native_window_save_focus = function("native_window_save_focus", c_uint, [c_uint64])
@@ -2417,6 +2871,7 @@ native_window_get_content_bounds = function("native_window_get_content_bounds", 
 native_window_client_to_screen = function("native_window_client_to_screen", native_point_t, [c_uint64, native_point_t])
 native_window_screen_to_client = function("native_window_screen_to_client", native_point_t, [c_uint64, native_point_t])
 native_window_get_frame_insets = function("native_window_get_frame_insets", native_edge_insets_t, [c_uint64])
+native_window_get_scale_factor = function("native_window_get_scale_factor", c_double, [c_uint64])
 native_window_set_size = function("native_window_set_size", None, [c_uint64, native_size_t, c_bool])
 native_window_get_size = function("native_window_get_size", native_size_t, [c_uint64])
 native_window_set_content_size = function("native_window_set_content_size", None, [c_uint64, native_size_t])
@@ -2560,6 +3015,9 @@ native_web_auth_session_cancel = function("native_web_auth_session_cancel", None
 native_window_manager_get = function("native_window_manager_get", c_uint64, [c_uint])
 native_window_manager_get_all = function("native_window_manager_get_all", native_window_list_t, [])
 native_window_manager_get_current = function("native_window_manager_get_current", c_uint64, [])
+native_window_manager_get_focused = function("native_window_manager_get_focused", c_uint64, [])
+native_window_manager_get_key_window = function("native_window_manager_get_key_window", c_uint64, [])
+native_window_manager_get_main_window = function("native_window_manager_get_main_window", c_uint64, [])
 native_window_manager_get_window_at_point = function("native_window_manager_get_window_at_point", c_uint64, [native_point_t, c_uint])
 native_window_manager_set_will_show_hook = function("native_window_manager_set_will_show_hook", None, [native_uint_callback_t, c_void_p, native_release_user_data_t])
 native_window_manager_set_will_hide_hook = function("native_window_manager_set_will_hide_hook", None, [native_uint_callback_t, c_void_p, native_release_user_data_t])

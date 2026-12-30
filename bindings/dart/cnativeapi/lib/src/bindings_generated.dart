@@ -1132,6 +1132,253 @@ typedef native_system_typography_event_callback_t_async =
       >
     >;
 
+enum native_system_color_role_t {
+  NATIVE_SYSTEM_COLOR_ROLE_PRIMARY_TEXT(0),
+  NATIVE_SYSTEM_COLOR_ROLE_SECONDARY_TEXT(1),
+  NATIVE_SYSTEM_COLOR_ROLE_DISABLED_TEXT(2),
+  NATIVE_SYSTEM_COLOR_ROLE_WINDOW_BACKGROUND(3),
+  NATIVE_SYSTEM_COLOR_ROLE_CONTROL_BACKGROUND(4),
+  NATIVE_SYSTEM_COLOR_ROLE_SEPARATOR(5),
+  NATIVE_SYSTEM_COLOR_ROLE_ACCENT(6),
+  NATIVE_SYSTEM_COLOR_ROLE_SELECTED_BACKGROUND(7),
+  NATIVE_SYSTEM_COLOR_ROLE_SELECTED_TEXT(8),
+  NATIVE_SYSTEM_COLOR_ROLE_UNFOCUSED_SELECTED_BACKGROUND(9),
+  NATIVE_SYSTEM_COLOR_ROLE_UNFOCUSED_SELECTED_TEXT(10),
+  NATIVE_SYSTEM_COLOR_ROLE_FOCUS_RING(11);
+
+  final int value;
+  const native_system_color_role_t(this.value);
+  static native_system_color_role_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_system_color_role_t: $value',
+    ),
+  );
+}
+
+enum native_system_color_space_t {
+  NATIVE_SYSTEM_COLOR_SPACE_UNKNOWN(0),
+  NATIVE_SYSTEM_COLOR_SPACE_SRGB(1);
+
+  final int value;
+  const native_system_color_space_t(this.value);
+  static native_system_color_space_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_system_color_space_t: $value',
+    ),
+  );
+}
+
+enum native_system_color_source_t {
+  NATIVE_SYSTEM_COLOR_SOURCE_MISSING(0),
+  NATIVE_SYSTEM_COLOR_SOURCE_NATIVE(1),
+  NATIVE_SYSTEM_COLOR_SOURCE_HIGH_CONTRAST(2),
+  NATIVE_SYSTEM_COLOR_SOURCE_DERIVED(3),
+  NATIVE_SYSTEM_COLOR_SOURCE_SYSTEM_FALLBACK(4);
+
+  final int value;
+  const native_system_color_source_t(this.value);
+  static native_system_color_source_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_system_color_source_t: $value',
+    ),
+  );
+}
+
+enum native_system_color_backend_t {
+  NATIVE_SYSTEM_COLOR_BACKEND_AUTO(0),
+  NATIVE_SYSTEM_COLOR_BACKEND_NATIVE(1),
+  NATIVE_SYSTEM_COLOR_BACKEND_WIN_UI3(2);
+
+  final int value;
+  const native_system_color_backend_t(this.value);
+  static native_system_color_backend_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_system_color_backend_t: $value',
+        ),
+      );
+}
+
+enum native_system_color_change_reason_t {
+  NATIVE_SYSTEM_COLOR_CHANGE_REASON_UNKNOWN(0),
+  NATIVE_SYSTEM_COLOR_CHANGE_REASON_THEME(1),
+  NATIVE_SYSTEM_COLOR_CHANGE_REASON_ACCENT_COLOR(2),
+  NATIVE_SYSTEM_COLOR_CHANGE_REASON_HIGH_CONTRAST(3),
+  NATIVE_SYSTEM_COLOR_CHANGE_REASON_WINDOW_ACTIVATION(4),
+  NATIVE_SYSTEM_COLOR_CHANGE_REASON_WINDOW_APPEARANCE(5);
+
+  final int value;
+  const native_system_color_change_reason_t(this.value);
+  static native_system_color_change_reason_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_system_color_change_reason_t: $value',
+        ),
+      );
+}
+
+final class native_system_color_entry_t extends Struct {
+  @Bool()
+  external bool available;
+  external native_color_t color;
+  @UnsignedInt()
+  external int sourceAsInt;
+  native_system_color_source_t get source =>
+      native_system_color_source_t.fromValue(sourceAsInt);
+  set source(native_system_color_source_t value) => sourceAsInt = value.value;
+}
+
+final class native_system_colors_snapshot_t extends Struct {
+  @Bool()
+  external bool valid;
+  @native_window_id_t()
+  external int window_id;
+  @UnsignedInt()
+  external int backendAsInt;
+  native_system_color_backend_t get backend =>
+      native_system_color_backend_t.fromValue(backendAsInt);
+  set backend(native_system_color_backend_t value) =>
+      backendAsInt = value.value;
+  @UnsignedInt()
+  external int color_spaceAsInt;
+  native_system_color_space_t get color_space =>
+      native_system_color_space_t.fromValue(color_spaceAsInt);
+  set color_space(native_system_color_space_t value) =>
+      color_spaceAsInt = value.value;
+  @UnsignedInt()
+  external int effective_brightnessAsInt;
+  native_brightness_t get effective_brightness =>
+      native_brightness_t.fromValue(effective_brightnessAsInt);
+  set effective_brightness(native_brightness_t value) =>
+      effective_brightnessAsInt = value.value;
+  @Bool()
+  external bool high_contrast;
+  @Bool()
+  external bool window_active;
+  @Bool()
+  external bool per_window_appearance_supported;
+  external native_system_color_entry_t primary_text;
+  external native_system_color_entry_t secondary_text;
+  external native_system_color_entry_t disabled_text;
+  external native_system_color_entry_t window_background;
+  external native_system_color_entry_t control_background;
+  external native_system_color_entry_t separator;
+  external native_system_color_entry_t accent;
+  external native_system_color_entry_t selected_background;
+  external native_system_color_entry_t selected_text;
+  external native_system_color_entry_t unfocused_selected_background;
+  external native_system_color_entry_t unfocused_selected_text;
+  external native_system_color_entry_t focus_ring;
+}
+
+enum native_system_colors_event_type_t {
+  NATIVE_SYSTEM_COLORS_EVENT_TYPE_CHANGED(0);
+
+  final int value;
+  const native_system_colors_event_type_t(this.value);
+  static native_system_colors_event_type_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_system_colors_event_type_t: $value',
+        ),
+      );
+}
+
+final class native_system_colors_event_t extends Struct {
+  @UnsignedInt()
+  external int typeAsInt;
+  native_system_colors_event_type_t get type =>
+      native_system_colors_event_type_t.fromValue(typeAsInt);
+  set type(native_system_colors_event_type_t value) => typeAsInt = value.value;
+  external _native_system_colors_event_data_t data;
+}
+
+final class _native_system_colors_event_data_t extends Union {
+  external _native_system_colors_event_changed_t changed;
+}
+
+final class _native_system_colors_event_changed_t extends Struct {
+  @native_window_id_t()
+  external int window_id;
+  @UnsignedInt()
+  external int change_reasonAsInt;
+  native_system_color_change_reason_t get change_reason =>
+      native_system_color_change_reason_t.fromValue(change_reasonAsInt);
+  set change_reason(native_system_color_change_reason_t value) =>
+      change_reasonAsInt = value.value;
+  external native_system_colors_snapshot_t snapshot;
+}
+
+typedef native_system_colors_event_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(Pointer<native_system_colors_event_t>, Pointer<Void>)
+      >
+    >;
+typedef native_system_colors_event_callback_t_async =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_system_colors_event_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+
+enum native_font_match_status_t {
+  NATIVE_FONT_MATCH_STATUS_UNAVAILABLE(0),
+  NATIVE_FONT_MATCH_STATUS_RESOLVED(1);
+
+  final int value;
+  const native_font_match_status_t(this.value);
+  static native_font_match_status_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_font_match_status_t: $value',
+    ),
+  );
+}
+
+enum native_font_fallback_granularity_t {
+  NATIVE_FONT_FALLBACK_GRANULARITY_UNAVAILABLE(0),
+  NATIVE_FONT_FALLBACK_GRANULARITY_FAMILY(1),
+  NATIVE_FONT_FALLBACK_GRANULARITY_FACE(2),
+  NATIVE_FONT_FALLBACK_GRANULARITY_GLYPH_RUN(3);
+
+  final int value;
+  const native_font_fallback_granularity_t(this.value);
+  static native_font_fallback_granularity_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_font_fallback_granularity_t: $value',
+        ),
+      );
+}
+
+enum native_font_weight_matching_mode_t {
+  NATIVE_FONT_WEIGHT_MATCHING_MODE_UNAVAILABLE(0),
+  NATIVE_FONT_WEIGHT_MATCHING_MODE_DISCRETE_FACES(1),
+  NATIVE_FONT_WEIGHT_MATCHING_MODE_VARIABLE_AXIS(2);
+
+  final int value;
+  const native_font_weight_matching_mode_t(this.value);
+  static native_font_weight_matching_mode_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_font_weight_matching_mode_t: $value',
+        ),
+      );
+}
+
 final class native_font_family_info_t extends Struct {
   external Pointer<Char> name;
   external Pointer<Char> display_name;
@@ -1139,6 +1386,112 @@ final class native_font_family_info_t extends Struct {
   external bool is_monospace;
   @Bool()
   external bool is_available;
+}
+
+final class native_font_match_options_t extends Struct {
+  external Pointer<Char> font_family;
+  @Double()
+  external double font_size;
+  @Int()
+  external int font_weight;
+  @Bool()
+  external bool italic;
+  external Pointer<Char> sample_text;
+}
+
+final class native_font_match_result_t extends Struct {
+  @UnsignedInt()
+  external int statusAsInt;
+  native_font_match_status_t get status =>
+      native_font_match_status_t.fromValue(statusAsInt);
+  set status(native_font_match_status_t value) => statusAsInt = value.value;
+  @Bool()
+  external bool is_available;
+  external Pointer<Char> backend;
+  external Pointer<Char> requested_family;
+  external Pointer<Char> resolved_family;
+  external Pointer<Char> resolved_face;
+  external Pointer<Char> postscript_name;
+  @Double()
+  external double font_size;
+  @Int()
+  external int requested_weight;
+  @Int()
+  external int resolved_weight;
+  @Bool()
+  external bool requested_italic;
+  @Bool()
+  external bool resolved_italic;
+  @Bool()
+  external bool is_variable_font;
+  @Bool()
+  external bool is_synthetic_bold;
+  @Bool()
+  external bool is_synthetic_italic;
+  @Bool()
+  external bool is_family_fallback;
+  @Bool()
+  external bool is_weight_approximated;
+  @Bool()
+  external bool is_glyph_fallback;
+  @Bool()
+  external bool is_fallback;
+  @UnsignedInt()
+  external int fallback_granularityAsInt;
+  native_font_fallback_granularity_t get fallback_granularity =>
+      native_font_fallback_granularity_t.fromValue(fallback_granularityAsInt);
+  set fallback_granularity(native_font_fallback_granularity_t value) =>
+      fallback_granularityAsInt = value.value;
+  external native_string_list_t glyph_fallback_families;
+}
+
+final class native_font_face_info_t extends Struct {
+  @Bool()
+  external bool is_available;
+  external Pointer<Char> family_name;
+  external Pointer<Char> face_name;
+  external Pointer<Char> postscript_name;
+  @Int()
+  external int weight;
+  @Bool()
+  external bool italic;
+  @Bool()
+  external bool is_variable;
+  @Int()
+  external int min_weight;
+  @Int()
+  external int max_weight;
+}
+
+final class native_font_family_capabilities_t extends Struct {
+  @Bool()
+  external bool is_available;
+  external Pointer<Char> backend;
+  external Pointer<Char> requested_family;
+  external Pointer<Char> resolved_family;
+  @UnsignedInt()
+  external int weight_matching_modeAsInt;
+  native_font_weight_matching_mode_t get weight_matching_mode =>
+      native_font_weight_matching_mode_t.fromValue(weight_matching_modeAsInt);
+  set weight_matching_mode(native_font_weight_matching_mode_t value) =>
+      weight_matching_modeAsInt = value.value;
+  @Bool()
+  external bool is_variable_weight;
+  @Int()
+  external int min_weight;
+  @Int()
+  external int max_weight;
+  @Bool()
+  external bool supports_italic;
+  @UnsignedInt()
+  external int fallback_granularityAsInt;
+  native_font_fallback_granularity_t get fallback_granularity =>
+      native_font_fallback_granularity_t.fromValue(fallback_granularityAsInt);
+  set fallback_granularity(native_font_fallback_granularity_t value) =>
+      fallback_granularityAsInt = value.value;
+  @UnsignedLong()
+  external int face_count;
+  external native_string_list_t face_names;
 }
 
 enum native_font_manager_event_type_t {
@@ -1684,6 +2037,95 @@ enum native_capture_source_type_t {
 
 typedef native_capture_source_t = Uint64;
 const int NATIVE_INVALID_CAPTURE_SOURCE = 0;
+typedef native_view_capture_request_id_t = UnsignedLongLong;
+
+enum native_view_capture_method_t {
+  NATIVE_VIEW_CAPTURE_METHOD_AUTO(0),
+  NATIVE_VIEW_CAPTURE_METHOD_DIRECT_SNAPSHOT(1),
+  NATIVE_VIEW_CAPTURE_METHOD_WINDOW_CROP(2);
+
+  final int value;
+  const native_view_capture_method_t(this.value);
+  static native_view_capture_method_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_view_capture_method_t: $value',
+    ),
+  );
+}
+
+enum native_view_capture_pixel_format_t {
+  NATIVE_VIEW_CAPTURE_PIXEL_FORMAT_UNKNOWN(0),
+  NATIVE_VIEW_CAPTURE_PIXEL_FORMAT_BGRA8_PREMULTIPLIED(1),
+  NATIVE_VIEW_CAPTURE_PIXEL_FORMAT_BGRA8_STRAIGHT(2),
+  NATIVE_VIEW_CAPTURE_PIXEL_FORMAT_RGBA8_PREMULTIPLIED(3),
+  NATIVE_VIEW_CAPTURE_PIXEL_FORMAT_RGBA8_STRAIGHT(4);
+
+  final int value;
+  const native_view_capture_pixel_format_t(this.value);
+  static native_view_capture_pixel_format_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_view_capture_pixel_format_t: $value',
+        ),
+      );
+}
+
+enum native_view_capture_color_space_t {
+  NATIVE_VIEW_CAPTURE_COLOR_SPACE_UNKNOWN(0),
+  NATIVE_VIEW_CAPTURE_COLOR_SPACE_SRGB(1);
+
+  final int value;
+  const native_view_capture_color_space_t(this.value);
+  static native_view_capture_color_space_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_view_capture_color_space_t: $value',
+        ),
+      );
+}
+
+enum native_view_capture_occlusion_behavior_t {
+  NATIVE_VIEW_CAPTURE_OCCLUSION_BEHAVIOR_UNKNOWN(0),
+  NATIVE_VIEW_CAPTURE_OCCLUSION_BEHAVIOR_EXCLUDED(1),
+  NATIVE_VIEW_CAPTURE_OCCLUSION_BEHAVIOR_MAY_OCCLUDE(2);
+
+  final int value;
+  const native_view_capture_occlusion_behavior_t(this.value);
+  static native_view_capture_occlusion_behavior_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_view_capture_occlusion_behavior_t: $value',
+        ),
+      );
+}
+
+enum native_view_capture_status_t {
+  NATIVE_VIEW_CAPTURE_STATUS_NONE(0),
+  NATIVE_VIEW_CAPTURE_STATUS_SUCCEEDED(1),
+  NATIVE_VIEW_CAPTURE_STATUS_NOT_MOUNTED(2),
+  NATIVE_VIEW_CAPTURE_STATUS_HIDDEN(3),
+  NATIVE_VIEW_CAPTURE_STATUS_EMPTY_REGION(4),
+  NATIVE_VIEW_CAPTURE_STATUS_INVALID_REGION(5),
+  NATIVE_VIEW_CAPTURE_STATUS_PERMISSION_DENIED(6),
+  NATIVE_VIEW_CAPTURE_STATUS_WINDOW_DESTROYED(7),
+  NATIVE_VIEW_CAPTURE_STATUS_CANCELLED(8),
+  NATIVE_VIEW_CAPTURE_STATUS_UNSUPPORTED(9),
+  NATIVE_VIEW_CAPTURE_STATUS_FAILED(10);
+
+  final int value;
+  const native_view_capture_status_t(this.value);
+  static native_view_capture_status_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_view_capture_status_t: $value',
+    ),
+  );
+}
+
 typedef native_screen_capturer_select_source_callback_t =
     Pointer<
       NativeFunction<
@@ -1706,6 +2148,84 @@ typedef native_screen_capturer_capture_callback_t =
         )
       >
     >;
+typedef native_screen_capturer_capture_view_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_view_capture_result_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+
+final class native_view_capture_options_t extends Struct {
+  @UnsignedInt()
+  external int methodAsInt;
+  native_view_capture_method_t get method =>
+      native_view_capture_method_t.fromValue(methodAsInt);
+  set method(native_view_capture_method_t value) => methodAsInt = value.value;
+  @native_capture_source_t()
+  external int window_source;
+  @Bool()
+  external bool clip_to_ancestors;
+  @Bool()
+  external bool preserve_transparency;
+  @Bool()
+  external bool include_cursor;
+  @Bool()
+  external bool region_enabled;
+  external native_rectangle_t region;
+}
+
+final class native_view_capture_result_t extends Struct {
+  @UnsignedInt()
+  external int statusAsInt;
+  native_view_capture_status_t get status =>
+      native_view_capture_status_t.fromValue(statusAsInt);
+  set status(native_view_capture_status_t value) => statusAsInt = value.value;
+  @UnsignedInt()
+  external int methodAsInt;
+  native_view_capture_method_t get method =>
+      native_view_capture_method_t.fromValue(methodAsInt);
+  set method(native_view_capture_method_t value) => methodAsInt = value.value;
+  @UnsignedInt()
+  external int view_backendAsInt;
+  native_view_backend_t get view_backend =>
+      native_view_backend_t.fromValue(view_backendAsInt);
+  set view_backend(native_view_backend_t value) =>
+      view_backendAsInt = value.value;
+  @native_image_t()
+  external int image;
+  external native_size_t pixel_size;
+  @Double()
+  external double scale_factor;
+  @UnsignedInt()
+  external int pixel_formatAsInt;
+  native_view_capture_pixel_format_t get pixel_format =>
+      native_view_capture_pixel_format_t.fromValue(pixel_formatAsInt);
+  set pixel_format(native_view_capture_pixel_format_t value) =>
+      pixel_formatAsInt = value.value;
+  @UnsignedInt()
+  external int color_spaceAsInt;
+  native_view_capture_color_space_t get color_space =>
+      native_view_capture_color_space_t.fromValue(color_spaceAsInt);
+  set color_space(native_view_capture_color_space_t value) =>
+      color_spaceAsInt = value.value;
+  @UnsignedInt()
+  external int occlusion_behaviorAsInt;
+  native_view_capture_occlusion_behavior_t get occlusion_behavior =>
+      native_view_capture_occlusion_behavior_t.fromValue(
+        occlusion_behaviorAsInt,
+      );
+  set occlusion_behavior(native_view_capture_occlusion_behavior_t value) =>
+      occlusion_behaviorAsInt = value.value;
+  external native_rectangle_t logical_bounds;
+  external native_rectangle_t pixel_bounds;
+  @Bool()
+  external bool preserves_transparency;
+  external Pointer<Char> error_message;
+}
 
 final class native_capture_source_selection_options_t extends Struct {
   @Bool()
@@ -1931,6 +2451,39 @@ enum native_text_alignment_t {
   );
 }
 
+enum native_text_vertical_alignment_t {
+  NATIVE_TEXT_VERTICAL_ALIGNMENT_TOP(0),
+  NATIVE_TEXT_VERTICAL_ALIGNMENT_CENTER(1),
+  NATIVE_TEXT_VERTICAL_ALIGNMENT_BOTTOM(2);
+
+  final int value;
+  const native_text_vertical_alignment_t(this.value);
+  static native_text_vertical_alignment_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_text_vertical_alignment_t: $value',
+        ),
+      );
+}
+
+enum native_text_truncation_mode_t {
+  NATIVE_TEXT_TRUNCATION_MODE_TAIL(0),
+  NATIVE_TEXT_TRUNCATION_MODE_HEAD(1),
+  NATIVE_TEXT_TRUNCATION_MODE_MIDDLE(2),
+  NATIVE_TEXT_TRUNCATION_MODE_NONE(3);
+
+  final int value;
+  const native_text_truncation_mode_t(this.value);
+  static native_text_truncation_mode_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_text_truncation_mode_t: $value',
+        ),
+      );
+}
+
 enum native_view_cursor_t {
   NATIVE_VIEW_CURSOR_INHERIT(0),
   NATIVE_VIEW_CURSOR_DEFAULT(1),
@@ -1965,6 +2518,72 @@ enum native_view_backend_t {
   );
 }
 
+enum native_text_ink_metrics_source_t {
+  NATIVE_TEXT_INK_METRICS_SOURCE_UNAVAILABLE(0),
+  NATIVE_TEXT_INK_METRICS_SOURCE_NATIVE_GLYPH_BOUNDS(1),
+  NATIVE_TEXT_INK_METRICS_SOURCE_NATIVE_OVERHANG(2);
+
+  final int value;
+  const native_text_ink_metrics_source_t(this.value);
+  static native_text_ink_metrics_source_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_text_ink_metrics_source_t: $value',
+        ),
+      );
+}
+
+enum native_view_feature_t {
+  NATIVE_VIEW_FEATURE_FIXED_LINE_HEIGHT(0),
+  NATIVE_VIEW_FEATURE_TEXT_TRUNCATION(1),
+  NATIVE_VIEW_FEATURE_FONT_WEIGHT_RESOLUTION(2),
+  NATIVE_VIEW_FEATURE_ROUNDED_CORNER_CLIPPING(3),
+  NATIVE_VIEW_FEATURE_ANTIALIASING(4),
+  NATIVE_VIEW_FEATURE_PARTIAL_CAPTURE(5),
+  NATIVE_VIEW_FEATURE_FRAME_NOTIFICATION(6);
+
+  final int value;
+  const native_view_feature_t(this.value);
+  static native_view_feature_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () =>
+        throw ArgumentError('Unknown value for native_view_feature_t: $value'),
+  );
+}
+
+enum native_view_feature_support_t {
+  NATIVE_VIEW_FEATURE_SUPPORT_UNKNOWN(0),
+  NATIVE_VIEW_FEATURE_SUPPORT_NATIVE(1),
+  NATIVE_VIEW_FEATURE_SUPPORT_APPROXIMATE(2),
+  NATIVE_VIEW_FEATURE_SUPPORT_STORED_ONLY(3),
+  NATIVE_VIEW_FEATURE_SUPPORT_UNAVAILABLE(4);
+
+  final int value;
+  const native_view_feature_support_t(this.value);
+  static native_view_feature_support_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_view_feature_support_t: $value',
+        ),
+      );
+}
+
+enum native_control_kind_t {
+  NATIVE_CONTROL_KIND_BUTTON(0),
+  NATIVE_CONTROL_KIND_CHECKBOX(1),
+  NATIVE_CONTROL_KIND_PICKER(2);
+
+  final int value;
+  const native_control_kind_t(this.value);
+  static native_control_kind_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () =>
+        throw ArgumentError('Unknown value for native_control_kind_t: $value'),
+  );
+}
+
 enum native_view_pointer_event_kind_t {
   NATIVE_VIEW_POINTER_EVENT_KIND_DOWN(0),
   NATIVE_VIEW_POINTER_EVENT_KIND_MOVE(1),
@@ -1985,6 +2604,22 @@ enum native_view_pointer_event_kind_t {
       );
 }
 
+enum native_view_state_value_t {
+  NATIVE_VIEW_STATE_VALUE_UNSUPPORTED(0),
+  NATIVE_VIEW_STATE_VALUE_NOT_APPLICABLE(1),
+  NATIVE_VIEW_STATE_VALUE_INACTIVE(2),
+  NATIVE_VIEW_STATE_VALUE_ACTIVE(3);
+
+  final int value;
+  const native_view_state_value_t(this.value);
+  static native_view_state_value_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_view_state_value_t: $value',
+    ),
+  );
+}
+
 enum native_text_view_submit_mode_t {
   NATIVE_TEXT_VIEW_SUBMIT_MODE_NEWLINE(0),
   NATIVE_TEXT_VIEW_SUBMIT_MODE_RETURN(1),
@@ -1997,6 +2632,45 @@ enum native_text_view_submit_mode_t {
         (e) => e.value == value,
         orElse: () => throw ArgumentError(
           'Unknown value for native_text_view_submit_mode_t: $value',
+        ),
+      );
+}
+
+enum native_view_frame_stage_t {
+  NATIVE_VIEW_FRAME_STAGE_NONE(0),
+  NATIVE_VIEW_FRAME_STAGE_LAYOUT_COMMITTED(1),
+  NATIVE_VIEW_FRAME_STAGE_PAINTED(2),
+  NATIVE_VIEW_FRAME_STAGE_PRESENTED(3),
+  NATIVE_VIEW_FRAME_STAGE_CAPTURABLE(4);
+
+  final int value;
+  const native_view_frame_stage_t(this.value);
+  static native_view_frame_stage_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_view_frame_stage_t: $value',
+    ),
+  );
+}
+
+enum native_view_frame_notification_status_t {
+  NATIVE_VIEW_FRAME_NOTIFICATION_STATUS_NONE(0),
+  NATIVE_VIEW_FRAME_NOTIFICATION_STATUS_COMPLETED(1),
+  NATIVE_VIEW_FRAME_NOTIFICATION_STATUS_COALESCED(2),
+  NATIVE_VIEW_FRAME_NOTIFICATION_STATUS_WINDOW_HIDDEN(3),
+  NATIVE_VIEW_FRAME_NOTIFICATION_STATUS_WINDOW_MINIMIZED(4),
+  NATIVE_VIEW_FRAME_NOTIFICATION_STATUS_WINDOW_CLOSED(5),
+  NATIVE_VIEW_FRAME_NOTIFICATION_STATUS_VIEW_DETACHED(6),
+  NATIVE_VIEW_FRAME_NOTIFICATION_STATUS_UNSUPPORTED(7),
+  NATIVE_VIEW_FRAME_NOTIFICATION_STATUS_UNAVAILABLE(8);
+
+  final int value;
+  const native_view_frame_notification_status_t(this.value);
+  static native_view_frame_notification_status_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_view_frame_notification_status_t: $value',
         ),
       );
 }
@@ -2024,6 +2698,12 @@ final class native_text_measure_options_t extends Struct {
   external double line_spacing;
   @Double()
   external double tracking;
+  @UnsignedInt()
+  external int truncation_modeAsInt;
+  native_text_truncation_mode_t get truncation_mode =>
+      native_text_truncation_mode_t.fromValue(truncation_modeAsInt);
+  set truncation_mode(native_text_truncation_mode_t value) =>
+      truncation_modeAsInt = value.value;
 }
 
 final class native_font_metrics_options_t extends Struct {
@@ -2086,6 +2766,286 @@ final class native_text_run_t extends Struct {
   external int link_index;
 }
 
+final class native_text_layout_options_t extends Struct {
+  external Pointer<Char> font_family;
+  @Double()
+  external double font_size;
+  @Int()
+  external int font_weight;
+  @Bool()
+  external bool italic;
+  @Double()
+  external double max_width;
+  @Int()
+  external int line_limit;
+  @Double()
+  external double line_height;
+  @Double()
+  external double line_spacing;
+  @Double()
+  external double tracking;
+  @Double()
+  external double scale_factor;
+  @UnsignedInt()
+  external int text_alignmentAsInt;
+  native_text_alignment_t get text_alignment =>
+      native_text_alignment_t.fromValue(text_alignmentAsInt);
+  set text_alignment(native_text_alignment_t value) =>
+      text_alignmentAsInt = value.value;
+}
+
+final class native_text_layout_metrics_t extends Struct {
+  @Bool()
+  external bool valid;
+  @UnsignedInt()
+  external int backendAsInt;
+  native_view_backend_t get backend =>
+      native_view_backend_t.fromValue(backendAsInt);
+  set backend(native_view_backend_t value) => backendAsInt = value.value;
+  @Double()
+  external double scale_factor;
+  external native_size_t size;
+  @Int()
+  external int line_count;
+  @Double()
+  external double first_baseline;
+  @Double()
+  external double last_baseline;
+  external native_rectangle_t logical_bounds;
+  external native_rectangle_t ink_bounds;
+  external native_edge_insets_t content_insets;
+  external native_edge_insets_t clip_margins;
+}
+
+final class native_text_metrics_t extends Struct {
+  @Bool()
+  external bool valid;
+  @UnsignedInt()
+  external int backendAsInt;
+  native_view_backend_t get backend =>
+      native_view_backend_t.fromValue(backendAsInt);
+  set backend(native_view_backend_t value) => backendAsInt = value.value;
+  @UnsignedInt()
+  external int ink_sourceAsInt;
+  native_text_ink_metrics_source_t get ink_source =>
+      native_text_ink_metrics_source_t.fromValue(ink_sourceAsInt);
+  set ink_source(native_text_ink_metrics_source_t value) =>
+      ink_sourceAsInt = value.value;
+  @Bool()
+  external bool has_ink;
+  @Bool()
+  external bool is_truncated;
+  @Int()
+  external int line_count;
+  @Double()
+  external double first_baseline;
+  @Double()
+  external double last_baseline;
+  external native_rectangle_t layout_bounds;
+  external native_rectangle_t ink_bounds;
+  external native_rectangle_t clipped_ink_bounds;
+  external native_edge_insets_t ink_overhang;
+  external native_edge_insets_t safety_margin;
+  external native_size_t measured_size;
+}
+
+final class native_view_text_diagnostics_t extends Struct {
+  @Bool()
+  external bool is_text_control;
+  @Bool()
+  external bool available;
+  @Bool()
+  external bool is_secure;
+  external Pointer<Char> requested_font_family;
+  @Bool()
+  external bool has_actual_font_family;
+  external Pointer<Char> actual_font_family;
+  @Bool()
+  external bool has_font_fallback;
+  @Bool()
+  external bool is_font_fallback;
+  @Bool()
+  external bool has_actual_font_weight;
+  @Int()
+  external int actual_font_weight;
+  @Bool()
+  external bool has_actual_font_size;
+  @Double()
+  external double actual_font_size;
+  @Bool()
+  external bool has_line_count;
+  @Int()
+  external int line_count;
+  @Bool()
+  external bool has_baselines;
+  @Double()
+  external double first_baseline;
+  @Double()
+  external double last_baseline;
+  @Bool()
+  external bool has_ink_bounds;
+  external native_rectangle_t ink_bounds;
+  @Bool()
+  external bool has_layout_bounds;
+  external native_rectangle_t layout_bounds;
+  @Bool()
+  external bool has_truncation;
+  @Bool()
+  external bool is_truncated;
+}
+
+final class native_view_diagnostics_t extends Struct {
+  @Bool()
+  external bool valid;
+  @Bool()
+  external bool mounted;
+  @Bool()
+  external bool is_visible;
+  @native_view_id_t()
+  external int view_id;
+  @UnsignedInt()
+  external int requested_backendAsInt;
+  native_view_backend_t get requested_backend =>
+      native_view_backend_t.fromValue(requested_backendAsInt);
+  set requested_backend(native_view_backend_t value) =>
+      requested_backendAsInt = value.value;
+  @UnsignedInt()
+  external int actual_backendAsInt;
+  native_view_backend_t get actual_backend =>
+      native_view_backend_t.fromValue(actual_backendAsInt);
+  set actual_backend(native_view_backend_t value) =>
+      actual_backendAsInt = value.value;
+  @Bool()
+  external bool backend_fell_back;
+  external Pointer<Char> backend_name;
+  @Bool()
+  external bool has_window_scale_factor;
+  @Double()
+  external double window_scale_factor;
+  @Bool()
+  external bool has_requested_frame;
+  external native_rectangle_t requested_frame;
+  @Bool()
+  external bool has_actual_frame;
+  external native_rectangle_t actual_frame;
+  @Bool()
+  external bool has_bounds_in_root;
+  external native_rectangle_t bounds_in_root;
+  @Bool()
+  external bool has_visible_bounds;
+  external native_rectangle_t visible_bounds_in_root;
+  @Bool()
+  external bool has_screen_bounds;
+  external native_rectangle_t screen_bounds;
+  @Bool()
+  external bool has_visible_screen_bounds;
+  external native_rectangle_t visible_screen_bounds;
+  @Bool()
+  external bool clipped_by_parent;
+  @Bool()
+  external bool has_parent_clip_bounds;
+  external native_rectangle_t parent_clip_bounds_in_root;
+  @Bool()
+  external bool inside_scroll_viewport;
+  @Int()
+  external int scroll_viewport_depth;
+  @Bool()
+  external bool clipped_by_scroll_viewport;
+  @Bool()
+  external bool has_scroll_viewport_bounds;
+  external native_rectangle_t scroll_viewport_bounds_in_root;
+  @Bool()
+  external bool has_content_overflow;
+  @Bool()
+  external bool clipped_by_self_overflow;
+  @Bool()
+  external bool overflows_horizontally;
+  @Bool()
+  external bool overflows_vertically;
+  external native_view_text_diagnostics_t text;
+}
+
+final class native_control_measure_options_t extends Struct {
+  @UnsignedInt()
+  external int kindAsInt;
+  native_control_kind_t get kind => native_control_kind_t.fromValue(kindAsInt);
+  set kind(native_control_kind_t value) => kindAsInt = value.value;
+  external Pointer<Char> text;
+  external Pointer<Char> font_family;
+  @Double()
+  external double font_size;
+  @Int()
+  external int font_weight;
+  @Bool()
+  external bool italic;
+  @Bool()
+  external bool checked;
+  @Int()
+  external int selected_index;
+}
+
+final class native_control_measure_result_t extends Struct {
+  @Bool()
+  external bool valid;
+  @UnsignedInt()
+  external int backendAsInt;
+  native_view_backend_t get backend =>
+      native_view_backend_t.fromValue(backendAsInt);
+  set backend(native_view_backend_t value) => backendAsInt = value.value;
+  external native_size_t natural_size;
+  @Bool()
+  external bool has_minimum_size;
+  external native_size_t minimum_size;
+  @Bool()
+  external bool has_content_insets;
+  external native_edge_insets_t content_insets;
+  @Bool()
+  external bool has_baseline;
+  @Double()
+  external double baseline_from_top;
+  @Double()
+  external double scale_factor;
+}
+
+final class native_view_interaction_state_t extends Struct {
+  @UnsignedInt()
+  external int hoveredAsInt;
+  native_view_state_value_t get hovered =>
+      native_view_state_value_t.fromValue(hoveredAsInt);
+  set hovered(native_view_state_value_t value) => hoveredAsInt = value.value;
+  @UnsignedInt()
+  external int pressedAsInt;
+  native_view_state_value_t get pressed =>
+      native_view_state_value_t.fromValue(pressedAsInt);
+  set pressed(native_view_state_value_t value) => pressedAsInt = value.value;
+  @UnsignedInt()
+  external int disabledAsInt;
+  native_view_state_value_t get disabled =>
+      native_view_state_value_t.fromValue(disabledAsInt);
+  set disabled(native_view_state_value_t value) => disabledAsInt = value.value;
+  @UnsignedInt()
+  external int focusedAsInt;
+  native_view_state_value_t get focused =>
+      native_view_state_value_t.fromValue(focusedAsInt);
+  set focused(native_view_state_value_t value) => focusedAsInt = value.value;
+  @UnsignedInt()
+  external int window_focusedAsInt;
+  native_view_state_value_t get window_focused =>
+      native_view_state_value_t.fromValue(window_focusedAsInt);
+  set window_focused(native_view_state_value_t value) =>
+      window_focusedAsInt = value.value;
+  @UnsignedInt()
+  external int checkedAsInt;
+  native_view_state_value_t get checked =>
+      native_view_state_value_t.fromValue(checkedAsInt);
+  set checked(native_view_state_value_t value) => checkedAsInt = value.value;
+  @UnsignedInt()
+  external int selectedAsInt;
+  native_view_state_value_t get selected =>
+      native_view_state_value_t.fromValue(selectedAsInt);
+  set selected(native_view_state_value_t value) => selectedAsInt = value.value;
+}
+
 typedef native_view_t = Uint64;
 const int NATIVE_INVALID_VIEW = 0;
 
@@ -2109,18 +3069,20 @@ const int NATIVE_INVALID_IMAGE_VIEW = 0;
 enum native_view_event_type_t {
   NATIVE_VIEW_EVENT_TYPE_FOCUSED(0),
   NATIVE_VIEW_EVENT_TYPE_BLURRED(1),
-  NATIVE_VIEW_EVENT_TYPE_BUTTON_CLICKED(2),
-  NATIVE_VIEW_EVENT_TYPE_TEXT_FIELD_CHANGED(3),
-  NATIVE_VIEW_EVENT_TYPE_TEXT_FIELD_SUBMITTED(4),
-  NATIVE_VIEW_EVENT_TYPE_UPDATING(5),
-  NATIVE_VIEW_EVENT_TYPE_RESIZED(6),
-  NATIVE_VIEW_EVENT_TYPE_POINTER(7),
-  NATIVE_VIEW_EVENT_TYPE_SCROLL(8),
-  NATIVE_VIEW_EVENT_TYPE_KEY(9),
-  NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CHANGED(10),
-  NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_SUBMITTED(11),
-  NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CONTENT_HEIGHT_CHANGED(12),
-  NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_PASTE_REQUESTED(13);
+  NATIVE_VIEW_EVENT_TYPE_INTERACTION_STATE_CHANGED(2),
+  NATIVE_VIEW_EVENT_TYPE_BUTTON_CLICKED(3),
+  NATIVE_VIEW_EVENT_TYPE_TEXT_FIELD_CHANGED(4),
+  NATIVE_VIEW_EVENT_TYPE_TEXT_FIELD_SUBMITTED(5),
+  NATIVE_VIEW_EVENT_TYPE_UPDATING(6),
+  NATIVE_VIEW_EVENT_TYPE_RESIZED(7),
+  NATIVE_VIEW_EVENT_TYPE_POINTER(8),
+  NATIVE_VIEW_EVENT_TYPE_SCROLL(9),
+  NATIVE_VIEW_EVENT_TYPE_KEY(10),
+  NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CHANGED(11),
+  NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_SUBMITTED(12),
+  NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CONTENT_HEIGHT_CHANGED(13),
+  NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_PASTE_REQUESTED(14),
+  NATIVE_VIEW_EVENT_TYPE_FRAME_NOTIFICATION(15);
 
   final int value;
   const native_view_event_type_t(this.value);
@@ -2144,6 +3106,8 @@ final class native_view_event_t extends Struct {
 }
 
 final class _native_view_event_data_t extends Union {
+  external _native_view_event_interaction_state_changed_t
+  interaction_state_changed;
   external _native_view_event_text_field_changed_t text_field_changed;
   external _native_view_event_resized_t resized;
   external _native_view_event_pointer_t pointer;
@@ -2154,6 +3118,11 @@ final class _native_view_event_data_t extends Union {
   text_view_content_height_changed;
   external _native_view_event_text_view_paste_requested_t
   text_view_paste_requested;
+  external _native_view_event_frame_notification_t frame_notification;
+}
+
+final class _native_view_event_interaction_state_changed_t extends Struct {
+  external native_view_interaction_state_t state;
 }
 
 final class _native_view_event_text_field_changed_t extends Struct {
@@ -2218,6 +3187,36 @@ final class _native_view_event_text_view_content_height_changed_t
 final class _native_view_event_text_view_paste_requested_t extends Struct {
   @native_event_request_t()
   external int request;
+}
+
+final class _native_view_event_frame_notification_t extends Struct {
+  @UnsignedLongLong()
+  external int update_id;
+  @UnsignedLongLong()
+  external int presented_update_id;
+  @UnsignedInt()
+  external int backendAsInt;
+  native_view_backend_t get backend =>
+      native_view_backend_t.fromValue(backendAsInt);
+  set backend(native_view_backend_t value) => backendAsInt = value.value;
+  @UnsignedInt()
+  external int requested_stageAsInt;
+  native_view_frame_stage_t get requested_stage =>
+      native_view_frame_stage_t.fromValue(requested_stageAsInt);
+  set requested_stage(native_view_frame_stage_t value) =>
+      requested_stageAsInt = value.value;
+  @UnsignedInt()
+  external int reached_stageAsInt;
+  native_view_frame_stage_t get reached_stage =>
+      native_view_frame_stage_t.fromValue(reached_stageAsInt);
+  set reached_stage(native_view_frame_stage_t value) =>
+      reached_stageAsInt = value.value;
+  @UnsignedInt()
+  external int statusAsInt;
+  native_view_frame_notification_status_t get status =>
+      native_view_frame_notification_status_t.fromValue(statusAsInt);
+  set status(native_view_frame_notification_status_t value) =>
+      statusAsInt = value.value;
 }
 
 typedef native_view_event_callback_t =
@@ -2285,6 +3284,36 @@ typedef native_virtual_list_set_scrolled_handler_callback_t =
 typedef native_virtual_list_t = Uint64;
 const int NATIVE_INVALID_VIRTUAL_LIST = 0;
 
+enum native_stroke_line_cap_t {
+  NATIVE_STROKE_LINE_CAP_BUTT(0),
+  NATIVE_STROKE_LINE_CAP_ROUND(1),
+  NATIVE_STROKE_LINE_CAP_SQUARE(2);
+
+  final int value;
+  const native_stroke_line_cap_t(this.value);
+  static native_stroke_line_cap_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_stroke_line_cap_t: $value',
+    ),
+  );
+}
+
+enum native_stroke_line_join_t {
+  NATIVE_STROKE_LINE_JOIN_MITER(0),
+  NATIVE_STROKE_LINE_JOIN_ROUND(1),
+  NATIVE_STROKE_LINE_JOIN_BEVEL(2);
+
+  final int value;
+  const native_stroke_line_join_t(this.value);
+  static native_stroke_line_join_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_stroke_line_join_t: $value',
+    ),
+  );
+}
+
 final class native_path_command_t extends Struct {
   @Int()
   external int op;
@@ -2306,6 +3335,31 @@ final class native_gradient_stop_t extends Struct {
   external native_color_t color;
   @Double()
   external double location;
+}
+
+final class native_stroke_dash_t extends Struct {
+  @Double()
+  external double length;
+}
+
+final class native_canvas_stroke_style_t extends Struct {
+  @Double()
+  external double width;
+  @UnsignedInt()
+  external int line_capAsInt;
+  native_stroke_line_cap_t get line_cap =>
+      native_stroke_line_cap_t.fromValue(line_capAsInt);
+  set line_cap(native_stroke_line_cap_t value) => line_capAsInt = value.value;
+  @UnsignedInt()
+  external int line_joinAsInt;
+  native_stroke_line_join_t get line_join =>
+      native_stroke_line_join_t.fromValue(line_joinAsInt);
+  set line_join(native_stroke_line_join_t value) =>
+      line_joinAsInt = value.value;
+  @Double()
+  external double miter_limit;
+  @Double()
+  external double dash_phase;
 }
 
 typedef native_canvas_view_t = Uint64;
@@ -2626,7 +3680,11 @@ enum native_window_event_type_t {
   NATIVE_WINDOW_EVENT_TYPE_SCALE_FACTOR_CHANGED(16),
   NATIVE_WINDOW_EVENT_TYPE_DISMISS_REQUESTED(17),
   NATIVE_WINDOW_EVENT_TYPE_MODIFIERS_CHANGED(18),
-  NATIVE_WINDOW_EVENT_TYPE_SAFE_AREA_INSETS_CHANGED(19);
+  NATIVE_WINDOW_EVENT_TYPE_SAFE_AREA_INSETS_CHANGED(19),
+  NATIVE_WINDOW_EVENT_TYPE_BECAME_KEY(20),
+  NATIVE_WINDOW_EVENT_TYPE_RESIGNED_KEY(21),
+  NATIVE_WINDOW_EVENT_TYPE_BECAME_MAIN(22),
+  NATIVE_WINDOW_EVENT_TYPE_RESIGNED_MAIN(23);
 
   final int value;
   const native_window_event_type_t(this.value);
@@ -4508,12 +5566,166 @@ external int native_system_typography_add_listener_async(
 );
 @Native<Bool Function(native_listener_id_t)>()
 external bool native_system_typography_remove_listener(int listener_id);
+@Native<Void Function(Pointer<native_system_color_entry_t>)>()
+external void native_system_color_entry_free(
+  Pointer<native_system_color_entry_t> value,
+);
+@Native<
+  native_system_color_entry_t Function(
+    native_system_colors_snapshot_t,
+    UnsignedInt,
+  )
+>(symbol: 'native_system_colors_snapshot_get_color')
+external native_system_color_entry_t _native_system_colors_snapshot_get_color(
+  native_system_colors_snapshot_t system_colors_snapshot,
+  int role,
+);
+native_system_color_entry_t native_system_colors_snapshot_get_color(
+  native_system_colors_snapshot_t system_colors_snapshot,
+  native_system_color_role_t role,
+) => _native_system_colors_snapshot_get_color(
+  system_colors_snapshot,
+  role.value,
+);
+@Native<Void Function(Pointer<native_system_colors_snapshot_t>)>()
+external void native_system_colors_snapshot_free(
+  Pointer<native_system_colors_snapshot_t> value,
+);
+@Native<Bool Function()>()
+external bool native_system_colors_is_supported();
+@Native<Bool Function(UnsignedInt)>(
+  symbol: 'native_system_colors_is_backend_supported',
+)
+external bool _native_system_colors_is_backend_supported(int backend);
+bool native_system_colors_is_backend_supported(
+  native_system_color_backend_t backend,
+) => _native_system_colors_is_backend_supported(backend.value);
+@Native<Bool Function(UnsignedInt)>(
+  symbol: 'native_system_colors_is_per_window_appearance_supported',
+)
+external bool _native_system_colors_is_per_window_appearance_supported(
+  int backend,
+);
+bool native_system_colors_is_per_window_appearance_supported(
+  native_system_color_backend_t backend,
+) => _native_system_colors_is_per_window_appearance_supported(backend.value);
+@Native<native_system_colors_snapshot_t Function(UnsignedInt)>(
+  symbol: 'native_system_colors_get_system_snapshot',
+)
+external native_system_colors_snapshot_t
+_native_system_colors_get_system_snapshot(int backend);
+native_system_colors_snapshot_t native_system_colors_get_system_snapshot(
+  native_system_color_backend_t backend,
+) => _native_system_colors_get_system_snapshot(backend.value);
+@Native<native_system_colors_snapshot_t Function(native_window_t, UnsignedInt)>(
+  symbol: 'native_system_colors_get_window_snapshot',
+)
+external native_system_colors_snapshot_t
+_native_system_colors_get_window_snapshot(int window, int backend);
+native_system_colors_snapshot_t native_system_colors_get_window_snapshot(
+  int window,
+  native_system_color_backend_t backend,
+) => _native_system_colors_get_window_snapshot(window, backend.value);
+@Native<native_system_color_entry_t Function(UnsignedInt, UnsignedInt)>(
+  symbol: 'native_system_colors_get_system_color',
+)
+external native_system_color_entry_t _native_system_colors_get_system_color(
+  int role,
+  int backend,
+);
+native_system_color_entry_t native_system_colors_get_system_color(
+  native_system_color_role_t role,
+  native_system_color_backend_t backend,
+) => _native_system_colors_get_system_color(role.value, backend.value);
+@Native<
+  native_system_color_entry_t Function(
+    native_window_t,
+    UnsignedInt,
+    UnsignedInt,
+  )
+>(symbol: 'native_system_colors_get_window_color')
+external native_system_color_entry_t _native_system_colors_get_window_color(
+  int window,
+  int role,
+  int backend,
+);
+native_system_color_entry_t native_system_colors_get_window_color(
+  int window,
+  native_system_color_role_t role,
+  native_system_color_backend_t backend,
+) => _native_system_colors_get_window_color(window, role.value, backend.value);
+@Native<Bool Function(native_window_t, UnsignedInt)>(
+  symbol: 'native_system_colors_observe_window',
+)
+external bool _native_system_colors_observe_window(int window, int backend);
+bool native_system_colors_observe_window(
+  int window,
+  native_system_color_backend_t backend,
+) => _native_system_colors_observe_window(window, backend.value);
+@Native<Bool Function(native_window_id_t)>()
+external bool native_system_colors_unobserve_window(int window_id);
+@Native<Bool Function(native_window_id_t)>()
+external bool native_system_colors_is_observing_window(int window_id);
+@Native<Bool Function()>()
+external bool native_system_colors_refresh();
+@Native<Bool Function(native_window_t, UnsignedInt)>(
+  symbol: 'native_system_colors_refresh_window',
+)
+external bool _native_system_colors_refresh_window(int window, int backend);
+bool native_system_colors_refresh_window(
+  int window,
+  native_system_color_backend_t backend,
+) => _native_system_colors_refresh_window(window, backend.value);
+@Native<
+  native_listener_id_t Function(
+    native_system_colors_event_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_system_colors_add_listener(
+  native_system_colors_event_callback_t callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<
+  native_listener_id_t Function(
+    native_system_colors_event_callback_t_async,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_system_colors_add_listener_async(
+  native_system_colors_event_callback_t_async callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<Bool Function(native_listener_id_t)>()
+external bool native_system_colors_remove_listener(int listener_id);
 @Native<Void Function(Pointer<native_font_family_info_t>)>()
 external void native_font_family_info_free(
   Pointer<native_font_family_info_t> value,
 );
+@Native<Void Function(Pointer<native_font_match_options_t>)>()
+external void native_font_match_options_free(
+  Pointer<native_font_match_options_t> value,
+);
+@Native<Void Function(Pointer<native_font_match_result_t>)>()
+external void native_font_match_result_free(
+  Pointer<native_font_match_result_t> value,
+);
+@Native<Void Function(Pointer<native_font_face_info_t>)>()
+external void native_font_face_info_free(
+  Pointer<native_font_face_info_t> value,
+);
+@Native<Void Function(Pointer<native_font_family_capabilities_t>)>()
+external void native_font_family_capabilities_free(
+  Pointer<native_font_family_capabilities_t> value,
+);
 @Native<Bool Function()>()
 external bool native_font_manager_is_supported();
+@Native<Bool Function()>()
+external bool native_font_manager_is_font_matching_supported();
 @Native<native_string_list_t Function()>()
 external native_string_list_t native_font_manager_get_families();
 @Native<native_string_map_t Function()>()
@@ -4524,6 +5736,18 @@ external native_font_family_info_t native_font_manager_get_family_info(
 );
 @Native<Bool Function(Pointer<Char>)>()
 external bool native_font_manager_has_family(Pointer<Char> family_name);
+@Native<native_font_match_result_t Function(native_font_match_options_t)>()
+external native_font_match_result_t native_font_manager_resolve_font(
+  native_font_match_options_t options,
+);
+@Native<native_font_family_capabilities_t Function(Pointer<Char>)>()
+external native_font_family_capabilities_t
+native_font_manager_get_family_capabilities(Pointer<Char> family_name);
+@Native<native_font_face_info_t Function(Pointer<Char>, UnsignedLong)>()
+external native_font_face_info_t native_font_manager_get_family_face_at(
+  Pointer<Char> family_name,
+  int index,
+);
 @Native<Bool Function()>()
 external bool native_font_manager_refresh();
 @Native<
@@ -5249,6 +6473,14 @@ native_capture_source_type_t native_capture_source_get_type(
 external Pointer<Char> native_capture_source_get_name(int capture_source);
 @Native<Void Function(native_capture_source_t)>()
 external void native_capture_source_free(int capture_source);
+@Native<Void Function(Pointer<native_view_capture_options_t>)>()
+external void native_view_capture_options_free(
+  Pointer<native_view_capture_options_t> value,
+);
+@Native<Void Function(Pointer<native_view_capture_result_t>)>()
+external void native_view_capture_result_free(
+  Pointer<native_view_capture_result_t> value,
+);
 @Native<Void Function(Pointer<native_capture_source_selection_options_t>)>()
 external void native_capture_source_selection_options_free(
   Pointer<native_capture_source_selection_options_t> value,
@@ -5304,6 +6536,47 @@ external void native_screen_capturer_capture(
   Pointer<Void> callback_user_data,
   native_release_user_data_t callback_release_user_data,
 );
+@Native<Bool Function(UnsignedInt)>(
+  symbol: 'native_screen_capturer_is_view_capture_supported',
+)
+external bool _native_screen_capturer_is_view_capture_supported(int method);
+bool native_screen_capturer_is_view_capture_supported(
+  native_view_capture_method_t method,
+) => _native_screen_capturer_is_view_capture_supported(method.value);
+@Native<Bool Function(UnsignedInt, UnsignedInt)>(
+  symbol: 'native_screen_capturer_is_view_capture_supported_for_backend',
+)
+external bool _native_screen_capturer_is_view_capture_supported_for_backend(
+  int backend,
+  int method,
+);
+bool native_screen_capturer_is_view_capture_supported_for_backend(
+  native_view_backend_t backend,
+  native_view_capture_method_t method,
+) => _native_screen_capturer_is_view_capture_supported_for_backend(
+  backend.value,
+  method.value,
+);
+@Native<
+  native_view_capture_request_id_t Function(
+    native_view_t,
+    native_view_capture_options_t,
+    native_screen_capturer_capture_view_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_screen_capturer_capture_view(
+  int view,
+  native_view_capture_options_t options,
+  native_screen_capturer_capture_view_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<Bool Function(native_view_capture_request_id_t)>()
+external bool native_screen_capturer_cancel_view_capture(int request_id);
+@Native<Bool Function(native_view_capture_request_id_t)>()
+external bool native_screen_capturer_is_view_capture_pending(int request_id);
 @Native<Void Function(Pointer<native_screen_recording_options_t>)>()
 external void native_screen_recording_options_free(
   Pointer<native_screen_recording_options_t> value,
@@ -5529,6 +6802,36 @@ external void native_view_frame_update_free(
 );
 @Native<Void Function(Pointer<native_text_run_t>)>()
 external void native_text_run_free(Pointer<native_text_run_t> value);
+@Native<Void Function(Pointer<native_text_layout_options_t>)>()
+external void native_text_layout_options_free(
+  Pointer<native_text_layout_options_t> value,
+);
+@Native<Void Function(Pointer<native_text_layout_metrics_t>)>()
+external void native_text_layout_metrics_free(
+  Pointer<native_text_layout_metrics_t> value,
+);
+@Native<Void Function(Pointer<native_text_metrics_t>)>()
+external void native_text_metrics_free(Pointer<native_text_metrics_t> value);
+@Native<Void Function(Pointer<native_view_text_diagnostics_t>)>()
+external void native_view_text_diagnostics_free(
+  Pointer<native_view_text_diagnostics_t> value,
+);
+@Native<Void Function(Pointer<native_view_diagnostics_t>)>()
+external void native_view_diagnostics_free(
+  Pointer<native_view_diagnostics_t> value,
+);
+@Native<Void Function(Pointer<native_control_measure_options_t>)>()
+external void native_control_measure_options_free(
+  Pointer<native_control_measure_options_t> value,
+);
+@Native<Void Function(Pointer<native_control_measure_result_t>)>()
+external void native_control_measure_result_free(
+  Pointer<native_control_measure_result_t> value,
+);
+@Native<Void Function(Pointer<native_view_interaction_state_t>)>()
+external void native_view_interaction_state_free(
+  Pointer<native_view_interaction_state_t> value,
+);
 @Native<native_view_t Function()>()
 external int native_view_create();
 @Native<native_view_t Function(Pointer<Void>)>()
@@ -5547,6 +6850,16 @@ bool native_view_set_default_backend(native_view_backend_t backend) =>
 external int _native_view_get_default_backend();
 native_view_backend_t native_view_get_default_backend() =>
     native_view_backend_t.fromValue(_native_view_get_default_backend());
+@Native<UnsignedInt Function(UnsignedInt, UnsignedInt)>(
+  symbol: 'native_view_get_backend_feature_support',
+)
+external int _native_view_get_backend_feature_support(int backend, int feature);
+native_view_feature_support_t native_view_get_backend_feature_support(
+  native_view_backend_t backend,
+  native_view_feature_t feature,
+) => native_view_feature_support_t.fromValue(
+  _native_view_get_backend_feature_support(backend.value, feature.value),
+);
 @Native<Void Function()>()
 external void native_view_begin_updates();
 @Native<Void Function(Bool)>()
@@ -5563,22 +6876,100 @@ external native_size_t native_view_measure_text(
   Pointer<Char> text,
   native_text_measure_options_t options,
 );
+@Native<
+  native_text_metrics_t Function(Pointer<Char>, native_text_measure_options_t)
+>()
+external native_text_metrics_t native_view_measure_text_metrics(
+  Pointer<Char> text,
+  native_text_measure_options_t options,
+);
 @Native<native_font_metrics_t Function(native_font_metrics_options_t)>()
 external native_font_metrics_t native_view_measure_font_metrics(
   native_font_metrics_options_t options,
 );
+@Native<
+  native_text_layout_metrics_t Function(
+    Pointer<Char>,
+    native_text_layout_options_t,
+  )
+>()
+external native_text_layout_metrics_t native_view_measure_text_layout(
+  Pointer<Char> text,
+  native_text_layout_options_t options,
+);
+@Native<
+  native_text_layout_metrics_t Function(
+    Pointer<native_text_run_t>,
+    Size,
+    native_text_layout_options_t,
+  )
+>()
+external native_text_layout_metrics_t native_view_measure_text_runs_layout(
+  Pointer<native_text_run_t> runs,
+  int runs_count,
+  native_text_layout_options_t options,
+);
+@Native<
+  native_control_measure_result_t Function(
+    native_control_measure_options_t,
+    native_string_list_t,
+    native_window_t,
+  )
+>()
+external native_control_measure_result_t native_view_measure_control(
+  native_control_measure_options_t options,
+  native_string_list_t items,
+  int window,
+);
+@Native<Void Function()>()
+external void native_view_release_control_measure_resources();
 @Native<Bool Function(native_view_t)>()
 external bool native_view_request_update(int view);
 @Native<Void Function(native_view_t)>()
 external void native_view_cancel_update(int view);
 @Native<Bool Function(native_view_t)>()
 external bool native_view_is_update_pending(int view);
+@Native<UnsignedInt Function(native_view_t)>(
+  symbol: 'native_view_get_guaranteed_frame_stage',
+)
+external int _native_view_get_guaranteed_frame_stage(int view);
+native_view_frame_stage_t native_view_get_guaranteed_frame_stage(int view) =>
+    native_view_frame_stage_t.fromValue(
+      _native_view_get_guaranteed_frame_stage(view),
+    );
+@Native<UnsignedLongLong Function(native_view_t, UnsignedInt)>(
+  symbol: 'native_view_request_frame_notification',
+)
+external int _native_view_request_frame_notification(
+  int view,
+  int required_stage,
+);
+int native_view_request_frame_notification(
+  int view,
+  native_view_frame_stage_t required_stage,
+) => _native_view_request_frame_notification(view, required_stage.value);
+@Native<Bool Function(native_view_t, UnsignedLongLong)>()
+external bool native_view_cancel_frame_notification(int view, int update_id);
+@Native<Void Function(native_view_t)>()
+external void native_view_cancel_all_frame_notifications(int view);
+@Native<Bool Function(native_view_t)>()
+external bool native_view_has_pending_frame_notifications(int view);
 @Native<native_view_id_t Function(native_view_t)>()
 external int native_view_get_id(int view);
 @Native<UnsignedInt Function(native_view_t)>(symbol: 'native_view_get_backend')
 external int _native_view_get_backend(int view);
 native_view_backend_t native_view_get_backend(int view) =>
     native_view_backend_t.fromValue(_native_view_get_backend(view));
+@Native<UnsignedInt Function(native_view_t, UnsignedInt)>(
+  symbol: 'native_view_get_feature_support',
+)
+external int _native_view_get_feature_support(int view, int feature);
+native_view_feature_support_t native_view_get_feature_support(
+  int view,
+  native_view_feature_t feature,
+) => native_view_feature_support_t.fromValue(
+  _native_view_get_feature_support(view, feature.value),
+);
 @Native<Void Function(native_view_t, native_view_t)>()
 external void native_view_add_subview(int view, int subview);
 @Native<Void Function(native_view_t, UnsignedLong, native_view_t)>()
@@ -5605,6 +6996,8 @@ external void native_view_set_frame(int view, native_rectangle_t frame);
 external native_rectangle_t native_view_get_frame(int view);
 @Native<native_rectangle_t Function(native_view_t)>()
 external native_rectangle_t native_view_get_bounds_in_root(int view);
+@Native<native_view_diagnostics_t Function(native_view_t)>()
+external native_view_diagnostics_t native_view_get_diagnostics(int view);
 @Native<Void Function(native_view_t, native_size_t)>()
 external void native_view_set_preferred_size(int view, native_size_t size);
 @Native<native_size_t Function(native_view_t)>()
@@ -5741,6 +7134,10 @@ external void native_view_focus(int view);
 external void native_view_blur(int view);
 @Native<Bool Function(native_view_t)>()
 external bool native_view_is_focused(int view);
+@Native<native_view_interaction_state_t Function(native_view_t)>()
+external native_view_interaction_state_t native_view_get_interaction_state(
+  int view,
+);
 @Native<Pointer<Void> Function(native_view_t)>()
 external Pointer<Void> native_view_get_native_object(int view);
 @Native<Void Function(native_view_t)>()
@@ -5815,10 +7212,50 @@ void native_label_set_text_alignment(
 external int _native_label_get_text_alignment(int label);
 native_text_alignment_t native_label_get_text_alignment(int label) =>
     native_text_alignment_t.fromValue(_native_label_get_text_alignment(label));
+@Native<Void Function(native_label_t, UnsignedInt)>(
+  symbol: 'native_label_set_text_vertical_alignment',
+)
+external void _native_label_set_text_vertical_alignment(
+  int label,
+  int alignment,
+);
+void native_label_set_text_vertical_alignment(
+  int label,
+  native_text_vertical_alignment_t alignment,
+) => _native_label_set_text_vertical_alignment(label, alignment.value);
+@Native<UnsignedInt Function(native_label_t)>(
+  symbol: 'native_label_get_text_vertical_alignment',
+)
+external int _native_label_get_text_vertical_alignment(int label);
+native_text_vertical_alignment_t native_label_get_text_vertical_alignment(
+  int label,
+) => native_text_vertical_alignment_t.fromValue(
+  _native_label_get_text_vertical_alignment(label),
+);
+@Native<native_text_layout_metrics_t Function(native_label_t)>()
+external native_text_layout_metrics_t native_label_get_text_layout_metrics(
+  int label,
+);
 @Native<Void Function(native_label_t, Int)>()
 external void native_label_set_line_limit(int label, int limit);
 @Native<Int Function(native_label_t)>()
 external int native_label_get_line_limit(int label);
+@Native<Void Function(native_label_t, UnsignedInt)>(
+  symbol: 'native_label_set_truncation_mode',
+)
+external void _native_label_set_truncation_mode(int label, int mode);
+void native_label_set_truncation_mode(
+  int label,
+  native_text_truncation_mode_t mode,
+) => _native_label_set_truncation_mode(label, mode.value);
+@Native<UnsignedInt Function(native_label_t)>(
+  symbol: 'native_label_get_truncation_mode',
+)
+external int _native_label_get_truncation_mode(int label);
+native_text_truncation_mode_t native_label_get_truncation_mode(int label) =>
+    native_text_truncation_mode_t.fromValue(
+      _native_label_get_truncation_mode(label),
+    );
 @Native<Void Function(native_label_t, Double)>()
 external void native_label_set_line_height(int label, double height);
 @Native<Double Function(native_label_t)>()
@@ -6362,8 +7799,16 @@ external void native_virtual_list_free(int virtual_list);
 external void native_path_command_free(Pointer<native_path_command_t> value);
 @Native<Void Function(Pointer<native_gradient_stop_t>)>()
 external void native_gradient_stop_free(Pointer<native_gradient_stop_t> value);
+@Native<Void Function(Pointer<native_stroke_dash_t>)>()
+external void native_stroke_dash_free(Pointer<native_stroke_dash_t> value);
+@Native<Void Function(Pointer<native_canvas_stroke_style_t>)>()
+external void native_canvas_stroke_style_free(
+  Pointer<native_canvas_stroke_style_t> value,
+);
 @Native<native_canvas_view_t Function()>()
 external int native_canvas_view_create();
+@Native<Bool Function()>()
+external bool native_canvas_view_is_antialiasing_control_supported();
 @Native<
   Void Function(
     native_canvas_view_t,
@@ -6390,6 +7835,37 @@ external void native_canvas_view_set_stroke(
   int canvas_view,
   native_color_t color,
   double width,
+);
+@Native<
+  Void Function(
+    native_canvas_view_t,
+    native_color_t,
+    native_canvas_stroke_style_t,
+    Pointer<native_stroke_dash_t>,
+    Size,
+  )
+>()
+external void native_canvas_view_set_stroke_style(
+  int canvas_view,
+  native_color_t color,
+  native_canvas_stroke_style_t style,
+  Pointer<native_stroke_dash_t> dashes,
+  int dashes_count,
+);
+@Native<native_canvas_stroke_style_t Function(native_canvas_view_t)>()
+external native_canvas_stroke_style_t native_canvas_view_get_stroke_style(
+  int canvas_view,
+);
+@Native<native_color_t Function(native_canvas_view_t)>()
+external native_color_t native_canvas_view_get_stroke_color(int canvas_view);
+@Native<Bool Function(native_canvas_view_t)>()
+external bool native_canvas_view_has_stroke(int canvas_view);
+@Native<UnsignedLong Function(native_canvas_view_t)>()
+external int native_canvas_view_get_stroke_dash_count(int canvas_view);
+@Native<Double Function(native_canvas_view_t, UnsignedLong)>()
+external double native_canvas_view_get_stroke_dash_at(
+  int canvas_view,
+  int index,
 );
 @Native<Void Function(native_canvas_view_t)>()
 external void native_canvas_view_clear_stroke(int canvas_view);
@@ -6445,6 +7921,13 @@ external void native_canvas_view_set_angular_gradient(
   Pointer<native_gradient_stop_t> stops,
   int stops_count,
 );
+@Native<Bool Function(native_canvas_view_t, Bool)>()
+external bool native_canvas_view_set_antialiased(
+  int canvas_view,
+  bool is_antialiased,
+);
+@Native<Bool Function(native_canvas_view_t)>()
+external bool native_canvas_view_is_antialiased(int canvas_view);
 @Native<Void Function(native_canvas_view_t)>()
 external void native_canvas_view_clear_drawing(int canvas_view);
 @Native<Void Function(native_canvas_view_t)>()
@@ -6765,6 +8248,14 @@ external void native_window_focus(int window);
 external void native_window_blur(int window);
 @Native<Bool Function(native_window_t)>()
 external bool native_window_is_focused(int window);
+@Native<Bool Function(native_window_t)>()
+external bool native_window_is_key_window(int window);
+@Native<Bool Function()>()
+external bool native_window_is_key_window_supported();
+@Native<Bool Function(native_window_t)>()
+external bool native_window_is_main_window(int window);
+@Native<Bool Function()>()
+external bool native_window_is_main_window_supported();
 @Native<UnsignedInt Function(native_window_t)>()
 external int native_window_get_current_modifiers(int window);
 @Native<Bool Function(native_window_t)>()
@@ -6871,6 +8362,8 @@ external native_point_t native_window_screen_to_client(
 );
 @Native<native_edge_insets_t Function(native_window_t)>()
 external native_edge_insets_t native_window_get_frame_insets(int window);
+@Native<Double Function(native_window_t)>()
+external double native_window_get_scale_factor(int window);
 @Native<Void Function(native_window_t, native_size_t, Bool)>()
 external void native_window_set_size(
   int window,
@@ -7366,6 +8859,12 @@ external int native_window_manager_get(int id);
 external native_window_list_t native_window_manager_get_all();
 @Native<native_window_t Function()>()
 external int native_window_manager_get_current();
+@Native<native_window_t Function()>()
+external int native_window_manager_get_focused();
+@Native<native_window_t Function()>()
+external int native_window_manager_get_key_window();
+@Native<native_window_t Function()>()
+external int native_window_manager_get_main_window();
 @Native<native_window_t Function(native_point_t, native_window_id_t)>()
 external int native_window_manager_get_window_at_point(
   native_point_t point,

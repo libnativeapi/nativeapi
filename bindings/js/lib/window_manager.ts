@@ -21,6 +21,18 @@ export class WindowManager {
     return wrapHandle(Window, native.native_window_manager_get_current());
   }
 
+  static getFocused(): Window | null {
+    return wrapHandle(Window, native.native_window_manager_get_focused());
+  }
+
+  static getKeyWindow(): Window | null {
+    return wrapHandle(Window, native.native_window_manager_get_key_window());
+  }
+
+  static getMainWindow(): Window | null {
+    return wrapHandle(Window, native.native_window_manager_get_main_window());
+  }
+
   static getWindowAtPoint(point: Point, excludedWindowId: WindowId): Window | null {
     return wrapHandle(Window, native.native_window_manager_get_window_at_point(point, excludedWindowId));
   }

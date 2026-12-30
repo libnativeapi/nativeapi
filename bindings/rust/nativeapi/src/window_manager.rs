@@ -44,6 +44,24 @@ impl WindowManager {
         }
     }
 
+    pub fn get_focused() -> Option<Window> {
+        unsafe {
+            Window::from_raw(cnativeapi::native_window_manager_get_focused())
+        }
+    }
+
+    pub fn get_key_window() -> Option<Window> {
+        unsafe {
+            Window::from_raw(cnativeapi::native_window_manager_get_key_window())
+        }
+    }
+
+    pub fn get_main_window() -> Option<Window> {
+        unsafe {
+            Window::from_raw(cnativeapi::native_window_manager_get_main_window())
+        }
+    }
+
     pub fn get_window_at_point(point: &Point, excluded_window_id: WindowId) -> Option<Window> {
         let point_raw = point.to_raw();
         unsafe {

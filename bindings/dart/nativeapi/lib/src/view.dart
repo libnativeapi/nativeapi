@@ -39,6 +39,20 @@ extension TextAlignmentNativeRaw on TextAlignment {
       c.native_text_alignment_t.fromValue(value);
 }
 
+/// Raw C enum conversion for [TextVerticalAlignment].
+extension TextVerticalAlignmentNativeRaw on TextVerticalAlignment {
+  /// The corresponding raw C enum value.
+  c.native_text_vertical_alignment_t get raw =>
+      c.native_text_vertical_alignment_t.fromValue(value);
+}
+
+/// Raw C enum conversion for [TextTruncationMode].
+extension TextTruncationModeNativeRaw on TextTruncationMode {
+  /// The corresponding raw C enum value.
+  c.native_text_truncation_mode_t get raw =>
+      c.native_text_truncation_mode_t.fromValue(value);
+}
+
 /// Raw C enum conversion for [ViewCursor].
 extension ViewCursorNativeRaw on ViewCursor {
   /// The corresponding raw C enum value.
@@ -51,6 +65,32 @@ extension ViewBackendNativeRaw on ViewBackend {
   c.native_view_backend_t get raw => c.native_view_backend_t.fromValue(value);
 }
 
+/// Raw C enum conversion for [TextInkMetricsSource].
+extension TextInkMetricsSourceNativeRaw on TextInkMetricsSource {
+  /// The corresponding raw C enum value.
+  c.native_text_ink_metrics_source_t get raw =>
+      c.native_text_ink_metrics_source_t.fromValue(value);
+}
+
+/// Raw C enum conversion for [ViewFeature].
+extension ViewFeatureNativeRaw on ViewFeature {
+  /// The corresponding raw C enum value.
+  c.native_view_feature_t get raw => c.native_view_feature_t.fromValue(value);
+}
+
+/// Raw C enum conversion for [ViewFeatureSupport].
+extension ViewFeatureSupportNativeRaw on ViewFeatureSupport {
+  /// The corresponding raw C enum value.
+  c.native_view_feature_support_t get raw =>
+      c.native_view_feature_support_t.fromValue(value);
+}
+
+/// Raw C enum conversion for [ControlKind].
+extension ControlKindNativeRaw on ControlKind {
+  /// The corresponding raw C enum value.
+  c.native_control_kind_t get raw => c.native_control_kind_t.fromValue(value);
+}
+
 /// Raw C enum conversion for [ViewPointerEventKind].
 extension ViewPointerEventKindNativeRaw on ViewPointerEventKind {
   /// The corresponding raw C enum value.
@@ -58,11 +98,32 @@ extension ViewPointerEventKindNativeRaw on ViewPointerEventKind {
       c.native_view_pointer_event_kind_t.fromValue(value);
 }
 
+/// Raw C enum conversion for [ViewStateValue].
+extension ViewStateValueNativeRaw on ViewStateValue {
+  /// The corresponding raw C enum value.
+  c.native_view_state_value_t get raw =>
+      c.native_view_state_value_t.fromValue(value);
+}
+
 /// Raw C enum conversion for [TextViewSubmitMode].
 extension TextViewSubmitModeNativeRaw on TextViewSubmitMode {
   /// The corresponding raw C enum value.
   c.native_text_view_submit_mode_t get raw =>
       c.native_text_view_submit_mode_t.fromValue(value);
+}
+
+/// Raw C enum conversion for [ViewFrameStage].
+extension ViewFrameStageNativeRaw on ViewFrameStage {
+  /// The corresponding raw C enum value.
+  c.native_view_frame_stage_t get raw =>
+      c.native_view_frame_stage_t.fromValue(value);
+}
+
+/// Raw C enum conversion for [ViewFrameNotificationStatus].
+extension ViewFrameNotificationStatusNativeRaw on ViewFrameNotificationStatus {
+  /// The corresponding raw C enum value.
+  c.native_view_frame_notification_status_t get raw =>
+      c.native_view_frame_notification_status_t.fromValue(value);
 }
 
 /// A UTF-16 code-unit selection or caret range inside a TextField.
@@ -121,6 +182,7 @@ class TextMeasureOptions {
     required this.lineLimit,
     required this.lineSpacing,
     required this.tracking,
+    required this.truncationMode,
   });
 
   /// Font family name; empty string selects the platform default system font.
@@ -147,6 +209,9 @@ class TextMeasureOptions {
   /// Additional horizontal character spacing (tracking) in logical points.
   final double tracking;
 
+  /// Where an ellipsis is inserted when text overflows `line_limit` and `max_width` (`TextTruncationMode::Tail` by default). Ignored when `line_limit <= 0`.
+  final TextTruncationMode truncationMode;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -158,7 +223,8 @@ class TextMeasureOptions {
           other.maxWidth == maxWidth &&
           other.lineLimit == lineLimit &&
           other.lineSpacing == lineSpacing &&
-          other.tracking == tracking);
+          other.tracking == tracking &&
+          other.truncationMode == truncationMode);
 
   @override
   int get hashCode => Object.hash(
@@ -170,11 +236,12 @@ class TextMeasureOptions {
     lineLimit,
     lineSpacing,
     tracking,
+    truncationMode,
   );
 
   @override
   String toString() =>
-      'TextMeasureOptions(fontFamily: $fontFamily, fontSize: $fontSize, fontWeight: $fontWeight, italic: $italic, maxWidth: $maxWidth, lineLimit: $lineLimit, lineSpacing: $lineSpacing, tracking: $tracking)';
+      'TextMeasureOptions(fontFamily: $fontFamily, fontSize: $fontSize, fontWeight: $fontWeight, italic: $italic, maxWidth: $maxWidth, lineLimit: $lineLimit, lineSpacing: $lineSpacing, tracking: $tracking, truncationMode: $truncationMode)';
 
   /// Reads a [TextMeasureOptions] from its native C form.
   factory TextMeasureOptions.fromNative(c.native_text_measure_options_t raw) =>
@@ -187,6 +254,7 @@ class TextMeasureOptions {
         lineLimit: raw.line_limit,
         lineSpacing: raw.line_spacing,
         tracking: raw.tracking,
+        truncationMode: TextTruncationMode.fromValue(raw.truncation_modeAsInt),
       );
 
   /// Allocates the C form; free it with [freeNative].
@@ -202,6 +270,7 @@ class TextMeasureOptions {
     pointer.ref.line_limit = lineLimit;
     pointer.ref.line_spacing = lineSpacing;
     pointer.ref.tracking = tracking;
+    pointer.ref.truncation_modeAsInt = truncationMode.value;
     return pointer;
   }
 
@@ -592,6 +661,1435 @@ class TextRun {
   }
 }
 
+/// Options for backend-consistent text layout measurement with View::MeasureTextLayout() and View::MeasureTextRunsLayout().
+///
+/// Units and defaults:
+/// - All spatial values (`font_size`, `max_width`, `line_height`, `line_spacing`, `tracking`) are in logical points (pt on macOS, DIPs at 96 DPI on Windows, logical pixels on Linux).
+/// - Non-positive or non-finite values for `font_size`, `font_weight`, `max_width`, `line_limit`, `line_height`, or `scale_factor` select platform defaults or unconstrained layout.
+/// - When passed to View::MeasureTextRunsLayout(), `font_family`, `font_size`, `font_weight`, `italic`, and `tracking` provide the inherited base style for any TextRun field left empty or non-positive, matching Label::SetTextRuns().
+class TextLayoutOptions {
+  /// Creates a [TextLayoutOptions] value.
+  const TextLayoutOptions({
+    required this.fontFamily,
+    required this.fontSize,
+    required this.fontWeight,
+    required this.italic,
+    required this.maxWidth,
+    required this.lineLimit,
+    required this.lineHeight,
+    required this.lineSpacing,
+    required this.tracking,
+    required this.scaleFactor,
+    required this.textAlignment,
+  });
+
+  /// Base font family name; empty string selects the platform default system font.
+  final String? fontFamily;
+
+  /// Base font size in logical points; values &lt;= 0 use the platform default size.
+  final double fontSize;
+
+  /// Base numeric font weight (100-900); values &lt;= 0 use normal weight (400).
+  final int fontWeight;
+
+  /// Base italic or oblique slant applied when a run does not override it.
+  final bool italic;
+
+  /// Maximum wrapping width in logical points; values &lt;= 0 disable wrapping.
+  final double maxWidth;
+
+  /// Maximum number of lines; values &lt;= 0 allow unlimited lines.
+  final int lineLimit;
+
+  /// Fixed line height in logical points before `line_spacing`; values &lt;= 0 use natural height.
+  final double lineHeight;
+
+  /// Additional vertical spacing between lines in logical points.
+  final double lineSpacing;
+
+  /// Base additional horizontal character spacing (tracking) in logical points.
+  final double tracking;
+
+  /// Target window backing scale factor (for example 1.0, 1.25, 1.5, or 2.0) used by scale-sensitive backends (such as classic Win32/GDI HFONT hinting and WinUI 3 layout rounding); values &lt;= 0 use the primary display scale.
+  final double scaleFactor;
+
+  /// Horizontal text alignment applied when `max_width` is positive.
+  final TextAlignment textAlignment;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TextLayoutOptions &&
+          other.fontFamily == fontFamily &&
+          other.fontSize == fontSize &&
+          other.fontWeight == fontWeight &&
+          other.italic == italic &&
+          other.maxWidth == maxWidth &&
+          other.lineLimit == lineLimit &&
+          other.lineHeight == lineHeight &&
+          other.lineSpacing == lineSpacing &&
+          other.tracking == tracking &&
+          other.scaleFactor == scaleFactor &&
+          other.textAlignment == textAlignment);
+
+  @override
+  int get hashCode => Object.hash(
+    fontFamily,
+    fontSize,
+    fontWeight,
+    italic,
+    maxWidth,
+    lineLimit,
+    lineHeight,
+    lineSpacing,
+    tracking,
+    scaleFactor,
+    textAlignment,
+  );
+
+  @override
+  String toString() =>
+      'TextLayoutOptions(fontFamily: $fontFamily, fontSize: $fontSize, fontWeight: $fontWeight, italic: $italic, maxWidth: $maxWidth, lineLimit: $lineLimit, lineHeight: $lineHeight, lineSpacing: $lineSpacing, tracking: $tracking, scaleFactor: $scaleFactor, textAlignment: $textAlignment)';
+
+  /// Reads a [TextLayoutOptions] from its native C form.
+  factory TextLayoutOptions.fromNative(c.native_text_layout_options_t raw) =>
+      TextLayoutOptions(
+        fontFamily: NativeFfi.fromCString(raw.font_family),
+        fontSize: raw.font_size,
+        fontWeight: raw.font_weight,
+        italic: raw.italic,
+        maxWidth: raw.max_width,
+        lineLimit: raw.line_limit,
+        lineHeight: raw.line_height,
+        lineSpacing: raw.line_spacing,
+        tracking: raw.tracking,
+        scaleFactor: raw.scale_factor,
+        textAlignment: TextAlignment.fromValue(raw.text_alignmentAsInt),
+      );
+
+  /// Allocates the C form; free it with [freeNative].
+  ffi.Pointer<c.native_text_layout_options_t> allocNative() {
+    final pointer = pkg_ffi.calloc<c.native_text_layout_options_t>();
+    pointer.ref.font_family = fontFamily == null
+        ? ffi.nullptr
+        : fontFamily!.toNativeUtf8().cast<ffi.Char>();
+    pointer.ref.font_size = fontSize;
+    pointer.ref.font_weight = fontWeight;
+    pointer.ref.italic = italic;
+    pointer.ref.max_width = maxWidth;
+    pointer.ref.line_limit = lineLimit;
+    pointer.ref.line_height = lineHeight;
+    pointer.ref.line_spacing = lineSpacing;
+    pointer.ref.tracking = tracking;
+    pointer.ref.scale_factor = scaleFactor;
+    pointer.ref.text_alignmentAsInt = textAlignment.value;
+    return pointer;
+  }
+
+  /// Frees a native C struct previously allocated by [allocNative].
+  static void freeNative(ffi.Pointer<c.native_text_layout_options_t> pointer) {
+    if (pointer.ref.font_family != ffi.nullptr) {
+      pkg_ffi.calloc.free(pointer.ref.font_family);
+    }
+    pkg_ffi.calloc.free(pointer);
+  }
+}
+
+/// Backend-consistent text layout, baseline, and ink overhang metrics returned by View::MeasureTextLayout(), View::MeasureTextRunsLayout(), and Label::GetTextLayoutMetrics().
+///
+/// Units, coordinate origin, rounding, and failure semantics:
+/// - **Units**: Every spatial field (`size`, `first_baseline`, `last_baseline`, `logical_bounds`, `ink_bounds`, `content_insets`, `clip_margins`) is in logical points (pt on macOS, DIPs at 96 DPI on Windows, logical pixels on Linux).
+/// - **Coordinate origin**: Top-left corner with x growing right and y growing downwards. For static View::MeasureTextLayout() and View::MeasureTextRunsLayout(), `(0, 0)` is the top-left of the laid-out text block (`content_insets` is zero). For Label::GetTextLayoutMetrics(), `(0, 0)` is the top-left of the Label's frame, so `logical_bounds`, `ink_bounds`, `first_baseline`, and `last_baseline` include `content_insets`, horizontal `TextAlignment`, and `TextVerticalAlignment`.
+/// - **Rounding**: Values reflect the actual rendering backend's coordinate grid without synthetic inflation — unrounded floating-point logical points on macOS (CoreText / TextKit) and Linux (Pango / `PANGO_SCALE`), exact device-pixel metrics divided by `scale_factor` on classic Win32/GDI, and WinUI 3 TextBlock / DirectWrite DIPs on WinUI 3.
+/// - **Clipping margins**: `clip_margins` reports the non-negative distance (&gt;= 0) on each edge by which actual glyph ink (`ink_bounds`) extends beyond `logical_bounds` (for example italic slant, tall accents, fallback glyph descenders, or GDI overhang). Normal upright text at natural line height has zero bottom descender clipping within `logical_bounds`.
+/// - **Failure behavior**: Never throws. On unsupported backends (Android, iOS, OpenHarmony) or when native layout resolution fails, `valid` is `false` and all numeric fields are zeroed; fallback heuristics are never substituted as valid native metrics. For empty text on a supported backend, `valid` is `true`, `line_count` is `0`, and `size` / baselines are `0.0`.
+class TextLayoutMetrics {
+  /// Creates a [TextLayoutMetrics] value.
+  const TextLayoutMetrics({
+    required this.valid,
+    required this.backend,
+    required this.scaleFactor,
+    required this.size,
+    required this.lineCount,
+    required this.firstBaseline,
+    required this.lastBaseline,
+    required this.logicalBounds,
+    required this.inkBounds,
+    required this.contentInsets,
+    required this.clipMargins,
+  });
+
+  /// Whether native layout metrics were resolved by the actual rendering backend.
+  final bool valid;
+
+  /// Actual rendering backend that produced these metrics.
+  final ViewBackend backend;
+
+  /// Effective backing scale factor used during layout (&gt; 0 when valid).
+  final double scaleFactor;
+
+  /// Natural logical layout size (width, height) of the text block in logical points.
+  final Size size;
+
+  /// Number of laid-out lines (0 when text is empty or invalid).
+  final int lineCount;
+
+  /// Y coordinate of the first line's baseline from origin (y down) in logical points.
+  final double firstBaseline;
+
+  /// Y coordinate of the last line's baseline from origin (y down) in logical points.
+  final double lastBaseline;
+
+  /// Logical bounding rectangle of the laid-out text block in query coordinates.
+  final Rectangle logicalBounds;
+
+  /// Tight painted glyph ink bounding rectangle in query coordinates.
+  final Rectangle inkBounds;
+
+  /// Control-internal insets between the frame and the text alignment reference box.
+  final EdgeInsets contentInsets;
+
+  /// Non-negative per-edge overhang of glyph ink beyond `logical_bounds` in logical points.
+  final EdgeInsets clipMargins;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TextLayoutMetrics &&
+          other.valid == valid &&
+          other.backend == backend &&
+          other.scaleFactor == scaleFactor &&
+          other.size == size &&
+          other.lineCount == lineCount &&
+          other.firstBaseline == firstBaseline &&
+          other.lastBaseline == lastBaseline &&
+          other.logicalBounds == logicalBounds &&
+          other.inkBounds == inkBounds &&
+          other.contentInsets == contentInsets &&
+          other.clipMargins == clipMargins);
+
+  @override
+  int get hashCode => Object.hash(
+    valid,
+    backend,
+    scaleFactor,
+    size,
+    lineCount,
+    firstBaseline,
+    lastBaseline,
+    logicalBounds,
+    inkBounds,
+    contentInsets,
+    clipMargins,
+  );
+
+  @override
+  String toString() =>
+      'TextLayoutMetrics(valid: $valid, backend: $backend, scaleFactor: $scaleFactor, size: $size, lineCount: $lineCount, firstBaseline: $firstBaseline, lastBaseline: $lastBaseline, logicalBounds: $logicalBounds, inkBounds: $inkBounds, contentInsets: $contentInsets, clipMargins: $clipMargins)';
+
+  /// Reads a [TextLayoutMetrics] from its native C form.
+  factory TextLayoutMetrics.fromNative(c.native_text_layout_metrics_t raw) =>
+      TextLayoutMetrics(
+        valid: raw.valid,
+        backend: ViewBackend.fromValue(raw.backendAsInt),
+        scaleFactor: raw.scale_factor,
+        size: Size.fromNative(raw.size),
+        lineCount: raw.line_count,
+        firstBaseline: raw.first_baseline,
+        lastBaseline: raw.last_baseline,
+        logicalBounds: Rectangle.fromNative(raw.logical_bounds),
+        inkBounds: Rectangle.fromNative(raw.ink_bounds),
+        contentInsets: EdgeInsets.fromNative(raw.content_insets),
+        clipMargins: EdgeInsets.fromNative(raw.clip_margins),
+      );
+
+  /// Allocates the C form; free it with [freeNative].
+  ffi.Pointer<c.native_text_layout_metrics_t> allocNative() {
+    final pointer = pkg_ffi.calloc<c.native_text_layout_metrics_t>();
+    pointer.ref.valid = valid;
+    pointer.ref.backendAsInt = backend.value;
+    pointer.ref.scale_factor = scaleFactor;
+    final sizePointer = size.allocNative();
+    pointer.ref.size = sizePointer.ref;
+    pkg_ffi.calloc.free(sizePointer);
+    pointer.ref.line_count = lineCount;
+    pointer.ref.first_baseline = firstBaseline;
+    pointer.ref.last_baseline = lastBaseline;
+    final logicalBoundsPointer = logicalBounds.allocNative();
+    pointer.ref.logical_bounds = logicalBoundsPointer.ref;
+    pkg_ffi.calloc.free(logicalBoundsPointer);
+    final inkBoundsPointer = inkBounds.allocNative();
+    pointer.ref.ink_bounds = inkBoundsPointer.ref;
+    pkg_ffi.calloc.free(inkBoundsPointer);
+    final contentInsetsPointer = contentInsets.allocNative();
+    pointer.ref.content_insets = contentInsetsPointer.ref;
+    pkg_ffi.calloc.free(contentInsetsPointer);
+    final clipMarginsPointer = clipMargins.allocNative();
+    pointer.ref.clip_margins = clipMarginsPointer.ref;
+    pkg_ffi.calloc.free(clipMarginsPointer);
+    return pointer;
+  }
+
+  /// Frees a native C struct previously allocated by [allocNative].
+  static void freeNative(ffi.Pointer<c.native_text_layout_metrics_t> pointer) {
+    pkg_ffi.calloc.free(pointer);
+  }
+}
+
+/// Separate text layout box, glyph ink bounds, and anti-clipping safety margin returned by View::MeasureTextMetrics().
+///
+/// Coordinate system and logical units:
+/// - All coordinates, sizes, baselines, and insets are in unrounded logical points (pt on macOS, DIPs at 96 DPI on Windows, logical pixels on Linux), matching View::MeasureText() and View::MeasureFontMetrics().
+/// - The coordinate origin `(0, 0)` is the top-left corner of the laid-out text layout box, with `+x` increasing to the right and `+y` increasing downward.
+/// - `layout_bounds` always has `x == 0.0`, `y == 0.0`, `width >= 0.0`, and `height >= 0.0`. It represents the unrounded native typographic layout box (including leading/trailing spaces on unwrapped lines, line height, and inter-line `line_spacing`) without backend control protection padding.
+///
+/// Ink bounds, negative offsets, and whitespace:
+/// - `ink_bounds` is the unrounded tight bounding box of visible glyph ink in the same layout-box coordinate space, BEFORE control-frame clipping.
+/// - Negative offsets are preserved: `ink_bounds.x < 0.0` when glyphs overhang to the left of the layout origin (for example italic `f` or `j`), and `ink_bounds.y < 0.0` when glyphs rise above the top edge of the layout box.
+/// - Similarly, `ink_bounds.x + ink_bounds.width > layout_bounds.width` and `ink_bounds.y + ink_bounds.height > layout_bounds.height` indicate right and bottom (descender) overhang beyond the layout box.
+/// - Text that occupies layout space without drawing visible ink (such as `"   "`, tabs, or empty strings) reports `has_ink == false` and `ink_bounds == {0, 0, 0, 0}` while preserving the non-zero `layout_bounds` for whitespace-only strings.
+/// - When glyph ink cannot be measured natively on the active platform/backend, `ink_source == TextInkMetricsSource::Unavailable`, `has_ink == false`, and `ink_bounds == {0, 0, 0, 0}`.
+///
+/// Pre-draw vs post-draw clipping semantics:
+/// - `ink_bounds` reports pre-clip glyph ink of the laid-out lines after applying `max_width` wrapping and `line_limit` truncation (glyphs on lines dropped by `line_limit` are excluded).
+/// - `ink_overhang` reports the non-negative protrusion of `ink_bounds` outside `layout_bounds` on each edge (`top`, `right`, `bottom`, `left`). If a control clips strictly to `layout_bounds`, clipping occurs iff any edge of `ink_overhang` is greater than zero, and `clipped_ink_bounds` is the post-clip intersection of `ink_bounds` with `layout_bounds`.
+/// - `safety_margin` reports the recommended non-negative extra anti-clipping insets around `layout_bounds` (`ink_overhang` plus the active backend's control protection cushion: `{0, 2, 1, 0}` on classic Win32/GDI, `{0, 0.5, 0, 0}` on active WinUI 3 XAML TextBlock, `{0, 0, 0, 0}` on pure DirectWrite and macOS, `{0, 3, 0, 0}` on Linux Pango/GTK; zero for empty text).
+///
+/// Rounding rules and MeasureText() compatibility:
+/// - `layout_bounds`, `ink_bounds`, `clipped_ink_bounds`, `ink_overhang`, `first_baseline`, and `last_baseline` are unrounded logical-point values.
+/// - `measured_size` holds the exact rounded/padded size returned by View::MeasureText() for the same inputs (`ceil(w) + 3` on Linux Pango, `ceil(w) + 2` / `ceil(h) + 1` on classic Win32/GDI, `ceil(w + 0.5)` / `ceil(h)` on WinUI 3 XAML, unrounded `usedRect` on macOS, each clamped to `max_width` when `max_width > 0`).
+///
+/// Rasterization tolerances:
+/// - Independent pixel scanning of rendered glyphs may differ from analytical outline/metric `ink_bounds` by ~0.5-1.5 device pixels (typically up to 1-2 logical points at 1x scale, smaller at 2x HiDPI) due to anti-aliasing fringes, ClearType subpixel filtering, hinting, and synthetic oblique/bold rasterization.
+class TextMetrics {
+  /// Creates a [TextMetrics] value.
+  const TextMetrics({
+    required this.valid,
+    required this.backend,
+    required this.inkSource,
+    required this.hasInk,
+    required this.isTruncated,
+    required this.lineCount,
+    required this.firstBaseline,
+    required this.lastBaseline,
+    required this.layoutBounds,
+    required this.inkBounds,
+    required this.clippedInkBounds,
+    required this.inkOverhang,
+    required this.safetyMargin,
+    required this.measuredSize,
+  });
+
+  /// Whether native text layout measurement succeeded.
+  final bool valid;
+
+  /// Actual view backend that produced these metrics (Native vs WinUI3).
+  final ViewBackend backend;
+
+  /// Provenance of `ink_bounds` (Unavailable when native ink metrics are unsupported).
+  final TextInkMetricsSource inkSource;
+
+  /// True when at least one visible glyph produced non-empty ink bounds.
+  final bool hasInk;
+
+  /// True when `options.line_limit` truncated one or more laid-out lines.
+  final bool isTruncated;
+
+  /// Number of laid-out lines included in the measurement (0 for empty text).
+  final int lineCount;
+
+  /// First laid-out line baseline offset below `layout_bounds.y` in logical points (&gt;= 0).
+  final double firstBaseline;
+
+  /// Last laid-out line baseline offset below `layout_bounds.y` in logical points (&gt;= 0).
+  final double lastBaseline;
+
+  /// Unrounded native typographic layout box in logical points (`x == 0`, `y == 0`).
+  final Rectangle layoutBounds;
+
+  /// Unrounded pre-clip visible glyph ink bounds in layout-box coordinates (may carry negative `x`/`y` or extend past `layout_bounds`). Zero when `!has_ink`.
+  final Rectangle inkBounds;
+
+  /// Post-clip visible glyph ink bounds intersected with `layout_bounds`. Zero when `!has_ink` or when ink lies entirely outside `layout_bounds`.
+  final Rectangle clippedInkBounds;
+
+  /// Non-negative protrusion of `ink_bounds` outside `layout_bounds` on each edge (`top`, `right`, `bottom`, `left`) in logical points.
+  final EdgeInsets inkOverhang;
+
+  /// Recommended non-negative anti-clipping extra protection margin around `layout_bounds` (`ink_overhang` + active backend control protection cushion) in logical points.
+  final EdgeInsets safetyMargin;
+
+  /// Rounded/padded size matching View::MeasureText() for backward-compatibility comparison.
+  final Size measuredSize;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TextMetrics &&
+          other.valid == valid &&
+          other.backend == backend &&
+          other.inkSource == inkSource &&
+          other.hasInk == hasInk &&
+          other.isTruncated == isTruncated &&
+          other.lineCount == lineCount &&
+          other.firstBaseline == firstBaseline &&
+          other.lastBaseline == lastBaseline &&
+          other.layoutBounds == layoutBounds &&
+          other.inkBounds == inkBounds &&
+          other.clippedInkBounds == clippedInkBounds &&
+          other.inkOverhang == inkOverhang &&
+          other.safetyMargin == safetyMargin &&
+          other.measuredSize == measuredSize);
+
+  @override
+  int get hashCode => Object.hash(
+    valid,
+    backend,
+    inkSource,
+    hasInk,
+    isTruncated,
+    lineCount,
+    firstBaseline,
+    lastBaseline,
+    layoutBounds,
+    inkBounds,
+    clippedInkBounds,
+    inkOverhang,
+    safetyMargin,
+    measuredSize,
+  );
+
+  @override
+  String toString() =>
+      'TextMetrics(valid: $valid, backend: $backend, inkSource: $inkSource, hasInk: $hasInk, isTruncated: $isTruncated, lineCount: $lineCount, firstBaseline: $firstBaseline, lastBaseline: $lastBaseline, layoutBounds: $layoutBounds, inkBounds: $inkBounds, clippedInkBounds: $clippedInkBounds, inkOverhang: $inkOverhang, safetyMargin: $safetyMargin, measuredSize: $measuredSize)';
+
+  /// Reads a [TextMetrics] from its native C form.
+  factory TextMetrics.fromNative(c.native_text_metrics_t raw) => TextMetrics(
+    valid: raw.valid,
+    backend: ViewBackend.fromValue(raw.backendAsInt),
+    inkSource: TextInkMetricsSource.fromValue(raw.ink_sourceAsInt),
+    hasInk: raw.has_ink,
+    isTruncated: raw.is_truncated,
+    lineCount: raw.line_count,
+    firstBaseline: raw.first_baseline,
+    lastBaseline: raw.last_baseline,
+    layoutBounds: Rectangle.fromNative(raw.layout_bounds),
+    inkBounds: Rectangle.fromNative(raw.ink_bounds),
+    clippedInkBounds: Rectangle.fromNative(raw.clipped_ink_bounds),
+    inkOverhang: EdgeInsets.fromNative(raw.ink_overhang),
+    safetyMargin: EdgeInsets.fromNative(raw.safety_margin),
+    measuredSize: Size.fromNative(raw.measured_size),
+  );
+
+  /// Allocates the C form; free it with [freeNative].
+  ffi.Pointer<c.native_text_metrics_t> allocNative() {
+    final pointer = pkg_ffi.calloc<c.native_text_metrics_t>();
+    pointer.ref.valid = valid;
+    pointer.ref.backendAsInt = backend.value;
+    pointer.ref.ink_sourceAsInt = inkSource.value;
+    pointer.ref.has_ink = hasInk;
+    pointer.ref.is_truncated = isTruncated;
+    pointer.ref.line_count = lineCount;
+    pointer.ref.first_baseline = firstBaseline;
+    pointer.ref.last_baseline = lastBaseline;
+    final layoutBoundsPointer = layoutBounds.allocNative();
+    pointer.ref.layout_bounds = layoutBoundsPointer.ref;
+    pkg_ffi.calloc.free(layoutBoundsPointer);
+    final inkBoundsPointer = inkBounds.allocNative();
+    pointer.ref.ink_bounds = inkBoundsPointer.ref;
+    pkg_ffi.calloc.free(inkBoundsPointer);
+    final clippedInkBoundsPointer = clippedInkBounds.allocNative();
+    pointer.ref.clipped_ink_bounds = clippedInkBoundsPointer.ref;
+    pkg_ffi.calloc.free(clippedInkBoundsPointer);
+    final inkOverhangPointer = inkOverhang.allocNative();
+    pointer.ref.ink_overhang = inkOverhangPointer.ref;
+    pkg_ffi.calloc.free(inkOverhangPointer);
+    final safetyMarginPointer = safetyMargin.allocNative();
+    pointer.ref.safety_margin = safetyMarginPointer.ref;
+    pkg_ffi.calloc.free(safetyMarginPointer);
+    final measuredSizePointer = measuredSize.allocNative();
+    pointer.ref.measured_size = measuredSizePointer.ref;
+    pkg_ffi.calloc.free(measuredSizePointer);
+    return pointer;
+  }
+
+  /// Frees a native C struct previously allocated by [allocNative].
+  static void freeNative(ffi.Pointer<c.native_text_metrics_t> pointer) {
+    pkg_ffi.calloc.free(pointer);
+  }
+}
+
+/// Runtime text layout and resolved font diagnostics for a text-bearing View.
+///
+/// Populated by View::GetDiagnostics() for text controls (Label, Button, TextField, TextView) when native inspection is available. Raw text content, user input, and password values are never included in diagnostics.
+///
+/// Coordinate space and units:
+/// - All lengths, baselines, and rectangles are in logical points (pt on macOS/iOS, DIPs at 96 DPI on Windows, logical pixels on Linux, vp on OpenHarmony) with y growing downwards.
+/// - `first_baseline`, `last_baseline`, `ink_bounds`, and `layout_bounds` are relative to the view's own top-left corner (`{0, 0}`). Add `ViewDiagnostics::bounds_in_root` or `ViewDiagnostics::screen_bounds` origins to place them in root or screen space.
+/// - Every metric group has an explicit `has_*` availability flag. When a platform backend does not expose a native metric (or masks a secure field), the flag is `false` and the field stays at its neutral default.
+class ViewTextDiagnostics {
+  /// Creates a [ViewTextDiagnostics] value.
+  const ViewTextDiagnostics({
+    required this.isTextControl,
+    required this.available,
+    required this.isSecure,
+    required this.requestedFontFamily,
+    required this.hasActualFontFamily,
+    required this.actualFontFamily,
+    required this.hasFontFallback,
+    required this.isFontFallback,
+    required this.hasActualFontWeight,
+    required this.actualFontWeight,
+    required this.hasActualFontSize,
+    required this.actualFontSize,
+    required this.hasLineCount,
+    required this.lineCount,
+    required this.hasBaselines,
+    required this.firstBaseline,
+    required this.lastBaseline,
+    required this.hasInkBounds,
+    required this.inkBounds,
+    required this.hasLayoutBounds,
+    required this.layoutBounds,
+    required this.hasTruncation,
+    required this.isTruncated,
+  });
+
+  /// True when this view is a text-bearing control (Label, Button, TextField, TextView).
+  final bool isTextControl;
+
+  /// True when native text/font diagnostics were queried from the control.
+  final bool available;
+
+  /// True when the control masks sensitive input (e.g. a secure TextField). Secure controls never report input content or glyph/line/ink geometry.
+  final bool isSecure;
+
+  /// Requested font family name, or empty string when using the platform default font.
+  final String? requestedFontFamily;
+
+  /// True when `actual_font_family` was read from the native font/text engine.
+  final bool hasActualFontFamily;
+
+  /// Actual resolved font family name used by the native renderer (empty if unavailable).
+  final String? actualFontFamily;
+
+  /// True when font fallback status was determined natively.
+  final bool hasFontFallback;
+
+  /// True when an explicit requested font family fell back to another family or glyph fallback occurred.
+  final bool isFontFallback;
+
+  /// True when `actual_font_weight` was read from the native font/text engine.
+  final bool hasActualFontWeight;
+
+  /// Actual resolved numeric font weight in 100..900 (0 if unavailable).
+  final int actualFontWeight;
+
+  /// True when `actual_font_size` was read from the native font/text engine.
+  final bool hasActualFontSize;
+
+  /// Actual effective font size in logical points (0.0 if unavailable).
+  final double actualFontSize;
+
+  /// True when `line_count` was read natively.
+  final bool hasLineCount;
+
+  /// Number of laid-out visual lines (0 when empty or unavailable).
+  final int lineCount;
+
+  /// True when `first_baseline` and `last_baseline` were read natively.
+  final bool hasBaselines;
+
+  /// Distance from the view's top edge to the first line's baseline in logical points.
+  final double firstBaseline;
+
+  /// Distance from the view's top edge to the last line's baseline in logical points.
+  final double lastBaseline;
+
+  /// True when `ink_bounds` (tight glyph ink bounding box) was read natively.
+  final bool hasInkBounds;
+
+  /// Tight glyph ink bounding box relative to the view's top-left corner in logical points.
+  final Rectangle inkBounds;
+
+  /// True when `layout_bounds` (typographic text layout box) was read natively.
+  final bool hasLayoutBounds;
+
+  /// Typographic text layout bounds relative to the view's top-left corner in logical points.
+  final Rectangle layoutBounds;
+
+  /// True when `is_truncated` was determined natively.
+  final bool hasTruncation;
+
+  /// True when laid-out text is truncated by line limit, ellipsization, or view bounds clipping.
+  final bool isTruncated;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ViewTextDiagnostics &&
+          other.isTextControl == isTextControl &&
+          other.available == available &&
+          other.isSecure == isSecure &&
+          other.requestedFontFamily == requestedFontFamily &&
+          other.hasActualFontFamily == hasActualFontFamily &&
+          other.actualFontFamily == actualFontFamily &&
+          other.hasFontFallback == hasFontFallback &&
+          other.isFontFallback == isFontFallback &&
+          other.hasActualFontWeight == hasActualFontWeight &&
+          other.actualFontWeight == actualFontWeight &&
+          other.hasActualFontSize == hasActualFontSize &&
+          other.actualFontSize == actualFontSize &&
+          other.hasLineCount == hasLineCount &&
+          other.lineCount == lineCount &&
+          other.hasBaselines == hasBaselines &&
+          other.firstBaseline == firstBaseline &&
+          other.lastBaseline == lastBaseline &&
+          other.hasInkBounds == hasInkBounds &&
+          other.inkBounds == inkBounds &&
+          other.hasLayoutBounds == hasLayoutBounds &&
+          other.layoutBounds == layoutBounds &&
+          other.hasTruncation == hasTruncation &&
+          other.isTruncated == isTruncated);
+
+  @override
+  int get hashCode => Object.hash(
+    isTextControl,
+    available,
+    isSecure,
+    requestedFontFamily,
+    hasActualFontFamily,
+    actualFontFamily,
+    hasFontFallback,
+    isFontFallback,
+    hasActualFontWeight,
+    actualFontWeight,
+    hasActualFontSize,
+    actualFontSize,
+    hasLineCount,
+    lineCount,
+    hasBaselines,
+    firstBaseline,
+    lastBaseline,
+    hasInkBounds,
+    inkBounds,
+    hasLayoutBounds,
+    layoutBounds,
+    hasTruncation,
+    isTruncated,
+  );
+
+  @override
+  String toString() =>
+      'ViewTextDiagnostics(isTextControl: $isTextControl, available: $available, isSecure: $isSecure, requestedFontFamily: $requestedFontFamily, hasActualFontFamily: $hasActualFontFamily, actualFontFamily: $actualFontFamily, hasFontFallback: $hasFontFallback, isFontFallback: $isFontFallback, hasActualFontWeight: $hasActualFontWeight, actualFontWeight: $actualFontWeight, hasActualFontSize: $hasActualFontSize, actualFontSize: $actualFontSize, hasLineCount: $hasLineCount, lineCount: $lineCount, hasBaselines: $hasBaselines, firstBaseline: $firstBaseline, lastBaseline: $lastBaseline, hasInkBounds: $hasInkBounds, inkBounds: $inkBounds, hasLayoutBounds: $hasLayoutBounds, layoutBounds: $layoutBounds, hasTruncation: $hasTruncation, isTruncated: $isTruncated)';
+
+  /// Reads a [ViewTextDiagnostics] from its native C form.
+  factory ViewTextDiagnostics.fromNative(
+    c.native_view_text_diagnostics_t raw,
+  ) => ViewTextDiagnostics(
+    isTextControl: raw.is_text_control,
+    available: raw.available,
+    isSecure: raw.is_secure,
+    requestedFontFamily: NativeFfi.fromCString(raw.requested_font_family),
+    hasActualFontFamily: raw.has_actual_font_family,
+    actualFontFamily: NativeFfi.fromCString(raw.actual_font_family),
+    hasFontFallback: raw.has_font_fallback,
+    isFontFallback: raw.is_font_fallback,
+    hasActualFontWeight: raw.has_actual_font_weight,
+    actualFontWeight: raw.actual_font_weight,
+    hasActualFontSize: raw.has_actual_font_size,
+    actualFontSize: raw.actual_font_size,
+    hasLineCount: raw.has_line_count,
+    lineCount: raw.line_count,
+    hasBaselines: raw.has_baselines,
+    firstBaseline: raw.first_baseline,
+    lastBaseline: raw.last_baseline,
+    hasInkBounds: raw.has_ink_bounds,
+    inkBounds: Rectangle.fromNative(raw.ink_bounds),
+    hasLayoutBounds: raw.has_layout_bounds,
+    layoutBounds: Rectangle.fromNative(raw.layout_bounds),
+    hasTruncation: raw.has_truncation,
+    isTruncated: raw.is_truncated,
+  );
+
+  /// Allocates the C form; free it with [freeNative].
+  ffi.Pointer<c.native_view_text_diagnostics_t> allocNative() {
+    final pointer = pkg_ffi.calloc<c.native_view_text_diagnostics_t>();
+    pointer.ref.is_text_control = isTextControl;
+    pointer.ref.available = available;
+    pointer.ref.is_secure = isSecure;
+    pointer.ref.requested_font_family = requestedFontFamily == null
+        ? ffi.nullptr
+        : requestedFontFamily!.toNativeUtf8().cast<ffi.Char>();
+    pointer.ref.has_actual_font_family = hasActualFontFamily;
+    pointer.ref.actual_font_family = actualFontFamily == null
+        ? ffi.nullptr
+        : actualFontFamily!.toNativeUtf8().cast<ffi.Char>();
+    pointer.ref.has_font_fallback = hasFontFallback;
+    pointer.ref.is_font_fallback = isFontFallback;
+    pointer.ref.has_actual_font_weight = hasActualFontWeight;
+    pointer.ref.actual_font_weight = actualFontWeight;
+    pointer.ref.has_actual_font_size = hasActualFontSize;
+    pointer.ref.actual_font_size = actualFontSize;
+    pointer.ref.has_line_count = hasLineCount;
+    pointer.ref.line_count = lineCount;
+    pointer.ref.has_baselines = hasBaselines;
+    pointer.ref.first_baseline = firstBaseline;
+    pointer.ref.last_baseline = lastBaseline;
+    pointer.ref.has_ink_bounds = hasInkBounds;
+    final inkBoundsPointer = inkBounds.allocNative();
+    pointer.ref.ink_bounds = inkBoundsPointer.ref;
+    pkg_ffi.calloc.free(inkBoundsPointer);
+    pointer.ref.has_layout_bounds = hasLayoutBounds;
+    final layoutBoundsPointer = layoutBounds.allocNative();
+    pointer.ref.layout_bounds = layoutBoundsPointer.ref;
+    pkg_ffi.calloc.free(layoutBoundsPointer);
+    pointer.ref.has_truncation = hasTruncation;
+    pointer.ref.is_truncated = isTruncated;
+    return pointer;
+  }
+
+  /// Frees a native C struct previously allocated by [allocNative].
+  static void freeNative(
+    ffi.Pointer<c.native_view_text_diagnostics_t> pointer,
+  ) {
+    if (pointer.ref.requested_font_family != ffi.nullptr) {
+      pkg_ffi.calloc.free(pointer.ref.requested_font_family);
+    }
+    if (pointer.ref.actual_font_family != ffi.nullptr) {
+      pkg_ffi.calloc.free(pointer.ref.actual_font_family);
+    }
+    pkg_ffi.calloc.free(pointer);
+  }
+}
+
+/// Runtime geometry, backend, clipping, and text diagnostics for a View.
+///
+/// Returned by View::GetDiagnostics(). Captures a read-only snapshot without triggering native layout, focus changes, or input events.
+///
+/// Coordinate origins and units:
+/// - All coordinates and sizes are in logical points (pt on macOS/iOS, DIPs at 96 DPI on Windows, logical pixels on Linux, vp on OpenHarmony) with y growing downwards.
+/// - `requested_frame` and `actual_frame`: origin at the parent view's top-left corner (matching View::GetFrame()).
+/// - `bounds_in_root`, `visible_bounds_in_root`, `parent_clip_bounds_in_root`, and `scroll_viewport_bounds_in_root`: origin at the owning window's content area top-left corner (matching View::GetBoundsInRoot()).
+/// - `screen_bounds` and `visible_screen_bounds`: origin at the primary display's top-left corner in virtual-desktop logical coordinates (matching Window::ClientToScreen()).
+/// - `text` baselines and ink/layout rectangles: origin at this view's own top-left corner.
+///
+/// Clipping attribution:
+/// - `clipped_by_parent`: trimmed by a non-scroll clipping ancestor (such as SetClipToBounds(true), Win32 parent HWND client bounds, or window content bounds).
+/// - `clipped_by_scroll_viewport`: trimmed by one or more enclosing scroll viewports (including nested ScrollView containers).
+/// - `clipped_by_self_overflow`: this view's own content (such as height-limited text or scrollable content) exceeds `actual_frame`.
+///
+/// Windows backend separation:
+/// - `requested_backend` records the default backend active when the view was created; `actual_backend` records the backend actually backing the view. If WinUI 3 initialization failed and fell back to Win32/GDI, `backend_fell_back` is `true`, `actual_backend` is `ViewBackend::Native`, `backend_name` is `"Win32/GDI"`, and all diagnostics reflect the Win32/GDI path rather than WinUI 3.
+class ViewDiagnostics {
+  /// Creates a [ViewDiagnostics] value.
+  const ViewDiagnostics({
+    required this.valid,
+    required this.mounted,
+    required this.isVisible,
+    required this.viewId,
+    required this.requestedBackend,
+    required this.actualBackend,
+    required this.backendFellBack,
+    required this.backendName,
+    required this.hasWindowScaleFactor,
+    required this.windowScaleFactor,
+    required this.hasRequestedFrame,
+    required this.requestedFrame,
+    required this.hasActualFrame,
+    required this.actualFrame,
+    required this.hasBoundsInRoot,
+    required this.boundsInRoot,
+    required this.hasVisibleBounds,
+    required this.visibleBoundsInRoot,
+    required this.hasScreenBounds,
+    required this.screenBounds,
+    required this.hasVisibleScreenBounds,
+    required this.visibleScreenBounds,
+    required this.clippedByParent,
+    required this.hasParentClipBounds,
+    required this.parentClipBoundsInRoot,
+    required this.insideScrollViewport,
+    required this.scrollViewportDepth,
+    required this.clippedByScrollViewport,
+    required this.hasScrollViewportBounds,
+    required this.scrollViewportBoundsInRoot,
+    required this.hasContentOverflow,
+    required this.clippedBySelfOverflow,
+    required this.overflowsHorizontally,
+    required this.overflowsVertically,
+    required this.text,
+  });
+
+  /// True when the view currently wraps a live native object.
+  final bool valid;
+
+  /// True when the view is mounted inside a live window hierarchy (including inside scroll views).
+  final bool mounted;
+
+  /// True when this view and its ancestors in the window are visible.
+  final bool isVisible;
+
+  /// Unique identifier of the inspected view.
+  final ViewId viewId;
+
+  /// Backend requested when this view was created.
+  final ViewBackend requestedBackend;
+
+  /// Backend actually backing this view at runtime.
+  final ViewBackend actualBackend;
+
+  /// True when `requested_backend != actual_backend` (for example WinUI 3 fell back to Win32).
+  final bool backendFellBack;
+
+  /// Concrete native rendering path name: `"AppKit"`, `"Win32/GDI"`, `"WinUI3"`, `"GTK4"`, `"GTK3"`, `"ArkUI"`, or `"Unsupported"`.
+  final String? backendName;
+
+  /// True when `window_scale_factor` was read from the owning window.
+  final bool hasWindowScaleFactor;
+
+  /// Backing display scale factor of the owning window (e.g. 2.0 on Retina, 1.5 at 150% DPI; 0.0 if unmounted).
+  final double windowScaleFactor;
+
+  /// True when `requested_frame` is known (from SetFrame(), Row/Column layout, or root content size).
+  final bool hasRequestedFrame;
+
+  /// Last requested frame in parent-local logical points (parent top-left origin, y down).
+  final Rectangle requestedFrame;
+
+  /// True when `actual_frame` was read from the native view.
+  final bool hasActualFrame;
+
+  /// Actual placed frame in parent-local logical points (parent top-left origin, y down).
+  final Rectangle actualFrame;
+
+  /// True when `bounds_in_root` was resolved relative to the root view.
+  final bool hasBoundsInRoot;
+
+  /// Actual drawn bounds in window content-root logical points (root top-left origin, y down).
+  final Rectangle boundsInRoot;
+
+  /// True when `visible_bounds_in_root` was computed.
+  final bool hasVisibleBounds;
+
+  /// Visible portion of `bounds_in_root` after parent and scroll viewport clipping (root top-left origin, y down).
+  final Rectangle visibleBoundsInRoot;
+
+  /// True when `screen_bounds` was mapped via the owning window.
+  final bool hasScreenBounds;
+
+  /// Actual drawn bounds in virtual-desktop screen logical coordinates (primary display top-left, y down).
+  final Rectangle screenBounds;
+
+  /// True when `visible_screen_bounds` was mapped via the owning window.
+  final bool hasVisibleScreenBounds;
+
+  /// Visible region in virtual-desktop screen logical coordinates (primary display top-left, y down).
+  final Rectangle visibleScreenBounds;
+
+  /// True when a non-scroll clipping ancestor or the window content area trims `bounds_in_root`.
+  final bool clippedByParent;
+
+  /// True when `parent_clip_bounds_in_root` is populated.
+  final bool hasParentClipBounds;
+
+  /// Intersection of enclosing non-scroll clipping ancestors in root logical points.
+  final Rectangle parentClipBoundsInRoot;
+
+  /// True when this view lies inside one or more scroll viewports.
+  final bool insideScrollViewport;
+
+  /// Number of enclosing scroll viewports (for example 2 inside nested ScrollViews).
+  final int scrollViewportDepth;
+
+  /// True when enclosing scroll viewport(s) trim `bounds_in_root`.
+  final bool clippedByScrollViewport;
+
+  /// True when `scroll_viewport_bounds_in_root` is populated.
+  final bool hasScrollViewportBounds;
+
+  /// Intersection of all enclosing scroll viewports in root logical points.
+  final Rectangle scrollViewportBoundsInRoot;
+
+  /// True when self content overflow could be evaluated for this view.
+  final bool hasContentOverflow;
+
+  /// True when this view's own content overflows its own `actual_frame` horizontally or vertically.
+  final bool clippedBySelfOverflow;
+
+  /// True when this view's own content exceeds `actual_frame.width`.
+  final bool overflowsHorizontally;
+
+  /// True when this view's own content exceeds `actual_frame.height`.
+  final bool overflowsVertically;
+
+  /// Runtime text layout and resolved font diagnostics (populated for text controls).
+  final ViewTextDiagnostics text;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ViewDiagnostics &&
+          other.valid == valid &&
+          other.mounted == mounted &&
+          other.isVisible == isVisible &&
+          other.viewId == viewId &&
+          other.requestedBackend == requestedBackend &&
+          other.actualBackend == actualBackend &&
+          other.backendFellBack == backendFellBack &&
+          other.backendName == backendName &&
+          other.hasWindowScaleFactor == hasWindowScaleFactor &&
+          other.windowScaleFactor == windowScaleFactor &&
+          other.hasRequestedFrame == hasRequestedFrame &&
+          other.requestedFrame == requestedFrame &&
+          other.hasActualFrame == hasActualFrame &&
+          other.actualFrame == actualFrame &&
+          other.hasBoundsInRoot == hasBoundsInRoot &&
+          other.boundsInRoot == boundsInRoot &&
+          other.hasVisibleBounds == hasVisibleBounds &&
+          other.visibleBoundsInRoot == visibleBoundsInRoot &&
+          other.hasScreenBounds == hasScreenBounds &&
+          other.screenBounds == screenBounds &&
+          other.hasVisibleScreenBounds == hasVisibleScreenBounds &&
+          other.visibleScreenBounds == visibleScreenBounds &&
+          other.clippedByParent == clippedByParent &&
+          other.hasParentClipBounds == hasParentClipBounds &&
+          other.parentClipBoundsInRoot == parentClipBoundsInRoot &&
+          other.insideScrollViewport == insideScrollViewport &&
+          other.scrollViewportDepth == scrollViewportDepth &&
+          other.clippedByScrollViewport == clippedByScrollViewport &&
+          other.hasScrollViewportBounds == hasScrollViewportBounds &&
+          other.scrollViewportBoundsInRoot == scrollViewportBoundsInRoot &&
+          other.hasContentOverflow == hasContentOverflow &&
+          other.clippedBySelfOverflow == clippedBySelfOverflow &&
+          other.overflowsHorizontally == overflowsHorizontally &&
+          other.overflowsVertically == overflowsVertically &&
+          other.text == text);
+
+  @override
+  int get hashCode => Object.hash(
+    valid,
+    mounted,
+    isVisible,
+    viewId,
+    requestedBackend,
+    actualBackend,
+    backendFellBack,
+    backendName,
+    hasWindowScaleFactor,
+    windowScaleFactor,
+    hasRequestedFrame,
+    requestedFrame,
+    hasActualFrame,
+    actualFrame,
+    hasBoundsInRoot,
+    boundsInRoot,
+    hasVisibleBounds,
+    visibleBoundsInRoot,
+    hasScreenBounds,
+    screenBounds,
+    hasVisibleScreenBounds,
+    visibleScreenBounds,
+    clippedByParent,
+    hasParentClipBounds,
+    parentClipBoundsInRoot,
+    insideScrollViewport,
+    scrollViewportDepth,
+    clippedByScrollViewport,
+    hasScrollViewportBounds,
+    scrollViewportBoundsInRoot,
+    hasContentOverflow,
+    clippedBySelfOverflow,
+    overflowsHorizontally,
+    overflowsVertically,
+    text,
+  );
+
+  @override
+  String toString() =>
+      'ViewDiagnostics(valid: $valid, mounted: $mounted, isVisible: $isVisible, viewId: $viewId, requestedBackend: $requestedBackend, actualBackend: $actualBackend, backendFellBack: $backendFellBack, backendName: $backendName, hasWindowScaleFactor: $hasWindowScaleFactor, windowScaleFactor: $windowScaleFactor, hasRequestedFrame: $hasRequestedFrame, requestedFrame: $requestedFrame, hasActualFrame: $hasActualFrame, actualFrame: $actualFrame, hasBoundsInRoot: $hasBoundsInRoot, boundsInRoot: $boundsInRoot, hasVisibleBounds: $hasVisibleBounds, visibleBoundsInRoot: $visibleBoundsInRoot, hasScreenBounds: $hasScreenBounds, screenBounds: $screenBounds, hasVisibleScreenBounds: $hasVisibleScreenBounds, visibleScreenBounds: $visibleScreenBounds, clippedByParent: $clippedByParent, hasParentClipBounds: $hasParentClipBounds, parentClipBoundsInRoot: $parentClipBoundsInRoot, insideScrollViewport: $insideScrollViewport, scrollViewportDepth: $scrollViewportDepth, clippedByScrollViewport: $clippedByScrollViewport, hasScrollViewportBounds: $hasScrollViewportBounds, scrollViewportBoundsInRoot: $scrollViewportBoundsInRoot, hasContentOverflow: $hasContentOverflow, clippedBySelfOverflow: $clippedBySelfOverflow, overflowsHorizontally: $overflowsHorizontally, overflowsVertically: $overflowsVertically, text: $text)';
+
+  /// Reads a [ViewDiagnostics] from its native C form.
+  factory ViewDiagnostics.fromNative(c.native_view_diagnostics_t raw) =>
+      ViewDiagnostics(
+        valid: raw.valid,
+        mounted: raw.mounted,
+        isVisible: raw.is_visible,
+        viewId: raw.view_id,
+        requestedBackend: ViewBackend.fromValue(raw.requested_backendAsInt),
+        actualBackend: ViewBackend.fromValue(raw.actual_backendAsInt),
+        backendFellBack: raw.backend_fell_back,
+        backendName: NativeFfi.fromCString(raw.backend_name),
+        hasWindowScaleFactor: raw.has_window_scale_factor,
+        windowScaleFactor: raw.window_scale_factor,
+        hasRequestedFrame: raw.has_requested_frame,
+        requestedFrame: Rectangle.fromNative(raw.requested_frame),
+        hasActualFrame: raw.has_actual_frame,
+        actualFrame: Rectangle.fromNative(raw.actual_frame),
+        hasBoundsInRoot: raw.has_bounds_in_root,
+        boundsInRoot: Rectangle.fromNative(raw.bounds_in_root),
+        hasVisibleBounds: raw.has_visible_bounds,
+        visibleBoundsInRoot: Rectangle.fromNative(raw.visible_bounds_in_root),
+        hasScreenBounds: raw.has_screen_bounds,
+        screenBounds: Rectangle.fromNative(raw.screen_bounds),
+        hasVisibleScreenBounds: raw.has_visible_screen_bounds,
+        visibleScreenBounds: Rectangle.fromNative(raw.visible_screen_bounds),
+        clippedByParent: raw.clipped_by_parent,
+        hasParentClipBounds: raw.has_parent_clip_bounds,
+        parentClipBoundsInRoot: Rectangle.fromNative(
+          raw.parent_clip_bounds_in_root,
+        ),
+        insideScrollViewport: raw.inside_scroll_viewport,
+        scrollViewportDepth: raw.scroll_viewport_depth,
+        clippedByScrollViewport: raw.clipped_by_scroll_viewport,
+        hasScrollViewportBounds: raw.has_scroll_viewport_bounds,
+        scrollViewportBoundsInRoot: Rectangle.fromNative(
+          raw.scroll_viewport_bounds_in_root,
+        ),
+        hasContentOverflow: raw.has_content_overflow,
+        clippedBySelfOverflow: raw.clipped_by_self_overflow,
+        overflowsHorizontally: raw.overflows_horizontally,
+        overflowsVertically: raw.overflows_vertically,
+        text: ViewTextDiagnostics.fromNative(raw.text),
+      );
+
+  /// Allocates the C form; free it with [freeNative].
+  ffi.Pointer<c.native_view_diagnostics_t> allocNative() {
+    final pointer = pkg_ffi.calloc<c.native_view_diagnostics_t>();
+    pointer.ref.valid = valid;
+    pointer.ref.mounted = mounted;
+    pointer.ref.is_visible = isVisible;
+    pointer.ref.view_id = viewId;
+    pointer.ref.requested_backendAsInt = requestedBackend.value;
+    pointer.ref.actual_backendAsInt = actualBackend.value;
+    pointer.ref.backend_fell_back = backendFellBack;
+    pointer.ref.backend_name = backendName == null
+        ? ffi.nullptr
+        : backendName!.toNativeUtf8().cast<ffi.Char>();
+    pointer.ref.has_window_scale_factor = hasWindowScaleFactor;
+    pointer.ref.window_scale_factor = windowScaleFactor;
+    pointer.ref.has_requested_frame = hasRequestedFrame;
+    final requestedFramePointer = requestedFrame.allocNative();
+    pointer.ref.requested_frame = requestedFramePointer.ref;
+    pkg_ffi.calloc.free(requestedFramePointer);
+    pointer.ref.has_actual_frame = hasActualFrame;
+    final actualFramePointer = actualFrame.allocNative();
+    pointer.ref.actual_frame = actualFramePointer.ref;
+    pkg_ffi.calloc.free(actualFramePointer);
+    pointer.ref.has_bounds_in_root = hasBoundsInRoot;
+    final boundsInRootPointer = boundsInRoot.allocNative();
+    pointer.ref.bounds_in_root = boundsInRootPointer.ref;
+    pkg_ffi.calloc.free(boundsInRootPointer);
+    pointer.ref.has_visible_bounds = hasVisibleBounds;
+    final visibleBoundsInRootPointer = visibleBoundsInRoot.allocNative();
+    pointer.ref.visible_bounds_in_root = visibleBoundsInRootPointer.ref;
+    pkg_ffi.calloc.free(visibleBoundsInRootPointer);
+    pointer.ref.has_screen_bounds = hasScreenBounds;
+    final screenBoundsPointer = screenBounds.allocNative();
+    pointer.ref.screen_bounds = screenBoundsPointer.ref;
+    pkg_ffi.calloc.free(screenBoundsPointer);
+    pointer.ref.has_visible_screen_bounds = hasVisibleScreenBounds;
+    final visibleScreenBoundsPointer = visibleScreenBounds.allocNative();
+    pointer.ref.visible_screen_bounds = visibleScreenBoundsPointer.ref;
+    pkg_ffi.calloc.free(visibleScreenBoundsPointer);
+    pointer.ref.clipped_by_parent = clippedByParent;
+    pointer.ref.has_parent_clip_bounds = hasParentClipBounds;
+    final parentClipBoundsInRootPointer = parentClipBoundsInRoot.allocNative();
+    pointer.ref.parent_clip_bounds_in_root = parentClipBoundsInRootPointer.ref;
+    pkg_ffi.calloc.free(parentClipBoundsInRootPointer);
+    pointer.ref.inside_scroll_viewport = insideScrollViewport;
+    pointer.ref.scroll_viewport_depth = scrollViewportDepth;
+    pointer.ref.clipped_by_scroll_viewport = clippedByScrollViewport;
+    pointer.ref.has_scroll_viewport_bounds = hasScrollViewportBounds;
+    final scrollViewportBoundsInRootPointer = scrollViewportBoundsInRoot
+        .allocNative();
+    pointer.ref.scroll_viewport_bounds_in_root =
+        scrollViewportBoundsInRootPointer.ref;
+    pkg_ffi.calloc.free(scrollViewportBoundsInRootPointer);
+    pointer.ref.has_content_overflow = hasContentOverflow;
+    pointer.ref.clipped_by_self_overflow = clippedBySelfOverflow;
+    pointer.ref.overflows_horizontally = overflowsHorizontally;
+    pointer.ref.overflows_vertically = overflowsVertically;
+    final textPointer = text.allocNative();
+    pointer.ref.text = textPointer.ref;
+    pkg_ffi.calloc.free(textPointer);
+    return pointer;
+  }
+
+  /// Frees a native C struct previously allocated by [allocNative].
+  static void freeNative(ffi.Pointer<c.native_view_diagnostics_t> pointer) {
+    if (pointer.ref.backend_name != ffi.nullptr) {
+      pkg_ffi.calloc.free(pointer.ref.backend_name);
+    }
+    pkg_ffi.calloc.free(pointer);
+  }
+}
+
+/// Style and scalar content inputs for View::MeasureControl().
+///
+/// Units:
+/// - `font_size` is in logical points (pt on macOS, DIPs at 96 DPI on Windows, logical pixels on Linux), matching TextMeasureOptions and FontMetricsOptions.
+/// - Non-positive `font_size` or `font_weight` selects the native control's platform default font size or weight under the active theme and settings.
+class ControlMeasureOptions {
+  /// Creates a [ControlMeasureOptions] value.
+  const ControlMeasureOptions({
+    required this.kind,
+    required this.text,
+    required this.fontFamily,
+    required this.fontSize,
+    required this.fontWeight,
+    required this.italic,
+    required this.checked,
+    required this.selectedIndex,
+  });
+
+  /// Which native control kind to measure (Button, Checkbox, or Picker).
+  final ControlKind kind;
+
+  /// UTF-8 title for Button or label text for Checkbox. Ignored for Picker, whose selectable option titles are passed via the `items` parameter of View::MeasureControl().
+  final String? text;
+
+  /// Font family name; empty string, "system-ui", or "sans-serif" selects the platform default UI font; "monospace" or "ui-monospace" selects the system monospace font; "serif" or "ui-serif" selects the serif font.
+  final String? fontFamily;
+
+  /// Font size in logical points; values &lt;= 0 use the control's platform default.
+  final double fontSize;
+
+  /// Numeric font weight (100-900); values &lt;= 0 use the control's platform default.
+  final int fontWeight;
+
+  /// Whether italic or oblique slant is applied.
+  final bool italic;
+
+  /// Checked state for Checkbox (ignored for Button and Picker).
+  final bool checked;
+
+  /// Zero-based selected option index for Picker, or -1 for no selection. Out-of-range indices are normalized to -1. Ignored for Button and Checkbox.
+  final int selectedIndex;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ControlMeasureOptions &&
+          other.kind == kind &&
+          other.text == text &&
+          other.fontFamily == fontFamily &&
+          other.fontSize == fontSize &&
+          other.fontWeight == fontWeight &&
+          other.italic == italic &&
+          other.checked == checked &&
+          other.selectedIndex == selectedIndex);
+
+  @override
+  int get hashCode => Object.hash(
+    kind,
+    text,
+    fontFamily,
+    fontSize,
+    fontWeight,
+    italic,
+    checked,
+    selectedIndex,
+  );
+
+  @override
+  String toString() =>
+      'ControlMeasureOptions(kind: $kind, text: $text, fontFamily: $fontFamily, fontSize: $fontSize, fontWeight: $fontWeight, italic: $italic, checked: $checked, selectedIndex: $selectedIndex)';
+
+  /// Reads a [ControlMeasureOptions] from its native C form.
+  factory ControlMeasureOptions.fromNative(
+    c.native_control_measure_options_t raw,
+  ) => ControlMeasureOptions(
+    kind: ControlKind.fromValue(raw.kindAsInt),
+    text: NativeFfi.fromCString(raw.text),
+    fontFamily: NativeFfi.fromCString(raw.font_family),
+    fontSize: raw.font_size,
+    fontWeight: raw.font_weight,
+    italic: raw.italic,
+    checked: raw.checked,
+    selectedIndex: raw.selected_index,
+  );
+
+  /// Allocates the C form; free it with [freeNative].
+  ffi.Pointer<c.native_control_measure_options_t> allocNative() {
+    final pointer = pkg_ffi.calloc<c.native_control_measure_options_t>();
+    pointer.ref.kindAsInt = kind.value;
+    pointer.ref.text = text == null
+        ? ffi.nullptr
+        : text!.toNativeUtf8().cast<ffi.Char>();
+    pointer.ref.font_family = fontFamily == null
+        ? ffi.nullptr
+        : fontFamily!.toNativeUtf8().cast<ffi.Char>();
+    pointer.ref.font_size = fontSize;
+    pointer.ref.font_weight = fontWeight;
+    pointer.ref.italic = italic;
+    pointer.ref.checked = checked;
+    pointer.ref.selected_index = selectedIndex;
+    return pointer;
+  }
+
+  /// Frees a native C struct previously allocated by [allocNative].
+  static void freeNative(
+    ffi.Pointer<c.native_control_measure_options_t> pointer,
+  ) {
+    if (pointer.ref.text != ffi.nullptr) {
+      pkg_ffi.calloc.free(pointer.ref.text);
+    }
+    if (pointer.ref.font_family != ffi.nullptr) {
+      pkg_ffi.calloc.free(pointer.ref.font_family);
+    }
+    pkg_ffi.calloc.free(pointer);
+  }
+}
+
+/// Native sizing metrics for a control, returned by View::MeasureControl().
+///
+/// Units and coordinate space:
+/// - All dimensions (`natural_size`, `minimum_size`, `content_insets`, and `baseline_from_top`) are in logical points (pt on macOS, DIPs at 96 DPI on Windows, logical pixels on Linux).
+/// - Reference origin is the top-left corner `(0, 0)` of the control's outer frame, with x growing rightward and y growing downward (matching View::GetFrame() and View::GetIntrinsicSize()).
+/// - `content_insets` reports the distances from the control's outer frame edges (`top`, `right`, `bottom`, `left`) to its inner content/title region as reported by the active native control/theme.
+/// - `baseline_from_top` reports the vertical distance from the control's outer frame top edge (`y = 0`) down to its primary text baseline.
+///
+/// Unavailable metric semantics:
+/// - When the current platform or backend cannot natively measure the requested control, `valid` is `false`, `natural_size` and `minimum_size` are `{0, 0}`, `has_minimum_size`, `has_content_insets`, and `has_baseline` are `false`, `content_insets` is `{0, 0, 0, 0}`, and `baseline_from_top` is `-1.0`.
+/// - When `valid` is `true` (`natural_size` was natively measured), individual sub-metrics that the backend cannot natively query report their matching `has_*` flag as `false` along with deterministic sentinel values: `minimum_size = {0, 0}`, `content_insets = {0, 0, 0, 0}`, `baseline_from_top = -1.0`.
+///
+/// Backend rounding rules:
+/// - macOS (AppKit): fractional or integer logical points as returned directly by `NSView.intrinsicContentSize` + `alignmentRectInsets` and `NSCell`.
+/// - Windows Win32 (`ViewBackend::Native`): physical device pixels returned by `BCM_GETIDEALSIZE` / GDI / `uxtheme` divided by the window DPI scale factor (`scale_factor`, rounded to physical pixels by Win32).
+/// - Windows WinUI 3 (`ViewBackend::WinUI3`): XAML effective pixels (DIPs) returned by WinUI 3 Fluent layout (`DesiredSize` / `VisualTreeHelper` / `TextBlock.BaselineOffset`), independent of Win32/GDI metrics.
+/// - Linux (GTK 4 / GTK 3): integer logical pixels returned directly by `gtk_widget_measure` / `gtk_widget_get_preferred_*` and CSS box metrics.
+class ControlMeasureResult {
+  /// Creates a [ControlMeasureResult] value.
+  const ControlMeasureResult({
+    required this.valid,
+    required this.backend,
+    required this.naturalSize,
+    required this.hasMinimumSize,
+    required this.minimumSize,
+    required this.hasContentInsets,
+    required this.contentInsets,
+    required this.hasBaseline,
+    required this.baselineFromTop,
+    required this.scaleFactor,
+  });
+
+  /// Whether native control measurement succeeded (`natural_size` is valid).
+  final bool valid;
+
+  /// Actual view backend that produced this measurement (Native or WinUI3).
+  final ViewBackend backend;
+
+  /// Natural outer frame size in logical points, matching View::GetIntrinsicSize().
+  final Size naturalSize;
+
+  /// True when the backend natively provides `minimum_size`; false otherwise.
+  final bool hasMinimumSize;
+
+  /// Minimum outer frame size in logical points, or `{0, 0}` when unavailable.
+  final Size minimumSize;
+
+  /// True when the backend natively provides `content_insets`; false otherwise.
+  final bool hasContentInsets;
+
+  /// Outer-frame-to-content distances (`top`, `right`, `bottom`, `left`) in logical points, or `{0, 0, 0, 0}` when unavailable.
+  final EdgeInsets contentInsets;
+
+  /// True when the backend natively provides `baseline_from_top`; false otherwise.
+  final bool hasBaseline;
+
+  /// Primary text baseline offset from the outer frame top edge (`y = 0`) in logical points, or `-1.0` when unavailable.
+  final double baselineFromTop;
+
+  /// Effective display/window backing scale factor (&gt; 0) used during measurement.
+  final double scaleFactor;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ControlMeasureResult &&
+          other.valid == valid &&
+          other.backend == backend &&
+          other.naturalSize == naturalSize &&
+          other.hasMinimumSize == hasMinimumSize &&
+          other.minimumSize == minimumSize &&
+          other.hasContentInsets == hasContentInsets &&
+          other.contentInsets == contentInsets &&
+          other.hasBaseline == hasBaseline &&
+          other.baselineFromTop == baselineFromTop &&
+          other.scaleFactor == scaleFactor);
+
+  @override
+  int get hashCode => Object.hash(
+    valid,
+    backend,
+    naturalSize,
+    hasMinimumSize,
+    minimumSize,
+    hasContentInsets,
+    contentInsets,
+    hasBaseline,
+    baselineFromTop,
+    scaleFactor,
+  );
+
+  @override
+  String toString() =>
+      'ControlMeasureResult(valid: $valid, backend: $backend, naturalSize: $naturalSize, hasMinimumSize: $hasMinimumSize, minimumSize: $minimumSize, hasContentInsets: $hasContentInsets, contentInsets: $contentInsets, hasBaseline: $hasBaseline, baselineFromTop: $baselineFromTop, scaleFactor: $scaleFactor)';
+
+  /// Reads a [ControlMeasureResult] from its native C form.
+  factory ControlMeasureResult.fromNative(
+    c.native_control_measure_result_t raw,
+  ) => ControlMeasureResult(
+    valid: raw.valid,
+    backend: ViewBackend.fromValue(raw.backendAsInt),
+    naturalSize: Size.fromNative(raw.natural_size),
+    hasMinimumSize: raw.has_minimum_size,
+    minimumSize: Size.fromNative(raw.minimum_size),
+    hasContentInsets: raw.has_content_insets,
+    contentInsets: EdgeInsets.fromNative(raw.content_insets),
+    hasBaseline: raw.has_baseline,
+    baselineFromTop: raw.baseline_from_top,
+    scaleFactor: raw.scale_factor,
+  );
+
+  /// Allocates the C form; free it with [freeNative].
+  ffi.Pointer<c.native_control_measure_result_t> allocNative() {
+    final pointer = pkg_ffi.calloc<c.native_control_measure_result_t>();
+    pointer.ref.valid = valid;
+    pointer.ref.backendAsInt = backend.value;
+    final naturalSizePointer = naturalSize.allocNative();
+    pointer.ref.natural_size = naturalSizePointer.ref;
+    pkg_ffi.calloc.free(naturalSizePointer);
+    pointer.ref.has_minimum_size = hasMinimumSize;
+    final minimumSizePointer = minimumSize.allocNative();
+    pointer.ref.minimum_size = minimumSizePointer.ref;
+    pkg_ffi.calloc.free(minimumSizePointer);
+    pointer.ref.has_content_insets = hasContentInsets;
+    final contentInsetsPointer = contentInsets.allocNative();
+    pointer.ref.content_insets = contentInsetsPointer.ref;
+    pkg_ffi.calloc.free(contentInsetsPointer);
+    pointer.ref.has_baseline = hasBaseline;
+    pointer.ref.baseline_from_top = baselineFromTop;
+    pointer.ref.scale_factor = scaleFactor;
+    return pointer;
+  }
+
+  /// Frees a native C struct previously allocated by [allocNative].
+  static void freeNative(
+    ffi.Pointer<c.native_control_measure_result_t> pointer,
+  ) {
+    pkg_ffi.calloc.free(pointer);
+  }
+}
+
+/// Snapshot of a view or control's presented interaction and control states.
+///
+/// Returned by View::GetInteractionState() and delivered by ViewInteractionStateChangedEvent without synthesizing input or mutating the underlying native control.
+///
+/// Control focus (`focused`) and window focus (`window_focused`) are reported separately:
+/// - `focused` indicates whether this control currently holds control-level keyboard focus within its window (first responder / focus widget). On macOS AppKit and Linux GTK, a control can remain its window's focused control while `window_focused` is `ViewStateValue::Inactive`. On Windows Win32 and WinUI 3, deactivating the window clears control focus.
+/// - `window_focused` indicates whether the window hosting this view is currently active/key (`ViewStateValue::Inactive` when detached).
+///
+/// Applicability by control kind on supported desktop backends:
+/// - Button: `hovered`, `pressed`, `disabled`, `focused`, `window_focused`; `checked` and `selected` are `ViewStateValue::NotApplicable`.
+/// - Checkbox: `hovered`, `pressed`, `disabled`, `focused`, `window_focused`, `checked`; `selected` is `ViewStateValue::NotApplicable`.
+/// - Toggle: `hovered`, `pressed`, `disabled`, `focused`, `window_focused`, `checked`; `selected` is `ViewStateValue::NotApplicable`.
+/// - Picker: `hovered`, `pressed` (`ViewStateValue::Unsupported` on classic Win32), `disabled`, `focused`, `window_focused`, `selected`; `checked` is `ViewStateValue::NotApplicable`.
+class ViewInteractionState {
+  /// Creates a [ViewInteractionState] value.
+  const ViewInteractionState({
+    required this.hovered,
+    required this.pressed,
+    required this.disabled,
+    required this.focused,
+    required this.windowFocused,
+    required this.checked,
+    required this.selected,
+  });
+
+  /// Whether the pointer is currently hovering over this view or control.
+  final ViewStateValue hovered;
+
+  /// Whether this control is currently pressed or armed by pointer or keyboard input.
+  final ViewStateValue pressed;
+
+  /// Whether this view or control is currently disabled (not accepting input).
+  final ViewStateValue disabled;
+
+  /// Whether this control holds control-level keyboard focus within its window.
+  final ViewStateValue focused;
+
+  /// Whether the window hosting this view is currently the active or key window.
+  final ViewStateValue windowFocused;
+
+  /// Whether a checkable control (Checkbox, Toggle) is currently checked or on.
+  final ViewStateValue checked;
+
+  /// Whether a selection control (Picker) currently has a selected item (selected index &gt;= 0).
+  final ViewStateValue selected;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ViewInteractionState &&
+          other.hovered == hovered &&
+          other.pressed == pressed &&
+          other.disabled == disabled &&
+          other.focused == focused &&
+          other.windowFocused == windowFocused &&
+          other.checked == checked &&
+          other.selected == selected);
+
+  @override
+  int get hashCode => Object.hash(
+    hovered,
+    pressed,
+    disabled,
+    focused,
+    windowFocused,
+    checked,
+    selected,
+  );
+
+  @override
+  String toString() =>
+      'ViewInteractionState(hovered: $hovered, pressed: $pressed, disabled: $disabled, focused: $focused, windowFocused: $windowFocused, checked: $checked, selected: $selected)';
+
+  /// Reads a [ViewInteractionState] from its native C form.
+  factory ViewInteractionState.fromNative(
+    c.native_view_interaction_state_t raw,
+  ) => ViewInteractionState(
+    hovered: ViewStateValue.fromValue(raw.hoveredAsInt),
+    pressed: ViewStateValue.fromValue(raw.pressedAsInt),
+    disabled: ViewStateValue.fromValue(raw.disabledAsInt),
+    focused: ViewStateValue.fromValue(raw.focusedAsInt),
+    windowFocused: ViewStateValue.fromValue(raw.window_focusedAsInt),
+    checked: ViewStateValue.fromValue(raw.checkedAsInt),
+    selected: ViewStateValue.fromValue(raw.selectedAsInt),
+  );
+
+  /// Allocates the C form; free it with [freeNative].
+  ffi.Pointer<c.native_view_interaction_state_t> allocNative() {
+    final pointer = pkg_ffi.calloc<c.native_view_interaction_state_t>();
+    pointer.ref.hoveredAsInt = hovered.value;
+    pointer.ref.pressedAsInt = pressed.value;
+    pointer.ref.disabledAsInt = disabled.value;
+    pointer.ref.focusedAsInt = focused.value;
+    pointer.ref.window_focusedAsInt = windowFocused.value;
+    pointer.ref.checkedAsInt = checked.value;
+    pointer.ref.selectedAsInt = selected.value;
+    return pointer;
+  }
+
+  /// Frees a native C struct previously allocated by [allocNative].
+  static void freeNative(
+    ffi.Pointer<c.native_view_interaction_state_t> pointer,
+  ) {
+    pkg_ffi.calloc.free(pointer);
+  }
+}
+
 /// Base class for every view event. Carries the id of the view it concerns.
 sealed class ViewEvent {
   /// Creates a [ViewEvent].
@@ -609,6 +2107,18 @@ sealed class ViewEvent {
     if (raw.typeAsInt ==
         c.native_view_event_type_t.NATIVE_VIEW_EVENT_TYPE_BLURRED.value) {
       return ViewBlurredEvent(viewId: raw.view_id);
+    }
+    if (raw.typeAsInt ==
+        c
+            .native_view_event_type_t
+            .NATIVE_VIEW_EVENT_TYPE_INTERACTION_STATE_CHANGED
+            .value) {
+      return ViewInteractionStateChangedEvent(
+        viewId: raw.view_id,
+        state: ViewInteractionState.fromNative(
+          raw.data.interaction_state_changed.state,
+        ),
+      );
     }
     if (raw.typeAsInt ==
         c
@@ -717,11 +2227,44 @@ sealed class ViewEvent {
         ),
       );
     }
+    if (raw.typeAsInt ==
+        c
+            .native_view_event_type_t
+            .NATIVE_VIEW_EVENT_TYPE_FRAME_NOTIFICATION
+            .value) {
+      return ViewFrameNotificationEvent(
+        viewId: raw.view_id,
+        updateId: raw.data.frame_notification.update_id,
+        presentedUpdateId: raw.data.frame_notification.presented_update_id,
+        backend: ViewBackend.fromValue(
+          raw.data.frame_notification.backendAsInt,
+        ),
+        requestedStage: ViewFrameStage.fromValue(
+          raw.data.frame_notification.requested_stageAsInt,
+        ),
+        reachedStage: ViewFrameStage.fromValue(
+          raw.data.frame_notification.reached_stageAsInt,
+        ),
+        status: ViewFrameNotificationStatus.fromValue(
+          raw.data.frame_notification.statusAsInt,
+        ),
+      );
+    }
     return null;
   }
 }
 
-/// A focusable view gained keyboard focus.
+/// A focusable view gained keyboard focus (control-level focus).
+///
+/// Distinct from application activation (`ApplicationActivatedEvent`) and top-level window focus (`WindowFocusedEvent`). On Windows, Classic Win32 controls (`ViewBackend::Native`) emit this from native child HWND focus (`EN_SETFOCUS` / `WM_SETFOCUS`) while WinUI 3 controls (`ViewBackend::WinUI3`) emit it from XAML `GotFocus` within their own window's `XamlRoot`.
+///
+/// **Note:** Platform availability:
+/// - macOS: ✅ Fully supported - AppKit first-responder focus notifications.
+/// - Windows: ✅ Fully supported - Independently tracked per Win32 and WinUI 3 backend.
+/// - Linux: ✅ Fully supported - GTK focus-in / `has-focus` notifications.
+/// - Android: ❌ Not applicable - Views are unsupported.
+/// - iOS: ❌ Not applicable - Views are unsupported.
+/// - OpenHarmony: ✅ Supported - ArkUI focus events.
 final class ViewFocusedEvent extends ViewEvent {
   /// Creates a [ViewFocusedEvent].
   const ViewFocusedEvent({required this.viewId});
@@ -730,13 +2273,36 @@ final class ViewFocusedEvent extends ViewEvent {
   final ViewId viewId;
 }
 
-/// A focusable view lost keyboard focus.
+/// A focusable view lost keyboard focus (control-level blur).
+///
+/// Distinct from application deactivation (`ApplicationDeactivatedEvent`) and top-level window blur (`WindowBlurredEvent`). Once transitions settle, `View::IsFocused()` returns false.
+///
+/// **See also:** ViewFocusedEvent for platform availability and Windows backend details.
 final class ViewBlurredEvent extends ViewEvent {
   /// Creates a [ViewBlurredEvent].
   const ViewBlurredEvent({required this.viewId});
 
   @override
   final ViewId viewId;
+}
+
+/// A view or control's presented interaction state changed.
+///
+/// Emitted when any field of View::GetInteractionState() changes while listeners are attached to the view, including hover enter/leave, press down/drag-out/release/cancel, enable/disable, control focus and window focus transitions, and user or programmatic changes to checked or selected state.
+///
+/// Observing this event does not synthesize input or alter control state. Removing all listeners tears down native observation hooks cleanly.
+final class ViewInteractionStateChangedEvent extends ViewEvent {
+  /// Creates a [ViewInteractionStateChangedEvent].
+  const ViewInteractionStateChangedEvent({
+    required this.viewId,
+    required this.state,
+  });
+
+  @override
+  final ViewId viewId;
+
+  /// Gets the updated interaction state snapshot.
+  final ViewInteractionState state;
 }
 
 /// A Button was activated by the mouse or the keyboard.
@@ -914,6 +2480,47 @@ final class TextViewPasteRequestedEvent extends ViewEvent {
   final EventRequest request;
 }
 
+/// Terminal notification for a frame update requested via View::RequestFrameNotification().
+///
+/// Always delivered asynchronously on the owning main/UI thread (never synchronously inside View::SetFrames(), View::EndUpdates(), or View::RequestFrameNotification()), and at most once per update ID.
+///
+/// Callers correlating screenshots (for example, with ScreenCapturer::Capture()) should check `GetStatus() == ViewFrameNotificationStatus::Completed` and `GetUpdateId() == expected_id` before capturing. When multiple updates are submitted before a native frame begins painting, earlier updates report `ViewFrameNotificationStatus::Coalesced` with `GetPresentedUpdateId()` set to the newer update ID actually rendered, preventing stale-frame attribution.
+final class ViewFrameNotificationEvent extends ViewEvent {
+  /// Creates a [ViewFrameNotificationEvent].
+  const ViewFrameNotificationEvent({
+    required this.viewId,
+    required this.updateId,
+    required this.presentedUpdateId,
+    required this.backend,
+    required this.requestedStage,
+    required this.reachedStage,
+    required this.status,
+  });
+
+  @override
+  final ViewId viewId;
+
+  /// Gets the correlation token returned by View::RequestFrameNotification().
+  final int updateId;
+
+  /// Gets the latest update ID included in the rendered frame.
+  ///
+  /// Equals GetUpdateId() when status is Completed, is strictly greater than GetUpdateId() when status is Coalesced, and is 0 when no frame stage was reached (for example, WindowClosed or Unsupported on an unsupported platform).
+  final int presentedUpdateId;
+
+  /// Gets the view backend that produced this notification.
+  final ViewBackend backend;
+
+  /// Gets the minimum rendering stage requested by the caller.
+  final ViewFrameStage requestedStage;
+
+  /// Gets the highest rendering stage natively confirmed by the backend.
+  final ViewFrameStage reachedStage;
+
+  /// Gets the terminal status of this frame notification.
+  final ViewFrameNotificationStatus status;
+}
+
 /// A rectangle inside a window that can hold other views.
 ///
 /// View on its own is a plain container. The controls (Label, Button, TextField, ImageView) derive from it and add their own methods; everything here — the subview tree, geometry, layout, visibility, focus — applies to all of them. A window hands out its root view through Window::GetContentView(); views are only ever shown by adding them, directly or through parents, to such a root.
@@ -1014,6 +2621,41 @@ class View extends NativeHandle {
     return ViewBackend.fromValue(raw.value);
   }
 
+  /// Queries the support level of `feature` for `backend` in the current host and runtime context.
+  ///
+  /// Unlike View::IsBackendSupported(), which reports build-level availability, this query evaluates actual runtime backend capability without mutating global backend state or forcing WinUI 3 runtime initialization:
+  /// - System and library versions: reflects macOS 14+ ScreenCaptureKit, Windows 10 2004+ Graphics Capture, Linux compile/runtime Pango 1.44+ (numeric weights) and Pango 1.50+ (fixed line height), and Linux GTK 4 (including GTK 4.6+ TextView line-height) vs GTK 3.
+  /// - Runtime backend fallback: on Windows builds with NATIVEAPI_ENABLE_WINUI3, querying ViewBackend::WinUI3 returns ViewFeatureSupport::Unknown until WinUI 3 runtime startup has been attempted on the calling thread, returns real WinUI 3 capabilities once active, and returns ViewFeatureSupport::Unavailable if startup failed and fell back to classic Win32. Classic Win32 (ViewBackend::Native) is evaluated independently of WinUI 3.
+  /// - Host state: returns ViewFeatureSupport::Unknown for rendering features when the platform UI host is not yet initialized (such as Linux with no active GdkDisplay or OpenHarmony before ArkTS UI initialization).
+  /// - Capture permission separation: ViewFeature::PartialCapture reports backend capture capability only and never reflects whether Screen Recording permission is granted; call ScreenCapturer::HasPermission() separately.
+  /// - Caching and invalidation: backend-level probes are cached per (invalidation epoch, backend, live host context token, feature) and automatically invalidated on View::SetDefaultBackend(), WinUI 3 runtime startup or fallback transitions, DPI or GTK font-settings changes, GdkDisplay lifecycle changes, OpenHarmony environment generation or UI thread transitions, and main-thread dispatcher changes.
+  ///
+  /// - `backend`: Rendering backend to inspect.
+  /// - `feature`: Capability to query.
+  ///
+  /// Returns: Support level for `feature` on `backend`; returns ViewFeatureSupport::Unknown for an unrecognized `feature` and ViewFeatureSupport::Unavailable for an unsupported or unrecognized `backend`.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ AppKit/CoreText/CALayer/CoreGraphics on Native; PartialCapture requires macOS 14.0+; FrameNotification is Approximate (main-thread dispatch, not vsync). WinUI3 is Unavailable.
+  /// - Windows (Win32): ✅ Native backend reports real Win32/GDI/GDI+ limits (FixedLineHeight StoredOnly; TextTruncation, FontWeightResolution, RoundedCornerClipping, Antialiasing, and FrameNotification Approximate; PartialCapture Native on Windows 10 2004+ WGC).
+  /// - Windows (WinUI 3): ⚠️ Requires NATIVEAPI_ENABLE_WINUI3 and active runtime on the calling thread (Unknown before startup, Unavailable after fallback to Win32). When active: TextTruncation, FontWeightResolution, and Antialiasing Native; FixedLineHeight, RoundedCornerClipping, and FrameNotification (root views only) Approximate; PartialCapture Native on Windows 10 2004+ WGC.
+  /// - Linux: ⚠️ Requires an initialized GdkDisplay for rendering queries (Unknown before display init). GTK 4 supports RoundedCornerClipping Native and PartialCapture Approximate (in-process window snapshot); GTK 3 reports RoundedCornerClipping StoredOnly and PartialCapture Unavailable. FixedLineHeight is Native with Pango 1.50+ (StoredOnly on older Pango); FontWeightResolution is Native with Pango 1.44+ (Approximate on older).
+  /// - Android: ❌ Views are unsupported - Returns Unavailable for valid features.
+  /// - iOS: ❌ Views are unsupported - Returns Unavailable for valid features.
+  /// - OpenHarmony: ⚠️ Returns Unknown for rendering features before ArkTS UI host initialization (PartialCapture and FrameNotification Unavailable). When active on the UI thread: RoundedCornerClipping and Antialiasing Native; TextTruncation, FontWeightResolution, and FrameNotification Approximate; FixedLineHeight StoredOnly; PartialCapture Unavailable.
+  ///
+  /// **See also:** GetFeatureSupport() for control-specific runtime queries on a live View.
+  static ViewFeatureSupport getBackendFeatureSupport(
+    ViewBackend backend,
+    ViewFeature feature,
+  ) {
+    final raw = c.native_view_get_backend_feature_support(
+      backend.raw,
+      feature.raw,
+    );
+    return ViewFeatureSupport.fromValue(raw.value);
+  }
+
   /// Begins a nested batch of view updates on the current UI thread.
   ///
   /// All views on this thread participate, including detached and borrowed views. Layout is coalesced until the matching outermost EndUpdates(). Stored properties change immediately; native geometry may lag until the batch ends. Pair every call with EndUpdates() on the same thread, without pumping the event loop inside the batch. This is not a rollback transaction.
@@ -1073,20 +2715,20 @@ class View extends NativeHandle {
 
   /// Measures formatted text using the platform's native text engine.
   ///
-  /// Uses the same text layout engine as native controls so width-driven wrapping, line limits, spacing, and tracking match on-screen rendering.
+  /// Uses the same text layout engine as native controls so width-driven wrapping, line limits, truncation modes, spacing, and tracking match on-screen rendering.
   ///
   /// - `text`: UTF-8 text to measure.
-  /// - `options`: Font, wrapping, line limit, spacing, and tracking options.
+  /// - `options`: Font, wrapping, line limit, truncation mode, spacing, and tracking options (all spatial dimensions in logical points).
   ///
-  /// Returns: Measured bounding size in logical points; {0, 0} when `text` is empty.
+  /// Returns: Measured bounding size in logical points; {0, 0} when `text` is empty. Never throws; invalid option values are normalized to safe defaults.
   ///
   /// **Note:** Platform availability:
   /// - macOS: ✅ Fully supported - AppKit NSLayoutManager / CoreText
-  /// - Windows: ✅ Fully supported - DirectWrite (with GDI+ fallback)
+  /// - Windows: ✅ Fully supported - WinUI 3 TextBlock measurement when active, GDI HFONT measurement on the classic Win32 backend (with DirectWrite / GDI+ fallback)
   /// - Linux: ✅ Fully supported - Pango layout
   /// - Android: ⚠️ Deterministic fallback estimation
   /// - iOS: ⚠️ Deterministic fallback estimation
-  /// - OpenHarmony: ⚠️ ArkUI measureTextSize when UI host is active, deterministic fallback estimation otherwise
+  /// - OpenHarmony: ⚠️ ArkUI measureTextSize when UI host is active (truncation_mode not passed to ArkUI JS measureTextSize), deterministic fallback estimation otherwise
   static Size measureText(String text, TextMeasureOptions options) {
     final textNative = text.toNativeUtf8().cast<ffi.Char>();
     final optionsPointer = options.allocNative();
@@ -1094,6 +2736,48 @@ class View extends NativeHandle {
     pkg_ffi.calloc.free(textNative);
     TextMeasureOptions.freeNative(optionsPointer);
     return Size.fromNative(raw);
+  }
+
+  /// Separately measures text layout box, tight glyph ink bounds, overhang, baseline offsets, and anti-clipping safety margin.
+  ///
+  /// Uses the active backend's native text engine without altering View::MeasureText() compatibility. All coordinates and dimensions are in unrounded logical points relative to the top-left `(0, 0)` of the layout box (`+x` right, `+y` down). See TextMetrics for coordinate, negative offset, pre-draw/post-draw clipping, rounding, and rasterization tolerance contracts.
+  ///
+  /// On Windows, classic Win32/GDI (`ViewBackend::Native`) and WinUI 3 (`ViewBackend::WinUI3`) are measured independently and report their own backend, layout box, ink bounds, and protection margins without mixing Win32 GDI padding into WinUI 3.
+  ///
+  /// On platforms or backends where native text layout or glyph ink inspection is unavailable, this method reports `valid == false` or `ink_source == TextInkMetricsSource::Unavailable` explicitly rather than fabricating estimated ink bounds.
+  ///
+  /// - `text`: UTF-8 text to measure.
+  /// - `options`: Font, wrapping, line limit, spacing, and tracking options.
+  ///
+  /// Returns: Structured layout, ink, baseline, overhang, and safety-margin metrics.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - AppKit NSLayoutManager layout + CoreText glyph path ink bounds
+  /// - Windows: ✅ Fully supported - Independent Win32/GDI (`Native`) and WinUI 3 / DirectWrite (`WinUI3`) paths
+  /// - Linux: ✅ Fully supported - Pango layout logical & ink extents (`pango_layout_iter_get_line_extents`)
+  /// - Android: ❌ Not implemented - Returns invalid TextMetrics (`valid == false`, `ink_source == Unavailable`)
+  /// - iOS: ❌ Not implemented - Returns invalid TextMetrics (`valid == false`, `ink_source == Unavailable`)
+  /// - OpenHarmony: ⚠️ Layout box via ArkUI `measureTextSize` when UI host is active; glyph ink bounds unavailable (`ink_source == Unavailable`)
+  ///
+  /// **See also:** MeasureText(), MeasureFontMetrics(), TextMetrics
+  static TextMetrics measureTextMetrics(
+    String text,
+    TextMeasureOptions options,
+  ) {
+    final textNative = text.toNativeUtf8().cast<ffi.Char>();
+    final optionsPointer = options.allocNative();
+    final raw = c.native_view_measure_text_metrics(
+      textNative,
+      optionsPointer.ref,
+    );
+    pkg_ffi.calloc.free(textNative);
+    TextMeasureOptions.freeNative(optionsPointer);
+    final result = TextMetrics.fromNative(raw);
+    final rawPointer = pkg_ffi.calloc<c.native_text_metrics_t>();
+    rawPointer.ref = raw;
+    c.native_text_metrics_free(rawPointer);
+    pkg_ffi.calloc.free(rawPointer);
+    return result;
   }
 
   /// Queries baseline, ascent, descent, and leading metrics for a font.
@@ -1125,6 +2809,161 @@ class View extends NativeHandle {
     return result;
   }
 
+  /// Measures plain text layout baselines, line count, logical bounds, glyph ink bounds, and clipping margins using the active rendering backend.
+  ///
+  /// Uses the same native rendering engine, font selection, and backing scale factor as Label controls created under the current default backend (View::GetDefaultBackend()). All coordinates are in logical points with origin `(0, 0)` at the top-left of the laid-out text block and y growing downwards. See TextLayoutMetrics for rounding and failure semantics.
+  ///
+  /// - `text`: UTF-8 text to lay out and measure.
+  /// - `options`: Font, wrapping, line height/spacing, tracking, alignment, and scale options.
+  ///
+  /// Returns: Native layout metrics (`valid == false` on unsupported backends or native engine failure; never estimated with fallback heuristics).
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - AppKit TextKit (NSLayoutManager) and CoreText glyph bounds
+  /// - Windows: ✅ Fully supported - Classic Win32/GDI HFONT/GetGlyphOutlineW when ViewBackend::Native is active; WinUI 3 TextBlock and DirectWrite when ViewBackend::WinUI3 is active
+  /// - Linux: ✅ Fully supported - Pango PangoLayout / PangoLayoutIter ink and logical extents
+  /// - Android: ❌ Not implemented - Returns invalid TextLayoutMetrics (`valid == false`)
+  /// - iOS: ❌ Not implemented - Returns invalid TextLayoutMetrics (`valid == false`)
+  /// - OpenHarmony: ❌ Not implemented - Returns invalid TextLayoutMetrics (`valid == false`)
+  static TextLayoutMetrics measureTextLayout(
+    String text,
+    TextLayoutOptions options,
+  ) {
+    final textNative = text.toNativeUtf8().cast<ffi.Char>();
+    final optionsPointer = options.allocNative();
+    final raw = c.native_view_measure_text_layout(
+      textNative,
+      optionsPointer.ref,
+    );
+    pkg_ffi.calloc.free(textNative);
+    TextLayoutOptions.freeNative(optionsPointer);
+    final result = TextLayoutMetrics.fromNative(raw);
+    final rawPointer = pkg_ffi.calloc<c.native_text_layout_metrics_t>();
+    rawPointer.ref = raw;
+    c.native_text_layout_metrics_free(rawPointer);
+    pkg_ffi.calloc.free(rawPointer);
+    return result;
+  }
+
+  /// Measures rich multi-styled text runs using the exact same TextRun input schema as Label::SetTextRuns().
+  ///
+  /// Evaluates every run's font family, size, weight, italic slant, tracking, fallback glyphs, and line wrapping through the active rendering backend rather than estimating from a single base font. Run fields left empty or non-positive inherit from `options`. All coordinates are in logical points with origin `(0, 0)` at the top-left of the laid-out text block and y growing downwards. See TextLayoutMetrics for rounding and failure semantics.
+  ///
+  /// - `runs`: Styled text segments in display order (same input as Label::SetTextRuns()).
+  /// - `options`: Base inherited font style, wrapping width, line limit, line height/spacing, tracking, alignment, and scale options.
+  ///
+  /// Returns: Native rich-text layout metrics (`valid == false` on unsupported backends or native engine failure).
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - NSAttributedString on TextKit / CoreText
+  /// - Windows: ✅ Fully supported - Per-run GDI HFONT layout on ViewBackend::Native; WinUI 3 TextBlock.Inlines() and DirectWrite per-run IDWriteTextLayout on ViewBackend::WinUI3
+  /// - Linux: ✅ Fully supported - PangoAttrList on PangoLayout
+  /// - Android: ❌ Not implemented - Returns invalid TextLayoutMetrics (`valid == false`)
+  /// - iOS: ❌ Not implemented - Returns invalid TextLayoutMetrics (`valid == false`)
+  /// - OpenHarmony: ❌ Not implemented - Returns invalid TextLayoutMetrics (`valid == false`)
+  static TextLayoutMetrics measureTextRunsLayout(
+    List<TextRun> runs,
+    TextLayoutOptions options,
+  ) {
+    final runsItemPointers = [for (final item in runs) item.allocNative()];
+    final runsBuffer = runs.isEmpty
+        ? ffi.nullptr.cast<c.native_text_run_t>()
+        : pkg_ffi.calloc<c.native_text_run_t>(runs.length);
+    for (var i = 0; i < runs.length; i++) {
+      runsBuffer[i] = runsItemPointers[i].ref;
+    }
+    final optionsPointer = options.allocNative();
+    final raw = c.native_view_measure_text_runs_layout(
+      runsBuffer,
+      runs.length,
+      optionsPointer.ref,
+    );
+    for (final itemPointer in runsItemPointers) {
+      TextRun.freeNative(itemPointer);
+    }
+    if (runsBuffer != ffi.nullptr) {
+      pkg_ffi.calloc.free(runsBuffer);
+    }
+    TextLayoutOptions.freeNative(optionsPointer);
+    final result = TextLayoutMetrics.fromNative(raw);
+    final rawPointer = pkg_ffi.calloc<c.native_text_layout_metrics_t>();
+    rawPointer.ref = raw;
+    c.native_text_layout_metrics_free(rawPointer);
+    pkg_ffi.calloc.free(rawPointer);
+    return result;
+  }
+
+  /// Queries native layout metrics for a control without requiring the caller to create or attach a temporary control instance.
+  ///
+  /// Measures a `Button`, `Checkbox`, or `Picker` under the active theme, system/requested font, and display scale of `window` (or the primary display / application defaults when `window` is `nullptr`).
+  ///
+  /// Coordinate space, units, and unavailable metrics:
+  /// - All sizes, insets, and baseline offsets are in logical points with the origin at the top-left corner `(0, 0)` of the control's outer frame and y growing downwards.
+  /// - Inspect `ControlMeasureResult::valid` before using `natural_size`, and inspect `has_minimum_size`, `has_content_insets`, and `has_baseline` before using the corresponding metrics. Unavailable sub-metrics carry `false` with `{0, 0}`, `{0, 0, 0, 0}`, or `-1.0` respectively.
+  /// - Never mutates `window`, its subviews, keyboard focus, or visibility.
+  /// - On Windows, WinUI 3 and Win32 measurements remain strictly independent: the active backend of `window` (or `View::GetDefaultBackend()` when `window` has no content root yet) is measured and reported in `ControlMeasureResult::backend`. When WinUI 3 is active and measurement fails, `valid` is `false` rather than substituting Win32 metrics.
+  /// - Must be called on the main/UI thread. Call `View::ReleaseControlMeasureResources()` to release internal offscreen measurement resources when no longer needed.
+  ///
+  /// - `options`: Control kind, text/state, and font style inputs.
+  /// - `items`: Ordered UTF-8 option labels for `ControlKind::Picker` (empty for an empty picker; ignored for `Button` and `Checkbox`).
+  /// - `window`: Optional reference window providing theme, backend, and display scale context, or `nullptr` for application/primary-display defaults.
+  ///
+  /// Returns: Native control sizing metrics in logical points.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - AppKit `NSButton` / `NSPopUpButton` metrics (`intrinsicContentSize` + `alignmentRectInsets`, `fittingSize`, `NSCell.titleRectForBounds:`, `firstBaselineOffsetFromTop`) under the window's effective `NSAppearance` and `backingScaleFactor`.
+  /// - Windows: ✅ Fully supported with separate WinUI 3 and Win32 backends - WinUI 3 measures live Fluent templates in a hidden offscreen `DesktopWindowXamlSource` (`DesiredSize`, visual-tree `ContentPresenter` or `Padding`+`BorderThickness`, `TextBlock.BaselineOffset`); Win32 measures via `BCM_GETIDEALSIZE`, `uxtheme`, `GetComboBoxInfo`, and GDI `TEXTMETRICW` at the window's Per-Monitor V2 DPI (`has_minimum_size` is `false` on Win32 because common controls expose no distinct minimum size).
+  /// - Linux: ✅ Fully supported - GTK 4 `gtk_widget_measure` / GTK 3 `gtk_widget_get_preferred_*_and_baseline_for_width` and `GtkStyleContext` padding+border inside a hidden offscreen `GtkWindow`.
+  /// - Android: ❌ Not implemented - Returns invalid result (`valid == false`).
+  /// - iOS: ❌ Not implemented - Returns invalid result (`valid == false`).
+  /// - OpenHarmony: ❌ Not implemented - Returns invalid result (`valid == false`).
+  static ControlMeasureResult measureControl(
+    ControlMeasureOptions options,
+    List<String> items,
+    Window? window,
+  ) {
+    final optionsPointer = options.allocNative();
+    final itemsItems = pkg_ffi.calloc<ffi.Pointer<ffi.Char>>(items.length);
+    for (var i = 0; i < items.length; i++) {
+      itemsItems[i] = items[i].toNativeUtf8().cast<ffi.Char>();
+    }
+    final itemsList = pkg_ffi.calloc<c.native_string_list_t>();
+    itemsList.ref.items = itemsItems;
+    itemsList.ref.count = items.length;
+    final raw = c.native_view_measure_control(
+      optionsPointer.ref,
+      itemsList.ref,
+      window?.nativeHandle ?? 0,
+    );
+    ControlMeasureOptions.freeNative(optionsPointer);
+    for (var i = 0; i < items.length; i++) {
+      pkg_ffi.calloc.free(itemsItems[i]);
+    }
+    pkg_ffi.calloc.free(itemsItems);
+    pkg_ffi.calloc.free(itemsList);
+    final result = ControlMeasureResult.fromNative(raw);
+    final rawPointer = pkg_ffi.calloc<c.native_control_measure_result_t>();
+    rawPointer.ref = raw;
+    c.native_control_measure_result_free(rawPointer);
+    pkg_ffi.calloc.free(rawPointer);
+    return result;
+  }
+
+  /// Releases internal offscreen resources and caches retained by View::MeasureControl().
+  ///
+  /// Idempotent and safe to call at any time on the main/UI thread. Subsequent calls to `View::MeasureControl()` lazily recreate measurement resources as needed. Also invalidates cached text/font metrics.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Releases cached offscreen AppKit probe controls.
+  /// - Windows: ✅ Destroys hidden Win32 probe HWNDs and closes any hidden WinUI 3 offscreen `DesktopWindowXamlSource` probe island.
+  /// - Linux: ✅ Destroys the hidden offscreen GTK probe `GtkWindow` and CSS provider.
+  /// - Android: ⚠️ No-op (control measurement is not implemented).
+  /// - iOS: ⚠️ No-op (control measurement is not implemented).
+  /// - OpenHarmony: ⚠️ No-op (control measurement is not implemented).
+  static void releaseControlMeasureResources() {
+    c.native_view_release_control_measure_resources();
+  }
+
   /// Requests a coalesced asynchronous ViewUpdatingEvent.
   ///
   /// Call on the owning UI thread. The view must have shared ownership. This schedules state publication, not an animation or a continuous frame loop. Destruction or CancelUpdate cancels delivery. Listeners must not pump events.
@@ -1154,6 +2993,81 @@ class View extends NativeHandle {
     return c.native_view_is_update_pending(nativeHandle);
   }
 
+  /// Gets the highest rendering stage this view's backend can natively guarantee for frame completion notifications in the current runtime.
+  ///
+  /// Call on the owning UI thread. The returned stage reflects this view's actual backend (for example, Win32 vs WinUI 3 on Windows) and runtime compositor availability without using fixed timers or estimates.
+  ///
+  /// Returns: The highest guaranteed ViewFrameStage, or ViewFrameStage::None when frame notifications are unsupported.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Capturable when an active CoreVideo display is available (AppKit layout/display + Core Animation flush + post-commit CVDisplayLink sync); Painted if no active display sync is available.
+  /// - Windows: ✅ Win32 (Native) and WinUI 3 are tracked independently: Capturable when DWM composition is enabled (Win32 RedrawWindow + GdiFlush
+  /// + off-thread DwmFlush; WinUI 3 UpdateLayout + CompositionTarget::Rendering
+  /// + off-thread DwmFlush); Painted when DWM composition is unavailable.
+  /// - Linux: ⚠️ Painted (GTK 4 / GTK 3 GdkFrameClock after-paint; may report Presented when GdkFrameTimings reports compositor presentation time, but Capturable is not guaranteed).
+  /// - Android: ❌ None - Views are unsupported.
+  /// - iOS: ❌ None - Views are unsupported.
+  /// - OpenHarmony: ⚠️ LayoutCommitted - Native ArkUI NDK does not expose a public paint/presentation completion signal.
+  ViewFrameStage get guaranteedFrameStage {
+    final raw = c.native_view_get_guaranteed_frame_stage(nativeHandle);
+    return ViewFrameStage.fromValue(raw.value);
+  }
+
+  /// Requests a correlated one-shot ViewFrameNotificationEvent for the latest update committed to this view's window.
+  ///
+  /// Call on the owning main/UI thread after mutating views (such as via View::SetFrames() or property setters), or inside a View::BeginUpdates() / View::EndUpdates() transaction (in which case waiting begins only after the outermost EndUpdates() completes). Empty updates (including an empty View::SetFrames({})) still run a real native barrier and produce a correlated notification.
+  ///
+  /// Ordering, coalescing, and fallback semantics:
+  /// - Callback thread: ViewFrameNotificationEvent is always delivered asynchronously on the owning main/UI thread (never blocking the UI thread on compositor waits, and never re-entering synchronously inside this call or EndUpdates()). If no main-thread dispatcher exists on the platform, fallback notifications are delivered inline rather than silently dropped.
+  /// - Correlation & stale-frame protection: Each accepted call returns a unique, monotonically increasing non-zero update ID. A native render/present cycle captures the latest revision when painting begins and never satisfies requests created after that point.
+  /// - Coalescing: Multiple updates submitted before the next native paint cycle begins share one fence; earlier IDs report ViewFrameNotificationStatus::Coalesced with GetPresentedUpdateId() set to the newer ID actually rendered, while the latest ID reports Completed.
+  /// - Multi-window independence: Tracking and native fences are scoped per window root view, so independent windows never block or satisfy each other.
+  /// - Fallback when presentation cannot be confirmed: The backend never fakes presentation with a fixed delay. If `required_stage` exceeds what the backend can natively confirm, the event explicitly reports Unsupported or Unavailable along with the highest natively confirmed GetReachedStage().
+  /// - Termination: Hiding, minimizing, or closing the owning window, detaching the view, cancelling via CancelFrameNotification(), or removing all listeners terminates waiting promptly without duplicate callbacks or resource leaks.
+  ///
+  /// - `requiredStage`: Minimum ViewFrameStage required for Completed status (defaults to ViewFrameStage::Capturable). ViewFrameStage::None or an out-of-range value is rejected and returns 0.
+  ///
+  /// Returns: A non-zero monotonic update ID correlated with the subsequent ViewFrameNotificationEvent, or 0 if `required_stage` is invalid or this view does not have shared ownership.
+  ///
+  /// **See also:** GetGuaranteedFrameStage() for six-platform availability and stage guarantees.
+  int requestFrameNotification(ViewFrameStage requiredStage) {
+    return c.native_view_request_frame_notification(
+      nativeHandle,
+      requiredStage.raw,
+    );
+  }
+
+  /// Cancels a pending frame notification requested by update ID.
+  ///
+  /// Silent cancellation: guarantees no ViewFrameNotificationEvent will be emitted for `update_id` and releases native observers once no pending requests remain on the owning window.
+  ///
+  /// - `updateId`: Correlation token previously returned by RequestFrameNotification().
+  ///
+  /// Returns: true if `update_id` was pending and has been cancelled; false if `update_id` is 0, unknown, or already completed/cancelled.
+  ///
+  /// **See also:** GetGuaranteedFrameStage() for platform availability.
+  bool cancelFrameNotification(int updateId) {
+    return c.native_view_cancel_frame_notification(nativeHandle, updateId);
+  }
+
+  /// Cancels all pending frame notifications requested on this view.
+  ///
+  /// Guarantees no further ViewFrameNotificationEvent will be emitted for previously requested update IDs on this view, and tears down native frame observers once no pending requests remain on the owning window.
+  ///
+  /// **See also:** CancelFrameNotification() and GetGuaranteedFrameStage().
+  void cancelAllFrameNotifications() {
+    c.native_view_cancel_all_frame_notifications(nativeHandle);
+  }
+
+  /// Checks if this view has any pending frame notifications awaiting delivery.
+  ///
+  /// Returns: true while at least one request from RequestFrameNotification() on this view has neither completed nor been cancelled.
+  ///
+  /// **See also:** GetGuaranteedFrameStage() for platform availability.
+  bool get hasPendingFrameNotifications {
+    return c.native_view_has_pending_frame_notifications(nativeHandle);
+  }
+
   /// Gets the unique identifier of this view.
   ///
   /// Returns: The id, carried by every ViewEvent this view emits.
@@ -1167,6 +3081,24 @@ class View extends NativeHandle {
   ViewBackend get backend {
     final raw = c.native_view_get_backend(nativeHandle);
     return ViewBackend.fromValue(raw.value);
+  }
+
+  /// Queries the support level of `feature` for this specific view instance, reflecting its actual runtime backend, control kind, native handle validity, and host/thread state.
+  ///
+  /// Unlike View::GetBackendFeatureSupport(), this query inspects the live control without caching stale per-instance state:
+  /// - Reflects runtime fallback: if WinUI 3 was requested but this view fell back to classic Win32 (GetBackend() == ViewBackend::Native), only classic Win32 capabilities are reported.
+  /// - Reflects control-specific differences: for example, TextView fixed line height is StoredOnly on WinUI 3 and Linux GTK 3 (Native on macOS and Linux GTK 4.6+), Win32 RoundedCornerClipping is Approximate on containers and StoredOnly on standard controls, Win32 Antialiasing is Native on CanvasView and Approximate on general containers, OpenHarmony CanvasView Antialiasing is StoredOnly while ArkUI controls are Native, and WinUI 3 FrameNotification is Approximate on root views and Unavailable on non-root views.
+  /// - Reflects handle and thread state: returns ViewFeatureSupport::Unknown for rendering features if the native handle is null or destroyed, and ViewFeatureSupport::Unavailable for FrameNotification when scheduling cannot run on this view or calling thread.
+  /// - Capture permission separation: ViewFeature::PartialCapture reports backend capability only; check ScreenCapturer::HasPermission() separately for runtime authorization.
+  ///
+  /// - `feature`: Capability to query.
+  ///
+  /// Returns: Support level on this view; returns ViewFeatureSupport::Unknown for an unrecognized `feature`.
+  ///
+  /// **See also:** GetBackendFeatureSupport() for platform availability, version gates, and cache invalidation rules.
+  ViewFeatureSupport getFeatureSupport(ViewFeature feature) {
+    final raw = c.native_view_get_feature_support(nativeHandle, feature.raw);
+    return ViewFeatureSupport.fromValue(raw.value);
   }
 
   /// Appends a subview, on top of the existing ones.
@@ -1307,6 +3239,41 @@ class View extends NativeHandle {
   Rectangle get boundsInRoot {
     final raw = c.native_view_get_bounds_in_root(nativeHandle);
     return Rectangle.fromNative(raw);
+  }
+
+  /// Captures a read-only snapshot of runtime geometry, backend, clipping, and text/font diagnostics for this view.
+  ///
+  /// Reports requested vs. actual placed geometry, visible region after parent and scroll viewport clipping, owning window scale factor, requested and actual backends, and (for text controls) resolved font family, weight, line count, first/last baselines, tight ink bounds, layout bounds, and truncation.
+  ///
+  /// Coordinate origins and units:
+  /// - All coordinates and dimensions are in logical points (pt / DIPs / vp), with y growing downwards.
+  /// - `requested_frame` and `actual_frame` use the parent top-left origin.
+  /// - `*_in_root` rectangles use the owning window content area top-left origin.
+  /// - `screen_bounds` and `visible_screen_bounds` use the virtual-desktop primary display top-left origin (via Window::ClientToScreen()).
+  /// - `text` baselines and ink/layout rectangles use this view's top-left origin.
+  ///
+  /// Safety and privacy guarantees:
+  /// - Strictly read-only: never triggers native layout passes, focus changes, or synthetic input events.
+  /// - Never outputs raw text content, user input, or passwords. Secure fields report `text.is_secure == true` and omit line/baseline/ink/truncation metrics.
+  /// - Safe on detached, hidden, unsupported, or closed-window views: returns `valid == false` or `mounted == false` with unavailable fields explicitly marked via `has_* == false`.
+  ///
+  /// Returns: Runtime diagnostics snapshot for this view.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - AppKit NSView / NSScrollView / NSWindow geometry and CoreText / TextKit font, baseline, ink-bounds, and truncation diagnostics.
+  /// - Windows: ✅ Fully supported - Independent paths for classic Win32/GDI (HWND / GDI HFONT / GetTextFaceW / GetGlyphOutlineW) and WinUI 3 (XAML VisualTree / TransformToVisual / XamlRoot scale / TextBlock / DirectWrite). Records both requested and actual backends so Win32 fallbacks are never misattributed to WinUI 3.
+  /// - Linux: ✅ Fully supported - GTK 4 / GTK 3 widget bounds, GtkScrolledWindow viewport clipping, window scale factor, and live Pango font, baseline, ink-bounds, and ellipsization diagnostics.
+  /// - Android: ❌ Not applicable - Views are unsupported; returns `valid == false`.
+  /// - iOS: ❌ Not applicable - Views are unsupported; returns `valid == false`.
+  /// - OpenHarmony: ⚠️ Geometry, mount state, window scale factor, and parent clipping are reported from ArkUI nodes; text font/baseline/ink diagnostics are explicitly marked unavailable (`has_* == false`) because the public ArkUI C NDK does not expose resolved glyph layout metrics.
+  ViewDiagnostics get diagnostics {
+    final raw = c.native_view_get_diagnostics(nativeHandle);
+    final result = ViewDiagnostics.fromNative(raw);
+    final rawPointer = pkg_ffi.calloc<c.native_view_diagnostics_t>();
+    rawPointer.ref = raw;
+    c.native_view_diagnostics_free(rawPointer);
+    pkg_ffi.calloc.free(rawPointer);
+    return result;
   }
 
   /// Sets the size a Row or Column parent should give this view.
@@ -1468,13 +3435,15 @@ class View extends NativeHandle {
 
   /// Sets the border colour and stroke width.
   ///
+  /// The border stroke is drawn inset from the view's outer frame edges (occupying `[0, width]` along each side) and follows GetCornerRadius() using the effective clamped corner radius. Because the border lies within the view's outer bounds and draws around/over clipped content, its outer edge remains visible when SetClipToBounds(true) is enabled.
+  ///
   /// - `color`: Border colour; a zero alpha hides the border.
-  /// - `width`: Border thickness in logical points; values &lt;= 0 hide the border.
+  /// - `width`: Border thickness in logical points; values &lt;= 0 or non-finite hide the border.
   ///
   /// **Note:** Platform availability:
-  /// - macOS: ✅ Fully supported - CALayer borderColor / borderWidth
-  /// - Windows: ⚠️ WinUI 3 controls & borders fully supported; Win32 containers draw custom border
-  /// - Linux: ✅ Fully supported - CSS border via GtkCssProvider
+  /// - macOS: ✅ Fully supported - CALayer borderColor / borderWidth (drawn over layer content and subviews on containers, controls, and CanvasView)
+  /// - Windows: ⚠️ WinUI 3: ✅ Supported on containers, labels, CanvasView (top border overlay), and controls. Classic Win32: ⚠️ Supported on containers (GDI+ rounded stroke aligned to SetWindowRgn) and CanvasView; other native controls ignore SetBorder()
+  /// - Linux: ✅ Fully supported - CSS border via GtkCssProvider (GTK 4 & GTK 3) and Cairo border stroke on CanvasView
   /// - Android: ⚠️ Stored only - Views are unsupported
   /// - iOS: ⚠️ Stored only - Views are unsupported
   /// - OpenHarmony: ✅ Native ArkUI NODE_BORDER_WIDTH / NODE_BORDER_COLOR
@@ -1501,12 +3470,19 @@ class View extends NativeHandle {
 
   /// Sets the corner radius in logical points.
   ///
-  /// - `value`: Corner radius; values &lt;= 0 restore square corners.
+  /// Non-positive or non-finite values restore square corners (`0.0`). Visually, radii exceeding `min(width, height) / 2` are clamped uniformly to `min(width, height) / 2` (forming a stadium capsule or circle rather than a stretched ellipse); GetCornerRadius() retains the requested non-negative value so subsequent frame resizes recompute the effective clamped radius automatically.
+  ///
+  /// Scope of corner radius:
+  /// - Always rounds the view's own background (SetBackgroundColor()) and border (SetBorder()), even when IsClipToBounds() is false.
+  /// - Clips the view's own drawing content (such as CanvasView paths) and subviews to the rounded boundary only when SetClipToBounds(true) is enabled (except on classic Win32 containers, where SetWindowRgn clips child HWNDs whenever radius &gt; 0).
+  /// - Specialized continuous-corner paths (such as SwiftUI squircles) remain the responsibility of upper layers via CanvasView::SetPath().
+  ///
+  /// - `value`: Corner radius in logical points; values &lt;= 0 restore square corners.
   ///
   /// **Note:** Platform availability:
-  /// - macOS: ✅ Fully supported - CALayer cornerRadius
-  /// - Windows: ⚠️ WinUI 3 CornerRadius; Win32 containers use SetWindowRgn
-  /// - Linux: ✅ Fully supported - CSS border-radius via GtkCssProvider
+  /// - macOS: ✅ Fully supported - CALayer cornerRadius (auto-clamped to min(w, h)/2); clips content and subviews when SetClipToBounds(true)
+  /// - Windows: ⚠️ WinUI 3: ✅ Supported on containers, labels, CanvasView, and controls (clamped to min(w, h)/2); pairs with Composition rounded clip when SetClipToBounds(true). Classic Win32: ⚠️ Containers use SetWindowRgn (clamped to min(w, h)/2), which always clips child HWNDs even when IsClipToBounds() is false; CanvasView rounds background/border and clips paths when SetClipToBounds(true); other controls ignore it
+  /// - Linux: ✅ Fully supported - GTK 4 CSS border-radius + GSK rounded clip and Cairo rounded clip on CanvasView; GTK 3 CSS border-radius on backgrounds/borders and Cairo rounded clip on CanvasView
   /// - Android: ⚠️ Stored only - Views are unsupported
   /// - iOS: ⚠️ Stored only - Views are unsupported
   /// - OpenHarmony: ✅ Native ArkUI NODE_BORDER_RADIUS
@@ -1523,12 +3499,14 @@ class View extends NativeHandle {
 
   /// Sets the view opacity, clamped to \[0.0, 1.0\].
   ///
+  /// Applied once as a group opacity across the view's background, border, drawing content (including CanvasView fills, gradients, and strokes), and subviews without double-compositing. Restoring `1.0` removes intermediate translucency cleanly. Non-finite values are ignored.
+  ///
   /// - `value`: 0.0 is fully transparent; 1.0 is fully opaque (default).
   ///
   /// **Note:** Platform availability:
-  /// - macOS: ✅ Fully supported - NSView alphaValue
-  /// - Windows: ✅ Fully supported - WinUI 3 UIElement.Opacity and Win32 WS_EX_LAYERED alpha
-  /// - Linux: ✅ Fully supported - gtk_widget_set_opacity
+  /// - macOS: ✅ Fully supported - NSView alphaValue (CoreAnimation group opacity)
+  /// - Windows: ✅ Fully supported - WinUI 3 UIElement.Opacity; classic Win32 WS_EX_LAYERED alpha (and atomic offscreen alpha blend on CanvasView)
+  /// - Linux: ✅ Fully supported - gtk_widget_set_opacity (GTK 4 & GTK 3)
   /// - Android: ⚠️ Stored only - Views are unsupported
   /// - iOS: ⚠️ Stored only - Views are unsupported
   /// - OpenHarmony: ✅ Native ArkUI NODE_OPACITY
@@ -1543,17 +3521,21 @@ class View extends NativeHandle {
     return c.native_view_get_opacity(nativeHandle);
   }
 
-  /// Sets whether subviews and content are clipped to this view's bounds.
+  /// Sets whether subviews and drawing content are clipped to this view's bounds (respecting GetCornerRadius() when non-zero).
+  ///
+  /// When false (default), subviews may overflow the view's frame and rounded corners on backends that allow unclipped children; the view's own background and border remain bounded and rounded to GetCornerRadius(). When true, subviews and CanvasView drawing are clipped to the view's effective rounded or rectangular bounds while keeping the border's outer edge visible.
+  ///
+  /// Clipping is applied in the view's local coordinate space before SetTransform(), so scaling and rotation transform the clipped silhouette together with the view's content and subviews. Frame size changes update the clip bounds automatically, and resetting to false removes any active clip region completely.
   ///
   /// - `value`: true to clip to bounds; false by default.
   ///
   /// **Note:** Platform availability:
-  /// - macOS: ✅ Fully supported - CALayer masksToBounds
-  /// - Windows: ✅ Fully supported - WinUI 3 UIElement.Clip RectangleGeometry and Win32 WS_CLIPCHILDREN
-  /// - Linux: ⚠️ GTK 4 gtk_widget_set_overflow; stored only on GTK 3
+  /// - macOS: ✅ Fully supported - CALayer masksToBounds (respects cornerRadius and applies before layer transform)
+  /// - Windows: ⚠️ WinUI 3: ✅ UIElement.Clip + CompositionGeometricClip (CompositionRoundedRectangleGeometry) applied before RenderTransform while keeping container borders visible. Classic Win32: ⚠️ Child HWNDs are always clipped by the OS to their parent HWND client rect and SetWindowRgn even when false; CanvasView honours SetClipToBounds for rounded clipping of its vector drawing
+  /// - Linux: ⚠️ GTK 4: ✅ gtk_widget_set_overflow(GTK_OVERFLOW_HIDDEN) clips subviews to the rounded padding box before CSS transform, and CanvasView clips in Cairo. GTK 3: ⚠️ Stored only for container subviews; CanvasView clips its Cairo drawing to rounded bounds when true
   /// - Android: ⚠️ Stored only - Views are unsupported
   /// - iOS: ⚠️ Stored only - Views are unsupported
-  /// - OpenHarmony: ✅ Native ArkUI NODE_CLIP
+  /// - OpenHarmony: ✅ Native ArkUI NODE_CLIP (clips children to NODE_BORDER_RADIUS)
   set isClipToBounds(bool value) {
     c.native_view_set_clip_to_bounds(nativeHandle, value);
   }
@@ -1655,14 +3637,16 @@ class View extends NativeHandle {
 
   /// Applies a 2D scale and rotation transform centred on the view.
   ///
+  /// Around the view's geometric centre (`50% 50%`), scaling (`scale_x`, `scale_y`) is applied first along local axes, followed by clockwise rotation (`rotation_degrees`). The transform is applied after local clipping (SetClipToBounds() / SetCornerRadius()), so the clipped boundary scales and rotates together with the view's background, border, and subviews. Non-finite arguments are ignored.
+  ///
   /// - `scaleX`: Horizontal scale factor (1.0 = unscaled).
   /// - `scaleY`: Vertical scale factor (1.0 = unscaled).
   /// - `rotationDegrees`: Clockwise rotation in degrees.
   ///
   /// **Note:** Platform availability:
-  /// - macOS: ✅ Fully supported - CALayer CATransform3D around view centre
-  /// - Windows: ⚠️ WinUI 3 CompositeTransform; stored only on Win32 child HWNDs
-  /// - Linux: ⚠️ GTK 4 CSS transform; stored only on GTK 3
+  /// - macOS: ✅ Fully supported - CALayer CATransform3D (scale then clockwise rotation around view centre, applied after masksToBounds)
+  /// - Windows: ⚠️ WinUI 3: ✅ CompositeTransform around RenderTransformOrigin (0.5, 0.5) applied after local clip. Classic Win32: ❌ Stored only - Win32 child HWNDs do not support 2D affine transforms
+  /// - Linux: ⚠️ GTK 4: ✅ CSS `transform: rotate(...) scale(...)` around widget centre applied after overflow clip. GTK 3: ❌ Stored only
   /// - Android: ⚠️ Stored only - Views are unsupported
   /// - iOS: ⚠️ Stored only - Views are unsupported
   /// - OpenHarmony: ✅ Native ArkUI NODE_SCALE / NODE_ROTATE
@@ -1768,11 +3752,45 @@ class View extends NativeHandle {
     c.native_view_blur(nativeHandle);
   }
 
-  /// Checks if the view has keyboard focus.
+  /// Checks whether this view currently holds control-level keyboard focus.
   ///
-  /// Returns: true while the view is the window's focused control.
+  /// This is a strictly read-only query that never activates the application or steals window/control focus. Control focus is distinct from top-level window focus (`Window::IsFocused()`) and application activation (`Application::IsActive()`):
+  /// - macOS: Checks whether this control (or its active field editor) is its `NSWindow.firstResponder`; a window remembers its first responder even when unfocused, so combine with `Window::IsFocused()` to know whether the control is actively receiving keyboard input.
+  /// - Windows (Classic Win32, `ViewBackend::Native`): Checks `GetFocus()` on the native child HWND (false when another window or app is focused).
+  /// - Windows (WinUI 3, `ViewBackend::WinUI3`): Checks that this control is the focused element in its `XamlRoot` AND its `FocusState` is not `Unfocused` (agrees with `ViewFocusedEvent` / `ViewBlurredEvent` across windows).
+  /// - Linux: Checks `gtk_widget_has_focus()` (GTK 3/4).
+  ///
+  /// Returns: true if this view currently holds control-level focus; false otherwise or on unsupported platforms.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported
+  /// - Windows: ✅ Fully supported - Independent Classic Win32 and WinUI 3 queries
+  /// - Linux: ✅ Fully supported
+  /// - Android: ❌ Not applicable - Always returns false
+  /// - iOS: ❌ Not applicable - Always returns false
+  /// - OpenHarmony: ✅ Supported
   bool get isFocused {
     return c.native_view_is_focused(nativeHandle);
+  }
+
+  /// Queries the view or control's current presented interaction state.
+  ///
+  /// Reads native control state without synthesizing input or mutating the control. Each field distinguishes `ViewStateValue::Inactive` (currently false) from `ViewStateValue::NotApplicable` (state does not apply to this control kind) and `ViewStateValue::Unsupported` (active platform or backend cannot read this state natively, or the view is invalid). Control focus (`focused`) and window focus (`window_focused`) are reported separately.
+  ///
+  /// Transient `hovered` and `pressed` states never remain stale after control reuse, hiding, disabling, detaching, window deactivation, or destruction.
+  ///
+  /// Returns: A ViewInteractionState snapshot describing the current presented states; all fields are `ViewStateValue::Unsupported` when views are unsupported or the native control is unavailable.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported (AppKit) - Button, Checkbox, Toggle, and Picker report hovered, pressed, disabled, focused (NSWindow.firstResponder), window_focused (NSWindow.isKeyWindow), and control-specific checked or selected states.
+  /// - Windows: ⚠️ Backend-specific - WinUI 3 fully supports Button, Checkbox, Toggle, and Picker (ButtonBase IsPointerOver/IsPressed, Control visual and pointer state, IsEnabled, FocusState, foreground window, IsChecked/IsOn, and SelectedIndex). Classic Win32 supports Button, Checkbox, and Toggle (WM_MOUSEMOVE/WM_MOUSELEAVE, BM_GETSTATE BST_PUSHED, IsWindowEnabled, GetFocus, GetForegroundWindow, BM_GETCHECK); classic Win32 Picker supports hovered, disabled, focused, window_focused, and selected (CB_GETCURSEL), and reports ViewStateValue::Unsupported for pressed.
+  /// - Linux: ✅ Fully supported (GTK 4 / GTK 3) - Button, Checkbox, Toggle, and Picker report hovered (PRELIGHT), pressed (GTK 4 ACTIVE / passive pointer tracking), disabled (INSENSITIVE), focused (toplevel focus widget independent of window activation), window_focused (gtk_window_is_active), and checked or selected states.
+  /// - Android: ❌ Not applicable - Views are unsupported; all fields return ViewStateValue::Unsupported.
+  /// - iOS: ❌ Not applicable - Views are unsupported; all fields return ViewStateValue::Unsupported.
+  /// - OpenHarmony: ⚠️ Partial - Native ArkUI nodes report hovered, disabled, focused, and window_focused where available and Unsupported for pressed; unbacked extended controls (Toggle, Checkbox, Picker) return Unsupported.
+  ViewInteractionState get interactionState {
+    final raw = c.native_view_get_interaction_state(nativeHandle);
+    return ViewInteractionState.fromNative(raw);
   }
 
   /// Platform-specific native object behind this handle.
@@ -1942,14 +3960,66 @@ class Label extends View {
     return TextAlignment.fromValue(raw.value);
   }
 
+  /// Sets the vertical placement of the text within the label's content box.
+  ///
+  /// The vertical alignment reference box is the label's frame inset by `GetTextLayoutMetrics().content_insets` (origin at the label's top-left corner, y growing downwards). Vertical offset is computed once for the entire laid-out text block without per-line cumulative drift, and normal line height preserves full descender clearance without clipping.
+  ///
+  /// - `value`: TextVerticalAlignment::Top by default.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Custom NSTextFieldCell drawing rect alignment
+  /// - Windows: ✅ Fully supported - WinUI 3 TextBlock placement inside its host Canvas; classic Win32/GDI custom label paint path
+  /// - Linux: ✅ Fully supported - GtkLabel yalign (0.0 / 0.5 / 1.0)
+  /// - Android: ⚠️ Stored only - Views are unsupported
+  /// - iOS: ⚠️ Stored only - Views are unsupported
+  /// - OpenHarmony: ⚠️ Stored only - Native vertical alignment is not applied
+  set textVerticalAlignment(TextVerticalAlignment value) {
+    c.native_label_set_text_vertical_alignment(nativeHandle, value.raw);
+  }
+
+  /// Gets the vertical placement of the text.
+  ///
+  /// Returns: The vertical alignment set by SetTextVerticalAlignment(); TextVerticalAlignment::Top by default.
+  ///
+  /// **See also:** SetTextVerticalAlignment() for platform availability.
+  TextVerticalAlignment get textVerticalAlignment {
+    final raw = c.native_label_get_text_vertical_alignment(nativeHandle);
+    return TextVerticalAlignment.fromValue(raw.value);
+  }
+
+  /// Queries the actual rendered text layout, baselines, ink bounds, content insets, and clipping margins of this label.
+  ///
+  /// Evaluates the label's current text or TextRun list, font, wrapping width, line limit, line height, line spacing, tracking, horizontal alignment, vertical alignment, border/control insets, rendering backend (GetBackend()), and owning window scale factor.
+  ///
+  /// All returned coordinates are in logical points relative to the label's frame top-left corner `(0, 0)` with y growing downwards. When the label has not yet been given a positive frame width, layout is measured unconstrained. See TextLayoutMetrics for rounding and failure semantics.
+  ///
+  /// Returns: Control-relative native layout metrics (`valid == false` on unsupported backends or when the native handle is unavailable).
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - AppKit TextKit / CoreText matching NativeApiLabelCell
+  /// - Windows: ✅ Fully supported - Classic Win32/GDI layout at window DPI for ViewBackend::Native; WinUI 3 TextBlock + DirectWrite for ViewBackend::WinUI3
+  /// - Linux: ✅ Fully supported - GtkLabel PangoLayout extents and layout offsets
+  /// - Android: ❌ Not implemented - Returns invalid TextLayoutMetrics (`valid == false`)
+  /// - iOS: ❌ Not implemented - Returns invalid TextLayoutMetrics (`valid == false`)
+  /// - OpenHarmony: ❌ Not implemented - Returns invalid TextLayoutMetrics (`valid == false`)
+  TextLayoutMetrics get textLayoutMetrics {
+    final raw = c.native_label_get_text_layout_metrics(nativeHandle);
+    final result = TextLayoutMetrics.fromNative(raw);
+    final rawPointer = pkg_ffi.calloc<c.native_text_layout_metrics_t>();
+    rawPointer.ref = raw;
+    c.native_text_layout_metrics_free(rawPointer);
+    pkg_ffi.calloc.free(rawPointer);
+    return result;
+  }
+
   /// Sets the maximum number of lines displayed.
   ///
   /// - `value`: Maximum line count; values &lt;= 0 allow unlimited lines (default).
   ///
   /// **Note:** Platform availability:
-  /// - macOS: ✅ Fully supported - NSTextField maximumNumberOfLines
-  /// - Windows: ⚠️ WinUI 3 TextBlock.MaxLines; stored only on Win32 STATIC
-  /// - Linux: ✅ Fully supported - gtk_label_set_lines
+  /// - macOS: ✅ Fully supported - NSTextField maximumNumberOfLines and TextKit layout
+  /// - Windows: ✅ Fully supported - WinUI 3 TextBlock.MaxLines and classic Win32 GDI custom paint subclass
+  /// - Linux: ✅ Fully supported - GtkLabel lines / Pango layout
   /// - Android: ⚠️ Stored only - Views are unsupported
   /// - iOS: ⚠️ Stored only - Views are unsupported
   /// - OpenHarmony: ✅ Native ArkUI NODE_TEXT_MAX_LINES
@@ -1964,6 +4034,33 @@ class Label extends View {
     return c.native_label_get_line_limit(nativeHandle);
   }
 
+  /// Sets where an ellipsis is inserted when text overflows the label's line limit and width.
+  ///
+  /// Truncation affects visual presentation only: GetText() always returns the full untruncated UTF-8 text, and assistive technologies continue to receive either the explicit SetAccessibilityLabel() override or the full untruncated text. Changing width, font, tracking, line limit, text, or truncation mode re-evaluates truncation cleanly without mutating the stored text, and widening the label so the full text fits removes any ellipsis. When GetLineLimit() is 0 (unlimited lines), text wraps normally without ellipsizing. Invalid enum values are normalized to TextTruncationMode::Tail.
+  ///
+  /// - `value`: Truncation mode (`TextTruncationMode::Tail` by default).
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Single-line without explicit newlines uses native NSTextField NSLineBreakByTruncatingHead / Middle / Tail / Clipping; multi-line Head / Middle and explicit-newline overflow use AppKit TextKit grapheme-safe layout while preserving GetText() and NSAccessibility value.
+  /// - Windows: ✅ Fully supported on both backends independently - WinUI 3 uses native TextBlock TextTrimming (CharacterEllipsis / Clip) for single-paragraph Tail and None, and TextBlock-measured grapheme-safe display text for Head, Middle, and explicit-newline overflow while preserving GetText() and AutomationProperties.Name; classic Win32/GDI measures and draws grapheme-safe Tail / Head / Middle / None in its custom paint subclass while keeping full text on the HWND and MSAA/UIA.
+  /// - Linux: ✅ Fully supported - Single-paragraph Tail / Head / Middle use native GtkLabel Pango ellipsize modes; None and multi-paragraph newline overflow use Pango-measured grapheme-safe clamping while preserving GetText() and GTK/ATK accessible name.
+  /// - Android: ⚠️ Stored only - Views are unsupported.
+  /// - iOS: ⚠️ Stored only - Views are unsupported.
+  /// - OpenHarmony: ✅ Native ArkUI NODE_TEXT_OVERFLOW and NODE_TEXT_ELLIPSIS_MODE (start / center / end / clip) when line_limit &gt; 0.
+  set truncationMode(TextTruncationMode value) {
+    c.native_label_set_truncation_mode(nativeHandle, value.raw);
+  }
+
+  /// Gets the truncation mode applied when text overflows the label's line limit.
+  ///
+  /// Returns: The mode set by SetTruncationMode() (`TextTruncationMode::Tail` by default).
+  ///
+  /// **See also:** SetTruncationMode() for platform availability.
+  TextTruncationMode get truncationMode {
+    final raw = c.native_label_get_truncation_mode(nativeHandle);
+    return TextTruncationMode.fromValue(raw.value);
+  }
+
   /// Sets a fixed line height before additional line spacing.
   ///
   /// A small height may cause glyphs to overlap or be clipped. This setting affects the label, not independent calls to View::MeasureText.
@@ -1972,7 +4069,7 @@ class Label extends View {
   ///
   /// **Note:** Platform availability:
   /// - macOS: ✅ Fixed minimum and maximum paragraph line heights
-  /// - Windows: ⚠️ WinUI 3 baseline distance after the first line. Stored only on Win32
+  /// - Windows: ⚠️ WinUI 3 baseline distance after the first line; stored only on classic Win32/GDI (which uses native font line height)
   /// - Linux: ⚠️ Requires Pango 1.50 or newer. Stored only on older versions
   /// - Android: ⚠️ No-op - Views are unsupported
   /// - iOS: ⚠️ No-op - Views are unsupported
@@ -1994,7 +4091,7 @@ class Label extends View {
   ///
   /// **Note:** Platform availability:
   /// - macOS: ✅ Fully supported - NSParagraphStyle lineSpacing
-  /// - Windows: ⚠️ WinUI 3 TextBlock.LineHeight; stored only on Win32 STATIC
+  /// - Windows: ✅ Fully supported - WinUI 3 TextBlock.LineHeight; custom GDI layout on classic Win32/GDI
   /// - Linux: ⚠️ Stored and applied when supported by Pango/GTK
   /// - Android: ⚠️ Stored only - Views are unsupported
   /// - iOS: ⚠️ Stored only - Views are unsupported
@@ -2016,7 +4113,7 @@ class Label extends View {
   ///
   /// **Note:** Platform availability:
   /// - macOS: ✅ Fully supported - NSKernAttributeName
-  /// - Windows: ⚠️ WinUI 3 TextBlock.CharacterSpacing; stored only on Win32 STATIC
+  /// - Windows: ✅ Fully supported - WinUI 3 TextBlock.CharacterSpacing; custom GDI layout (`SetTextCharacterExtra` / `ExtTextOutW`) on classic Win32/GDI
   /// - Linux: ✅ Fully supported - Pango letter-spacing attribute
   /// - Android: ⚠️ Stored only - Views are unsupported
   /// - iOS: ⚠️ Stored only - Views are unsupported
@@ -2040,7 +4137,7 @@ class Label extends View {
   ///
   /// **Note:** Platform availability:
   /// - macOS: ✅ Fully supported - NSAttributedString on NSTextField
-  /// - Windows: ⚠️ WinUI 3 TextBlock.Inlines() fully supported; Win32 STATIC displays concatenated plain text
+  /// - Windows: ✅ Fully supported - WinUI 3 TextBlock.Inlines(); custom GDI multi-run layout on classic Win32/GDI
   /// - Linux: ✅ Fully supported - PangoAttrList on GtkLabel
   /// - Android: ❌ Not applicable - Views are unsupported
   /// - iOS: ❌ Not applicable - Views are unsupported

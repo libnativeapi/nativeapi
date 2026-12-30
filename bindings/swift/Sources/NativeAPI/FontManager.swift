@@ -4,6 +4,63 @@
 
 import CNativeAPI
 
+public enum FontMatchStatus: CInt {
+  case unavailable = 0
+  case resolved = 1
+
+  init(raw: native_font_match_status_t) {
+    switch raw {
+    case NATIVE_FONT_MATCH_STATUS_UNAVAILABLE: self = .unavailable
+    case NATIVE_FONT_MATCH_STATUS_RESOLVED: self = .resolved
+    default: self = .unavailable
+    }
+  }
+
+  var raw: native_font_match_status_t {
+    native_font_match_status_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
+public enum FontFallbackGranularity: CInt {
+  case unavailable = 0
+  case family = 1
+  case face = 2
+  case glyphRun = 3
+
+  init(raw: native_font_fallback_granularity_t) {
+    switch raw {
+    case NATIVE_FONT_FALLBACK_GRANULARITY_UNAVAILABLE: self = .unavailable
+    case NATIVE_FONT_FALLBACK_GRANULARITY_FAMILY: self = .family
+    case NATIVE_FONT_FALLBACK_GRANULARITY_FACE: self = .face
+    case NATIVE_FONT_FALLBACK_GRANULARITY_GLYPH_RUN: self = .glyphRun
+    default: self = .unavailable
+    }
+  }
+
+  var raw: native_font_fallback_granularity_t {
+    native_font_fallback_granularity_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
+public enum FontWeightMatchingMode: CInt {
+  case unavailable = 0
+  case discreteFaces = 1
+  case variableAxis = 2
+
+  init(raw: native_font_weight_matching_mode_t) {
+    switch raw {
+    case NATIVE_FONT_WEIGHT_MATCHING_MODE_UNAVAILABLE: self = .unavailable
+    case NATIVE_FONT_WEIGHT_MATCHING_MODE_DISCRETE_FACES: self = .discreteFaces
+    case NATIVE_FONT_WEIGHT_MATCHING_MODE_VARIABLE_AXIS: self = .variableAxis
+    default: self = .unavailable
+    }
+  }
+
+  var raw: native_font_weight_matching_mode_t {
+    native_font_weight_matching_mode_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
 public struct FontFamilyInfo {
   public var name: String?
   public var displayName: String?
@@ -40,6 +97,277 @@ extension FontFamilyInfo {
   }
 }
 
+public struct FontMatchOptions {
+  public var fontFamily: String?
+  public var fontSize: Double
+  public var fontWeight: CInt
+  public var italic: Bool
+  public var sampleText: String?
+
+  public init(fontFamily: String? = nil, fontSize: Double, fontWeight: CInt, italic: Bool, sampleText: String? = nil) {
+    self.fontFamily = fontFamily
+    self.fontSize = fontSize
+    self.fontWeight = fontWeight
+    self.italic = italic
+    self.sampleText = sampleText
+  }
+}
+
+extension FontMatchOptions {
+  init(raw: native_font_match_options_t) {
+    self.init(fontFamily: raw.font_family.map { String(cString: $0) }, fontSize: raw.font_size, fontWeight: raw.font_weight, italic: raw.italic, sampleText: raw.sample_text.map { String(cString: $0) })
+  }
+
+  func toRaw() -> native_font_match_options_t {
+    var raw = native_font_match_options_t()
+    raw.font_family = self.fontFamily.flatMap { nativeapiStrdup($0) }
+    raw.font_size = self.fontSize
+    raw.font_weight = self.fontWeight
+    raw.italic = self.italic
+    raw.sample_text = self.sampleText.flatMap { nativeapiStrdup($0) }
+    return raw
+  }
+
+  static func releaseRaw(_ raw: inout native_font_match_options_t) {
+    nativeapiFree(raw.font_family)
+    raw.font_family = nil
+    nativeapiFree(raw.sample_text)
+    raw.sample_text = nil
+  }
+}
+
+public struct FontMatchResult {
+  public var status: FontMatchStatus
+  public var isAvailable: Bool
+  public var backend: String?
+  public var requestedFamily: String?
+  public var resolvedFamily: String?
+  public var resolvedFace: String?
+  public var postscriptName: String?
+  public var fontSize: Double
+  public var requestedWeight: CInt
+  public var resolvedWeight: CInt
+  public var requestedItalic: Bool
+  public var resolvedItalic: Bool
+  public var isVariableFont: Bool
+  public var isSyntheticBold: Bool
+  public var isSyntheticItalic: Bool
+  public var isFamilyFallback: Bool
+  public var isWeightApproximated: Bool
+  public var isGlyphFallback: Bool
+  public var isFallback: Bool
+  public var fallbackGranularity: FontFallbackGranularity
+  public var glyphFallbackFamilies: [String]
+
+  public init(status: FontMatchStatus, isAvailable: Bool, backend: String? = nil, requestedFamily: String? = nil, resolvedFamily: String? = nil, resolvedFace: String? = nil, postscriptName: String? = nil, fontSize: Double, requestedWeight: CInt, resolvedWeight: CInt, requestedItalic: Bool, resolvedItalic: Bool, isVariableFont: Bool, isSyntheticBold: Bool, isSyntheticItalic: Bool, isFamilyFallback: Bool, isWeightApproximated: Bool, isGlyphFallback: Bool, isFallback: Bool, fallbackGranularity: FontFallbackGranularity, glyphFallbackFamilies: [String] = []) {
+    self.status = status
+    self.isAvailable = isAvailable
+    self.backend = backend
+    self.requestedFamily = requestedFamily
+    self.resolvedFamily = resolvedFamily
+    self.resolvedFace = resolvedFace
+    self.postscriptName = postscriptName
+    self.fontSize = fontSize
+    self.requestedWeight = requestedWeight
+    self.resolvedWeight = resolvedWeight
+    self.requestedItalic = requestedItalic
+    self.resolvedItalic = resolvedItalic
+    self.isVariableFont = isVariableFont
+    self.isSyntheticBold = isSyntheticBold
+    self.isSyntheticItalic = isSyntheticItalic
+    self.isFamilyFallback = isFamilyFallback
+    self.isWeightApproximated = isWeightApproximated
+    self.isGlyphFallback = isGlyphFallback
+    self.isFallback = isFallback
+    self.fallbackGranularity = fallbackGranularity
+    self.glyphFallbackFamilies = glyphFallbackFamilies
+  }
+}
+
+extension FontMatchResult {
+  init(raw: native_font_match_result_t) {
+    self.init(status: FontMatchStatus(raw: raw.status), isAvailable: raw.is_available, backend: raw.backend.map { String(cString: $0) }, requestedFamily: raw.requested_family.map { String(cString: $0) }, resolvedFamily: raw.resolved_family.map { String(cString: $0) }, resolvedFace: raw.resolved_face.map { String(cString: $0) }, postscriptName: raw.postscript_name.map { String(cString: $0) }, fontSize: raw.font_size, requestedWeight: raw.requested_weight, resolvedWeight: raw.resolved_weight, requestedItalic: raw.requested_italic, resolvedItalic: raw.resolved_italic, isVariableFont: raw.is_variable_font, isSyntheticBold: raw.is_synthetic_bold, isSyntheticItalic: raw.is_synthetic_italic, isFamilyFallback: raw.is_family_fallback, isWeightApproximated: raw.is_weight_approximated, isGlyphFallback: raw.is_glyph_fallback, isFallback: raw.is_fallback, fallbackGranularity: FontFallbackGranularity(raw: raw.fallback_granularity), glyphFallbackFamilies: nativeapiStringList(raw.glyph_fallback_families))
+  }
+
+  func toRaw() -> native_font_match_result_t {
+    var raw = native_font_match_result_t()
+    raw.status = self.status.raw
+    raw.is_available = self.isAvailable
+    raw.backend = self.backend.flatMap { nativeapiStrdup($0) }
+    raw.requested_family = self.requestedFamily.flatMap { nativeapiStrdup($0) }
+    raw.resolved_family = self.resolvedFamily.flatMap { nativeapiStrdup($0) }
+    raw.resolved_face = self.resolvedFace.flatMap { nativeapiStrdup($0) }
+    raw.postscript_name = self.postscriptName.flatMap { nativeapiStrdup($0) }
+    raw.font_size = self.fontSize
+    raw.requested_weight = self.requestedWeight
+    raw.resolved_weight = self.resolvedWeight
+    raw.requested_italic = self.requestedItalic
+    raw.resolved_italic = self.resolvedItalic
+    raw.is_variable_font = self.isVariableFont
+    raw.is_synthetic_bold = self.isSyntheticBold
+    raw.is_synthetic_italic = self.isSyntheticItalic
+    raw.is_family_fallback = self.isFamilyFallback
+    raw.is_weight_approximated = self.isWeightApproximated
+    raw.is_glyph_fallback = self.isGlyphFallback
+    raw.is_fallback = self.isFallback
+    raw.fallback_granularity = self.fallbackGranularity.raw
+    if !self.glyphFallbackFamilies.isEmpty {
+      let pointers = self.glyphFallbackFamilies.map { nativeapiStrdup($0) }
+      raw.glyph_fallback_families.count = numericCast(pointers.count)
+      raw.glyph_fallback_families.items = UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>.allocate(capacity: pointers.count)
+      for (index, pointer) in pointers.enumerated() { raw.glyph_fallback_families.items[index] = pointer }
+    }
+    return raw
+  }
+
+  static func releaseRaw(_ raw: inout native_font_match_result_t) {
+    nativeapiFree(raw.backend)
+    raw.backend = nil
+    nativeapiFree(raw.requested_family)
+    raw.requested_family = nil
+    nativeapiFree(raw.resolved_family)
+    raw.resolved_family = nil
+    nativeapiFree(raw.resolved_face)
+    raw.resolved_face = nil
+    nativeapiFree(raw.postscript_name)
+    raw.postscript_name = nil
+    if let items = raw.glyph_fallback_families.items {
+      for index in 0..<Int(raw.glyph_fallback_families.count) {
+        nativeapiFree(items[index])
+      }
+      items.deallocate()
+    }
+    raw.glyph_fallback_families = native_string_list_t()
+  }
+}
+
+public struct FontFaceInfo {
+  public var isAvailable: Bool
+  public var familyName: String?
+  public var faceName: String?
+  public var postscriptName: String?
+  public var weight: CInt
+  public var italic: Bool
+  public var isVariable: Bool
+  public var minWeight: CInt
+  public var maxWeight: CInt
+
+  public init(isAvailable: Bool, familyName: String? = nil, faceName: String? = nil, postscriptName: String? = nil, weight: CInt, italic: Bool, isVariable: Bool, minWeight: CInt, maxWeight: CInt) {
+    self.isAvailable = isAvailable
+    self.familyName = familyName
+    self.faceName = faceName
+    self.postscriptName = postscriptName
+    self.weight = weight
+    self.italic = italic
+    self.isVariable = isVariable
+    self.minWeight = minWeight
+    self.maxWeight = maxWeight
+  }
+}
+
+extension FontFaceInfo {
+  init(raw: native_font_face_info_t) {
+    self.init(isAvailable: raw.is_available, familyName: raw.family_name.map { String(cString: $0) }, faceName: raw.face_name.map { String(cString: $0) }, postscriptName: raw.postscript_name.map { String(cString: $0) }, weight: raw.weight, italic: raw.italic, isVariable: raw.is_variable, minWeight: raw.min_weight, maxWeight: raw.max_weight)
+  }
+
+  func toRaw() -> native_font_face_info_t {
+    var raw = native_font_face_info_t()
+    raw.is_available = self.isAvailable
+    raw.family_name = self.familyName.flatMap { nativeapiStrdup($0) }
+    raw.face_name = self.faceName.flatMap { nativeapiStrdup($0) }
+    raw.postscript_name = self.postscriptName.flatMap { nativeapiStrdup($0) }
+    raw.weight = self.weight
+    raw.italic = self.italic
+    raw.is_variable = self.isVariable
+    raw.min_weight = self.minWeight
+    raw.max_weight = self.maxWeight
+    return raw
+  }
+
+  static func releaseRaw(_ raw: inout native_font_face_info_t) {
+    nativeapiFree(raw.family_name)
+    raw.family_name = nil
+    nativeapiFree(raw.face_name)
+    raw.face_name = nil
+    nativeapiFree(raw.postscript_name)
+    raw.postscript_name = nil
+  }
+}
+
+public struct FontFamilyCapabilities {
+  public var isAvailable: Bool
+  public var backend: String?
+  public var requestedFamily: String?
+  public var resolvedFamily: String?
+  public var weightMatchingMode: FontWeightMatchingMode
+  public var isVariableWeight: Bool
+  public var minWeight: CInt
+  public var maxWeight: CInt
+  public var supportsItalic: Bool
+  public var fallbackGranularity: FontFallbackGranularity
+  public var faceCount: CUnsignedLong
+  public var faceNames: [String]
+
+  public init(isAvailable: Bool, backend: String? = nil, requestedFamily: String? = nil, resolvedFamily: String? = nil, weightMatchingMode: FontWeightMatchingMode, isVariableWeight: Bool, minWeight: CInt, maxWeight: CInt, supportsItalic: Bool, fallbackGranularity: FontFallbackGranularity, faceCount: CUnsignedLong, faceNames: [String] = []) {
+    self.isAvailable = isAvailable
+    self.backend = backend
+    self.requestedFamily = requestedFamily
+    self.resolvedFamily = resolvedFamily
+    self.weightMatchingMode = weightMatchingMode
+    self.isVariableWeight = isVariableWeight
+    self.minWeight = minWeight
+    self.maxWeight = maxWeight
+    self.supportsItalic = supportsItalic
+    self.fallbackGranularity = fallbackGranularity
+    self.faceCount = faceCount
+    self.faceNames = faceNames
+  }
+}
+
+extension FontFamilyCapabilities {
+  init(raw: native_font_family_capabilities_t) {
+    self.init(isAvailable: raw.is_available, backend: raw.backend.map { String(cString: $0) }, requestedFamily: raw.requested_family.map { String(cString: $0) }, resolvedFamily: raw.resolved_family.map { String(cString: $0) }, weightMatchingMode: FontWeightMatchingMode(raw: raw.weight_matching_mode), isVariableWeight: raw.is_variable_weight, minWeight: raw.min_weight, maxWeight: raw.max_weight, supportsItalic: raw.supports_italic, fallbackGranularity: FontFallbackGranularity(raw: raw.fallback_granularity), faceCount: raw.face_count, faceNames: nativeapiStringList(raw.face_names))
+  }
+
+  func toRaw() -> native_font_family_capabilities_t {
+    var raw = native_font_family_capabilities_t()
+    raw.is_available = self.isAvailable
+    raw.backend = self.backend.flatMap { nativeapiStrdup($0) }
+    raw.requested_family = self.requestedFamily.flatMap { nativeapiStrdup($0) }
+    raw.resolved_family = self.resolvedFamily.flatMap { nativeapiStrdup($0) }
+    raw.weight_matching_mode = self.weightMatchingMode.raw
+    raw.is_variable_weight = self.isVariableWeight
+    raw.min_weight = self.minWeight
+    raw.max_weight = self.maxWeight
+    raw.supports_italic = self.supportsItalic
+    raw.fallback_granularity = self.fallbackGranularity.raw
+    raw.face_count = self.faceCount
+    if !self.faceNames.isEmpty {
+      let pointers = self.faceNames.map { nativeapiStrdup($0) }
+      raw.face_names.count = numericCast(pointers.count)
+      raw.face_names.items = UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>.allocate(capacity: pointers.count)
+      for (index, pointer) in pointers.enumerated() { raw.face_names.items[index] = pointer }
+    }
+    return raw
+  }
+
+  static func releaseRaw(_ raw: inout native_font_family_capabilities_t) {
+    nativeapiFree(raw.backend)
+    raw.backend = nil
+    nativeapiFree(raw.requested_family)
+    raw.requested_family = nil
+    nativeapiFree(raw.resolved_family)
+    raw.resolved_family = nil
+    if let items = raw.face_names.items {
+      for index in 0..<Int(raw.face_names.count) {
+        nativeapiFree(items[index])
+      }
+      items.deallocate()
+    }
+    raw.face_names = native_string_list_t()
+  }
+}
+
 /// One `FontManagerEvent`, in its concrete form.
 public enum FontManagerEvent {
   case fontListChanged(addedFamilies: [String], removedFamilies: [String])
@@ -60,6 +388,10 @@ public final class FontManager: Sendable {
 
   public func isSupported() -> Bool {
     return native_font_manager_is_supported()
+  }
+
+  public func isFontMatchingSupported() -> Bool {
+    return native_font_manager_is_font_matching_supported()
   }
 
   public func getFamilies() -> [String] {
@@ -89,6 +421,33 @@ public final class FontManager: Sendable {
     let familyNameCString = nativeapiStrdup(familyName)
     defer { nativeapiFree(familyNameCString) }
     return native_font_manager_has_family(familyNameCString)
+  }
+
+  public func resolveFont(_ options: FontMatchOptions) -> FontMatchResult {
+    var optionsRaw = options.toRaw()
+    defer { FontMatchOptions.releaseRaw(&optionsRaw) }
+    var raw = native_font_manager_resolve_font(optionsRaw)
+    let result = FontMatchResult(raw: raw)
+    native_font_match_result_free(&raw)
+    return result
+  }
+
+  public func getFamilyCapabilities(_ familyName: String) -> FontFamilyCapabilities {
+    let familyNameCString = nativeapiStrdup(familyName)
+    defer { nativeapiFree(familyNameCString) }
+    var raw = native_font_manager_get_family_capabilities(familyNameCString)
+    let result = FontFamilyCapabilities(raw: raw)
+    native_font_family_capabilities_free(&raw)
+    return result
+  }
+
+  public func getFamilyFaceAt(_ familyName: String, index: CUnsignedLong) -> FontFaceInfo {
+    let familyNameCString = nativeapiStrdup(familyName)
+    defer { nativeapiFree(familyNameCString) }
+    var raw = native_font_manager_get_family_face_at(familyNameCString, index)
+    let result = FontFaceInfo(raw: raw)
+    native_font_face_info_free(&raw)
+    return result
   }
 
   public func refresh() -> Bool {

@@ -272,6 +272,10 @@ public enum WindowEvent {
   case dismissRequested(windowId: WindowId)
   case modifiersChanged(windowId: WindowId, modifiers: UInt32)
   case safeAreaInsetsChanged(windowId: WindowId, safeAreaInsets: EdgeInsets, keyboardInsets: EdgeInsets)
+  case becameKey(windowId: WindowId)
+  case resignedKey(windowId: WindowId)
+  case becameMain(windowId: WindowId)
+  case resignedMain(windowId: WindowId)
 
   init?(raw: native_window_event_t) {
     switch raw.type {
@@ -295,6 +299,10 @@ public enum WindowEvent {
     case NATIVE_WINDOW_EVENT_TYPE_DISMISS_REQUESTED: self = .dismissRequested(windowId: raw.window_id)
     case NATIVE_WINDOW_EVENT_TYPE_MODIFIERS_CHANGED: self = .modifiersChanged(windowId: raw.window_id, modifiers: raw.data.modifiers_changed.modifiers)
     case NATIVE_WINDOW_EVENT_TYPE_SAFE_AREA_INSETS_CHANGED: self = .safeAreaInsetsChanged(windowId: raw.window_id, safeAreaInsets: EdgeInsets(raw: raw.data.safe_area_insets_changed.safe_area_insets), keyboardInsets: EdgeInsets(raw: raw.data.safe_area_insets_changed.keyboard_insets))
+    case NATIVE_WINDOW_EVENT_TYPE_BECAME_KEY: self = .becameKey(windowId: raw.window_id)
+    case NATIVE_WINDOW_EVENT_TYPE_RESIGNED_KEY: self = .resignedKey(windowId: raw.window_id)
+    case NATIVE_WINDOW_EVENT_TYPE_BECAME_MAIN: self = .becameMain(windowId: raw.window_id)
+    case NATIVE_WINDOW_EVENT_TYPE_RESIGNED_MAIN: self = .resignedMain(windowId: raw.window_id)
     default: return nil
     }
   }
@@ -350,6 +358,22 @@ public class Window: NativeHandleObject {
 
   public var isFocused: Bool {
     return native_window_is_focused(nativeHandle)
+  }
+
+  public var isKeyWindow: Bool {
+    return native_window_is_key_window(nativeHandle)
+  }
+
+  public static func isKeyWindowSupported() -> Bool {
+    return native_window_is_key_window_supported()
+  }
+
+  public var isMainWindow: Bool {
+    return native_window_is_main_window(nativeHandle)
+  }
+
+  public static func isMainWindowSupported() -> Bool {
+    return native_window_is_main_window_supported()
   }
 
   public var currentModifiers: UInt32 {
@@ -503,6 +527,10 @@ public class Window: NativeHandleObject {
 
   public var frameInsets: EdgeInsets {
     return EdgeInsets(raw: native_window_get_frame_insets(nativeHandle))
+  }
+
+  public var scaleFactor: Double {
+    return native_window_get_scale_factor(nativeHandle)
   }
 
   public func setSize(_ size: Size, animate: Bool) -> Void {

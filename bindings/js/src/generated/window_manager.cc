@@ -33,6 +33,24 @@ napi_value Js_native_window_manager_get_current(napi_env env, napi_callback_info
   return Value::BigInt(result).ToJs(env);
 }
 
+napi_value Js_native_window_manager_get_focused(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  auto result = OnMainThread([&] { return native_window_manager_get_focused(); });
+  return Value::BigInt(result).ToJs(env);
+}
+
+napi_value Js_native_window_manager_get_key_window(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  auto result = OnMainThread([&] { return native_window_manager_get_key_window(); });
+  return Value::BigInt(result).ToJs(env);
+}
+
+napi_value Js_native_window_manager_get_main_window(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  auto result = OnMainThread([&] { return native_window_manager_get_main_window(); });
+  return Value::BigInt(result).ToJs(env);
+}
+
 napi_value Js_native_window_manager_get_window_at_point(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   Arena arena;
@@ -117,6 +135,9 @@ void RegisterWindowManager(napi_env env, napi_value exports) {
   Export(env, exports, "native_window_manager_get", Js_native_window_manager_get);
   Export(env, exports, "native_window_manager_get_all", Js_native_window_manager_get_all);
   Export(env, exports, "native_window_manager_get_current", Js_native_window_manager_get_current);
+  Export(env, exports, "native_window_manager_get_focused", Js_native_window_manager_get_focused);
+  Export(env, exports, "native_window_manager_get_key_window", Js_native_window_manager_get_key_window);
+  Export(env, exports, "native_window_manager_get_main_window", Js_native_window_manager_get_main_window);
   Export(env, exports, "native_window_manager_get_window_at_point", Js_native_window_manager_get_window_at_point);
   Export(env, exports, "native_window_manager_set_will_show_hook", Js_native_window_manager_set_will_show_hook);
   Export(env, exports, "native_window_manager_set_will_hide_hook", Js_native_window_manager_set_will_hide_hook);
