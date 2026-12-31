@@ -2016,6 +2016,15 @@ typedef native_notification_event_callback_t_async =
         )
       >
     >;
+
+final class native_image_rgba_buffer_t extends Struct {
+  @Int()
+  external int width;
+  @Int()
+  external int height;
+  external native_bytes_t pixels;
+}
+
 typedef native_image_t = Uint64;
 const int NATIVE_INVALID_IMAGE = 0;
 
@@ -6444,16 +6453,31 @@ external int native_notification_manager_add_listener_async(
 );
 @Native<Bool Function(native_listener_id_t)>()
 external bool native_notification_manager_remove_listener(int listener_id);
+@Native<Void Function(Pointer<native_image_rgba_buffer_t>)>()
+external void native_image_rgba_buffer_free(
+  Pointer<native_image_rgba_buffer_t> value,
+);
 @Native<native_image_t Function(Pointer<Char>)>()
 external int native_image_from_file(Pointer<Char> file_path);
 @Native<native_image_t Function(Pointer<Char>)>()
 external int native_image_from_base64(Pointer<Char> base64_data);
+@Native<native_image_t Function(native_bytes_view_t)>()
+external int native_image_from_bytes(native_bytes_view_t data);
 @Native<native_size_t Function(native_image_t)>()
 external native_size_t native_image_get_size(int image);
 @Native<Pointer<Char> Function(native_image_t)>()
 external Pointer<Char> native_image_get_format(int image);
 @Native<Pointer<Char> Function(native_image_t)>()
 external Pointer<Char> native_image_to_base64(int image);
+@Native<native_bytes_t Function(native_image_t)>()
+external native_bytes_t native_image_to_png_data(int image);
+@Native<native_image_t Function(native_image_t, Int)>()
+external int native_image_make_thumbnail(int image, int max_pixel_size);
+@Native<native_image_rgba_buffer_t Function(native_image_t, Int)>()
+external native_image_rgba_buffer_t native_image_decode_oriented_rgba(
+  int image,
+  int max_dimension,
+);
 @Native<Bool Function(native_image_t, Pointer<Char>)>()
 external bool native_image_save_to_file(int image, Pointer<Char> file_path);
 @Native<Pointer<Void> Function(native_image_t)>()

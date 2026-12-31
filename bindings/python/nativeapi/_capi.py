@@ -314,6 +314,10 @@ class native_notification_event_t(Structure):
     pass
 
 
+class native_image_rgba_buffer_t(Structure):
+    pass
+
+
 class native_view_capture_options_t(Structure):
     pass
 
@@ -1294,6 +1298,11 @@ native_notification_event_data_t._fields_ = [
 native_notification_event_t._fields_ = [
     ("type", c_int),
     ("data", native_notification_event_data_t),
+]
+native_image_rgba_buffer_t._fields_ = [
+    ("width", c_int),
+    ("height", c_int),
+    ("pixels", native_bytes_t),
 ]
 native_view_capture_options_t._fields_ = [
     ("method", c_int),
@@ -2352,13 +2361,18 @@ native_notification_manager_remove_listener = function("native_notification_mana
 
 # image.h
 
+native_image_rgba_buffer_free = function("native_image_rgba_buffer_free", None, [POINTER(native_image_rgba_buffer_t)])
 native_image_free = function("native_image_free", None, [c_uint64])
 native_image_get_native_object = function("native_image_get_native_object", c_void_p, [c_uint64])
 native_image_from_file = function("native_image_from_file", c_uint64, [c_char_p])
 native_image_from_base64 = function("native_image_from_base64", c_uint64, [c_char_p])
+native_image_from_bytes = function("native_image_from_bytes", c_uint64, [native_bytes_view_t])
 native_image_get_size = function("native_image_get_size", native_size_t, [c_uint64])
 native_image_get_format = function("native_image_get_format", c_void_p, [c_uint64])
 native_image_to_base64 = function("native_image_to_base64", c_void_p, [c_uint64])
+native_image_to_png_data = function("native_image_to_png_data", native_bytes_t, [c_uint64])
+native_image_make_thumbnail = function("native_image_make_thumbnail", c_uint64, [c_uint64, c_int])
+native_image_decode_oriented_rgba = function("native_image_decode_oriented_rgba", native_image_rgba_buffer_t, [c_uint64, c_int])
 native_image_save_to_file = function("native_image_save_to_file", c_bool, [c_uint64, c_char_p])
 
 # capture_source.h

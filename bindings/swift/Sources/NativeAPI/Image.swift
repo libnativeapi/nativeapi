@@ -3,6 +3,41 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import CNativeAPI
+#if canImport(FoundationEssentials) && !canImport(Darwin)
+import FoundationEssentials
+#else
+import Foundation
+#endif
+
+public struct ImageRGBABuffer {
+  public var width: CInt
+  public var height: CInt
+  public var pixels: Data
+
+  public init(width: CInt, height: CInt, pixels: Data = Data()) {
+    self.width = width
+    self.height = height
+    self.pixels = pixels
+  }
+}
+
+extension ImageRGBABuffer {
+  init(raw: native_image_rgba_buffer_t) {
+    self.init(width: raw.width, height: raw.height, pixels: nativeapiBytes(raw.pixels))
+  }
+
+  func toRaw() -> native_image_rgba_buffer_t {
+    var raw = native_image_rgba_buffer_t()
+    raw.width = self.width
+    raw.height = self.height
+    raw.pixels = nativeapiAllocBytes(self.pixels)
+    return raw
+  }
+
+  static func releaseRaw(_ raw: inout native_image_rgba_buffer_t) {
+    nativeapiReleaseBytes(&raw.pixels)
+  }
+}
 
 /// Owned handle to a native `Image`.
 public class Image: NativeHandleObject {
@@ -24,6 +59,19 @@ public class Image: NativeHandleObject {
     return Image(nativeHandle: handle)
   }
 
+  public static func fromBytes(_ data: Data) -> Image? {
+    let dataBuffer: UnsafeMutablePointer<UInt8>? = data.isEmpty ? nil : {
+      let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: data.count)
+      data.copyBytes(to: buffer, count: data.count)
+      return buffer
+    }()
+    defer { dataBuffer?.deallocate() }
+    let dataView = native_bytes_view_t(data: dataBuffer, length: numericCast(data.count))
+    let handle = native_image_from_bytes(dataView)
+    guard handle != NATIVE_INVALID_IMAGE else { return nil }
+    return Image(nativeHandle: handle)
+  }
+
   public var size: Size {
     return Size(raw: native_image_get_size(nativeHandle))
   }
@@ -38,6 +86,25 @@ public class Image: NativeHandleObject {
     guard let value = native_image_to_base64(nativeHandle) else { return nil }
     defer { free_c_str(value) }
     return String(cString: value)
+  }
+
+  public func toPngData() -> Data {
+    let raw = native_image_to_png_data(nativeHandle)
+    defer { free_native_bytes(raw) }
+    return nativeapiBytes(raw)
+  }
+
+  public func makeThumbnail(_ maxPixelSize: CInt) -> Image? {
+    let handle = native_image_make_thumbnail(nativeHandle, maxPixelSize)
+    guard handle != NATIVE_INVALID_IMAGE else { return nil }
+    return Image(nativeHandle: handle)
+  }
+
+  public func decodeOrientedRgba(_ maxDimension: CInt) -> ImageRGBABuffer {
+    var raw = native_image_decode_oriented_rgba(nativeHandle, maxDimension)
+    let result = ImageRGBABuffer(raw: raw)
+    native_image_rgba_buffer_free(&raw)
+    return result
   }
 
   public func saveToFile(_ filePath: String) -> Bool {

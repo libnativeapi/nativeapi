@@ -170,6 +170,61 @@
           }
         },
         {
+          "key": "Image::FromBytes",
+          "kind": "static",
+          "doc": {
+            "summary": "Create an image directly from encoded binary image bytes.",
+            "details": "Decodes PNG, JPEG, WebP, TIFF, GIF, BMP, or other platform-supported image formats directly from raw bytes without Base64 encoding overhead.",
+            "params": [
+              {
+                "name": "data",
+                "text": "Raw encoded image bytes"
+              }
+            ],
+            "returns": "A shared pointer to the created Image, or nullptr if decoding failed",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - ImageIO / AppKit (PNG, JPEG, WebP, TIFF, GIF, BMP, HEIC, ICO)\n- Windows: ✅ Fully supported - GDI+ bitmap decoder (PNG, JPEG, BMP, GIF, TIFF, ICO)\n- Linux: ✅ Fully supported - GdkPixbuf stream decoder\n- Android: ✅ Fully supported - BitmapFactory.decodeByteArray\n- iOS: ✅ Fully supported - ImageIO / UIKit\n- OpenHarmony: ✅ Fully supported - Image NDK OH_ImageSourceNative_CreateFromData"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "FromBytes",
+              "signature": "static std::shared_ptr<Image> FromBytes(std::vector<uint8_t> data)"
+            },
+            "csharp": {
+              "name": "FromBytes",
+              "signature": "public static Image? FromBytes(byte[] data)"
+            },
+            "dart": {
+              "name": "fromBytes",
+              "signature": "static Image? fromBytes(Uint8List data)"
+            },
+            "go": {
+              "name": "ImageFromBytes",
+              "signature": "func ImageFromBytes(data []byte) (*Image, error)"
+            },
+            "js": {
+              "name": "fromBytes",
+              "signature": "static fromBytes(data: Uint8Array): Image | null"
+            },
+            "python": {
+              "name": "from_bytes",
+              "signature": "@staticmethod\ndef from_bytes(data: bytes) -> Image | None:"
+            },
+            "rust": {
+              "name": "from_bytes",
+              "signature": "pub fn from_bytes(data: &[u8]) -> Option<Image>"
+            },
+            "swift": {
+              "name": "fromBytes",
+              "signature": "static func fromBytes(_ data: Data) -> Image?"
+            }
+          }
+        },
+        {
           "key": "Image::GetSize",
           "kind": "method",
           "doc": {
@@ -297,6 +352,165 @@
           }
         },
         {
+          "key": "Image::ToPngData",
+          "kind": "method",
+          "doc": {
+            "summary": "Encode the image directly to raw PNG bytes.",
+            "details": "Returns PNG-encoded bytes without Base64 encoding overhead.",
+            "returns": "Raw PNG bytes, or an empty vector if encoding failed",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - ImageIO PNG destination\n- Windows: ✅ Fully supported - GDI+ PNG encoder\n- Linux: ✅ Fully supported - GdkPixbuf PNG buffer encoder\n- Android: ✅ Fully supported - Bitmap.compress(CompressFormat.PNG)\n- iOS: ✅ Fully supported - UIImagePNGRepresentation\n- OpenHarmony: ✅ Fully supported - OH_ImagePackerNative PNG encoder"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ToPngData",
+              "signature": "std::vector<uint8_t> ToPngData() const"
+            },
+            "csharp": {
+              "name": "ToPngData",
+              "signature": "public byte[] ToPngData()"
+            },
+            "dart": {
+              "name": "toPngData",
+              "signature": "Uint8List toPngData()"
+            },
+            "go": {
+              "name": "ToPngData",
+              "signature": "func (i *Image) ToPngData() []byte"
+            },
+            "js": {
+              "name": "toPngData",
+              "signature": "toPngData(): Uint8Array"
+            },
+            "python": {
+              "name": "to_png_data",
+              "signature": "def to_png_data(self) -> bytes:"
+            },
+            "rust": {
+              "name": "to_png_data",
+              "signature": "pub fn to_png_data(&self) -> Vec<u8>"
+            },
+            "swift": {
+              "name": "toPngData",
+              "signature": "func toPngData() -> Data"
+            }
+          }
+        },
+        {
+          "key": "Image::MakeThumbnail",
+          "kind": "method",
+          "doc": {
+            "summary": "Generate an aspect-preserving, EXIF-orientation-corrected thumbnail.",
+            "details": "Downsamples the image so its longest edge is at most `max_pixel_size` pixels without upscaling smaller images. Uses native thumbnail pipelines (such as Apple ImageIO `CGImageSourceCreateThumbnailAtIndex`) when source bytes or file backing are available to avoid decoding full-resolution bitmaps.",
+            "params": [
+              {
+                "name": "max_pixel_size",
+                "text": "Maximum width or height in pixels (must be > 0)"
+              }
+            ],
+            "returns": "A shared pointer to the thumbnail Image, or nullptr if `max_pixel_size` is non-positive or thumbnail generation failed",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - ImageIO `CGImageSourceCreateThumbnailAtIndex` with transform, falling back to CoreGraphics scaled rendering\n- Windows: ✅ Fully supported - EXIF-oriented GDI+ high-quality bicubic scaling\n- Linux: ✅ Fully supported - `gdk_pixbuf_apply_embedded_orientation` + scaling\n- Android: ✅ Fully supported - EXIF-oriented Bitmap matrix scaling\n- iOS: ✅ Fully supported - ImageIO `CGImageSourceCreateThumbnailAtIndex` with transform, falling back to CoreGraphics scaled rendering\n- OpenHarmony: ✅ Fully supported - PixelMap RGBA downsampling"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "MakeThumbnail",
+              "signature": "std::shared_ptr<Image> MakeThumbnail(int max_pixel_size) const"
+            },
+            "csharp": {
+              "name": "MakeThumbnail",
+              "signature": "public Image? MakeThumbnail(int maxPixelSize)"
+            },
+            "dart": {
+              "name": "makeThumbnail",
+              "signature": "Image? makeThumbnail(int maxPixelSize)"
+            },
+            "go": {
+              "name": "MakeThumbnail",
+              "signature": "func (i *Image) MakeThumbnail(maxPixelSize int32) *Image"
+            },
+            "js": {
+              "name": "makeThumbnail",
+              "signature": "makeThumbnail(maxPixelSize: number): Image | null"
+            },
+            "python": {
+              "name": "make_thumbnail",
+              "signature": "def make_thumbnail(self, max_pixel_size: int) -> Image | None:"
+            },
+            "rust": {
+              "name": "make_thumbnail",
+              "signature": "pub fn make_thumbnail(&self, max_pixel_size: i32) -> Option<Image>"
+            },
+            "swift": {
+              "name": "makeThumbnail",
+              "signature": "func makeThumbnail(_ maxPixelSize: CInt) -> Image?"
+            }
+          }
+        },
+        {
+          "key": "Image::DecodeOrientedRGBA",
+          "kind": "method",
+          "doc": {
+            "summary": "Decode the image into orientation-normalized RGBA8888 pixel bytes.",
+            "details": "Applies EXIF orientation metadata so pixels are upright in top-left row-major RGBA8888 order (`width * height * 4` bytes). When `max_dimension` is greater than 0 and the longest edge exceeds `max_dimension`, the output is proportionally downsampled to fit without upscaling smaller images.",
+            "params": [
+              {
+                "name": "max_dimension",
+                "text": "Maximum output width or height in pixels; 0 preserves the original pixel dimensions"
+              }
+            ],
+            "returns": "Decoded RGBA8888 pixel buffer (empty with 0x0 size on failure or negative `max_dimension`)",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - ImageIO + CoreGraphics sRGB RGBA8888 decode\n- Windows: ✅ Fully supported - GDI+ EXIF orientation + RGBA8888 conversion\n- Linux: ✅ Fully supported - GdkPixbuf embedded orientation + RGBA8888 extraction\n- Android: ✅ Fully supported - EXIF-oriented Bitmap ARGB-to-RGBA8888 extraction\n- iOS: ✅ Fully supported - ImageIO + CoreGraphics sRGB RGBA8888 decode\n- OpenHarmony: ✅ Fully supported - PixelMap RGBA8888 readout + optional downsampling"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "DecodeOrientedRGBA",
+              "signature": "ImageRGBABuffer DecodeOrientedRGBA(int max_dimension) const"
+            },
+            "csharp": {
+              "name": "DecodeOrientedRgba",
+              "signature": "public ImageRGBABuffer DecodeOrientedRgba(int maxDimension)"
+            },
+            "dart": {
+              "name": "decodeOrientedRgba",
+              "signature": "ImageRGBABuffer decodeOrientedRgba(int maxDimension)"
+            },
+            "go": {
+              "name": "DecodeOrientedRGBA",
+              "signature": "func (i *Image) DecodeOrientedRGBA(maxDimension int32) ImageRGBABuffer"
+            },
+            "js": {
+              "name": "decodeOrientedRgba",
+              "signature": "decodeOrientedRgba(maxDimension: number): ImageRGBABuffer"
+            },
+            "python": {
+              "name": "decode_oriented_rgba",
+              "signature": "def decode_oriented_rgba(self, max_dimension: int) -> ImageRGBABuffer:"
+            },
+            "rust": {
+              "name": "decode_oriented_rgba",
+              "signature": "pub fn decode_oriented_rgba(&self, max_dimension: i32) -> ImageRGBABuffer"
+            },
+            "swift": {
+              "name": "decodeOrientedRgba",
+              "signature": "func decodeOrientedRgba(_ maxDimension: CInt) -> ImageRGBABuffer"
+            }
+          }
+        },
+        {
           "key": "Image::SaveToFile",
           "kind": "method",
           "doc": {
@@ -348,6 +562,173 @@
             "swift": {
               "name": "saveToFile",
               "signature": "func saveToFile(_ filePath: String) -> Bool"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "ImageRGBABuffer",
+      "kind": "struct",
+      "doc": {
+        "summary": "Orientation-normalized RGBA8888 pixel buffer returned by Image::DecodeOrientedRGBA().",
+        "details": "`pixels` holds tightly packed row-major 8-bit RGBA pixels (`width * height * 4` bytes) with EXIF orientation already applied. When decoding fails or the image is invalid, `width` and `height` are `0` and `pixels` is empty."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "ImageRGBABuffer",
+          "signature": "struct ImageRGBABuffer"
+        },
+        "csharp": {
+          "name": "ImageRGBABuffer",
+          "signature": "public struct ImageRGBABuffer"
+        },
+        "dart": {
+          "name": "ImageRGBABuffer",
+          "signature": "class ImageRGBABuffer"
+        },
+        "go": {
+          "name": "ImageRGBABuffer",
+          "signature": "type ImageRGBABuffer struct"
+        },
+        "js": {
+          "name": "ImageRGBABuffer",
+          "signature": "export interface ImageRGBABuffer"
+        },
+        "python": {
+          "name": "ImageRGBABuffer",
+          "signature": "@dataclass\nclass ImageRGBABuffer:"
+        },
+        "rust": {
+          "name": "ImageRGBABuffer",
+          "signature": "pub struct ImageRGBABuffer"
+        },
+        "swift": {
+          "name": "ImageRGBABuffer",
+          "signature": "struct ImageRGBABuffer"
+        }
+      },
+      "members": [
+        {
+          "key": "ImageRGBABuffer::width",
+          "kind": "field",
+          "doc": {
+            "summary": "Decoded image width in pixels (0 on failure)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "width",
+              "signature": "int width"
+            },
+            "csharp": {
+              "name": "Width",
+              "signature": "public int Width;"
+            },
+            "dart": {
+              "name": "width",
+              "signature": "final int width"
+            },
+            "go": {
+              "name": "Width",
+              "signature": "Width int32"
+            },
+            "js": {
+              "name": "width",
+              "signature": "width: number"
+            },
+            "python": {
+              "name": "width",
+              "signature": "width: int = 0"
+            },
+            "rust": {
+              "name": "width",
+              "signature": "pub width: i32"
+            },
+            "swift": {
+              "name": "width",
+              "signature": "var width: CInt"
+            }
+          }
+        },
+        {
+          "key": "ImageRGBABuffer::height",
+          "kind": "field",
+          "doc": {
+            "summary": "Decoded image height in pixels (0 on failure)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "height",
+              "signature": "int height"
+            },
+            "csharp": {
+              "name": "Height",
+              "signature": "public int Height;"
+            },
+            "dart": {
+              "name": "height",
+              "signature": "final int height"
+            },
+            "go": {
+              "name": "Height",
+              "signature": "Height int32"
+            },
+            "js": {
+              "name": "height",
+              "signature": "height: number"
+            },
+            "python": {
+              "name": "height",
+              "signature": "height: int = 0"
+            },
+            "rust": {
+              "name": "height",
+              "signature": "pub height: i32"
+            },
+            "swift": {
+              "name": "height",
+              "signature": "var height: CInt"
+            }
+          }
+        },
+        {
+          "key": "ImageRGBABuffer::pixels",
+          "kind": "field",
+          "doc": {
+            "summary": "Tightly packed RGBA8888 pixel bytes (`width * height * 4` bytes)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "pixels",
+              "signature": "std::vector<uint8_t> pixels"
+            },
+            "csharp": {
+              "name": "Pixels",
+              "signature": "public byte[] Pixels;"
+            },
+            "dart": {
+              "name": "pixels",
+              "signature": "final Uint8List pixels"
+            },
+            "go": {
+              "name": "Pixels",
+              "signature": "Pixels []byte"
+            },
+            "js": {
+              "name": "pixels",
+              "signature": "pixels: Uint8Array"
+            },
+            "python": {
+              "name": "pixels",
+              "signature": "pixels: bytes = b\"\""
+            },
+            "rust": {
+              "name": "pixels",
+              "signature": "pub pixels: Vec<u8>"
+            },
+            "swift": {
+              "name": "pixels",
+              "signature": "var pixels: Data"
             }
           }
         }

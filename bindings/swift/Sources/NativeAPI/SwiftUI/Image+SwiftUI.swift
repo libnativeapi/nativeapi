@@ -3,14 +3,44 @@
   #if canImport(AppKit)
     import AppKit
   #endif
+  #if canImport(UIKit)
+    import UIKit
+  #endif
   #if canImport(ImageIO)
     import ImageIO
   #endif
 
   extension NativeAPI.Image {
-    /// Renders a SwiftUI view into a transparent-background PNG and returns a
-    /// `NativeAPI.Image` via `Image.fromBase64(_:)`, respecting target logical
-    /// `size`, display `scale`, alpha channel, and optional `colorScheme`.
+    /// Converts this `NativeAPI.Image` into a `SwiftUI.Image` backed by the
+    /// platform's native image object (`NSImage` on macOS, `UIImage` on iOS),
+    /// falling back to PNG decoding when a native object pointer is unavailable.
+    public var swiftUIImage: SwiftUI.Image? {
+      #if os(macOS) && canImport(AppKit)
+        if let ptr = nativeObject {
+          let nsImage = Unmanaged<NSImage>.fromOpaque(ptr).takeUnretainedValue()
+          return SwiftUI.Image(nsImage: nsImage)
+        }
+        guard let pngData = toPNGData(), let nsImage = NSImage(data: pngData) else {
+          return nil
+        }
+        return SwiftUI.Image(nsImage: nsImage)
+      #elseif os(iOS) && canImport(UIKit)
+        if let ptr = nativeObject {
+          let uiImage = Unmanaged<UIImage>.fromOpaque(ptr).takeUnretainedValue()
+          return SwiftUI.Image(uiImage: uiImage)
+        }
+        guard let pngData = toPNGData(), let uiImage = UIImage(data: pngData) else {
+          return nil
+        }
+        return SwiftUI.Image(uiImage: uiImage)
+      #else
+        return nil
+      #endif
+    }
+
+    /// Renders a SwiftUI view into a PNG and returns a `NativeAPI.Image` via
+    /// `Image.fromBytes(_:)`, respecting target logical `size`, display `scale`,
+    /// alpha channel (`isOpaque`), and optional `colorScheme`.
     ///
     /// Returns `nil` if `size` or `scale` is non-positive/non-finite or if the
     /// platform cannot rasterize the view, allowing callers (such as `MenuItem`)
@@ -20,6 +50,7 @@
       size: CGSize,
       scale: CGFloat = 2.0,
       colorScheme: SwiftUI.ColorScheme? = nil,
+      isOpaque: Bool = false,
       @SwiftUI.ViewBuilder content: () -> Content
     ) -> NativeAPI.Image? {
       guard
@@ -45,21 +76,42 @@
           let renderer = ImageRenderer(content: rootView)
           renderer.proposedSize = ProposedViewSize(size)
           renderer.scale = scale
-          renderer.isOpaque = false
+          renderer.isOpaque = isOpaque
           cgImage = renderer.cgImage
         } else {
           cgImage = Self.rasterizeLegacySwiftUIView(
             rootView,
             size: size,
             scale: scale,
-            colorScheme: colorScheme
+            colorScheme: colorScheme,
+            isOpaque: isOpaque
           )
         }
 
         guard let cgImage, let pngData = Self.encodePNG(cgImage, scale: scale) else {
           return nil
         }
-        return NativeAPI.Image.fromBase64(pngData.base64EncodedString())
+        return NativeAPI.Image.fromBytes(pngData)
+      #elseif os(iOS) && canImport(UIKit)
+        if #available(iOS 16.0, *) {
+          let framed = content().frame(width: size.width, height: size.height)
+          let rootView: AnyView
+          if let colorScheme {
+            rootView = AnyView(framed.environment(\.colorScheme, colorScheme))
+          } else {
+            rootView = AnyView(framed)
+          }
+
+          let renderer = ImageRenderer(content: rootView)
+          renderer.proposedSize = ProposedViewSize(size)
+          renderer.scale = scale
+          renderer.isOpaque = isOpaque
+          guard let pngData = renderer.uiImage?.pngData() else {
+            return nil
+          }
+          return NativeAPI.Image.fromBytes(pngData)
+        }
+        return nil
       #else
         return nil
       #endif
@@ -72,12 +124,14 @@
       size: NativeAPI.Size,
       scale: Double = 2.0,
       colorScheme: SwiftUI.ColorScheme? = nil,
+      isOpaque: Bool = false,
       @SwiftUI.ViewBuilder content: () -> Content
     ) -> NativeAPI.Image? {
       fromSwiftUIView(
         size: CGSize(width: size.width, height: size.height),
         scale: CGFloat(scale),
         colorScheme: colorScheme,
+        isOpaque: isOpaque,
         content: content
       )
     }
@@ -110,7 +164,8 @@
         _ rootView: AnyView,
         size: CGSize,
         scale: CGFloat,
-        colorScheme: SwiftUI.ColorScheme?
+        colorScheme: SwiftUI.ColorScheme?,
+        isOpaque: Bool
       ) -> CGImage? {
         let pixelWidth = Int((size.width * scale).rounded())
         let pixelHeight = Int((size.height * scale).rounded())
@@ -130,8 +185,8 @@
           pixelsWide: pixelWidth,
           pixelsHigh: pixelHeight,
           bitsPerSample: 8,
-          samplesPerPixel: 4,
-          hasAlpha: true,
+          samplesPerPixel: isOpaque ? 3 : 4,
+          hasAlpha: !isOpaque,
           isPlanar: false,
           colorSpaceName: .deviceRGB,
           bytesPerRow: 0,

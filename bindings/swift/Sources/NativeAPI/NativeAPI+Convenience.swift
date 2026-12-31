@@ -284,3 +284,42 @@ extension TrayIcon {
   #endif
 }
 #endif
+
+// MARK: - Image
+
+#if !NATIVEAPI_EXCLUDE_IMAGE
+extension Image {
+  /// Encodes the image directly to raw PNG bytes without Base64 overhead,
+  /// returning `nil` if encoding fails.
+  public func toPNGData() -> Data? {
+    let data = toPngData()
+    return data.isEmpty ? nil : data
+  }
+
+  /// Generates an aspect-preserving, EXIF-orientation-corrected thumbnail whose
+  /// longest edge is at most `maxPixelSize` pixels without upscaling smaller
+  /// images.
+  public func makeThumbnail(maxPixelSize: Int) -> Image? {
+    guard maxPixelSize > 0, let clamped = CInt(exactly: maxPixelSize) else {
+      return nil
+    }
+    return makeThumbnail(clamped)
+  }
+
+  /// Decodes the image into orientation-normalized RGBA8888 pixel bytes,
+  /// optionally downsampling so the longest edge is at most `maxDimension`
+  /// pixels (`0` preserves original pixel dimensions).
+  ///
+  /// Returns `nil` when `maxDimension` is negative or decoding fails.
+  public func decodeOrientedRGBA(maxDimension: Int = 0) -> ImageRGBABuffer? {
+    guard maxDimension >= 0, let clamped = CInt(exactly: maxDimension) else {
+      return nil
+    }
+    let buffer = decodeOrientedRgba(clamped)
+    guard buffer.width > 0, buffer.height > 0, !buffer.pixels.isEmpty else {
+      return nil
+    }
+    return buffer
+  }
+}
+#endif

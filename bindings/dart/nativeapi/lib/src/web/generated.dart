@@ -1944,6 +1944,41 @@ class NotificationManager {
   bool removeListener(ListenerId listenerId) => unsupported();
 }
 
+class ImageRGBABuffer {
+  const ImageRGBABuffer({
+    required this.width,
+    required this.height,
+    required this.pixels,
+  });
+
+  final int width;
+  final int height;
+  final Uint8List pixels;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ImageRGBABuffer &&
+          other.width == width &&
+          other.height == height &&
+          _listEquals(other.pixels, pixels));
+
+  @override
+  int get hashCode => Object.hash(width, height, Object.hashAll(pixels));
+
+  @override
+  String toString() =>
+      'ImageRGBABuffer(width: $width, height: $height, pixels: $pixels)';
+
+  static bool _listEquals<T>(List<T> a, List<T> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+}
+
 class Image {
   Image.fromHandle(this.nativeHandle);
   Image.borrowed(this.nativeHandle);
@@ -1951,9 +1986,13 @@ class Image {
   void dispose() => unsupported();
   static Image? fromFile(String filePath) => unsupported();
   static Image? fromBase64(String base64Data) => unsupported();
+  static Image? fromBytes(Uint8List data) => unsupported();
   Size get size => unsupported();
   String? get format => unsupported();
   String? toBase64() => unsupported();
+  Uint8List toPngData() => unsupported();
+  Image? makeThumbnail(int maxPixelSize) => unsupported();
+  ImageRGBABuffer decodeOrientedRgba(int maxDimension) => unsupported();
   bool saveToFile(String filePath) => unsupported();
 }
 
