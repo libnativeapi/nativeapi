@@ -60,8 +60,8 @@ final class FfiInvariantsTests: XCTestCase {
     XCTAssertFalse(Clipboard.shared.writeText("a\0b"))
     XCTAssertFalse(Clipboard.shared.writeHtml("a\0b"))
     XCTAssertFalse(Clipboard.shared.writeRtf("{\\rtf1 a\0b}"))
-    XCTAssertFalse(Clipboard.shared.write(ClipboardData(text: "\0")))
-    XCTAssertFalse(Clipboard.shared.write(ClipboardData(rtf: "{\\rtf1 \0}")))
+    XCTAssertFalse(Clipboard.shared.write(ClipboardData(text: "\0", isConcealed: false, isLocalOnly: false)))
+    XCTAssertFalse(Clipboard.shared.write(ClipboardData(rtf: "{\\rtf1 \0}", isConcealed: false, isLocalOnly: false)))
     XCTAssertFalse(Clipboard.shared.writeFilePaths(["/tmp/a\0b"]))
   }
 
