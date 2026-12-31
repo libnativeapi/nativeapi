@@ -1825,6 +1825,21 @@
             "rust",
             "swift"
           ]
+        },
+        {
+          "key": "ImageRGBABuffer",
+          "kind": "struct",
+          "summary": "Orientation-normalized RGBA8888 pixel buffer returned by Image::DecodeOrientedRGBA().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
         }
       ]
     },

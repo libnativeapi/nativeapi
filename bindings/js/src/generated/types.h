@@ -134,6 +134,8 @@ inline bool FromJs(napi_env env, napi_value value, native_notification_channel_t
 inline Value ToValue(const native_notification_request_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_notification_request_t* out, Arena& arena);
 inline Value ToValue(const native_notification_event_t& event);
+inline Value ToValue(const native_image_rgba_buffer_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_image_rgba_buffer_t* out, Arena& arena);
 inline Value ToValue(const native_view_capture_options_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_view_capture_options_t* out, Arena& arena);
 inline Value ToValue(const native_view_capture_result_t& value);
@@ -1225,6 +1227,26 @@ inline Value ToValue(const native_notification_event_t& event) {
       return Value::Null();
   }
   return result;
+}
+
+inline Value ToValue(const native_image_rgba_buffer_t& value) {
+  Value result = Value::Object();
+  result.Set("width", Value::Number(static_cast<double>(value.width)));
+  result.Set("height", Value::Number(static_cast<double>(value.height)));
+  result.Set("pixels", CopyBytes(value.pixels));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_image_rgba_buffer_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "ImageRGBABuffer")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "width", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->width)) return false;
+  if (!GetField(env, value, "height", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->height)) return false;
+  if (!GetField(env, value, "pixels", &field)) return false;
+  if (field != nullptr && !GetBytes(env, field, arena, &out->pixels)) return false;
+  return true;
 }
 
 inline Value ToValue(const native_view_capture_options_t& value) {

@@ -4,6 +4,12 @@
 import { native, NativeObject, wrapHandle } from "./runtime.ts";
 import { type Size } from "./geometry.ts";
 
+export interface ImageRGBABuffer {
+  width: number;
+  height: number;
+  pixels: Uint8Array;
+}
+
 /** A native Image, held through an owned handle. */
 export class Image extends NativeObject {
   /** Wraps a raw handle; an owned one is released on `dispose()` or collection. */
@@ -19,6 +25,10 @@ export class Image extends NativeObject {
     return wrapHandle(Image, native.native_image_from_base64(base64Data));
   }
 
+  static fromBytes(data: Uint8Array): Image | null {
+    return wrapHandle(Image, native.native_image_from_bytes(data));
+  }
+
   get size(): Size {
     return native.native_image_get_size(this.nativeHandle);
   }
@@ -29,6 +39,18 @@ export class Image extends NativeObject {
 
   toBase64(): string {
     return native.native_image_to_base64(this.nativeHandle);
+  }
+
+  toPngData(): Uint8Array {
+    return native.native_image_to_png_data(this.nativeHandle);
+  }
+
+  makeThumbnail(maxPixelSize: number): Image | null {
+    return wrapHandle(Image, native.native_image_make_thumbnail(this.nativeHandle, maxPixelSize));
+  }
+
+  decodeOrientedRgba(maxDimension: number): ImageRGBABuffer {
+    return native.native_image_decode_oriented_rgba(this.nativeHandle, maxDimension);
   }
 
   saveToFile(filePath: string): boolean {

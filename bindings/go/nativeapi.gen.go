@@ -4439,6 +4439,34 @@ func (nm notificationManager) RemoveListener(id ListenerID) error {
 	return nil
 }
 
+type ImageRGBABuffer struct {
+	Width  int32
+	Height int32
+	Pixels []byte
+}
+
+func fromCImageRGBABuffer(raw C.native_image_rgba_buffer_t) ImageRGBABuffer {
+	return ImageRGBABuffer{
+		Width:  int32(raw.width),
+		Height: int32(raw.height),
+		Pixels: bytesFromC(raw.pixels),
+	}
+}
+func toCImageRGBABuffer(value ImageRGBABuffer) (C.native_image_rgba_buffer_t, func()) {
+	var raw C.native_image_rgba_buffer_t
+	var cleanup []func()
+	raw.width = C.int(value.Width)
+	raw.height = C.int(value.Height)
+	cField2, cField2Cleanup := bytesToC(value.Pixels)
+	cleanup = append(cleanup, func() { cField2Cleanup() })
+	raw.pixels = cField2
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
 type Image struct{ *nativeHandle }
 
 func wrapImage(value uint64, borrowed bool) *Image {
@@ -4479,6 +4507,15 @@ func ImageFromBase64(base64Data string) (*Image, error) {
 	}
 	return wrapImage(uint64(result), false), nil
 }
+func ImageFromBytes(data []byte) (*Image, error) {
+	cArg0, cArg0Cleanup := bytesViewToC(data)
+	defer cArg0Cleanup()
+	result := C.native_image_from_bytes(cArg0)
+	if result == 0 {
+		return nil, nativeError("ImageFromBytes")
+	}
+	return wrapImage(uint64(result), false), nil
+}
 func (i *Image) Size() Size {
 	result := C.native_image_get_size(C.native_image_t(i.nativeHandleValue()))
 	return fromCSize(result)
@@ -4492,6 +4529,20 @@ func (i *Image) ToBase64() string {
 	result := C.native_image_to_base64(C.native_image_t(i.nativeHandleValue()))
 	defer C.free_c_str(result)
 	return C.GoString(result)
+}
+func (i *Image) ToPngData() []byte {
+	result := C.native_image_to_png_data(C.native_image_t(i.nativeHandleValue()))
+	defer C.free_native_bytes(result)
+	return bytesFromC(result)
+}
+func (i *Image) MakeThumbnail(maxPixelSize int32) *Image {
+	result := C.native_image_make_thumbnail(C.native_image_t(i.nativeHandleValue()), C.int(maxPixelSize))
+	return wrapImage(uint64(result), false)
+}
+func (i *Image) DecodeOrientedRGBA(maxDimension int32) ImageRGBABuffer {
+	result := C.native_image_decode_oriented_rgba(C.native_image_t(i.nativeHandleValue()), C.int(maxDimension))
+	defer C.native_image_rgba_buffer_free(&result)
+	return fromCImageRGBABuffer(result)
 }
 func (i *Image) SaveToFile(filePath string) error {
 	cArg0 := C.CString(filePath)

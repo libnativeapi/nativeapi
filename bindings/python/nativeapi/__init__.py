@@ -157,6 +157,7 @@ from .geometry import (
 )
 from .image import (
     Image,
+    ImageRGBABuffer,
 )
 from .in_app_review import (
     InAppReview,
@@ -587,6 +588,7 @@ __all__ = [
     "FrontmostApplication",
     "GradientStop",
     "Image",
+    "ImageRGBABuffer",
     "ImageView",
     "InAppReview",
     "KeyPressedEvent",

@@ -86,7 +86,7 @@ pub use file_dialog::{FileDialogMode, FileDialogResult, FileDialog, FileDialogRe
 pub use file_manager::{FileWatchId, FileReadTextStatus, FileReadTextResult, DiskSpace, FileWatchEvent, FileManager};
 pub use font_manager::{FontMatchStatus, FontFallbackGranularity, FontWeightMatchingMode, FontFamilyInfo, FontMatchOptions, FontMatchResult, FontFaceInfo, FontFamilyCapabilities, FontManagerEvent, FontManager};
 pub use geometry::{Point, Size, Rectangle, EdgeInsets};
-pub use image::{Image, ImageRef};
+pub use image::{ImageRGBABuffer, Image, ImageRef};
 pub use in_app_review::{InAppReview};
 pub use keyboard::{ModifierKey, KeyboardAccelerator, KeyboardEvent};
 pub use keyboard_monitor::{KeyboardMonitor, KeyboardMonitorRef};
