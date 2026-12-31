@@ -41,6 +41,42 @@ public enum SystemSessionChangeReason
     RemoteControl = 9,
 }
 
+public struct ApplicationMetadata
+{
+    public string? Identifier;
+    public string? Name;
+    public Image? Icon;
+
+    public ApplicationMetadata(string? identifier, string? name, Image? icon)
+    {
+        Identifier = identifier;
+        Name = name;
+        Icon = icon;
+    }
+
+    internal static ApplicationMetadata FromRaw(in native_application_metadata_t raw)
+    {
+        return new ApplicationMetadata(Marshal.PtrToStringUTF8(raw.identifier), Marshal.PtrToStringUTF8(raw.name), Interop.RetainOwned(raw.icon, static h => new Image(h)));
+    }
+
+    internal native_application_metadata_t ToRaw()
+    {
+        var raw = new native_application_metadata_t();
+        raw.identifier = Marshal.StringToCoTaskMemUTF8(Identifier);
+        raw.name = Marshal.StringToCoTaskMemUTF8(Name);
+        raw.icon = Icon?.NativeHandle ?? 0;
+        return raw;
+    }
+
+    internal static void ReleaseRaw(ref native_application_metadata_t raw)
+    {
+        Marshal.FreeCoTaskMem(raw.identifier);
+        raw.identifier = IntPtr.Zero;
+        Marshal.FreeCoTaskMem(raw.name);
+        raw.name = IntPtr.Zero;
+    }
+}
+
 public struct FrontmostApplication
 {
     public ulong ProcessId;
@@ -92,6 +128,8 @@ public abstract record ApplicationEvent
     public sealed record Reopened(bool HasVisibleWindows) : ApplicationEvent;
     public sealed record SystemShutdown(SystemShutdownReason ShutdownReason) : ApplicationEvent;
     public sealed record SystemSessionChanged(SystemSessionChangeReason SessionChangeReason, int SessionId) : ApplicationEvent;
+    public sealed record RunningApplicationLaunched(RunningApplication Application) : ApplicationEvent;
+    public sealed record RunningApplicationTerminated(RunningApplication Application) : ApplicationEvent;
 
     internal static ApplicationEvent? FromRaw(in native_application_event_t raw)
     {
@@ -107,9 +145,33 @@ public abstract record ApplicationEvent
             case 7: return new Reopened(raw.data.reopened.has_visible_windows != 0);
             case 8: return new SystemShutdown((SystemShutdownReason)raw.data.system_shutdown.shutdown_reason);
             case 9: return new SystemSessionChanged((SystemSessionChangeReason)raw.data.system_session_changed.session_change_reason, raw.data.system_session_changed.session_id);
+            case 10: return new RunningApplicationLaunched(new RunningApplication(raw.data.running_application_launched.application, ownsHandle: false));
+            case 11: return new RunningApplicationTerminated(new RunningApplication(raw.data.running_application_terminated.application, ownsHandle: false));
             default: return null;
         }
     }
+}
+
+/// <summary>Owned handle to a native RunningApplication.</summary>
+public sealed partial class RunningApplication : IDisposable
+{
+    private ulong _nativeHandle;
+    public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
+    private readonly bool _ownsHandle;
+    public RunningApplication(ulong nativeHandle, bool ownsHandle = true) { _nativeHandle = nativeHandle; _ownsHandle = ownsHandle; if (!ownsHandle) GC.SuppressFinalize(this); }
+    ~RunningApplication() => Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, true, Interop.native_running_application_free);
+    public void Dispose() { Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, false, Interop.native_running_application_free); GC.SuppressFinalize(this); }
+
+    public ulong ProcessId => Interop.WithHandle(this, NativeHandle, __h => (ulong)Interop.native_running_application_get_process_id(__h).Value);
+
+    public string? Identifier => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_running_application_get_identifier(__h)));
+
+    public string? Name => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_running_application_get_name(__h)));
+
+    public Image? Icon => Interop.WithHandle(this, NativeHandle, __h => Interop.WrapOwned(Interop.native_running_application_get_icon(__h), static __h => new Image(__h)));
+
+    public bool IsFrontmost => Interop.WithHandle(this, NativeHandle, __h => Interop.native_running_application_is_frontmost(__h));
+
 }
 
 public sealed partial class Application
@@ -159,6 +221,10 @@ public sealed partial class Application
 
     public bool SetIcon(string iconPath) => Interop.native_application_set_icon(iconPath);
 
+    public bool SetIconImage(Image? image) => Interop.native_application_set_icon_image(image?.NativeHandle ?? 0);
+
+    public bool ResetIcon() => Interop.native_application_reset_icon();
+
     public bool SetTerminateAfterLastWindowClosed(bool isEnabled) => Interop.native_application_set_terminate_after_last_window_closed(isEnabled);
 
     public bool ShouldTerminateAfterLastWindowClosed() => Interop.native_application_should_terminate_after_last_window_closed();
@@ -202,6 +268,28 @@ public sealed partial class Application
         var rawResult = Interop.native_application_get_frontmost_application();
         var result = FrontmostApplication.FromRaw(in rawResult);
         Interop.native_frontmost_application_free(ref rawResult);
+        return result;
+    }
+
+    public RunningApplication[] GetRunningApplications()
+    {
+        var rawResult = Interop.native_application_get_running_applications();
+        var count = rawResult.running_applications == IntPtr.Zero ? 0 : checked((int)rawResult.count.Value);
+        var items = new RunningApplication[count];
+        for (var i = 0; i < count; i++)
+        {
+            items[i] = new RunningApplication((ulong)Marshal.ReadInt64(rawResult.running_applications, i * 8));
+        }
+        // The handles now belong to `items`; free just the array.
+        Interop.native_running_application_list_release(ref rawResult);
+        return items;
+    }
+
+    public ApplicationMetadata ResolveAppMetadata(string identifierOrPath)
+    {
+        var rawResult = Interop.native_application_resolve_app_metadata(identifierOrPath);
+        var result = ApplicationMetadata.FromRaw(in rawResult);
+        Interop.native_application_metadata_free(ref rawResult);
         return result;
     }
 

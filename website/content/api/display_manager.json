@@ -226,6 +226,110 @@
               "signature": "func getCursorPosition() -> Point"
             }
           }
+        },
+        {
+          "key": "DisplayManager::GetDisplayContaining",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns the display whose bounds contain the given screen-coordinate point.",
+            "details": "Coordinates use the shared logical desktop space (origin at the primary display's top-left, positive X right, positive Y down).",
+            "params": [
+              {
+                "name": "point",
+                "text": "Screen-coordinate point to hit-test"
+              }
+            ],
+            "returns": "Shared pointer to the matching Display, or nullptr if no display contains `point`",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported\n- Windows: ✅ Fully supported\n- Linux: ✅ Fully supported\n- Android: ⚠️ Primary display bounds only\n- iOS: ⚠️ Primary display bounds only\n- OpenHarmony: ✅ Supported across connected displays"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetDisplayContaining",
+              "signature": "std::shared_ptr<Display> GetDisplayContaining(Point point)"
+            },
+            "csharp": {
+              "name": "GetDisplayContaining",
+              "signature": "public Display? GetDisplayContaining(Point point)"
+            },
+            "dart": {
+              "name": "getDisplayContaining",
+              "signature": "Display? getDisplayContaining(Point point)"
+            },
+            "go": {
+              "name": "DisplayContaining",
+              "signature": "func (dm displayManager) DisplayContaining(point Point) *Display"
+            },
+            "js": {
+              "name": "getDisplayContaining",
+              "signature": "static getDisplayContaining(point: Point): Display | null"
+            },
+            "python": {
+              "name": "get_display_containing",
+              "signature": "@staticmethod\ndef get_display_containing(point: _geometry.Point) -> _display.Display | None:"
+            },
+            "rust": {
+              "name": "get_display_containing",
+              "signature": "pub fn get_display_containing(point: &Point) -> Option<Display>"
+            },
+            "swift": {
+              "name": "getDisplayContaining",
+              "signature": "func getDisplayContaining(_ point: Point) -> Display?"
+            }
+          }
+        },
+        {
+          "key": "DisplayManager::GetDisplayAtCursor",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns the display currently containing the mouse cursor.",
+            "details": "Queries GetCursorPosition() and returns the containing display, falling back to GetPrimary() if the cursor falls outside all reported display bounds (or nullptr if no displays are available).",
+            "returns": "Shared pointer to the active display under the cursor, or nullptr if no display is available",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported\n- Windows: ✅ Fully supported\n- Linux: ✅ Fully supported\n- Android: ⚠️ Falls back to primary display\n- iOS: ⚠️ Falls back to primary display\n- OpenHarmony: ✅ Uses cursor position when authorized, else falls back to primary"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetDisplayAtCursor",
+              "signature": "std::shared_ptr<Display> GetDisplayAtCursor()"
+            },
+            "csharp": {
+              "name": "GetDisplayAtCursor",
+              "signature": "public Display? GetDisplayAtCursor()"
+            },
+            "dart": {
+              "name": "getDisplayAtCursor",
+              "signature": "Display? getDisplayAtCursor()"
+            },
+            "go": {
+              "name": "DisplayAtCursor",
+              "signature": "func (dm displayManager) DisplayAtCursor() *Display"
+            },
+            "js": {
+              "name": "getDisplayAtCursor",
+              "signature": "static getDisplayAtCursor(): Display | null"
+            },
+            "python": {
+              "name": "get_display_at_cursor",
+              "signature": "@staticmethod\ndef get_display_at_cursor() -> _display.Display | None:"
+            },
+            "rust": {
+              "name": "get_display_at_cursor",
+              "signature": "pub fn get_display_at_cursor() -> Option<Display>"
+            },
+            "swift": {
+              "name": "getDisplayAtCursor",
+              "signature": "func getDisplayAtCursor() -> Display?"
+            }
+          }
         }
       ]
     }

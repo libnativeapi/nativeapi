@@ -706,6 +706,9 @@ class Window(_rt.NativeObject):
     def center(self) -> None:
         _C.native_window_center(self._handle)
 
+    def center_on_active_display(self) -> None:
+        _C.native_window_center_on_active_display(self._handle)
+
     def set_title(self, title: str) -> None:
         _C.native_window_set_title(self._handle, _rt.encode(title))
 

@@ -4461,6 +4461,54 @@
           }
         },
         {
+          "key": "Window::CenterOnActiveDisplay",
+          "kind": "method",
+          "doc": {
+            "summary": "Centers the window within the work area of the active display.",
+            "details": "Resolves the display containing the current mouse cursor via DisplayManager::GetDisplayAtCursor() (falling back to the primary display) and positions this window centered inside that display's work area.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported\n- Windows: ✅ Fully supported\n- Linux: ✅ Fully supported\n- Android: ❌ Not applicable - No-op\n- iOS: ❌ Not applicable - No-op\n- OpenHarmony: ✅ Supported on desktop displays"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "CenterOnActiveDisplay",
+              "signature": "void CenterOnActiveDisplay()"
+            },
+            "csharp": {
+              "name": "CenterOnActiveDisplay",
+              "signature": "public void CenterOnActiveDisplay()"
+            },
+            "dart": {
+              "name": "centerOnActiveDisplay",
+              "signature": "void centerOnActiveDisplay()"
+            },
+            "go": {
+              "name": "CenterOnActiveDisplay",
+              "signature": "func (w *Window) CenterOnActiveDisplay()"
+            },
+            "js": {
+              "name": "centerOnActiveDisplay",
+              "signature": "centerOnActiveDisplay(): void"
+            },
+            "python": {
+              "name": "center_on_active_display",
+              "signature": "def center_on_active_display(self) -> None:"
+            },
+            "rust": {
+              "name": "center_on_active_display",
+              "signature": "pub fn center_on_active_display(&self)"
+            },
+            "swift": {
+              "name": "centerOnActiveDisplay",
+              "signature": "func centerOnActiveDisplay() -> Void"
+            }
+          }
+        },
+        {
           "key": "Window::SetTitle",
           "kind": "method",
           "doc": {

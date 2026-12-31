@@ -1,40 +1,12 @@
 // AUTO-GENERATED. DO NOT EDIT.
 // Any manual changes WILL BE LOST when this file is regenerated.
 
-import { native, NativeObject, wrapHandle, deliverEvent } from "./runtime.ts";
-import { Image } from "./image.ts";
+import { native, NativeObject, deliverEvent } from "./runtime.ts";
+import { RunningApplication } from "./application.ts";
 
 export type AudioCaptureEvent =
   | { type: "samples"; pcmBase64: string | null }
   | { type: "stopped"; message: string | null };
-
-/** A native RunningApplication, held through an owned handle. */
-export class RunningApplication extends NativeObject {
-  /** Wraps a raw handle; an owned one is released on `dispose()` or collection. */
-  constructor(handle: bigint, owned = true) {
-    super(handle, owned ? native.native_running_application_free : undefined);
-  }
-
-  get processId(): number {
-    return native.native_running_application_get_process_id(this.nativeHandle);
-  }
-
-  get identifier(): string {
-    return native.native_running_application_get_identifier(this.nativeHandle);
-  }
-
-  get name(): string {
-    return native.native_running_application_get_name(this.nativeHandle);
-  }
-
-  get icon(): Image | null {
-    return wrapHandle(Image, native.native_running_application_get_icon(this.nativeHandle));
-  }
-
-  get isFrontmost(): boolean {
-    return native.native_running_application_is_frontmost(this.nativeHandle);
-  }
-}
 
 /** A native AudioCapturer, held through an owned handle. */
 export class AudioCapturer extends NativeObject {

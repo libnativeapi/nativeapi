@@ -35,13 +35,6 @@ public struct native_audio_capture_event_t
     }
 }
 
-[StructLayout(LayoutKind.Sequential)]
-public struct native_running_application_list_t
-{
-    public IntPtr running_applications;
-    public CLong count;
-}
-
 [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 public delegate void AudioCaptureEventNativeCallback(IntPtr evt, IntPtr userData);
 
@@ -88,19 +81,6 @@ public static partial class Interop
     public static extern bool native_audio_capturer_stop(ulong self);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
-    [return: MarshalAs(UnmanagedType.I1)]
-    public static extern bool native_running_application_is_frontmost(ulong self);
-
-    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
-    public static extern CULong native_running_application_get_process_id(ulong self);
-
-    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
-    public static extern IntPtr native_running_application_get_identifier(ulong self);
-
-    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
-    public static extern IntPtr native_running_application_get_name(ulong self);
-
-    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern native_running_application_list_t native_audio_capturer_get_running_applications();
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
@@ -110,15 +90,6 @@ public static partial class Interop
     public static extern ulong native_audio_capturer_create();
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
-    public static extern ulong native_running_application_get_icon(ulong self);
-
-    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void native_audio_capturer_free(ulong handle);
-
-    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
-    public static extern void native_running_application_free(ulong handle);
-
-    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
-    public static extern void native_running_application_list_release(ref native_running_application_list_t list);
 }
 

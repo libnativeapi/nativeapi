@@ -9,7 +9,7 @@ import 'dart:ffi' as ffi;
 import 'package:cnativeapi/cnativeapi.dart' as c;
 import 'package:ffi/ffi.dart' as pkg_ffi;
 
-import 'image.dart';
+import 'application.dart';
 
 import 'shared_types.dart';
 import 'callbacks.dart';
@@ -61,48 +61,6 @@ final class AudioCaptureStoppedEvent extends AudioCaptureEvent {
 
   /// Returns an error description, empty for an explicit stop.
   final String? message;
-}
-
-/// Immutable process snapshot from AudioCapturer::GetRunningApplications(). Refresh before starting capture. Identifiers can repeat across processes and process IDs can be reused after exit.
-class RunningApplication extends NativeHandle {
-  /// Adopts a handle returned by the C API and releases it when this
-  /// object becomes unreachable.
-  RunningApplication.fromHandle(int nativeHandle)
-    : super.fromHandle(nativeHandle, c.native_running_application_free);
-
-  /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
-  RunningApplication.borrowed(super.nativeHandle) : super.borrowed();
-
-  /// Returns the process ID used to select this source.
-  int get processId {
-    return c.native_running_application_get_process_id(nativeHandle);
-  }
-
-  /// Returns the bundle ID or platform application identifier, empty if unknown.
-  String? get identifier {
-    final resultPointer = c.native_running_application_get_identifier(
-      nativeHandle,
-    );
-    return NativeFfi.consumeCString(resultPointer);
-  }
-
-  /// Returns the localized display name when available.
-  String? get name {
-    final resultPointer = c.native_running_application_get_name(nativeHandle);
-    return NativeFfi.consumeCString(resultPointer);
-  }
-
-  /// Returns the application icon, or nullptr if unavailable.
-  Image? get icon {
-    final handle = c.native_running_application_get_icon(nativeHandle);
-    if (handle == 0) return null;
-    return Image.fromHandle(handle);
-  }
-
-  /// Returns false when this was not the foreground app or focus is unknown.
-  bool get isFrontmost {
-    return c.native_running_application_is_frontmost(nativeHandle);
-  }
 }
 
 /// Streams system output or one application to the UI thread. No microphone or video data is requested. Keep the capturer alive until the stopped event. Use a new instance for each stream. Pausing discards incoming samples.

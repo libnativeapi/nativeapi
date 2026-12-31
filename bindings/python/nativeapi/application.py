@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from . import _capi as _C
 from . import _runtime as _rt
 from . import event_request as _event_request
+from . import image as _image
 from . import menu as _menu
 from . import window as _window
 
@@ -42,6 +43,24 @@ class SystemSessionChangeReason(enum.IntEnum):
     SESSION_LOCK = 7
     SESSION_UNLOCK = 8
     REMOTE_CONTROL = 9
+
+
+@dataclass
+class ApplicationMetadata:
+    identifier: str = ""
+    name: str = ""
+    icon: _image.Image | None = None
+
+    @classmethod
+    def _from_c(cls, raw: _C.native_application_metadata_t) -> ApplicationMetadata:
+        return cls(_rt.decode(raw.identifier), _rt.decode(raw.name), _image.Image._owned(_rt.retain_handle(raw.icon)))
+
+    def _to_c(self) -> _C.native_application_metadata_t:
+        raw = _C.native_application_metadata_t()
+        raw.identifier = _rt.encode(self.identifier)
+        raw.name = _rt.encode(self.name)
+        raw.icon = _rt.handle_of(self.icon)
+        return raw
 
 
 @dataclass
@@ -97,6 +116,12 @@ class ApplicationEvent:
                 _rt.to_enum(SystemSessionChangeReason, data.session_change_reason),
                 data.session_id,
             )
+        if raw.type == 10:
+            data = raw.data.running_application_launched
+            return RunningApplicationLaunchedEvent(RunningApplication._borrowed(data.application))
+        if raw.type == 11:
+            data = raw.data.running_application_terminated
+            return RunningApplicationTerminatedEvent(RunningApplication._borrowed(data.application))
         return None
 
 
@@ -150,6 +175,52 @@ class ApplicationSystemShutdownEvent(ApplicationEvent):
 class ApplicationSystemSessionChangedEvent(ApplicationEvent):
     session_change_reason: SystemSessionChangeReason
     session_id: int
+
+
+@dataclass(frozen=True)
+class RunningApplicationLaunchedEvent(ApplicationEvent):
+    application: RunningApplication | None
+
+
+@dataclass(frozen=True)
+class RunningApplicationTerminatedEvent(ApplicationEvent):
+    application: RunningApplication | None
+
+
+class RunningApplication(_rt.NativeObject):
+    """Owned reference to a native RunningApplication.
+
+    `dispose()` (or `with`) releases it; otherwise it is released when the
+    wrapper is garbage collected.
+    """
+
+    __slots__ = ()
+    _free = staticmethod(_C.native_running_application_free)
+
+    @property
+    def process_id(self) -> int:
+        raw = _C.native_running_application_get_process_id(self._handle)
+        return raw
+
+    @property
+    def identifier(self) -> str:
+        raw = _C.native_running_application_get_identifier(self._handle)
+        return _rt.take_str(raw)
+
+    @property
+    def name(self) -> str:
+        raw = _C.native_running_application_get_name(self._handle)
+        return _rt.take_str(raw)
+
+    @property
+    def icon(self) -> _image.Image | None:
+        raw = _C.native_running_application_get_icon(self._handle)
+        return _image.Image._owned(raw)
+
+    @property
+    def is_frontmost(self) -> bool:
+        raw = _C.native_running_application_is_frontmost(self._handle)
+        return raw
 
 
 class Application:
@@ -233,6 +304,16 @@ class Application:
         return raw
 
     @staticmethod
+    def set_icon_image(image: _image.Image | None) -> bool:
+        raw = _C.native_application_set_icon_image(_rt.handle_of(image))
+        return raw
+
+    @staticmethod
+    def reset_icon() -> bool:
+        raw = _C.native_application_reset_icon()
+        return raw
+
+    @staticmethod
     def set_terminate_after_last_window_closed(is_enabled: bool) -> bool:
         raw = _C.native_application_set_terminate_after_last_window_closed(is_enabled)
         return raw
@@ -301,6 +382,23 @@ class Application:
         raw = _C.native_application_get_frontmost_application()
         value = FrontmostApplication._from_c(raw)
         _C.native_frontmost_application_free(_rt.byref(raw))
+        return value
+
+    @staticmethod
+    def get_running_applications() -> list[RunningApplication]:
+        raw = _C.native_application_get_running_applications()
+        return _rt.take_handles(
+            raw,
+            raw.running_applications,
+            RunningApplication,
+            _C.native_running_application_list_release,
+        )
+
+    @staticmethod
+    def resolve_app_metadata(identifier_or_path: str) -> ApplicationMetadata:
+        raw = _C.native_application_resolve_app_metadata(_rt.encode(identifier_or_path))
+        value = ApplicationMetadata._from_c(raw)
+        _C.native_application_metadata_free(_rt.byref(raw))
         return value
 
     @staticmethod

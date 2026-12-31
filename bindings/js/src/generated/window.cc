@@ -700,6 +700,13 @@ napi_value Js_native_window_center(napi_env env, napi_callback_info info) {
   return Undefined(env);
 }
 
+napi_value Js_native_window_center_on_active_display(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  OnMainThread([&] { return native_window_center_on_active_display(self); });
+  return Undefined(env);
+}
+
 napi_value Js_native_window_set_title(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   Arena arena;
@@ -1432,6 +1439,7 @@ void RegisterWindow(napi_env env, napi_value exports) {
   Export(env, exports, "native_window_set_position", Js_native_window_set_position);
   Export(env, exports, "native_window_get_position", Js_native_window_get_position);
   Export(env, exports, "native_window_center", Js_native_window_center);
+  Export(env, exports, "native_window_center_on_active_display", Js_native_window_center_on_active_display);
   Export(env, exports, "native_window_set_title", Js_native_window_set_title);
   Export(env, exports, "native_window_get_title", Js_native_window_get_title);
   Export(env, exports, "native_window_set_title_bar_colors", Js_native_window_set_title_bar_colors);

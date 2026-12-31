@@ -201,6 +201,8 @@ inline Value ToValue(const native_tray_icon_event_t& event);
 inline Value ToValue(const native_shortcut_options_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_shortcut_options_t* out, Arena& arena);
 inline Value ToValue(const native_shortcut_event_t& event);
+inline Value ToValue(const native_application_metadata_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_application_metadata_t* out, Arena& arena);
 inline Value ToValue(const native_frontmost_application_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_frontmost_application_t* out, Arena& arena);
 inline Value ToValue(const native_application_event_t& event);
@@ -2599,6 +2601,26 @@ inline Value ToValue(const native_shortcut_event_t& event) {
   return result;
 }
 
+inline Value ToValue(const native_application_metadata_t& value) {
+  Value result = Value::Object();
+  result.Set("identifier", Value::String(value.identifier));
+  result.Set("name", Value::String(value.name));
+  result.Set("icon", Value::BigInt(value.icon));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_application_metadata_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "ApplicationMetadata")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "identifier", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->identifier)) return false;
+  if (!GetField(env, value, "name", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->name)) return false;
+  if (!GetOptionalField(env, value, "icon", &field)) return false;
+  if (field != nullptr && !GetHandle(env, field, &out->icon)) return false;
+  return true;
+}
+
 inline Value ToValue(const native_frontmost_application_t& value) {
   Value result = Value::Object();
   result.Set("processId", Value::Number(static_cast<double>(value.process_id)));
@@ -2660,6 +2682,14 @@ inline Value ToValue(const native_application_event_t& event) {
       result.Set("type", Value::String("systemSessionChanged"));
       result.Set("sessionChangeReason", Value::Number(static_cast<double>(event.data.system_session_changed.session_change_reason)));
       result.Set("sessionId", Value::Number(static_cast<double>(event.data.system_session_changed.session_id)));
+      break;
+    case NATIVE_APPLICATION_EVENT_TYPE_RUNNING_APPLICATION_LAUNCHED:
+      result.Set("type", Value::String("runningApplicationLaunched"));
+      result.Set("application", Value::BigInt(event.data.running_application_launched.application));
+      break;
+    case NATIVE_APPLICATION_EVENT_TYPE_RUNNING_APPLICATION_TERMINATED:
+      result.Set("type", Value::String("runningApplicationTerminated"));
+      result.Set("application", Value::BigInt(event.data.running_application_terminated.application));
       break;
     default:
       return Value::Null();

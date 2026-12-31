@@ -20,6 +20,14 @@ export class DisplayManager {
     return native.native_display_manager_get_cursor_position();
   }
 
+  static getDisplayContaining(point: Point): Display | null {
+    return wrapHandle(Display, native.native_display_manager_get_display_containing(point));
+  }
+
+  static getDisplayAtCursor(): Display | null {
+    return wrapHandle(Display, native.native_display_manager_get_display_at_cursor());
+  }
+
   /** Receives events on the JS thread. Borrowed objects stay valid until the returned Promise settles. */
   static addListener(listener: (event: DisplayEvent) => void | Promise<void>): number {
     return native.native_display_manager_add_listener((event: Record<string, unknown>, delivery: bigint) =>

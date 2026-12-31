@@ -29,28 +29,6 @@ public abstract record AudioCaptureEvent
     }
 }
 
-/// <summary>Owned handle to a native RunningApplication.</summary>
-public sealed partial class RunningApplication : IDisposable
-{
-    private ulong _nativeHandle;
-    public ulong NativeHandle => Volatile.Read(ref _nativeHandle);
-    private readonly bool _ownsHandle;
-    public RunningApplication(ulong nativeHandle, bool ownsHandle = true) { _nativeHandle = nativeHandle; _ownsHandle = ownsHandle; if (!ownsHandle) GC.SuppressFinalize(this); }
-    ~RunningApplication() => Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, true, Interop.native_running_application_free);
-    public void Dispose() { Interop.ReleaseHandle(ref _nativeHandle, _ownsHandle, false, Interop.native_running_application_free); GC.SuppressFinalize(this); }
-
-    public ulong ProcessId => Interop.WithHandle(this, NativeHandle, __h => (ulong)Interop.native_running_application_get_process_id(__h).Value);
-
-    public string? Identifier => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_running_application_get_identifier(__h)));
-
-    public string? Name => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_running_application_get_name(__h)));
-
-    public Image? Icon => Interop.WithHandle(this, NativeHandle, __h => Interop.WrapOwned(Interop.native_running_application_get_icon(__h), static __h => new Image(__h)));
-
-    public bool IsFrontmost => Interop.WithHandle(this, NativeHandle, __h => Interop.native_running_application_is_frontmost(__h));
-
-}
-
 /// <summary>Owned handle to a native AudioCapturer.</summary>
 public sealed partial class AudioCapturer : IDisposable
 {

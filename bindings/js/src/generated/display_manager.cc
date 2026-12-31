@@ -33,6 +33,20 @@ napi_value Js_native_display_manager_get_cursor_position(napi_env env, napi_call
   return value.ToJs(env);
 }
 
+napi_value Js_native_display_manager_get_display_containing(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  Arena arena;
+  native_point_t p0 = {}; NATIVEAPI_CHECK(FromJs(env, args[0], &p0, arena));
+  auto result = OnMainThread([&] { return native_display_manager_get_display_containing(p0); });
+  return Value::BigInt(result).ToJs(env);
+}
+
+napi_value Js_native_display_manager_get_display_at_cursor(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  auto result = OnMainThread([&] { return native_display_manager_get_display_at_cursor(); });
+  return Value::BigInt(result).ToJs(env);
+}
+
 napi_value Js_native_display_manager_add_listener(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   uint64_t self = 0; (void)self;
@@ -54,6 +68,8 @@ void RegisterDisplayManager(napi_env env, napi_value exports) {
   Export(env, exports, "native_display_manager_get_all", Js_native_display_manager_get_all);
   Export(env, exports, "native_display_manager_get_primary", Js_native_display_manager_get_primary);
   Export(env, exports, "native_display_manager_get_cursor_position", Js_native_display_manager_get_cursor_position);
+  Export(env, exports, "native_display_manager_get_display_containing", Js_native_display_manager_get_display_containing);
+  Export(env, exports, "native_display_manager_get_display_at_cursor", Js_native_display_manager_get_display_at_cursor);
   Export(env, exports, "native_display_manager_add_listener", Js_native_display_manager_add_listener);
   Export(env, exports, "native_display_manager_remove_listener", Js_native_display_manager_remove_listener);
 }

@@ -6,6 +6,52 @@
 namespace nativeapi_js {
 namespace {
 
+napi_value Js_native_running_application_free(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  OnMainThread([&] { return native_running_application_free(self); });
+  return Undefined(env);
+}
+
+napi_value Js_native_running_application_get_process_id(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_running_application_get_process_id(self); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
+napi_value Js_native_running_application_get_identifier(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_running_application_get_identifier(self); });
+  Value value = Value::String(result ? result : "");
+  free_c_str(result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_running_application_get_name(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_running_application_get_name(self); });
+  Value value = Value::String(result ? result : "");
+  free_c_str(result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_running_application_get_icon(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_running_application_get_icon(self); });
+  return Value::BigInt(result).ToJs(env);
+}
+
+napi_value Js_native_running_application_is_frontmost(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_running_application_is_frontmost(self); });
+  return Value::Bool(result).ToJs(env);
+}
+
 napi_value Js_native_application_run(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_application_run(); });
@@ -82,6 +128,19 @@ napi_value Js_native_application_set_icon(napi_env env, napi_callback_info info)
   Arena arena;
   const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[0], arena, &p0));
   auto result = OnMainThread([&] { return native_application_set_icon(p0); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_application_set_icon_image(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  native_image_t p0 = {}; NATIVEAPI_CHECK(GetHandle(env, args[0], &p0));
+  auto result = OnMainThread([&] { return native_application_set_icon_image(p0); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_application_reset_icon(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  auto result = OnMainThread([&] { return native_application_reset_icon(); });
   return Value::Bool(result).ToJs(env);
 }
 
@@ -187,6 +246,30 @@ napi_value Js_native_application_get_frontmost_application(napi_env env, napi_ca
   return value.ToJs(env);
 }
 
+napi_value Js_native_application_get_running_applications(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  auto result = OnMainThread([&] { return native_application_get_running_applications(); });
+  Value value = Value::Array();
+  if (result.running_applications) {
+    for (long i = 0; i < result.count; ++i) {
+      value.Push(Value::BigInt(result.running_applications[i]));
+    }
+  }
+  // The handles now belong to JS; free just the array.
+  native_running_application_list_release(&result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_application_resolve_app_metadata(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  Arena arena;
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[0], arena, &p0));
+  auto result = OnMainThread([&] { return native_application_resolve_app_metadata(p0); });
+  Value value = ToValue(result);
+  native_application_metadata_free(&result);
+  return value.ToJs(env);
+}
+
 napi_value Js_native_application_set_log_level(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   native_log_level_t p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[0], &p0));
@@ -234,6 +317,12 @@ napi_value Js_native_application_remove_listener(napi_env env, napi_callback_inf
 }  // namespace
 
 void RegisterApplication(napi_env env, napi_value exports) {
+  Export(env, exports, "native_running_application_free", Js_native_running_application_free);
+  Export(env, exports, "native_running_application_get_process_id", Js_native_running_application_get_process_id);
+  Export(env, exports, "native_running_application_get_identifier", Js_native_running_application_get_identifier);
+  Export(env, exports, "native_running_application_get_name", Js_native_running_application_get_name);
+  Export(env, exports, "native_running_application_get_icon", Js_native_running_application_get_icon);
+  Export(env, exports, "native_running_application_is_frontmost", Js_native_running_application_is_frontmost);
   Export(env, exports, "native_application_run", Js_native_application_run);
   Export(env, exports, "native_application_run_with_window", Js_native_application_run_with_window);
   Export(env, exports, "native_application_quit", Js_native_application_quit);
@@ -246,6 +335,8 @@ void RegisterApplication(napi_env env, napi_value exports) {
   Export(env, exports, "native_application_hide", Js_native_application_hide);
   Export(env, exports, "native_application_is_visible", Js_native_application_is_visible);
   Export(env, exports, "native_application_set_icon", Js_native_application_set_icon);
+  Export(env, exports, "native_application_set_icon_image", Js_native_application_set_icon_image);
+  Export(env, exports, "native_application_reset_icon", Js_native_application_reset_icon);
   Export(env, exports, "native_application_set_terminate_after_last_window_closed", Js_native_application_set_terminate_after_last_window_closed);
   Export(env, exports, "native_application_should_terminate_after_last_window_closed", Js_native_application_should_terminate_after_last_window_closed);
   Export(env, exports, "native_application_is_active", Js_native_application_is_active);
@@ -260,6 +351,8 @@ void RegisterApplication(napi_env env, napi_value exports) {
   Export(env, exports, "native_application_set_primary_window", Js_native_application_set_primary_window);
   Export(env, exports, "native_application_get_all_windows", Js_native_application_get_all_windows);
   Export(env, exports, "native_application_get_frontmost_application", Js_native_application_get_frontmost_application);
+  Export(env, exports, "native_application_get_running_applications", Js_native_application_get_running_applications);
+  Export(env, exports, "native_application_resolve_app_metadata", Js_native_application_resolve_app_metadata);
   Export(env, exports, "native_application_set_log_level", Js_native_application_set_log_level);
   Export(env, exports, "native_application_get_log_level", Js_native_application_get_log_level);
   Export(env, exports, "native_application_set_log_file", Js_native_application_set_log_file);

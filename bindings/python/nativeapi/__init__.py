@@ -26,6 +26,7 @@ from .application import (
     ApplicationDeactivatedEvent,
     ApplicationEvent,
     ApplicationExitingEvent,
+    ApplicationMetadata,
     ApplicationQuitRequestedEvent,
     ApplicationReopenedEvent,
     ApplicationSecondInstanceEvent,
@@ -35,6 +36,9 @@ from .application import (
     ApplicationSystemShutdownEvent,
     FrontmostApplication,
     LogLevel,
+    RunningApplication,
+    RunningApplicationLaunchedEvent,
+    RunningApplicationTerminatedEvent,
     SystemSessionChangeReason,
     SystemShutdownReason,
 )
@@ -43,7 +47,6 @@ from .audio_capturer import (
     AudioCapturer,
     AudioCaptureSamplesEvent,
     AudioCaptureStoppedEvent,
-    RunningApplication,
 )
 from .biometric_auth import (
     BiometricAuth,
@@ -492,6 +495,7 @@ __all__ = [
     "ApplicationDeactivatedEvent",
     "ApplicationEvent",
     "ApplicationExitingEvent",
+    "ApplicationMetadata",
     "ApplicationQuitRequestedEvent",
     "ApplicationReopenedEvent",
     "ApplicationSecondInstanceEvent",
@@ -661,6 +665,8 @@ __all__ = [
     "Rectangle",
     "ResizeEdge",
     "RunningApplication",
+    "RunningApplicationLaunchedEvent",
+    "RunningApplicationTerminatedEvent",
     "ScreenCaptureOptions",
     "ScreenCapturer",
     "ScreenRecorder",

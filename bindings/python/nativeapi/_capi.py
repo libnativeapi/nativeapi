@@ -658,6 +658,10 @@ class native_shortcut_event_t(Structure):
     pass
 
 
+class native_application_metadata_t(Structure):
+    pass
+
+
 class native_frontmost_application_t(Structure):
     pass
 
@@ -687,6 +691,14 @@ class native_application_event_system_shutdown_t(Structure):
 
 
 class native_application_event_system_session_changed_t(Structure):
+    pass
+
+
+class native_application_event_running_application_launched_t(Structure):
+    pass
+
+
+class native_application_event_running_application_terminated_t(Structure):
     pass
 
 
@@ -1822,6 +1834,11 @@ native_shortcut_event_t._fields_ = [
     ("accelerator", c_char_p),
     ("data", native_shortcut_event_data_t),
 ]
+native_application_metadata_t._fields_ = [
+    ("identifier", c_char_p),
+    ("name", c_char_p),
+    ("icon", c_uint64),
+]
 native_frontmost_application_t._fields_ = [
     ("process_id", c_ulong),
     ("identifier", c_char_p),
@@ -1850,6 +1867,12 @@ native_application_event_system_session_changed_t._fields_ = [
     ("session_change_reason", c_int),
     ("session_id", c_int),
 ]
+native_application_event_running_application_launched_t._fields_ = [
+    ("application", c_uint64),
+]
+native_application_event_running_application_terminated_t._fields_ = [
+    ("application", c_uint64),
+]
 native_application_event_data_t._fields_ = [
     ("exiting", native_application_event_exiting_t),
     ("quit_requested", native_application_event_quit_requested_t),
@@ -1858,6 +1881,14 @@ native_application_event_data_t._fields_ = [
     ("reopened", native_application_event_reopened_t),
     ("system_shutdown", native_application_event_system_shutdown_t),
     ("system_session_changed", native_application_event_system_session_changed_t),
+    (
+        "running_application_launched",
+        native_application_event_running_application_launched_t,
+    ),
+    (
+        "running_application_terminated",
+        native_application_event_running_application_terminated_t,
+    ),
 ]
 native_application_event_t._fields_ = [
     ("type", c_int),
@@ -2059,6 +2090,8 @@ native_display_get_bit_depth = function("native_display_get_bit_depth", c_int, [
 native_display_manager_get_all = function("native_display_manager_get_all", native_display_list_t, [])
 native_display_manager_get_primary = function("native_display_manager_get_primary", c_uint64, [])
 native_display_manager_get_cursor_position = function("native_display_manager_get_cursor_position", native_point_t, [])
+native_display_manager_get_display_containing = function("native_display_manager_get_display_containing", c_uint64, [native_point_t])
+native_display_manager_get_display_at_cursor = function("native_display_manager_get_display_at_cursor", c_uint64, [])
 native_display_manager_add_listener = function("native_display_manager_add_listener", c_uint64, [native_display_event_callback_t, c_void_p, native_release_user_data_t])
 native_display_manager_remove_listener = function("native_display_manager_remove_listener", c_bool, [c_uint64])
 
@@ -2421,14 +2454,6 @@ native_screen_recorder_remove_listener = function("native_screen_recorder_remove
 
 # audio_capturer.h
 
-native_running_application_list_free = function("native_running_application_list_free", None, [POINTER(native_running_application_list_t)])
-native_running_application_list_release = function("native_running_application_list_release", None, [POINTER(native_running_application_list_t)])
-native_running_application_free = function("native_running_application_free", None, [c_uint64])
-native_running_application_get_process_id = function("native_running_application_get_process_id", c_ulong, [c_uint64])
-native_running_application_get_identifier = function("native_running_application_get_identifier", c_void_p, [c_uint64])
-native_running_application_get_name = function("native_running_application_get_name", c_void_p, [c_uint64])
-native_running_application_get_icon = function("native_running_application_get_icon", c_uint64, [c_uint64])
-native_running_application_is_frontmost = function("native_running_application_is_frontmost", c_bool, [c_uint64])
 native_audio_capturer_free = function("native_audio_capturer_free", None, [c_uint64])
 native_audio_capturer_create = function("native_audio_capturer_create", c_uint64, [])
 native_audio_capturer_is_supported = function("native_audio_capturer_is_supported", c_bool, [])
@@ -2925,6 +2950,7 @@ native_window_is_light_dismiss = function("native_window_is_light_dismiss", c_bo
 native_window_set_position = function("native_window_set_position", None, [c_uint64, native_point_t])
 native_window_get_position = function("native_window_get_position", native_point_t, [c_uint64])
 native_window_center = function("native_window_center", None, [c_uint64])
+native_window_center_on_active_display = function("native_window_center_on_active_display", None, [c_uint64])
 native_window_set_title = function("native_window_set_title", None, [c_uint64, c_char_p])
 native_window_get_title = function("native_window_get_title", c_void_p, [c_uint64])
 native_window_set_title_bar_colors = function("native_window_set_title_bar_colors", c_bool, [c_uint64, native_color_t, native_color_t])
@@ -3266,7 +3292,16 @@ native_keyboard_monitor_remove_listener = function("native_keyboard_monitor_remo
 
 # application.h
 
+native_application_metadata_free = function("native_application_metadata_free", None, [POINTER(native_application_metadata_t)])
 native_frontmost_application_free = function("native_frontmost_application_free", None, [POINTER(native_frontmost_application_t)])
+native_running_application_list_free = function("native_running_application_list_free", None, [POINTER(native_running_application_list_t)])
+native_running_application_list_release = function("native_running_application_list_release", None, [POINTER(native_running_application_list_t)])
+native_running_application_free = function("native_running_application_free", None, [c_uint64])
+native_running_application_get_process_id = function("native_running_application_get_process_id", c_ulong, [c_uint64])
+native_running_application_get_identifier = function("native_running_application_get_identifier", c_void_p, [c_uint64])
+native_running_application_get_name = function("native_running_application_get_name", c_void_p, [c_uint64])
+native_running_application_get_icon = function("native_running_application_get_icon", c_uint64, [c_uint64])
+native_running_application_is_frontmost = function("native_running_application_is_frontmost", c_bool, [c_uint64])
 native_application_run = function("native_application_run", c_int, [])
 native_application_run_with_window = function("native_application_run_with_window", c_int, [c_uint64])
 native_application_quit = function("native_application_quit", None, [c_int])
@@ -3279,6 +3314,8 @@ native_application_show = function("native_application_show", c_bool, [])
 native_application_hide = function("native_application_hide", c_bool, [])
 native_application_is_visible = function("native_application_is_visible", c_bool, [])
 native_application_set_icon = function("native_application_set_icon", c_bool, [c_char_p])
+native_application_set_icon_image = function("native_application_set_icon_image", c_bool, [c_uint64])
+native_application_reset_icon = function("native_application_reset_icon", c_bool, [])
 native_application_set_terminate_after_last_window_closed = function("native_application_set_terminate_after_last_window_closed", c_bool, [c_bool])
 native_application_should_terminate_after_last_window_closed = function("native_application_should_terminate_after_last_window_closed", c_bool, [])
 native_application_is_active = function("native_application_is_active", c_bool, [])
@@ -3293,6 +3330,8 @@ native_application_get_primary_window = function("native_application_get_primary
 native_application_set_primary_window = function("native_application_set_primary_window", None, [c_uint64])
 native_application_get_all_windows = function("native_application_get_all_windows", native_window_list_t, [])
 native_application_get_frontmost_application = function("native_application_get_frontmost_application", native_frontmost_application_t, [])
+native_application_get_running_applications = function("native_application_get_running_applications", native_running_application_list_t, [])
+native_application_resolve_app_metadata = function("native_application_resolve_app_metadata", native_application_metadata_t, [c_char_p])
 native_application_set_log_level = function("native_application_set_log_level", None, [c_int])
 native_application_get_log_level = function("native_application_get_log_level", c_int, [])
 native_application_set_log_file = function("native_application_set_log_file", c_bool, [c_char_p])

@@ -34,6 +34,15 @@ public sealed partial class DisplayManager
 
     public Point GetCursorPosition() => Point.FromRaw(Interop.native_display_manager_get_cursor_position());
 
+    public Display? GetDisplayContaining(Point point)
+    {
+        var rawPoint = point.ToRaw();
+        var rawResult = Interop.native_display_manager_get_display_containing(rawPoint);
+        return rawResult == 0 ? null : new Display(rawResult);
+    }
+
+    public Display? GetDisplayAtCursor() => Interop.WrapOwned(Interop.native_display_manager_get_display_at_cursor(), static __h => new Display(__h));
+
     /// <summary>Registers <paramref name="callback"/> for every DisplayEvent this DisplayManager emits.</summary>
     /// <remarks>
     /// The delegate is kept alive until the listener is removed or its emitter

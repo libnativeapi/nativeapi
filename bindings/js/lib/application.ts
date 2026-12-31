@@ -1,8 +1,9 @@
 // AUTO-GENERATED. DO NOT EDIT.
 // Any manual changes WILL BE LOST when this file is regenerated.
 
-import { native, wrapHandle, runEventLoop, quitEventLoop, deliverEvent } from "./runtime.ts";
+import { native, NativeObject, wrapHandle, runEventLoop, quitEventLoop, deliverEvent } from "./runtime.ts";
 import { EventRequest } from "./event_request.ts";
+import { Image } from "./image.ts";
 import { Menu } from "./menu.ts";
 import { Brightness, Window } from "./window.ts";
 
@@ -37,6 +38,12 @@ export const SystemSessionChangeReason = {
 } as const;
 export type SystemSessionChangeReason = (typeof SystemSessionChangeReason)[keyof typeof SystemSessionChangeReason];
 
+export interface ApplicationMetadata {
+  identifier: string;
+  name: string;
+  icon?: Image | null;
+}
+
 export interface FrontmostApplication {
   processId: number;
   identifier: string;
@@ -53,7 +60,37 @@ export type ApplicationEvent =
   | { type: "secondInstance"; arguments: string[]; workingDirectory: string | null }
   | { type: "reopened"; hasVisibleWindows: boolean }
   | { type: "systemShutdown"; shutdownReason: SystemShutdownReason }
-  | { type: "systemSessionChanged"; sessionChangeReason: SystemSessionChangeReason; sessionId: number };
+  | { type: "systemSessionChanged"; sessionChangeReason: SystemSessionChangeReason; sessionId: number }
+  | { type: "runningApplicationLaunched"; application: RunningApplication | null }
+  | { type: "runningApplicationTerminated"; application: RunningApplication | null };
+
+/** A native RunningApplication, held through an owned handle. */
+export class RunningApplication extends NativeObject {
+  /** Wraps a raw handle; an owned one is released on `dispose()` or collection. */
+  constructor(handle: bigint, owned = true) {
+    super(handle, owned ? native.native_running_application_free : undefined);
+  }
+
+  get processId(): number {
+    return native.native_running_application_get_process_id(this.nativeHandle);
+  }
+
+  get identifier(): string {
+    return native.native_running_application_get_identifier(this.nativeHandle);
+  }
+
+  get name(): string {
+    return native.native_running_application_get_name(this.nativeHandle);
+  }
+
+  get icon(): Image | null {
+    return wrapHandle(Image, native.native_running_application_get_icon(this.nativeHandle));
+  }
+
+  get isFrontmost(): boolean {
+    return native.native_running_application_is_frontmost(this.nativeHandle);
+  }
+}
 
 export class Application {
   private constructor() {}
@@ -107,6 +144,14 @@ export class Application {
 
   static setIcon(iconPath: string): boolean {
     return native.native_application_set_icon(iconPath);
+  }
+
+  static setIconImage(image: Image | null): boolean {
+    return native.native_application_set_icon_image(image?.nativeHandle ?? 0n);
+  }
+
+  static resetIcon(): boolean {
+    return native.native_application_reset_icon();
   }
 
   static setTerminateAfterLastWindowClosed(isEnabled: boolean): boolean {
@@ -165,6 +210,14 @@ export class Application {
     return native.native_application_get_frontmost_application();
   }
 
+  static getRunningApplications(): RunningApplication[] {
+    return (native.native_application_get_running_applications() as bigint[]).map((handle) => new RunningApplication(handle));
+  }
+
+  static resolveAppMetadata(identifierOrPath: string): ApplicationMetadata {
+    return native.native_application_resolve_app_metadata(identifierOrPath);
+  }
+
   static setLogLevel(level: LogLevel): void {
     native.native_application_set_log_level(level);
   }
@@ -187,6 +240,12 @@ export class Application {
       deliverEvent(delivery, () => {
         if (typeof event.request === "bigint") {
           event.request = event.request ? new EventRequest(event.request, false) : null;
+        }
+        if (typeof event.application === "bigint") {
+          event.application = event.application ? new RunningApplication(event.application, false) : null;
+        }
+        if (typeof event.application === "bigint") {
+          event.application = event.application ? new RunningApplication(event.application, false) : null;
         }
         return event as unknown as ApplicationEvent;
       }, listener));

@@ -35,6 +35,16 @@ class DisplayManager:
         return _geometry.Point._from_c(raw)
 
     @staticmethod
+    def get_display_containing(point: _geometry.Point) -> _display.Display | None:
+        raw = _C.native_display_manager_get_display_containing(point._to_c())
+        return _display.Display._owned(raw)
+
+    @staticmethod
+    def get_display_at_cursor() -> _display.Display | None:
+        raw = _C.native_display_manager_get_display_at_cursor()
+        return _display.Display._owned(raw)
+
+    @staticmethod
     def add_listener(callback: Callable[[_display.DisplayEvent], None]) -> int:
         """Calls `callback` with every DisplayEvent this DisplayManager emits.
 
