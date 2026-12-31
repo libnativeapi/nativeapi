@@ -191,6 +191,11 @@ extension AppInfo {
         ?? fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
         ?? fileManager.temporaryDirectory
       directoryName = macOSName + suffix
+    #elseif os(iOS)
+      base =
+        fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+        ?? fileManager.temporaryDirectory
+      directoryName = macOSName + suffix
     #elseif os(Windows)
       base =
         nativeBase
@@ -228,6 +233,8 @@ extension DeviceInfo {
   public var platformDisplayName: String {
     #if os(macOS)
       return "macOS"
+    #elseif os(iOS)
+      return "iOS"
     #elseif os(Windows)
       return "Windows"
     #elseif os(Linux)

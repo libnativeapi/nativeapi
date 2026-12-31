@@ -11,6 +11,7 @@ import PackageDescription
 // `swift build --swift-sdk <wasm-sdk>` targeting single-threaded WASI — works
 // directly from any host without environment workarounds:
 //   * macOS compiles `CNativeAPIPlatformMacOS` and links the Apple frameworks.
+//   * iOS compiles `CNativeAPIPlatformIOS` and links the iOS frameworks.
 //   * Linux compiles `CNativeAPIPlatformLinux` with GTK/X11/XI via pkg-config.
 //   * Windows compiles `CNativeAPIPlatformWindows` (plain Win32, without WinUI 3)
 //     and links Win32 libraries; WindowsManifest.c embeds Common Controls v6.
@@ -223,6 +224,7 @@ var nativeSwiftSettings: [SwiftSetting] = []
 
 var platformExcludesByName: [String: [String]] = [
   "macos": [],
+  "ios": [],
   "linux": [],
   "windows": windowsActiveExcludes,
   "wasi": ["core/src/platform/wasi/compat"],
@@ -285,7 +287,7 @@ if !includeModules.isEmpty || !excludeModules.isEmpty {
 
   let sharedSources = collectSources(in: ["", "foundation", "capi"], skipping: existingCommonExcludes)
   var unionKeptCommon = Set<String>()
-  for plat in ["macos", "linux", "windows", "wasi", "android"] {
+  for plat in ["macos", "ios", "linux", "windows", "wasi", "android"] {
     let platSkip = plat == "windows" ? existingWindowsExcludes : Set<String>()
     let platSources = collectSources(in: ["platform/\(plat)"], skipping: platSkip)
     let kept = computeKeptSources(platform: plat, allRelSources: sharedSources + platSources)
@@ -344,6 +346,11 @@ let macOSLinkerSettings: [LinkerSetting] = {
   let frameworks = (links?.frameworks ?? []) + (links?.weak_frameworks ?? []).filter { $0 != "ScreenCaptureKit" }
   return frameworks.map { .linkedFramework($0, .when(platforms: [.macOS])) }
 }()
+let iosLinkerSettings: [LinkerSetting] = {
+  let links = manifest.platform_links["ios"]
+  let frameworks = (links?.frameworks ?? []) + (links?.weak_frameworks ?? [])
+  return frameworks.map { .linkedFramework($0, .when(platforms: [.iOS])) }
+}()
 let linuxLinkerSettings: [LinkerSetting] =
   (manifest.platform_links["linux"]?.libs ?? []).map { .linkedLibrary($0, .when(platforms: [.linux])) }
 let windowsLinkerSettings: [LinkerSetting] =
@@ -353,7 +360,7 @@ let androidLinkerSettings: [LinkerSetting] =
 
 let package = Package(
   name: "NativeAPI",
-  platforms: [.macOS(.v11)],
+  platforms: [.macOS(.v11), .iOS(.v13)],
   products: [
     .library(name: "NativeAPI", targets: ["NativeAPI"]),
     .library(name: "CNativeAPI", targets: ["CNativeAPI"]),
@@ -385,6 +392,15 @@ let package = Package(
       publicHeadersPath: "include",
       cxxSettings: sharedCxxSettings,
       linkerSettings: macOSLinkerSettings
+    ),
+    .target(
+      name: "CNativeAPIPlatformIOS",
+      path: "Sources/CNativeAPIPlatformIOS",
+      exclude: platformExcludesByName["ios"] ?? [],
+      sources: ["core/src/platform/ios"],
+      publicHeadersPath: "include",
+      cxxSettings: sharedCxxSettings,
+      linkerSettings: iosLinkerSettings
     ),
     .target(
       name: "CNativeAPIPlatformLinux",
@@ -430,6 +446,7 @@ let package = Package(
       name: "CNativeAPI",
       dependencies: [
         .target(name: "CNativeAPIPlatformMacOS", condition: .when(platforms: [.macOS])),
+        .target(name: "CNativeAPIPlatformIOS", condition: .when(platforms: [.iOS])),
         .target(name: "CNativeAPIPlatformLinux", condition: .when(platforms: [.linux])),
         .target(name: "CNativeAPIPlatformWindows", condition: .when(platforms: [.windows])),
         .target(name: "CNativeAPIPlatformWASI", condition: .when(platforms: [.wasi])),
