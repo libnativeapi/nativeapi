@@ -323,3 +323,24 @@ extension Image {
   }
 }
 #endif
+
+// MARK: - Application
+
+#if !NATIVEAPI_EXCLUDE_APPLICATION
+extension Application {
+  #if !NATIVEAPI_EXCLUDE_IMAGE
+  /// Sets the application icon from an in-memory `Image`, or resets to the
+  /// default platform icon when `image` is `nil`.
+  @discardableResult
+  public func setIcon(_ image: Image?) -> Bool {
+    setIconImage(image)
+  }
+  #endif
+
+  /// Resolves canonical identifier, display name, and icon for an installed or
+  /// running application by identifier or filesystem path.
+  public func resolveAppMetadata(identifierOrPath: String) -> ApplicationMetadata {
+    resolveAppMetadata(identifierOrPath)
+  }
+}
+#endif

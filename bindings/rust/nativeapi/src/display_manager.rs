@@ -45,6 +45,19 @@ impl DisplayManager {
         }
     }
 
+    pub fn get_display_containing(point: &Point) -> Option<Display> {
+        let point_raw = point.to_raw();
+        unsafe {
+            Display::from_raw(cnativeapi::native_display_manager_get_display_containing(point_raw.raw))
+        }
+    }
+
+    pub fn get_display_at_cursor() -> Option<Display> {
+        unsafe {
+            Display::from_raw(cnativeapi::native_display_manager_get_display_at_cursor())
+        }
+    }
+
     /// Registers `callback` for every `DisplayEvent` this `DisplayManager` emits.
     pub fn add_listener(callback: impl Fn(&DisplayEvent) + Send + Sync + 'static) -> ListenerId {
         unsafe extern "C" fn trampoline(event: *const cnativeapi::native_display_event_t, user_data: *mut std::ffi::c_void) {

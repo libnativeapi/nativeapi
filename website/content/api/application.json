@@ -4,6 +4,255 @@
   "header": "application.h",
   "items": [
     {
+      "key": "RunningApplication",
+      "kind": "class",
+      "doc": {
+        "summary": "Immutable process snapshot of a running desktop application.",
+        "details": "Returned by Application::GetRunningApplications() and AudioCapturer::GetRunningApplications(). Identifiers can repeat across processes and process IDs can be reused after exit."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "RunningApplication",
+          "signature": "class RunningApplication"
+        },
+        "csharp": {
+          "name": "RunningApplication",
+          "signature": "public sealed partial class RunningApplication : IDisposable"
+        },
+        "dart": {
+          "name": "RunningApplication",
+          "signature": "class RunningApplication implements ffi.Finalizable"
+        },
+        "go": {
+          "name": "RunningApplication",
+          "signature": "type RunningApplication struct"
+        },
+        "js": {
+          "name": "RunningApplication",
+          "signature": "export class RunningApplication extends NativeObject"
+        },
+        "python": {
+          "name": "RunningApplication",
+          "signature": "class RunningApplication(_rt.NativeObject):"
+        },
+        "rust": {
+          "name": "RunningApplication",
+          "signature": "pub struct RunningApplication"
+        },
+        "swift": {
+          "name": "RunningApplication",
+          "signature": "class RunningApplication"
+        }
+      },
+      "members": [
+        {
+          "key": "RunningApplication::GetProcessId",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns the operating system process ID."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetProcessId",
+              "signature": "unsigned long GetProcessId() const"
+            },
+            "csharp": {
+              "name": "ProcessId",
+              "signature": "public ulong ProcessId"
+            },
+            "dart": {
+              "name": "processId",
+              "signature": "int get processId"
+            },
+            "go": {
+              "name": "ProcessID",
+              "signature": "func (ra *RunningApplication) ProcessID() uint64"
+            },
+            "js": {
+              "name": "processId",
+              "signature": "get processId(): number"
+            },
+            "python": {
+              "name": "process_id",
+              "signature": "@property\ndef process_id(self) -> int:"
+            },
+            "rust": {
+              "name": "process_id",
+              "signature": "pub fn process_id(&self) -> std::os::raw::c_ulong"
+            },
+            "swift": {
+              "name": "processId",
+              "signature": "var processId: CUnsignedLong"
+            }
+          }
+        },
+        {
+          "key": "RunningApplication::GetIdentifier",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns the bundle ID or platform application identifier, empty if unknown."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetIdentifier",
+              "signature": "std::string GetIdentifier() const"
+            },
+            "csharp": {
+              "name": "Identifier",
+              "signature": "public string? Identifier"
+            },
+            "dart": {
+              "name": "identifier",
+              "signature": "String? get identifier"
+            },
+            "go": {
+              "name": "Identifier",
+              "signature": "func (ra *RunningApplication) Identifier() string"
+            },
+            "js": {
+              "name": "identifier",
+              "signature": "get identifier(): string"
+            },
+            "python": {
+              "name": "identifier",
+              "signature": "@property\ndef identifier(self) -> str:"
+            },
+            "rust": {
+              "name": "identifier",
+              "signature": "pub fn identifier(&self) -> Option<String>"
+            },
+            "swift": {
+              "name": "identifier",
+              "signature": "var identifier: String?"
+            }
+          }
+        },
+        {
+          "key": "RunningApplication::GetName",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns the localized display name when available."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetName",
+              "signature": "std::string GetName() const"
+            },
+            "csharp": {
+              "name": "Name",
+              "signature": "public string? Name"
+            },
+            "dart": {
+              "name": "name",
+              "signature": "String? get name"
+            },
+            "go": {
+              "name": "Name",
+              "signature": "func (ra *RunningApplication) Name() string"
+            },
+            "js": {
+              "name": "name",
+              "signature": "get name(): string"
+            },
+            "python": {
+              "name": "name",
+              "signature": "@property\ndef name(self) -> str:"
+            },
+            "rust": {
+              "name": "name",
+              "signature": "pub fn name(&self) -> Option<String>"
+            },
+            "swift": {
+              "name": "name",
+              "signature": "var name: String?"
+            }
+          }
+        },
+        {
+          "key": "RunningApplication::GetIcon",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns the application icon, or nullptr if unavailable."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetIcon",
+              "signature": "std::shared_ptr<Image> GetIcon() const"
+            },
+            "csharp": {
+              "name": "Icon",
+              "signature": "public Image? Icon"
+            },
+            "dart": {
+              "name": "icon",
+              "signature": "Image? get icon"
+            },
+            "go": {
+              "name": "Icon",
+              "signature": "func (ra *RunningApplication) Icon() *Image"
+            },
+            "js": {
+              "name": "icon",
+              "signature": "get icon(): Image | null"
+            },
+            "python": {
+              "name": "icon",
+              "signature": "@property\ndef icon(self) -> _image.Image | None:"
+            },
+            "rust": {
+              "name": "icon",
+              "signature": "pub fn icon(&self) -> Option<Image>"
+            },
+            "swift": {
+              "name": "icon",
+              "signature": "var icon: Image?"
+            }
+          }
+        },
+        {
+          "key": "RunningApplication::IsFrontmost",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns false when this was not the foreground app or focus is unknown."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsFrontmost",
+              "signature": "bool IsFrontmost() const"
+            },
+            "csharp": {
+              "name": "IsFrontmost",
+              "signature": "public bool IsFrontmost"
+            },
+            "dart": {
+              "name": "isFrontmost",
+              "signature": "bool get isFrontmost"
+            },
+            "go": {
+              "name": "IsFrontmost",
+              "signature": "func (ra *RunningApplication) IsFrontmost() bool"
+            },
+            "js": {
+              "name": "isFrontmost",
+              "signature": "get isFrontmost(): boolean"
+            },
+            "python": {
+              "name": "is_frontmost",
+              "signature": "@property\ndef is_frontmost(self) -> bool:"
+            },
+            "rust": {
+              "name": "is_frontmost",
+              "signature": "pub fn is_frontmost(&self) -> bool"
+            },
+            "swift": {
+              "name": "isFrontmost",
+              "signature": "var isFrontmost: Bool"
+            }
+          }
+        }
+      ]
+    },
+    {
       "key": "Application",
       "kind": "singleton",
       "doc": {
@@ -705,6 +954,109 @@
             "swift": {
               "name": "setIcon",
               "signature": "func setIcon(_ iconPath: String) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "Application::SetIconImage",
+          "kind": "method",
+          "doc": {
+            "summary": "Set the application icon from an in-memory Image.",
+            "details": "Passing nullptr resets the application icon back to its platform default (equivalent to ResetIcon()).",
+            "params": [
+              {
+                "name": "image",
+                "text": "Image to display as the application icon, or nullptr to reset"
+              }
+            ],
+            "returns": "true if the icon was updated, false otherwise",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Sets `NSApp.applicationIconImage` and refreshes `[NSApp.dockTile display]`\n- Windows: ✅ Fully supported - Converts the Image to big/small `HICON` handles and applies via `WM_SETICON` on current top-level windows\n- Linux: ✅ Supported - Applies the `GdkPixbuf` via `gtk_window_set_default_icon` on GTK 3 (no-op returning true on GTK 4)\n- Android: ❌ Not supported - Always returns false\n- iOS: ❌ Not supported - Always returns false\n- OpenHarmony: ⚠️ Desktop `setMissionWindowIcon` for square PixelMaps up to 128 MB RGBA"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetIconImage",
+              "signature": "bool SetIconImage(std::shared_ptr<Image> image)"
+            },
+            "csharp": {
+              "name": "SetIconImage",
+              "signature": "public bool SetIconImage(Image? image)"
+            },
+            "dart": {
+              "name": "setIconImage",
+              "signature": "bool setIconImage(Image? image)"
+            },
+            "go": {
+              "name": "SetIconImage",
+              "signature": "func (a application) SetIconImage(image *Image) error"
+            },
+            "js": {
+              "name": "setIconImage",
+              "signature": "static setIconImage(image: Image | null): boolean"
+            },
+            "python": {
+              "name": "set_icon_image",
+              "signature": "@staticmethod\ndef set_icon_image(image: _image.Image | None) -> bool:"
+            },
+            "rust": {
+              "name": "set_icon_image",
+              "signature": "pub fn set_icon_image(image: Option<&Image>) -> bool"
+            },
+            "swift": {
+              "name": "setIconImage",
+              "signature": "func setIconImage(_ image: Image?) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "Application::ResetIcon",
+          "kind": "method",
+          "doc": {
+            "summary": "Reset the application icon back to its default bundle or executable icon.",
+            "returns": "true if the icon was reset successfully, false otherwise",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Sets `NSApp.applicationIconImage = nil` and refreshes `[NSApp.dockTile display]`\n- Windows: ✅ Fully supported - Clears custom `WM_SETICON` overrides on current top-level windows and frees owned `HICON`s\n- Linux: ✅ Supported - Clears GTK's default window icon\n- Android: ❌ Not supported - Always returns false\n- iOS: ❌ Not supported - Always returns false\n- OpenHarmony: ❌ Not supported - Always returns false"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ResetIcon",
+              "signature": "bool ResetIcon()"
+            },
+            "csharp": {
+              "name": "ResetIcon",
+              "signature": "public bool ResetIcon()"
+            },
+            "dart": {
+              "name": "resetIcon",
+              "signature": "bool resetIcon()"
+            },
+            "go": {
+              "name": "ResetIcon",
+              "signature": "func (a application) ResetIcon() error"
+            },
+            "js": {
+              "name": "resetIcon",
+              "signature": "static resetIcon(): boolean"
+            },
+            "python": {
+              "name": "reset_icon",
+              "signature": "@staticmethod\ndef reset_icon() -> bool:"
+            },
+            "rust": {
+              "name": "reset_icon",
+              "signature": "pub fn reset_icon() -> bool"
+            },
+            "swift": {
+              "name": "resetIcon",
+              "signature": "func resetIcon() -> Bool"
             }
           }
         },
@@ -1412,6 +1764,110 @@
           }
         },
         {
+          "key": "Application::GetRunningApplications",
+          "kind": "method",
+          "doc": {
+            "summary": "Lists currently running user-facing desktop applications.",
+            "details": "Does not request screen-recording or accessibility permissions.",
+            "returns": "Vector of running application snapshots, or empty when unavailable",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Regular non-terminated `NSWorkspace.runningApplications` with icons\n- Windows: ✅ Fully supported - Visible unowned top-level windows deduplicated by PID with shell icons\n- Linux: ⚠️ X11 only - Queries `_NET_CLIENT_LIST` windows with `WM_CLASS`, `_NET_WM_PID`, and `.desktop` metadata\n- Android: ❌ Not applicable - Always returns empty\n- iOS: ❌ Not applicable - Always returns empty\n- OpenHarmony: ❌ Not applicable - Always returns empty"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetRunningApplications",
+              "signature": "std::vector<std::shared_ptr<RunningApplication>> GetRunningApplications() const"
+            },
+            "csharp": {
+              "name": "GetRunningApplications",
+              "signature": "public RunningApplication[] GetRunningApplications()"
+            },
+            "dart": {
+              "name": "getRunningApplications",
+              "signature": "List<RunningApplication> getRunningApplications()"
+            },
+            "go": {
+              "name": "RunningApplications",
+              "signature": "func (a application) RunningApplications() []*RunningApplication"
+            },
+            "js": {
+              "name": "getRunningApplications",
+              "signature": "static getRunningApplications(): RunningApplication[]"
+            },
+            "python": {
+              "name": "get_running_applications",
+              "signature": "@staticmethod\ndef get_running_applications() -> list[RunningApplication]:"
+            },
+            "rust": {
+              "name": "get_running_applications",
+              "signature": "pub fn get_running_applications() -> Vec<RunningApplication>"
+            },
+            "swift": {
+              "name": "getRunningApplications",
+              "signature": "func getRunningApplications() -> [RunningApplication]"
+            }
+          }
+        },
+        {
+          "key": "Application::ResolveAppMetadata",
+          "kind": "method",
+          "doc": {
+            "summary": "Resolves display name, canonical identifier, and icon for an application.",
+            "details": "Accepts a platform application identifier (such as a macOS bundle ID, Windows executable filename, or Linux `.desktop` ID / `WM_CLASS`) or an absolute path to an application bundle, executable, or `.desktop` file.",
+            "params": [
+              {
+                "name": "identifier_or_path",
+                "text": "Application identifier or filesystem path (UTF-8)"
+              }
+            ],
+            "returns": "Resolved ApplicationMetadata (empty fields / null icon if not found)",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Resolves via `NSWorkspace`, `NSBundle`, and `iconForFile:`\n- Windows: ✅ Fully supported - Resolves via executable path, version info, and `SHGetFileInfoW`\n- Linux: ✅ Supported - Resolves via XDG `.desktop` entries and system icon paths\n- Android: ❌ Not applicable - Returns empty metadata\n- iOS: ❌ Not applicable - Returns empty metadata\n- OpenHarmony: ❌ Not applicable - Returns empty metadata"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ResolveAppMetadata",
+              "signature": "ApplicationMetadata ResolveAppMetadata(std::string identifier_or_path) const"
+            },
+            "csharp": {
+              "name": "ResolveAppMetadata",
+              "signature": "public ApplicationMetadata ResolveAppMetadata(string identifierOrPath)"
+            },
+            "dart": {
+              "name": "resolveAppMetadata",
+              "signature": "ApplicationMetadata resolveAppMetadata(String identifierOrPath)"
+            },
+            "go": {
+              "name": "ResolveAppMetadata",
+              "signature": "func (a application) ResolveAppMetadata(identifierOrPath string) ApplicationMetadata"
+            },
+            "js": {
+              "name": "resolveAppMetadata",
+              "signature": "static resolveAppMetadata(identifierOrPath: string): ApplicationMetadata"
+            },
+            "python": {
+              "name": "resolve_app_metadata",
+              "signature": "@staticmethod\ndef resolve_app_metadata(identifier_or_path: str) -> ApplicationMetadata:"
+            },
+            "rust": {
+              "name": "resolve_app_metadata",
+              "signature": "pub fn resolve_app_metadata(identifier_or_path: &str) -> ApplicationMetadata"
+            },
+            "swift": {
+              "name": "resolveAppMetadata",
+              "signature": "func resolveAppMetadata(_ identifierOrPath: String) -> ApplicationMetadata"
+            }
+          }
+        },
+        {
           "key": "Application::SetLogLevel",
           "kind": "method",
           "doc": {
@@ -1589,6 +2045,173 @@
             "swift": {
               "name": "getLogFile",
               "signature": "func getLogFile() -> String?"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "ApplicationMetadata",
+      "kind": "struct",
+      "doc": {
+        "summary": "Resolved metadata and icon for an installed or running application.",
+        "details": "Returned by Application::ResolveAppMetadata(). When the target application cannot be resolved, `identifier` and `name` are empty and `icon` is nullptr."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "ApplicationMetadata",
+          "signature": "struct ApplicationMetadata"
+        },
+        "csharp": {
+          "name": "ApplicationMetadata",
+          "signature": "public struct ApplicationMetadata"
+        },
+        "dart": {
+          "name": "ApplicationMetadata",
+          "signature": "class ApplicationMetadata"
+        },
+        "go": {
+          "name": "ApplicationMetadata",
+          "signature": "type ApplicationMetadata struct"
+        },
+        "js": {
+          "name": "ApplicationMetadata",
+          "signature": "export interface ApplicationMetadata"
+        },
+        "python": {
+          "name": "ApplicationMetadata",
+          "signature": "@dataclass\nclass ApplicationMetadata:"
+        },
+        "rust": {
+          "name": "ApplicationMetadata",
+          "signature": "pub struct ApplicationMetadata"
+        },
+        "swift": {
+          "name": "ApplicationMetadata",
+          "signature": "struct ApplicationMetadata"
+        }
+      },
+      "members": [
+        {
+          "key": "ApplicationMetadata::identifier",
+          "kind": "field",
+          "doc": {
+            "summary": "Canonical platform identifier (bundle ID, executable filename, or desktop ID)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "identifier",
+              "signature": "std::string identifier"
+            },
+            "csharp": {
+              "name": "Identifier",
+              "signature": "public string? Identifier;"
+            },
+            "dart": {
+              "name": "identifier",
+              "signature": "final String? identifier"
+            },
+            "go": {
+              "name": "Identifier",
+              "signature": "Identifier string"
+            },
+            "js": {
+              "name": "identifier",
+              "signature": "identifier: string"
+            },
+            "python": {
+              "name": "identifier",
+              "signature": "identifier: str = \"\""
+            },
+            "rust": {
+              "name": "identifier",
+              "signature": "pub identifier: Option<String>"
+            },
+            "swift": {
+              "name": "identifier",
+              "signature": "var identifier: String?"
+            }
+          }
+        },
+        {
+          "key": "ApplicationMetadata::name",
+          "kind": "field",
+          "doc": {
+            "summary": "Human-readable application display name, or empty string when unavailable."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "name",
+              "signature": "std::string name"
+            },
+            "csharp": {
+              "name": "Name",
+              "signature": "public string? Name;"
+            },
+            "dart": {
+              "name": "name",
+              "signature": "final String? name"
+            },
+            "go": {
+              "name": "Name",
+              "signature": "Name string"
+            },
+            "js": {
+              "name": "name",
+              "signature": "name: string"
+            },
+            "python": {
+              "name": "name",
+              "signature": "name: str = \"\""
+            },
+            "rust": {
+              "name": "name",
+              "signature": "pub name: Option<String>"
+            },
+            "swift": {
+              "name": "name",
+              "signature": "var name: String?"
+            }
+          }
+        },
+        {
+          "key": "ApplicationMetadata::icon",
+          "kind": "field",
+          "doc": {
+            "summary": "Resolved application icon, or nullptr when unavailable."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "icon",
+              "signature": "std::shared_ptr<Image> icon"
+            },
+            "csharp": {
+              "name": "Icon",
+              "signature": "public Image? Icon;"
+            },
+            "dart": {
+              "name": "icon",
+              "signature": "final Image? icon"
+            },
+            "go": {
+              "name": "Icon",
+              "signature": "Icon *Image"
+            },
+            "js": {
+              "name": "icon",
+              "signature": "icon?: Image | null"
+            },
+            "python": {
+              "name": "icon",
+              "signature": "icon: _image.Image | None = None"
+            },
+            "rust": {
+              "name": "icon",
+              "signature": "pub icon: Option<Image>"
+            },
+            "swift": {
+              "name": "icon",
+              "signature": "var icon: Image?"
             }
           }
         }
@@ -3530,6 +4153,184 @@
             "swift": {
               "name": "sessionId",
               "signature": "var sessionId: CInt"
+            }
+          }
+        },
+        {
+          "key": "RunningApplicationLaunchedEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "Event emitted when another desktop application finishes launching.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Emitted on `NSWorkspaceDidLaunchApplicationNotification`\n- Windows: ⚠️ Not monitored - Never emitted\n- Linux: ⚠️ Not monitored - Never emitted\n- Android: ❌ Not applicable - Never emitted\n- iOS: ❌ Not applicable - Never emitted\n- OpenHarmony: ❌ Not applicable - Never emitted"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "RunningApplicationLaunchedEvent",
+              "signature": "class RunningApplicationLaunchedEvent : public ApplicationEvent"
+            },
+            "csharp": {
+              "name": "ApplicationEvent.RunningApplicationLaunched",
+              "signature": "public sealed record RunningApplicationLaunched(RunningApplication Application) : ApplicationEvent;"
+            },
+            "dart": {
+              "name": "RunningApplicationLaunchedEvent",
+              "signature": "final class RunningApplicationLaunchedEvent extends ApplicationEvent"
+            },
+            "go": {
+              "name": "ApplicationEventRunningApplicationLaunched",
+              "signature": "const ApplicationEventRunningApplicationLaunched ApplicationEventType = 10"
+            },
+            "js": {
+              "name": "Extract<ApplicationEvent, { type: \"runningApplicationLaunched\" }>",
+              "signature": "| { type: \"runningApplicationLaunched\"; application: RunningApplication | null }"
+            },
+            "python": {
+              "name": "RunningApplicationLaunchedEvent",
+              "signature": "@dataclass(frozen=True)\nclass RunningApplicationLaunchedEvent(ApplicationEvent):"
+            },
+            "rust": {
+              "name": "ApplicationEvent::RunningApplicationLaunched",
+              "signature": "RunningApplicationLaunched { application: RunningApplicationRef }"
+            },
+            "swift": {
+              "name": "runningApplicationLaunched",
+              "signature": "case runningApplicationLaunched(application: RunningApplication?)"
+            }
+          }
+        },
+        {
+          "key": "RunningApplicationLaunchedEvent::Application",
+          "kind": "field",
+          "parent": "RunningApplicationLaunchedEvent",
+          "doc": {
+            "summary": "Gets the snapshot of the launched application."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Application",
+              "signature": "std::shared_ptr<RunningApplication> GetApplication() const"
+            },
+            "csharp": {
+              "name": "Application",
+              "signature": "RunningApplication Application"
+            },
+            "dart": {
+              "name": "application",
+              "signature": "final RunningApplication application"
+            },
+            "go": {
+              "name": "Application",
+              "signature": "Application *RunningApplication"
+            },
+            "js": {
+              "name": "application",
+              "signature": "application: RunningApplication | null"
+            },
+            "python": {
+              "name": "application",
+              "signature": "application: RunningApplication | None"
+            },
+            "rust": {
+              "name": "application",
+              "signature": "application: RunningApplicationRef"
+            },
+            "swift": {
+              "name": "application",
+              "signature": "var application: RunningApplication?"
+            }
+          }
+        },
+        {
+          "key": "RunningApplicationTerminatedEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "Event emitted when another desktop application terminates.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Emitted on `NSWorkspaceDidTerminateApplicationNotification`\n- Windows: ⚠️ Not monitored - Never emitted\n- Linux: ⚠️ Not monitored - Never emitted\n- Android: ❌ Not applicable - Never emitted\n- iOS: ❌ Not applicable - Never emitted\n- OpenHarmony: ❌ Not applicable - Never emitted"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "RunningApplicationTerminatedEvent",
+              "signature": "class RunningApplicationTerminatedEvent : public ApplicationEvent"
+            },
+            "csharp": {
+              "name": "ApplicationEvent.RunningApplicationTerminated",
+              "signature": "public sealed record RunningApplicationTerminated(RunningApplication Application) : ApplicationEvent;"
+            },
+            "dart": {
+              "name": "RunningApplicationTerminatedEvent",
+              "signature": "final class RunningApplicationTerminatedEvent extends ApplicationEvent"
+            },
+            "go": {
+              "name": "ApplicationEventRunningApplicationTerminated",
+              "signature": "const ApplicationEventRunningApplicationTerminated ApplicationEventType = 11"
+            },
+            "js": {
+              "name": "Extract<ApplicationEvent, { type: \"runningApplicationTerminated\" }>",
+              "signature": "| { type: \"runningApplicationTerminated\"; application: RunningApplication | null }"
+            },
+            "python": {
+              "name": "RunningApplicationTerminatedEvent",
+              "signature": "@dataclass(frozen=True)\nclass RunningApplicationTerminatedEvent(ApplicationEvent):"
+            },
+            "rust": {
+              "name": "ApplicationEvent::RunningApplicationTerminated",
+              "signature": "RunningApplicationTerminated { application: RunningApplicationRef }"
+            },
+            "swift": {
+              "name": "runningApplicationTerminated",
+              "signature": "case runningApplicationTerminated(application: RunningApplication?)"
+            }
+          }
+        },
+        {
+          "key": "RunningApplicationTerminatedEvent::Application",
+          "kind": "field",
+          "parent": "RunningApplicationTerminatedEvent",
+          "doc": {
+            "summary": "Gets the snapshot of the terminated application."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Application",
+              "signature": "std::shared_ptr<RunningApplication> GetApplication() const"
+            },
+            "csharp": {
+              "name": "Application",
+              "signature": "RunningApplication Application"
+            },
+            "dart": {
+              "name": "application",
+              "signature": "final RunningApplication application"
+            },
+            "go": {
+              "name": "Application",
+              "signature": "Application *RunningApplication"
+            },
+            "js": {
+              "name": "application",
+              "signature": "application: RunningApplication | null"
+            },
+            "python": {
+              "name": "application",
+              "signature": "application: RunningApplication | None"
+            },
+            "rust": {
+              "name": "application",
+              "signature": "application: RunningApplicationRef"
+            },
+            "swift": {
+              "name": "application",
+              "signature": "var application: RunningApplication?"
             }
           }
         }

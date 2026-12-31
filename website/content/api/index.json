@@ -2120,21 +2120,6 @@
       "header": "audio_capturer.h",
       "items": [
         {
-          "key": "RunningApplication",
-          "kind": "class",
-          "summary": "Immutable process snapshot from AudioCapturer::GetRunningApplications(). Refresh before starting capture. Identifiers can repeat across processes and process IDs can be reused after exit.",
-          "languages": [
-            "cpp",
-            "csharp",
-            "dart",
-            "go",
-            "js",
-            "python",
-            "rust",
-            "swift"
-          ]
-        },
-        {
           "key": "AudioCapturer",
           "kind": "class",
           "summary": "Streams system output or one application to the UI thread. No microphone or video data is requested. Keep the capturer alive until the stopped event. Use a new instance for each stream. Pausing discards incoming samples.",
@@ -4007,9 +3992,39 @@
       "header": "application.h",
       "items": [
         {
+          "key": "RunningApplication",
+          "kind": "class",
+          "summary": "Immutable process snapshot of a running desktop application.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
           "key": "Application",
           "kind": "singleton",
           "summary": "Application is a singleton class that manages the application lifecycle",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ApplicationMetadata",
+          "kind": "struct",
+          "summary": "Resolved metadata and icon for an installed or running application.",
           "languages": [
             "cpp",
             "csharp",

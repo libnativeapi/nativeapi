@@ -36,6 +36,19 @@ public final class DisplayManager: Sendable {
     return Point(raw: native_display_manager_get_cursor_position())
   }
 
+  public func getDisplayContaining(_ point: Point) -> Display? {
+    let pointRaw = point.toRaw()
+    let handle = native_display_manager_get_display_containing(pointRaw)
+    guard handle != NATIVE_INVALID_DISPLAY else { return nil }
+    return Display(nativeHandle: handle)
+  }
+
+  public func getDisplayAtCursor() -> Display? {
+    let handle = native_display_manager_get_display_at_cursor()
+    guard handle != NATIVE_INVALID_DISPLAY else { return nil }
+    return Display(nativeHandle: handle)
+  }
+
   /// Registers `callback` for every `DisplayEvent` this `DisplayManager` emits.
   ///
   /// The closure runs synchronously on the UI thread; the context is

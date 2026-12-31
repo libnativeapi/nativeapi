@@ -10,6 +10,7 @@ import 'package:cnativeapi/cnativeapi.dart' as c;
 import 'package:ffi/ffi.dart' as pkg_ffi;
 
 import 'foundation/event_request.dart';
+import 'image.dart';
 import 'menu.dart';
 import 'window.dart';
 
@@ -35,6 +36,74 @@ extension SystemSessionChangeReasonNativeRaw on SystemSessionChangeReason {
   /// The corresponding raw C enum value.
   c.native_system_session_change_reason_t get raw =>
       c.native_system_session_change_reason_t.fromValue(value);
+}
+
+/// Resolved metadata and icon for an installed or running application.
+///
+/// Returned by Application::ResolveAppMetadata(). When the target application cannot be resolved, `identifier` and `name` are empty and `icon` is nullptr.
+class ApplicationMetadata {
+  /// Creates a [ApplicationMetadata] value.
+  const ApplicationMetadata({
+    required this.identifier,
+    required this.name,
+    this.icon,
+  });
+
+  /// Canonical platform identifier (bundle ID, executable filename, or desktop ID).
+  final String? identifier;
+
+  /// Human-readable application display name, or empty string when unavailable.
+  final String? name;
+
+  /// Resolved application icon, or nullptr when unavailable.
+  final Image? icon;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ApplicationMetadata &&
+          other.identifier == identifier &&
+          other.name == name &&
+          other.icon == icon);
+
+  @override
+  int get hashCode => Object.hash(identifier, name, icon);
+
+  @override
+  String toString() =>
+      'ApplicationMetadata(identifier: $identifier, name: $name, icon: $icon)';
+
+  /// Reads a [ApplicationMetadata] from its native C form.
+  factory ApplicationMetadata.fromNative(c.native_application_metadata_t raw) =>
+      ApplicationMetadata(
+        identifier: NativeFfi.fromCString(raw.identifier),
+        name: NativeFfi.fromCString(raw.name),
+        icon: NativeFfi.retainOwned(raw.icon, Image.fromHandle),
+      );
+
+  /// Allocates the C form; free it with [freeNative].
+  ffi.Pointer<c.native_application_metadata_t> allocNative() {
+    final pointer = pkg_ffi.calloc<c.native_application_metadata_t>();
+    pointer.ref.identifier = identifier == null
+        ? ffi.nullptr
+        : identifier!.toNativeUtf8().cast<ffi.Char>();
+    pointer.ref.name = name == null
+        ? ffi.nullptr
+        : name!.toNativeUtf8().cast<ffi.Char>();
+    pointer.ref.icon = icon?.nativeHandle ?? 0;
+    return pointer;
+  }
+
+  /// Frees a native C struct previously allocated by [allocNative].
+  static void freeNative(ffi.Pointer<c.native_application_metadata_t> pointer) {
+    if (pointer.ref.identifier != ffi.nullptr) {
+      pkg_ffi.calloc.free(pointer.ref.identifier);
+    }
+    if (pointer.ref.name != ffi.nullptr) {
+      pkg_ffi.calloc.free(pointer.ref.name);
+    }
+    pkg_ffi.calloc.free(pointer);
+  }
 }
 
 /// Snapshot of the operating system's currently active (frontmost) application.
@@ -211,6 +280,28 @@ sealed class ApplicationEvent {
         sessionId: raw.data.system_session_changed.session_id,
       );
     }
+    if (raw.typeAsInt ==
+        c
+            .native_application_event_type_t
+            .NATIVE_APPLICATION_EVENT_TYPE_RUNNING_APPLICATION_LAUNCHED
+            .value) {
+      return RunningApplicationLaunchedEvent(
+        application: RunningApplication.borrowed(
+          raw.data.running_application_launched.application,
+        ),
+      );
+    }
+    if (raw.typeAsInt ==
+        c
+            .native_application_event_type_t
+            .NATIVE_APPLICATION_EVENT_TYPE_RUNNING_APPLICATION_TERMINATED
+            .value) {
+      return RunningApplicationTerminatedEvent(
+        application: RunningApplication.borrowed(
+          raw.data.running_application_terminated.application,
+        ),
+      );
+    }
     return null;
   }
 }
@@ -367,6 +458,84 @@ final class ApplicationSystemSessionChangedEvent extends ApplicationEvent {
   ///
   /// Returns: Session ID reported by the platform, or -1.
   final int sessionId;
+}
+
+/// Event emitted when another desktop application finishes launching.
+///
+/// **Note:** Platform availability:
+/// - macOS: ✅ Fully supported - Emitted on `NSWorkspaceDidLaunchApplicationNotification`
+/// - Windows: ⚠️ Not monitored - Never emitted
+/// - Linux: ⚠️ Not monitored - Never emitted
+/// - Android: ❌ Not applicable - Never emitted
+/// - iOS: ❌ Not applicable - Never emitted
+/// - OpenHarmony: ❌ Not applicable - Never emitted
+final class RunningApplicationLaunchedEvent extends ApplicationEvent {
+  /// Creates a [RunningApplicationLaunchedEvent].
+  const RunningApplicationLaunchedEvent({required this.application});
+
+  /// Gets the snapshot of the launched application.
+  final RunningApplication application;
+}
+
+/// Event emitted when another desktop application terminates.
+///
+/// **Note:** Platform availability:
+/// - macOS: ✅ Fully supported - Emitted on `NSWorkspaceDidTerminateApplicationNotification`
+/// - Windows: ⚠️ Not monitored - Never emitted
+/// - Linux: ⚠️ Not monitored - Never emitted
+/// - Android: ❌ Not applicable - Never emitted
+/// - iOS: ❌ Not applicable - Never emitted
+/// - OpenHarmony: ❌ Not applicable - Never emitted
+final class RunningApplicationTerminatedEvent extends ApplicationEvent {
+  /// Creates a [RunningApplicationTerminatedEvent].
+  const RunningApplicationTerminatedEvent({required this.application});
+
+  /// Gets the snapshot of the terminated application.
+  final RunningApplication application;
+}
+
+/// Immutable process snapshot of a running desktop application.
+///
+/// Returned by Application::GetRunningApplications() and AudioCapturer::GetRunningApplications(). Identifiers can repeat across processes and process IDs can be reused after exit.
+class RunningApplication extends NativeHandle {
+  /// Adopts a handle returned by the C API and releases it when this
+  /// object becomes unreachable.
+  RunningApplication.fromHandle(int nativeHandle)
+    : super.fromHandle(nativeHandle, c.native_running_application_free);
+
+  /// Wraps a handle owned elsewhere; releasing it stays the owner's job.
+  RunningApplication.borrowed(super.nativeHandle) : super.borrowed();
+
+  /// Returns the operating system process ID.
+  int get processId {
+    return c.native_running_application_get_process_id(nativeHandle);
+  }
+
+  /// Returns the bundle ID or platform application identifier, empty if unknown.
+  String? get identifier {
+    final resultPointer = c.native_running_application_get_identifier(
+      nativeHandle,
+    );
+    return NativeFfi.consumeCString(resultPointer);
+  }
+
+  /// Returns the localized display name when available.
+  String? get name {
+    final resultPointer = c.native_running_application_get_name(nativeHandle);
+    return NativeFfi.consumeCString(resultPointer);
+  }
+
+  /// Returns the application icon, or nullptr if unavailable.
+  Image? get icon {
+    final handle = c.native_running_application_get_icon(nativeHandle);
+    if (handle == 0) return null;
+    return Image.fromHandle(handle);
+  }
+
+  /// Returns false when this was not the foreground app or focus is unknown.
+  bool get isFrontmost {
+    return c.native_running_application_is_frontmost(nativeHandle);
+  }
 }
 
 /// Application is a singleton class that manages the application lifecycle
@@ -594,6 +763,40 @@ class Application {
     return result;
   }
 
+  /// Set the application icon from an in-memory Image.
+  ///
+  /// Passing nullptr resets the application icon back to its platform default (equivalent to ResetIcon()).
+  ///
+  /// - `image`: Image to display as the application icon, or nullptr to reset
+  ///
+  /// Returns: true if the icon was updated, false otherwise
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Sets `NSApp.applicationIconImage` and refreshes `[NSApp.dockTile display]`
+  /// - Windows: ✅ Fully supported - Converts the Image to big/small `HICON` handles and applies via `WM_SETICON` on current top-level windows
+  /// - Linux: ✅ Supported - Applies the `GdkPixbuf` via `gtk_window_set_default_icon` on GTK 3 (no-op returning true on GTK 4)
+  /// - Android: ❌ Not supported - Always returns false
+  /// - iOS: ❌ Not supported - Always returns false
+  /// - OpenHarmony: ⚠️ Desktop `setMissionWindowIcon` for square PixelMaps up to 128 MB RGBA
+  bool setIconImage(Image? image) {
+    return c.native_application_set_icon_image(image?.nativeHandle ?? 0);
+  }
+
+  /// Reset the application icon back to its default bundle or executable icon.
+  ///
+  /// Returns: true if the icon was reset successfully, false otherwise
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Sets `NSApp.applicationIconImage = nil` and refreshes `[NSApp.dockTile display]`
+  /// - Windows: ✅ Fully supported - Clears custom `WM_SETICON` overrides on current top-level windows and frees owned `HICON`s
+  /// - Linux: ✅ Supported - Clears GTK's default window icon
+  /// - Android: ❌ Not supported - Always returns false
+  /// - iOS: ❌ Not supported - Always returns false
+  /// - OpenHarmony: ❌ Not supported - Always returns false
+  bool resetIcon() {
+    return c.native_application_reset_icon();
+  }
+
   /// Sets whether closing the last window ends the application. Call on the UI thread.
   ///
   /// - `isEnabled`: Set false to stay resident until explicit quit.
@@ -815,6 +1018,67 @@ class Application {
     final rawPointer = pkg_ffi.calloc<c.native_frontmost_application_t>();
     rawPointer.ref = raw;
     c.native_frontmost_application_free(rawPointer);
+    pkg_ffi.calloc.free(rawPointer);
+    return result;
+  }
+
+  /// Lists currently running user-facing desktop applications.
+  ///
+  /// Does not request screen-recording or accessibility permissions.
+  ///
+  /// Returns: Vector of running application snapshots, or empty when unavailable
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Regular non-terminated `NSWorkspace.runningApplications` with icons
+  /// - Windows: ✅ Fully supported - Visible unowned top-level windows deduplicated by PID with shell icons
+  /// - Linux: ⚠️ X11 only - Queries `_NET_CLIENT_LIST` windows with `WM_CLASS`, `_NET_WM_PID`, and `.desktop` metadata
+  /// - Android: ❌ Not applicable - Always returns empty
+  /// - iOS: ❌ Not applicable - Always returns empty
+  /// - OpenHarmony: ❌ Not applicable - Always returns empty
+  List<RunningApplication> getRunningApplications() {
+    final list = c.native_application_get_running_applications();
+    final items = <RunningApplication>[];
+    if (list.running_applications != ffi.nullptr) {
+      for (var i = 0; i < list.count; i++) {
+        final handle = list.running_applications[i];
+        if (handle != 0) items.add(RunningApplication.fromHandle(handle));
+      }
+    }
+    final listPointer = pkg_ffi.calloc<c.native_running_application_list_t>();
+    listPointer.ref = list;
+    // The handles now belong to `items`; free just the array.
+    c.native_running_application_list_release(listPointer);
+    pkg_ffi.calloc.free(listPointer);
+    return items;
+  }
+
+  /// Resolves display name, canonical identifier, and icon for an application.
+  ///
+  /// Accepts a platform application identifier (such as a macOS bundle ID, Windows executable filename, or Linux `.desktop` ID / `WM_CLASS`) or an absolute path to an application bundle, executable, or `.desktop` file.
+  ///
+  /// - `identifierOrPath`: Application identifier or filesystem path (UTF-8)
+  ///
+  /// Returns: Resolved ApplicationMetadata (empty fields / null icon if not found)
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Resolves via `NSWorkspace`, `NSBundle`, and `iconForFile:`
+  /// - Windows: ✅ Fully supported - Resolves via executable path, version info, and `SHGetFileInfoW`
+  /// - Linux: ✅ Supported - Resolves via XDG `.desktop` entries and system icon paths
+  /// - Android: ❌ Not applicable - Returns empty metadata
+  /// - iOS: ❌ Not applicable - Returns empty metadata
+  /// - OpenHarmony: ❌ Not applicable - Returns empty metadata
+  ApplicationMetadata resolveAppMetadata(String identifierOrPath) {
+    final identifierOrPathNative = identifierOrPath
+        .toNativeUtf8()
+        .cast<ffi.Char>();
+    final raw = c.native_application_resolve_app_metadata(
+      identifierOrPathNative,
+    );
+    pkg_ffi.calloc.free(identifierOrPathNative);
+    final result = ApplicationMetadata.fromNative(raw);
+    final rawPointer = pkg_ffi.calloc<c.native_application_metadata_t>();
+    rawPointer.ref = raw;
+    c.native_application_metadata_free(rawPointer);
     pkg_ffi.calloc.free(rawPointer);
     return result;
   }

@@ -1954,6 +1954,21 @@ class Window extends NativeHandle {
     c.native_window_center(nativeHandle);
   }
 
+  /// Centers the window within the work area of the active display.
+  ///
+  /// Resolves the display containing the current mouse cursor via DisplayManager::GetDisplayAtCursor() (falling back to the primary display) and positions this window centered inside that display's work area.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported
+  /// - Windows: ✅ Fully supported
+  /// - Linux: ✅ Fully supported
+  /// - Android: ❌ Not applicable - No-op
+  /// - iOS: ❌ Not applicable - No-op
+  /// - OpenHarmony: ✅ Supported on desktop displays
+  void centerOnActiveDisplay() {
+    c.native_window_center_on_active_display(nativeHandle);
+  }
+
   /// Sets the text displayed in the window's title bar.
   ///
   /// - `value`: The new title text for the window

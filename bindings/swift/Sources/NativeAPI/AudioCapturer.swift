@@ -18,38 +18,6 @@ public enum AudioCaptureEvent {
   }
 }
 
-/// Owned handle to a native `RunningApplication`.
-public class RunningApplication: NativeHandleObject {
-  override func performReleaseNativeHandle() { native_running_application_free(nativeHandle) }
-
-  public var processId: CUnsignedLong {
-    return native_running_application_get_process_id(nativeHandle)
-  }
-
-  public var identifier: String? {
-    guard let value = native_running_application_get_identifier(nativeHandle) else { return nil }
-    defer { free_c_str(value) }
-    return String(cString: value)
-  }
-
-  public var name: String? {
-    guard let value = native_running_application_get_name(nativeHandle) else { return nil }
-    defer { free_c_str(value) }
-    return String(cString: value)
-  }
-
-  public var icon: Image? {
-    let handle = native_running_application_get_icon(nativeHandle)
-    guard handle != NATIVE_INVALID_IMAGE else { return nil }
-    return Image(nativeHandle: handle)
-  }
-
-  public var isFrontmost: Bool {
-    return native_running_application_is_frontmost(nativeHandle)
-  }
-
-}
-
 /// Owned handle to a native `AudioCapturer`.
 public class AudioCapturer: NativeHandleObject {
   override func performReleaseNativeHandle() { native_audio_capturer_free(nativeHandle) }

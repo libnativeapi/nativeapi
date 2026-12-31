@@ -478,6 +478,8 @@ public sealed partial class Window : IDisposable
 
     public void Center() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_center(__h));
 
+    public void CenterOnActiveDisplay() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_center_on_active_display(__h));
+
     public void SetTitle(string title) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_set_title(__h, title));
 
     public string? Title => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_window_get_title(__h)));

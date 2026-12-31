@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from . import _capi as _C
 from . import _runtime as _rt
-from . import image as _image
+from . import application as _application
 
 
 @dataclass(frozen=True)
@@ -34,42 +34,6 @@ class AudioCaptureSamplesEvent(AudioCaptureEvent):
 @dataclass(frozen=True)
 class AudioCaptureStoppedEvent(AudioCaptureEvent):
     message: str
-
-
-class RunningApplication(_rt.NativeObject):
-    """Owned reference to a native RunningApplication.
-
-    `dispose()` (or `with`) releases it; otherwise it is released when the
-    wrapper is garbage collected.
-    """
-
-    __slots__ = ()
-    _free = staticmethod(_C.native_running_application_free)
-
-    @property
-    def process_id(self) -> int:
-        raw = _C.native_running_application_get_process_id(self._handle)
-        return raw
-
-    @property
-    def identifier(self) -> str:
-        raw = _C.native_running_application_get_identifier(self._handle)
-        return _rt.take_str(raw)
-
-    @property
-    def name(self) -> str:
-        raw = _C.native_running_application_get_name(self._handle)
-        return _rt.take_str(raw)
-
-    @property
-    def icon(self) -> _image.Image | None:
-        raw = _C.native_running_application_get_icon(self._handle)
-        return _image.Image._owned(raw)
-
-    @property
-    def is_frontmost(self) -> bool:
-        raw = _C.native_running_application_is_frontmost(self._handle)
-        return raw
 
 
 class AudioCapturer(_rt.NativeObject):
@@ -104,12 +68,12 @@ class AudioCapturer(_rt.NativeObject):
         return raw
 
     @staticmethod
-    def get_running_applications() -> list[RunningApplication]:
+    def get_running_applications() -> list[_application.RunningApplication]:
         raw = _C.native_audio_capturer_get_running_applications()
         return _rt.take_handles(
             raw,
             raw.running_applications,
-            RunningApplication,
+            _application.RunningApplication,
             _C.native_running_application_list_release,
         )
 

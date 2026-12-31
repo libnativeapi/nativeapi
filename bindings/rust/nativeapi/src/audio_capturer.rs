@@ -6,7 +6,7 @@
 use cnativeapi;
 use std::ffi::{CStr, CString};
 
-use crate::image::Image;
+use crate::application::RunningApplication;
 
 /// Identifies one registered event listener.
 pub type ListenerId = cnativeapi::native_listener_id_t;
@@ -26,53 +26,6 @@ impl AudioCaptureEvent {
             _ => return None,
         })
     }
-}
-
-define_handle!(RunningApplication, RunningApplicationRef, cnativeapi::native_running_application_t, native_running_application_free);
-
-impl RunningApplication {
-    pub fn process_id(&self) -> std::os::raw::c_ulong {
-        unsafe {
-            cnativeapi::native_running_application_get_process_id(self.handle)
-        }
-    }
-
-    pub fn identifier(&self) -> Option<String> {
-        unsafe {
-            let ptr = cnativeapi::native_running_application_get_identifier(self.handle);
-            if ptr.is_null() {
-                return None;
-            }
-            let value = CStr::from_ptr(ptr).to_string_lossy().into_owned();
-            cnativeapi::free_c_str(ptr);
-            Some(value)
-        }
-    }
-
-    pub fn name(&self) -> Option<String> {
-        unsafe {
-            let ptr = cnativeapi::native_running_application_get_name(self.handle);
-            if ptr.is_null() {
-                return None;
-            }
-            let value = CStr::from_ptr(ptr).to_string_lossy().into_owned();
-            cnativeapi::free_c_str(ptr);
-            Some(value)
-        }
-    }
-
-    pub fn icon(&self) -> Option<Image> {
-        unsafe {
-            Image::from_raw(cnativeapi::native_running_application_get_icon(self.handle))
-        }
-    }
-
-    pub fn is_frontmost(&self) -> bool {
-        unsafe {
-            cnativeapi::native_running_application_is_frontmost(self.handle)
-        }
-    }
-
 }
 
 define_handle!(AudioCapturer, AudioCapturerRef, cnativeapi::native_audio_capturer_t, native_audio_capturer_free);

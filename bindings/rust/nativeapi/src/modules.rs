@@ -67,8 +67,8 @@ pub mod window_taskbar;
 // `use nativeapi::display::Display;`.
 pub use accessibility_manager::{AccessibilityPreferenceState, AccessibilityAnnouncementPriority, AccessibilityDisplayPreferences, AccessibilityEvent, AccessibilityManager};
 pub use app_info::{AppInfo};
-pub use application::{LogLevel, SystemShutdownReason, SystemSessionChangeReason, FrontmostApplication, ApplicationEvent, Application};
-pub use audio_capturer::{AudioCaptureEvent, RunningApplication, RunningApplicationRef, AudioCapturer, AudioCapturerRef};
+pub use application::{LogLevel, SystemShutdownReason, SystemSessionChangeReason, ApplicationMetadata, FrontmostApplication, ApplicationEvent, RunningApplication, RunningApplicationRef, Application};
+pub use audio_capturer::{AudioCaptureEvent, AudioCapturer, AudioCapturerRef};
 pub use biometric_auth::{BiometricAuthRequestId, BiometricType, BiometricAvailability, BiometricAuthStatus, BiometricAuthOptions, BiometricAuthResult, BiometricAuth};
 pub use canvas_view::{StrokeLineCap, StrokeLineJoin, PathCommand, GradientStop, StrokeDash, CanvasStrokeStyle, CanvasView, CanvasViewRef};
 pub use capture_source::{CaptureSourceType, CaptureSource, CaptureSourceRef};

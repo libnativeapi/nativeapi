@@ -2344,15 +2344,6 @@ typedef native_screen_recording_event_callback_t_async =
         )
       >
     >;
-typedef native_running_application_t = Uint64;
-const int NATIVE_INVALID_RUNNING_APPLICATION = 0;
-
-final class native_running_application_list_t extends Struct {
-  external Pointer<native_running_application_t> running_applications;
-  @Long()
-  external int count;
-}
-
 typedef native_audio_capturer_t = Uint64;
 const int NATIVE_INVALID_AUDIO_CAPTURER = 0;
 
@@ -4513,11 +4504,27 @@ enum native_system_session_change_reason_t {
       );
 }
 
+final class native_application_metadata_t extends Struct {
+  external Pointer<Char> identifier;
+  external Pointer<Char> name;
+  @native_image_t()
+  external int icon;
+}
+
 final class native_frontmost_application_t extends Struct {
   @UnsignedLong()
   external int process_id;
   external Pointer<Char> identifier;
   external Pointer<Char> name;
+}
+
+typedef native_running_application_t = Uint64;
+const int NATIVE_INVALID_RUNNING_APPLICATION = 0;
+
+final class native_running_application_list_t extends Struct {
+  external Pointer<native_running_application_t> running_applications;
+  @Long()
+  external int count;
 }
 
 enum native_application_event_type_t {
@@ -4530,7 +4537,9 @@ enum native_application_event_type_t {
   NATIVE_APPLICATION_EVENT_TYPE_SECOND_INSTANCE(6),
   NATIVE_APPLICATION_EVENT_TYPE_REOPENED(7),
   NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_SHUTDOWN(8),
-  NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_SESSION_CHANGED(9);
+  NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_SESSION_CHANGED(9),
+  NATIVE_APPLICATION_EVENT_TYPE_RUNNING_APPLICATION_LAUNCHED(10),
+  NATIVE_APPLICATION_EVENT_TYPE_RUNNING_APPLICATION_TERMINATED(11);
 
   final int value;
   const native_application_event_type_t(this.value);
@@ -4562,6 +4571,10 @@ final class _native_application_event_data_t extends Union {
   external _native_application_event_system_shutdown_t system_shutdown;
   external _native_application_event_system_session_changed_t
   system_session_changed;
+  external _native_application_event_running_application_launched_t
+  running_application_launched;
+  external _native_application_event_running_application_terminated_t
+  running_application_terminated;
 }
 
 final class _native_application_event_exiting_t extends Struct {
@@ -4613,6 +4626,18 @@ final class _native_application_event_system_session_changed_t extends Struct {
       session_change_reasonAsInt = value.value;
   @Int()
   external int session_id;
+}
+
+final class _native_application_event_running_application_launched_t
+    extends Struct {
+  @native_running_application_t()
+  external int application;
+}
+
+final class _native_application_event_running_application_terminated_t
+    extends Struct {
+  @native_running_application_t()
+  external int application;
 }
 
 typedef native_application_event_callback_t =
@@ -5233,6 +5258,12 @@ external native_display_list_t native_display_manager_get_all();
 external int native_display_manager_get_primary();
 @Native<native_point_t Function()>()
 external native_point_t native_display_manager_get_cursor_position();
+@Native<native_display_t Function(native_point_t)>()
+external int native_display_manager_get_display_containing(
+  native_point_t point,
+);
+@Native<native_display_t Function()>()
+external int native_display_manager_get_display_at_cursor();
 @Native<
   native_listener_id_t Function(
     native_display_event_callback_t,
@@ -6682,30 +6713,6 @@ external int native_screen_recorder_add_listener_async(
 external bool native_screen_recorder_remove_listener(
   int screen_recorder,
   int listener_id,
-);
-@Native<UnsignedLong Function(native_running_application_t)>()
-external int native_running_application_get_process_id(int running_application);
-@Native<Pointer<Char> Function(native_running_application_t)>()
-external Pointer<Char> native_running_application_get_identifier(
-  int running_application,
-);
-@Native<Pointer<Char> Function(native_running_application_t)>()
-external Pointer<Char> native_running_application_get_name(
-  int running_application,
-);
-@Native<native_image_t Function(native_running_application_t)>()
-external int native_running_application_get_icon(int running_application);
-@Native<Bool Function(native_running_application_t)>()
-external bool native_running_application_is_frontmost(int running_application);
-@Native<Void Function(native_running_application_t)>()
-external void native_running_application_free(int running_application);
-@Native<Void Function(Pointer<native_running_application_list_t>)>()
-external void native_running_application_list_free(
-  Pointer<native_running_application_list_t> list,
-);
-@Native<Void Function(Pointer<native_running_application_list_t>)>()
-external void native_running_application_list_release(
-  Pointer<native_running_application_list_t> list,
 );
 @Native<native_audio_capturer_t Function()>()
 external int native_audio_capturer_create();
@@ -8500,6 +8507,8 @@ external void native_window_set_position(int window, native_point_t point);
 external native_point_t native_window_get_position(int window);
 @Native<Void Function(native_window_t)>()
 external void native_window_center(int window);
+@Native<Void Function(native_window_t)>()
+external void native_window_center_on_active_display(int window);
 @Native<Void Function(native_window_t, Pointer<Char>)>()
 external void native_window_set_title(int window, Pointer<Char> title);
 @Native<Pointer<Char> Function(native_window_t)>()
@@ -9841,9 +9850,37 @@ external bool native_keyboard_monitor_remove_listener(
   int keyboard_monitor,
   int listener_id,
 );
+@Native<Void Function(Pointer<native_application_metadata_t>)>()
+external void native_application_metadata_free(
+  Pointer<native_application_metadata_t> value,
+);
 @Native<Void Function(Pointer<native_frontmost_application_t>)>()
 external void native_frontmost_application_free(
   Pointer<native_frontmost_application_t> value,
+);
+@Native<UnsignedLong Function(native_running_application_t)>()
+external int native_running_application_get_process_id(int running_application);
+@Native<Pointer<Char> Function(native_running_application_t)>()
+external Pointer<Char> native_running_application_get_identifier(
+  int running_application,
+);
+@Native<Pointer<Char> Function(native_running_application_t)>()
+external Pointer<Char> native_running_application_get_name(
+  int running_application,
+);
+@Native<native_image_t Function(native_running_application_t)>()
+external int native_running_application_get_icon(int running_application);
+@Native<Bool Function(native_running_application_t)>()
+external bool native_running_application_is_frontmost(int running_application);
+@Native<Void Function(native_running_application_t)>()
+external void native_running_application_free(int running_application);
+@Native<Void Function(Pointer<native_running_application_list_t>)>()
+external void native_running_application_list_free(
+  Pointer<native_running_application_list_t> list,
+);
+@Native<Void Function(Pointer<native_running_application_list_t>)>()
+external void native_running_application_list_release(
+  Pointer<native_running_application_list_t> list,
 );
 @Native<Int Function()>()
 external int native_application_run();
@@ -9872,6 +9909,10 @@ external bool native_application_hide();
 external bool native_application_is_visible();
 @Native<Bool Function(Pointer<Char>)>()
 external bool native_application_set_icon(Pointer<Char> icon_path);
+@Native<Bool Function(native_image_t)>()
+external bool native_application_set_icon_image(int image);
+@Native<Bool Function()>()
+external bool native_application_reset_icon();
 @Native<Bool Function(Bool)>()
 external bool native_application_set_terminate_after_last_window_closed(
   bool is_enabled,
@@ -9909,6 +9950,13 @@ external native_window_list_t native_application_get_all_windows();
 @Native<native_frontmost_application_t Function()>()
 external native_frontmost_application_t
 native_application_get_frontmost_application();
+@Native<native_running_application_list_t Function()>()
+external native_running_application_list_t
+native_application_get_running_applications();
+@Native<native_application_metadata_t Function(Pointer<Char>)>()
+external native_application_metadata_t native_application_resolve_app_metadata(
+  Pointer<Char> identifier_or_path,
+);
 @Native<Void Function(UnsignedInt)>(symbol: 'native_application_set_log_level')
 external void _native_application_set_log_level(int level);
 void native_application_set_log_level(native_log_level_t level) =>

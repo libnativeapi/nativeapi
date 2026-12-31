@@ -487,6 +487,8 @@ class DisplayManager {
   List<Display> getAll() => unsupported();
   Display? getPrimary() => unsupported();
   Point getCursorPosition() => unsupported();
+  Display? getDisplayContaining(Point point) => unsupported();
+  Display? getDisplayAtCursor() => unsupported();
   ListenerId addListener(FutureOr<void> Function(DisplayEvent) callback) =>
       unsupported();
   bool removeListener(ListenerId listenerId) => unsupported();
@@ -2309,18 +2311,6 @@ final class AudioCaptureStoppedEvent extends AudioCaptureEvent {
   const AudioCaptureStoppedEvent({required this.message});
 
   final String? message;
-}
-
-class RunningApplication {
-  RunningApplication.fromHandle(this.nativeHandle);
-  RunningApplication.borrowed(this.nativeHandle);
-  final int nativeHandle;
-  void dispose() => unsupported();
-  int get processId => unsupported();
-  String? get identifier => unsupported();
-  String? get name => unsupported();
-  Image? get icon => unsupported();
-  bool get isFrontmost => unsupported();
 }
 
 class AudioCapturer {
@@ -4343,6 +4333,7 @@ class Window {
   set position(Point value) => unsupported();
   Point get position => unsupported();
   void center() => unsupported();
+  void centerOnActiveDisplay() => unsupported();
   set title(String value) => unsupported();
   String? get title => unsupported();
   bool setTitleBarColors(Color background, Color foreground) => unsupported();
@@ -5123,6 +5114,33 @@ class KeyboardMonitor {
   bool removeListener(ListenerId listenerId) => unsupported();
 }
 
+class ApplicationMetadata {
+  const ApplicationMetadata({
+    required this.identifier,
+    required this.name,
+    this.icon,
+  });
+
+  final String? identifier;
+  final String? name;
+  final Image? icon;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ApplicationMetadata &&
+          other.identifier == identifier &&
+          other.name == name &&
+          other.icon == icon);
+
+  @override
+  int get hashCode => Object.hash(identifier, name, icon);
+
+  @override
+  String toString() =>
+      'ApplicationMetadata(identifier: $identifier, name: $name, icon: $icon)';
+}
+
 class FrontmostApplication {
   const FrontmostApplication({
     required this.processId,
@@ -5216,6 +5234,30 @@ final class ApplicationSystemSessionChangedEvent extends ApplicationEvent {
   final int sessionId;
 }
 
+final class RunningApplicationLaunchedEvent extends ApplicationEvent {
+  const RunningApplicationLaunchedEvent({required this.application});
+
+  final RunningApplication application;
+}
+
+final class RunningApplicationTerminatedEvent extends ApplicationEvent {
+  const RunningApplicationTerminatedEvent({required this.application});
+
+  final RunningApplication application;
+}
+
+class RunningApplication {
+  RunningApplication.fromHandle(this.nativeHandle);
+  RunningApplication.borrowed(this.nativeHandle);
+  final int nativeHandle;
+  void dispose() => unsupported();
+  int get processId => unsupported();
+  String? get identifier => unsupported();
+  String? get name => unsupported();
+  Image? get icon => unsupported();
+  bool get isFrontmost => unsupported();
+}
+
 class Application {
   const Application._();
   static const Application instance = Application._();
@@ -5232,6 +5274,8 @@ class Application {
   bool hide() => unsupported();
   bool isVisible() => unsupported();
   bool setIcon(String iconPath) => unsupported();
+  bool setIconImage(Image? image) => unsupported();
+  bool resetIcon() => unsupported();
   bool setTerminateAfterLastWindowClosed(bool isEnabled) => unsupported();
   bool shouldTerminateAfterLastWindowClosed() => unsupported();
   bool isActive() => unsupported();
@@ -5246,6 +5290,9 @@ class Application {
   void setPrimaryWindow(Window? window) => unsupported();
   List<Window> getAllWindows() => unsupported();
   FrontmostApplication getFrontmostApplication() => unsupported();
+  List<RunningApplication> getRunningApplications() => unsupported();
+  ApplicationMetadata resolveAppMetadata(String identifierOrPath) =>
+      unsupported();
   void setLogLevel(LogLevel level) => unsupported();
   LogLevel getLogLevel() => unsupported();
   bool setLogFile(String path) => unsupported();

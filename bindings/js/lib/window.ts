@@ -512,6 +512,10 @@ export class Window extends NativeObject {
     native.native_window_center(this.nativeHandle);
   }
 
+  centerOnActiveDisplay(): void {
+    native.native_window_center_on_active_display(this.nativeHandle);
+  }
+
   setTitle(title: string): void {
     native.native_window_set_title(this.nativeHandle, title);
   }

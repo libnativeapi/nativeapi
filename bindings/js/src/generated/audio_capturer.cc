@@ -6,52 +6,6 @@
 namespace nativeapi_js {
 namespace {
 
-napi_value Js_native_running_application_free(napi_env env, napi_callback_info info) {
-  NATIVEAPI_ARGS;
-  NATIVEAPI_SELF;
-  OnMainThread([&] { return native_running_application_free(self); });
-  return Undefined(env);
-}
-
-napi_value Js_native_running_application_get_process_id(napi_env env, napi_callback_info info) {
-  NATIVEAPI_ARGS;
-  NATIVEAPI_SELF;
-  auto result = OnMainThread([&] { return native_running_application_get_process_id(self); });
-  return Value::Number(static_cast<double>(result)).ToJs(env);
-}
-
-napi_value Js_native_running_application_get_identifier(napi_env env, napi_callback_info info) {
-  NATIVEAPI_ARGS;
-  NATIVEAPI_SELF;
-  auto result = OnMainThread([&] { return native_running_application_get_identifier(self); });
-  Value value = Value::String(result ? result : "");
-  free_c_str(result);
-  return value.ToJs(env);
-}
-
-napi_value Js_native_running_application_get_name(napi_env env, napi_callback_info info) {
-  NATIVEAPI_ARGS;
-  NATIVEAPI_SELF;
-  auto result = OnMainThread([&] { return native_running_application_get_name(self); });
-  Value value = Value::String(result ? result : "");
-  free_c_str(result);
-  return value.ToJs(env);
-}
-
-napi_value Js_native_running_application_get_icon(napi_env env, napi_callback_info info) {
-  NATIVEAPI_ARGS;
-  NATIVEAPI_SELF;
-  auto result = OnMainThread([&] { return native_running_application_get_icon(self); });
-  return Value::BigInt(result).ToJs(env);
-}
-
-napi_value Js_native_running_application_is_frontmost(napi_env env, napi_callback_info info) {
-  NATIVEAPI_ARGS;
-  NATIVEAPI_SELF;
-  auto result = OnMainThread([&] { return native_running_application_is_frontmost(self); });
-  return Value::Bool(result).ToJs(env);
-}
-
 napi_value Js_native_audio_capturer_create(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_audio_capturer_create(); });
@@ -160,12 +114,6 @@ napi_value Js_native_audio_capturer_remove_listener(napi_env env, napi_callback_
 }  // namespace
 
 void RegisterAudioCapturer(napi_env env, napi_value exports) {
-  Export(env, exports, "native_running_application_free", Js_native_running_application_free);
-  Export(env, exports, "native_running_application_get_process_id", Js_native_running_application_get_process_id);
-  Export(env, exports, "native_running_application_get_identifier", Js_native_running_application_get_identifier);
-  Export(env, exports, "native_running_application_get_name", Js_native_running_application_get_name);
-  Export(env, exports, "native_running_application_get_icon", Js_native_running_application_get_icon);
-  Export(env, exports, "native_running_application_is_frontmost", Js_native_running_application_is_frontmost);
   Export(env, exports, "native_audio_capturer_create", Js_native_audio_capturer_create);
   Export(env, exports, "native_audio_capturer_free", Js_native_audio_capturer_free);
   Export(env, exports, "native_audio_capturer_is_supported", Js_native_audio_capturer_is_supported);

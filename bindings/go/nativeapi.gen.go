@@ -1332,6 +1332,16 @@ func (dm displayManager) CursorPosition() Point {
 	result := C.native_display_manager_get_cursor_position()
 	return fromCPoint(result)
 }
+func (dm displayManager) DisplayContaining(point Point) *Display {
+	cArg0, cArg0Cleanup := toCPoint(point)
+	defer cArg0Cleanup()
+	result := C.native_display_manager_get_display_containing(cArg0)
+	return wrapDisplay(uint64(result), false)
+}
+func (dm displayManager) DisplayAtCursor() *Display {
+	result := C.native_display_manager_get_display_at_cursor()
+	return wrapDisplay(uint64(result), false)
+}
 func (dm displayManager) AddListener(callback func(DisplayEvent)) (ListenerID, error) {
 	if callback == nil {
 		return 0, invalidArgument("DisplayManager.AddListener")
@@ -5121,51 +5131,6 @@ func goEvent_native_audio_capture_event_t(handle C.uintptr_t, event *C.native_au
 		return
 	}
 	cgo.Handle(handle).Value().(func(AudioCaptureEvent))(fromCAudioCaptureEvent(event))
-}
-
-type RunningApplication struct{ *nativeHandle }
-
-func wrapRunningApplication(value uint64, borrowed bool) *RunningApplication {
-	if value == 0 {
-		return nil
-	}
-	return wrapRunningApplicationState(newNativeHandle(value, borrowed))
-}
-func wrapRunningApplicationState(state *nativeHandle) *RunningApplication {
-	return &RunningApplication{state}
-}
-func (ra *RunningApplication) nativeHandleValue() uint64 {
-	if ra == nil || ra.nativeHandle == nil {
-		return 0
-	}
-	return ra.nativeHandle.nativeHandleValue()
-}
-func (ra *RunningApplication) Release() {
-	if ra.nativeHandleValue() != 0 {
-		releaseNativeHandle(ra.nativeHandle, func(v uint64) { C.native_running_application_free(C.native_running_application_t(v)) })
-	}
-}
-func (ra *RunningApplication) ProcessID() uint64 {
-	result := C.native_running_application_get_process_id(C.native_running_application_t(ra.nativeHandleValue()))
-	return uint64(result)
-}
-func (ra *RunningApplication) Identifier() string {
-	result := C.native_running_application_get_identifier(C.native_running_application_t(ra.nativeHandleValue()))
-	defer C.free_c_str(result)
-	return C.GoString(result)
-}
-func (ra *RunningApplication) Name() string {
-	result := C.native_running_application_get_name(C.native_running_application_t(ra.nativeHandleValue()))
-	defer C.free_c_str(result)
-	return C.GoString(result)
-}
-func (ra *RunningApplication) Icon() *Image {
-	result := C.native_running_application_get_icon(C.native_running_application_t(ra.nativeHandleValue()))
-	return wrapImage(uint64(result), false)
-}
-func (ra *RunningApplication) IsFrontmost() bool {
-	result := C.native_running_application_is_frontmost(C.native_running_application_t(ra.nativeHandleValue()))
-	return bool(result)
 }
 
 type AudioCapturer struct{ *nativeHandle }
@@ -9238,6 +9203,9 @@ func (w *Window) Position() Point {
 func (w *Window) Center() {
 	C.native_window_center(C.native_window_t(w.nativeHandleValue()))
 }
+func (w *Window) CenterOnActiveDisplay() {
+	C.native_window_center_on_active_display(C.native_window_t(w.nativeHandleValue()))
+}
 func (w *Window) SetTitle(title string) {
 	cArg0 := C.CString(title)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -11529,6 +11497,36 @@ const (
 	SystemSessionChangeReasonRemoteControl     SystemSessionChangeReason = 9
 )
 
+type ApplicationMetadata struct {
+	Identifier string
+	Name       string
+	Icon       *Image
+}
+
+func fromCApplicationMetadata(raw C.native_application_metadata_t) ApplicationMetadata {
+	return ApplicationMetadata{
+		Identifier: C.GoString(raw.identifier),
+		Name:       C.GoString(raw.name),
+		Icon:       wrapImage(uint64(C.native_handle_retain(raw.icon)), false),
+	}
+}
+func toCApplicationMetadata(value ApplicationMetadata) (C.native_application_metadata_t, func()) {
+	var raw C.native_application_metadata_t
+	var cleanup []func()
+	cField0 := C.CString(value.Identifier)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField0)) })
+	raw.identifier = cField0
+	cField1 := C.CString(value.Name)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField1)) })
+	raw.name = cField1
+	raw.icon = C.native_image_t(value.Icon.nativeHandleValue())
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
 type FrontmostApplication struct {
 	ProcessID  uint64
 	Identifier string
@@ -11563,16 +11561,18 @@ func toCFrontmostApplication(value FrontmostApplication) (C.native_frontmost_app
 type ApplicationEventType int32
 
 const (
-	ApplicationEventStarted                 ApplicationEventType = 0
-	ApplicationEventExiting                 ApplicationEventType = 1
-	ApplicationEventActivated               ApplicationEventType = 2
-	ApplicationEventDeactivated             ApplicationEventType = 3
-	ApplicationEventQuitRequested           ApplicationEventType = 4
-	ApplicationEventSystemBrightnessChanged ApplicationEventType = 5
-	ApplicationEventSecondInstance          ApplicationEventType = 6
-	ApplicationEventReopened                ApplicationEventType = 7
-	ApplicationEventSystemShutdown          ApplicationEventType = 8
-	ApplicationEventSystemSessionChanged    ApplicationEventType = 9
+	ApplicationEventStarted                      ApplicationEventType = 0
+	ApplicationEventExiting                      ApplicationEventType = 1
+	ApplicationEventActivated                    ApplicationEventType = 2
+	ApplicationEventDeactivated                  ApplicationEventType = 3
+	ApplicationEventQuitRequested                ApplicationEventType = 4
+	ApplicationEventSystemBrightnessChanged      ApplicationEventType = 5
+	ApplicationEventSecondInstance               ApplicationEventType = 6
+	ApplicationEventReopened                     ApplicationEventType = 7
+	ApplicationEventSystemShutdown               ApplicationEventType = 8
+	ApplicationEventSystemSessionChanged         ApplicationEventType = 9
+	ApplicationEventRunningApplicationLaunched   ApplicationEventType = 10
+	ApplicationEventRunningApplicationTerminated ApplicationEventType = 11
 )
 
 // ApplicationEvent copies an event payload. Handle fields are borrowed until the callback returns.
@@ -11588,6 +11588,7 @@ type ApplicationEvent struct {
 	ShutdownReason      SystemShutdownReason
 	SessionChangeReason SystemSessionChangeReason
 	SessionID           int32
+	Application         *RunningApplication
 }
 
 func fromCApplicationEvent(raw *C.native_application_event_t) ApplicationEvent {
@@ -11612,6 +11613,10 @@ func fromCApplicationEvent(raw *C.native_application_event_t) ApplicationEvent {
 	case ApplicationEventSystemSessionChanged:
 		value.SessionChangeReason = SystemSessionChangeReason(C.go_native_application_event_t_system_session_changed_SessionChangeReason(raw))
 		value.SessionID = int32(C.go_native_application_event_t_system_session_changed_SessionId(raw))
+	case ApplicationEventRunningApplicationLaunched:
+		value.Application = wrapRunningApplication(uint64(C.go_native_application_event_t_running_application_launched_Application(raw)), true)
+	case ApplicationEventRunningApplicationTerminated:
+		value.Application = wrapRunningApplication(uint64(C.go_native_application_event_t_running_application_terminated_Application(raw)), true)
 	}
 	return value
 }
@@ -11623,6 +11628,51 @@ func goEvent_native_application_event_t(handle C.uintptr_t, event *C.native_appl
 		return
 	}
 	cgo.Handle(handle).Value().(func(ApplicationEvent))(fromCApplicationEvent(event))
+}
+
+type RunningApplication struct{ *nativeHandle }
+
+func wrapRunningApplication(value uint64, borrowed bool) *RunningApplication {
+	if value == 0 {
+		return nil
+	}
+	return wrapRunningApplicationState(newNativeHandle(value, borrowed))
+}
+func wrapRunningApplicationState(state *nativeHandle) *RunningApplication {
+	return &RunningApplication{state}
+}
+func (ra *RunningApplication) nativeHandleValue() uint64 {
+	if ra == nil || ra.nativeHandle == nil {
+		return 0
+	}
+	return ra.nativeHandle.nativeHandleValue()
+}
+func (ra *RunningApplication) Release() {
+	if ra.nativeHandleValue() != 0 {
+		releaseNativeHandle(ra.nativeHandle, func(v uint64) { C.native_running_application_free(C.native_running_application_t(v)) })
+	}
+}
+func (ra *RunningApplication) ProcessID() uint64 {
+	result := C.native_running_application_get_process_id(C.native_running_application_t(ra.nativeHandleValue()))
+	return uint64(result)
+}
+func (ra *RunningApplication) Identifier() string {
+	result := C.native_running_application_get_identifier(C.native_running_application_t(ra.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (ra *RunningApplication) Name() string {
+	result := C.native_running_application_get_name(C.native_running_application_t(ra.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (ra *RunningApplication) Icon() *Image {
+	result := C.native_running_application_get_icon(C.native_running_application_t(ra.nativeHandleValue()))
+	return wrapImage(uint64(result), false)
+}
+func (ra *RunningApplication) IsFrontmost() bool {
+	result := C.native_running_application_is_frontmost(C.native_running_application_t(ra.nativeHandleValue()))
+	return bool(result)
 }
 
 type application struct{}
@@ -11690,6 +11740,20 @@ func (a application) SetIcon(iconPath string) error {
 	result := C.native_application_set_icon(cArg0)
 	if !bool(result) {
 		return nativeError("Application.SetIcon")
+	}
+	return nil
+}
+func (a application) SetIconImage(image *Image) error {
+	result := C.native_application_set_icon_image(C.native_image_t(image.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("Application.SetIconImage")
+	}
+	return nil
+}
+func (a application) ResetIcon() error {
+	result := C.native_application_reset_icon()
+	if !bool(result) {
+		return nativeError("Application.ResetIcon")
 	}
 	return nil
 }
@@ -11775,6 +11839,18 @@ func (a application) FrontmostApplication() FrontmostApplication {
 	result := C.native_application_get_frontmost_application()
 	defer C.native_frontmost_application_free(&result)
 	return fromCFrontmostApplication(result)
+}
+func (a application) RunningApplications() []*RunningApplication {
+	result := C.native_application_get_running_applications()
+	defer C.native_running_application_list_release(&result)
+	return listRunningApplicationFromC(result, false)
+}
+func (a application) ResolveAppMetadata(identifierOrPath string) ApplicationMetadata {
+	cArg0 := C.CString(identifierOrPath)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_application_resolve_app_metadata(cArg0)
+	defer C.native_application_metadata_free(&result)
+	return fromCApplicationMetadata(result)
 }
 func (a application) SetLogLevel(level LogLevel) {
 	C.native_application_set_log_level(C.native_log_level_t(level))

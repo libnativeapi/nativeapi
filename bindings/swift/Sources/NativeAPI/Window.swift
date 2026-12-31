@@ -700,6 +700,10 @@ public class Window: NativeHandleObject {
     native_window_center(nativeHandle)
   }
 
+  public func centerOnActiveDisplay() -> Void {
+    native_window_center_on_active_display(nativeHandle)
+  }
+
   public func setTitle(_ title: String) -> Void {
     let titleCString = nativeapiStrdup(title)
     defer { nativeapiFree(titleCString) }

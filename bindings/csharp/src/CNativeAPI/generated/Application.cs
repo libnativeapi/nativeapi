@@ -10,6 +10,14 @@ using System.Threading;
 namespace CNativeAPI;
 
 [StructLayout(LayoutKind.Sequential)]
+public struct native_application_metadata_t
+{
+    public IntPtr identifier;
+    public IntPtr name;
+    public ulong icon;
+}
+
+[StructLayout(LayoutKind.Sequential)]
 public struct native_frontmost_application_t
 {
     public CULong process_id;
@@ -33,6 +41,8 @@ public struct native_application_event_t
         [FieldOffset(0)] public ReopenedData reopened;
         [FieldOffset(0)] public SystemShutdownData system_shutdown;
         [FieldOffset(0)] public SystemSessionChangedData system_session_changed;
+        [FieldOffset(0)] public RunningApplicationLaunchedData running_application_launched;
+        [FieldOffset(0)] public RunningApplicationTerminatedData running_application_terminated;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -78,6 +88,25 @@ public struct native_application_event_t
         public int session_change_reason;
         public int session_id;
     }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct RunningApplicationLaunchedData
+    {
+        public ulong application;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct RunningApplicationTerminatedData
+    {
+        public ulong application;
+    }
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct native_running_application_list_t
+{
+    public IntPtr running_applications;
+    public CLong count;
 }
 
 [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -123,6 +152,10 @@ public static partial class Interop
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool native_application_reset_icon();
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
     public static extern bool native_application_set_badge_label([MarshalAs(UnmanagedType.LPUTF8Str)] string? label);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
@@ -136,6 +169,10 @@ public static partial class Interop
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
     public static extern bool native_application_set_icon([MarshalAs(UnmanagedType.LPUTF8Str)] string? iconPath);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool native_application_set_icon_image(ulong image);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
@@ -162,7 +199,20 @@ public static partial class Interop
     public static extern bool native_application_show();
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool native_running_application_is_frontmost(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern CULong native_running_application_get_process_id(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern IntPtr native_application_get_log_file();
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr native_running_application_get_identifier(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr native_running_application_get_name(ulong self);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern int native_application_get_log_level();
@@ -177,7 +227,13 @@ public static partial class Interop
     public static extern int native_application_run_with_window(ulong window);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern native_application_metadata_t native_application_resolve_app_metadata([MarshalAs(UnmanagedType.LPUTF8Str)] string? identifierOrPath);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern native_frontmost_application_t native_application_get_frontmost_application();
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern native_running_application_list_t native_application_get_running_applications();
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern native_window_list_t native_application_get_all_windows();
@@ -187,6 +243,12 @@ public static partial class Interop
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern ulong native_application_get_primary_window();
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern ulong native_running_application_get_icon(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_application_metadata_free(ref native_application_metadata_t value);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void native_application_quit(int exitCode);
@@ -202,5 +264,11 @@ public static partial class Interop
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void native_frontmost_application_free(ref native_frontmost_application_t value);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_running_application_free(ulong handle);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_running_application_list_release(ref native_running_application_list_t list);
 }
 

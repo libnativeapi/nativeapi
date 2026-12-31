@@ -682,6 +682,12 @@ impl Window {
         }
     }
 
+    pub fn center_on_active_display(&self) {
+        unsafe {
+            cnativeapi::native_window_center_on_active_display(self.handle);
+        }
+    }
+
     pub fn set_title(&self, title: &str) {
         let title_native = CString::new(title).expect("string argument contains interior nul byte");
         unsafe {

@@ -25,6 +25,12 @@ public static partial class Interop
     public static extern ulong native_display_manager_add_listener(DisplayEventNativeCallback callback, IntPtr userData, ReleaseUserDataNativeCallback releaseUserData);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern ulong native_display_manager_get_display_at_cursor();
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern ulong native_display_manager_get_display_containing(native_point_t point);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern ulong native_display_manager_get_primary();
 }
 

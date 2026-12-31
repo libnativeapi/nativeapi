@@ -81,6 +81,39 @@ public enum SystemSessionChangeReason: CInt {
   }
 }
 
+public struct ApplicationMetadata {
+  public var identifier: String?
+  public var name: String?
+  public var icon: Image?
+
+  public init(identifier: String? = nil, name: String? = nil, icon: Image? = nil) {
+    self.identifier = identifier
+    self.name = name
+    self.icon = icon
+  }
+}
+
+extension ApplicationMetadata {
+  init(raw: native_application_metadata_t) {
+    self.init(identifier: raw.identifier.map { String(cString: $0) }, name: raw.name.map { String(cString: $0) }, icon: nativeapiOwned(raw.icon) { Image(nativeHandle: $0) })
+  }
+
+  func toRaw() -> native_application_metadata_t {
+    var raw = native_application_metadata_t()
+    raw.identifier = self.identifier.flatMap { nativeapiStrdup($0) }
+    raw.name = self.name.flatMap { nativeapiStrdup($0) }
+    raw.icon = self.icon?.nativeHandle ?? 0
+    return raw
+  }
+
+  static func releaseRaw(_ raw: inout native_application_metadata_t) {
+    nativeapiFree(raw.identifier)
+    raw.identifier = nil
+    nativeapiFree(raw.name)
+    raw.name = nil
+  }
+}
+
 public struct FrontmostApplication {
   public var processId: CUnsignedLong
   public var identifier: String?
@@ -126,6 +159,8 @@ public enum ApplicationEvent {
   case reopened(hasVisibleWindows: Bool)
   case systemShutdown(shutdownReason: SystemShutdownReason)
   case systemSessionChanged(sessionChangeReason: SystemSessionChangeReason, sessionId: CInt)
+  case runningApplicationLaunched(application: RunningApplication?)
+  case runningApplicationTerminated(application: RunningApplication?)
 
   init?(raw: native_application_event_t) {
     switch raw.type {
@@ -139,9 +174,43 @@ public enum ApplicationEvent {
     case NATIVE_APPLICATION_EVENT_TYPE_REOPENED: self = .reopened(hasVisibleWindows: raw.data.reopened.has_visible_windows)
     case NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_SHUTDOWN: self = .systemShutdown(shutdownReason: SystemShutdownReason(raw: raw.data.system_shutdown.shutdown_reason))
     case NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_SESSION_CHANGED: self = .systemSessionChanged(sessionChangeReason: SystemSessionChangeReason(raw: raw.data.system_session_changed.session_change_reason), sessionId: raw.data.system_session_changed.session_id)
+    case NATIVE_APPLICATION_EVENT_TYPE_RUNNING_APPLICATION_LAUNCHED: self = .runningApplicationLaunched(application: nativeapiOwned(raw.data.running_application_launched.application) { RunningApplication(nativeHandle: $0) })
+    case NATIVE_APPLICATION_EVENT_TYPE_RUNNING_APPLICATION_TERMINATED: self = .runningApplicationTerminated(application: nativeapiOwned(raw.data.running_application_terminated.application) { RunningApplication(nativeHandle: $0) })
     default: return nil
     }
   }
+}
+
+/// Owned handle to a native `RunningApplication`.
+public class RunningApplication: NativeHandleObject {
+  override func performReleaseNativeHandle() { native_running_application_free(nativeHandle) }
+
+  public var processId: CUnsignedLong {
+    return native_running_application_get_process_id(nativeHandle)
+  }
+
+  public var identifier: String? {
+    guard let value = native_running_application_get_identifier(nativeHandle) else { return nil }
+    defer { free_c_str(value) }
+    return String(cString: value)
+  }
+
+  public var name: String? {
+    guard let value = native_running_application_get_name(nativeHandle) else { return nil }
+    defer { free_c_str(value) }
+    return String(cString: value)
+  }
+
+  public var icon: Image? {
+    let handle = native_running_application_get_icon(nativeHandle)
+    guard handle != NATIVE_INVALID_IMAGE else { return nil }
+    return Image(nativeHandle: handle)
+  }
+
+  public var isFrontmost: Bool {
+    return native_running_application_is_frontmost(nativeHandle)
+  }
+
 }
 
 public final class Application: Sendable {
@@ -211,6 +280,14 @@ public final class Application: Sendable {
     let iconPathCString = nativeapiStrdup(iconPath)
     defer { nativeapiFree(iconPathCString) }
     return native_application_set_icon(iconPathCString)
+  }
+
+  public func setIconImage(_ image: Image?) -> Bool {
+    return native_application_set_icon_image(image?.nativeHandle ?? 0)
+  }
+
+  public func resetIcon() -> Bool {
+    return native_application_reset_icon()
   }
 
   public func setTerminateAfterLastWindowClosed(_ isEnabled: Bool) -> Bool {
@@ -285,6 +362,31 @@ public final class Application: Sendable {
     var raw = native_application_get_frontmost_application()
     let result = FrontmostApplication(raw: raw)
     native_frontmost_application_free(&raw)
+    return result
+  }
+
+  public func getRunningApplications() -> [RunningApplication] {
+    var list = native_application_get_running_applications()
+    var items: [RunningApplication] = []
+    if let buffer = list.running_applications {
+      for index in 0..<Int(list.count) {
+        let handle = buffer[index]
+        if handle != NATIVE_INVALID_RUNNING_APPLICATION {
+          items.append(RunningApplication(nativeHandle: handle))
+        }
+      }
+    }
+    // The handles now belong to `items`; free just the array.
+    native_running_application_list_release(&list)
+    return items
+  }
+
+  public func resolveAppMetadata(_ identifierOrPath: String) -> ApplicationMetadata {
+    let identifierOrPathCString = nativeapiStrdup(identifierOrPath)
+    defer { nativeapiFree(identifierOrPathCString) }
+    var raw = native_application_resolve_app_metadata(identifierOrPathCString)
+    let result = ApplicationMetadata(raw: raw)
+    native_application_metadata_free(&raw)
     return result
   }
 
