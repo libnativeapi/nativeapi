@@ -32,11 +32,13 @@ public enum Brightness: CInt {
 public enum TitleBarStyle: CInt {
   case normal = 0
   case hidden = 1
+  case compact = 2
 
   init(raw: native_title_bar_style_t) {
     switch raw {
     case NATIVE_TITLE_BAR_STYLE_NORMAL: self = .normal
     case NATIVE_TITLE_BAR_STYLE_HIDDEN: self = .hidden
+    case NATIVE_TITLE_BAR_STYLE_COMPACT: self = .compact
     default: self = .normal
     }
   }
@@ -276,6 +278,7 @@ public enum WindowEvent {
   case resignedKey(windowId: WindowId)
   case becameMain(windowId: WindowId)
   case resignedMain(windowId: WindowId)
+  case pasteRequested(windowId: WindowId)
 
   init?(raw: native_window_event_t) {
     switch raw.type {
@@ -303,6 +306,7 @@ public enum WindowEvent {
     case NATIVE_WINDOW_EVENT_TYPE_RESIGNED_KEY: self = .resignedKey(windowId: raw.window_id)
     case NATIVE_WINDOW_EVENT_TYPE_BECAME_MAIN: self = .becameMain(windowId: raw.window_id)
     case NATIVE_WINDOW_EVENT_TYPE_RESIGNED_MAIN: self = .resignedMain(windowId: raw.window_id)
+    case NATIVE_WINDOW_EVENT_TYPE_PASTE_REQUESTED: self = .pasteRequested(windowId: raw.window_id)
     default: return nil
     }
   }
@@ -744,6 +748,42 @@ public class Window: NativeHandleObject {
 
   public static func isCornerPreferenceSupported() -> Bool {
     return native_window_is_corner_preference_supported()
+  }
+
+  public func setCornerRadius(_ radius: Double) -> Bool {
+    return native_window_set_corner_radius(nativeHandle, radius)
+  }
+
+  public var cornerRadius: Double {
+    return native_window_get_corner_radius(nativeHandle)
+  }
+
+  public var hasAttachedSheet: Bool {
+    return native_window_has_attached_sheet(nativeHandle)
+  }
+
+  public func setAccessibilityTitle(_ title: String) -> Void {
+    let titleCString = nativeapiStrdup(title)
+    defer { nativeapiFree(titleCString) }
+    native_window_set_accessibility_title(nativeHandle, titleCString)
+  }
+
+  public var accessibilityTitle: String? {
+    guard let value = native_window_get_accessibility_title(nativeHandle) else { return nil }
+    defer { free_c_str(value) }
+    return String(cString: value)
+  }
+
+  public func setCloseButtonAccessibilityIdentifier(_ identifier: String) -> Void {
+    let identifierCString = nativeapiStrdup(identifier)
+    defer { nativeapiFree(identifierCString) }
+    native_window_set_close_button_accessibility_identifier(nativeHandle, identifierCString)
+  }
+
+  public var closeButtonAccessibilityIdentifier: String? {
+    guard let value = native_window_get_close_button_accessibility_identifier(nativeHandle) else { return nil }
+    defer { free_c_str(value) }
+    return String(cString: value)
   }
 
   public func setContentUnderTitleBar(_ isContentUnderTitleBar: Bool) -> Bool {

@@ -4853,7 +4853,7 @@
             "notes": [
               {
                 "kind": "note",
-                "text": "Platform availability:\n- macOS: ❌ Not supported - Always returns false\n- Windows: ✅ Supported on Windows 11 build 22000 and later - DWM corner preference\n- Linux: ❌ Not supported - Always returns false\n- Android: ❌ Not applicable - Always returns false\n- iOS: ❌ Not applicable - Always returns false\n- OpenHarmony: ⚠️ Child windows use public SDK corner radii: square 0, RoundSmall 4 vp and Round 8 vp. Default restores the radius read before this library's first request; it does not re-enter changing system policy. Main windows and invalid/dead wrappers return false. UI calls report submission; workers wait for SDK success. The shared preference record changes only on successful completion. An overlapping request returns false."
+                "text": "Platform availability:\n- macOS: ✅ Supported - Configures the window content view's layer corner radius with continuous corner curve (`kCACornerCurveContinuous`) and masks-to-bounds (Default resets to system corners, DoNotRound sets 0, RoundSmall sets 6 pt, Round sets 10 pt) and invalidates the window shadow.\n- Windows: ✅ Supported on Windows 11 build 22000 and later - DWM corner preference\n- Linux: ❌ Not supported - Always returns false\n- Android: ❌ Not applicable - Always returns false\n- iOS: ❌ Not applicable - Always returns false\n- OpenHarmony: ⚠️ Child windows use public SDK corner radii: square 0, RoundSmall 4 vp and Round 8 vp. Default restores the radius read before this library's first request; it does not re-enter changing system policy. Main windows and invalid/dead wrappers return false. UI calls report submission; workers wait for SDK success. The shared preference record changes only on successful completion. An overlapping request returns false."
               }
             ]
           },
@@ -4946,7 +4946,7 @@
           "kind": "static",
           "doc": {
             "summary": "Checks if this platform supports window corner preferences.",
-            "returns": "true on supported Windows versions or an initialized OpenHarmony Window.SessionManager host; false elsewhere.",
+            "returns": "true on macOS, supported Windows versions, or an initialized OpenHarmony Window.SessionManager host; false elsewhere.",
             "notes": [
               {
                 "kind": "see",
@@ -4986,6 +4986,360 @@
             "swift": {
               "name": "isCornerPreferenceSupported",
               "signature": "static func isCornerPreferenceSupported() -> Bool"
+            }
+          }
+        },
+        {
+          "key": "Window::SetCornerRadius",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets an explicit corner radius for the window in logical points.",
+            "details": "Pass `0.0` to remove explicit corner rounding. Negative or non-finite values are rejected and return `false`.",
+            "params": [
+              {
+                "name": "radius",
+                "text": "Corner radius in logical points (>= 0.0)."
+              }
+            ],
+            "returns": "true if the corner radius was applied; false if unsupported, the native window no longer exists, or `radius` is negative or non-finite.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Applies layer corner radius with continuous corner curve and masks-to-bounds on the window's content view and invalidates the window shadow.\n- Windows: ❌ Not supported - Always returns false; use SetCornerPreference().\n- Linux: ❌ Not supported - Always returns false.\n- Android: ❌ Not applicable - Always returns false.\n- iOS: ❌ Not applicable - Always returns false.\n- OpenHarmony: ❌ Not supported - Always returns false; use SetCornerPreference()."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetCornerRadius",
+              "signature": "bool SetCornerRadius(double radius)"
+            },
+            "csharp": {
+              "name": "SetCornerRadius",
+              "signature": "public bool SetCornerRadius(double radius)"
+            },
+            "dart": {
+              "name": "setCornerRadius",
+              "signature": "bool setCornerRadius(double radius)"
+            },
+            "go": {
+              "name": "SetCornerRadius",
+              "signature": "func (w *Window) SetCornerRadius(radius float64) error"
+            },
+            "js": {
+              "name": "setCornerRadius",
+              "signature": "setCornerRadius(radius: number): boolean"
+            },
+            "python": {
+              "name": "set_corner_radius",
+              "signature": "def set_corner_radius(self, radius: float) -> bool:"
+            },
+            "rust": {
+              "name": "set_corner_radius",
+              "signature": "pub fn set_corner_radius(&self, radius: f64) -> bool"
+            },
+            "swift": {
+              "name": "setCornerRadius",
+              "signature": "func setCornerRadius(_ radius: Double) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "Window::GetCornerRadius",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the explicit corner radius applied to this window in logical points.",
+            "returns": "Corner radius in logical points, or 0.0 when unset or unsupported.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetCornerRadius() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetCornerRadius",
+              "signature": "double GetCornerRadius() const"
+            },
+            "csharp": {
+              "name": "CornerRadius",
+              "signature": "public double CornerRadius"
+            },
+            "dart": {
+              "name": "cornerRadius",
+              "signature": "double get cornerRadius"
+            },
+            "go": {
+              "name": "CornerRadius",
+              "signature": "func (w *Window) CornerRadius() float64"
+            },
+            "js": {
+              "name": "cornerRadius",
+              "signature": "get cornerRadius(): number"
+            },
+            "python": {
+              "name": "corner_radius",
+              "signature": "@property\ndef corner_radius(self) -> float:"
+            },
+            "rust": {
+              "name": "corner_radius",
+              "signature": "pub fn corner_radius(&self) -> f64"
+            },
+            "swift": {
+              "name": "cornerRadius",
+              "signature": "var cornerRadius: Double"
+            }
+          }
+        },
+        {
+          "key": "Window::HasAttachedSheet",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks whether this window currently has an attached modal sheet.",
+            "details": "Useful for floating or non-activating panels to avoid auto-hiding on blur while a file dialog or modal sheet is attached to the window.",
+            "returns": "true if an attached sheet is currently open on this window; false otherwise or on unsupported platforms.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Reads `NSWindow.attachedSheet != nil`.\n- Windows: ❌ Not applicable - Always returns false.\n- Linux: ❌ Not applicable - Always returns false.\n- Android: ❌ Not applicable - Always returns false.\n- iOS: ❌ Not applicable - Always returns false.\n- OpenHarmony: ❌ Not applicable - Always returns false."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "HasAttachedSheet",
+              "signature": "bool HasAttachedSheet() const"
+            },
+            "csharp": {
+              "name": "HasAttachedSheet",
+              "signature": "public bool HasAttachedSheet"
+            },
+            "dart": {
+              "name": "hasAttachedSheet",
+              "signature": "bool get hasAttachedSheet"
+            },
+            "go": {
+              "name": "HasAttachedSheet",
+              "signature": "func (w *Window) HasAttachedSheet() bool"
+            },
+            "js": {
+              "name": "hasAttachedSheet",
+              "signature": "get hasAttachedSheet(): boolean"
+            },
+            "python": {
+              "name": "has_attached_sheet",
+              "signature": "@property\ndef has_attached_sheet(self) -> bool:"
+            },
+            "rust": {
+              "name": "has_attached_sheet",
+              "signature": "pub fn has_attached_sheet(&self) -> bool"
+            },
+            "swift": {
+              "name": "hasAttachedSheet",
+              "signature": "var hasAttachedSheet: Bool"
+            }
+          }
+        },
+        {
+          "key": "Window::SetAccessibilityTitle",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets the accessibility title exposed for this window to assistive technologies and UI automation tools.",
+            "params": [
+              {
+                "name": "title",
+                "text": "The accessibility title string (UTF-8)."
+              }
+            ],
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Calls `NSWindow.setAccessibilityTitle:`.\n- Windows: ⚠️ Stored only - Recorded for GetAccessibilityTitle(); Win32 windows expose their window title to UI Automation.\n- Linux: ✅ Supported - Updates GTK 4 `GTK_ACCESSIBLE_PROPERTY_LABEL` or GTK 3 `atk_object_set_name`.\n- Android: ❌ Not applicable - Always ignored.\n- iOS: ❌ Not applicable - Always ignored.\n- OpenHarmony: ❌ Not applicable - Always ignored."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetAccessibilityTitle",
+              "signature": "void SetAccessibilityTitle(std::string title)"
+            },
+            "csharp": {
+              "name": "SetAccessibilityTitle",
+              "signature": "public void SetAccessibilityTitle(string title)"
+            },
+            "dart": {
+              "name": "accessibilityTitle",
+              "signature": "set accessibilityTitle(String value)"
+            },
+            "go": {
+              "name": "SetAccessibilityTitle",
+              "signature": "func (w *Window) SetAccessibilityTitle(title string)"
+            },
+            "js": {
+              "name": "setAccessibilityTitle",
+              "signature": "setAccessibilityTitle(title: string): void"
+            },
+            "python": {
+              "name": "set_accessibility_title",
+              "signature": "def set_accessibility_title(self, title: str) -> None:\n@accessibility_title.setter\ndef accessibility_title(self, value: str) -> None:"
+            },
+            "rust": {
+              "name": "set_accessibility_title",
+              "signature": "pub fn set_accessibility_title(&self, title: &str)"
+            },
+            "swift": {
+              "name": "setAccessibilityTitle",
+              "signature": "func setAccessibilityTitle(_ title: String) -> Void"
+            }
+          }
+        },
+        {
+          "key": "Window::GetAccessibilityTitle",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the accessibility title of this window.",
+            "returns": "The accessibility title, or an empty string when unset or unsupported.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetAccessibilityTitle() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetAccessibilityTitle",
+              "signature": "std::string GetAccessibilityTitle() const"
+            },
+            "csharp": {
+              "name": "AccessibilityTitle",
+              "signature": "public string? AccessibilityTitle"
+            },
+            "dart": {
+              "name": "accessibilityTitle",
+              "signature": "String? get accessibilityTitle"
+            },
+            "go": {
+              "name": "AccessibilityTitle",
+              "signature": "func (w *Window) AccessibilityTitle() string"
+            },
+            "js": {
+              "name": "accessibilityTitle",
+              "signature": "get accessibilityTitle(): string"
+            },
+            "python": {
+              "name": "accessibility_title",
+              "signature": "@property\ndef accessibility_title(self) -> str:"
+            },
+            "rust": {
+              "name": "accessibility_title",
+              "signature": "pub fn accessibility_title(&self) -> Option<String>"
+            },
+            "swift": {
+              "name": "accessibilityTitle",
+              "signature": "var accessibilityTitle: String?"
+            }
+          }
+        },
+        {
+          "key": "Window::SetCloseButtonAccessibilityIdentifier",
+          "kind": "method",
+          "doc": {
+            "summary": "Sets the accessibility identifier of the window's standard close button.",
+            "params": [
+              {
+                "name": "identifier",
+                "text": "The accessibility identifier string (UTF-8)."
+              }
+            ],
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Sets `accessibilityIdentifier` on `[NSWindow standardWindowButton:NSWindowCloseButton]`.\n- Windows: ❌ Not applicable - Always ignored.\n- Linux: ❌ Not applicable - Always ignored.\n- Android: ❌ Not applicable - Always ignored.\n- iOS: ❌ Not applicable - Always ignored.\n- OpenHarmony: ❌ Not applicable - Always ignored."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetCloseButtonAccessibilityIdentifier",
+              "signature": "void SetCloseButtonAccessibilityIdentifier(std::string identifier)"
+            },
+            "csharp": {
+              "name": "SetCloseButtonAccessibilityIdentifier",
+              "signature": "public void SetCloseButtonAccessibilityIdentifier(string identifier)"
+            },
+            "dart": {
+              "name": "closeButtonAccessibilityIdentifier",
+              "signature": "set closeButtonAccessibilityIdentifier(String value)"
+            },
+            "go": {
+              "name": "SetCloseButtonAccessibilityIdentifier",
+              "signature": "func (w *Window) SetCloseButtonAccessibilityIdentifier(identifier string)"
+            },
+            "js": {
+              "name": "setCloseButtonAccessibilityIdentifier",
+              "signature": "setCloseButtonAccessibilityIdentifier(identifier: string): void"
+            },
+            "python": {
+              "name": "set_close_button_accessibility_identifier",
+              "signature": "def set_close_button_accessibility_identifier(self, identifier: str) -> None:\n@close_button_accessibility_identifier.setter\ndef close_button_accessibility_identifier(self, value: str) -> None:"
+            },
+            "rust": {
+              "name": "set_close_button_accessibility_identifier",
+              "signature": "pub fn set_close_button_accessibility_identifier(&self, identifier: &str)"
+            },
+            "swift": {
+              "name": "setCloseButtonAccessibilityIdentifier",
+              "signature": "func setCloseButtonAccessibilityIdentifier(_ identifier: String) -> Void"
+            }
+          }
+        },
+        {
+          "key": "Window::GetCloseButtonAccessibilityIdentifier",
+          "kind": "method",
+          "doc": {
+            "summary": "Gets the accessibility identifier of the window's standard close button.",
+            "returns": "The close button accessibility identifier, or an empty string when unset or unsupported.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "SetCloseButtonAccessibilityIdentifier() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetCloseButtonAccessibilityIdentifier",
+              "signature": "std::string GetCloseButtonAccessibilityIdentifier() const"
+            },
+            "csharp": {
+              "name": "CloseButtonAccessibilityIdentifier",
+              "signature": "public string? CloseButtonAccessibilityIdentifier"
+            },
+            "dart": {
+              "name": "closeButtonAccessibilityIdentifier",
+              "signature": "String? get closeButtonAccessibilityIdentifier"
+            },
+            "go": {
+              "name": "CloseButtonAccessibilityIdentifier",
+              "signature": "func (w *Window) CloseButtonAccessibilityIdentifier() string"
+            },
+            "js": {
+              "name": "closeButtonAccessibilityIdentifier",
+              "signature": "get closeButtonAccessibilityIdentifier(): string"
+            },
+            "python": {
+              "name": "close_button_accessibility_identifier",
+              "signature": "@property\ndef close_button_accessibility_identifier(self) -> str:"
+            },
+            "rust": {
+              "name": "close_button_accessibility_identifier",
+              "signature": "pub fn close_button_accessibility_identifier(&self) -> Option<String>"
+            },
+            "swift": {
+              "name": "closeButtonAccessibilityIdentifier",
+              "signature": "var closeButtonAccessibilityIdentifier: String?"
             }
           }
         },
@@ -8474,6 +8828,48 @@
             "swift": {
               "name": "hidden",
               "signature": "case hidden = 1"
+            }
+          }
+        },
+        {
+          "key": "TitleBarStyle::Compact",
+          "kind": "variant",
+          "doc": {
+            "summary": "Compact transparent title bar with integrated toolbar styling.",
+            "details": "- macOS: configures a transparent, title-hidden full-size content window with `NSWindowToolbarStyleUnifiedCompact`, `NSTitlebarSeparatorStyleNone`, a borderless `NSToolbar` (`showsBaselineSeparator = NO`), visible window control buttons by default, and full-screen presentation options including `NSApplicationPresentationAutoHideToolbar`.\n- Windows / Linux / OpenHarmony / WASI: behaves like Hidden (content reaches the top edge for custom chrome) while preserving Compact from GetTitleBarStyle()."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Compact",
+              "signature": "Compact = 2"
+            },
+            "csharp": {
+              "name": "TitleBarStyle.Compact",
+              "signature": "Compact = 2"
+            },
+            "dart": {
+              "name": "TitleBarStyle.compact",
+              "signature": "compact(2)"
+            },
+            "go": {
+              "name": "TitleBarStyleCompact",
+              "signature": "const TitleBarStyleCompact TitleBarStyle = 2"
+            },
+            "js": {
+              "name": "TitleBarStyle.Compact",
+              "signature": "Compact: 2"
+            },
+            "python": {
+              "name": "COMPACT",
+              "signature": "COMPACT = 2"
+            },
+            "rust": {
+              "name": "TitleBarStyle::Compact",
+              "signature": "Compact = 2"
+            },
+            "swift": {
+              "name": "compact",
+              "signature": "case compact = 2"
             }
           }
         }
@@ -12563,6 +12959,54 @@
             "swift": {
               "name": "resignedMain",
               "signature": "case resignedMain(windowId: WindowId)"
+            }
+          }
+        },
+        {
+          "key": "WindowPasteRequestedEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "Event emitted when the user invokes the system paste shortcut (Cmd+V on macOS, Ctrl+V on Windows and Linux) while this window is focused and keyboard focus is not inside an editable text input.",
+            "details": "Allows application layers to handle pasting clipboard images or structured payloads when no text editor has focus. Subscribe on the Window instance via Window::AddListener<WindowPasteRequestedEvent>().",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Emitted on Cmd+V key-down when this window is key and firstResponder is not an active text input (`NSText` / editable `NSTextField`).\n- Windows: ✅ Fully supported - Emitted on Ctrl+V `WM_KEYDOWN` when keyboard focus is not inside an `EDIT` / `RichEdit` control.\n- Linux: ✅ Fully supported - Emitted on Ctrl+V key-press when window focus is not inside a `GtkEditable` or `GtkTextView`.\n- Android: ❌ Not applicable - Never emitted.\n- iOS: ❌ Not applicable - Never emitted.\n- OpenHarmony: ❌ Not applicable - Never emitted."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "WindowPasteRequestedEvent",
+              "signature": "class WindowPasteRequestedEvent : public WindowEvent"
+            },
+            "csharp": {
+              "name": "WindowEvent.PasteRequested",
+              "signature": "public sealed record PasteRequested(uint WindowId) : WindowEvent;"
+            },
+            "dart": {
+              "name": "WindowPasteRequestedEvent",
+              "signature": "final class WindowPasteRequestedEvent extends WindowEvent"
+            },
+            "go": {
+              "name": "WindowEventPasteRequested",
+              "signature": "const WindowEventPasteRequested WindowEventType = 24"
+            },
+            "js": {
+              "name": "Extract<WindowEvent, { type: \"pasteRequested\" }>",
+              "signature": "| { type: \"pasteRequested\"; windowId: WindowId }"
+            },
+            "python": {
+              "name": "WindowPasteRequestedEvent",
+              "signature": "@dataclass(frozen=True)\nclass WindowPasteRequestedEvent(WindowEvent):"
+            },
+            "rust": {
+              "name": "WindowEvent::PasteRequested",
+              "signature": "PasteRequested { window_id: WindowId }"
+            },
+            "swift": {
+              "name": "pasteRequested",
+              "signature": "case pasteRequested(windowId: WindowId)"
             }
           }
         }

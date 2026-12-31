@@ -275,6 +275,13 @@ sealed class WindowEvent {
             .value) {
       return WindowResignedMainEvent(windowId: raw.window_id);
     }
+    if (raw.typeAsInt ==
+        c
+            .native_window_event_type_t
+            .NATIVE_WINDOW_EVENT_TYPE_PASTE_REQUESTED
+            .value) {
+      return WindowPasteRequestedEvent(windowId: raw.window_id);
+    }
     return null;
   }
 }
@@ -753,6 +760,25 @@ final class WindowBecameMainEvent extends WindowEvent {
 final class WindowResignedMainEvent extends WindowEvent {
   /// Creates a [WindowResignedMainEvent].
   const WindowResignedMainEvent({required this.windowId});
+
+  @override
+  final WindowId windowId;
+}
+
+/// Event emitted when the user invokes the system paste shortcut (Cmd+V on macOS, Ctrl+V on Windows and Linux) while this window is focused and keyboard focus is not inside an editable text input.
+///
+/// Allows application layers to handle pasting clipboard images or structured payloads when no text editor has focus. Subscribe on the Window instance via Window::AddListener&lt;WindowPasteRequestedEvent&gt;().
+///
+/// **Note:** Platform availability:
+/// - macOS: ✅ Fully supported - Emitted on Cmd+V key-down when this window is key and firstResponder is not an active text input (`NSText` / editable `NSTextField`).
+/// - Windows: ✅ Fully supported - Emitted on Ctrl+V `WM_KEYDOWN` when keyboard focus is not inside an `EDIT` / `RichEdit` control.
+/// - Linux: ✅ Fully supported - Emitted on Ctrl+V key-press when window focus is not inside a `GtkEditable` or `GtkTextView`.
+/// - Android: ❌ Not applicable - Never emitted.
+/// - iOS: ❌ Not applicable - Never emitted.
+/// - OpenHarmony: ❌ Not applicable - Never emitted.
+final class WindowPasteRequestedEvent extends WindowEvent {
+  /// Creates a [WindowPasteRequestedEvent].
+  const WindowPasteRequestedEvent({required this.windowId});
 
   @override
   final WindowId windowId;
@@ -2030,7 +2056,7 @@ class Window extends NativeHandle {
   /// Returns: true if the native compositor accepted the preference; false if unsupported, invalid, or the native window no longer exists. A failed call leaves the previous preference unchanged.
   ///
   /// **Note:** Platform availability:
-  /// - macOS: ❌ Not supported - Always returns false
+  /// - macOS: ✅ Supported - Configures the window content view's layer corner radius with continuous corner curve (`kCACornerCurveContinuous`) and masks-to-bounds (Default resets to system corners, DoNotRound sets 0, RoundSmall sets 6 pt, Round sets 10 pt) and invalidates the window shadow.
   /// - Windows: ✅ Supported on Windows 11 build 22000 and later - DWM corner preference
   /// - Linux: ❌ Not supported - Always returns false
   /// - Android: ❌ Not applicable - Always returns false
@@ -2054,11 +2080,114 @@ class Window extends NativeHandle {
 
   /// Checks if this platform supports window corner preferences.
   ///
-  /// Returns: true on supported Windows versions or an initialized OpenHarmony Window.SessionManager host; false elsewhere.
+  /// Returns: true on macOS, supported Windows versions, or an initialized OpenHarmony Window.SessionManager host; false elsewhere.
   ///
   /// **See also:** SetCornerPreference() for platform availability.
   static bool isCornerPreferenceSupported() {
     return c.native_window_is_corner_preference_supported();
+  }
+
+  /// Sets an explicit corner radius for the window in logical points.
+  ///
+  /// Pass `0.0` to remove explicit corner rounding. Negative or non-finite values are rejected and return `false`.
+  ///
+  /// - `radius`: Corner radius in logical points (&gt;= 0.0).
+  ///
+  /// Returns: true if the corner radius was applied; false if unsupported, the native window no longer exists, or `radius` is negative or non-finite.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Applies layer corner radius with continuous corner curve and masks-to-bounds on the window's content view and invalidates the window shadow.
+  /// - Windows: ❌ Not supported - Always returns false; use SetCornerPreference().
+  /// - Linux: ❌ Not supported - Always returns false.
+  /// - Android: ❌ Not applicable - Always returns false.
+  /// - iOS: ❌ Not applicable - Always returns false.
+  /// - OpenHarmony: ❌ Not supported - Always returns false; use SetCornerPreference().
+  bool setCornerRadius(double radius) {
+    return c.native_window_set_corner_radius(nativeHandle, radius);
+  }
+
+  /// Gets the explicit corner radius applied to this window in logical points.
+  ///
+  /// Returns: Corner radius in logical points, or 0.0 when unset or unsupported.
+  ///
+  /// **See also:** SetCornerRadius() for platform availability.
+  double get cornerRadius {
+    return c.native_window_get_corner_radius(nativeHandle);
+  }
+
+  /// Checks whether this window currently has an attached modal sheet.
+  ///
+  /// Useful for floating or non-activating panels to avoid auto-hiding on blur while a file dialog or modal sheet is attached to the window.
+  ///
+  /// Returns: true if an attached sheet is currently open on this window; false otherwise or on unsupported platforms.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Reads `NSWindow.attachedSheet != nil`.
+  /// - Windows: ❌ Not applicable - Always returns false.
+  /// - Linux: ❌ Not applicable - Always returns false.
+  /// - Android: ❌ Not applicable - Always returns false.
+  /// - iOS: ❌ Not applicable - Always returns false.
+  /// - OpenHarmony: ❌ Not applicable - Always returns false.
+  bool get hasAttachedSheet {
+    return c.native_window_has_attached_sheet(nativeHandle);
+  }
+
+  /// Sets the accessibility title exposed for this window to assistive technologies and UI automation tools.
+  ///
+  /// - `value`: The accessibility title string (UTF-8).
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Calls `NSWindow.setAccessibilityTitle:`.
+  /// - Windows: ⚠️ Stored only - Recorded for GetAccessibilityTitle(); Win32 windows expose their window title to UI Automation.
+  /// - Linux: ✅ Supported - Updates GTK 4 `GTK_ACCESSIBLE_PROPERTY_LABEL` or GTK 3 `atk_object_set_name`.
+  /// - Android: ❌ Not applicable - Always ignored.
+  /// - iOS: ❌ Not applicable - Always ignored.
+  /// - OpenHarmony: ❌ Not applicable - Always ignored.
+  set accessibilityTitle(String value) {
+    final valueNative = value.toNativeUtf8().cast<ffi.Char>();
+    c.native_window_set_accessibility_title(nativeHandle, valueNative);
+    pkg_ffi.calloc.free(valueNative);
+  }
+
+  /// Gets the accessibility title of this window.
+  ///
+  /// Returns: The accessibility title, or an empty string when unset or unsupported.
+  ///
+  /// **See also:** SetAccessibilityTitle() for platform availability.
+  String? get accessibilityTitle {
+    final resultPointer = c.native_window_get_accessibility_title(nativeHandle);
+    return NativeFfi.consumeCString(resultPointer);
+  }
+
+  /// Sets the accessibility identifier of the window's standard close button.
+  ///
+  /// - `value`: The accessibility identifier string (UTF-8).
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Sets `accessibilityIdentifier` on `[NSWindow standardWindowButton:NSWindowCloseButton]`.
+  /// - Windows: ❌ Not applicable - Always ignored.
+  /// - Linux: ❌ Not applicable - Always ignored.
+  /// - Android: ❌ Not applicable - Always ignored.
+  /// - iOS: ❌ Not applicable - Always ignored.
+  /// - OpenHarmony: ❌ Not applicable - Always ignored.
+  set closeButtonAccessibilityIdentifier(String value) {
+    final valueNative = value.toNativeUtf8().cast<ffi.Char>();
+    c.native_window_set_close_button_accessibility_identifier(
+      nativeHandle,
+      valueNative,
+    );
+    pkg_ffi.calloc.free(valueNative);
+  }
+
+  /// Gets the accessibility identifier of the window's standard close button.
+  ///
+  /// Returns: The close button accessibility identifier, or an empty string when unset or unsupported.
+  ///
+  /// **See also:** SetCloseButtonAccessibilityIdentifier() for platform availability.
+  String? get closeButtonAccessibilityIdentifier {
+    final resultPointer = c
+        .native_window_get_close_button_accessibility_identifier(nativeHandle);
+    return NativeFfi.consumeCString(resultPointer);
   }
 
   /// Lets the content area take in the title bar, which becomes a transparent overlay above it.

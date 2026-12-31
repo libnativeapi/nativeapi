@@ -786,6 +786,64 @@ napi_value Js_native_window_is_corner_preference_supported(napi_env env, napi_ca
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_window_set_corner_radius(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  double p0 = {}; NATIVEAPI_CHECK(GetNumber(env, args[1], &p0));
+  auto result = OnMainThread([&] { return native_window_set_corner_radius(self, p0); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_window_get_corner_radius(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_window_get_corner_radius(self); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
+napi_value Js_native_window_has_attached_sheet(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_window_has_attached_sheet(self); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_window_set_accessibility_title(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  Arena arena;
+  NATIVEAPI_SELF;
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[1], arena, &p0));
+  OnMainThread([&] { return native_window_set_accessibility_title(self, p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_window_get_accessibility_title(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_window_get_accessibility_title(self); });
+  Value value = Value::String(result ? result : "");
+  free_c_str(result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_window_set_close_button_accessibility_identifier(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  Arena arena;
+  NATIVEAPI_SELF;
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[1], arena, &p0));
+  OnMainThread([&] { return native_window_set_close_button_accessibility_identifier(self, p0); });
+  return Undefined(env);
+}
+
+napi_value Js_native_window_get_close_button_accessibility_identifier(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_window_get_close_button_accessibility_identifier(self); });
+  Value value = Value::String(result ? result : "");
+  free_c_str(result);
+  return value.ToJs(env);
+}
+
 napi_value Js_native_window_set_content_under_title_bar(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   NATIVEAPI_SELF;
@@ -1385,6 +1443,13 @@ void RegisterWindow(napi_env env, napi_value exports) {
   Export(env, exports, "native_window_set_corner_preference", Js_native_window_set_corner_preference);
   Export(env, exports, "native_window_get_corner_preference", Js_native_window_get_corner_preference);
   Export(env, exports, "native_window_is_corner_preference_supported", Js_native_window_is_corner_preference_supported);
+  Export(env, exports, "native_window_set_corner_radius", Js_native_window_set_corner_radius);
+  Export(env, exports, "native_window_get_corner_radius", Js_native_window_get_corner_radius);
+  Export(env, exports, "native_window_has_attached_sheet", Js_native_window_has_attached_sheet);
+  Export(env, exports, "native_window_set_accessibility_title", Js_native_window_set_accessibility_title);
+  Export(env, exports, "native_window_get_accessibility_title", Js_native_window_get_accessibility_title);
+  Export(env, exports, "native_window_set_close_button_accessibility_identifier", Js_native_window_set_close_button_accessibility_identifier);
+  Export(env, exports, "native_window_get_close_button_accessibility_identifier", Js_native_window_get_close_button_accessibility_identifier);
   Export(env, exports, "native_window_set_content_under_title_bar", Js_native_window_set_content_under_title_bar);
   Export(env, exports, "native_window_is_content_under_title_bar", Js_native_window_is_content_under_title_bar);
   Export(env, exports, "native_window_is_content_under_title_bar_supported", Js_native_window_is_content_under_title_bar_supported);

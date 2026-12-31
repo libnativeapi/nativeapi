@@ -6291,6 +6291,8 @@ const (
 	ViewEventTextViewContentHeightChanged ViewEventType = 13
 	ViewEventTextViewPasteRequested       ViewEventType = 14
 	ViewEventFrameNotification            ViewEventType = 15
+	ViewEventMouseEntered                 ViewEventType = 16
+	ViewEventMouseExited                  ViewEventType = 17
 )
 
 // ViewEvent copies an event payload. Handle fields are borrowed until the callback returns.
@@ -6368,6 +6370,8 @@ func fromCViewEvent(raw *C.native_view_event_t) ViewEvent {
 		value.RequestedStage = ViewFrameStage(C.go_native_view_event_t_frame_notification_RequestedStage(raw))
 		value.ReachedStage = ViewFrameStage(C.go_native_view_event_t_frame_notification_ReachedStage(raw))
 		value.Status = ViewFrameNotificationStatus(C.go_native_view_event_t_frame_notification_Status(raw))
+	case ViewEventMouseEntered:
+	case ViewEventMouseExited:
 	}
 	return value
 }
@@ -8576,8 +8580,9 @@ const (
 type TitleBarStyle int32
 
 const (
-	TitleBarStyleNormal TitleBarStyle = 0
-	TitleBarStyleHidden TitleBarStyle = 1
+	TitleBarStyleNormal  TitleBarStyle = 0
+	TitleBarStyleHidden  TitleBarStyle = 1
+	TitleBarStyleCompact TitleBarStyle = 2
 )
 
 type WindowDockSide int32
@@ -8698,6 +8703,7 @@ const (
 	WindowEventResignedKey           WindowEventType = 21
 	WindowEventBecameMain            WindowEventType = 22
 	WindowEventResignedMain          WindowEventType = 23
+	WindowEventPasteRequested        WindowEventType = 24
 )
 
 // WindowEvent copies an event payload. Handle fields are borrowed until the callback returns.
@@ -8755,6 +8761,7 @@ func fromCWindowEvent(raw *C.native_window_event_t) WindowEvent {
 	case WindowEventResignedKey:
 	case WindowEventBecameMain:
 	case WindowEventResignedMain:
+	case WindowEventPasteRequested:
 	}
 	return value
 }
@@ -9240,6 +9247,41 @@ func (w *Window) CornerPreference() WindowCornerPreference {
 func WindowIsCornerPreferenceSupported() bool {
 	result := C.native_window_is_corner_preference_supported()
 	return bool(result)
+}
+func (w *Window) SetCornerRadius(radius float64) error {
+	result := C.native_window_set_corner_radius(C.native_window_t(w.nativeHandleValue()), C.double(radius))
+	if !bool(result) {
+		return nativeError("Window.SetCornerRadius")
+	}
+	return nil
+}
+func (w *Window) CornerRadius() float64 {
+	result := C.native_window_get_corner_radius(C.native_window_t(w.nativeHandleValue()))
+	return float64(result)
+}
+func (w *Window) HasAttachedSheet() bool {
+	result := C.native_window_has_attached_sheet(C.native_window_t(w.nativeHandleValue()))
+	return bool(result)
+}
+func (w *Window) SetAccessibilityTitle(title string) {
+	cArg0 := C.CString(title)
+	defer C.free(unsafe.Pointer(cArg0))
+	C.native_window_set_accessibility_title(C.native_window_t(w.nativeHandleValue()), cArg0)
+}
+func (w *Window) AccessibilityTitle() string {
+	result := C.native_window_get_accessibility_title(C.native_window_t(w.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (w *Window) SetCloseButtonAccessibilityIdentifier(identifier string) {
+	cArg0 := C.CString(identifier)
+	defer C.free(unsafe.Pointer(cArg0))
+	C.native_window_set_close_button_accessibility_identifier(C.native_window_t(w.nativeHandleValue()), cArg0)
+}
+func (w *Window) CloseButtonAccessibilityIdentifier() string {
+	result := C.native_window_get_close_button_accessibility_identifier(C.native_window_t(w.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
 }
 func (w *Window) SetContentUnderTitleBar(isContentUnderTitleBar bool) error {
 	result := C.native_window_set_content_under_title_bar(C.native_window_t(w.nativeHandleValue()), C.bool(isContentUnderTitleBar))

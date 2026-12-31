@@ -21,6 +21,7 @@ public enum TitleBarStyle
 {
     Normal = 0,
     Hidden = 1,
+    Compact = 2,
 }
 
 public enum WindowDockSide
@@ -134,6 +135,7 @@ public abstract record WindowEvent
     public sealed record ResignedKey(uint WindowId) : WindowEvent;
     public sealed record BecameMain(uint WindowId) : WindowEvent;
     public sealed record ResignedMain(uint WindowId) : WindowEvent;
+    public sealed record PasteRequested(uint WindowId) : WindowEvent;
 
     internal static WindowEvent? FromRaw(in native_window_event_t raw)
     {
@@ -163,6 +165,7 @@ public abstract record WindowEvent
             case 21: return new ResignedKey(raw.window_id);
             case 22: return new BecameMain(raw.window_id);
             case 23: return new ResignedMain(raw.window_id);
+            case 24: return new PasteRequested(raw.window_id);
             default: return null;
         }
     }
@@ -509,6 +512,20 @@ public sealed partial class Window : IDisposable
     public WindowCornerPreference CornerPreference => Interop.WithHandle(this, NativeHandle, __h => (WindowCornerPreference)Interop.native_window_get_corner_preference(__h));
 
     public static bool IsCornerPreferenceSupported() => Interop.native_window_is_corner_preference_supported();
+
+    public bool SetCornerRadius(double radius) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_set_corner_radius(__h, radius));
+
+    public double CornerRadius => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_get_corner_radius(__h));
+
+    public bool HasAttachedSheet => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_has_attached_sheet(__h));
+
+    public void SetAccessibilityTitle(string title) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_set_accessibility_title(__h, title));
+
+    public string? AccessibilityTitle => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_window_get_accessibility_title(__h)));
+
+    public void SetCloseButtonAccessibilityIdentifier(string identifier) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_set_close_button_accessibility_identifier(__h, identifier));
+
+    public string? CloseButtonAccessibilityIdentifier => Interop.WithHandle(this, NativeHandle, __h => Interop.ConsumeString(Interop.native_window_get_close_button_accessibility_identifier(__h)));
 
     public bool SetContentUnderTitleBar(bool isContentUnderTitleBar) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_set_content_under_title_bar(__h, isContentUnderTitleBar));
 

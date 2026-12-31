@@ -3082,7 +3082,9 @@ enum native_view_event_type_t {
   NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_SUBMITTED(12),
   NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CONTENT_HEIGHT_CHANGED(13),
   NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_PASTE_REQUESTED(14),
-  NATIVE_VIEW_EVENT_TYPE_FRAME_NOTIFICATION(15);
+  NATIVE_VIEW_EVENT_TYPE_FRAME_NOTIFICATION(15),
+  NATIVE_VIEW_EVENT_TYPE_MOUSE_ENTERED(16),
+  NATIVE_VIEW_EVENT_TYPE_MOUSE_EXITED(17);
 
   final int value;
   const native_view_event_type_t(this.value);
@@ -3494,7 +3496,8 @@ enum native_brightness_t {
 
 enum native_title_bar_style_t {
   NATIVE_TITLE_BAR_STYLE_NORMAL(0),
-  NATIVE_TITLE_BAR_STYLE_HIDDEN(1);
+  NATIVE_TITLE_BAR_STYLE_HIDDEN(1),
+  NATIVE_TITLE_BAR_STYLE_COMPACT(2);
 
   final int value;
   const native_title_bar_style_t(this.value);
@@ -3684,7 +3687,8 @@ enum native_window_event_type_t {
   NATIVE_WINDOW_EVENT_TYPE_BECAME_KEY(20),
   NATIVE_WINDOW_EVENT_TYPE_RESIGNED_KEY(21),
   NATIVE_WINDOW_EVENT_TYPE_BECAME_MAIN(22),
-  NATIVE_WINDOW_EVENT_TYPE_RESIGNED_MAIN(23);
+  NATIVE_WINDOW_EVENT_TYPE_RESIGNED_MAIN(23),
+  NATIVE_WINDOW_EVENT_TYPE_PASTE_REQUESTED(24);
 
   final int value;
   const native_window_event_type_t(this.value);
@@ -8523,6 +8527,28 @@ native_window_corner_preference_t native_window_get_corner_preference(
 );
 @Native<Bool Function()>()
 external bool native_window_is_corner_preference_supported();
+@Native<Bool Function(native_window_t, Double)>()
+external bool native_window_set_corner_radius(int window, double radius);
+@Native<Double Function(native_window_t)>()
+external double native_window_get_corner_radius(int window);
+@Native<Bool Function(native_window_t)>()
+external bool native_window_has_attached_sheet(int window);
+@Native<Void Function(native_window_t, Pointer<Char>)>()
+external void native_window_set_accessibility_title(
+  int window,
+  Pointer<Char> title,
+);
+@Native<Pointer<Char> Function(native_window_t)>()
+external Pointer<Char> native_window_get_accessibility_title(int window);
+@Native<Void Function(native_window_t, Pointer<Char>)>()
+external void native_window_set_close_button_accessibility_identifier(
+  int window,
+  Pointer<Char> identifier,
+);
+@Native<Pointer<Char> Function(native_window_t)>()
+external Pointer<Char> native_window_get_close_button_accessibility_identifier(
+  int window,
+);
 @Native<Bool Function(native_window_t, Bool)>()
 external bool native_window_set_content_under_title_bar(
   int window,
