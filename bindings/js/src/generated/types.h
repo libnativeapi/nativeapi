@@ -2116,6 +2116,12 @@ inline Value ToValue(const native_view_event_t& event) {
       result.Set("reachedStage", Value::Number(static_cast<double>(event.data.frame_notification.reached_stage)));
       result.Set("status", Value::Number(static_cast<double>(event.data.frame_notification.status)));
       break;
+    case NATIVE_VIEW_EVENT_TYPE_MOUSE_ENTERED:
+      result.Set("type", Value::String("mouseEntered"));
+      break;
+    case NATIVE_VIEW_EVENT_TYPE_MOUSE_EXITED:
+      result.Set("type", Value::String("mouseExited"));
+      break;
     default:
       return Value::Null();
   }
@@ -2332,6 +2338,9 @@ inline Value ToValue(const native_window_event_t& event) {
       break;
     case NATIVE_WINDOW_EVENT_TYPE_RESIGNED_MAIN:
       result.Set("type", Value::String("resignedMain"));
+      break;
+    case NATIVE_WINDOW_EVENT_TYPE_PASTE_REQUESTED:
+      result.Set("type", Value::String("pasteRequested"));
       break;
     default:
       return Value::Null();

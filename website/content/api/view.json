@@ -21456,6 +21456,90 @@
               "signature": "var status: ViewFrameNotificationStatus"
             }
           }
+        },
+        {
+          "key": "ViewMouseEnteredEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "Emitted when the pointer enters a view's bounds.",
+            "details": "When View::SetInactiveHoverEnabled(true) is enabled on this view, macOS configures an `NSTrackingActiveAlways` tracking area so this event is reliably delivered even while the owning application or window is inactive (such as floating bars or HUD overlays)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ViewMouseEnteredEvent",
+              "signature": "class ViewMouseEnteredEvent : public ViewEvent"
+            },
+            "csharp": {
+              "name": "ViewEvent.MouseEntered",
+              "signature": "public sealed record MouseEntered(uint ViewId) : ViewEvent;"
+            },
+            "dart": {
+              "name": "ViewMouseEnteredEvent",
+              "signature": "final class ViewMouseEnteredEvent extends ViewEvent"
+            },
+            "go": {
+              "name": "ViewEventMouseEntered",
+              "signature": "const ViewEventMouseEntered ViewEventType = 16"
+            },
+            "js": {
+              "name": "Extract<ViewEvent, { type: \"mouseEntered\" }>",
+              "signature": "| { type: \"mouseEntered\"; viewId: ViewId }"
+            },
+            "python": {
+              "name": "ViewMouseEnteredEvent",
+              "signature": "@dataclass(frozen=True)\nclass ViewMouseEnteredEvent(ViewEvent):"
+            },
+            "rust": {
+              "name": "ViewEvent::MouseEntered",
+              "signature": "MouseEntered { view_id: ViewId }"
+            },
+            "swift": {
+              "name": "mouseEntered",
+              "signature": "case mouseEntered(viewId: ViewId)"
+            }
+          }
+        },
+        {
+          "key": "ViewMouseExitedEvent",
+          "kind": "variant",
+          "doc": {
+            "summary": "Emitted when the pointer exits a view's bounds.",
+            "details": "Paired with ViewMouseEnteredEvent, including inactive-window tracking when View::SetInactiveHoverEnabled(true) is enabled."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ViewMouseExitedEvent",
+              "signature": "class ViewMouseExitedEvent : public ViewEvent"
+            },
+            "csharp": {
+              "name": "ViewEvent.MouseExited",
+              "signature": "public sealed record MouseExited(uint ViewId) : ViewEvent;"
+            },
+            "dart": {
+              "name": "ViewMouseExitedEvent",
+              "signature": "final class ViewMouseExitedEvent extends ViewEvent"
+            },
+            "go": {
+              "name": "ViewEventMouseExited",
+              "signature": "const ViewEventMouseExited ViewEventType = 17"
+            },
+            "js": {
+              "name": "Extract<ViewEvent, { type: \"mouseExited\" }>",
+              "signature": "| { type: \"mouseExited\"; viewId: ViewId }"
+            },
+            "python": {
+              "name": "ViewMouseExitedEvent",
+              "signature": "@dataclass(frozen=True)\nclass ViewMouseExitedEvent(ViewEvent):"
+            },
+            "rust": {
+              "name": "ViewEvent::MouseExited",
+              "signature": "MouseExited { view_id: ViewId }"
+            },
+            "swift": {
+              "name": "mouseExited",
+              "signature": "case mouseExited(viewId: ViewId)"
+            }
+          }
         }
       ]
     },

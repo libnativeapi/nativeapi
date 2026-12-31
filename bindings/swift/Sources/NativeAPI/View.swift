@@ -1138,6 +1138,8 @@ public enum ViewEvent {
   case textViewContentHeightChanged(viewId: ViewId, contentHeight: Double)
   case textViewPasteRequested(viewId: ViewId, request: EventRequest?)
   case frameNotification(viewId: ViewId, updateId: UInt64, presentedUpdateId: UInt64, backend: ViewBackend, requestedStage: ViewFrameStage, reachedStage: ViewFrameStage, status: ViewFrameNotificationStatus)
+  case mouseEntered(viewId: ViewId)
+  case mouseExited(viewId: ViewId)
 
   init?(raw: native_view_event_t) {
     switch raw.type {
@@ -1157,6 +1159,8 @@ public enum ViewEvent {
     case NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CONTENT_HEIGHT_CHANGED: self = .textViewContentHeightChanged(viewId: raw.view_id, contentHeight: raw.data.text_view_content_height_changed.content_height)
     case NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_PASTE_REQUESTED: self = .textViewPasteRequested(viewId: raw.view_id, request: nativeapiOwned(raw.data.text_view_paste_requested.request) { EventRequest(nativeHandle: $0) })
     case NATIVE_VIEW_EVENT_TYPE_FRAME_NOTIFICATION: self = .frameNotification(viewId: raw.view_id, updateId: raw.data.frame_notification.update_id, presentedUpdateId: raw.data.frame_notification.presented_update_id, backend: ViewBackend(raw: raw.data.frame_notification.backend), requestedStage: ViewFrameStage(raw: raw.data.frame_notification.requested_stage), reachedStage: ViewFrameStage(raw: raw.data.frame_notification.reached_stage), status: ViewFrameNotificationStatus(raw: raw.data.frame_notification.status))
+    case NATIVE_VIEW_EVENT_TYPE_MOUSE_ENTERED: self = .mouseEntered(viewId: raw.view_id)
+    case NATIVE_VIEW_EVENT_TYPE_MOUSE_EXITED: self = .mouseExited(viewId: raw.view_id)
     default: return nil
     }
   }

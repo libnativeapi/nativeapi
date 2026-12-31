@@ -615,6 +615,8 @@ pub const NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_SUBMITTED: native_view_event_type_t =
 pub const NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CONTENT_HEIGHT_CHANGED: native_view_event_type_t = 13;
 pub const NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_PASTE_REQUESTED: native_view_event_type_t = 14;
 pub const NATIVE_VIEW_EVENT_TYPE_FRAME_NOTIFICATION: native_view_event_type_t = 15;
+pub const NATIVE_VIEW_EVENT_TYPE_MOUSE_ENTERED: native_view_event_type_t = 16;
+pub const NATIVE_VIEW_EVENT_TYPE_MOUSE_EXITED: native_view_event_type_t = 17;
 #[repr(C)] #[derive(Copy, Clone)] pub struct native_view_event_t { pub type_: native_view_event_type_t, pub view_id: native_view_id_t, pub data: native_view_event_data_t }
 #[repr(C)] #[derive(Copy, Clone)] pub union native_view_event_data_t { pub interaction_state_changed: native_view_event_interaction_state_changed_t, pub text_field_changed: native_view_event_text_field_changed_t, pub resized: native_view_event_resized_t, pub pointer: native_view_event_pointer_t, pub scroll: native_view_event_scroll_t, pub key: native_view_event_key_t, pub text_view_changed: native_view_event_text_view_changed_t, pub text_view_content_height_changed: native_view_event_text_view_content_height_changed_t, pub text_view_paste_requested: native_view_event_text_view_paste_requested_t, pub frame_notification: native_view_event_frame_notification_t }
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_view_event_interaction_state_changed_t { pub state: native_view_interaction_state_t }
@@ -694,6 +696,7 @@ pub const NATIVE_BRIGHTNESS_DARK: native_brightness_t = 2;
 pub type native_title_bar_style_t = c_int;
 pub const NATIVE_TITLE_BAR_STYLE_NORMAL: native_title_bar_style_t = 0;
 pub const NATIVE_TITLE_BAR_STYLE_HIDDEN: native_title_bar_style_t = 1;
+pub const NATIVE_TITLE_BAR_STYLE_COMPACT: native_title_bar_style_t = 2;
 pub type native_window_dock_side_t = c_int;
 pub const NATIVE_WINDOW_DOCK_SIDE_NONE: native_window_dock_side_t = 0;
 pub const NATIVE_WINDOW_DOCK_SIDE_LEFT: native_window_dock_side_t = 1;
@@ -779,6 +782,7 @@ pub const NATIVE_WINDOW_EVENT_TYPE_BECAME_KEY: native_window_event_type_t = 20;
 pub const NATIVE_WINDOW_EVENT_TYPE_RESIGNED_KEY: native_window_event_type_t = 21;
 pub const NATIVE_WINDOW_EVENT_TYPE_BECAME_MAIN: native_window_event_type_t = 22;
 pub const NATIVE_WINDOW_EVENT_TYPE_RESIGNED_MAIN: native_window_event_type_t = 23;
+pub const NATIVE_WINDOW_EVENT_TYPE_PASTE_REQUESTED: native_window_event_type_t = 24;
 #[repr(C)] #[derive(Copy, Clone)] pub struct native_window_event_t { pub type_: native_window_event_type_t, pub window_id: native_window_id_t, pub data: native_window_event_data_t }
 #[repr(C)] #[derive(Copy, Clone)] pub union native_window_event_data_t { pub moved: native_window_event_moved_t, pub resized: native_window_event_resized_t, pub close_requested: native_window_event_close_requested_t, pub property_changed: native_window_event_property_changed_t, pub occlusion_changed: native_window_event_occlusion_changed_t, pub docked: native_window_event_docked_t, pub scale_factor_changed: native_window_event_scale_factor_changed_t, pub modifiers_changed: native_window_event_modifiers_changed_t, pub safe_area_insets_changed: native_window_event_safe_area_insets_changed_t }
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_window_event_moved_t { pub new_position: native_point_t }
@@ -1941,6 +1945,13 @@ unsafe extern "C" {
     pub fn native_window_set_corner_preference(window: native_window_t, preference: native_window_corner_preference_t) -> bool;
     pub fn native_window_get_corner_preference(window: native_window_t) -> native_window_corner_preference_t;
     pub fn native_window_is_corner_preference_supported() -> bool;
+    pub fn native_window_set_corner_radius(window: native_window_t, radius: f64) -> bool;
+    pub fn native_window_get_corner_radius(window: native_window_t) -> f64;
+    pub fn native_window_has_attached_sheet(window: native_window_t) -> bool;
+    pub fn native_window_set_accessibility_title(window: native_window_t, title: *const c_char);
+    pub fn native_window_get_accessibility_title(window: native_window_t) -> *mut c_char;
+    pub fn native_window_set_close_button_accessibility_identifier(window: native_window_t, identifier: *const c_char);
+    pub fn native_window_get_close_button_accessibility_identifier(window: native_window_t) -> *mut c_char;
     pub fn native_window_set_content_under_title_bar(window: native_window_t, is_content_under_title_bar: bool) -> bool;
     pub fn native_window_is_content_under_title_bar(window: native_window_t) -> bool;
     pub fn native_window_is_content_under_title_bar_supported() -> bool;

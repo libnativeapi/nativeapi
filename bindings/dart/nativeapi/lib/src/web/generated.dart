@@ -3387,6 +3387,20 @@ final class ViewFrameNotificationEvent extends ViewEvent {
   final ViewFrameNotificationStatus status;
 }
 
+final class ViewMouseEnteredEvent extends ViewEvent {
+  const ViewMouseEnteredEvent({required this.viewId});
+
+  @override
+  final ViewId viewId;
+}
+
+final class ViewMouseExitedEvent extends ViewEvent {
+  const ViewMouseExitedEvent({required this.viewId});
+
+  @override
+  final ViewId viewId;
+}
+
 class View {
   View.fromHandle(this.nativeHandle);
   View.borrowed(this.nativeHandle);
@@ -4188,6 +4202,13 @@ final class WindowResignedMainEvent extends WindowEvent {
   final WindowId windowId;
 }
 
+final class WindowPasteRequestedEvent extends WindowEvent {
+  const WindowPasteRequestedEvent({required this.windowId});
+
+  @override
+  final WindowId windowId;
+}
+
 class Window {
   Window.fromHandle(this.nativeHandle);
   Window.borrowed(this.nativeHandle);
@@ -4294,6 +4315,13 @@ class Window {
   bool setCornerPreference(WindowCornerPreference preference) => unsupported();
   WindowCornerPreference get cornerPreference => unsupported();
   static bool isCornerPreferenceSupported() => unsupported();
+  bool setCornerRadius(double radius) => unsupported();
+  double get cornerRadius => unsupported();
+  bool get hasAttachedSheet => unsupported();
+  set accessibilityTitle(String value) => unsupported();
+  String? get accessibilityTitle => unsupported();
+  set closeButtonAccessibilityIdentifier(String value) => unsupported();
+  String? get closeButtonAccessibilityIdentifier => unsupported();
   bool setContentUnderTitleBar(bool isContentUnderTitleBar) => unsupported();
   bool get isContentUnderTitleBar => unsupported();
   static bool isContentUnderTitleBarSupported() => unsupported();

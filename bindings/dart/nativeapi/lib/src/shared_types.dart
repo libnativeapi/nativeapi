@@ -2260,7 +2260,13 @@ enum TitleBarStyle {
   /// - Linux: the window's header bar is hidden, which takes its buttons with it.
   ///
   /// Switching between styles keeps the window's frame (position and outer size); the content area grows or shrinks by the title bar instead, and the window control buttons go back to what the style implies - set SetWindowControlButtonsVisible() afterwards to override that.
-  hidden(1);
+  hidden(1),
+
+  /// Compact transparent title bar with integrated toolbar styling.
+  ///
+  /// - macOS: configures a transparent, title-hidden full-size content window with `NSWindowToolbarStyleUnifiedCompact`, `NSTitlebarSeparatorStyleNone`, a borderless `NSToolbar` (`showsBaselineSeparator = NO`), visible window control buttons by default, and full-screen presentation options including `NSApplicationPresentationAutoHideToolbar`.
+  /// - Windows / Linux / OpenHarmony / WASI: behaves like Hidden (content reaches the top edge for custom chrome) while preserving Compact from GetTitleBarStyle().
+  compact(2);
 
   /// Creates a [TitleBarStyle] with its native integer [value].
   const TitleBarStyle(this.value);
@@ -2272,6 +2278,7 @@ enum TitleBarStyle {
   static TitleBarStyle fromValue(int value) => switch (value) {
     0 => TitleBarStyle.normal,
     1 => TitleBarStyle.hidden,
+    2 => TitleBarStyle.compact,
     _ => TitleBarStyle.normal,
   };
 }

@@ -976,6 +976,10 @@ class ViewEvent:
                 _rt.to_enum(ViewFrameStage, data.reached_stage),
                 _rt.to_enum(ViewFrameNotificationStatus, data.status),
             )
+        if raw.type == 16:
+            return ViewMouseEnteredEvent(raw.view_id)
+        if raw.type == 17:
+            return ViewMouseExitedEvent(raw.view_id)
         return None
 
 
@@ -1074,6 +1078,16 @@ class ViewFrameNotificationEvent(ViewEvent):
     requested_stage: ViewFrameStage
     reached_stage: ViewFrameStage
     status: ViewFrameNotificationStatus
+
+
+@dataclass(frozen=True)
+class ViewMouseEnteredEvent(ViewEvent):
+    pass
+
+
+@dataclass(frozen=True)
+class ViewMouseExitedEvent(ViewEvent):
+    pass
 
 
 class View(_rt.NativeObject):

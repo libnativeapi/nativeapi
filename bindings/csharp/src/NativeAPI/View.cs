@@ -977,6 +977,8 @@ public abstract record ViewEvent
     public sealed record TextViewContentHeightChanged(uint ViewId, double ContentHeight) : ViewEvent;
     public sealed record TextViewPasteRequested(uint ViewId, EventRequest Request) : ViewEvent;
     public sealed record FrameNotification(uint ViewId, ulong UpdateId, ulong PresentedUpdateId, ViewBackend Backend, ViewFrameStage RequestedStage, ViewFrameStage ReachedStage, ViewFrameNotificationStatus Status) : ViewEvent;
+    public sealed record MouseEntered(uint ViewId) : ViewEvent;
+    public sealed record MouseExited(uint ViewId) : ViewEvent;
 
     internal static ViewEvent? FromRaw(in native_view_event_t raw)
     {
@@ -998,6 +1000,8 @@ public abstract record ViewEvent
             case 13: return new TextViewContentHeightChanged(raw.view_id, raw.data.text_view_content_height_changed.content_height);
             case 14: return new TextViewPasteRequested(raw.view_id, new EventRequest(raw.data.text_view_paste_requested.request, ownsHandle: false));
             case 15: return new FrameNotification(raw.view_id, raw.data.frame_notification.update_id, raw.data.frame_notification.presented_update_id, (ViewBackend)raw.data.frame_notification.backend, (ViewFrameStage)raw.data.frame_notification.requested_stage, (ViewFrameStage)raw.data.frame_notification.reached_stage, (ViewFrameNotificationStatus)raw.data.frame_notification.status);
+            case 16: return new MouseEntered(raw.view_id);
+            case 17: return new MouseExited(raw.view_id);
             default: return null;
         }
     }

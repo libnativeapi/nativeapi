@@ -885,6 +885,8 @@ pub enum ViewEvent {
     TextViewContentHeightChanged { view_id: ViewId, content_height: f64 },
     TextViewPasteRequested { view_id: ViewId, request: EventRequestRef },
     FrameNotification { view_id: ViewId, update_id: u64, presented_update_id: u64, backend: ViewBackend, requested_stage: ViewFrameStage, reached_stage: ViewFrameStage, status: ViewFrameNotificationStatus },
+    MouseEntered { view_id: ViewId },
+    MouseExited { view_id: ViewId },
 }
 
 impl ViewEvent {
@@ -906,6 +908,8 @@ impl ViewEvent {
             cnativeapi::NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_CONTENT_HEIGHT_CHANGED => Self::TextViewContentHeightChanged { view_id: raw.view_id, content_height: raw.data.text_view_content_height_changed.content_height },
             cnativeapi::NATIVE_VIEW_EVENT_TYPE_TEXT_VIEW_PASTE_REQUESTED => Self::TextViewPasteRequested { view_id: raw.view_id, request: EventRequestRef::from_raw(raw.data.text_view_paste_requested.request) },
             cnativeapi::NATIVE_VIEW_EVENT_TYPE_FRAME_NOTIFICATION => Self::FrameNotification { view_id: raw.view_id, update_id: raw.data.frame_notification.update_id, presented_update_id: raw.data.frame_notification.presented_update_id, backend: ViewBackend::from_raw(raw.data.frame_notification.backend), requested_stage: ViewFrameStage::from_raw(raw.data.frame_notification.requested_stage), reached_stage: ViewFrameStage::from_raw(raw.data.frame_notification.reached_stage), status: ViewFrameNotificationStatus::from_raw(raw.data.frame_notification.status) },
+            cnativeapi::NATIVE_VIEW_EVENT_TYPE_MOUSE_ENTERED => Self::MouseEntered { view_id: raw.view_id },
+            cnativeapi::NATIVE_VIEW_EVENT_TYPE_MOUSE_EXITED => Self::MouseExited { view_id: raw.view_id },
             _ => return None,
         })
     }

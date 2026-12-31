@@ -364,7 +364,9 @@ export type ViewEvent =
   | { type: "textViewSubmitted"; viewId: ViewId }
   | { type: "textViewContentHeightChanged"; viewId: ViewId; contentHeight: number }
   | { type: "textViewPasteRequested"; viewId: ViewId; request: EventRequest | null }
-  | { type: "frameNotification"; viewId: ViewId; updateId: number; presentedUpdateId: number; backend: ViewBackend; requestedStage: ViewFrameStage; reachedStage: ViewFrameStage; status: ViewFrameNotificationStatus };
+  | { type: "frameNotification"; viewId: ViewId; updateId: number; presentedUpdateId: number; backend: ViewBackend; requestedStage: ViewFrameStage; reachedStage: ViewFrameStage; status: ViewFrameNotificationStatus }
+  | { type: "mouseEntered"; viewId: ViewId }
+  | { type: "mouseExited"; viewId: ViewId };
 
 /** A native View, held through an owned handle. */
 export class View extends NativeObject {

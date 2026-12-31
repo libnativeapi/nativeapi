@@ -35,6 +35,7 @@ class Brightness(enum.IntEnum):
 class TitleBarStyle(enum.IntEnum):
     NORMAL = 0
     HIDDEN = 1
+    COMPACT = 2
 
 
 class WindowDockSide(enum.IntEnum):
@@ -179,6 +180,8 @@ class WindowEvent:
             return WindowBecameMainEvent(raw.window_id)
         if raw.type == 23:
             return WindowResignedMainEvent(raw.window_id)
+        if raw.type == 24:
+            return WindowPasteRequestedEvent(raw.window_id)
         return None
 
 
@@ -300,6 +303,11 @@ class WindowBecameMainEvent(WindowEvent):
 
 @dataclass(frozen=True)
 class WindowResignedMainEvent(WindowEvent):
+    pass
+
+
+@dataclass(frozen=True)
+class WindowPasteRequestedEvent(WindowEvent):
     pass
 
 
@@ -749,6 +757,36 @@ class Window(_rt.NativeObject):
         raw = _C.native_window_is_corner_preference_supported()
         return raw
 
+    def set_corner_radius(self, radius: float) -> bool:
+        raw = _C.native_window_set_corner_radius(self._handle, radius)
+        return raw
+
+    @property
+    def corner_radius(self) -> float:
+        raw = _C.native_window_get_corner_radius(self._handle)
+        return raw
+
+    @property
+    def has_attached_sheet(self) -> bool:
+        raw = _C.native_window_has_attached_sheet(self._handle)
+        return raw
+
+    def set_accessibility_title(self, title: str) -> None:
+        _C.native_window_set_accessibility_title(self._handle, _rt.encode(title))
+
+    @property
+    def accessibility_title(self) -> str:
+        raw = _C.native_window_get_accessibility_title(self._handle)
+        return _rt.take_str(raw)
+
+    def set_close_button_accessibility_identifier(self, identifier: str) -> None:
+        _C.native_window_set_close_button_accessibility_identifier(self._handle, _rt.encode(identifier))
+
+    @property
+    def close_button_accessibility_identifier(self) -> str:
+        raw = _C.native_window_get_close_button_accessibility_identifier(self._handle)
+        return _rt.take_str(raw)
+
     def set_content_under_title_bar(self, is_content_under_title_bar: bool) -> bool:
         raw = _C.native_window_set_content_under_title_bar(self._handle, is_content_under_title_bar)
         return raw
@@ -1083,6 +1121,14 @@ class Window(_rt.NativeObject):
     @title_bar_style.setter
     def title_bar_style(self, value: TitleBarStyle) -> None:
         self.set_title_bar_style(value)
+
+    @accessibility_title.setter
+    def accessibility_title(self, value: str) -> None:
+        self.set_accessibility_title(value)
+
+    @close_button_accessibility_identifier.setter
+    def close_button_accessibility_identifier(self, value: str) -> None:
+        self.set_close_button_accessibility_identifier(value)
 
     @opacity.setter
     def opacity(self, value: float) -> None:

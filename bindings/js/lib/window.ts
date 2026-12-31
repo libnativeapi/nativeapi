@@ -26,6 +26,7 @@ export type Brightness = (typeof Brightness)[keyof typeof Brightness];
 export const TitleBarStyle = {
   Normal: 0,
   Hidden: 1,
+  Compact: 2,
 } as const;
 export type TitleBarStyle = (typeof TitleBarStyle)[keyof typeof TitleBarStyle];
 
@@ -135,7 +136,8 @@ export type WindowEvent =
   | { type: "becameKey"; windowId: WindowId }
   | { type: "resignedKey"; windowId: WindowId }
   | { type: "becameMain"; windowId: WindowId }
-  | { type: "resignedMain"; windowId: WindowId };
+  | { type: "resignedMain"; windowId: WindowId }
+  | { type: "pasteRequested"; windowId: WindowId };
 
 /** A native Window, held through an owned handle. */
 export class Window extends NativeObject {
@@ -552,6 +554,34 @@ export class Window extends NativeObject {
 
   static isCornerPreferenceSupported(): boolean {
     return native.native_window_is_corner_preference_supported();
+  }
+
+  setCornerRadius(radius: number): boolean {
+    return native.native_window_set_corner_radius(this.nativeHandle, radius);
+  }
+
+  get cornerRadius(): number {
+    return native.native_window_get_corner_radius(this.nativeHandle);
+  }
+
+  get hasAttachedSheet(): boolean {
+    return native.native_window_has_attached_sheet(this.nativeHandle);
+  }
+
+  setAccessibilityTitle(title: string): void {
+    native.native_window_set_accessibility_title(this.nativeHandle, title);
+  }
+
+  get accessibilityTitle(): string {
+    return native.native_window_get_accessibility_title(this.nativeHandle);
+  }
+
+  setCloseButtonAccessibilityIdentifier(identifier: string): void {
+    native.native_window_set_close_button_accessibility_identifier(this.nativeHandle, identifier);
+  }
+
+  get closeButtonAccessibilityIdentifier(): string {
+    return native.native_window_get_close_button_accessibility_identifier(this.nativeHandle);
   }
 
   setContentUnderTitleBar(isContentUnderTitleBar: boolean): boolean {

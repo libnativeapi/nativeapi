@@ -2250,6 +2250,14 @@ sealed class ViewEvent {
         ),
       );
     }
+    if (raw.typeAsInt ==
+        c.native_view_event_type_t.NATIVE_VIEW_EVENT_TYPE_MOUSE_ENTERED.value) {
+      return ViewMouseEnteredEvent(viewId: raw.view_id);
+    }
+    if (raw.typeAsInt ==
+        c.native_view_event_type_t.NATIVE_VIEW_EVENT_TYPE_MOUSE_EXITED.value) {
+      return ViewMouseExitedEvent(viewId: raw.view_id);
+    }
     return null;
   }
 }
@@ -2519,6 +2527,28 @@ final class ViewFrameNotificationEvent extends ViewEvent {
 
   /// Gets the terminal status of this frame notification.
   final ViewFrameNotificationStatus status;
+}
+
+/// Emitted when the pointer enters a view's bounds.
+///
+/// When View::SetInactiveHoverEnabled(true) is enabled on this view, macOS configures an `NSTrackingActiveAlways` tracking area so this event is reliably delivered even while the owning application or window is inactive (such as floating bars or HUD overlays).
+final class ViewMouseEnteredEvent extends ViewEvent {
+  /// Creates a [ViewMouseEnteredEvent].
+  const ViewMouseEnteredEvent({required this.viewId});
+
+  @override
+  final ViewId viewId;
+}
+
+/// Emitted when the pointer exits a view's bounds.
+///
+/// Paired with ViewMouseEnteredEvent, including inactive-window tracking when View::SetInactiveHoverEnabled(true) is enabled.
+final class ViewMouseExitedEvent extends ViewEvent {
+  /// Creates a [ViewMouseExitedEvent].
+  const ViewMouseExitedEvent({required this.viewId});
+
+  @override
+  final ViewId viewId;
 }
 
 /// A rectangle inside a window that can hold other views.

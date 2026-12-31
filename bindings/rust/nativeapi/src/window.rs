@@ -25,7 +25,7 @@ pub type WindowNumber = i64;
 
 define_enum!(Brightness, cnativeapi::native_brightness_t, System, System => NATIVE_BRIGHTNESS_SYSTEM = 0, Light => NATIVE_BRIGHTNESS_LIGHT = 1, Dark => NATIVE_BRIGHTNESS_DARK = 2);
 
-define_enum!(TitleBarStyle, cnativeapi::native_title_bar_style_t, Normal, Normal => NATIVE_TITLE_BAR_STYLE_NORMAL = 0, Hidden => NATIVE_TITLE_BAR_STYLE_HIDDEN = 1);
+define_enum!(TitleBarStyle, cnativeapi::native_title_bar_style_t, Normal, Normal => NATIVE_TITLE_BAR_STYLE_NORMAL = 0, Hidden => NATIVE_TITLE_BAR_STYLE_HIDDEN = 1, Compact => NATIVE_TITLE_BAR_STYLE_COMPACT = 2);
 
 define_enum!(WindowDockSide, cnativeapi::native_window_dock_side_t, None, None => NATIVE_WINDOW_DOCK_SIDE_NONE = 0, Left => NATIVE_WINDOW_DOCK_SIDE_LEFT = 1, Right => NATIVE_WINDOW_DOCK_SIDE_RIGHT = 2);
 
@@ -70,6 +70,7 @@ pub enum WindowEvent {
     ResignedKey { window_id: WindowId },
     BecameMain { window_id: WindowId },
     ResignedMain { window_id: WindowId },
+    PasteRequested { window_id: WindowId },
 }
 
 impl WindowEvent {
@@ -99,6 +100,7 @@ impl WindowEvent {
             cnativeapi::NATIVE_WINDOW_EVENT_TYPE_RESIGNED_KEY => Self::ResignedKey { window_id: raw.window_id },
             cnativeapi::NATIVE_WINDOW_EVENT_TYPE_BECAME_MAIN => Self::BecameMain { window_id: raw.window_id },
             cnativeapi::NATIVE_WINDOW_EVENT_TYPE_RESIGNED_MAIN => Self::ResignedMain { window_id: raw.window_id },
+            cnativeapi::NATIVE_WINDOW_EVENT_TYPE_PASTE_REQUESTED => Self::PasteRequested { window_id: raw.window_id },
             _ => return None,
         })
     }
@@ -752,6 +754,62 @@ impl Window {
     pub fn is_corner_preference_supported() -> bool {
         unsafe {
             cnativeapi::native_window_is_corner_preference_supported()
+        }
+    }
+
+    pub fn set_corner_radius(&self, radius: f64) -> bool {
+        unsafe {
+            cnativeapi::native_window_set_corner_radius(self.handle, radius)
+        }
+    }
+
+    pub fn corner_radius(&self) -> f64 {
+        unsafe {
+            cnativeapi::native_window_get_corner_radius(self.handle)
+        }
+    }
+
+    pub fn has_attached_sheet(&self) -> bool {
+        unsafe {
+            cnativeapi::native_window_has_attached_sheet(self.handle)
+        }
+    }
+
+    pub fn set_accessibility_title(&self, title: &str) {
+        let title_native = CString::new(title).expect("string argument contains interior nul byte");
+        unsafe {
+            cnativeapi::native_window_set_accessibility_title(self.handle, title_native.as_ptr());
+        }
+    }
+
+    pub fn accessibility_title(&self) -> Option<String> {
+        unsafe {
+            let ptr = cnativeapi::native_window_get_accessibility_title(self.handle);
+            if ptr.is_null() {
+                return None;
+            }
+            let value = CStr::from_ptr(ptr).to_string_lossy().into_owned();
+            cnativeapi::free_c_str(ptr);
+            Some(value)
+        }
+    }
+
+    pub fn set_close_button_accessibility_identifier(&self, identifier: &str) {
+        let identifier_native = CString::new(identifier).expect("string argument contains interior nul byte");
+        unsafe {
+            cnativeapi::native_window_set_close_button_accessibility_identifier(self.handle, identifier_native.as_ptr());
+        }
+    }
+
+    pub fn close_button_accessibility_identifier(&self) -> Option<String> {
+        unsafe {
+            let ptr = cnativeapi::native_window_get_close_button_accessibility_identifier(self.handle);
+            if ptr.is_null() {
+                return None;
+            }
+            let value = CStr::from_ptr(ptr).to_string_lossy().into_owned();
+            cnativeapi::free_c_str(ptr);
+            Some(value)
         }
     }
 
