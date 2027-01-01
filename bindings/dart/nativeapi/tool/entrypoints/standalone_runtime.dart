@@ -1,5 +1,5 @@
 // No input or visible window: verify UI-thread creation, a Dart timer and quit.
-import 'dart:async';
+import 'dart:async' as async;
 
 import 'package:nativeapi/standalone.dart';
 
@@ -7,7 +7,7 @@ void appMain() {
   final window = Window.create();
   if (window == null) throw StateError('Could not create a native window');
   window.title = 'Standalone entrypoint smoke';
-  Timer(const Duration(milliseconds: 100), () {
+  async.Timer(const Duration(milliseconds: 100), () {
     if (window.title != 'Standalone entrypoint smoke') {
       throw StateError('Native window did not retain its title');
     }
