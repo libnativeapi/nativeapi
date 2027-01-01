@@ -4,6 +4,15 @@
 import { native, NativeObject, deliverEvent } from "./runtime.ts";
 import { RunningApplication } from "./application.ts";
 
+export interface AudioCaptureOptions {
+  processId: number;
+  applicationIdentifier: string;
+  excludeOwnAudio: boolean;
+  sampleRate: number;
+  channelCount: number;
+  deliverOnAudioThread: boolean;
+}
+
 export type AudioCaptureEvent =
   | { type: "samples"; pcmBase64: string | null }
   | { type: "stopped"; message: string | null };
@@ -36,8 +45,20 @@ export class AudioCapturer extends NativeObject {
     return (native.native_audio_capturer_get_running_applications() as bigint[]).map((handle) => new RunningApplication(handle));
   }
 
+  setPcmCallback(callback: (arg0: Uint8Array) => void): boolean {
+    return native.native_audio_capturer_set_pcm_callback(this.nativeHandle, (arg0: any, delivery: bigint) => deliverEvent(delivery, () => [arg0] as const, (values) => callback(...values)));
+  }
+
+  clearPcmCallback(): boolean {
+    return native.native_audio_capturer_clear_pcm_callback(this.nativeHandle);
+  }
+
   start(processId: number, excludeOwnAudio: boolean): boolean {
     return native.native_audio_capturer_start(this.nativeHandle, processId, excludeOwnAudio);
+  }
+
+  startWithOptions(options: AudioCaptureOptions): boolean {
+    return native.native_audio_capturer_start_with_options(this.nativeHandle, options);
   }
 
   pause(): boolean {
@@ -58,6 +79,14 @@ export class AudioCapturer extends NativeObject {
 
   get isPaused(): boolean {
     return native.native_audio_capturer_is_paused(this.nativeHandle);
+  }
+
+  get sampleRate(): number {
+    return native.native_audio_capturer_get_sample_rate(this.nativeHandle);
+  }
+
+  get channelCount(): number {
+    return native.native_audio_capturer_get_channel_count(this.nativeHandle);
   }
 
   /** Receives events on the JS thread. Borrowed objects stay valid until the returned Promise settles. */

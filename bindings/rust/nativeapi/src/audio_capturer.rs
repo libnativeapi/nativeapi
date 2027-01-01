@@ -11,6 +11,47 @@ use crate::application::RunningApplication;
 /// Identifies one registered event listener.
 pub type ListenerId = cnativeapi::native_listener_id_t;
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AudioCaptureOptions {
+    pub process_id: std::os::raw::c_ulong,
+    pub application_identifier: Option<String>,
+    pub exclude_own_audio: bool,
+    pub sample_rate: i32,
+    pub channel_count: i32,
+    pub deliver_on_audio_thread: bool,
+}
+
+impl AudioCaptureOptions {
+    pub(crate) unsafe fn from_raw(raw: &cnativeapi::native_audio_capture_options_t) -> Self {
+        Self {
+            process_id: raw.process_id,
+            application_identifier: if raw.application_identifier.is_null() { None } else { Some(CStr::from_ptr(raw.application_identifier).to_string_lossy().into_owned()) },
+            exclude_own_audio: raw.exclude_own_audio,
+            sample_rate: raw.sample_rate,
+            channel_count: raw.channel_count,
+            deliver_on_audio_thread: raw.deliver_on_audio_thread,
+        }
+    }
+
+    pub(crate) fn to_raw(&self) -> RawOfAudioCaptureOptions {
+        let mut raw = cnativeapi::native_audio_capture_options_t::default();
+        raw.process_id = self.process_id;
+        let application_identifier_owned = self.application_identifier.as_deref().map(|value| CString::new(value).unwrap_or_default());
+        raw.application_identifier = application_identifier_owned.as_ref().map_or(std::ptr::null_mut(), |value| value.as_ptr() as *mut _);
+        raw.exclude_own_audio = self.exclude_own_audio;
+        raw.sample_rate = self.sample_rate;
+        raw.channel_count = self.channel_count;
+        raw.deliver_on_audio_thread = self.deliver_on_audio_thread;
+        RawOfAudioCaptureOptions { raw, _owned: (application_identifier_owned, ()) }
+    }
+}
+
+/// `AudioCaptureOptions` in its C form, keeping any borrowed buffers alive.
+pub(crate) struct RawOfAudioCaptureOptions {
+    pub(crate) raw: cnativeapi::native_audio_capture_options_t,
+    _owned: (Option<CString>, ()),
+}
+
 /// One `AudioCaptureEvent`, in its concrete form.
 #[derive(Debug, Clone, PartialEq)]
 pub enum AudioCaptureEvent {
@@ -73,9 +114,36 @@ impl AudioCapturer {
         }
     }
 
+    pub fn set_pcm_callback(&self, callback: impl Fn(Vec<u8>) + Send + Sync + 'static) -> bool {
+        unsafe extern "C" fn trampoline(arg0: cnativeapi::native_bytes_view_t, delivery: cnativeapi::native_event_delivery_t, user_data: *mut std::ffi::c_void) {
+            let mut _guard = crate::support::DeliveryGuard::new(delivery);
+            if !cnativeapi::native_event_delivery_is_active(delivery) { return; }
+            if user_data.is_null() { return; }
+            let cb = &*(user_data as *const std::sync::Arc<dyn Fn(Vec<u8>) + Send + Sync>);
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| cb(crate::support::read_bytes_view(arg0)))).is_ok() { _guard.accept(); }
+        }
+        let callback_user_data = crate::support::box_user_data::<std::sync::Arc<dyn Fn(Vec<u8>) + Send + Sync>>(std::sync::Arc::new(callback));
+        unsafe {
+            cnativeapi::native_audio_capturer_set_pcm_callback(self.handle, Some(trampoline), callback_user_data, Some(crate::support::release_user_data::<std::sync::Arc<dyn Fn(Vec<u8>) + Send + Sync>>))
+        }
+    }
+
+    pub fn clear_pcm_callback(&self) -> bool {
+        unsafe {
+            cnativeapi::native_audio_capturer_clear_pcm_callback(self.handle)
+        }
+    }
+
     pub fn start(&self, process_id: std::os::raw::c_ulong, exclude_own_audio: bool) -> bool {
         unsafe {
             cnativeapi::native_audio_capturer_start(self.handle, process_id, exclude_own_audio)
+        }
+    }
+
+    pub fn start_with_options(&self, options: &AudioCaptureOptions) -> bool {
+        let options_raw = options.to_raw();
+        unsafe {
+            cnativeapi::native_audio_capturer_start_with_options(self.handle, options_raw.raw)
         }
     }
 
@@ -106,6 +174,18 @@ impl AudioCapturer {
     pub fn is_paused(&self) -> bool {
         unsafe {
             cnativeapi::native_audio_capturer_is_paused(self.handle)
+        }
+    }
+
+    pub fn sample_rate(&self) -> i32 {
+        unsafe {
+            cnativeapi::native_audio_capturer_get_sample_rate(self.handle)
+        }
+    }
+
+    pub fn channel_count(&self) -> i32 {
+        unsafe {
+            cnativeapi::native_audio_capturer_get_channel_count(self.handle)
         }
     }
 

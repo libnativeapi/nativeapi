@@ -36,6 +36,8 @@ pub const API_HEADERS: &[&str] = &[
     "preferences.h",
     "secure_storage.h",
     "biometric_auth.h",
+    "barcode_scanner.h",
+    "location_manager.h",
     "launch_at_login.h",
     "message_dialog.h",
     "file_dialog.h",

@@ -1031,6 +1031,197 @@ enum BiometricAuthStatus {
   };
 }
 
+/// Single-bit barcode format flags (pass OR-combined mask as uint32_t; 0 = all formats).
+///
+/// No combined constant is declared inside this enum so Swift codegen emits an OptionSet and Python codegen emits an IntFlag.
+enum BarcodeFormat {
+  /// Sentinel / unrecognized barcode format.
+  unknown(0),
+
+  /// QR Code (ISO/IEC 18004) 2D matrix barcode.
+  qrCode(1),
+
+  /// Aztec 2D matrix barcode.
+  aztec(2),
+
+  /// Data Matrix 2D barcode.
+  dataMatrix(4),
+
+  /// PDF417 stacked linear 2D barcode.
+  pdf417(8),
+
+  /// Code 128 linear barcode.
+  code128(16),
+
+  /// Code 39 linear barcode.
+  code39(32),
+
+  /// Code 93 linear barcode.
+  code93(64),
+
+  /// Codabar linear barcode.
+  codabar(128),
+
+  /// EAN-13 linear barcode.
+  ean13(256),
+
+  /// EAN-8 linear barcode.
+  ean8(512),
+
+  /// Interleaved 2 of 5 (ITF) linear barcode.
+  itf(1024),
+
+  /// UPC-A linear barcode.
+  upcA(2048),
+
+  /// UPC-E linear barcode.
+  upcE(4096);
+
+  /// Creates a [BarcodeFormat] with its native integer [value].
+  const BarcodeFormat(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [BarcodeFormat] matching [value], falling back to [BarcodeFormat.unknown].
+  static BarcodeFormat fromValue(int value) => switch (value) {
+    0 => BarcodeFormat.unknown,
+    1 => BarcodeFormat.qrCode,
+    2 => BarcodeFormat.aztec,
+    4 => BarcodeFormat.dataMatrix,
+    8 => BarcodeFormat.pdf417,
+    16 => BarcodeFormat.code128,
+    32 => BarcodeFormat.code39,
+    64 => BarcodeFormat.code93,
+    128 => BarcodeFormat.codabar,
+    256 => BarcodeFormat.ean13,
+    512 => BarcodeFormat.ean8,
+    1024 => BarcodeFormat.itf,
+    2048 => BarcodeFormat.upcA,
+    4096 => BarcodeFormat.upcE,
+    _ => BarcodeFormat.unknown,
+  };
+}
+
+/// Outcome status of a barcode scan or static image detection session.
+enum BarcodeScanStatus {
+  /// Operation succeeded (check GetBarcodes() for detected results).
+  ok(0),
+
+  /// User cancelled the interactive scanner UI before capturing a code.
+  cancelled(1),
+
+  /// Camera permission was denied or required privacy declaration is missing.
+  permissionDenied(2),
+
+  /// Operation failed due to invalid input, runtime error, or decode failure.
+  failed(3),
+
+  /// Operation is not supported on the current platform or device.
+  unsupported(4);
+
+  /// Creates a [BarcodeScanStatus] with its native integer [value].
+  const BarcodeScanStatus(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [BarcodeScanStatus] matching [value], falling back to [BarcodeScanStatus.ok].
+  static BarcodeScanStatus fromValue(int value) => switch (value) {
+    0 => BarcodeScanStatus.ok,
+    1 => BarcodeScanStatus.cancelled,
+    2 => BarcodeScanStatus.permissionDenied,
+    3 => BarcodeScanStatus.failed,
+    4 => BarcodeScanStatus.unsupported,
+    _ => BarcodeScanStatus.ok,
+  };
+}
+
+/// Opaque identifier for a single-shot location request.
+///
+/// A value of 0 indicates that no pending request was scheduled (for example, when the platform does not support location services).
+typedef LocationRequestId = int;
+
+/// Desired horizontal accuracy tier for location fixes.
+enum LocationAccuracy {
+  /// Coarse / approximate city-level accuracy (~3-5 km), lowest power usage.
+  reduced(0),
+
+  /// Approximate accuracy within roughly 100 meters.
+  hundredMeters(1),
+
+  /// High accuracy within roughly 10 meters.
+  tenMeters(2),
+
+  /// Highest general-purpose accuracy available from platform providers.
+  best(3),
+
+  /// Highest accuracy tuned for turn-by-turn navigation, highest power usage.
+  bestForNavigation(4);
+
+  /// Creates a [LocationAccuracy] with its native integer [value].
+  const LocationAccuracy(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [LocationAccuracy] matching [value], falling back to [LocationAccuracy.reduced].
+  static LocationAccuracy fromValue(int value) => switch (value) {
+    0 => LocationAccuracy.reduced,
+    1 => LocationAccuracy.hundredMeters,
+    2 => LocationAccuracy.tenMeters,
+    3 => LocationAccuracy.best,
+    4 => LocationAccuracy.bestForNavigation,
+    _ => LocationAccuracy.reduced,
+  };
+}
+
+/// Normalized cross-platform status code for location and geocoding operations.
+enum LocationStatus {
+  /// Operation succeeded.
+  ok(0),
+
+  /// Operation was explicitly cancelled by the caller.
+  cancelled(1),
+
+  /// Location permission was denied or restricted by the user or OS policy.
+  permissionDenied(2),
+
+  /// System-wide location services are disabled or unavailable.
+  serviceDisabled(3),
+
+  /// Request timed out before a valid fix could be obtained.
+  timeout(4),
+
+  /// A network error prevented obtaining a fix or completing geocoding.
+  networkError(5),
+
+  /// Operation failed due to a platform or invalid-input error.
+  failed(6),
+
+  /// Location or geocoding is not supported on the current platform or device.
+  unsupported(7);
+
+  /// Creates a [LocationStatus] with its native integer [value].
+  const LocationStatus(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [LocationStatus] matching [value], falling back to [LocationStatus.ok].
+  static LocationStatus fromValue(int value) => switch (value) {
+    0 => LocationStatus.ok,
+    1 => LocationStatus.cancelled,
+    2 => LocationStatus.permissionDenied,
+    3 => LocationStatus.serviceDisabled,
+    4 => LocationStatus.timeout,
+    5 => LocationStatus.networkError,
+    6 => LocationStatus.failed,
+    7 => LocationStatus.unsupported,
+    _ => LocationStatus.ok,
+  };
+}
+
 /// Result of the most recently dismissed extended dialog. None while open.
 enum MessageDialogResult {
   none(0),

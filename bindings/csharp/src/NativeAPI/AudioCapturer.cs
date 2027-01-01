@@ -10,6 +10,49 @@ using CNativeAPI;
 
 namespace NativeAPI;
 
+public struct AudioCaptureOptions
+{
+    public ulong ProcessId;
+    public string? ApplicationIdentifier;
+    public bool ExcludeOwnAudio;
+    public int SampleRate;
+    public int ChannelCount;
+    public bool DeliverOnAudioThread;
+
+    public AudioCaptureOptions(ulong processId, string? applicationIdentifier, bool excludeOwnAudio, int sampleRate, int channelCount, bool deliverOnAudioThread)
+    {
+        ProcessId = processId;
+        ApplicationIdentifier = applicationIdentifier;
+        ExcludeOwnAudio = excludeOwnAudio;
+        SampleRate = sampleRate;
+        ChannelCount = channelCount;
+        DeliverOnAudioThread = deliverOnAudioThread;
+    }
+
+    internal static AudioCaptureOptions FromRaw(in native_audio_capture_options_t raw)
+    {
+        return new AudioCaptureOptions((ulong)raw.process_id.Value, Marshal.PtrToStringUTF8(raw.application_identifier), raw.exclude_own_audio != 0, raw.sample_rate, raw.channel_count, raw.deliver_on_audio_thread != 0);
+    }
+
+    internal native_audio_capture_options_t ToRaw()
+    {
+        var raw = new native_audio_capture_options_t();
+        raw.process_id = new CULong(checked((nuint)ProcessId));
+        raw.application_identifier = Marshal.StringToCoTaskMemUTF8(ApplicationIdentifier);
+        raw.exclude_own_audio = (byte)(ExcludeOwnAudio ? 1 : 0);
+        raw.sample_rate = SampleRate;
+        raw.channel_count = ChannelCount;
+        raw.deliver_on_audio_thread = (byte)(DeliverOnAudioThread ? 1 : 0);
+        return raw;
+    }
+
+    internal static void ReleaseRaw(ref native_audio_capture_options_t raw)
+    {
+        Marshal.FreeCoTaskMem(raw.application_identifier);
+        raw.application_identifier = IntPtr.Zero;
+    }
+}
+
 /// <summary>One AudioCaptureEvent, in its concrete form.</summary>
 public abstract record AudioCaptureEvent
 {
@@ -62,7 +105,41 @@ public sealed partial class AudioCapturer : IDisposable
         return items;
     }
 
+    public bool SetPcmCallback(Action<byte[]> callback)
+    {
+        try
+        {
+            AudioCapturerSetPcmCallbackCallbackNativeCallback nativeCallback = (arg0, delivery, userData) => { var accept = false; try { if (!Interop.native_event_delivery_is_active(delivery)) return; callback(Interop.ReadBytesView(in arg0)); accept = true; } catch (Exception) { } finally { Interop.native_event_delivery_complete(delivery, accept); } };
+            var rawResult = Interop.native_audio_capturer_set_pcm_callback(NativeHandle, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
+    }
+
+    public bool ClearPcmCallback() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_audio_capturer_clear_pcm_callback(__h));
+
     public bool Start(ulong processId, bool excludeOwnAudio) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_audio_capturer_start(__h, new CULong(checked((nuint)processId)), excludeOwnAudio));
+
+    public bool StartWithOptions(AudioCaptureOptions options)
+    {
+        native_audio_capture_options_t rawOptions = default;
+        var hasRawOptions = false;
+        try
+        {
+            rawOptions = options.ToRaw();
+            hasRawOptions = true;
+            var rawResult = Interop.native_audio_capturer_start_with_options(NativeHandle, rawOptions);
+            return rawResult;
+        }
+        finally
+        {
+            if (hasRawOptions) AudioCaptureOptions.ReleaseRaw(ref rawOptions);
+            GC.KeepAlive(this);
+        }
+    }
 
     public bool Pause() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_audio_capturer_pause(__h));
 
@@ -73,6 +150,10 @@ public sealed partial class AudioCapturer : IDisposable
     public bool IsActive => Interop.WithHandle(this, NativeHandle, __h => Interop.native_audio_capturer_is_active(__h));
 
     public bool IsPaused => Interop.WithHandle(this, NativeHandle, __h => Interop.native_audio_capturer_is_paused(__h));
+
+    public int SampleRate => Interop.WithHandle(this, NativeHandle, __h => Interop.native_audio_capturer_get_sample_rate(__h));
+
+    public int ChannelCount => Interop.WithHandle(this, NativeHandle, __h => Interop.native_audio_capturer_get_channel_count(__h));
 
     /// <summary>Registers <paramref name="callback"/> for every AudioCaptureEvent this AudioCapturer emits.</summary>
     /// <remarks>

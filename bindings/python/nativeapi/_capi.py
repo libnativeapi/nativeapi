@@ -274,6 +274,38 @@ class native_biometric_auth_result_t(Structure):
     pass
 
 
+class native_barcode_scan_options_t(Structure):
+    pass
+
+
+class native_location_options_t(Structure):
+    pass
+
+
+class native_location_t(Structure):
+    pass
+
+
+class native_location_query_result_t(Structure):
+    pass
+
+
+class native_location_event_updated_t(Structure):
+    pass
+
+
+class native_location_event_failed_t(Structure):
+    pass
+
+
+class native_location_event_data_t(Union):
+    pass
+
+
+class native_location_event_t(Structure):
+    pass
+
+
 class native_notification_permission_options_t(Structure):
     pass
 
@@ -363,6 +395,10 @@ class native_screen_recording_event_data_t(Union):
 
 
 class native_screen_recording_event_t(Structure):
+    pass
+
+
+class native_audio_capture_options_t(Structure):
     pass
 
 
@@ -742,7 +778,15 @@ class native_permission_status_list_t(Structure):
     pass
 
 
+class native_barcode_list_t(Structure):
+    pass
+
+
 class native_display_list_t(Structure):
+    pass
+
+
+class native_geo_place_list_t(Structure):
     pass
 
 
@@ -796,6 +840,12 @@ native_audio_capture_event_callback_t = CFUNCTYPE(
     c_void_p,
 )
 native_bool_callback_t = CFUNCTYPE(None, c_bool, c_void_p)
+native_callback_barcode_scan_session_payload_t = CFUNCTYPE(
+    None,
+    c_uint64,
+    c_uint64,
+    c_void_p,
+)
 native_callback_biometric_auth_result_payload_t = CFUNCTYPE(
     None,
     POINTER(native_biometric_auth_result_t),
@@ -843,6 +893,18 @@ native_callback_contact_pick_session_payload_t = CFUNCTYPE(
     c_uint64,
     c_void_p,
 )
+native_callback_geocode_session_payload_t = CFUNCTYPE(
+    None,
+    c_uint64,
+    c_uint64,
+    c_void_p,
+)
+native_callback_location_query_result_payload_t = CFUNCTYPE(
+    None,
+    POINTER(native_location_query_result_t),
+    c_uint64,
+    c_void_p,
+)
 native_callback_media_save_result_payload_t = CFUNCTYPE(
     None,
     POINTER(native_media_save_result_t),
@@ -864,6 +926,12 @@ native_callback_permission_batch_result_payload_t = CFUNCTYPE(
 native_callback_permission_result_payload_t = CFUNCTYPE(
     None,
     POINTER(native_permission_result_t),
+    c_uint64,
+    c_void_p,
+)
+native_callback_std_vector_uint8_t_payload_t = CFUNCTYPE(
+    None,
+    native_bytes_view_t,
     c_uint64,
     c_void_p,
 )
@@ -921,6 +989,11 @@ native_int_callback_t = CFUNCTYPE(None, c_int, c_void_p)
 native_keyboard_event_callback_t = CFUNCTYPE(
     None,
     POINTER(native_keyboard_event_t),
+    c_void_p,
+)
+native_location_event_callback_t = CFUNCTYPE(
+    None,
+    POINTER(native_location_event_t),
     c_void_p,
 )
 native_longlong_callback_t = CFUNCTYPE(None, c_longlong, c_void_p)
@@ -1292,6 +1365,49 @@ native_biometric_auth_result_t._fields_ = [
     ("is_authenticated", c_bool),
     ("error_message", c_char_p),
 ]
+native_barcode_scan_options_t._fields_ = [
+    ("format_mask", c_uint),
+    ("allow_gallery_import", c_bool),
+    ("enable_auto_zoom", c_bool),
+]
+native_location_options_t._fields_ = [
+    ("accuracy", c_int),
+    ("distance_filter_meters", c_double),
+    ("interval_ms", c_longlong),
+    ("timeout_ms", c_longlong),
+    ("allow_background", c_bool),
+]
+native_location_t._fields_ = [
+    ("latitude", c_double),
+    ("longitude", c_double),
+    ("altitude", c_double),
+    ("horizontal_accuracy", c_double),
+    ("vertical_accuracy", c_double),
+    ("speed_mps", c_double),
+    ("course_degrees", c_double),
+    ("timestamp_ms", c_longlong),
+    ("is_mock", c_bool),
+]
+native_location_query_result_t._fields_ = [
+    ("status", c_int),
+    ("location", native_location_t),
+    ("error_message", c_char_p),
+]
+native_location_event_updated_t._fields_ = [
+    ("location", native_location_t),
+]
+native_location_event_failed_t._fields_ = [
+    ("status", c_int),
+    ("message", c_char_p),
+]
+native_location_event_data_t._fields_ = [
+    ("updated", native_location_event_updated_t),
+    ("failed", native_location_event_failed_t),
+]
+native_location_event_t._fields_ = [
+    ("type", c_int),
+    ("data", native_location_event_data_t),
+]
 native_notification_permission_options_t._fields_ = [
     ("allow_alert", c_bool),
     ("allow_sound", c_bool),
@@ -1421,6 +1537,14 @@ native_screen_recording_event_data_t._fields_ = [
 native_screen_recording_event_t._fields_ = [
     ("type", c_int),
     ("data", native_screen_recording_event_data_t),
+]
+native_audio_capture_options_t._fields_ = [
+    ("process_id", c_ulong),
+    ("application_identifier", c_char_p),
+    ("exclude_own_audio", c_bool),
+    ("sample_rate", c_int),
+    ("channel_count", c_int),
+    ("deliver_on_audio_thread", c_bool),
 ]
 native_audio_capture_event_samples_t._fields_ = [
     ("pcm_base64", c_char_p),
@@ -1965,8 +2089,16 @@ native_permission_status_list_t._fields_ = [
     ("values", POINTER(c_int)),
     ("count", c_long),
 ]
+native_barcode_list_t._fields_ = [
+    ("barcodes", POINTER(c_uint64)),
+    ("count", c_long),
+]
 native_display_list_t._fields_ = [
     ("displays", POINTER(c_uint64)),
+    ("count", c_long),
+]
+native_geo_place_list_t._fields_ = [
+    ("geo_places", POINTER(c_uint64)),
     ("count", c_long),
 ]
 native_menu_item_list_t._fields_ = [
@@ -2347,6 +2479,60 @@ native_biometric_auth_authenticate = function("native_biometric_auth_authenticat
 native_biometric_auth_cancel_authentication = function("native_biometric_auth_cancel_authentication", c_bool, [c_uint64])
 native_biometric_auth_is_authentication_pending = function("native_biometric_auth_is_authentication_pending", c_bool, [c_uint64])
 
+# barcode_scanner.h
+
+native_barcode_list_free = function("native_barcode_list_free", None, [POINTER(native_barcode_list_t)])
+native_barcode_list_release = function("native_barcode_list_release", None, [POINTER(native_barcode_list_t)])
+native_barcode_free = function("native_barcode_free", None, [c_uint64])
+native_barcode_get_format = function("native_barcode_get_format", c_int, [c_uint64])
+native_barcode_get_text = function("native_barcode_get_text", c_void_p, [c_uint64])
+native_barcode_get_raw_bytes_base64 = function("native_barcode_get_raw_bytes_base64", c_void_p, [c_uint64])
+native_barcode_get_bounds = function("native_barcode_get_bounds", native_rectangle_t, [c_uint64])
+native_barcode_scan_session_free = function("native_barcode_scan_session_free", None, [c_uint64])
+native_barcode_scan_session_get_status = function("native_barcode_scan_session_get_status", c_int, [c_uint64])
+native_barcode_scan_session_get_error_message = function("native_barcode_scan_session_get_error_message", c_void_p, [c_uint64])
+native_barcode_scan_session_get_barcodes = function("native_barcode_scan_session_get_barcodes", native_barcode_list_t, [c_uint64])
+native_barcode_scanner_is_system_scanner_supported = function("native_barcode_scanner_is_system_scanner_supported", c_bool, [])
+native_barcode_scanner_is_image_detection_supported = function("native_barcode_scanner_is_image_detection_supported", c_bool, [])
+native_barcode_scanner_scan_with_system_ui = function("native_barcode_scanner_scan_with_system_ui", None, [native_barcode_scan_options_t, native_callback_barcode_scan_session_payload_t, c_void_p, native_release_user_data_t])
+native_barcode_scanner_detect_in_image = function("native_barcode_scanner_detect_in_image", None, [c_uint64, c_uint, native_callback_barcode_scan_session_payload_t, c_void_p, native_release_user_data_t])
+native_barcode_scanner_generate_barcode = function("native_barcode_scanner_generate_barcode", c_uint64, [c_char_p, c_int, native_size_t])
+
+# location_manager.h
+
+native_location_query_result_free = function("native_location_query_result_free", None, [POINTER(native_location_query_result_t)])
+native_geo_place_list_free = function("native_geo_place_list_free", None, [POINTER(native_geo_place_list_t)])
+native_geo_place_list_release = function("native_geo_place_list_release", None, [POINTER(native_geo_place_list_t)])
+native_geo_place_free = function("native_geo_place_free", None, [c_uint64])
+native_geo_place_get_name = function("native_geo_place_get_name", c_void_p, [c_uint64])
+native_geo_place_get_formatted_address = function("native_geo_place_get_formatted_address", c_void_p, [c_uint64])
+native_geo_place_get_country = function("native_geo_place_get_country", c_void_p, [c_uint64])
+native_geo_place_get_country_code = function("native_geo_place_get_country_code", c_void_p, [c_uint64])
+native_geo_place_get_administrative_area = function("native_geo_place_get_administrative_area", c_void_p, [c_uint64])
+native_geo_place_get_locality = function("native_geo_place_get_locality", c_void_p, [c_uint64])
+native_geo_place_get_sub_locality = function("native_geo_place_get_sub_locality", c_void_p, [c_uint64])
+native_geo_place_get_thoroughfare = function("native_geo_place_get_thoroughfare", c_void_p, [c_uint64])
+native_geo_place_get_postal_code = function("native_geo_place_get_postal_code", c_void_p, [c_uint64])
+native_geo_place_get_latitude = function("native_geo_place_get_latitude", c_double, [c_uint64])
+native_geo_place_get_longitude = function("native_geo_place_get_longitude", c_double, [c_uint64])
+native_geocode_session_free = function("native_geocode_session_free", None, [c_uint64])
+native_geocode_session_get_status = function("native_geocode_session_get_status", c_int, [c_uint64])
+native_geocode_session_get_error_message = function("native_geocode_session_get_error_message", c_void_p, [c_uint64])
+native_geocode_session_get_places = function("native_geocode_session_get_places", native_geo_place_list_t, [c_uint64])
+native_location_manager_is_supported = function("native_location_manager_is_supported", c_bool, [])
+native_location_manager_is_geocoding_supported = function("native_location_manager_is_geocoding_supported", c_bool, [])
+native_location_manager_is_location_service_enabled = function("native_location_manager_is_location_service_enabled", c_bool, [])
+native_location_manager_request_single_location = function("native_location_manager_request_single_location", c_uint64, [native_location_options_t, native_callback_location_query_result_payload_t, c_void_p, native_release_user_data_t])
+native_location_manager_cancel_single_location = function("native_location_manager_cancel_single_location", c_bool, [c_uint64])
+native_location_manager_is_single_location_pending = function("native_location_manager_is_single_location_pending", c_bool, [c_uint64])
+native_location_manager_start_updating = function("native_location_manager_start_updating", c_bool, [native_location_options_t])
+native_location_manager_stop_updating = function("native_location_manager_stop_updating", None, [])
+native_location_manager_is_updating = function("native_location_manager_is_updating", c_bool, [])
+native_location_manager_reverse_geocode = function("native_location_manager_reverse_geocode", None, [c_double, c_double, c_char_p, native_callback_geocode_session_payload_t, c_void_p, native_release_user_data_t])
+native_location_manager_geocode_address = function("native_location_manager_geocode_address", None, [c_char_p, c_char_p, native_callback_geocode_session_payload_t, c_void_p, native_release_user_data_t])
+native_location_manager_add_listener = function("native_location_manager_add_listener", c_uint64, [native_location_event_callback_t, c_void_p, native_release_user_data_t])
+native_location_manager_remove_listener = function("native_location_manager_remove_listener", c_bool, [c_uint64])
+
 # launch_at_login.h
 
 native_launch_at_login_free = function("native_launch_at_login_free", None, [c_uint64])
@@ -2543,18 +2729,24 @@ native_screen_recorder_remove_listener = function("native_screen_recorder_remove
 
 # audio_capturer.h
 
+native_audio_capture_options_free = function("native_audio_capture_options_free", None, [POINTER(native_audio_capture_options_t)])
 native_audio_capturer_free = function("native_audio_capturer_free", None, [c_uint64])
 native_audio_capturer_create = function("native_audio_capturer_create", c_uint64, [])
 native_audio_capturer_is_supported = function("native_audio_capturer_is_supported", c_bool, [])
 native_audio_capturer_is_application_capture_supported = function("native_audio_capturer_is_application_capture_supported", c_bool, [])
 native_audio_capturer_is_own_audio_exclusion_supported = function("native_audio_capturer_is_own_audio_exclusion_supported", c_bool, [])
 native_audio_capturer_get_running_applications = function("native_audio_capturer_get_running_applications", native_running_application_list_t, [])
+native_audio_capturer_set_pcm_callback = function("native_audio_capturer_set_pcm_callback", c_bool, [c_uint64, native_callback_std_vector_uint8_t_payload_t, c_void_p, native_release_user_data_t])
+native_audio_capturer_clear_pcm_callback = function("native_audio_capturer_clear_pcm_callback", c_bool, [c_uint64])
 native_audio_capturer_start = function("native_audio_capturer_start", c_bool, [c_uint64, c_ulong, c_bool])
+native_audio_capturer_start_with_options = function("native_audio_capturer_start_with_options", c_bool, [c_uint64, native_audio_capture_options_t])
 native_audio_capturer_pause = function("native_audio_capturer_pause", c_bool, [c_uint64])
 native_audio_capturer_resume = function("native_audio_capturer_resume", c_bool, [c_uint64])
 native_audio_capturer_stop = function("native_audio_capturer_stop", c_bool, [c_uint64])
 native_audio_capturer_is_active = function("native_audio_capturer_is_active", c_bool, [c_uint64])
 native_audio_capturer_is_paused = function("native_audio_capturer_is_paused", c_bool, [c_uint64])
+native_audio_capturer_get_sample_rate = function("native_audio_capturer_get_sample_rate", c_int, [c_uint64])
+native_audio_capturer_get_channel_count = function("native_audio_capturer_get_channel_count", c_int, [c_uint64])
 native_audio_capturer_add_listener = function("native_audio_capturer_add_listener", c_uint64, [c_uint64, native_audio_capture_event_callback_t, c_void_p, native_release_user_data_t])
 native_audio_capturer_remove_listener = function("native_audio_capturer_remove_listener", c_bool, [c_uint64, c_uint64])
 

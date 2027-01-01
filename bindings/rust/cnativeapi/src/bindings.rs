@@ -335,6 +335,67 @@ pub const NATIVE_BIOMETRIC_AUTH_STATUS_FAILED: native_biometric_auth_status_t = 
 pub type native_biometric_auth_authenticate_callback_t = Option<unsafe extern "C" fn(arg0: *const native_biometric_auth_result_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_biometric_auth_options_t { pub title: *mut c_char, pub subtitle: *mut c_char, pub fallback_button_title: *mut c_char, pub allow_device_credential: bool, pub is_confirmation_required: bool }
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_biometric_auth_result_t { pub status: native_biometric_auth_status_t, pub is_authenticated: bool, pub error_message: *mut c_char }
+pub type native_barcode_format_t = c_int;
+pub const NATIVE_BARCODE_FORMAT_UNKNOWN: native_barcode_format_t = 0;
+pub const NATIVE_BARCODE_FORMAT_QR_CODE: native_barcode_format_t = 1;
+pub const NATIVE_BARCODE_FORMAT_AZTEC: native_barcode_format_t = 2;
+pub const NATIVE_BARCODE_FORMAT_DATA_MATRIX: native_barcode_format_t = 4;
+pub const NATIVE_BARCODE_FORMAT_PDF417: native_barcode_format_t = 8;
+pub const NATIVE_BARCODE_FORMAT_CODE128: native_barcode_format_t = 16;
+pub const NATIVE_BARCODE_FORMAT_CODE39: native_barcode_format_t = 32;
+pub const NATIVE_BARCODE_FORMAT_CODE93: native_barcode_format_t = 64;
+pub const NATIVE_BARCODE_FORMAT_CODABAR: native_barcode_format_t = 128;
+pub const NATIVE_BARCODE_FORMAT_EAN13: native_barcode_format_t = 256;
+pub const NATIVE_BARCODE_FORMAT_EAN8: native_barcode_format_t = 512;
+pub const NATIVE_BARCODE_FORMAT_ITF: native_barcode_format_t = 1024;
+pub const NATIVE_BARCODE_FORMAT_UPC_A: native_barcode_format_t = 2048;
+pub const NATIVE_BARCODE_FORMAT_UPC_E: native_barcode_format_t = 4096;
+pub type native_barcode_scan_status_t = c_int;
+pub const NATIVE_BARCODE_SCAN_STATUS_OK: native_barcode_scan_status_t = 0;
+pub const NATIVE_BARCODE_SCAN_STATUS_CANCELLED: native_barcode_scan_status_t = 1;
+pub const NATIVE_BARCODE_SCAN_STATUS_PERMISSION_DENIED: native_barcode_scan_status_t = 2;
+pub const NATIVE_BARCODE_SCAN_STATUS_FAILED: native_barcode_scan_status_t = 3;
+pub const NATIVE_BARCODE_SCAN_STATUS_UNSUPPORTED: native_barcode_scan_status_t = 4;
+pub type native_barcode_scanner_scan_with_system_ui_callback_t = Option<unsafe extern "C" fn(arg0: native_barcode_scan_session_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
+pub type native_barcode_scanner_detect_in_image_callback_t = Option<unsafe extern "C" fn(arg0: native_barcode_scan_session_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_barcode_scan_options_t { pub format_mask: c_uint, pub allow_gallery_import: bool, pub enable_auto_zoom: bool }
+pub type native_barcode_t = u64;
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_barcode_list_t { pub barcodes: *mut native_barcode_t, pub count: c_long }
+pub type native_barcode_scan_session_t = u64;
+pub type native_location_request_id_t = c_ulonglong;
+pub type native_location_accuracy_t = c_int;
+pub const NATIVE_LOCATION_ACCURACY_REDUCED: native_location_accuracy_t = 0;
+pub const NATIVE_LOCATION_ACCURACY_HUNDRED_METERS: native_location_accuracy_t = 1;
+pub const NATIVE_LOCATION_ACCURACY_TEN_METERS: native_location_accuracy_t = 2;
+pub const NATIVE_LOCATION_ACCURACY_BEST: native_location_accuracy_t = 3;
+pub const NATIVE_LOCATION_ACCURACY_BEST_FOR_NAVIGATION: native_location_accuracy_t = 4;
+pub type native_location_status_t = c_int;
+pub const NATIVE_LOCATION_STATUS_OK: native_location_status_t = 0;
+pub const NATIVE_LOCATION_STATUS_CANCELLED: native_location_status_t = 1;
+pub const NATIVE_LOCATION_STATUS_PERMISSION_DENIED: native_location_status_t = 2;
+pub const NATIVE_LOCATION_STATUS_SERVICE_DISABLED: native_location_status_t = 3;
+pub const NATIVE_LOCATION_STATUS_TIMEOUT: native_location_status_t = 4;
+pub const NATIVE_LOCATION_STATUS_NETWORK_ERROR: native_location_status_t = 5;
+pub const NATIVE_LOCATION_STATUS_FAILED: native_location_status_t = 6;
+pub const NATIVE_LOCATION_STATUS_UNSUPPORTED: native_location_status_t = 7;
+pub type native_location_manager_request_single_location_callback_t = Option<unsafe extern "C" fn(arg0: *const native_location_query_result_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
+pub type native_location_manager_reverse_geocode_callback_t = Option<unsafe extern "C" fn(arg0: native_geocode_session_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
+pub type native_location_manager_geocode_address_callback_t = Option<unsafe extern "C" fn(arg0: native_geocode_session_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_location_options_t { pub accuracy: native_location_accuracy_t, pub distance_filter_meters: f64, pub interval_ms: c_longlong, pub timeout_ms: c_longlong, pub allow_background: bool }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_location_t { pub latitude: f64, pub longitude: f64, pub altitude: f64, pub horizontal_accuracy: f64, pub vertical_accuracy: f64, pub speed_mps: f64, pub course_degrees: f64, pub timestamp_ms: c_longlong, pub is_mock: bool }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_location_query_result_t { pub status: native_location_status_t, pub location: native_location_t, pub error_message: *mut c_char }
+pub type native_geo_place_t = u64;
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_geo_place_list_t { pub geo_places: *mut native_geo_place_t, pub count: c_long }
+pub type native_geocode_session_t = u64;
+pub type native_location_event_type_t = c_int;
+pub const NATIVE_LOCATION_EVENT_TYPE_UPDATED: native_location_event_type_t = 0;
+pub const NATIVE_LOCATION_EVENT_TYPE_FAILED: native_location_event_type_t = 1;
+#[repr(C)] #[derive(Copy, Clone)] pub struct native_location_event_t { pub type_: native_location_event_type_t, pub data: native_location_event_data_t }
+#[repr(C)] #[derive(Copy, Clone)] pub union native_location_event_data_t { pub updated: native_location_event_updated_t, pub failed: native_location_event_failed_t }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_location_event_updated_t { pub location: native_location_t }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_location_event_failed_t { pub status: native_location_status_t, pub message: *mut c_char }
+pub type native_location_event_callback_t = Option<unsafe extern "C" fn(event: *const native_location_event_t, user_data: *mut c_void)>;
+pub type native_location_event_callback_t_async = Option<unsafe extern "C" fn(event: *const native_location_event_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
 pub type native_launch_at_login_t = u64;
 pub type native_message_dialog_result_t = c_int;
 pub const NATIVE_MESSAGE_DIALOG_RESULT_NONE: native_message_dialog_result_t = 0;
@@ -514,6 +575,8 @@ pub const NATIVE_SCREEN_RECORDING_EVENT_TYPE_FAILED: native_screen_recording_eve
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_screen_recording_event_failed_t { pub message: *mut c_char }
 pub type native_screen_recording_event_callback_t = Option<unsafe extern "C" fn(event: *const native_screen_recording_event_t, user_data: *mut c_void)>;
 pub type native_screen_recording_event_callback_t_async = Option<unsafe extern "C" fn(event: *const native_screen_recording_event_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
+pub type native_audio_capturer_set_pcm_callback_t = Option<unsafe extern "C" fn(arg0: native_bytes_view_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_audio_capture_options_t { pub process_id: c_ulong, pub application_identifier: *mut c_char, pub exclude_own_audio: bool, pub sample_rate: c_int, pub channel_count: c_int, pub deliver_on_audio_thread: bool }
 pub type native_audio_capturer_t = u64;
 pub type native_audio_capture_event_type_t = c_int;
 pub const NATIVE_AUDIO_CAPTURE_EVENT_TYPE_SAMPLES: native_audio_capture_event_type_t = 0;
@@ -1071,7 +1134,7 @@ pub const NATIVE_APPLICATION_EVENT_TYPE_RUNNING_APPLICATION_TERMINATED: native_a
 pub type native_application_event_callback_t = Option<unsafe extern "C" fn(event: *const native_application_event_t, user_data: *mut c_void)>;
 pub type native_application_event_callback_t_async = Option<unsafe extern "C" fn(event: *const native_application_event_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
 
-zero_default!(native_bytes_view_t, native_bytes_t, native_string_list_t, native_string_map_t, native_clipboard_data_t, native_clipboard_event_t, native_point_t, native_size_t, native_rectangle_t, native_edge_insets_t, native_color_t, native_keyboard_accelerator_t, native_keyboard_event_t, native_keyboard_event_data_t, native_keyboard_event_modifier_keys_changed_t, native_accessibility_display_preferences_t, native_accessibility_event_t, native_accessibility_event_data_t, native_accessibility_event_display_preferences_changed_t, native_display_list_t, native_display_event_t, native_url_open_result_t, native_file_read_text_result_t, native_disk_space_t, native_file_watch_event_t, native_protocol_handler_event_t, native_protocol_handler_event_data_t, native_protocol_handler_event_protocol_url_received_t, native_network_transport_list_t, native_network_state_t, native_network_event_t, native_network_event_data_t, native_network_event_changed_t, native_power_event_t, native_power_event_data_t, native_power_event_battery_changed_t, native_power_event_save_mode_changed_t, native_power_event_thermal_state_changed_t, native_control_size_list_t, native_system_font_info_t, native_control_sizing_metrics_t, native_system_typography_snapshot_t, native_system_typography_event_t, native_system_typography_event_data_t, native_system_typography_event_changed_t, native_system_color_entry_t, native_system_colors_snapshot_t, native_system_colors_event_t, native_system_colors_event_data_t, native_system_colors_event_changed_t, native_font_family_info_t, native_font_match_options_t, native_font_match_result_t, native_font_face_info_t, native_font_family_capabilities_t, native_font_manager_event_t, native_font_manager_event_data_t, native_font_manager_event_font_list_changed_t, native_secure_read_result_t, native_biometric_type_list_t, native_biometric_auth_options_t, native_biometric_auth_result_t, native_picked_contact_list_t, native_notification_permission_options_t, native_notification_permission_result_t, native_notification_channel_t, native_notification_request_t, native_notification_event_t, native_notification_event_data_t, native_notification_event_activated_t, native_notification_event_shown_t, native_notification_event_closed_t, native_notification_event_failed_t, native_image_rgba_buffer_t, native_media_save_result_t, native_permission_list_t, native_permission_status_list_t, native_permission_request_item_t, native_permission_result_t, native_view_capture_options_t, native_view_capture_result_t, native_capture_source_selection_options_t, native_screen_capture_options_t, native_screen_recording_options_t, native_screen_recording_event_t, native_screen_recording_event_data_t, native_screen_recording_event_completed_t, native_screen_recording_event_failed_t, native_audio_capture_event_t, native_audio_capture_event_data_t, native_audio_capture_event_samples_t, native_audio_capture_event_stopped_t, native_text_range_t, native_text_measure_options_t, native_font_metrics_options_t, native_font_metrics_t, native_view_frame_update_t, native_text_run_t, native_text_layout_options_t, native_text_layout_metrics_t, native_text_metrics_t, native_view_text_diagnostics_t, native_view_diagnostics_t, native_control_measure_options_t, native_control_measure_result_t, native_view_interaction_state_t, native_view_list_t, native_view_event_t, native_view_event_data_t, native_view_event_interaction_state_changed_t, native_view_event_text_field_changed_t, native_view_event_resized_t, native_view_event_pointer_t, native_view_event_scroll_t, native_view_event_key_t, native_view_event_text_view_changed_t, native_view_event_text_view_content_height_changed_t, native_view_event_text_view_paste_requested_t, native_view_event_frame_notification_t, native_path_command_t, native_gradient_stop_t, native_stroke_dash_t, native_canvas_stroke_style_t, native_taskbar_flash_options_t, native_taskbar_thumbnail_button_list_t, native_taskbar_event_t, native_taskbar_event_data_t, native_taskbar_event_thumbnail_button_clicked_t, native_window_list_t, native_window_event_t, native_window_event_data_t, native_window_event_moved_t, native_window_event_resized_t, native_window_event_close_requested_t, native_window_event_property_changed_t, native_window_event_occlusion_changed_t, native_window_event_docked_t, native_window_event_scale_factor_changed_t, native_window_event_modifiers_changed_t, native_window_event_safe_area_insets_changed_t, native_web_auth_result_t, native_window_drag_event_t, native_drag_source_event_t, native_drag_source_event_data_t, native_drag_source_event_ended_t, native_drop_target_event_t, native_drop_target_event_data_t, native_drop_target_event_dropped_t, native_drop_target_event_failed_t, native_popup_layout_result_t, native_menu_item_list_t, native_menu_event_t, native_menu_event_data_t, native_menu_event_opened_t, native_menu_event_closed_t, native_menu_event_item_clicked_t, native_menu_event_item_submenu_opened_t, native_menu_event_item_submenu_closed_t, native_menu_event_item_validating_t, native_tray_icon_list_t, native_tray_icon_event_t, native_tray_icon_event_data_t, native_tray_icon_event_clicked_t, native_tray_icon_event_right_clicked_t, native_tray_icon_event_double_clicked_t, native_shortcut_options_t, native_shortcut_list_t, native_shortcut_event_t, native_shortcut_event_data_t, native_shortcut_event_registration_failed_t, native_application_metadata_t, native_frontmost_application_t, native_running_application_list_t, native_application_event_t, native_application_event_data_t, native_application_event_exiting_t, native_application_event_quit_requested_t, native_application_event_system_brightness_changed_t, native_application_event_second_instance_t, native_application_event_reopened_t, native_application_event_system_shutdown_t, native_application_event_system_session_changed_t, native_application_event_running_application_launched_t, native_application_event_running_application_terminated_t);
+zero_default!(native_bytes_view_t, native_bytes_t, native_string_list_t, native_string_map_t, native_clipboard_data_t, native_clipboard_event_t, native_point_t, native_size_t, native_rectangle_t, native_edge_insets_t, native_color_t, native_keyboard_accelerator_t, native_keyboard_event_t, native_keyboard_event_data_t, native_keyboard_event_modifier_keys_changed_t, native_accessibility_display_preferences_t, native_accessibility_event_t, native_accessibility_event_data_t, native_accessibility_event_display_preferences_changed_t, native_display_list_t, native_display_event_t, native_url_open_result_t, native_file_read_text_result_t, native_disk_space_t, native_file_watch_event_t, native_protocol_handler_event_t, native_protocol_handler_event_data_t, native_protocol_handler_event_protocol_url_received_t, native_network_transport_list_t, native_network_state_t, native_network_event_t, native_network_event_data_t, native_network_event_changed_t, native_power_event_t, native_power_event_data_t, native_power_event_battery_changed_t, native_power_event_save_mode_changed_t, native_power_event_thermal_state_changed_t, native_control_size_list_t, native_system_font_info_t, native_control_sizing_metrics_t, native_system_typography_snapshot_t, native_system_typography_event_t, native_system_typography_event_data_t, native_system_typography_event_changed_t, native_system_color_entry_t, native_system_colors_snapshot_t, native_system_colors_event_t, native_system_colors_event_data_t, native_system_colors_event_changed_t, native_font_family_info_t, native_font_match_options_t, native_font_match_result_t, native_font_face_info_t, native_font_family_capabilities_t, native_font_manager_event_t, native_font_manager_event_data_t, native_font_manager_event_font_list_changed_t, native_secure_read_result_t, native_biometric_type_list_t, native_biometric_auth_options_t, native_biometric_auth_result_t, native_barcode_scan_options_t, native_barcode_list_t, native_location_options_t, native_location_t, native_location_query_result_t, native_geo_place_list_t, native_location_event_t, native_location_event_data_t, native_location_event_updated_t, native_location_event_failed_t, native_picked_contact_list_t, native_notification_permission_options_t, native_notification_permission_result_t, native_notification_channel_t, native_notification_request_t, native_notification_event_t, native_notification_event_data_t, native_notification_event_activated_t, native_notification_event_shown_t, native_notification_event_closed_t, native_notification_event_failed_t, native_image_rgba_buffer_t, native_media_save_result_t, native_permission_list_t, native_permission_status_list_t, native_permission_request_item_t, native_permission_result_t, native_view_capture_options_t, native_view_capture_result_t, native_capture_source_selection_options_t, native_screen_capture_options_t, native_screen_recording_options_t, native_screen_recording_event_t, native_screen_recording_event_data_t, native_screen_recording_event_completed_t, native_screen_recording_event_failed_t, native_audio_capture_options_t, native_audio_capture_event_t, native_audio_capture_event_data_t, native_audio_capture_event_samples_t, native_audio_capture_event_stopped_t, native_text_range_t, native_text_measure_options_t, native_font_metrics_options_t, native_font_metrics_t, native_view_frame_update_t, native_text_run_t, native_text_layout_options_t, native_text_layout_metrics_t, native_text_metrics_t, native_view_text_diagnostics_t, native_view_diagnostics_t, native_control_measure_options_t, native_control_measure_result_t, native_view_interaction_state_t, native_view_list_t, native_view_event_t, native_view_event_data_t, native_view_event_interaction_state_changed_t, native_view_event_text_field_changed_t, native_view_event_resized_t, native_view_event_pointer_t, native_view_event_scroll_t, native_view_event_key_t, native_view_event_text_view_changed_t, native_view_event_text_view_content_height_changed_t, native_view_event_text_view_paste_requested_t, native_view_event_frame_notification_t, native_path_command_t, native_gradient_stop_t, native_stroke_dash_t, native_canvas_stroke_style_t, native_taskbar_flash_options_t, native_taskbar_thumbnail_button_list_t, native_taskbar_event_t, native_taskbar_event_data_t, native_taskbar_event_thumbnail_button_clicked_t, native_window_list_t, native_window_event_t, native_window_event_data_t, native_window_event_moved_t, native_window_event_resized_t, native_window_event_close_requested_t, native_window_event_property_changed_t, native_window_event_occlusion_changed_t, native_window_event_docked_t, native_window_event_scale_factor_changed_t, native_window_event_modifiers_changed_t, native_window_event_safe_area_insets_changed_t, native_web_auth_result_t, native_window_drag_event_t, native_drag_source_event_t, native_drag_source_event_data_t, native_drag_source_event_ended_t, native_drop_target_event_t, native_drop_target_event_data_t, native_drop_target_event_dropped_t, native_drop_target_event_failed_t, native_popup_layout_result_t, native_menu_item_list_t, native_menu_event_t, native_menu_event_data_t, native_menu_event_opened_t, native_menu_event_closed_t, native_menu_event_item_clicked_t, native_menu_event_item_submenu_opened_t, native_menu_event_item_submenu_closed_t, native_menu_event_item_validating_t, native_tray_icon_list_t, native_tray_icon_event_t, native_tray_icon_event_data_t, native_tray_icon_event_clicked_t, native_tray_icon_event_right_clicked_t, native_tray_icon_event_double_clicked_t, native_shortcut_options_t, native_shortcut_list_t, native_shortcut_event_t, native_shortcut_event_data_t, native_shortcut_event_registration_failed_t, native_application_metadata_t, native_frontmost_application_t, native_running_application_list_t, native_application_event_t, native_application_event_data_t, native_application_event_exiting_t, native_application_event_quit_requested_t, native_application_event_system_brightness_changed_t, native_application_event_second_instance_t, native_application_event_reopened_t, native_application_event_system_shutdown_t, native_application_event_system_session_changed_t, native_application_event_running_application_launched_t, native_application_event_running_application_terminated_t);
 
 unsafe extern "C" {
     pub static NATIVE_COLOR_TRANSPARENT: native_color_t;
@@ -1381,6 +1444,58 @@ unsafe extern "C" {
     pub fn native_biometric_auth_authenticate(reason: *const c_char, options: native_biometric_auth_options_t, callback: native_biometric_auth_authenticate_callback_t, callback_user_data: *mut c_void, callback_release_user_data: native_release_user_data_t) -> native_biometric_auth_request_id_t;
     pub fn native_biometric_auth_cancel_authentication(request_id: native_biometric_auth_request_id_t) -> bool;
     pub fn native_biometric_auth_is_authentication_pending(request_id: native_biometric_auth_request_id_t) -> bool;
+    pub fn native_barcode_scan_options_free(value: *mut native_barcode_scan_options_t);
+    pub fn native_barcode_get_format(barcode: native_barcode_t) -> native_barcode_format_t;
+    pub fn native_barcode_get_text(barcode: native_barcode_t) -> *mut c_char;
+    pub fn native_barcode_get_raw_bytes_base64(barcode: native_barcode_t) -> *mut c_char;
+    pub fn native_barcode_get_bounds(barcode: native_barcode_t) -> native_rectangle_t;
+    pub fn native_barcode_free(barcode: native_barcode_t);
+    pub fn native_barcode_list_free(list: *mut native_barcode_list_t);
+    pub fn native_barcode_list_release(list: *mut native_barcode_list_t);
+    pub fn native_barcode_scan_session_get_status(barcode_scan_session: native_barcode_scan_session_t) -> native_barcode_scan_status_t;
+    pub fn native_barcode_scan_session_get_error_message(barcode_scan_session: native_barcode_scan_session_t) -> *mut c_char;
+    pub fn native_barcode_scan_session_get_barcodes(barcode_scan_session: native_barcode_scan_session_t) -> native_barcode_list_t;
+    pub fn native_barcode_scan_session_free(barcode_scan_session: native_barcode_scan_session_t);
+    pub fn native_barcode_scanner_is_system_scanner_supported() -> bool;
+    pub fn native_barcode_scanner_is_image_detection_supported() -> bool;
+    pub fn native_barcode_scanner_scan_with_system_ui(options: native_barcode_scan_options_t, callback: native_barcode_scanner_scan_with_system_ui_callback_t, callback_user_data: *mut c_void, callback_release_user_data: native_release_user_data_t);
+    pub fn native_barcode_scanner_detect_in_image(image: native_image_t, format_mask: c_uint, callback: native_barcode_scanner_detect_in_image_callback_t, callback_user_data: *mut c_void, callback_release_user_data: native_release_user_data_t);
+    pub fn native_barcode_scanner_generate_barcode(content: *const c_char, format: native_barcode_format_t, pixel_size: native_size_t) -> native_image_t;
+    pub fn native_location_options_free(value: *mut native_location_options_t);
+    pub fn native_location_free(value: *mut native_location_t);
+    pub fn native_location_query_result_free(value: *mut native_location_query_result_t);
+    pub fn native_geo_place_get_name(geo_place: native_geo_place_t) -> *mut c_char;
+    pub fn native_geo_place_get_formatted_address(geo_place: native_geo_place_t) -> *mut c_char;
+    pub fn native_geo_place_get_country(geo_place: native_geo_place_t) -> *mut c_char;
+    pub fn native_geo_place_get_country_code(geo_place: native_geo_place_t) -> *mut c_char;
+    pub fn native_geo_place_get_administrative_area(geo_place: native_geo_place_t) -> *mut c_char;
+    pub fn native_geo_place_get_locality(geo_place: native_geo_place_t) -> *mut c_char;
+    pub fn native_geo_place_get_sub_locality(geo_place: native_geo_place_t) -> *mut c_char;
+    pub fn native_geo_place_get_thoroughfare(geo_place: native_geo_place_t) -> *mut c_char;
+    pub fn native_geo_place_get_postal_code(geo_place: native_geo_place_t) -> *mut c_char;
+    pub fn native_geo_place_get_latitude(geo_place: native_geo_place_t) -> f64;
+    pub fn native_geo_place_get_longitude(geo_place: native_geo_place_t) -> f64;
+    pub fn native_geo_place_free(geo_place: native_geo_place_t);
+    pub fn native_geo_place_list_free(list: *mut native_geo_place_list_t);
+    pub fn native_geo_place_list_release(list: *mut native_geo_place_list_t);
+    pub fn native_geocode_session_get_status(geocode_session: native_geocode_session_t) -> native_location_status_t;
+    pub fn native_geocode_session_get_error_message(geocode_session: native_geocode_session_t) -> *mut c_char;
+    pub fn native_geocode_session_get_places(geocode_session: native_geocode_session_t) -> native_geo_place_list_t;
+    pub fn native_geocode_session_free(geocode_session: native_geocode_session_t);
+    pub fn native_location_manager_is_supported() -> bool;
+    pub fn native_location_manager_is_geocoding_supported() -> bool;
+    pub fn native_location_manager_is_location_service_enabled() -> bool;
+    pub fn native_location_manager_request_single_location(options: native_location_options_t, callback: native_location_manager_request_single_location_callback_t, callback_user_data: *mut c_void, callback_release_user_data: native_release_user_data_t) -> native_location_request_id_t;
+    pub fn native_location_manager_cancel_single_location(request_id: native_location_request_id_t) -> bool;
+    pub fn native_location_manager_is_single_location_pending(request_id: native_location_request_id_t) -> bool;
+    pub fn native_location_manager_start_updating(options: native_location_options_t) -> bool;
+    pub fn native_location_manager_stop_updating();
+    pub fn native_location_manager_is_updating() -> bool;
+    pub fn native_location_manager_reverse_geocode(latitude: f64, longitude: f64, locale: *const c_char, callback: native_location_manager_reverse_geocode_callback_t, callback_user_data: *mut c_void, callback_release_user_data: native_release_user_data_t);
+    pub fn native_location_manager_geocode_address(address: *const c_char, locale: *const c_char, callback: native_location_manager_geocode_address_callback_t, callback_user_data: *mut c_void, callback_release_user_data: native_release_user_data_t);
+    pub fn native_location_manager_add_listener(callback: native_location_event_callback_t, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
+    pub fn native_location_manager_add_listener_async(callback: native_location_event_callback_t_async, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
+    pub fn native_location_manager_remove_listener(listener_id: native_listener_id_t) -> bool;
     pub fn native_launch_at_login_create() -> native_launch_at_login_t;
     pub fn native_launch_at_login_create_with_id(id: *const c_char) -> native_launch_at_login_t;
     pub fn native_launch_at_login_create_with_id_and_display_name(id: *const c_char, display_name: *const c_char) -> native_launch_at_login_t;
@@ -1547,17 +1662,23 @@ unsafe extern "C" {
     pub fn native_screen_recorder_add_listener(screen_recorder: native_screen_recorder_t, callback: native_screen_recording_event_callback_t, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
     pub fn native_screen_recorder_add_listener_async(screen_recorder: native_screen_recorder_t, callback: native_screen_recording_event_callback_t_async, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
     pub fn native_screen_recorder_remove_listener(screen_recorder: native_screen_recorder_t, listener_id: native_listener_id_t) -> bool;
+    pub fn native_audio_capture_options_free(value: *mut native_audio_capture_options_t);
     pub fn native_audio_capturer_create() -> native_audio_capturer_t;
     pub fn native_audio_capturer_is_supported() -> bool;
     pub fn native_audio_capturer_is_application_capture_supported() -> bool;
     pub fn native_audio_capturer_is_own_audio_exclusion_supported() -> bool;
     pub fn native_audio_capturer_get_running_applications() -> native_running_application_list_t;
+    pub fn native_audio_capturer_set_pcm_callback(audio_capturer: native_audio_capturer_t, callback: native_audio_capturer_set_pcm_callback_t, callback_user_data: *mut c_void, callback_release_user_data: native_release_user_data_t) -> bool;
+    pub fn native_audio_capturer_clear_pcm_callback(audio_capturer: native_audio_capturer_t) -> bool;
     pub fn native_audio_capturer_start(audio_capturer: native_audio_capturer_t, process_id: c_ulong, exclude_own_audio: bool) -> bool;
+    pub fn native_audio_capturer_start_with_options(audio_capturer: native_audio_capturer_t, options: native_audio_capture_options_t) -> bool;
     pub fn native_audio_capturer_pause(audio_capturer: native_audio_capturer_t) -> bool;
     pub fn native_audio_capturer_resume(audio_capturer: native_audio_capturer_t) -> bool;
     pub fn native_audio_capturer_stop(audio_capturer: native_audio_capturer_t) -> bool;
     pub fn native_audio_capturer_is_active(audio_capturer: native_audio_capturer_t) -> bool;
     pub fn native_audio_capturer_is_paused(audio_capturer: native_audio_capturer_t) -> bool;
+    pub fn native_audio_capturer_get_sample_rate(audio_capturer: native_audio_capturer_t) -> c_int;
+    pub fn native_audio_capturer_get_channel_count(audio_capturer: native_audio_capturer_t) -> c_int;
     pub fn native_audio_capturer_free(audio_capturer: native_audio_capturer_t);
     pub fn native_audio_capturer_add_listener(audio_capturer: native_audio_capturer_t, callback: native_audio_capture_event_callback_t, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
     pub fn native_audio_capturer_add_listener_async(audio_capturer: native_audio_capturer_t, callback: native_audio_capture_event_callback_t_async, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
