@@ -98,6 +98,15 @@ napi_value Js_native_file_manager_read_utf8_text_file(napi_env env, napi_callbac
   return value.ToJs(env);
 }
 
+napi_value Js_native_file_manager_write_private_utf8_text_file_atomically(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  Arena arena;
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[0], arena, &p0));
+  const char* p1 = {}; NATIVEAPI_CHECK(GetString(env, args[1], arena, &p1));
+  auto result = OnMainThread([&] { return native_file_manager_write_private_utf8_text_file_atomically(p0, p1); });
+  return Value::Bool(result).ToJs(env);
+}
+
 napi_value Js_native_file_manager_get_user_config_directory(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_file_manager_get_user_config_directory(); });
@@ -187,6 +196,7 @@ void RegisterFileManager(napi_env env, napi_value exports) {
   Export(env, exports, "native_file_manager_unwatch_directory", Js_native_file_manager_unwatch_directory);
   Export(env, exports, "native_file_manager_is_watching_directory", Js_native_file_manager_is_watching_directory);
   Export(env, exports, "native_file_manager_read_utf8_text_file", Js_native_file_manager_read_utf8_text_file);
+  Export(env, exports, "native_file_manager_write_private_utf8_text_file_atomically", Js_native_file_manager_write_private_utf8_text_file_atomically);
   Export(env, exports, "native_file_manager_get_user_config_directory", Js_native_file_manager_get_user_config_directory);
   Export(env, exports, "native_file_manager_get_user_state_directory", Js_native_file_manager_get_user_state_directory);
   Export(env, exports, "native_file_manager_get_documents_directory", Js_native_file_manager_get_documents_directory);

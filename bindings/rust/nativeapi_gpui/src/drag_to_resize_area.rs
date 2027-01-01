@@ -9,10 +9,6 @@ use nativeapi::window::{ResizeEdge, Window as NativeWindow};
 
 use crate::window::{defer_native, WindowExt};
 
-/// How far the pointer has to move with the button down before a press turns
-/// into a native drag.
-const DRAG_SLOP: f32 = 2.0;
-
 const ALL_EDGES: [ResizeEdge; 8] = [
     ResizeEdge::Top,
     ResizeEdge::Left,
@@ -173,8 +169,8 @@ pub(crate) fn resolve(
 }
 
 /// A press stored in `pressed` (with the press position last) turns into
-/// `on_drag` once the pointer moves `DRAG_SLOP` with the button down, wherever
-/// the pointer is; releasing the button first forgets it.
+/// `on_drag` once the pointer moves past the native drag threshold with the
+/// button down, wherever the pointer is; releasing the button first forgets it.
 pub(crate) trait Press: Clone + 'static {
     type Payload: Copy + 'static;
     fn position(&self) -> Point<Pixels>;
@@ -219,7 +215,13 @@ pub(crate) fn track_press<P: Press>(
                     return;
                 }
                 let delta = event.position - press.position();
-                if f32::from(delta.x).hypot(f32::from(delta.y)) < DRAG_SLOP {
+                let displacement = nativeapi::geometry::Point {
+                    x: f64::from(f32::from(delta.x)),
+                    y: f64::from(f32::from(delta.y)),
+                };
+                if !nativeapi::window_drag_session::WindowDragSession::has_reached_drag_threshold(
+                    &displacement,
+                ) {
                     return;
                 }
                 moved.update(cx, |pressed, _| *pressed = None);

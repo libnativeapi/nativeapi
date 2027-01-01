@@ -158,6 +158,64 @@ class WindowDragSession extends NativeHandle {
     return c.native_window_drag_session_is_recommended_for_captured_gesture();
   }
 
+  /// Computes the client-coordinate hit rectangle for a window resize edge.
+  ///
+  /// Returns half-open bounds `[x, x + width) x [y, y + height)` in client coordinates (origin at the top-left of the client area, logical pixels). Corner handles take priority over side handles, and handle thickness is clamped to half of the corresponding client dimension so opposite handles never overlap. When clamping eliminates a side handle's span, an empty rectangle `{0, 0, 0, 0}` is returned.
+  ///
+  /// - `size`: Client area dimensions in logical pixels. Must be finite and strictly positive in both width and height.
+  /// - `thickness`: Desired resize border thickness in logical pixels. Must be finite and strictly positive.
+  /// - `edge`: Which of the eight resize edges or corners to compute.
+  ///
+  /// Returns: The half-open handle rectangle, or `{0, 0, 0, 0}` on invalid input or when the side handle collapses to zero extent.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported
+  /// - Windows: ✅ Fully supported
+  /// - Linux: ✅ Fully supported
+  /// - Android: ✅ Fully supported
+  /// - iOS: ✅ Fully supported
+  /// - OpenHarmony: ✅ Fully supported
+  /// - WASI: ✅ Fully supported
+  static Rectangle getResizeHandleBounds(
+    Size size,
+    double thickness,
+    ResizeEdge edge,
+  ) {
+    final sizePointer = size.allocNative();
+    final raw = c.native_window_drag_session_get_resize_handle_bounds(
+      sizePointer.ref,
+      thickness,
+      edge.raw,
+    );
+    Size.freeNative(sizePointer);
+    return Rectangle.fromNative(raw);
+  }
+
+  /// Reports whether a pointer displacement has reached the drag threshold.
+  ///
+  /// Uses a Euclidean distance threshold of at least 2 logical pixels (`hypot(dx, dy) >= 2.0`).
+  ///
+  /// - `displacement`: Pointer displacement from the press origin in logical pixels.
+  ///
+  /// Returns: true if both components are finite and their Euclidean distance is at least 2 logical pixels; false otherwise (including NaN or infinity).
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported
+  /// - Windows: ✅ Fully supported
+  /// - Linux: ✅ Fully supported
+  /// - Android: ✅ Fully supported
+  /// - iOS: ✅ Fully supported
+  /// - OpenHarmony: ✅ Fully supported
+  /// - WASI: ✅ Fully supported
+  static bool hasReachedDragThreshold(Point displacement) {
+    final displacementPointer = displacement.allocNative();
+    final result = c.native_window_drag_session_has_reached_drag_threshold(
+      displacementPointer.ref,
+    );
+    Point.freeNative(displacementPointer);
+    return result;
+  }
+
   /// Start following the cursor until the primary mouse button is released.
   ///
   /// If the primary button is not held down when the session starts, the window is left where it is and the session ends right away with a WindowDragEndedEvent.

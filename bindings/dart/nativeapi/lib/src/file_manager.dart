@@ -479,6 +479,40 @@ class FileManager {
     return result;
   }
 
+  /// Atomically writes a UTF-8 text file with private owner-only permissions.
+  ///
+  /// Validates that `path` is non-empty, contains no embedded NUL bytes, and is valid UTF-8, and that `text` contains no embedded NUL bytes and is valid UTF-8 (empty `text` is permitted).
+  ///
+  /// Precondition: the parent directory of `path` must already exist, be writable by the caller, and be a private, trusted directory (not a world-writable shared directory where other local users can race symlinks or directory replacements). Missing parent directories are never created.
+  ///
+  /// Success guarantees: when this method returns true, the full `text` has been written to a freshly created exclusive temporary file in the same directory with verified private owner-only permissions (mode 0600 on POSIX; a protected owner-only DACL on Windows), its contents have been flushed to storage (fsync / FlushFileBuffers), and it has been atomically installed at `path`. Parent directory durability is best effort. On failure, returns false, attempts to clean up any created temporary file, and leaves any pre-existing file at `path` intact. No insecure fallback is ever used.
+  ///
+  /// - `path`: Local UTF-8 filesystem path of the target file.
+  /// - `text`: Valid UTF-8 text content without embedded NUL bytes.
+  ///
+  /// Returns: true if the file contents were flushed and atomically installed; false otherwise.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Exclusive 0600 temp file, fsync, and atomic rename.
+  /// - Windows: ✅ Fully supported - Exclusive owner-only DACL temp file, FlushFileBuffers, and atomic MoveFileExW replace.
+  /// - Linux: ✅ Fully supported - Exclusive 0600 temp file, fsync, and atomic rename.
+  /// - Android: ✅ Fully supported - Exclusive 0600 temp file, fsync, and atomic rename on app-accessible sandbox paths.
+  /// - iOS: ✅ Fully supported - Exclusive 0600 temp file, fsync, and atomic rename on app-accessible sandbox paths.
+  /// - OpenHarmony: ✅ Fully supported - Exclusive 0600 temp file, fsync, and atomic rename on app-accessible sandbox paths.
+  /// - WebAssembly: ❌ Not applicable - Always returns false.
+  bool writePrivateUtf8TextFileAtomically(String path, String text) {
+    final pathNative = path.toNativeUtf8().cast<ffi.Char>();
+    final textNative = text.toNativeUtf8().cast<ffi.Char>();
+    final result = c
+        .native_file_manager_write_private_utf8_text_file_atomically(
+          pathNative,
+          textNative,
+        );
+    pkg_ffi.calloc.free(pathNative);
+    pkg_ffi.calloc.free(textNative);
+    return result;
+  }
+
   /// Returns the user-level configuration root directory without creating it.
   ///
   /// This returns the shared user configuration root rather than an application-specific subdirectory; callers that need app-scoped storage should append their own directory name. The query never creates directories on disk.

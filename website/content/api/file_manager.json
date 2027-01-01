@@ -684,6 +684,65 @@
           }
         },
         {
+          "key": "FileManager::WritePrivateUtf8TextFileAtomically",
+          "kind": "method",
+          "doc": {
+            "summary": "Atomically writes a UTF-8 text file with private owner-only permissions.",
+            "details": "Validates that `path` is non-empty, contains no embedded NUL bytes, and is valid UTF-8, and that `text` contains no embedded NUL bytes and is valid UTF-8 (empty `text` is permitted).\n\nPrecondition: the parent directory of `path` must already exist, be writable by the caller, and be a private, trusted directory (not a world-writable shared directory where other local users can race symlinks or directory replacements). Missing parent directories are never created.\n\nSuccess guarantees: when this method returns true, the full `text` has been written to a freshly created exclusive temporary file in the same directory with verified private owner-only permissions (mode 0600 on POSIX; a protected owner-only DACL on Windows), its contents have been flushed to storage (fsync / FlushFileBuffers), and it has been atomically installed at `path`. Parent directory durability is best effort. On failure, returns false, attempts to clean up any created temporary file, and leaves any pre-existing file at `path` intact. No insecure fallback is ever used.",
+            "params": [
+              {
+                "name": "path",
+                "text": "Local UTF-8 filesystem path of the target file."
+              },
+              {
+                "name": "text",
+                "text": "Valid UTF-8 text content without embedded NUL bytes."
+              }
+            ],
+            "returns": "true if the file contents were flushed and atomically installed; false otherwise.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Exclusive 0600 temp file, fsync, and atomic rename.\n- Windows: ✅ Fully supported - Exclusive owner-only DACL temp file, FlushFileBuffers, and atomic MoveFileExW replace.\n- Linux: ✅ Fully supported - Exclusive 0600 temp file, fsync, and atomic rename.\n- Android: ✅ Fully supported - Exclusive 0600 temp file, fsync, and atomic rename on app-accessible sandbox paths.\n- iOS: ✅ Fully supported - Exclusive 0600 temp file, fsync, and atomic rename on app-accessible sandbox paths.\n- OpenHarmony: ✅ Fully supported - Exclusive 0600 temp file, fsync, and atomic rename on app-accessible sandbox paths.\n- WebAssembly: ❌ Not applicable - Always returns false."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "WritePrivateUtf8TextFileAtomically",
+              "signature": "bool WritePrivateUtf8TextFileAtomically(std::string path, std::string text) const"
+            },
+            "csharp": {
+              "name": "WritePrivateUtf8TextFileAtomically",
+              "signature": "public bool WritePrivateUtf8TextFileAtomically(string path, string text)"
+            },
+            "dart": {
+              "name": "writePrivateUtf8TextFileAtomically",
+              "signature": "bool writePrivateUtf8TextFileAtomically(String path, String text)"
+            },
+            "go": {
+              "name": "WritePrivateUTF8TextFileAtomically",
+              "signature": "func (fm fileManager) WritePrivateUTF8TextFileAtomically(path, text string) error"
+            },
+            "js": {
+              "name": "writePrivateUtf8TextFileAtomically",
+              "signature": "static writePrivateUtf8TextFileAtomically(path: string, text: string): boolean"
+            },
+            "python": {
+              "name": "write_private_utf8_text_file_atomically",
+              "signature": "@staticmethod\ndef write_private_utf8_text_file_atomically(path: str, text: str) -> bool:"
+            },
+            "rust": {
+              "name": "write_private_utf8_text_file_atomically",
+              "signature": "pub fn write_private_utf8_text_file_atomically(path: &str, text: &str) -> bool"
+            },
+            "swift": {
+              "name": "writePrivateUtf8TextFileAtomically",
+              "signature": "func writePrivateUtf8TextFileAtomically(_ path: String, text: String) -> Bool"
+            }
+          }
+        },
+        {
           "key": "FileManager::GetUserConfigDirectory",
           "kind": "method",
           "doc": {

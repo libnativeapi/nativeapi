@@ -239,6 +239,14 @@ public final class FileManager: Sendable {
     return result
   }
 
+  public func writePrivateUtf8TextFileAtomically(_ path: String, text: String) -> Bool {
+    let pathCString = nativeapiStrdup(path)
+    defer { nativeapiFree(pathCString) }
+    let textCString = nativeapiStrdup(text)
+    defer { nativeapiFree(textCString) }
+    return native_file_manager_write_private_utf8_text_file_atomically(pathCString, textCString)
+  }
+
   public func getUserConfigDirectory() -> String? {
     guard let value = native_file_manager_get_user_config_directory() else { return nil }
     defer { free_c_str(value) }

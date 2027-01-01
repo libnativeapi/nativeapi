@@ -87,6 +87,10 @@ public static partial class Interop
     public static extern bool native_file_manager_unwatch_directory(uint watchId);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool native_file_manager_write_private_utf8_text_file_atomically([MarshalAs(UnmanagedType.LPUTF8Str)] string? path, [MarshalAs(UnmanagedType.LPUTF8Str)] string? text);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern IntPtr native_file_manager_get_cache_directory();
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]

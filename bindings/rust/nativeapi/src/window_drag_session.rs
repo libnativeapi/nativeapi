@@ -6,8 +6,8 @@
 use cnativeapi;
 use std::ffi::{CStr, CString};
 
-use crate::geometry::Point;
-use crate::window::{Window, WindowId};
+use crate::geometry::{Point, Rectangle, Size};
+use crate::window::{ResizeEdge, Window, WindowId};
 
 /// Identifies one registered event listener.
 pub type ListenerId = cnativeapi::native_listener_id_t;
@@ -44,6 +44,21 @@ impl WindowDragSession {
     pub fn is_recommended_for_captured_gesture() -> bool {
         unsafe {
             cnativeapi::native_window_drag_session_is_recommended_for_captured_gesture()
+        }
+    }
+
+    pub fn get_resize_handle_bounds(size: &Size, thickness: f64, edge: ResizeEdge) -> Rectangle {
+        let size_raw = size.to_raw();
+        unsafe {
+            let raw = cnativeapi::native_window_drag_session_get_resize_handle_bounds(size_raw.raw, thickness, edge.to_raw());
+            Rectangle::from_raw(&raw)
+        }
+    }
+
+    pub fn has_reached_drag_threshold(displacement: &Point) -> bool {
+        let displacement_raw = displacement.to_raw();
+        unsafe {
+            cnativeapi::native_window_drag_session_has_reached_drag_threshold(displacement_raw.raw)
         }
     }
 

@@ -100,6 +100,10 @@ export class FileManager {
     return native.native_file_manager_read_utf8_text_file(path, maxBytes);
   }
 
+  static writePrivateUtf8TextFileAtomically(path: string, text: string): boolean {
+    return native.native_file_manager_write_private_utf8_text_file_atomically(path, text);
+  }
+
   static getUserConfigDirectory(): string {
     return native.native_file_manager_get_user_config_directory();
   }

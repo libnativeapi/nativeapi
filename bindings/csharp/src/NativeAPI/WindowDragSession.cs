@@ -46,6 +46,20 @@ public sealed partial class WindowDragSession : IDisposable
 
     public static bool IsRecommendedForCapturedGesture() => Interop.native_window_drag_session_is_recommended_for_captured_gesture();
 
+    public static Rectangle GetResizeHandleBounds(Size size, double thickness, ResizeEdge edge)
+    {
+        var rawSize = size.ToRaw();
+        var rawResult = Interop.native_window_drag_session_get_resize_handle_bounds(rawSize, thickness, (int)edge);
+        return Rectangle.FromRaw(in rawResult);
+    }
+
+    public static bool HasReachedDragThreshold(Point displacement)
+    {
+        var rawDisplacement = displacement.ToRaw();
+        var rawResult = Interop.native_window_drag_session_has_reached_drag_threshold(rawDisplacement);
+        return rawResult;
+    }
+
     public bool Start(Window? window, Point anchor)
     {
         try

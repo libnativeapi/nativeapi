@@ -25,6 +25,25 @@ napi_value Js_native_window_drag_session_is_recommended_for_captured_gesture(nap
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_window_drag_session_get_resize_handle_bounds(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  Arena arena;
+  native_size_t p0 = {}; NATIVEAPI_CHECK(FromJs(env, args[0], &p0, arena));
+  double p1 = {}; NATIVEAPI_CHECK(GetNumber(env, args[1], &p1));
+  native_resize_edge_t p2 = {}; NATIVEAPI_CHECK(GetNumber(env, args[2], &p2));
+  auto result = OnMainThread([&] { return native_window_drag_session_get_resize_handle_bounds(p0, p1, p2); });
+  Value value = ToValue(result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_window_drag_session_has_reached_drag_threshold(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  Arena arena;
+  native_point_t p0 = {}; NATIVEAPI_CHECK(FromJs(env, args[0], &p0, arena));
+  auto result = OnMainThread([&] { return native_window_drag_session_has_reached_drag_threshold(p0); });
+  return Value::Bool(result).ToJs(env);
+}
+
 napi_value Js_native_window_drag_session_start(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   Arena arena;
@@ -86,6 +105,8 @@ void RegisterWindowDragSession(napi_env env, napi_value exports) {
   Export(env, exports, "native_window_drag_session_create", Js_native_window_drag_session_create);
   Export(env, exports, "native_window_drag_session_free", Js_native_window_drag_session_free);
   Export(env, exports, "native_window_drag_session_is_recommended_for_captured_gesture", Js_native_window_drag_session_is_recommended_for_captured_gesture);
+  Export(env, exports, "native_window_drag_session_get_resize_handle_bounds", Js_native_window_drag_session_get_resize_handle_bounds);
+  Export(env, exports, "native_window_drag_session_has_reached_drag_threshold", Js_native_window_drag_session_has_reached_drag_threshold);
   Export(env, exports, "native_window_drag_session_start", Js_native_window_drag_session_start);
   Export(env, exports, "native_window_drag_session_cancel", Js_native_window_drag_session_cancel);
   Export(env, exports, "native_window_drag_session_is_active", Js_native_window_drag_session_is_active);

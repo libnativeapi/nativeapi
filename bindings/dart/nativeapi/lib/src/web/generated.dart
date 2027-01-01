@@ -660,6 +660,8 @@ class FileManager {
   bool isWatchingDirectory(FileWatchId watchId) => unsupported();
   FileReadTextResult readUtf8TextFile(String path, int maxBytes) =>
       unsupported();
+  bool writePrivateUtf8TextFileAtomically(String path, String text) =>
+      unsupported();
   String? getUserConfigDirectory() => unsupported();
   String? getUserStateDirectory() => unsupported();
   String? getDocumentsDirectory() => unsupported();
@@ -6410,6 +6412,12 @@ class WindowDragSession {
   void dispose() => unsupported();
   static WindowDragSession? create() => unsupported();
   static bool isRecommendedForCapturedGesture() => unsupported();
+  static Rectangle getResizeHandleBounds(
+    Size size,
+    double thickness,
+    ResizeEdge edge,
+  ) => unsupported();
+  static bool hasReachedDragThreshold(Point displacement) => unsupported();
   bool start(Window? window, Point anchor) => unsupported();
   void cancel() => unsupported();
   bool get isActive => unsupported();

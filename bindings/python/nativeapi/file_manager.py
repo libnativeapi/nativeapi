@@ -187,6 +187,11 @@ class FileManager:
         return value
 
     @staticmethod
+    def write_private_utf8_text_file_atomically(path: str, text: str) -> bool:
+        raw = _C.native_file_manager_write_private_utf8_text_file_atomically(_rt.encode(path), _rt.encode(text))
+        return raw
+
+    @staticmethod
     def get_user_config_directory() -> str:
         raw = _C.native_file_manager_get_user_config_directory()
         return _rt.take_str(raw)

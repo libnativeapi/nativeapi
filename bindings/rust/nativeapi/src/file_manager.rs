@@ -228,6 +228,14 @@ impl FileManager {
         }
     }
 
+    pub fn write_private_utf8_text_file_atomically(path: &str, text: &str) -> bool {
+        let path_native = CString::new(path).expect("string argument contains interior nul byte");
+        let text_native = CString::new(text).expect("string argument contains interior nul byte");
+        unsafe {
+            cnativeapi::native_file_manager_write_private_utf8_text_file_atomically(path_native.as_ptr(), text_native.as_ptr())
+        }
+    }
+
     pub fn get_user_config_directory() -> Option<String> {
         unsafe {
             let ptr = cnativeapi::native_file_manager_get_user_config_directory();

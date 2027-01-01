@@ -1691,6 +1691,7 @@ unsafe extern "C" {
     pub fn native_file_manager_unwatch_directory(watch_id: native_file_watch_id_t) -> bool;
     pub fn native_file_manager_is_watching_directory(watch_id: native_file_watch_id_t) -> bool;
     pub fn native_file_manager_read_utf8_text_file(path: *const c_char, max_bytes: c_ulong) -> native_file_read_text_result_t;
+    pub fn native_file_manager_write_private_utf8_text_file_atomically(path: *const c_char, text: *const c_char) -> bool;
     pub fn native_file_manager_get_user_config_directory() -> *mut c_char;
     pub fn native_file_manager_get_user_state_directory() -> *mut c_char;
     pub fn native_file_manager_get_documents_directory() -> *mut c_char;
@@ -2927,6 +2928,8 @@ unsafe extern "C" {
     pub fn native_window_manager_remove_listener(listener_id: native_listener_id_t) -> bool;
     pub fn native_window_drag_session_create() -> native_window_drag_session_t;
     pub fn native_window_drag_session_is_recommended_for_captured_gesture() -> bool;
+    pub fn native_window_drag_session_get_resize_handle_bounds(size: native_size_t, thickness: f64, edge: native_resize_edge_t) -> native_rectangle_t;
+    pub fn native_window_drag_session_has_reached_drag_threshold(displacement: native_point_t) -> bool;
     pub fn native_window_drag_session_start(window_drag_session: native_window_drag_session_t, window: native_window_t, anchor: native_point_t) -> bool;
     pub fn native_window_drag_session_cancel(window_drag_session: native_window_drag_session_t);
     pub fn native_window_drag_session_is_active(window_drag_session: native_window_drag_session_t) -> bool;

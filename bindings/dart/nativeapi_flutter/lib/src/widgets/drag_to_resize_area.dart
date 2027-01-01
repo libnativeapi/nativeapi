@@ -1,6 +1,6 @@
-import 'dart:math' as math;
-
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
+import 'package:nativeapi/nativeapi.dart' as nativeapi show Size;
 import 'package:nativeapi/nativeapi.dart'
     hide
         Brightness,
@@ -19,7 +19,8 @@ import 'package:nativeapi/nativeapi.dart'
 /// The child determines the size of the area. The center and disabled handles
 /// allow pointer events to reach the child. Native platform support determines
 /// whether resizing is available. Double-tapping the top or bottom edge toggles
-/// vertical maximization where supported (Windows).
+/// vertical maximization where supported (Windows). On Flutter Web, [child] is
+/// returned unchanged without native resize handles.
 class DragToResizeArea extends StatelessWidget {
   /// Creates a [DragToResizeArea] overlaying native resize handles around
   /// [child].
@@ -55,8 +56,22 @@ class DragToResizeArea extends StatelessWidget {
   /// Enabled edges and corners. Null enables all; an empty list disables all.
   final List<ResizeEdge>? enableResizeEdges;
 
+  static const _edges = <ResizeEdge>[
+    ResizeEdge.topLeft,
+    ResizeEdge.top,
+    ResizeEdge.topRight,
+    ResizeEdge.left,
+    ResizeEdge.right,
+    ResizeEdge.bottomLeft,
+    ResizeEdge.bottom,
+    ResizeEdge.bottomRight,
+  ];
+
   @override
   Widget build(BuildContext context) {
+    if (kIsWeb) {
+      return child;
+    }
     return Stack(
       children: [
         child,
@@ -67,53 +82,49 @@ class DragToResizeArea extends StatelessWidget {
               builder: (context, constraints) {
                 final w = constraints.maxWidth;
                 final h = constraints.maxHeight;
-                final x = math.min(resizeEdgeSize, w / 2);
-                final y = math.min(resizeEdgeSize, h / 2);
+                if (!w.isFinite || !h.isFinite) {
+                  return const SizedBox.shrink();
+                }
+                final areaSize = nativeapi.Size(width: w, height: h);
                 final regions = <ResizeEdge, Rect>{
-                  ResizeEdge.topLeft: Rect.fromLTWH(0, 0, x, y),
-                  ResizeEdge.top: Rect.fromLTWH(x, 0, w - 2 * x, y),
-                  ResizeEdge.topRight: Rect.fromLTWH(w - x, 0, x, y),
-                  ResizeEdge.left: Rect.fromLTWH(0, y, x, h - 2 * y),
-                  ResizeEdge.right: Rect.fromLTWH(w - x, y, x, h - 2 * y),
-                  ResizeEdge.bottomLeft: Rect.fromLTWH(0, h - y, x, y),
-                  ResizeEdge.bottom: Rect.fromLTWH(x, h - y, w - 2 * x, y),
-                  ResizeEdge.bottomRight: Rect.fromLTWH(w - x, h - y, x, y),
+                  for (final edge in _edges)
+                    if (enableResizeEdges?.contains(edge) ?? true)
+                      edge: _handleRect(areaSize, edge),
                 };
                 return Stack(
                   children: [
                     for (final entry in regions.entries)
-                      if (enableResizeEdges?.contains(entry.key) ?? true)
-                        Positioned.fromRect(
-                          rect: entry.value,
-                          child: MouseRegion(
-                            cursor: _cursorFor(entry.key),
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              // A mouse-only strip: otherwise every handle is
-                              // an unnamed accessibility node with scroll
-                              // actions, read as an empty item.
-                              excludeFromSemantics: true,
-                              onDoubleTap:
-                                  entry.key == ResizeEdge.top ||
-                                      entry.key == ResizeEdge.bottom
-                                  ? () {
-                                      final target =
-                                          window ??
-                                          WindowManager.instance.getCurrent();
-                                      if (target == null) return;
-                                      target.setMaximizedVertically(
-                                        !target.isMaximizedVertically,
-                                      );
-                                    }
-                                  : null,
-                              onPanStart: (_) {
-                                (window ?? WindowManager.instance.getCurrent())
-                                    ?.startResizing(entry.key);
-                              },
-                              child: ColoredBox(color: resizeEdgeColor),
-                            ),
+                      Positioned.fromRect(
+                        rect: entry.value,
+                        child: MouseRegion(
+                          cursor: _cursorFor(entry.key),
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            // A mouse-only strip: otherwise every handle is
+                            // an unnamed accessibility node with scroll
+                            // actions, read as an empty item.
+                            excludeFromSemantics: true,
+                            onDoubleTap:
+                                entry.key == ResizeEdge.top ||
+                                    entry.key == ResizeEdge.bottom
+                                ? () {
+                                    final target =
+                                        window ??
+                                        WindowManager.instance.getCurrent();
+                                    if (target == null) return;
+                                    target.setMaximizedVertically(
+                                      !target.isMaximizedVertically,
+                                    );
+                                  }
+                                : null,
+                            onPanStart: (_) {
+                              (window ?? WindowManager.instance.getCurrent())
+                                  ?.startResizing(entry.key);
+                            },
+                            child: ColoredBox(color: resizeEdgeColor),
                           ),
                         ),
+                      ),
                   ],
                 );
               },
@@ -122,6 +133,15 @@ class DragToResizeArea extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  Rect _handleRect(nativeapi.Size areaSize, ResizeEdge edge) {
+    final bounds = WindowDragSession.getResizeHandleBounds(
+      areaSize,
+      resizeEdgeSize,
+      edge,
+    );
+    return Rect.fromLTWH(bounds.x, bounds.y, bounds.width, bounds.height);
   }
 
   MouseCursor _cursorFor(ResizeEdge edge) => switch (edge) {

@@ -68,6 +68,20 @@ class WindowDragSession(_rt.NativeObject):
         raw = _C.native_window_drag_session_is_recommended_for_captured_gesture()
         return raw
 
+    @staticmethod
+    def get_resize_handle_bounds(
+        size: _geometry.Size,
+        thickness: float,
+        edge: _window.ResizeEdge,
+    ) -> _geometry.Rectangle:
+        raw = _C.native_window_drag_session_get_resize_handle_bounds(size._to_c(), thickness, int(edge))
+        return _geometry.Rectangle._from_c(raw)
+
+    @staticmethod
+    def has_reached_drag_threshold(displacement: _geometry.Point) -> bool:
+        raw = _C.native_window_drag_session_has_reached_drag_threshold(displacement._to_c())
+        return raw
+
     def start(self, window: _window.Window | None, anchor: _geometry.Point) -> bool:
         raw = _C.native_window_drag_session_start(self._handle, _rt.handle_of(window), anchor._to_c())
         return raw

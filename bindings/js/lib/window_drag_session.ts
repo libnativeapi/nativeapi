@@ -2,8 +2,8 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import { native, NativeObject, deliverEvent } from "./runtime.ts";
-import { type Point } from "./geometry.ts";
-import { Window, type WindowId } from "./window.ts";
+import { type Point, type Rectangle, type Size } from "./geometry.ts";
+import { ResizeEdge, Window, type WindowId } from "./window.ts";
 
 export type WindowDragEvent =
   | { type: "moved"; windowId: WindowId; cursorPosition: Point }
@@ -24,6 +24,14 @@ export class WindowDragSession extends NativeObject {
 
   static isRecommendedForCapturedGesture(): boolean {
     return native.native_window_drag_session_is_recommended_for_captured_gesture();
+  }
+
+  static getResizeHandleBounds(size: Size, thickness: number, edge: ResizeEdge): Rectangle {
+    return native.native_window_drag_session_get_resize_handle_bounds(size, thickness, edge);
+  }
+
+  static hasReachedDragThreshold(displacement: Point): boolean {
+    return native.native_window_drag_session_has_reached_drag_threshold(displacement);
   }
 
   start(window: Window | null, anchor: Point): boolean {

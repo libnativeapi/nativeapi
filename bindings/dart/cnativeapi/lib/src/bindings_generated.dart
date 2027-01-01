@@ -7681,6 +7681,11 @@ external native_file_read_text_result_t native_file_manager_read_utf8_text_file(
   Pointer<Char> path,
   int max_bytes,
 );
+@Native<Bool Function(Pointer<Char>, Pointer<Char>)>()
+external bool native_file_manager_write_private_utf8_text_file_atomically(
+  Pointer<Char> path,
+  Pointer<Char> text,
+);
 @Native<Pointer<Char> Function()>()
 external Pointer<Char> native_file_manager_get_user_config_directory();
 @Native<Pointer<Char> Function()>()
@@ -13151,6 +13156,28 @@ external bool native_window_manager_remove_listener(int listener_id);
 external int native_window_drag_session_create();
 @Native<Bool Function()>()
 external bool native_window_drag_session_is_recommended_for_captured_gesture();
+@Native<native_rectangle_t Function(native_size_t, Double, UnsignedInt)>(
+  symbol: 'native_window_drag_session_get_resize_handle_bounds',
+)
+external native_rectangle_t
+_native_window_drag_session_get_resize_handle_bounds(
+  native_size_t size,
+  double thickness,
+  int edge,
+);
+native_rectangle_t native_window_drag_session_get_resize_handle_bounds(
+  native_size_t size,
+  double thickness,
+  native_resize_edge_t edge,
+) => _native_window_drag_session_get_resize_handle_bounds(
+  size,
+  thickness,
+  edge.value,
+);
+@Native<Bool Function(native_point_t)>()
+external bool native_window_drag_session_has_reached_drag_threshold(
+  native_point_t displacement,
+);
 @Native<
   Bool Function(native_window_drag_session_t, native_window_t, native_point_t)
 >()

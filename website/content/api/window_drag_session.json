@@ -170,6 +170,124 @@
           }
         },
         {
+          "key": "WindowDragSession::GetResizeHandleBounds",
+          "kind": "static",
+          "doc": {
+            "summary": "Computes the client-coordinate hit rectangle for a window resize edge.",
+            "details": "Returns half-open bounds `[x, x + width) x [y, y + height)` in client coordinates (origin at the top-left of the client area, logical pixels). Corner handles take priority over side handles, and handle thickness is clamped to half of the corresponding client dimension so opposite handles never overlap. When clamping eliminates a side handle's span, an empty rectangle `{0, 0, 0, 0}` is returned.",
+            "params": [
+              {
+                "name": "size",
+                "text": "Client area dimensions in logical pixels. Must be finite and strictly positive in both width and height."
+              },
+              {
+                "name": "thickness",
+                "text": "Desired resize border thickness in logical pixels. Must be finite and strictly positive."
+              },
+              {
+                "name": "edge",
+                "text": "Which of the eight resize edges or corners to compute."
+              }
+            ],
+            "returns": "The half-open handle rectangle, or `{0, 0, 0, 0}` on invalid input or when the side handle collapses to zero extent.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported\n- Windows: ✅ Fully supported\n- Linux: ✅ Fully supported\n- Android: ✅ Fully supported\n- iOS: ✅ Fully supported\n- OpenHarmony: ✅ Fully supported\n- WASI: ✅ Fully supported"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetResizeHandleBounds",
+              "signature": "static Rectangle GetResizeHandleBounds(Size size, double thickness, ResizeEdge edge)"
+            },
+            "csharp": {
+              "name": "GetResizeHandleBounds",
+              "signature": "public static Rectangle GetResizeHandleBounds(Size size, double thickness, ResizeEdge edge)"
+            },
+            "dart": {
+              "name": "getResizeHandleBounds",
+              "signature": "static Rectangle getResizeHandleBounds(Size size, double thickness, ResizeEdge edge)"
+            },
+            "go": {
+              "name": "WindowDragSessionResizeHandleBounds",
+              "signature": "func WindowDragSessionResizeHandleBounds(size Size, thickness float64, edge ResizeEdge) Rectangle"
+            },
+            "js": {
+              "name": "getResizeHandleBounds",
+              "signature": "static getResizeHandleBounds(size: Size, thickness: number, edge: ResizeEdge): Rectangle"
+            },
+            "python": {
+              "name": "get_resize_handle_bounds",
+              "signature": "@staticmethod\ndef get_resize_handle_bounds(\n    size: _geometry.Size,\n    thickness: float,\n    edge: _window.ResizeEdge,\n) -> _geometry.Rectangle:"
+            },
+            "rust": {
+              "name": "get_resize_handle_bounds",
+              "signature": "pub fn get_resize_handle_bounds(size: &Size, thickness: f64, edge: ResizeEdge) -> Rectangle"
+            },
+            "swift": {
+              "name": "getResizeHandleBounds",
+              "signature": "static func getResizeHandleBounds(_ size: Size, thickness: Double, edge: ResizeEdge) -> Rectangle"
+            }
+          }
+        },
+        {
+          "key": "WindowDragSession::HasReachedDragThreshold",
+          "kind": "static",
+          "doc": {
+            "summary": "Reports whether a pointer displacement has reached the drag threshold.",
+            "details": "Uses a Euclidean distance threshold of at least 2 logical pixels (`hypot(dx, dy) >= 2.0`).",
+            "params": [
+              {
+                "name": "displacement",
+                "text": "Pointer displacement from the press origin in logical pixels."
+              }
+            ],
+            "returns": "true if both components are finite and their Euclidean distance is at least 2 logical pixels; false otherwise (including NaN or infinity).",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported\n- Windows: ✅ Fully supported\n- Linux: ✅ Fully supported\n- Android: ✅ Fully supported\n- iOS: ✅ Fully supported\n- OpenHarmony: ✅ Fully supported\n- WASI: ✅ Fully supported"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "HasReachedDragThreshold",
+              "signature": "static bool HasReachedDragThreshold(Point displacement)"
+            },
+            "csharp": {
+              "name": "HasReachedDragThreshold",
+              "signature": "public static bool HasReachedDragThreshold(Point displacement)"
+            },
+            "dart": {
+              "name": "hasReachedDragThreshold",
+              "signature": "static bool hasReachedDragThreshold(Point displacement)"
+            },
+            "go": {
+              "name": "WindowDragSessionHasReachedDragThreshold",
+              "signature": "func WindowDragSessionHasReachedDragThreshold(displacement Point) bool"
+            },
+            "js": {
+              "name": "hasReachedDragThreshold",
+              "signature": "static hasReachedDragThreshold(displacement: Point): boolean"
+            },
+            "python": {
+              "name": "has_reached_drag_threshold",
+              "signature": "@staticmethod\ndef has_reached_drag_threshold(displacement: _geometry.Point) -> bool:"
+            },
+            "rust": {
+              "name": "has_reached_drag_threshold",
+              "signature": "pub fn has_reached_drag_threshold(displacement: &Point) -> bool"
+            },
+            "swift": {
+              "name": "hasReachedDragThreshold",
+              "signature": "static func hasReachedDragThreshold(_ displacement: Point) -> Bool"
+            }
+          }
+        },
+        {
           "key": "WindowDragSession::Start",
           "kind": "method",
           "doc": {

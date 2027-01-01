@@ -35,6 +35,16 @@ public class WindowDragSession: NativeHandleObject {
     return native_window_drag_session_is_recommended_for_captured_gesture()
   }
 
+  public static func getResizeHandleBounds(_ size: Size, thickness: Double, edge: ResizeEdge) -> Rectangle {
+    let sizeRaw = size.toRaw()
+    return Rectangle(raw: native_window_drag_session_get_resize_handle_bounds(sizeRaw, thickness, edge.raw))
+  }
+
+  public static func hasReachedDragThreshold(_ displacement: Point) -> Bool {
+    let displacementRaw = displacement.toRaw()
+    return native_window_drag_session_has_reached_drag_threshold(displacementRaw)
+  }
+
   public func start(_ window: Window?, anchor: Point) -> Bool {
     let anchorRaw = anchor.toRaw()
     return native_window_drag_session_start(nativeHandle, window?.nativeHandle ?? 0, anchorRaw)

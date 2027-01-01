@@ -1746,6 +1746,17 @@ func (fm fileManager) ReadUTF8TextFile(path string, maxBytes uint64) FileReadTex
 	defer C.native_file_read_text_result_free(&result)
 	return fromCFileReadTextResult(result)
 }
+func (fm fileManager) WritePrivateUTF8TextFileAtomically(path, text string) error {
+	cArg0 := C.CString(path)
+	defer C.free(unsafe.Pointer(cArg0))
+	cArg1 := C.CString(text)
+	defer C.free(unsafe.Pointer(cArg1))
+	result := C.native_file_manager_write_private_utf8_text_file_atomically(cArg0, cArg1)
+	if !bool(result) {
+		return nativeError("FileManager.WritePrivateUTF8TextFileAtomically")
+	}
+	return nil
+}
 func (fm fileManager) UserConfigDirectory() string {
 	result := C.native_file_manager_get_user_config_directory()
 	defer C.free_c_str(result)
@@ -14133,6 +14144,18 @@ func NewWindowDragSession() (*WindowDragSession, error) {
 }
 func WindowDragSessionIsRecommendedForCapturedGesture() bool {
 	result := C.native_window_drag_session_is_recommended_for_captured_gesture()
+	return bool(result)
+}
+func WindowDragSessionResizeHandleBounds(size Size, thickness float64, edge ResizeEdge) Rectangle {
+	cArg0, cArg0Cleanup := toCSize(size)
+	defer cArg0Cleanup()
+	result := C.native_window_drag_session_get_resize_handle_bounds(cArg0, C.double(thickness), C.native_resize_edge_t(edge))
+	return fromCRectangle(result)
+}
+func WindowDragSessionHasReachedDragThreshold(displacement Point) bool {
+	cArg0, cArg0Cleanup := toCPoint(displacement)
+	defer cArg0Cleanup()
+	result := C.native_window_drag_session_has_reached_drag_threshold(cArg0)
 	return bool(result)
 }
 func (wds *WindowDragSession) Start(window *Window, anchor Point) error {

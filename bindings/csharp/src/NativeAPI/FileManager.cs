@@ -198,6 +198,8 @@ public sealed partial class FileManager
         return result;
     }
 
+    public bool WritePrivateUtf8TextFileAtomically(string path, string text) => Interop.native_file_manager_write_private_utf8_text_file_atomically(path, text);
+
     public string? GetUserConfigDirectory() => Interop.ConsumeString(Interop.native_file_manager_get_user_config_directory());
 
     public string? GetUserStateDirectory() => Interop.ConsumeString(Interop.native_file_manager_get_user_state_directory());
