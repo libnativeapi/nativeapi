@@ -12,7 +12,7 @@
         "notes": [
           {
             "kind": "note",
-            "text": "Platform availability:\n- macOS: ✅ Requests and queries this process's Accessibility trust.\n- Windows: ⚠️ Enable is a no-op; IsEnabled currently reports true.\n- Linux: ⚠️ Initializes GTK; queries AT-SPI/environment/Orca heuristics.\n- Android: ❌ Legacy local flag only; does not enable a system service.\n- iOS: ❌ Legacy local flag only; does not enable a system service.\n- OpenHarmony: ⚠️ Queries enabled system accessibility extensions; Enable is unavailable to normal applications and is a no-op."
+            "text": "Platform availability:\n- macOS: ✅ Requests and queries this process's Accessibility trust (compiled out when NATIVEAPI_APP_STORE is defined: Enable() is a no-op and IsEnabled() returns false, while OpenPermissionSettings(), GetDisplayPreferences(), and Announce() remain available).\n- Windows: ⚠️ Enable is a no-op; IsEnabled currently reports true.\n- Linux: ⚠️ Initializes GTK; queries AT-SPI/environment/Orca heuristics.\n- Android: ❌ Legacy local flag only; does not enable a system service.\n- iOS: ❌ Legacy local flag only; does not enable a system service.\n- OpenHarmony: ⚠️ Queries enabled system accessibility extensions; Enable is unavailable to normal applications and is a no-op."
           }
         ]
       },
@@ -187,6 +187,54 @@
             "swift": {
               "name": "isEnabled",
               "signature": "func isEnabled() -> Bool"
+            }
+          }
+        },
+        {
+          "key": "AccessibilityManager::OpenPermissionSettings",
+          "kind": "method",
+          "doc": {
+            "summary": "Opens the system accessibility permission / settings pane without triggering a native trust prompt dialog.",
+            "returns": "true if the system settings surface was launched; false if unsupported or launch failed.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Opens System Settings -> Privacy & Security -> Accessibility (safe for Mac App Store builds)\n- Windows: ✅ Fully supported - Opens Windows Accessibility settings (ms-settings:easeofaccess)\n- Linux: ⚠️ Conditional - Launches the desktop accessibility settings panel when available; returns false headless\n- Android: ❌ Not applicable - Always returns false\n- iOS: ❌ Not applicable - Always returns false\n- OpenHarmony: ❌ Not applicable - Always returns false"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "OpenPermissionSettings",
+              "signature": "bool OpenPermissionSettings()"
+            },
+            "csharp": {
+              "name": "OpenPermissionSettings",
+              "signature": "public bool OpenPermissionSettings()"
+            },
+            "dart": {
+              "name": "openPermissionSettings",
+              "signature": "bool openPermissionSettings()"
+            },
+            "go": {
+              "name": "OpenPermissionSettings",
+              "signature": "func (am accessibilityManager) OpenPermissionSettings() error"
+            },
+            "js": {
+              "name": "openPermissionSettings",
+              "signature": "static openPermissionSettings(): boolean"
+            },
+            "python": {
+              "name": "open_permission_settings",
+              "signature": "@staticmethod\ndef open_permission_settings() -> bool:"
+            },
+            "rust": {
+              "name": "open_permission_settings",
+              "signature": "pub fn open_permission_settings() -> bool"
+            },
+            "swift": {
+              "name": "openPermissionSettings",
+              "signature": "func openPermissionSettings() -> Bool"
             }
           }
         },

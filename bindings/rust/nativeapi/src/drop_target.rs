@@ -92,6 +92,12 @@ impl DropTarget {
         }
     }
 
+    pub fn release_temporary_files(&self) {
+        unsafe {
+            cnativeapi::native_drop_target_release_temporary_files(self.handle);
+        }
+    }
+
     /// Registers `callback` for every `DropTargetEvent` this `DropTarget` emits.
     pub fn add_listener(&self, callback: impl Fn(&DropTargetEvent) + Send + Sync + 'static) -> ListenerId {
         unsafe extern "C" fn trampoline(event: *const cnativeapi::native_drop_target_event_t, user_data: *mut std::ffi::c_void) {

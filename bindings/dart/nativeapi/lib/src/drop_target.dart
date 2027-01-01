@@ -321,6 +321,21 @@ class DropTarget extends NativeHandle {
     return c.native_drop_target_is_active(nativeHandle);
   }
 
+  /// Releases temporary directories created for completed image or file-promise drops.
+  ///
+  /// Call this after copying or consuming delivered temporary files instead of waiting for DropTarget destruction. Pending in-flight file-promise deliveries are unaffected.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Removes completed temporary drop/file-promise directories created by this target
+  /// - Windows: ⚠️ No-op - Temporary drop directories are not created
+  /// - Linux: ⚠️ No-op - Temporary drop directories are not created
+  /// - Android: ❌ Not applicable - No-op
+  /// - iOS: ❌ Not applicable - No-op
+  /// - OpenHarmony: ⚠️ No-op - Temporary drop directories are not created
+  void releaseTemporaryFiles() {
+    c.native_drop_target_release_temporary_files(nativeHandle);
+  }
+
   /// Registers [callback] for every `DropTargetEvent` this `DropTarget` emits.
   ///
   /// Delivered on the registering isolate, including events from native UI threads.

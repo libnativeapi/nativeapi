@@ -38,6 +38,10 @@ export class AccessibilityManager {
     return native.native_accessibility_manager_is_enabled();
   }
 
+  static openPermissionSettings(): boolean {
+    return native.native_accessibility_manager_open_permission_settings();
+  }
+
   static isDisplayPreferencesSupported(): boolean {
     return native.native_accessibility_manager_is_display_preferences_supported();
   }

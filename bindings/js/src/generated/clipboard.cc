@@ -191,6 +191,12 @@ napi_value Js_native_clipboard_has_file_paths(napi_env env, napi_callback_info i
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_clipboard_has_image_file(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  auto result = OnMainThread([&] { return native_clipboard_has_image_file(); });
+  return Value::Bool(result).ToJs(env);
+}
+
 napi_value Js_native_clipboard_has_format(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   Arena arena;
@@ -454,6 +460,13 @@ napi_value Js_native_clipboard_scope_has_file_paths(napi_env env, napi_callback_
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_clipboard_scope_has_image_file(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_clipboard_scope_has_image_file(self); });
+  return Value::Bool(result).ToJs(env);
+}
+
 napi_value Js_native_clipboard_scope_has_format(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   Arena arena;
@@ -515,6 +528,7 @@ void RegisterClipboard(napi_env env, napi_value exports) {
   Export(env, exports, "native_clipboard_has_rtf", Js_native_clipboard_has_rtf);
   Export(env, exports, "native_clipboard_has_image", Js_native_clipboard_has_image);
   Export(env, exports, "native_clipboard_has_file_paths", Js_native_clipboard_has_file_paths);
+  Export(env, exports, "native_clipboard_has_image_file", Js_native_clipboard_has_image_file);
   Export(env, exports, "native_clipboard_has_format", Js_native_clipboard_has_format);
   Export(env, exports, "native_clipboard_is_monitoring", Js_native_clipboard_is_monitoring);
   Export(env, exports, "native_clipboard_add_listener", Js_native_clipboard_add_listener);
@@ -549,6 +563,7 @@ void RegisterClipboard(napi_env env, napi_value exports) {
   Export(env, exports, "native_clipboard_scope_has_rtf", Js_native_clipboard_scope_has_rtf);
   Export(env, exports, "native_clipboard_scope_has_image", Js_native_clipboard_scope_has_image);
   Export(env, exports, "native_clipboard_scope_has_file_paths", Js_native_clipboard_scope_has_file_paths);
+  Export(env, exports, "native_clipboard_scope_has_image_file", Js_native_clipboard_scope_has_image_file);
   Export(env, exports, "native_clipboard_scope_has_format", Js_native_clipboard_scope_has_format);
   Export(env, exports, "native_clipboard_scope_is_monitoring", Js_native_clipboard_scope_is_monitoring);
   Export(env, exports, "native_clipboard_scope_add_listener", Js_native_clipboard_scope_add_listener);

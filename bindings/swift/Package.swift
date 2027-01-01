@@ -135,6 +135,15 @@ let windowsActiveExcludes =
 
 let linuxUseGtk3 =
   ProcessInfo.processInfo.environment["NATIVEAPI_LINUX_BACKEND"]?.uppercased() == "GTK3"
+let appStoreBuild: Bool = {
+  guard let raw = ProcessInfo.processInfo.environment["NATIVEAPI_APP_STORE"]?
+    .trimmingCharacters(in: .whitespacesAndNewlines)
+    .uppercased()
+  else {
+    return false
+  }
+  return raw == "1" || raw == "ON" || raw == "TRUE" || raw == "YES"
+}()
 let gtkTargetName = linuxUseGtk3 ? "CGTK3" : "CGTK4"
 let gtkPkgConfig = linuxUseGtk3 ? "gtk+-3.0" : "gtk4"
 let gtkAptPkg = linuxUseGtk3 ? "libgtk-3-dev" : "libgtk-4-dev"
@@ -221,6 +230,10 @@ var sharedCxxSettings: [CXXSetting] = [
 ]
 var swiftExcludes: [String] = []
 var nativeSwiftSettings: [SwiftSetting] = []
+if appStoreBuild {
+  sharedCxxSettings.append(.define("NATIVEAPI_APP_STORE", to: "1"))
+  nativeSwiftSettings.append(.define("NATIVEAPI_APP_STORE"))
+}
 
 var platformExcludesByName: [String: [String]] = [
   "macos": [],
@@ -343,7 +356,8 @@ if let winui3 = windowsWinUI3Config {
 
 let macOSLinkerSettings: [LinkerSetting] = {
   let links = manifest.platform_links["macos"]
-  let frameworks = (links?.frameworks ?? []) + (links?.weak_frameworks ?? []).filter { $0 != "ScreenCaptureKit" }
+  let baseFrameworks = (links?.frameworks ?? []).filter { !appStoreBuild || $0 != "ApplicationServices" }
+  let frameworks = baseFrameworks + (links?.weak_frameworks ?? []).filter { $0 != "ScreenCaptureKit" }
   return frameworks.map { .linkedFramework($0, .when(platforms: [.macOS])) }
 }()
 let iosLinkerSettings: [LinkerSetting] = {

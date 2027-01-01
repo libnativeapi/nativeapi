@@ -4090,7 +4090,23 @@ enum native_menu_item_role_t {
   NATIVE_MENU_ITEM_ROLE_TOGGLE_FULL_SCREEN(25),
   NATIVE_MENU_ITEM_ROLE_BRING_ALL_TO_FRONT(26),
   NATIVE_MENU_ITEM_ROLE_WINDOWS(27),
-  NATIVE_MENU_ITEM_ROLE_HELP(28);
+  NATIVE_MENU_ITEM_ROLE_HELP(28),
+  NATIVE_MENU_ITEM_ROLE_FIND_AND_REPLACE(29),
+  NATIVE_MENU_ITEM_ROLE_JUMP_TO_SELECTION(30),
+  NATIVE_MENU_ITEM_ROLE_CHECK_GRAMMAR_WITH_SPELLING(31),
+  NATIVE_MENU_ITEM_ROLE_CORRECT_SPELLING_AUTOMATICALLY(32),
+  NATIVE_MENU_ITEM_ROLE_SHOW_SUBSTITUTIONS(33),
+  NATIVE_MENU_ITEM_ROLE_SMART_COPY_PASTE(34),
+  NATIVE_MENU_ITEM_ROLE_SMART_QUOTES(35),
+  NATIVE_MENU_ITEM_ROLE_SMART_DASHES(36),
+  NATIVE_MENU_ITEM_ROLE_SMART_LINKS(37),
+  NATIVE_MENU_ITEM_ROLE_DATA_DETECTORS(38),
+  NATIVE_MENU_ITEM_ROLE_TEXT_REPLACEMENT(39),
+  NATIVE_MENU_ITEM_ROLE_UPPERCASE(40),
+  NATIVE_MENU_ITEM_ROLE_LOWERCASE(41),
+  NATIVE_MENU_ITEM_ROLE_CAPITALIZE(42),
+  NATIVE_MENU_ITEM_ROLE_START_SPEAKING(43),
+  NATIVE_MENU_ITEM_ROLE_STOP_SPEAKING(44);
 
   final int value;
   const native_menu_item_role_t(this.value);
@@ -4857,6 +4873,8 @@ external bool native_clipboard_has_rtf();
 external bool native_clipboard_has_image();
 @Native<Bool Function()>()
 external bool native_clipboard_has_file_paths();
+@Native<Bool Function()>()
+external bool native_clipboard_has_image_file();
 @Native<Bool Function(Pointer<Char>)>()
 external bool native_clipboard_has_format(Pointer<Char> format);
 @Native<Bool Function()>()
@@ -5053,6 +5071,8 @@ external bool native_clipboard_scope_has_rtf(int clipboard_scope);
 external bool native_clipboard_scope_has_image(int clipboard_scope);
 @Native<Bool Function(native_clipboard_scope_t)>()
 external bool native_clipboard_scope_has_file_paths(int clipboard_scope);
+@Native<Bool Function(native_clipboard_scope_t)>()
+external bool native_clipboard_scope_has_image_file(int clipboard_scope);
 @Native<Bool Function(native_clipboard_scope_t, Pointer<Char>)>()
 external bool native_clipboard_scope_has_format(
   int clipboard_scope,
@@ -5172,6 +5192,8 @@ external void native_accessibility_display_preferences_free(
 external void native_accessibility_manager_enable();
 @Native<Bool Function()>()
 external bool native_accessibility_manager_is_enabled();
+@Native<Bool Function()>()
+external bool native_accessibility_manager_open_permission_settings();
 @Native<Bool Function()>()
 external bool native_accessibility_manager_is_display_preferences_supported();
 @Native<native_accessibility_display_preferences_t Function()>()
@@ -9162,6 +9184,8 @@ external void native_drop_target_set_enabled(int drop_target, bool is_enabled);
 external bool native_drop_target_is_enabled(int drop_target);
 @Native<Bool Function(native_drop_target_t)>()
 external bool native_drop_target_is_active(int drop_target);
+@Native<Void Function(native_drop_target_t)>()
+external void native_drop_target_release_temporary_files(int drop_target);
 @Native<Void Function(native_drop_target_t)>()
 external void native_drop_target_free(int drop_target);
 @Native<

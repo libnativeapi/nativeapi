@@ -365,6 +365,10 @@ func (c clipboard) HasFilePaths() bool {
 	result := C.native_clipboard_has_file_paths()
 	return bool(result)
 }
+func (c clipboard) HasImageFile() bool {
+	result := C.native_clipboard_has_image_file()
+	return bool(result)
+}
 func (c clipboard) HasFormat(format string) bool {
 	cArg0 := C.CString(format)
 	defer C.free(unsafe.Pointer(cArg0))
@@ -644,6 +648,10 @@ func (cs *ClipboardScope) HasImage() bool {
 }
 func (cs *ClipboardScope) HasFilePaths() bool {
 	result := C.native_clipboard_scope_has_file_paths(C.native_clipboard_scope_t(cs.nativeHandleValue()))
+	return bool(result)
+}
+func (cs *ClipboardScope) HasImageFile() bool {
+	result := C.native_clipboard_scope_has_image_file(C.native_clipboard_scope_t(cs.nativeHandleValue()))
 	return bool(result)
 }
 func (cs *ClipboardScope) HasFormat(format string) bool {
@@ -1155,6 +1163,13 @@ func (am accessibilityManager) Enable() {
 func (am accessibilityManager) IsEnabled() bool {
 	result := C.native_accessibility_manager_is_enabled()
 	return bool(result)
+}
+func (am accessibilityManager) OpenPermissionSettings() error {
+	result := C.native_accessibility_manager_open_permission_settings()
+	if !bool(result) {
+		return nativeError("AccessibilityManager.OpenPermissionSettings")
+	}
+	return nil
 }
 func (am accessibilityManager) IsDisplayPreferencesSupported() bool {
 	result := C.native_accessibility_manager_is_display_preferences_supported()
@@ -10259,6 +10274,9 @@ func (dt *DropTarget) IsActive() bool {
 	result := C.native_drop_target_is_active(C.native_drop_target_t(dt.nativeHandleValue()))
 	return bool(result)
 }
+func (dt *DropTarget) ReleaseTemporaryFiles() {
+	C.native_drop_target_release_temporary_files(C.native_drop_target_t(dt.nativeHandleValue()))
+}
 func (dt *DropTarget) AddListener(callback func(DropTargetEvent)) (ListenerID, error) {
 	if callback == nil {
 		return 0, invalidArgument("DropTarget.AddListener")
@@ -10411,35 +10429,51 @@ type MenuItemID uint32
 type MenuItemRole int32
 
 const (
-	MenuItemRoleNone                     MenuItemRole = 0
-	MenuItemRoleAbout                    MenuItemRole = 1
-	MenuItemRoleServices                 MenuItemRole = 2
-	MenuItemRoleHide                     MenuItemRole = 3
-	MenuItemRoleHideOthers               MenuItemRole = 4
-	MenuItemRoleShowAll                  MenuItemRole = 5
-	MenuItemRoleQuit                     MenuItemRole = 6
-	MenuItemRoleUndo                     MenuItemRole = 7
-	MenuItemRoleRedo                     MenuItemRole = 8
-	MenuItemRoleCut                      MenuItemRole = 9
-	MenuItemRoleCopy                     MenuItemRole = 10
-	MenuItemRolePaste                    MenuItemRole = 11
-	MenuItemRolePasteAndMatchStyle       MenuItemRole = 12
-	MenuItemRoleDelete                   MenuItemRole = 13
-	MenuItemRoleSelectAll                MenuItemRole = 14
-	MenuItemRoleFind                     MenuItemRole = 15
-	MenuItemRoleFindNext                 MenuItemRole = 16
-	MenuItemRoleFindPrevious             MenuItemRole = 17
-	MenuItemRoleUseSelectionForFind      MenuItemRole = 18
-	MenuItemRoleSpelling                 MenuItemRole = 19
-	MenuItemRoleCheckSpelling            MenuItemRole = 20
-	MenuItemRoleCheckSpellingWhileTyping MenuItemRole = 21
-	MenuItemRoleCloseWindow              MenuItemRole = 22
-	MenuItemRoleMinimize                 MenuItemRole = 23
-	MenuItemRoleZoom                     MenuItemRole = 24
-	MenuItemRoleToggleFullScreen         MenuItemRole = 25
-	MenuItemRoleBringAllToFront          MenuItemRole = 26
-	MenuItemRoleWindows                  MenuItemRole = 27
-	MenuItemRoleHelp                     MenuItemRole = 28
+	MenuItemRoleNone                         MenuItemRole = 0
+	MenuItemRoleAbout                        MenuItemRole = 1
+	MenuItemRoleServices                     MenuItemRole = 2
+	MenuItemRoleHide                         MenuItemRole = 3
+	MenuItemRoleHideOthers                   MenuItemRole = 4
+	MenuItemRoleShowAll                      MenuItemRole = 5
+	MenuItemRoleQuit                         MenuItemRole = 6
+	MenuItemRoleUndo                         MenuItemRole = 7
+	MenuItemRoleRedo                         MenuItemRole = 8
+	MenuItemRoleCut                          MenuItemRole = 9
+	MenuItemRoleCopy                         MenuItemRole = 10
+	MenuItemRolePaste                        MenuItemRole = 11
+	MenuItemRolePasteAndMatchStyle           MenuItemRole = 12
+	MenuItemRoleDelete                       MenuItemRole = 13
+	MenuItemRoleSelectAll                    MenuItemRole = 14
+	MenuItemRoleFind                         MenuItemRole = 15
+	MenuItemRoleFindNext                     MenuItemRole = 16
+	MenuItemRoleFindPrevious                 MenuItemRole = 17
+	MenuItemRoleUseSelectionForFind          MenuItemRole = 18
+	MenuItemRoleSpelling                     MenuItemRole = 19
+	MenuItemRoleCheckSpelling                MenuItemRole = 20
+	MenuItemRoleCheckSpellingWhileTyping     MenuItemRole = 21
+	MenuItemRoleCloseWindow                  MenuItemRole = 22
+	MenuItemRoleMinimize                     MenuItemRole = 23
+	MenuItemRoleZoom                         MenuItemRole = 24
+	MenuItemRoleToggleFullScreen             MenuItemRole = 25
+	MenuItemRoleBringAllToFront              MenuItemRole = 26
+	MenuItemRoleWindows                      MenuItemRole = 27
+	MenuItemRoleHelp                         MenuItemRole = 28
+	MenuItemRoleFindAndReplace               MenuItemRole = 29
+	MenuItemRoleJumpToSelection              MenuItemRole = 30
+	MenuItemRoleCheckGrammarWithSpelling     MenuItemRole = 31
+	MenuItemRoleCorrectSpellingAutomatically MenuItemRole = 32
+	MenuItemRoleShowSubstitutions            MenuItemRole = 33
+	MenuItemRoleSmartCopyPaste               MenuItemRole = 34
+	MenuItemRoleSmartQuotes                  MenuItemRole = 35
+	MenuItemRoleSmartDashes                  MenuItemRole = 36
+	MenuItemRoleSmartLinks                   MenuItemRole = 37
+	MenuItemRoleDataDetectors                MenuItemRole = 38
+	MenuItemRoleTextReplacement              MenuItemRole = 39
+	MenuItemRoleUppercase                    MenuItemRole = 40
+	MenuItemRoleLowercase                    MenuItemRole = 41
+	MenuItemRoleCapitalize                   MenuItemRole = 42
+	MenuItemRoleStartSpeaking                MenuItemRole = 43
+	MenuItemRoleStopSpeaking                 MenuItemRole = 44
 )
 
 type MenuBackend int32

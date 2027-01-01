@@ -70,6 +70,13 @@ napi_value Js_native_drop_target_is_active(napi_env env, napi_callback_info info
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_drop_target_release_temporary_files(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  OnMainThread([&] { return native_drop_target_release_temporary_files(self); });
+  return Undefined(env);
+}
+
 napi_value Js_native_drop_target_add_listener(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   NATIVEAPI_SELF;
@@ -98,6 +105,7 @@ void RegisterDropTarget(napi_env env, napi_value exports) {
   Export(env, exports, "native_drop_target_set_enabled", Js_native_drop_target_set_enabled);
   Export(env, exports, "native_drop_target_is_enabled", Js_native_drop_target_is_enabled);
   Export(env, exports, "native_drop_target_is_active", Js_native_drop_target_is_active);
+  Export(env, exports, "native_drop_target_release_temporary_files", Js_native_drop_target_release_temporary_files);
   Export(env, exports, "native_drop_target_add_listener", Js_native_drop_target_add_listener);
   Export(env, exports, "native_drop_target_remove_listener", Js_native_drop_target_remove_listener);
 }

@@ -38,6 +38,22 @@ public enum MenuItemRole: CInt {
   case bringAllToFront = 26
   case windows = 27
   case help = 28
+  case findAndReplace = 29
+  case jumpToSelection = 30
+  case checkGrammarWithSpelling = 31
+  case correctSpellingAutomatically = 32
+  case showSubstitutions = 33
+  case smartCopyPaste = 34
+  case smartQuotes = 35
+  case smartDashes = 36
+  case smartLinks = 37
+  case dataDetectors = 38
+  case textReplacement = 39
+  case uppercase = 40
+  case lowercase = 41
+  case capitalize = 42
+  case startSpeaking = 43
+  case stopSpeaking = 44
 
   init(raw: native_menu_item_role_t) {
     switch raw {
@@ -70,6 +86,22 @@ public enum MenuItemRole: CInt {
     case NATIVE_MENU_ITEM_ROLE_BRING_ALL_TO_FRONT: self = .bringAllToFront
     case NATIVE_MENU_ITEM_ROLE_WINDOWS: self = .windows
     case NATIVE_MENU_ITEM_ROLE_HELP: self = .help
+    case NATIVE_MENU_ITEM_ROLE_FIND_AND_REPLACE: self = .findAndReplace
+    case NATIVE_MENU_ITEM_ROLE_JUMP_TO_SELECTION: self = .jumpToSelection
+    case NATIVE_MENU_ITEM_ROLE_CHECK_GRAMMAR_WITH_SPELLING: self = .checkGrammarWithSpelling
+    case NATIVE_MENU_ITEM_ROLE_CORRECT_SPELLING_AUTOMATICALLY: self = .correctSpellingAutomatically
+    case NATIVE_MENU_ITEM_ROLE_SHOW_SUBSTITUTIONS: self = .showSubstitutions
+    case NATIVE_MENU_ITEM_ROLE_SMART_COPY_PASTE: self = .smartCopyPaste
+    case NATIVE_MENU_ITEM_ROLE_SMART_QUOTES: self = .smartQuotes
+    case NATIVE_MENU_ITEM_ROLE_SMART_DASHES: self = .smartDashes
+    case NATIVE_MENU_ITEM_ROLE_SMART_LINKS: self = .smartLinks
+    case NATIVE_MENU_ITEM_ROLE_DATA_DETECTORS: self = .dataDetectors
+    case NATIVE_MENU_ITEM_ROLE_TEXT_REPLACEMENT: self = .textReplacement
+    case NATIVE_MENU_ITEM_ROLE_UPPERCASE: self = .uppercase
+    case NATIVE_MENU_ITEM_ROLE_LOWERCASE: self = .lowercase
+    case NATIVE_MENU_ITEM_ROLE_CAPITALIZE: self = .capitalize
+    case NATIVE_MENU_ITEM_ROLE_START_SPEAKING: self = .startSpeaking
+    case NATIVE_MENU_ITEM_ROLE_STOP_SPEAKING: self = .stopSpeaking
     default: self = .none
     }
   }

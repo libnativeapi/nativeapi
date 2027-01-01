@@ -80,6 +80,12 @@ impl AccessibilityManager {
         }
     }
 
+    pub fn open_permission_settings() -> bool {
+        unsafe {
+            cnativeapi::native_accessibility_manager_open_permission_settings()
+        }
+    }
+
     pub fn is_display_preferences_supported() -> bool {
         unsafe {
             cnativeapi::native_accessibility_manager_is_display_preferences_supported()

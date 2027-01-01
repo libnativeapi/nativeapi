@@ -244,6 +244,8 @@ public sealed partial class Clipboard
 
     public bool HasFilePaths() => Interop.native_clipboard_has_file_paths();
 
+    public bool HasImageFile() => Interop.native_clipboard_has_image_file();
+
     public bool HasFormat(string format) => Interop.native_clipboard_has_format(format);
 
     public bool IsMonitoring() => Interop.native_clipboard_is_monitoring();
@@ -548,6 +550,8 @@ public sealed partial class ClipboardScope : IDisposable
     public bool HasImage => Interop.WithHandle(this, NativeHandle, __h => Interop.native_clipboard_scope_has_image(__h));
 
     public bool HasFilePaths => Interop.WithHandle(this, NativeHandle, __h => Interop.native_clipboard_scope_has_file_paths(__h));
+
+    public bool HasImageFile => Interop.WithHandle(this, NativeHandle, __h => Interop.native_clipboard_scope_has_image_file(__h));
 
     public bool HasFormat(string format) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_clipboard_scope_has_format(__h, format));
 

@@ -1265,6 +1265,54 @@
           }
         },
         {
+          "key": "Clipboard::HasImageFile",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks if the clipboard contains at least one local file path with an image file extension without decoding image pixels.",
+            "details": "Inspects file URLs/paths only (e.g. `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.bmp`, `.tif`, `.tiff`, `.heic`, `.heif`, `.ico`, `.avif`, `.svg`). Returns false when only non-image files or non-file clipboard payloads are present.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Inspects NSPasteboard file URLs without decoding image data\n- Windows: ✅ Fully supported - Inspects CF_HDROP file paths without decoding image data\n- Linux: ⚠️ Partial support - Inspects local GTK3 URI lists or local GTK4 file providers without decoding\n- Android: ❌ Not applicable - Returns false without triggering paste toasts\n- iOS: ❌ Not applicable - Returns false without triggering paste prompts\n- OpenHarmony: ❌ Not applicable - Returns false without requiring paste authorization"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "HasImageFile",
+              "signature": "bool HasImageFile() const"
+            },
+            "csharp": {
+              "name": "HasImageFile",
+              "signature": "public bool HasImageFile()"
+            },
+            "dart": {
+              "name": "hasImageFile",
+              "signature": "bool hasImageFile()"
+            },
+            "go": {
+              "name": "HasImageFile",
+              "signature": "func (c clipboard) HasImageFile() bool"
+            },
+            "js": {
+              "name": "hasImageFile",
+              "signature": "static hasImageFile(): boolean"
+            },
+            "python": {
+              "name": "has_image_file",
+              "signature": "@staticmethod\ndef has_image_file() -> bool:"
+            },
+            "rust": {
+              "name": "has_image_file",
+              "signature": "pub fn has_image_file() -> bool"
+            },
+            "swift": {
+              "name": "hasImageFile",
+              "signature": "func hasImageFile() -> Bool"
+            }
+          }
+        },
+        {
           "key": "Clipboard::HasFormat",
           "kind": "method",
           "doc": {
@@ -2663,6 +2711,47 @@
             "swift": {
               "name": "hasFilePaths",
               "signature": "var hasFilePaths: Bool"
+            }
+          }
+        },
+        {
+          "key": "ClipboardScope::HasImageFile",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks if this scope contains at least one local file path with an image extension."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "HasImageFile",
+              "signature": "bool HasImageFile() const"
+            },
+            "csharp": {
+              "name": "HasImageFile",
+              "signature": "public bool HasImageFile"
+            },
+            "dart": {
+              "name": "hasImageFile",
+              "signature": "bool get hasImageFile"
+            },
+            "go": {
+              "name": "HasImageFile",
+              "signature": "func (cs *ClipboardScope) HasImageFile() bool"
+            },
+            "js": {
+              "name": "hasImageFile",
+              "signature": "get hasImageFile(): boolean"
+            },
+            "python": {
+              "name": "has_image_file",
+              "signature": "@property\ndef has_image_file(self) -> bool:"
+            },
+            "rust": {
+              "name": "has_image_file",
+              "signature": "pub fn has_image_file(&self) -> bool"
+            },
+            "swift": {
+              "name": "hasImageFile",
+              "signature": "var hasImageFile: Bool"
             }
           }
         },

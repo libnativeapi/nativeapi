@@ -109,6 +109,7 @@ class Clipboard {
   bool hasRtf() => unsupported();
   bool hasImage() => unsupported();
   bool hasFilePaths() => unsupported();
+  bool hasImageFile() => unsupported();
   bool hasFormat(String format) => unsupported();
   bool isMonitoring() => unsupported();
   Future<ClipboardData> readAsync() => unsupported();
@@ -158,6 +159,7 @@ class ClipboardScope {
   bool get hasRtf => unsupported();
   bool get hasImage => unsupported();
   bool get hasFilePaths => unsupported();
+  bool get hasImageFile => unsupported();
   bool hasFormat(String format) => unsupported();
   bool get isMonitoring => unsupported();
   Future<ClipboardData> readAsync() => unsupported();
@@ -426,6 +428,7 @@ class AccessibilityManager {
   static const AccessibilityManager instance = AccessibilityManager._();
   void enable() => unsupported();
   bool isEnabled() => unsupported();
+  bool openPermissionSettings() => unsupported();
   bool isDisplayPreferencesSupported() => unsupported();
   AccessibilityDisplayPreferences getDisplayPreferences() => unsupported();
   bool isAnnouncementSupported() => unsupported();
@@ -4705,6 +4708,7 @@ class DropTarget {
   set isEnabled(bool value) => unsupported();
   bool get isEnabled => unsupported();
   bool get isActive => unsupported();
+  void releaseTemporaryFiles() => unsupported();
   ListenerId addListener(FutureOr<void> Function(DropTargetEvent) callback) =>
       unsupported();
   bool removeListener(ListenerId listenerId) => unsupported();

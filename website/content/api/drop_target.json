@@ -442,6 +442,54 @@
               "signature": "var isActive: Bool"
             }
           }
+        },
+        {
+          "key": "DropTarget::ReleaseTemporaryFiles",
+          "kind": "method",
+          "doc": {
+            "summary": "Releases temporary directories created for completed image or file-promise drops.",
+            "details": "Call this after copying or consuming delivered temporary files instead of waiting for DropTarget destruction. Pending in-flight file-promise deliveries are unaffected.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Removes completed temporary drop/file-promise directories created by this target\n- Windows: ⚠️ No-op - Temporary drop directories are not created\n- Linux: ⚠️ No-op - Temporary drop directories are not created\n- Android: ❌ Not applicable - No-op\n- iOS: ❌ Not applicable - No-op\n- OpenHarmony: ⚠️ No-op - Temporary drop directories are not created"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ReleaseTemporaryFiles",
+              "signature": "void ReleaseTemporaryFiles()"
+            },
+            "csharp": {
+              "name": "ReleaseTemporaryFiles",
+              "signature": "public void ReleaseTemporaryFiles()"
+            },
+            "dart": {
+              "name": "releaseTemporaryFiles",
+              "signature": "void releaseTemporaryFiles()"
+            },
+            "go": {
+              "name": "ReleaseTemporaryFiles",
+              "signature": "func (dt *DropTarget) ReleaseTemporaryFiles()"
+            },
+            "js": {
+              "name": "releaseTemporaryFiles",
+              "signature": "releaseTemporaryFiles(): void"
+            },
+            "python": {
+              "name": "release_temporary_files",
+              "signature": "def release_temporary_files(self) -> None:"
+            },
+            "rust": {
+              "name": "release_temporary_files",
+              "signature": "pub fn release_temporary_files(&self)"
+            },
+            "swift": {
+              "name": "releaseTemporaryFiles",
+              "signature": "func releaseTemporaryFiles() -> Void"
+            }
+          }
         }
       ]
     },

@@ -337,6 +337,11 @@ class Clipboard:
         return raw
 
     @staticmethod
+    def has_image_file() -> bool:
+        raw = _C.native_clipboard_has_image_file()
+        return raw
+
+    @staticmethod
     def has_format(format: str) -> bool:
         raw = _C.native_clipboard_has_format(_rt.encode(format))
         return raw
@@ -638,6 +643,11 @@ class ClipboardScope(_rt.NativeObject):
     @property
     def has_file_paths(self) -> bool:
         raw = _C.native_clipboard_scope_has_file_paths(self._handle)
+        return raw
+
+    @property
+    def has_image_file(self) -> bool:
+        raw = _C.native_clipboard_scope_has_image_file(self._handle)
         return raw
 
     def has_format(self, format: str) -> bool:

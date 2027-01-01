@@ -96,6 +96,11 @@ class AccessibilityManager:
         return raw
 
     @staticmethod
+    def open_permission_settings() -> bool:
+        raw = _C.native_accessibility_manager_open_permission_settings()
+        return raw
+
+    @staticmethod
     def is_display_preferences_supported() -> bool:
         raw = _C.native_accessibility_manager_is_display_preferences_supported()
         return raw
