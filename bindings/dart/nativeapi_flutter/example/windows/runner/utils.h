@@ -16,4 +16,18 @@ std::string Utf8FromUtf16(const wchar_t* utf16_string);
 // encoded in UTF-8. Returns an empty std::vector<std::string> on failure.
 std::vector<std::string> GetCommandLineArguments();
 
+// Returns true if |arguments| includes the opt-in "--start-hidden" flag
+// before any "--" end-of-options separator.
+inline bool ShouldStartHidden(const std::vector<std::string>& arguments) {
+  for (const auto& argument : arguments) {
+    if (argument == "--") {
+      break;
+    }
+    if (argument == "--start-hidden") {
+      return true;
+    }
+  }
+  return false;
+}
+
 #endif  // RUNNER_UTILS_H_

@@ -128,6 +128,24 @@ Widget windowContent(Widget body, {Window? window}) {
 
 桥接依赖 Flutter 的实验性内部接口。[浏览器标签页示例](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_browser_tabs_example)演示了如何在初始化 Flutter binding 前开启 `isWindowingEnabled`。
 
+## 在 Windows 上隐藏启动
+
+Flutter 的 Windows Runner 在首帧完成后调用 `Show()`。等到 Dart 侧再隐藏时，窗口可能会先闪一下。[示例 Runner](example/windows/runner/) 在注册首帧回调前检查 `--start-hidden`，省略参数时保持默认显示行为。
+
+在自己的应用中使用时，请一并移植 Runner 的改动，并提供托盘菜单或快捷键等显示入口。只有实现了这个参数的 Runner 才会响应它。运行 `nativeapi_example.exe --start-hidden` 可验证隐藏启动。示例进程会在后台运行，直到显式显示窗口或停止进程。
+
+单窗口应用的托盘菜单可以调用以下函数。
+
+```dart
+import 'package:nativeapi_flutter/nativeapi_flutter.dart';
+
+void showMainWindow() {
+  final window = WindowManager.instance.getCurrent();
+  if (window == null) return;
+  window.show(); // 如果不想抢占焦点，可改用 window.showInactive()。
+}
+```
+
 ## 尺寸和图片
 
 用 `toNative()` 把 Flutter 的尺寸传给窗口，用 `toSize()` 把读取的值转回 Flutter 类型。

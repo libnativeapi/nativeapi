@@ -128,6 +128,24 @@ A window created with `Window.create()` has no Flutter view. To render widgets, 
 
 This bridge uses experimental Flutter internals. The [browser tabs example](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_browser_tabs_example) shows how to enable `isWindowingEnabled` before initializing the Flutter binding.
 
+## Start hidden on Windows
+
+Flutter’s Windows runner calls `Show()` after rendering its first frame. Hiding the window later in Dart can cause a brief flash. The [example runner](example/windows/runner/) checks for `--start-hidden` before registering that callback. Without the flag it shows the window as usual.
+
+To use this in your own app, copy the runner changes and provide a way to reveal the window, such as a tray action or a shortcut. The flag only affects runners that implement it. Run `nativeapi_example.exe --start-hidden` to test the hidden startup path. The example stays running without a visible window until explicitly shown or stopped.
+
+In a single-window app, the tray action can call the following function.
+
+```dart
+import 'package:nativeapi_flutter/nativeapi_flutter.dart';
+
+void showMainWindow() {
+  final window = WindowManager.instance.getCurrent();
+  if (window == null) return;
+  window.show(); // Use window.showInactive() to show without taking focus.
+}
+```
+
 ## Sizes and images
 
 Use `toNative()` to pass Flutter sizes to a window and `toSize()` to read them back.
