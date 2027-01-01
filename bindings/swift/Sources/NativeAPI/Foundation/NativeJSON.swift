@@ -1,4 +1,6 @@
-#if canImport(Foundation)
+#if canImport(FoundationEssentials) && !(os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS))
+  import FoundationEssentials
+#elseif canImport(Foundation)
   import Foundation
 #elseif canImport(FoundationEssentials)
   import FoundationEssentials
