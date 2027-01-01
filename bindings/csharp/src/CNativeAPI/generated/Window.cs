@@ -10,6 +10,17 @@ using System.Threading;
 namespace CNativeAPI;
 
 [StructLayout(LayoutKind.Sequential)]
+public struct native_popup_window_options_t
+{
+    public byte non_activating;
+    public byte frameless;
+    public byte visible_in_taskbar;
+    public byte light_dismiss;
+    public byte has_shadow;
+    public int level;
+}
+
+[StructLayout(LayoutKind.Sequential)]
 public struct native_window_event_t
 {
     public int type;
@@ -292,6 +303,10 @@ public static partial class Interop
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool native_window_is_popup_window(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
     public static extern bool native_window_is_positioning_supported();
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
@@ -432,6 +447,10 @@ public static partial class Interop
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool native_window_set_popup_window(ulong self, ulong parent, native_popup_window_options_t options);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
     public static extern bool native_window_set_preferred_orientation(ulong self, int orientation);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
@@ -547,6 +566,9 @@ public static partial class Interop
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern native_point_t native_window_screen_to_client(ulong self, native_point_t screenPoint);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern native_popup_window_options_t native_window_get_popup_window_options(ulong self);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern native_rectangle_t native_window_get_bounds(ulong self);

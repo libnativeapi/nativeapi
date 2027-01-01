@@ -3,7 +3,7 @@
 
 // ignore_for_file: unused_import, unnecessary_import
 
-import 'dart:async';
+import 'dart:async' hide Timer;
 import 'dart:ffi' as ffi;
 import 'dart:typed_data';
 

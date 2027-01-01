@@ -340,7 +340,7 @@
           "kind": "method",
           "doc": {
             "summary": "Set the icon image for the tray icon using an Image object.",
-            "details": "This is the preferred method for setting the tray icon image as it provides type safety and better control over image handling.\n\n**Example**\n\n```cpp\n// Using file path\nauto icon = Image::FromFile(\"/path/to/icon.png\");\ntrayIcon->SetIcon(icon);\n\n// Using base64 data\nauto icon = Image::FromBase64(\"data:image/png;base64,iVBORw0KGgo...\");\ntrayIcon->SetIcon(icon);\n\n// Using raw RGBA data\nstd::vector<uint8_t> pixels = {...};\nauto icon = Image::FromRawData(pixels.data(), 32, 32, ImagePixelFormat::RGBA32);\ntrayIcon->SetIcon(icon);\n\n// Clear icon\ntrayIcon->SetIcon(nullptr);\n```",
+            "details": "This is the preferred method for setting the tray icon image as it provides type safety and better control over image handling.\n\n**Example**\n\n```cpp\n// Using file path\nauto icon = Image::FromFile(\"/path/to/icon.png\");\ntrayIcon->SetIcon(icon);\n\n// Using base64 data\nauto icon = Image::FromBase64(\"data:image/png;base64,iVBORw0KGgo...\");\ntrayIcon->SetIcon(icon);\n\n// Using encoded image bytes (PNG, JPEG, ...)\nstd::vector<uint8_t> png_bytes = LoadPng();\nauto icon = Image::FromBytes(png_bytes);\ntrayIcon->SetIcon(icon);\n\n// Clear icon\ntrayIcon->SetIcon(nullptr);\n```",
             "params": [
               {
                 "name": "image",

@@ -665,6 +665,243 @@
       ]
     },
     {
+      "id": "file_lock",
+      "header": "file_lock.h",
+      "items": [
+        {
+          "key": "FileLock",
+          "kind": "class",
+          "summary": "Cross-process advisory lock on a file.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "FileLockId",
+          "kind": "alias",
+          "summary": "Identifier of a FileLock instance, unique per process.",
+          "languages": [
+            "cpp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "timer",
+      "header": "timer.h",
+      "items": [
+        {
+          "key": "Timer",
+          "kind": "class",
+          "summary": "A main-loop timer that emits TimerTickEvent on the main thread.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "FrameClock",
+          "kind": "class",
+          "summary": "A per-frame callback clock that emits FrameClockTickEvent on the main thread.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "TimerEvent",
+          "kind": "event",
+          "summary": "Base class for events emitted by Timer.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "FrameClockEvent",
+          "kind": "event",
+          "summary": "Base class for events emitted by FrameClock.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "TimerId",
+          "kind": "alias",
+          "languages": [
+            "cpp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "FrameClockId",
+          "kind": "alias",
+          "languages": [
+            "cpp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "http_client",
+      "header": "http_client.h",
+      "items": [
+        {
+          "key": "HttpClient",
+          "kind": "class",
+          "summary": "Minimal HTTP client for downloading a resource with GET or HEAD.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "HttpRequestOptions",
+          "kind": "struct",
+          "summary": "Per-request settings passed to HttpClient::Start().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "HttpResponse",
+          "kind": "struct",
+          "summary": "Result of a single HttpClient request.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "HttpMethod",
+          "kind": "enum",
+          "summary": "HTTP methods supported by HttpClient.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "HttpErrorCode",
+          "kind": "enum",
+          "summary": "Why an HttpClient request did not complete successfully.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "HttpClientEvent",
+          "kind": "event",
+          "summary": "Base class of the events emitted by HttpClient.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "HttpClientId",
+          "kind": "alias",
+          "summary": "Identifier of an HttpClient instance, unique per process.",
+          "languages": [
+            "cpp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "protocol_handler",
       "header": "protocol_handler.h",
       "items": [
@@ -4660,6 +4897,21 @@
           "key": "Window",
           "kind": "class",
           "summary": "Cross-platform window abstraction class.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "PopupWindowOptions",
+          "kind": "struct",
+          "summary": "Settings applied by Window::SetPopupWindow().",
           "languages": [
             "cpp",
             "csharp",

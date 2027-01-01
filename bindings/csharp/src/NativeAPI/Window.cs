@@ -106,6 +106,43 @@ public enum WindowOrientation
     UserLocked = 7,
 }
 
+public struct PopupWindowOptions
+{
+    public bool NonActivating;
+    public bool Frameless;
+    public bool VisibleInTaskbar;
+    public bool LightDismiss;
+    public bool HasShadow;
+    public WindowLevel Level;
+
+    public PopupWindowOptions(bool nonActivating, bool frameless, bool visibleInTaskbar, bool lightDismiss, bool hasShadow, WindowLevel level)
+    {
+        NonActivating = nonActivating;
+        Frameless = frameless;
+        VisibleInTaskbar = visibleInTaskbar;
+        LightDismiss = lightDismiss;
+        HasShadow = hasShadow;
+        Level = level;
+    }
+
+    internal static PopupWindowOptions FromRaw(in native_popup_window_options_t raw)
+    {
+        return new PopupWindowOptions(raw.non_activating != 0, raw.frameless != 0, raw.visible_in_taskbar != 0, raw.light_dismiss != 0, raw.has_shadow != 0, (WindowLevel)raw.level);
+    }
+
+    internal native_popup_window_options_t ToRaw()
+    {
+        var raw = new native_popup_window_options_t();
+        raw.non_activating = (byte)(NonActivating ? 1 : 0);
+        raw.frameless = (byte)(Frameless ? 1 : 0);
+        raw.visible_in_taskbar = (byte)(VisibleInTaskbar ? 1 : 0);
+        raw.light_dismiss = (byte)(LightDismiss ? 1 : 0);
+        raw.has_shadow = (byte)(HasShadow ? 1 : 0);
+        raw.level = (int)Level;
+        return raw;
+    }
+}
+
 /// <summary>One WindowEvent, in its concrete form.</summary>
 public abstract record WindowEvent
 {
@@ -462,6 +499,24 @@ public sealed partial class Window : IDisposable
     public bool SetLightDismiss(bool isLightDismiss) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_set_light_dismiss(__h, isLightDismiss));
 
     public bool IsLightDismiss => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_is_light_dismiss(__h));
+
+    public bool SetPopupWindow(Window? parent, PopupWindowOptions options)
+    {
+        try
+        {
+            var rawOptions = options.ToRaw();
+            var rawResult = Interop.native_window_set_popup_window(NativeHandle, parent?.NativeHandle ?? 0, rawOptions);
+            return rawResult;
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
+    }
+
+    public bool IsPopupWindow => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_is_popup_window(__h));
+
+    public PopupWindowOptions PopupWindowOptions => Interop.WithHandle(this, NativeHandle, __h => PopupWindowOptions.FromRaw(Interop.native_window_get_popup_window_options(__h)));
 
     public void SetPosition(Point point)
     {

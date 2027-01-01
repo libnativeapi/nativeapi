@@ -128,7 +128,7 @@ abstract final class NativeFfi {
     return items;
   }
 
-  static Map<String, String> consumeStringMap(c.native_string_map_t raw) {
+  static Map<String, String> readStringMap(c.native_string_map_t raw) {
     final entries = <String, String>{};
     if (raw.keys != ffi.nullptr && raw.values != ffi.nullptr) {
       for (var i = 0; i < raw.count; i++) {
@@ -140,6 +140,11 @@ abstract final class NativeFfi {
             : value.cast<pkg_ffi.Utf8>().toDartString();
       }
     }
+    return entries;
+  }
+
+  static Map<String, String> consumeStringMap(c.native_string_map_t raw) {
+    final entries = readStringMap(raw);
     final ptr = pkg_ffi.calloc<c.native_string_map_t>();
     ptr.ref = raw;
     c.native_string_map_free(ptr);

@@ -18,6 +18,9 @@
 #include "capi/url_opener_c.h"
 #include "capi/in_app_review_c.h"
 #include "capi/file_manager_c.h"
+#include "capi/file_lock_c.h"
+#include "capi/timer_c.h"
+#include "capi/http_client_c.h"
 #include "capi/protocol_handler_c.h"
 #include "capi/app_info_c.h"
 #include "capi/device_info_c.h"
@@ -110,6 +113,13 @@ inline bool FromJs(napi_env env, napi_value value, native_disk_space_t* out, Are
 inline Value ToValue(const native_file_import_result_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_file_import_result_t* out, Arena& arena);
 inline Value ToValue(const native_file_watch_event_t& event);
+inline Value ToValue(const native_timer_event_t& event);
+inline Value ToValue(const native_frame_clock_event_t& event);
+inline Value ToValue(const native_http_request_options_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_http_request_options_t* out, Arena& arena);
+inline Value ToValue(const native_http_response_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_http_response_t* out, Arena& arena);
+inline Value ToValue(const native_http_client_event_t& event);
 inline Value ToValue(const native_protocol_handler_event_t& event);
 inline Value ToValue(const native_network_state_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_network_state_t* out, Arena& arena);
@@ -258,6 +268,8 @@ inline bool FromJs(napi_env env, napi_value value, native_canvas_stroke_style_t*
 inline Value ToValue(const native_taskbar_flash_options_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_taskbar_flash_options_t* out, Arena& arena);
 inline Value ToValue(const native_taskbar_event_t& event);
+inline Value ToValue(const native_popup_window_options_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_popup_window_options_t* out, Arena& arena);
 inline Value ToValue(const native_window_event_t& event);
 inline Value ToValue(const native_web_auth_result_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_web_auth_result_t* out, Arena& arena);
@@ -616,6 +628,121 @@ inline Value ToValue(const native_file_watch_event_t& event) {
   }
   result.Set("watchId", Value::Number(static_cast<double>(event.watch_id)));
   result.Set("path", Value::String(event.path));
+  return result;
+}
+
+inline Value ToValue(const native_timer_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_TIMER_EVENT_TYPE_TICK:
+      result.Set("type", Value::String("tick"));
+      break;
+    default:
+      return Value::Null();
+  }
+  result.Set("timerId", Value::Number(static_cast<double>(event.timer_id)));
+  return result;
+}
+
+inline Value ToValue(const native_frame_clock_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_FRAME_CLOCK_EVENT_TYPE_TICK:
+      result.Set("type", Value::String("tick"));
+      break;
+    default:
+      return Value::Null();
+  }
+  result.Set("frameClockId", Value::Number(static_cast<double>(event.frame_clock_id)));
+  result.Set("frameCount", Value::Number(static_cast<double>(event.frame_count)));
+  result.Set("deltaSeconds", Value::Number(static_cast<double>(event.delta_seconds)));
+  return result;
+}
+
+inline Value ToValue(const native_http_request_options_t& value) {
+  Value result = Value::Object();
+  result.Set("method", Value::Number(static_cast<double>(value.method)));
+  result.Set("headers", CopyStringMap(value.headers));
+  result.Set("rangeStart", Value::Number(static_cast<double>(value.range_start)));
+  result.Set("rangeEnd", Value::Number(static_cast<double>(value.range_end)));
+  result.Set("timeoutMs", Value::Number(static_cast<double>(value.timeout_ms)));
+  result.Set("maxResponseBytes", Value::Number(static_cast<double>(value.max_response_bytes)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_http_request_options_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "HttpRequestOptions")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "method", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->method)) return false;
+  if (!GetField(env, value, "headers", &field)) return false;
+  if (field != nullptr && !GetStringMap(env, field, arena, &out->headers)) return false;
+  if (!GetField(env, value, "rangeStart", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->range_start)) return false;
+  if (!GetField(env, value, "rangeEnd", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->range_end)) return false;
+  if (!GetField(env, value, "timeoutMs", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->timeout_ms)) return false;
+  if (!GetField(env, value, "maxResponseBytes", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->max_response_bytes)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_http_response_t& value) {
+  Value result = Value::Object();
+  result.Set("statusCode", Value::Number(static_cast<double>(value.status_code)));
+  result.Set("headers", CopyStringMap(value.headers));
+  result.Set("body", CopyBytes(value.body));
+  result.Set("contentLength", Value::Number(static_cast<double>(value.content_length)));
+  result.Set("bytesReceived", Value::Number(static_cast<double>(value.bytes_received)));
+  result.Set("error", Value::Number(static_cast<double>(value.error)));
+  result.Set("errorMessage", Value::String(value.error_message));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_http_response_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "HttpResponse")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "statusCode", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->status_code)) return false;
+  if (!GetField(env, value, "headers", &field)) return false;
+  if (field != nullptr && !GetStringMap(env, field, arena, &out->headers)) return false;
+  if (!GetField(env, value, "body", &field)) return false;
+  if (field != nullptr && !GetBytes(env, field, arena, &out->body)) return false;
+  if (!GetField(env, value, "contentLength", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->content_length)) return false;
+  if (!GetField(env, value, "bytesReceived", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->bytes_received)) return false;
+  if (!GetField(env, value, "error", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->error)) return false;
+  if (!GetField(env, value, "errorMessage", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->error_message)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_http_client_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_HTTP_CLIENT_EVENT_TYPE_PROGRESS:
+      result.Set("type", Value::String("progress"));
+      result.Set("bytesReceived", Value::Number(static_cast<double>(event.data.progress.bytes_received)));
+      result.Set("contentLength", Value::Number(static_cast<double>(event.data.progress.content_length)));
+      break;
+    case NATIVE_HTTP_CLIENT_EVENT_TYPE_RESPONSE:
+      result.Set("type", Value::String("response"));
+      result.Set("statusCode", Value::Number(static_cast<double>(event.data.response.status_code)));
+      result.Set("headers", CopyStringMap(event.data.response.headers));
+      result.Set("body", CopyBytes(event.data.response.body));
+      result.Set("contentLength", Value::Number(static_cast<double>(event.data.response.content_length)));
+      result.Set("bytesReceived", Value::Number(static_cast<double>(event.data.response.bytes_received)));
+      result.Set("error", Value::Number(static_cast<double>(event.data.response.error)));
+      result.Set("errorMessage", Value::String(event.data.response.error_message));
+      result.Set("response", ToValue(event.data.response.response));
+      break;
+    default:
+      return Value::Null();
+  }
+  result.Set("clientId", Value::Number(static_cast<double>(event.client_id)));
   return result;
 }
 
@@ -3093,6 +3220,35 @@ inline Value ToValue(const native_taskbar_event_t& event) {
       return Value::Null();
   }
   return result;
+}
+
+inline Value ToValue(const native_popup_window_options_t& value) {
+  Value result = Value::Object();
+  result.Set("nonActivating", Value::Bool(value.non_activating));
+  result.Set("frameless", Value::Bool(value.frameless));
+  result.Set("visibleInTaskbar", Value::Bool(value.visible_in_taskbar));
+  result.Set("lightDismiss", Value::Bool(value.light_dismiss));
+  result.Set("hasShadow", Value::Bool(value.has_shadow));
+  result.Set("level", Value::Number(static_cast<double>(value.level)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_popup_window_options_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "PopupWindowOptions")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "nonActivating", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->non_activating)) return false;
+  if (!GetField(env, value, "frameless", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->frameless)) return false;
+  if (!GetField(env, value, "visibleInTaskbar", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->visible_in_taskbar)) return false;
+  if (!GetField(env, value, "lightDismiss", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->light_dismiss)) return false;
+  if (!GetField(env, value, "hasShadow", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->has_shadow)) return false;
+  if (!GetField(env, value, "level", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->level)) return false;
+  return true;
 }
 
 inline Value ToValue(const native_window_event_t& event) {

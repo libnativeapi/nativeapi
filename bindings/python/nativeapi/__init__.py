@@ -193,6 +193,10 @@ from .file_dialog import (
     FileDialogMode,
     FileDialogResult,
 )
+from .file_lock import (
+    FileLock,
+    FileLockId,
+)
 from .file_manager import (
     DiskSpace,
     FileImportResult,
@@ -226,6 +230,17 @@ from .haptics import (
     HapticImpactStyle,
     HapticNotificationType,
     Haptics,
+)
+from .http_client import (
+    HttpClient,
+    HttpClientEvent,
+    HttpClientId,
+    HttpClientProgressEvent,
+    HttpClientResponseEvent,
+    HttpErrorCode,
+    HttpMethod,
+    HttpRequestOptions,
+    HttpResponse,
 )
 from .image import (
     Image,
@@ -485,6 +500,16 @@ from .system_typography import (
     SystemTypographyEvent,
     SystemTypographySnapshot,
 )
+from .timer import (
+    FrameClock,
+    FrameClockEvent,
+    FrameClockId,
+    FrameClockTickEvent,
+    Timer,
+    TimerEvent,
+    TimerId,
+    TimerTickEvent,
+)
 from .tray_icon import (
     ContextMenuTrigger,
     TrayIcon,
@@ -580,6 +605,7 @@ from .web_auth_session import (
 )
 from .window import (
     Brightness,
+    PopupWindowOptions,
     ResizeEdge,
     TitleBarStyle,
     VisualEffect,
@@ -789,6 +815,8 @@ __all__ = [
     "FileDialogMode",
     "FileDialogResult",
     "FileImportResult",
+    "FileLock",
+    "FileLockId",
     "FileManager",
     "FileReadTextResult",
     "FileReadTextStatus",
@@ -808,6 +836,10 @@ __all__ = [
     "FontMetrics",
     "FontMetricsOptions",
     "FontWeightMatchingMode",
+    "FrameClock",
+    "FrameClockEvent",
+    "FrameClockId",
+    "FrameClockTickEvent",
     "FrontmostApplication",
     "GeoPlace",
     "GeocodeSession",
@@ -815,6 +847,15 @@ __all__ = [
     "HapticImpactStyle",
     "HapticNotificationType",
     "Haptics",
+    "HttpClient",
+    "HttpClientEvent",
+    "HttpClientId",
+    "HttpClientProgressEvent",
+    "HttpClientResponseEvent",
+    "HttpErrorCode",
+    "HttpMethod",
+    "HttpRequestOptions",
+    "HttpResponse",
     "Image",
     "ImageRGBABuffer",
     "ImageView",
@@ -915,6 +956,7 @@ __all__ = [
     "Placement",
     "Point",
     "PopupLayoutResult",
+    "PopupWindowOptions",
     "PositioningStrategy",
     "PositioningStrategyType",
     "PowerBatteryChangedEvent",
@@ -1042,6 +1084,10 @@ __all__ = [
     "TextViewSubmitMode",
     "TextViewSubmittedEvent",
     "ThermalState",
+    "Timer",
+    "TimerEvent",
+    "TimerId",
+    "TimerTickEvent",
     "TitleBarStyle",
     "Toggle",
     "TrayIcon",

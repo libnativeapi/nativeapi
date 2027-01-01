@@ -34,6 +34,41 @@ func releaseNativeHandle(h *nativeHandle, free func(uint64)) {
 	free(h.value)
 	h.value = 0
 }
+func goStringMapToC(values map[string]string) (C.native_string_map_t, func()) {
+	if len(values) == 0 {
+		return C.native_string_map_t{}, func() {}
+	}
+	count := len(values)
+	ptrSize := unsafe.Sizeof((*C.char)(nil))
+	keys := (**C.char)(C.malloc(C.size_t(count) * C.size_t(ptrSize)))
+	vals := (**C.char)(C.malloc(C.size_t(count) * C.size_t(ptrSize)))
+	if keys == nil || vals == nil {
+		if keys != nil {
+			C.free(unsafe.Pointer(keys))
+		}
+		if vals != nil {
+			C.free(unsafe.Pointer(vals))
+		}
+		return C.native_string_map_t{}, func() {}
+	}
+	keySlice := unsafe.Slice(keys, count)
+	valSlice := unsafe.Slice(vals, count)
+	i := 0
+	for k, v := range values {
+		keySlice[i] = C.CString(k)
+		valSlice[i] = C.CString(v)
+		i++
+	}
+	raw := C.native_string_map_t{keys: keys, values: vals, count: C.long(count)}
+	return raw, func() {
+		for j := 0; j < count; j++ {
+			C.free(unsafe.Pointer(keySlice[j]))
+			C.free(unsafe.Pointer(valSlice[j]))
+		}
+		C.free(unsafe.Pointer(keys))
+		C.free(unsafe.Pointer(vals))
+	}
+}
 
 type ClipboardData struct {
 	Text        *string
@@ -1759,6 +1794,559 @@ func (fm fileManager) AddListener(callback func(FileWatchEvent)) (ListenerID, er
 func (fm fileManager) RemoveListener(id ListenerID) error {
 	if !bool(C.native_file_manager_remove_listener(C.native_listener_id_t(id))) {
 		return nativeError("FileManager.RemoveListener")
+	}
+	return nil
+}
+
+type FileLockID uint32
+type FileLock struct{ *nativeHandle }
+
+func wrapFileLock(value uint64, borrowed bool) *FileLock {
+	if value == 0 {
+		return nil
+	}
+	return wrapFileLockState(newNativeHandle(value, borrowed))
+}
+func wrapFileLockState(state *nativeHandle) *FileLock {
+	return &FileLock{state}
+}
+func (fl *FileLock) nativeHandleValue() uint64 {
+	if fl == nil || fl.nativeHandle == nil {
+		return 0
+	}
+	return fl.nativeHandle.nativeHandleValue()
+}
+func (fl *FileLock) Release() {
+	if fl.nativeHandleValue() != 0 {
+		releaseNativeHandle(fl.nativeHandle, func(v uint64) { C.native_file_lock_free(C.native_file_lock_t(v)) })
+	}
+}
+func NewFileLock(path string) (*FileLock, error) {
+	cArg0 := C.CString(path)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_file_lock_create(cArg0)
+	if result == 0 {
+		return nil, nativeError("NewFileLock")
+	}
+	return wrapFileLock(uint64(result), false), nil
+}
+func FileLockIsSupported() bool {
+	result := C.native_file_lock_is_supported()
+	return bool(result)
+}
+func (fl *FileLock) ID() FileLockID {
+	result := C.native_file_lock_get_id(C.native_file_lock_t(fl.nativeHandleValue()))
+	return FileLockID(result)
+}
+func (fl *FileLock) Path() string {
+	result := C.native_file_lock_get_path(C.native_file_lock_t(fl.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (fl *FileLock) Lock() error {
+	result := C.native_file_lock_lock(C.native_file_lock_t(fl.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("FileLock.Lock")
+	}
+	return nil
+}
+func (fl *FileLock) TryLock() error {
+	result := C.native_file_lock_try_lock(C.native_file_lock_t(fl.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("FileLock.TryLock")
+	}
+	return nil
+}
+func (fl *FileLock) Unlock() error {
+	result := C.native_file_lock_unlock(C.native_file_lock_t(fl.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("FileLock.Unlock")
+	}
+	return nil
+}
+func (fl *FileLock) IsLocked() bool {
+	result := C.native_file_lock_is_locked(C.native_file_lock_t(fl.nativeHandleValue()))
+	return bool(result)
+}
+
+type TimerID uint32
+type FrameClockID uint32
+
+// TimerEventType identifies the active event variant.
+type TimerEventType int32
+
+const (
+	TimerEventTick TimerEventType = 0
+)
+
+// TimerEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type TimerEvent struct {
+	Type    TimerEventType
+	TimerID TimerID
+}
+
+func fromCTimerEvent(raw *C.native_timer_event_t) TimerEvent {
+	value := TimerEvent{Type: TimerEventType(raw._type)}
+	value.TimerID = TimerID(raw.timer_id)
+	switch value.Type {
+	case TimerEventTick:
+	}
+	return value
+}
+
+//export goEvent_native_timer_event_t
+func goEvent_native_timer_event_t(handle C.uintptr_t, event *C.native_timer_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(TimerEvent))(fromCTimerEvent(event))
+}
+
+// FrameClockEventType identifies the active event variant.
+type FrameClockEventType int32
+
+const (
+	FrameClockEventTick FrameClockEventType = 0
+)
+
+// FrameClockEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type FrameClockEvent struct {
+	Type         FrameClockEventType
+	FrameClockID FrameClockID
+	FrameCount   uint64
+	DeltaSeconds float64
+}
+
+func fromCFrameClockEvent(raw *C.native_frame_clock_event_t) FrameClockEvent {
+	value := FrameClockEvent{Type: FrameClockEventType(raw._type)}
+	value.FrameClockID = FrameClockID(raw.frame_clock_id)
+	value.FrameCount = uint64(raw.frame_count)
+	value.DeltaSeconds = float64(raw.delta_seconds)
+	switch value.Type {
+	case FrameClockEventTick:
+	}
+	return value
+}
+
+//export goEvent_native_frame_clock_event_t
+func goEvent_native_frame_clock_event_t(handle C.uintptr_t, event *C.native_frame_clock_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(FrameClockEvent))(fromCFrameClockEvent(event))
+}
+
+type Timer struct{ *nativeHandle }
+
+func wrapTimer(value uint64, borrowed bool) *Timer {
+	if value == 0 {
+		return nil
+	}
+	return wrapTimerState(newNativeHandle(value, borrowed))
+}
+func wrapTimerState(state *nativeHandle) *Timer {
+	return &Timer{state}
+}
+func (t *Timer) nativeHandleValue() uint64 {
+	if t == nil || t.nativeHandle == nil {
+		return 0
+	}
+	return t.nativeHandle.nativeHandleValue()
+}
+func (t *Timer) Release() {
+	if t.nativeHandleValue() != 0 {
+		releaseNativeHandle(t.nativeHandle, func(v uint64) { C.native_timer_free(C.native_timer_t(v)) })
+	}
+}
+func NewTimer() (*Timer, error) {
+	result := C.native_timer_create()
+	if result == 0 {
+		return nil, nativeError("NewTimer")
+	}
+	return wrapTimer(uint64(result), false), nil
+}
+func TimerIsSupported() bool {
+	result := C.native_timer_is_supported()
+	return bool(result)
+}
+func (t *Timer) ID() TimerID {
+	result := C.native_timer_get_id(C.native_timer_t(t.nativeHandleValue()))
+	return TimerID(result)
+}
+func (t *Timer) SetInterval(intervalMs float64) {
+	C.native_timer_set_interval(C.native_timer_t(t.nativeHandleValue()), C.double(intervalMs))
+}
+func (t *Timer) Interval() float64 {
+	result := C.native_timer_get_interval(C.native_timer_t(t.nativeHandleValue()))
+	return float64(result)
+}
+func (t *Timer) SetRepeating(isRepeating bool) error {
+	result := C.native_timer_set_repeating(C.native_timer_t(t.nativeHandleValue()), C.bool(isRepeating))
+	if !bool(result) {
+		return nativeError("Timer.SetRepeating")
+	}
+	return nil
+}
+func (t *Timer) IsRepeating() bool {
+	result := C.native_timer_is_repeating(C.native_timer_t(t.nativeHandleValue()))
+	return bool(result)
+}
+func (t *Timer) Start() error {
+	result := C.native_timer_start(C.native_timer_t(t.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("Timer.Start")
+	}
+	return nil
+}
+func (t *Timer) Stop() error {
+	result := C.native_timer_stop(C.native_timer_t(t.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("Timer.Stop")
+	}
+	return nil
+}
+func (t *Timer) IsActive() bool {
+	result := C.native_timer_is_active(C.native_timer_t(t.nativeHandleValue()))
+	return bool(result)
+}
+func (t *Timer) AddListener(callback func(TimerEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("Timer.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_timer_add_listener(C.native_timer_t(t.nativeHandleValue()), C.native_timer_event_callback_t(C.go_get_native_timer_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("Timer.AddListener")
+	}
+	return ListenerID(id), nil
+}
+func (t *Timer) RemoveListener(id ListenerID) error {
+	if !bool(C.native_timer_remove_listener(C.native_timer_t(t.nativeHandleValue()), C.native_listener_id_t(id))) {
+		return nativeError("Timer.RemoveListener")
+	}
+	return nil
+}
+
+type FrameClock struct{ *nativeHandle }
+
+func wrapFrameClock(value uint64, borrowed bool) *FrameClock {
+	if value == 0 {
+		return nil
+	}
+	return wrapFrameClockState(newNativeHandle(value, borrowed))
+}
+func wrapFrameClockState(state *nativeHandle) *FrameClock {
+	return &FrameClock{state}
+}
+func (fc *FrameClock) nativeHandleValue() uint64 {
+	if fc == nil || fc.nativeHandle == nil {
+		return 0
+	}
+	return fc.nativeHandle.nativeHandleValue()
+}
+func (fc *FrameClock) Release() {
+	if fc.nativeHandleValue() != 0 {
+		releaseNativeHandle(fc.nativeHandle, func(v uint64) { C.native_frame_clock_free(C.native_frame_clock_t(v)) })
+	}
+}
+func NewFrameClock() (*FrameClock, error) {
+	result := C.native_frame_clock_create()
+	if result == 0 {
+		return nil, nativeError("NewFrameClock")
+	}
+	return wrapFrameClock(uint64(result), false), nil
+}
+func FrameClockIsSupported() bool {
+	result := C.native_frame_clock_is_supported()
+	return bool(result)
+}
+func (fc *FrameClock) ID() FrameClockID {
+	result := C.native_frame_clock_get_id(C.native_frame_clock_t(fc.nativeHandleValue()))
+	return FrameClockID(result)
+}
+func (fc *FrameClock) SetFrameRate(frameRate float64) error {
+	result := C.native_frame_clock_set_frame_rate(C.native_frame_clock_t(fc.nativeHandleValue()), C.double(frameRate))
+	if !bool(result) {
+		return nativeError("FrameClock.SetFrameRate")
+	}
+	return nil
+}
+func (fc *FrameClock) FrameRate() float64 {
+	result := C.native_frame_clock_get_frame_rate(C.native_frame_clock_t(fc.nativeHandleValue()))
+	return float64(result)
+}
+func (fc *FrameClock) Interval() float64 {
+	result := C.native_frame_clock_get_interval(C.native_frame_clock_t(fc.nativeHandleValue()))
+	return float64(result)
+}
+func (fc *FrameClock) Start() error {
+	result := C.native_frame_clock_start(C.native_frame_clock_t(fc.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("FrameClock.Start")
+	}
+	return nil
+}
+func (fc *FrameClock) Stop() error {
+	result := C.native_frame_clock_stop(C.native_frame_clock_t(fc.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("FrameClock.Stop")
+	}
+	return nil
+}
+func (fc *FrameClock) IsActive() bool {
+	result := C.native_frame_clock_is_active(C.native_frame_clock_t(fc.nativeHandleValue()))
+	return bool(result)
+}
+func (fc *FrameClock) AddListener(callback func(FrameClockEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("FrameClock.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_frame_clock_add_listener(C.native_frame_clock_t(fc.nativeHandleValue()), C.native_frame_clock_event_callback_t(C.go_get_native_frame_clock_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("FrameClock.AddListener")
+	}
+	return ListenerID(id), nil
+}
+func (fc *FrameClock) RemoveListener(id ListenerID) error {
+	if !bool(C.native_frame_clock_remove_listener(C.native_frame_clock_t(fc.nativeHandleValue()), C.native_listener_id_t(id))) {
+		return nativeError("FrameClock.RemoveListener")
+	}
+	return nil
+}
+
+type HTTPClientID uint32
+type HTTPMethod int32
+
+const (
+	HTTPMethodGet  HTTPMethod = 0
+	HTTPMethodHead HTTPMethod = 1
+)
+
+type HTTPErrorCode int32
+
+const (
+	HTTPErrorCodeNone             HTTPErrorCode = 0
+	HTTPErrorCodeCancelled        HTTPErrorCode = 1
+	HTTPErrorCodeTimeout          HTTPErrorCode = 2
+	HTTPErrorCodeConnectionFailed HTTPErrorCode = 3
+	HTTPErrorCodeInvalidURL       HTTPErrorCode = 4
+	HTTPErrorCodeResponseTooLarge HTTPErrorCode = 5
+	HTTPErrorCodeIoError          HTTPErrorCode = 6
+	HTTPErrorCodeUnsupported      HTTPErrorCode = 7
+)
+
+type HTTPRequestOptions struct {
+	Method           HTTPMethod
+	Headers          map[string]string
+	RangeStart       int64
+	RangeEnd         int64
+	TimeoutMs        int64
+	MaxResponseBytes int64
+}
+
+func fromCHTTPRequestOptions(raw C.native_http_request_options_t) HTTPRequestOptions {
+	return HTTPRequestOptions{
+		Method:           HTTPMethod(raw.method),
+		Headers:          mapFromC(raw.headers),
+		RangeStart:       int64(raw.range_start),
+		RangeEnd:         int64(raw.range_end),
+		TimeoutMs:        int64(raw.timeout_ms),
+		MaxResponseBytes: int64(raw.max_response_bytes),
+	}
+}
+func toCHTTPRequestOptions(value HTTPRequestOptions) (C.native_http_request_options_t, func()) {
+	var raw C.native_http_request_options_t
+	var cleanup []func()
+	raw.method = C.native_http_method_t(value.Method)
+	cField1, cField1Cleanup := goStringMapToC(value.Headers)
+	cleanup = append(cleanup, func() { cField1Cleanup() })
+	raw.headers = cField1
+	raw.range_start = C.longlong(value.RangeStart)
+	raw.range_end = C.longlong(value.RangeEnd)
+	raw.timeout_ms = C.longlong(value.TimeoutMs)
+	raw.max_response_bytes = C.longlong(value.MaxResponseBytes)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type HTTPResponse struct {
+	StatusCode    int64
+	Headers       map[string]string
+	Body          []byte
+	ContentLength int64
+	BytesReceived int64
+	Error         HTTPErrorCode
+	ErrorMessage  string
+}
+
+func fromCHTTPResponse(raw C.native_http_response_t) HTTPResponse {
+	return HTTPResponse{
+		StatusCode:    int64(raw.status_code),
+		Headers:       mapFromC(raw.headers),
+		Body:          bytesFromC(raw.body),
+		ContentLength: int64(raw.content_length),
+		BytesReceived: int64(raw.bytes_received),
+		Error:         HTTPErrorCode(raw.error),
+		ErrorMessage:  C.GoString(raw.error_message),
+	}
+}
+func toCHTTPResponse(value HTTPResponse) (C.native_http_response_t, func()) {
+	var raw C.native_http_response_t
+	var cleanup []func()
+	raw.status_code = C.longlong(value.StatusCode)
+	cField1, cField1Cleanup := goStringMapToC(value.Headers)
+	cleanup = append(cleanup, func() { cField1Cleanup() })
+	raw.headers = cField1
+	cField2, cField2Cleanup := bytesToC(value.Body)
+	cleanup = append(cleanup, func() { cField2Cleanup() })
+	raw.body = cField2
+	raw.content_length = C.longlong(value.ContentLength)
+	raw.bytes_received = C.longlong(value.BytesReceived)
+	raw.error = C.native_http_error_code_t(value.Error)
+	cField6 := C.CString(value.ErrorMessage)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField6)) })
+	raw.error_message = cField6
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+// HTTPClientEventType identifies the active event variant.
+type HTTPClientEventType int32
+
+const (
+	HTTPClientEventProgress HTTPClientEventType = 0
+	HTTPClientEventResponse HTTPClientEventType = 1
+)
+
+// HTTPClientEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type HTTPClientEvent struct {
+	Type          HTTPClientEventType
+	ClientID      HTTPClientID
+	BytesReceived int64
+	ContentLength int64
+	StatusCode    int64
+	Headers       map[string]string
+	Body          []byte
+	Error         HTTPErrorCode
+	ErrorMessage  string
+	Response      HTTPResponse
+}
+
+func fromCHTTPClientEvent(raw *C.native_http_client_event_t) HTTPClientEvent {
+	value := HTTPClientEvent{Type: HTTPClientEventType(raw._type)}
+	value.ClientID = HTTPClientID(raw.client_id)
+	switch value.Type {
+	case HTTPClientEventProgress:
+		value.BytesReceived = int64(C.go_native_http_client_event_t_progress_BytesReceived(raw))
+		value.ContentLength = int64(C.go_native_http_client_event_t_progress_ContentLength(raw))
+	case HTTPClientEventResponse:
+		value.StatusCode = int64(C.go_native_http_client_event_t_response_StatusCode(raw))
+		value.Headers = mapFromC(C.go_native_http_client_event_t_response_Headers(raw))
+		value.Body = bytesFromC(C.go_native_http_client_event_t_response_Body(raw))
+		value.ContentLength = int64(C.go_native_http_client_event_t_response_ContentLength(raw))
+		value.BytesReceived = int64(C.go_native_http_client_event_t_response_BytesReceived(raw))
+		value.Error = HTTPErrorCode(C.go_native_http_client_event_t_response_Error(raw))
+		value.ErrorMessage = C.GoString(C.go_native_http_client_event_t_response_ErrorMessage(raw))
+		value.Response = fromCHTTPResponse(C.go_native_http_client_event_t_response_Response(raw))
+	}
+	return value
+}
+
+//export goEvent_native_http_client_event_t
+func goEvent_native_http_client_event_t(handle C.uintptr_t, event *C.native_http_client_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(HTTPClientEvent))(fromCHTTPClientEvent(event))
+}
+
+type HTTPClient struct{ *nativeHandle }
+
+func wrapHTTPClient(value uint64, borrowed bool) *HTTPClient {
+	if value == 0 {
+		return nil
+	}
+	return wrapHTTPClientState(newNativeHandle(value, borrowed))
+}
+func wrapHTTPClientState(state *nativeHandle) *HTTPClient {
+	return &HTTPClient{state}
+}
+func (hc *HTTPClient) nativeHandleValue() uint64 {
+	if hc == nil || hc.nativeHandle == nil {
+		return 0
+	}
+	return hc.nativeHandle.nativeHandleValue()
+}
+func (hc *HTTPClient) Release() {
+	if hc.nativeHandleValue() != 0 {
+		releaseNativeHandle(hc.nativeHandle, func(v uint64) { C.native_http_client_free(C.native_http_client_t(v)) })
+	}
+}
+func NewHTTPClient() (*HTTPClient, error) {
+	result := C.native_http_client_create()
+	if result == 0 {
+		return nil, nativeError("NewHTTPClient")
+	}
+	return wrapHTTPClient(uint64(result), false), nil
+}
+func HTTPClientIsSupported() bool {
+	result := C.native_http_client_is_supported()
+	return bool(result)
+}
+func (hc *HTTPClient) ID() HTTPClientID {
+	result := C.native_http_client_get_id(C.native_http_client_t(hc.nativeHandleValue()))
+	return HTTPClientID(result)
+}
+func (hc *HTTPClient) Start(url string, options HTTPRequestOptions) error {
+	cArg0 := C.CString(url)
+	defer C.free(unsafe.Pointer(cArg0))
+	cArg1, cArg1Cleanup := toCHTTPRequestOptions(options)
+	defer cArg1Cleanup()
+	result := C.native_http_client_start(C.native_http_client_t(hc.nativeHandleValue()), cArg0, cArg1)
+	if !bool(result) {
+		return nativeError("HTTPClient.Start")
+	}
+	return nil
+}
+func (hc *HTTPClient) Cancel() {
+	C.native_http_client_cancel(C.native_http_client_t(hc.nativeHandleValue()))
+}
+func (hc *HTTPClient) IsActive() bool {
+	result := C.native_http_client_is_active(C.native_http_client_t(hc.nativeHandleValue()))
+	return bool(result)
+}
+func (hc *HTTPClient) URL() string {
+	result := C.native_http_client_get_url(C.native_http_client_t(hc.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (hc *HTTPClient) AddListener(callback func(HTTPClientEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("HTTPClient.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_http_client_add_listener(C.native_http_client_t(hc.nativeHandleValue()), C.native_http_client_event_callback_t(C.go_get_native_http_client_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("HTTPClient.AddListener")
+	}
+	return ListenerID(id), nil
+}
+func (hc *HTTPClient) RemoveListener(id ListenerID) error {
+	if !bool(C.native_http_client_remove_listener(C.native_http_client_t(hc.nativeHandleValue()), C.native_listener_id_t(id))) {
+		return nativeError("HTTPClient.RemoveListener")
 	}
 	return nil
 }
@@ -12157,6 +12745,41 @@ const (
 	WindowOrientationUserLocked        WindowOrientation = 7
 )
 
+type PopupWindowOptions struct {
+	NonActivating    bool
+	Frameless        bool
+	VisibleInTaskbar bool
+	LightDismiss     bool
+	HasShadow        bool
+	Level            WindowLevel
+}
+
+func fromCPopupWindowOptions(raw C.native_popup_window_options_t) PopupWindowOptions {
+	return PopupWindowOptions{
+		NonActivating:    bool(raw.non_activating),
+		Frameless:        bool(raw.frameless),
+		VisibleInTaskbar: bool(raw.visible_in_taskbar),
+		LightDismiss:     bool(raw.light_dismiss),
+		HasShadow:        bool(raw.has_shadow),
+		Level:            WindowLevel(raw.level),
+	}
+}
+func toCPopupWindowOptions(value PopupWindowOptions) (C.native_popup_window_options_t, func()) {
+	var raw C.native_popup_window_options_t
+	var cleanup []func()
+	raw.non_activating = C.bool(value.NonActivating)
+	raw.frameless = C.bool(value.Frameless)
+	raw.visible_in_taskbar = C.bool(value.VisibleInTaskbar)
+	raw.light_dismiss = C.bool(value.LightDismiss)
+	raw.has_shadow = C.bool(value.HasShadow)
+	raw.level = C.native_window_level_t(value.Level)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
 // WindowEventType identifies the active event variant.
 type WindowEventType int32
 
@@ -12660,6 +13283,23 @@ func (w *Window) SetLightDismiss(isLightDismiss bool) error {
 func (w *Window) IsLightDismiss() bool {
 	result := C.native_window_is_light_dismiss(C.native_window_t(w.nativeHandleValue()))
 	return bool(result)
+}
+func (w *Window) SetPopupWindow(parent *Window, options PopupWindowOptions) error {
+	cArg1, cArg1Cleanup := toCPopupWindowOptions(options)
+	defer cArg1Cleanup()
+	result := C.native_window_set_popup_window(C.native_window_t(w.nativeHandleValue()), C.native_window_t(parent.nativeHandleValue()), cArg1)
+	if !bool(result) {
+		return nativeError("Window.SetPopupWindow")
+	}
+	return nil
+}
+func (w *Window) IsPopupWindow() bool {
+	result := C.native_window_is_popup_window(C.native_window_t(w.nativeHandleValue()))
+	return bool(result)
+}
+func (w *Window) PopupWindowOptions() PopupWindowOptions {
+	result := C.native_window_get_popup_window_options(C.native_window_t(w.nativeHandleValue()))
+	return fromCPopupWindowOptions(result)
 }
 func (w *Window) SetPosition(point Point) {
 	cArg0, cArg0Cleanup := toCPoint(point)

@@ -19,7 +19,8 @@ use codegen_shared::naming::{
     is_flags_enum, listed_classes, relative_include, struct_vector_element, CallbackDecl,
     TypeOrigins, BYTES_DUP_FN, BYTES_FREE_FN, BYTES_TYPE, BYTES_VIEW_TYPE, COMMON_HEADER,
     LISTENER_ID_TYPE, RELEASE_USER_DATA_TYPE, STRING_DUP_FN, STRING_FREE_FN, STRING_LIST_DUP_FN,
-    STRING_LIST_FREE_FN, STRING_LIST_TYPE, STRING_MAP_DUP_FN, STRING_MAP_TYPE, USER_DATA_HEADER,
+    STRING_LIST_FREE_FN, STRING_LIST_TYPE, STRING_MAP_DUP_FN, STRING_MAP_FREE_FN, STRING_MAP_TYPE,
+    USER_DATA_HEADER,
 };
 use codegen_shared::{emit, GeneratedFile};
 
@@ -1332,7 +1333,7 @@ fn render_c_source(
     }
 
     for group in &header.events {
-        render_event_bridge(&mut out, group, prefix);
+        render_event_bridge(&mut out, api, group, prefix);
     }
 
     out
@@ -1431,6 +1432,9 @@ fn render_c_struct_converter(out: &mut String, item: &Struct, prefix: &str) {
             TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
                 emit!(out, "  result.{c_name} = {STRING_LIST_DUP_FN}(value.{});", field.name);
             }
+            TypeRef::Map { .. } => {
+                emit!(out, "  result.{c_name} = {STRING_MAP_DUP_FN}(value.{});", field.name);
+            }
             TypeRef::Callback { .. } | TypeRef::Optional { .. } => {}
             _ => {
                 emit!(out, "  result.{c_name} = value.{};", field.name);
@@ -1478,6 +1482,9 @@ fn render_cpp_struct_converter(out: &mut String, item: &Struct, prefix: &str) {
             }
             TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
                 emit!(out, "  if (value.{c_name}.count < 0 || (value.{c_name}.count && !value.{c_name}.items)) return false;\n  for (long i = 0; i < value.{c_name}.count; ++i) {{\n    if (!value.{c_name}.items[i]) return false;\n    result.{}.emplace_back(value.{c_name}.items[i]);\n  }}", field.name);
+            }
+            TypeRef::Map { .. } => {
+                emit!(out, "  if (value.{c_name}.count < 0 || (value.{c_name}.count && (!value.{c_name}.keys || !value.{c_name}.values))) return false;\n  for (long i = 0; i < value.{c_name}.count; ++i) {{\n    if (!value.{c_name}.keys[i] || !value.{c_name}.values[i]) return false;\n    result.{}[value.{c_name}.keys[i]] = value.{c_name}.values[i];\n  }}", field.name);
             }
             TypeRef::Optional { .. } => {}
             _ => {
@@ -1584,9 +1591,17 @@ fn render_param_bindings(
                 );
             }
             TypeRef::Map { .. } => {
+                emit!(out, "{indent}if ({name}.count < 0 || ({name}.count > 0 && (!{name}.keys || !{name}.values))) {{");
+                fail_return(out, &format!("{indent}  "));
+                emit!(out, "{indent}}}");
                 emit!(
                     out,
-                    "{indent}std::map<std::string, std::string> {name}_cpp;\n{indent}for (long i = 0; i < {name}.count; ++i) {{\n{indent}  {name}_cpp[{name}.entries[i].key ? {name}.entries[i].key : \"\"] =\n{indent}      {name}.entries[i].value ? {name}.entries[i].value : \"\";\n{indent}}}"
+                    "{indent}std::map<std::string, std::string> {name}_cpp;\n{indent}for (long i = 0; i < {name}.count; ++i) {{\n{indent}  if (!{name}.keys[i] || !{name}.values[i]) {{"
+                );
+                fail_return(out, &format!("{indent}    "));
+                emit!(
+                    out,
+                    "{indent}  }}\n{indent}  {name}_cpp[{name}.keys[i]] = {name}.values[i];\n{indent}}}"
                 );
             }
             TypeRef::Optional { inner } => {
@@ -2106,7 +2121,7 @@ fn render_async_listener_impl(out: &mut String, group: &EventGroup, class: &Clas
 }
 
 /// The C++ -> C converter for an event hierarchy, plus its releaser.
-fn render_event_bridge(out: &mut String, group: &EventGroup, prefix: &str) {
+fn render_event_bridge(out: &mut String, api: &Api, group: &EventGroup, prefix: &str) {
     let c_name = c_type_name(prefix, &group.name);
 
     emit!(out, "bool {}(const {}& event, {c_name}* out) {{", cpp_event_converter(&group.name), group.qualified_name);
@@ -2142,10 +2157,10 @@ fn render_event_bridge(out: &mut String, group: &EventGroup, prefix: &str) {
     emit!(out, "    return;");
     emit!(out, "  }}");
     for field in &group.common {
-        render_event_field_release(out, "value->", field, "  ");
+        render_event_field_release(out, api, "value->", field, "  ", prefix);
     }
     for variant in &group.variants {
-        if variant.fields.iter().all(|field| !event_field_owns(field)) {
+        if variant.fields.iter().all(|field| !event_field_owns(api, field)) {
             continue;
         }
         emit!(out, "  if (value->type == {}) {{", c_event_variant(prefix, &group.name, &variant.discriminant));
@@ -2154,7 +2169,7 @@ fn render_event_bridge(out: &mut String, group: &EventGroup, prefix: &str) {
             c_event_variant_field(&variant.discriminant)
         );
         for field in &variant.fields {
-            render_event_field_release(out, &target, field, "    ");
+            render_event_field_release(out, api, &target, field, "    ", prefix);
         }
         emit!(out, "  }}");
     }
@@ -2180,6 +2195,9 @@ fn render_event_field_assign(
         }
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
             emit!(out, "{indent}{target}{name} = {STRING_LIST_DUP_FN}({getter});");
+        }
+        TypeRef::Map { .. } => {
+            emit!(out, "{indent}{target}{name} = {STRING_MAP_DUP_FN}({getter});");
         }
         TypeRef::Enum {
             name: type_name, ..
@@ -2209,7 +2227,14 @@ fn render_event_field_assign(
     }
 }
 
-fn render_event_field_release(out: &mut String, target: &str, field: &Field, indent: &str) {
+fn render_event_field_release(
+    out: &mut String,
+    api: &Api,
+    target: &str,
+    field: &Field,
+    indent: &str,
+    prefix: &str,
+) {
     let name = field.name.to_snake_case();
     match &field.ty {
         TypeRef::String => {
@@ -2223,6 +2248,18 @@ fn render_event_field_release(out: &mut String, target: &str, field: &Field, ind
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
             emit!(out, "{indent}{STRING_LIST_FREE_FN}(&{target}{name});");
         }
+        TypeRef::Map { .. } => {
+            emit!(out, "{indent}{STRING_MAP_FREE_FN}(&{target}{name});");
+        }
+        TypeRef::Struct {
+            name: type_name, ..
+        } if struct_owns_c_memory(api, type_name) => {
+            emit!(
+                out,
+                "{indent}{}(&{target}{name});",
+                c_free_symbol(prefix, type_name)
+            );
+        }
         TypeRef::Object { .. } => {
             emit!(out, "{indent}nativeapi::HandleTable::GetInstance().Release({target}{name});");
             emit!(out, "{indent}{target}{name} = 0;");
@@ -2231,10 +2268,45 @@ fn render_event_field_release(out: &mut String, target: &str, field: &Field, ind
     }
 }
 
-fn event_field_owns(field: &Field) -> bool {
+fn struct_owns_c_memory(api: &Api, name: &str) -> bool {
+    fn type_owns(api: &Api, ty: &TypeRef, visited: &mut BTreeSet<String>) -> bool {
+        match ty {
+            TypeRef::String | TypeRef::Bytes | TypeRef::Object { .. } | TypeRef::Map { .. } => {
+                true
+            }
+            TypeRef::Optional { inner } => type_owns(api, inner, visited),
+            TypeRef::Vector { element } => matches!(
+                element.as_ref(),
+                TypeRef::String | TypeRef::Enum { .. } | TypeRef::Object { .. }
+            ) || type_owns(api, element, visited),
+            TypeRef::Struct { name, .. } => struct_owns(api, name, visited),
+            _ => false,
+        }
+    }
+
+    fn struct_owns(api: &Api, name: &str, visited: &mut BTreeSet<String>) -> bool {
+        if !visited.insert(name.to_string()) {
+            return false;
+        }
+        api.headers
+            .iter()
+            .flat_map(|header| header.structs.iter())
+            .find(|item| item.name == name)
+            .is_some_and(|item| {
+                item.fields
+                    .iter()
+                    .any(|field| type_owns(api, &field.ty, visited))
+            })
+    }
+
+    struct_owns(api, name, &mut BTreeSet::new())
+}
+
+fn event_field_owns(api: &Api, field: &Field) -> bool {
     match &field.ty {
-        TypeRef::String | TypeRef::Bytes | TypeRef::Object { .. } => true,
+        TypeRef::String | TypeRef::Bytes | TypeRef::Object { .. } | TypeRef::Map { .. } => true,
         TypeRef::Vector { element } => matches!(element.as_ref(), TypeRef::String),
+        TypeRef::Struct { name, .. } => struct_owns_c_memory(api, name),
         _ => false,
     }
 }
@@ -2242,8 +2314,9 @@ fn event_field_owns(field: &Field) -> bool {
 /// Returns true if any signature uses the shared string containers.
 fn header_uses_string_containers(header: &Header) -> bool {
     let is_container = |ty: &TypeRef| {
-        matches!(ty, TypeRef::Map { .. })
-            || matches!(ty, TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String))
+        let inner = ty.unwrap_optional();
+        matches!(inner, TypeRef::Map { .. })
+            || matches!(inner, TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String))
     };
     header.classes.iter().any(|class| {
         class.methods.iter().any(|method| {
@@ -2252,6 +2325,18 @@ fn header_uses_string_containers(header: &Header) -> bool {
             .constructors
             .iter()
             .any(|ctor| ctor.params.iter().any(|p| is_container(&p.ty)))
+    }) || header.structs.iter().any(|item| {
+        item.fields.iter().any(|field| is_container(&field.ty))
+            || item.methods.iter().any(|method| {
+                is_container(&method.return_type)
+                    || method.params.iter().any(|p| is_container(&p.ty))
+            })
+    }) || header.events.iter().any(|group| {
+        group.common.iter().any(|field| is_container(&field.ty))
+            || group
+                .variants
+                .iter()
+                .any(|variant| variant.fields.iter().any(|field| is_container(&field.ty)))
     })
 }
 
@@ -2380,6 +2465,216 @@ mod tests {
         );
         assert!(callback.contains("native_clipboard_data_free(&value->arg1)"));
         assert!(callback.contains("&payload->arg1, delivery"));
+    }
+
+    #[test]
+    fn event_releaser_frees_owned_nested_structs_with_prefix_and_skips_pods() {
+        let string_map = TypeRef::Map {
+            key: Box::new(TypeRef::String),
+            value: Box::new(TypeRef::String),
+        };
+        let response_struct = Struct {
+            name: "HttpResponse".into(),
+            qualified_name: "nativeapi::HttpResponse".into(),
+            fields: vec![
+                Field {
+                    name: "headers".into(),
+                    ty: string_map,
+                },
+                Field {
+                    name: "body".into(),
+                    ty: TypeRef::Bytes,
+                },
+                Field {
+                    name: "error_message".into(),
+                    ty: TypeRef::String,
+                },
+            ],
+            methods: vec![],
+            constants: vec![],
+        };
+        let pod_struct = Struct {
+            name: "Point".into(),
+            qualified_name: "nativeapi::Point".into(),
+            fields: vec![Field {
+                name: "x".into(),
+                ty: TypeRef::Float {
+                    name: "double".into(),
+                },
+            }],
+            methods: vec![],
+            constants: vec![],
+        };
+        let response_field = Field {
+            name: "Response".into(),
+            ty: TypeRef::Struct {
+                name: "HttpResponse".into(),
+                qualified_name: "nativeapi::HttpResponse".into(),
+            },
+        };
+        let pod_field = Field {
+            name: "Position".into(),
+            ty: TypeRef::Struct {
+                name: "Point".into(),
+                qualified_name: "nativeapi::Point".into(),
+            },
+        };
+        let group = EventGroup {
+            name: "HttpClientEvent".into(),
+            qualified_name: "nativeapi::HttpClientEvent".into(),
+            common: vec![],
+            variants: vec![
+                codegen_shared::ir::EventVariant {
+                    name: "HttpClientResponseEvent".into(),
+                    qualified_name: "nativeapi::HttpClientResponseEvent".into(),
+                    discriminant: "Response".into(),
+                    fields: vec![response_field.clone()],
+                },
+                codegen_shared::ir::EventVariant {
+                    name: "HttpClientPositionEvent".into(),
+                    qualified_name: "nativeapi::HttpClientPositionEvent".into(),
+                    discriminant: "Position".into(),
+                    fields: vec![pod_field.clone()],
+                },
+            ],
+        };
+        let api = Api {
+            headers: vec![Header {
+                path: std::path::PathBuf::from("http_client.h"),
+                stem: "http_client".into(),
+                namespace: "nativeapi".into(),
+                aliases: vec![],
+                enums: vec![],
+                structs: vec![response_struct, pod_struct],
+                classes: vec![],
+                events: vec![group.clone()],
+            }],
+            diagnostics: vec![],
+            docs: Default::default(),
+        };
+
+        assert!(event_field_owns(&api, &response_field));
+        assert!(!event_field_owns(&api, &pod_field));
+
+        let mut out = String::new();
+        render_event_bridge(&mut out, &api, &group, "custom_");
+        assert!(out.contains("if (value->type == CUSTOM_HTTP_CLIENT_EVENT_TYPE_RESPONSE)"));
+        assert!(out.contains("custom_http_response_free(&value->data.response.response);"));
+        assert!(!out.contains("CUSTOM_HTTP_CLIENT_EVENT_TYPE_POSITION)"));
+        assert!(!out.contains("custom_point_free"));
+    }
+
+    #[test]
+    fn string_map_fields_in_structs_events_params_and_callbacks_use_helpers() {
+        let string_map = TypeRef::Map {
+            key: Box::new(TypeRef::String),
+            value: Box::new(TypeRef::String),
+        };
+        let options = Struct {
+            name: "HttpRequestOptions".into(),
+            qualified_name: "nativeapi::HttpRequestOptions".into(),
+            fields: vec![Field {
+                name: "headers".into(),
+                ty: string_map.clone(),
+            }],
+            methods: vec![],
+            constants: vec![],
+        };
+
+        let mut struct_conv = String::new();
+        render_c_struct_converter(&mut struct_conv, &options, "native_");
+        render_cpp_struct_converter(&mut struct_conv, &options, "native_");
+        assert!(struct_conv.contains("result.headers = to_c_string_map(value.headers);"));
+        assert!(!struct_conv.contains("result.headers = value.headers;"));
+        assert!(struct_conv.contains(
+            "if (value.headers.count < 0 || (value.headers.count && (!value.headers.keys || !value.headers.values))) return false;"
+        ));
+        assert!(struct_conv.contains("if (!value.headers.keys[i] || !value.headers.values[i]) return false;"));
+        assert!(struct_conv.contains("result.headers[value.headers.keys[i]] = value.headers.values[i];"));
+
+        let mut struct_api = String::new();
+        render_struct_api(&mut struct_api, &options, "native_");
+        assert!(struct_api.contains("native_string_map_free(&value->headers);"));
+
+        let headers_field = Field {
+            name: "Headers".into(),
+            ty: string_map.clone(),
+        };
+        let empty_api = Api {
+            headers: vec![],
+            diagnostics: vec![],
+            docs: Default::default(),
+        };
+        assert!(event_field_owns(&empty_api, &headers_field));
+        let mut event_assign = String::new();
+        render_event_field_assign(
+            &mut event_assign,
+            "out->data.response.",
+            "typed->",
+            &headers_field,
+            "    ",
+        );
+        assert!(event_assign.contains("out->data.response.headers = to_c_string_map(typed->GetHeaders());"));
+        let mut event_release = String::new();
+        render_event_field_release(
+            &mut event_release,
+            &empty_api,
+            "value->data.response.",
+            &headers_field,
+            "    ",
+            "native_",
+        );
+        assert!(event_release.contains("native_string_map_free(&value->data.response.headers);"));
+
+        let header = Header {
+            path: std::path::PathBuf::from("http_client.h"),
+            stem: "http_client".into(),
+            namespace: "nativeapi".into(),
+            aliases: vec![],
+            enums: vec![],
+            structs: vec![options],
+            classes: vec![],
+            events: vec![],
+        };
+        assert!(header_uses_string_containers(&header));
+        let api = Api {
+            headers: vec![header.clone()],
+            diagnostics: vec![],
+            docs: Default::default(),
+        };
+        let origins = codegen_shared::naming::type_origins(&api);
+        let c_header = render_c_header(
+            &api,
+            &header,
+            &origins,
+            &BTreeSet::new(),
+            Path::new("."),
+            "native_",
+        );
+        assert!(c_header.contains("#include \"string_utils_c.h\""));
+
+        let mut bindings = String::new();
+        let params = vec![Param {
+            name: "headers".into(),
+            ty: string_map.clone(),
+            has_default: false,
+        }];
+        render_param_bindings(
+            &mut bindings,
+            &header,
+            &params,
+            "native_",
+            &|buf, indent| emit!(buf, "{indent}return false;"),
+            "  ",
+        );
+        assert!(bindings.contains("headers.keys"));
+        assert!(bindings.contains("headers.values"));
+        assert!(!bindings.contains("headers.entries"));
+
+        let mut callback = String::new();
+        render_payload_callback(&mut callback, "on_headers", &[string_map], "");
+        assert!(callback.contains("to_c_string_map(arg0)"));
+        assert!(callback.contains("native_string_map_free(&value->arg0)"));
     }
 
     #[test]
@@ -3226,6 +3521,9 @@ fn release_value(out: &mut String, ty: &TypeRef, value: &str, indent: &str, pref
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
             emit!(out, "{indent}{STRING_LIST_FREE_FN}(&{value});");
         }
+        TypeRef::Map { .. } => {
+            emit!(out, "{indent}{STRING_MAP_FREE_FN}(&{value});");
+        }
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Enum { .. }) => {
             emit!(out, "{indent}std::free({value}.values); {value} = {{}};");
         }
@@ -3257,6 +3555,7 @@ fn assign_value(
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
             format!("{STRING_LIST_DUP_FN}({value})")
         }
+        TypeRef::Map { .. } => format!("{STRING_MAP_DUP_FN}({value})"),
         TypeRef::Vector { element } => {
             format!("to_c_{}_list({value})", element.named_type().unwrap())
         }

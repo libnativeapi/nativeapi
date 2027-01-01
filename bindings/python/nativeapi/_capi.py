@@ -142,6 +142,38 @@ class native_file_watch_event_t(Structure):
     pass
 
 
+class native_timer_event_t(Structure):
+    pass
+
+
+class native_frame_clock_event_t(Structure):
+    pass
+
+
+class native_http_request_options_t(Structure):
+    pass
+
+
+class native_http_response_t(Structure):
+    pass
+
+
+class native_http_client_event_progress_t(Structure):
+    pass
+
+
+class native_http_client_event_response_t(Structure):
+    pass
+
+
+class native_http_client_event_data_t(Union):
+    pass
+
+
+class native_http_client_event_t(Structure):
+    pass
+
+
 class native_protocol_handler_event_protocol_url_received_t(Structure):
     pass
 
@@ -786,6 +818,10 @@ class native_taskbar_event_t(Structure):
     pass
 
 
+class native_popup_window_options_t(Structure):
+    pass
+
+
 class native_window_event_moved_t(Structure):
     pass
 
@@ -1299,6 +1335,16 @@ native_font_manager_event_callback_t = CFUNCTYPE(
     POINTER(native_font_manager_event_t),
     c_void_p,
 )
+native_frame_clock_event_callback_t = CFUNCTYPE(
+    None,
+    POINTER(native_frame_clock_event_t),
+    c_void_p,
+)
+native_http_client_event_callback_t = CFUNCTYPE(
+    None,
+    POINTER(native_http_client_event_t),
+    c_void_p,
+)
 native_int_callback_t = CFUNCTYPE(None, c_int, c_void_p)
 native_keyboard_event_callback_t = CFUNCTYPE(
     None,
@@ -1376,6 +1422,7 @@ native_taskbar_event_callback_t = CFUNCTYPE(
     POINTER(native_taskbar_event_t),
     c_void_p,
 )
+native_timer_event_callback_t = CFUNCTYPE(None, POINTER(native_timer_event_t), c_void_p)
 native_tray_icon_event_callback_t = CFUNCTYPE(
     None,
     POINTER(native_tray_icon_event_t),
@@ -1500,6 +1547,56 @@ native_file_watch_event_t._fields_ = [
     ("type", c_int),
     ("watch_id", c_uint),
     ("path", c_char_p),
+]
+native_timer_event_t._fields_ = [
+    ("type", c_int),
+    ("timer_id", c_uint),
+]
+native_frame_clock_event_t._fields_ = [
+    ("type", c_int),
+    ("frame_clock_id", c_uint),
+    ("frame_count", c_uint64),
+    ("delta_seconds", c_double),
+]
+native_http_request_options_t._fields_ = [
+    ("method", c_int),
+    ("headers", native_string_map_t),
+    ("range_start", c_longlong),
+    ("range_end", c_longlong),
+    ("timeout_ms", c_longlong),
+    ("max_response_bytes", c_longlong),
+]
+native_http_response_t._fields_ = [
+    ("status_code", c_longlong),
+    ("headers", native_string_map_t),
+    ("body", native_bytes_t),
+    ("content_length", c_longlong),
+    ("bytes_received", c_longlong),
+    ("error", c_int),
+    ("error_message", c_char_p),
+]
+native_http_client_event_progress_t._fields_ = [
+    ("bytes_received", c_longlong),
+    ("content_length", c_longlong),
+]
+native_http_client_event_response_t._fields_ = [
+    ("status_code", c_longlong),
+    ("headers", native_string_map_t),
+    ("body", native_bytes_t),
+    ("content_length", c_longlong),
+    ("bytes_received", c_longlong),
+    ("error", c_int),
+    ("error_message", c_char_p),
+    ("response", native_http_response_t),
+]
+native_http_client_event_data_t._fields_ = [
+    ("progress", native_http_client_event_progress_t),
+    ("response", native_http_client_event_response_t),
+]
+native_http_client_event_t._fields_ = [
+    ("type", c_int),
+    ("client_id", c_uint),
+    ("data", native_http_client_event_data_t),
 ]
 native_protocol_handler_event_protocol_url_received_t._fields_ = [
     ("url", c_char_p),
@@ -2471,6 +2568,14 @@ native_taskbar_event_t._fields_ = [
     ("type", c_int),
     ("data", native_taskbar_event_data_t),
 ]
+native_popup_window_options_t._fields_ = [
+    ("non_activating", c_bool),
+    ("frameless", c_bool),
+    ("visible_in_taskbar", c_bool),
+    ("light_dismiss", c_bool),
+    ("has_shadow", c_bool),
+    ("level", c_int),
+]
 native_window_event_moved_t._fields_ = [
     ("new_position", native_point_t),
 ]
@@ -2971,6 +3076,60 @@ native_file_manager_import_uri_to_cache_async = function("native_file_manager_im
 native_file_manager_export_file_to_uri_async = function("native_file_manager_export_file_to_uri_async", None, [c_char_p, c_char_p, native_bool_callback_t, c_void_p, native_release_user_data_t])
 native_file_manager_add_listener = function("native_file_manager_add_listener", c_uint64, [native_file_watch_event_callback_t, c_void_p, native_release_user_data_t])
 native_file_manager_remove_listener = function("native_file_manager_remove_listener", c_bool, [c_uint64])
+
+# file_lock.h
+
+native_file_lock_free = function("native_file_lock_free", None, [c_uint64])
+native_file_lock_create = function("native_file_lock_create", c_uint64, [c_char_p])
+native_file_lock_is_supported = function("native_file_lock_is_supported", c_bool, [])
+native_file_lock_get_id = function("native_file_lock_get_id", c_uint, [c_uint64])
+native_file_lock_get_path = function("native_file_lock_get_path", c_void_p, [c_uint64])
+native_file_lock_lock = function("native_file_lock_lock", c_bool, [c_uint64])
+native_file_lock_try_lock = function("native_file_lock_try_lock", c_bool, [c_uint64])
+native_file_lock_unlock = function("native_file_lock_unlock", c_bool, [c_uint64])
+native_file_lock_is_locked = function("native_file_lock_is_locked", c_bool, [c_uint64])
+
+# timer.h
+
+native_timer_free = function("native_timer_free", None, [c_uint64])
+native_timer_create = function("native_timer_create", c_uint64, [])
+native_timer_is_supported = function("native_timer_is_supported", c_bool, [])
+native_timer_get_id = function("native_timer_get_id", c_uint, [c_uint64])
+native_timer_set_interval = function("native_timer_set_interval", None, [c_uint64, c_double])
+native_timer_get_interval = function("native_timer_get_interval", c_double, [c_uint64])
+native_timer_set_repeating = function("native_timer_set_repeating", c_bool, [c_uint64, c_bool])
+native_timer_is_repeating = function("native_timer_is_repeating", c_bool, [c_uint64])
+native_timer_start = function("native_timer_start", c_bool, [c_uint64])
+native_timer_stop = function("native_timer_stop", c_bool, [c_uint64])
+native_timer_is_active = function("native_timer_is_active", c_bool, [c_uint64])
+native_timer_add_listener = function("native_timer_add_listener", c_uint64, [c_uint64, native_timer_event_callback_t, c_void_p, native_release_user_data_t])
+native_timer_remove_listener = function("native_timer_remove_listener", c_bool, [c_uint64, c_uint64])
+native_frame_clock_free = function("native_frame_clock_free", None, [c_uint64])
+native_frame_clock_create = function("native_frame_clock_create", c_uint64, [])
+native_frame_clock_is_supported = function("native_frame_clock_is_supported", c_bool, [])
+native_frame_clock_get_id = function("native_frame_clock_get_id", c_uint, [c_uint64])
+native_frame_clock_set_frame_rate = function("native_frame_clock_set_frame_rate", c_bool, [c_uint64, c_double])
+native_frame_clock_get_frame_rate = function("native_frame_clock_get_frame_rate", c_double, [c_uint64])
+native_frame_clock_get_interval = function("native_frame_clock_get_interval", c_double, [c_uint64])
+native_frame_clock_start = function("native_frame_clock_start", c_bool, [c_uint64])
+native_frame_clock_stop = function("native_frame_clock_stop", c_bool, [c_uint64])
+native_frame_clock_is_active = function("native_frame_clock_is_active", c_bool, [c_uint64])
+native_frame_clock_add_listener = function("native_frame_clock_add_listener", c_uint64, [c_uint64, native_frame_clock_event_callback_t, c_void_p, native_release_user_data_t])
+native_frame_clock_remove_listener = function("native_frame_clock_remove_listener", c_bool, [c_uint64, c_uint64])
+
+# http_client.h
+
+native_http_response_free = function("native_http_response_free", None, [POINTER(native_http_response_t)])
+native_http_client_free = function("native_http_client_free", None, [c_uint64])
+native_http_client_create = function("native_http_client_create", c_uint64, [])
+native_http_client_is_supported = function("native_http_client_is_supported", c_bool, [])
+native_http_client_get_id = function("native_http_client_get_id", c_uint, [c_uint64])
+native_http_client_start = function("native_http_client_start", c_bool, [c_uint64, c_char_p, native_http_request_options_t])
+native_http_client_cancel = function("native_http_client_cancel", None, [c_uint64])
+native_http_client_is_active = function("native_http_client_is_active", c_bool, [c_uint64])
+native_http_client_get_url = function("native_http_client_get_url", c_void_p, [c_uint64])
+native_http_client_add_listener = function("native_http_client_add_listener", c_uint64, [c_uint64, native_http_client_event_callback_t, c_void_p, native_release_user_data_t])
+native_http_client_remove_listener = function("native_http_client_remove_listener", c_bool, [c_uint64, c_uint64])
 
 # protocol_handler.h
 
@@ -4112,6 +4271,9 @@ native_window_set_non_activating = function("native_window_set_non_activating", 
 native_window_is_non_activating = function("native_window_is_non_activating", c_bool, [c_uint64])
 native_window_set_light_dismiss = function("native_window_set_light_dismiss", c_bool, [c_uint64, c_bool])
 native_window_is_light_dismiss = function("native_window_is_light_dismiss", c_bool, [c_uint64])
+native_window_set_popup_window = function("native_window_set_popup_window", c_bool, [c_uint64, c_uint64, native_popup_window_options_t])
+native_window_is_popup_window = function("native_window_is_popup_window", c_bool, [c_uint64])
+native_window_get_popup_window_options = function("native_window_get_popup_window_options", native_popup_window_options_t, [c_uint64])
 native_window_set_position = function("native_window_set_position", None, [c_uint64, native_point_t])
 native_window_get_position = function("native_window_get_position", native_point_t, [c_uint64])
 native_window_is_positioning_supported = function("native_window_is_positioning_supported", c_bool, [])

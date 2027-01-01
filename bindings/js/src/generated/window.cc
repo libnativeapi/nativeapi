@@ -683,6 +683,31 @@ napi_value Js_native_window_is_light_dismiss(napi_env env, napi_callback_info in
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_window_set_popup_window(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  Arena arena;
+  NATIVEAPI_SELF;
+  native_window_t p0 = {}; NATIVEAPI_CHECK(GetHandle(env, args[1], &p0));
+  native_popup_window_options_t p1 = {}; NATIVEAPI_CHECK(FromJs(env, args[2], &p1, arena));
+  auto result = OnMainThread([&] { return native_window_set_popup_window(self, p0, p1); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_window_is_popup_window(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_window_is_popup_window(self); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_window_get_popup_window_options(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_window_get_popup_window_options(self); });
+  Value value = ToValue(result);
+  return value.ToJs(env);
+}
+
 napi_value Js_native_window_set_position(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   Arena arena;
@@ -1450,6 +1475,9 @@ void RegisterWindow(napi_env env, napi_value exports) {
   Export(env, exports, "native_window_is_non_activating", Js_native_window_is_non_activating);
   Export(env, exports, "native_window_set_light_dismiss", Js_native_window_set_light_dismiss);
   Export(env, exports, "native_window_is_light_dismiss", Js_native_window_is_light_dismiss);
+  Export(env, exports, "native_window_set_popup_window", Js_native_window_set_popup_window);
+  Export(env, exports, "native_window_is_popup_window", Js_native_window_is_popup_window);
+  Export(env, exports, "native_window_get_popup_window_options", Js_native_window_get_popup_window_options);
   Export(env, exports, "native_window_set_position", Js_native_window_set_position);
   Export(env, exports, "native_window_get_position", Js_native_window_get_position);
   Export(env, exports, "native_window_is_positioning_supported", Js_native_window_is_positioning_supported);

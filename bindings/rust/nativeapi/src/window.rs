@@ -44,6 +44,46 @@ define_enum!(ResizeEdge, cnativeapi::native_resize_edge_t, Top, Top => NATIVE_RE
 
 define_enum!(WindowOrientation, cnativeapi::native_window_orientation_t, Unspecified, Unspecified => NATIVE_WINDOW_ORIENTATION_UNSPECIFIED = 0, Portrait => NATIVE_WINDOW_ORIENTATION_PORTRAIT = 1, Landscape => NATIVE_WINDOW_ORIENTATION_LANDSCAPE = 2, PortraitInverted => NATIVE_WINDOW_ORIENTATION_PORTRAIT_INVERTED = 3, LandscapeInverted => NATIVE_WINDOW_ORIENTATION_LANDSCAPE_INVERTED = 4, Sensor => NATIVE_WINDOW_ORIENTATION_SENSOR = 5, SensorLandscape => NATIVE_WINDOW_ORIENTATION_SENSOR_LANDSCAPE = 6, UserLocked => NATIVE_WINDOW_ORIENTATION_USER_LOCKED = 7);
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PopupWindowOptions {
+    pub non_activating: bool,
+    pub frameless: bool,
+    pub visible_in_taskbar: bool,
+    pub light_dismiss: bool,
+    pub has_shadow: bool,
+    pub level: WindowLevel,
+}
+
+impl PopupWindowOptions {
+    pub(crate) unsafe fn from_raw(raw: &cnativeapi::native_popup_window_options_t) -> Self {
+        Self {
+            non_activating: raw.non_activating,
+            frameless: raw.frameless,
+            visible_in_taskbar: raw.visible_in_taskbar,
+            light_dismiss: raw.light_dismiss,
+            has_shadow: raw.has_shadow,
+            level: WindowLevel::from_raw(raw.level),
+        }
+    }
+
+    pub(crate) fn to_raw(&self) -> RawOfPopupWindowOptions {
+        let mut raw = cnativeapi::native_popup_window_options_t::default();
+        raw.non_activating = self.non_activating;
+        raw.frameless = self.frameless;
+        raw.visible_in_taskbar = self.visible_in_taskbar;
+        raw.light_dismiss = self.light_dismiss;
+        raw.has_shadow = self.has_shadow;
+        raw.level = self.level.to_raw();
+        RawOfPopupWindowOptions { raw, _owned: () }
+    }
+}
+
+/// `PopupWindowOptions` in its C form, keeping any borrowed buffers alive.
+pub(crate) struct RawOfPopupWindowOptions {
+    pub(crate) raw: cnativeapi::native_popup_window_options_t,
+    _owned: (),
+}
+
 /// One `WindowEvent`, in its concrete form.
 #[derive(Debug, Clone, PartialEq)]
 pub enum WindowEvent {
@@ -666,6 +706,26 @@ impl Window {
     pub fn is_light_dismiss(&self) -> bool {
         unsafe {
             cnativeapi::native_window_is_light_dismiss(self.handle)
+        }
+    }
+
+    pub fn set_popup_window(&self, parent: Option<&Window>, options: &PopupWindowOptions) -> bool {
+        let options_raw = options.to_raw();
+        unsafe {
+            cnativeapi::native_window_set_popup_window(self.handle, parent.map_or(0, |value| value.as_raw()), options_raw.raw)
+        }
+    }
+
+    pub fn is_popup_window(&self) -> bool {
+        unsafe {
+            cnativeapi::native_window_is_popup_window(self.handle)
+        }
+    }
+
+    pub fn popup_window_options(&self) -> PopupWindowOptions {
+        unsafe {
+            let raw = cnativeapi::native_window_get_popup_window_options(self.handle);
+            PopupWindowOptions::from_raw(&raw)
         }
     }
 

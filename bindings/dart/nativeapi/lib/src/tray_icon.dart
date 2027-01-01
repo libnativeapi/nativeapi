@@ -3,7 +3,7 @@
 
 // ignore_for_file: unused_import, unnecessary_import
 
-import 'dart:async';
+import 'dart:async' hide Timer;
 import 'dart:ffi' as ffi;
 
 import 'package:cnativeapi/cnativeapi.dart' as c;
@@ -241,9 +241,9 @@ class TrayIcon extends NativeHandle {
   /// auto icon = Image::FromBase64("data:image/png;base64,iVBORw0KGgo...");
   /// trayIcon->SetIcon(icon);
   ///
-  /// // Using raw RGBA data
-  /// std::vector<uint8_t> pixels = {...};
-  /// auto icon = Image::FromRawData(pixels.data(), 32, 32, ImagePixelFormat::RGBA32);
+  /// // Using encoded image bytes (PNG, JPEG, ...)
+  /// std::vector<uint8_t> png_bytes = LoadPng();
+  /// auto icon = Image::FromBytes(png_bytes);
   /// trayIcon->SetIcon(icon);
   ///
   /// // Clear icon

@@ -754,6 +754,244 @@ typedef native_file_watch_event_callback_t_async =
         )
       >
     >;
+typedef native_file_lock_id_t = UnsignedInt;
+typedef native_file_lock_t = Uint64;
+const int NATIVE_INVALID_FILE_LOCK = 0;
+typedef native_timer_id_t = UnsignedInt;
+typedef native_frame_clock_id_t = UnsignedInt;
+typedef native_timer_t = Uint64;
+const int NATIVE_INVALID_TIMER = 0;
+typedef native_frame_clock_t = Uint64;
+const int NATIVE_INVALID_FRAME_CLOCK = 0;
+
+enum native_timer_event_type_t {
+  NATIVE_TIMER_EVENT_TYPE_TICK(0);
+
+  final int value;
+  const native_timer_event_type_t(this.value);
+  static native_timer_event_type_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_timer_event_type_t: $value',
+    ),
+  );
+}
+
+final class native_timer_event_t extends Struct {
+  @UnsignedInt()
+  external int typeAsInt;
+  native_timer_event_type_t get type =>
+      native_timer_event_type_t.fromValue(typeAsInt);
+  set type(native_timer_event_type_t value) => typeAsInt = value.value;
+  @native_timer_id_t()
+  external int timer_id;
+}
+
+typedef native_timer_event_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(Pointer<native_timer_event_t>, Pointer<Void>)
+      >
+    >;
+typedef native_timer_event_callback_t_async =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_timer_event_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+
+enum native_frame_clock_event_type_t {
+  NATIVE_FRAME_CLOCK_EVENT_TYPE_TICK(0);
+
+  final int value;
+  const native_frame_clock_event_type_t(this.value);
+  static native_frame_clock_event_type_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_frame_clock_event_type_t: $value',
+        ),
+      );
+}
+
+final class native_frame_clock_event_t extends Struct {
+  @UnsignedInt()
+  external int typeAsInt;
+  native_frame_clock_event_type_t get type =>
+      native_frame_clock_event_type_t.fromValue(typeAsInt);
+  set type(native_frame_clock_event_type_t value) => typeAsInt = value.value;
+  @native_frame_clock_id_t()
+  external int frame_clock_id;
+  @UnsignedLongLong()
+  external int frame_count;
+  @Double()
+  external double delta_seconds;
+}
+
+typedef native_frame_clock_event_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(Pointer<native_frame_clock_event_t>, Pointer<Void>)
+      >
+    >;
+typedef native_frame_clock_event_callback_t_async =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_frame_clock_event_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+typedef native_http_client_id_t = UnsignedInt;
+
+enum native_http_method_t {
+  NATIVE_HTTP_METHOD_GET(0),
+  NATIVE_HTTP_METHOD_HEAD(1);
+
+  final int value;
+  const native_http_method_t(this.value);
+  static native_http_method_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () =>
+        throw ArgumentError('Unknown value for native_http_method_t: $value'),
+  );
+}
+
+enum native_http_error_code_t {
+  NATIVE_HTTP_ERROR_CODE_NONE(0),
+  NATIVE_HTTP_ERROR_CODE_CANCELLED(1),
+  NATIVE_HTTP_ERROR_CODE_TIMEOUT(2),
+  NATIVE_HTTP_ERROR_CODE_CONNECTION_FAILED(3),
+  NATIVE_HTTP_ERROR_CODE_INVALID_URL(4),
+  NATIVE_HTTP_ERROR_CODE_RESPONSE_TOO_LARGE(5),
+  NATIVE_HTTP_ERROR_CODE_IO_ERROR(6),
+  NATIVE_HTTP_ERROR_CODE_UNSUPPORTED(7);
+
+  final int value;
+  const native_http_error_code_t(this.value);
+  static native_http_error_code_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_http_error_code_t: $value',
+    ),
+  );
+}
+
+final class native_http_request_options_t extends Struct {
+  @UnsignedInt()
+  external int methodAsInt;
+  native_http_method_t get method =>
+      native_http_method_t.fromValue(methodAsInt);
+  set method(native_http_method_t value) => methodAsInt = value.value;
+  external native_string_map_t headers;
+  @LongLong()
+  external int range_start;
+  @LongLong()
+  external int range_end;
+  @LongLong()
+  external int timeout_ms;
+  @LongLong()
+  external int max_response_bytes;
+}
+
+final class native_http_response_t extends Struct {
+  @LongLong()
+  external int status_code;
+  external native_string_map_t headers;
+  external native_bytes_t body;
+  @LongLong()
+  external int content_length;
+  @LongLong()
+  external int bytes_received;
+  @UnsignedInt()
+  external int errorAsInt;
+  native_http_error_code_t get error =>
+      native_http_error_code_t.fromValue(errorAsInt);
+  set error(native_http_error_code_t value) => errorAsInt = value.value;
+  external Pointer<Char> error_message;
+}
+
+typedef native_http_client_t = Uint64;
+const int NATIVE_INVALID_HTTP_CLIENT = 0;
+
+enum native_http_client_event_type_t {
+  NATIVE_HTTP_CLIENT_EVENT_TYPE_PROGRESS(0),
+  NATIVE_HTTP_CLIENT_EVENT_TYPE_RESPONSE(1);
+
+  final int value;
+  const native_http_client_event_type_t(this.value);
+  static native_http_client_event_type_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_http_client_event_type_t: $value',
+        ),
+      );
+}
+
+final class native_http_client_event_t extends Struct {
+  @UnsignedInt()
+  external int typeAsInt;
+  native_http_client_event_type_t get type =>
+      native_http_client_event_type_t.fromValue(typeAsInt);
+  set type(native_http_client_event_type_t value) => typeAsInt = value.value;
+  @native_http_client_id_t()
+  external int client_id;
+  external _native_http_client_event_data_t data;
+}
+
+final class _native_http_client_event_data_t extends Union {
+  external _native_http_client_event_progress_t progress;
+  external _native_http_client_event_response_t response;
+}
+
+final class _native_http_client_event_progress_t extends Struct {
+  @LongLong()
+  external int bytes_received;
+  @LongLong()
+  external int content_length;
+}
+
+final class _native_http_client_event_response_t extends Struct {
+  @LongLong()
+  external int status_code;
+  external native_string_map_t headers;
+  external native_bytes_t body;
+  @LongLong()
+  external int content_length;
+  @LongLong()
+  external int bytes_received;
+  @UnsignedInt()
+  external int errorAsInt;
+  native_http_error_code_t get error =>
+      native_http_error_code_t.fromValue(errorAsInt);
+  set error(native_http_error_code_t value) => errorAsInt = value.value;
+  external Pointer<Char> error_message;
+  external native_http_response_t response;
+}
+
+typedef native_http_client_event_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(Pointer<native_http_client_event_t>, Pointer<Void>)
+      >
+    >;
+typedef native_http_client_event_callback_t_async =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_http_client_event_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
 
 enum native_protocol_handler_event_type_t {
   NATIVE_PROTOCOL_HANDLER_EVENT_TYPE_PROTOCOL_URL_RECEIVED(0);
@@ -5574,6 +5812,24 @@ enum native_window_orientation_t {
   );
 }
 
+final class native_popup_window_options_t extends Struct {
+  @Bool()
+  external bool non_activating;
+  @Bool()
+  external bool frameless;
+  @Bool()
+  external bool visible_in_taskbar;
+  @Bool()
+  external bool light_dismiss;
+  @Bool()
+  external bool has_shadow;
+  @UnsignedInt()
+  external int levelAsInt;
+  native_window_level_t get level =>
+      native_window_level_t.fromValue(levelAsInt);
+  set level(native_window_level_t value) => levelAsInt = value.value;
+}
+
 typedef native_window_t = Uint64;
 const int NATIVE_INVALID_WINDOW = 0;
 
@@ -7447,6 +7703,197 @@ external int native_file_manager_add_listener_async(
 );
 @Native<Bool Function(native_listener_id_t)>()
 external bool native_file_manager_remove_listener(int listener_id);
+@Native<native_file_lock_t Function(Pointer<Char>)>()
+external int native_file_lock_create(Pointer<Char> path);
+@Native<Bool Function()>()
+external bool native_file_lock_is_supported();
+@Native<native_file_lock_id_t Function(native_file_lock_t)>()
+external int native_file_lock_get_id(int file_lock);
+@Native<Pointer<Char> Function(native_file_lock_t)>()
+external Pointer<Char> native_file_lock_get_path(int file_lock);
+@Native<Bool Function(native_file_lock_t)>()
+external bool native_file_lock_lock(int file_lock);
+@Native<Bool Function(native_file_lock_t)>()
+external bool native_file_lock_try_lock(int file_lock);
+@Native<Bool Function(native_file_lock_t)>()
+external bool native_file_lock_unlock(int file_lock);
+@Native<Bool Function(native_file_lock_t)>()
+external bool native_file_lock_is_locked(int file_lock);
+@Native<Void Function(native_file_lock_t)>()
+external void native_file_lock_free(int file_lock);
+@Native<native_timer_t Function()>()
+external int native_timer_create();
+@Native<Bool Function()>()
+external bool native_timer_is_supported();
+@Native<native_timer_id_t Function(native_timer_t)>()
+external int native_timer_get_id(int timer);
+@Native<Void Function(native_timer_t, Double)>()
+external void native_timer_set_interval(int timer, double interval_ms);
+@Native<Double Function(native_timer_t)>()
+external double native_timer_get_interval(int timer);
+@Native<Bool Function(native_timer_t, Bool)>()
+external bool native_timer_set_repeating(int timer, bool is_repeating);
+@Native<Bool Function(native_timer_t)>()
+external bool native_timer_is_repeating(int timer);
+@Native<Bool Function(native_timer_t)>()
+external bool native_timer_start(int timer);
+@Native<Bool Function(native_timer_t)>()
+external bool native_timer_stop(int timer);
+@Native<Bool Function(native_timer_t)>()
+external bool native_timer_is_active(int timer);
+@Native<Void Function(native_timer_t)>()
+external void native_timer_free(int timer);
+@Native<
+  native_listener_id_t Function(
+    native_timer_t,
+    native_timer_event_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_timer_add_listener(
+  int timer,
+  native_timer_event_callback_t callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<
+  native_listener_id_t Function(
+    native_timer_t,
+    native_timer_event_callback_t_async,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_timer_add_listener_async(
+  int timer,
+  native_timer_event_callback_t_async callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<Bool Function(native_timer_t, native_listener_id_t)>()
+external bool native_timer_remove_listener(int timer, int listener_id);
+@Native<native_frame_clock_t Function()>()
+external int native_frame_clock_create();
+@Native<Bool Function()>()
+external bool native_frame_clock_is_supported();
+@Native<native_frame_clock_id_t Function(native_frame_clock_t)>()
+external int native_frame_clock_get_id(int frame_clock);
+@Native<Bool Function(native_frame_clock_t, Double)>()
+external bool native_frame_clock_set_frame_rate(
+  int frame_clock,
+  double frame_rate,
+);
+@Native<Double Function(native_frame_clock_t)>()
+external double native_frame_clock_get_frame_rate(int frame_clock);
+@Native<Double Function(native_frame_clock_t)>()
+external double native_frame_clock_get_interval(int frame_clock);
+@Native<Bool Function(native_frame_clock_t)>()
+external bool native_frame_clock_start(int frame_clock);
+@Native<Bool Function(native_frame_clock_t)>()
+external bool native_frame_clock_stop(int frame_clock);
+@Native<Bool Function(native_frame_clock_t)>()
+external bool native_frame_clock_is_active(int frame_clock);
+@Native<Void Function(native_frame_clock_t)>()
+external void native_frame_clock_free(int frame_clock);
+@Native<
+  native_listener_id_t Function(
+    native_frame_clock_t,
+    native_frame_clock_event_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_frame_clock_add_listener(
+  int frame_clock,
+  native_frame_clock_event_callback_t callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<
+  native_listener_id_t Function(
+    native_frame_clock_t,
+    native_frame_clock_event_callback_t_async,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_frame_clock_add_listener_async(
+  int frame_clock,
+  native_frame_clock_event_callback_t_async callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<Bool Function(native_frame_clock_t, native_listener_id_t)>()
+external bool native_frame_clock_remove_listener(
+  int frame_clock,
+  int listener_id,
+);
+@Native<Void Function(Pointer<native_http_request_options_t>)>()
+external void native_http_request_options_free(
+  Pointer<native_http_request_options_t> value,
+);
+@Native<Void Function(Pointer<native_http_response_t>)>()
+external void native_http_response_free(Pointer<native_http_response_t> value);
+@Native<native_http_client_t Function()>()
+external int native_http_client_create();
+@Native<Bool Function()>()
+external bool native_http_client_is_supported();
+@Native<native_http_client_id_t Function(native_http_client_t)>()
+external int native_http_client_get_id(int http_client);
+@Native<
+  Bool Function(
+    native_http_client_t,
+    Pointer<Char>,
+    native_http_request_options_t,
+  )
+>()
+external bool native_http_client_start(
+  int http_client,
+  Pointer<Char> url,
+  native_http_request_options_t options,
+);
+@Native<Void Function(native_http_client_t)>()
+external void native_http_client_cancel(int http_client);
+@Native<Bool Function(native_http_client_t)>()
+external bool native_http_client_is_active(int http_client);
+@Native<Pointer<Char> Function(native_http_client_t)>()
+external Pointer<Char> native_http_client_get_url(int http_client);
+@Native<Void Function(native_http_client_t)>()
+external void native_http_client_free(int http_client);
+@Native<
+  native_listener_id_t Function(
+    native_http_client_t,
+    native_http_client_event_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_http_client_add_listener(
+  int http_client,
+  native_http_client_event_callback_t callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<
+  native_listener_id_t Function(
+    native_http_client_t,
+    native_http_client_event_callback_t_async,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_http_client_add_listener_async(
+  int http_client,
+  native_http_client_event_callback_t_async callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<Bool Function(native_http_client_t, native_listener_id_t)>()
+external bool native_http_client_remove_listener(
+  int http_client,
+  int listener_id,
+);
 @Native<Bool Function()>()
 external bool native_protocol_handler_is_supported();
 @Native<Bool Function(Pointer<Char>)>()
@@ -11873,6 +12320,10 @@ external bool native_window_taskbar_remove_listener(
   int window_taskbar,
   int listener_id,
 );
+@Native<Void Function(Pointer<native_popup_window_options_t>)>()
+external void native_popup_window_options_free(
+  Pointer<native_popup_window_options_t> value,
+);
 @Native<native_window_t Function()>()
 external int native_window_create();
 @Native<native_window_t Function(Pointer<Void>)>()
@@ -12115,6 +12566,20 @@ external bool native_window_set_light_dismiss(
 );
 @Native<Bool Function(native_window_t)>()
 external bool native_window_is_light_dismiss(int window);
+@Native<
+  Bool Function(native_window_t, native_window_t, native_popup_window_options_t)
+>()
+external bool native_window_set_popup_window(
+  int window,
+  int parent,
+  native_popup_window_options_t options,
+);
+@Native<Bool Function(native_window_t)>()
+external bool native_window_is_popup_window(int window);
+@Native<native_popup_window_options_t Function(native_window_t)>()
+external native_popup_window_options_t native_window_get_popup_window_options(
+  int window,
+);
 @Native<Void Function(native_window_t, native_point_t)>()
 external void native_window_set_position(int window, native_point_t point);
 @Native<native_point_t Function(native_window_t)>()

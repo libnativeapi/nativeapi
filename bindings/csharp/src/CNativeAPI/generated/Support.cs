@@ -238,8 +238,8 @@ public static partial class Interop
         return items;
     }
 
-    /// <summary>Reads an owned C string map and frees it.</summary>
-    public static Dictionary<string, string> ConsumeStringMap(ref native_string_map_t map)
+    /// <summary>Copies a borrowed C string map, leaving it to its owner.</summary>
+    public static Dictionary<string, string> ReadStringMap(in native_string_map_t map)
     {
         var count = map.keys == IntPtr.Zero || map.values == IntPtr.Zero
             ? 0
@@ -256,8 +256,79 @@ public static partial class Interop
             var value = valuePtr == IntPtr.Zero ? string.Empty : Marshal.PtrToStringUTF8(valuePtr) ?? string.Empty;
             entries[Marshal.PtrToStringUTF8(keyPtr) ?? string.Empty] = value;
         }
+        return entries;
+    }
+
+    /// <summary>Reads an owned C string map and frees it.</summary>
+    public static Dictionary<string, string> ConsumeStringMap(ref native_string_map_t map)
+    {
+        var entries = ReadStringMap(in map);
         native_string_map_free(ref map);
         return entries;
+    }
+
+    /// <summary>Copies a managed string map into unmanaged CoTaskMem memory.</summary>
+    public static native_string_map_t AllocStringMap(IReadOnlyDictionary<string, string>? values)
+    {
+        if (values is null || values.Count == 0)
+        {
+            return default;
+        }
+        var count = values.Count;
+        var keys = Marshal.AllocCoTaskMem(IntPtr.Size * count);
+        var vals = IntPtr.Zero;
+        var written = 0;
+        try
+        {
+            vals = Marshal.AllocCoTaskMem(IntPtr.Size * count);
+            foreach (var entry in values)
+            {
+                var keyPtr = Marshal.StringToCoTaskMemUTF8(entry.Key);
+                IntPtr valPtr;
+                try
+                {
+                    valPtr = Marshal.StringToCoTaskMemUTF8(entry.Value);
+                }
+                catch
+                {
+                    Marshal.FreeCoTaskMem(keyPtr);
+                    throw;
+                }
+                Marshal.WriteIntPtr(keys, written * IntPtr.Size, keyPtr);
+                Marshal.WriteIntPtr(vals, written * IntPtr.Size, valPtr);
+                written++;
+            }
+            return new native_string_map_t { keys = keys, values = vals, count = new CLong(written) };
+        }
+        catch
+        {
+            var partial = new native_string_map_t { keys = keys, values = vals, count = new CLong(written) };
+            FreeStringMap(ref partial);
+            throw;
+        }
+    }
+
+    /// <summary>Frees a native string map allocated by <see cref="AllocStringMap"/>.</summary>
+    public static void FreeStringMap(ref native_string_map_t map)
+    {
+        var count = checked((int)map.count.Value);
+        if (map.keys != IntPtr.Zero)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                Marshal.FreeCoTaskMem(Marshal.ReadIntPtr(map.keys, i * IntPtr.Size));
+            }
+            Marshal.FreeCoTaskMem(map.keys);
+        }
+        if (map.values != IntPtr.Zero)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                Marshal.FreeCoTaskMem(Marshal.ReadIntPtr(map.values, i * IntPtr.Size));
+            }
+            Marshal.FreeCoTaskMem(map.values);
+        }
+        map = default;
     }
 
     /// <summary>Copies strings into unmanaged UTF-8 buffers.</summary>

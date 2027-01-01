@@ -113,6 +113,15 @@ export const WindowOrientation = {
 } as const;
 export type WindowOrientation = (typeof WindowOrientation)[keyof typeof WindowOrientation];
 
+export interface PopupWindowOptions {
+  nonActivating: boolean;
+  frameless: boolean;
+  visibleInTaskbar: boolean;
+  lightDismiss: boolean;
+  hasShadow: boolean;
+  level: WindowLevel;
+}
+
 export type WindowEvent =
   | { type: "focused"; windowId: WindowId }
   | { type: "blurred"; windowId: WindowId }
@@ -503,6 +512,18 @@ export class Window extends NativeObject {
 
   get isLightDismiss(): boolean {
     return native.native_window_is_light_dismiss(this.nativeHandle);
+  }
+
+  setPopupWindow(parent: Window | null, options: PopupWindowOptions): boolean {
+    return native.native_window_set_popup_window(this.nativeHandle, parent?.nativeHandle ?? 0n, options);
+  }
+
+  get isPopupWindow(): boolean {
+    return native.native_window_is_popup_window(this.nativeHandle);
+  }
+
+  get popupWindowOptions(): PopupWindowOptions {
+    return native.native_window_get_popup_window_options(this.nativeHandle);
   }
 
   setPosition(point: Point): void {

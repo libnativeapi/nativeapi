@@ -50,6 +50,25 @@ pub(crate) unsafe fn read_string_list(list: &cnativeapi::native_string_list_t) -
         .collect()
 }
 
+pub(crate) unsafe fn read_string_map(map: &cnativeapi::native_string_map_t) -> std::collections::HashMap<String, String> {
+    let mut entries = std::collections::HashMap::new();
+    if map.keys.is_null() || map.values.is_null() || map.count <= 0 {
+        return entries;
+    }
+    for i in 0..map.count as usize {
+        let key = *map.keys.add(i);
+        if key.is_null() {
+            continue;
+        }
+        let value = *map.values.add(i);
+        entries.insert(
+            CStr::from_ptr(key).to_string_lossy().into_owned(),
+            if value.is_null() { String::new() } else { CStr::from_ptr(value).to_string_lossy().into_owned() },
+        );
+    }
+    entries
+}
+
 pub(crate) unsafe fn read_bytes(bytes: cnativeapi::native_bytes_t) -> Vec<u8> {
     if bytes.data.is_null() || bytes.length == 0 {
         Vec::new()

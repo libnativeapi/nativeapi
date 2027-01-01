@@ -338,6 +338,84 @@ enum FileReadTextStatus {
   };
 }
 
+/// Identifier of a FileLock instance, unique per process.
+typedef FileLockId = int;
+
+typedef TimerId = int;
+
+typedef FrameClockId = int;
+
+/// Identifier of an HttpClient instance, unique per process.
+typedef HttpClientId = int;
+
+/// HTTP methods supported by HttpClient.
+enum HttpMethod {
+  /// Fetch a resource with GET.
+  get(0),
+
+  /// Fetch only the response headers with HEAD.
+  head(1);
+
+  /// Creates a [HttpMethod] with its native integer [value].
+  const HttpMethod(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [HttpMethod] matching [value], falling back to [HttpMethod.get].
+  static HttpMethod fromValue(int value) => switch (value) {
+    0 => HttpMethod.get,
+    1 => HttpMethod.head,
+    _ => HttpMethod.get,
+  };
+}
+
+/// Why an HttpClient request did not complete successfully.
+enum HttpErrorCode {
+  /// The request completed; the response (including HTTP error statuses) is valid.
+  none(0),
+
+  /// Cancel() was called before the response completed.
+  cancelled(1),
+
+  /// The request exceeded HttpRequestOptions::timeout_ms.
+  timeout(2),
+
+  /// The host could not be resolved, connected to, or the TLS handshake failed.
+  connectionFailed(3),
+
+  /// The URL is empty, malformed, or its scheme is not http: or https:.
+  invalidUrl(4),
+
+  /// The response exceeded HttpRequestOptions::max_response_bytes.
+  responseTooLarge(5),
+
+  /// The transfer failed after connecting (read error, protocol error).
+  ioError(6),
+
+  /// The platform has no HTTP backend.
+  unsupported(7);
+
+  /// Creates a [HttpErrorCode] with its native integer [value].
+  const HttpErrorCode(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [HttpErrorCode] matching [value], falling back to [HttpErrorCode.none].
+  static HttpErrorCode fromValue(int value) => switch (value) {
+    0 => HttpErrorCode.none,
+    1 => HttpErrorCode.cancelled,
+    2 => HttpErrorCode.timeout,
+    3 => HttpErrorCode.connectionFailed,
+    4 => HttpErrorCode.invalidUrl,
+    5 => HttpErrorCode.responseTooLarge,
+    6 => HttpErrorCode.ioError,
+    7 => HttpErrorCode.unsupported,
+    _ => HttpErrorCode.none,
+  };
+}
+
 /// Coarse physical form factor of the device.
 enum DeviceFormFactor {
   /// Form factor cannot be determined.

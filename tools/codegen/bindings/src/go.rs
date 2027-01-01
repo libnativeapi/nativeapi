@@ -370,6 +370,11 @@ fn to_c(
             cleanup(out, &format!("{local}Cleanup()"), deferred);
             local.to_owned()
         }
+        TypeRef::Map { .. } => {
+            emit!(out, "{local}, {local}Cleanup := goStringMapToC({value})");
+            cleanup(out, &format!("{local}Cleanup()"), deferred);
+            local.to_owned()
+        }
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::Struct { .. }) => {
             let TypeRef::Struct { name: n, .. } = element.as_ref() else {
                 unreachable!()
@@ -828,7 +833,7 @@ fn class(out: &mut String, api: &Api, c: &Class) {
 }
 
 pub fn generate(api: &Api, out_dir: &Path) -> Vec<GeneratedFile> {
-    let mut out = format!("{BANNER}package nativeapi\n\n/*\n#include \"bridge.gen.h\"\n*/\nimport \"C\"\nimport (\"runtime\"; \"runtime/cgo\"; \"unsafe\")\n\nfunc newNativeHandle(value uint64, borrowed bool) *nativeHandle {{\n\tstate := &nativeHandle{{value: value, borrowed: borrowed}}\n\tif !borrowed {{\n\t\truntime.SetFinalizer(state, func(h *nativeHandle) {{\n\t\t\tif h.value != 0 && !h.borrowed {{\n\t\t\t\tC.native_handle_finalize_u64(C.uint64_t(h.value))\n\t\t\t\th.value = 0\n\t\t\t}}\n\t\t}})\n\t}}\n\treturn state\n}}\nfunc releaseNativeHandle(h *nativeHandle, free func(uint64)) {{\n\tif h == nil || h.value == 0 || h.borrowed {{ return }}\n\truntime.SetFinalizer(h, nil)\n\tfree(h.value)\n\th.value = 0\n}}\n\n");
+    let mut out = format!("{BANNER}package nativeapi\n\n/*\n#include \"bridge.gen.h\"\n*/\nimport \"C\"\nimport (\"runtime\"; \"runtime/cgo\"; \"unsafe\")\n\nfunc newNativeHandle(value uint64, borrowed bool) *nativeHandle {{\n\tstate := &nativeHandle{{value: value, borrowed: borrowed}}\n\tif !borrowed {{\n\t\truntime.SetFinalizer(state, func(h *nativeHandle) {{\n\t\t\tif h.value != 0 && !h.borrowed {{\n\t\t\t\tC.native_handle_finalize_u64(C.uint64_t(h.value))\n\t\t\t\th.value = 0\n\t\t\t}}\n\t\t}})\n\t}}\n\treturn state\n}}\nfunc releaseNativeHandle(h *nativeHandle, free func(uint64)) {{\n\tif h == nil || h.value == 0 || h.borrowed {{ return }}\n\truntime.SetFinalizer(h, nil)\n\tfree(h.value)\n\th.value = 0\n}}\nfunc goStringMapToC(values map[string]string) (C.native_string_map_t, func()) {{\n\tif len(values) == 0 {{\n\t\treturn C.native_string_map_t{{}}, func() {{}}\n\t}}\n\tcount := len(values)\n\tptrSize := unsafe.Sizeof((*C.char)(nil))\n\tkeys := (**C.char)(C.malloc(C.size_t(count) * C.size_t(ptrSize)))\n\tvals := (**C.char)(C.malloc(C.size_t(count) * C.size_t(ptrSize)))\n\tif keys == nil || vals == nil {{\n\t\tif keys != nil {{\n\t\t\tC.free(unsafe.Pointer(keys))\n\t\t}}\n\t\tif vals != nil {{\n\t\t\tC.free(unsafe.Pointer(vals))\n\t\t}}\n\t\treturn C.native_string_map_t{{}}, func() {{}}\n\t}}\n\tkeySlice := unsafe.Slice(keys, count)\n\tvalSlice := unsafe.Slice(vals, count)\n\ti := 0\n\tfor k, v := range values {{\n\t\tkeySlice[i] = C.CString(k)\n\t\tvalSlice[i] = C.CString(v)\n\t\ti++\n\t}}\n\traw := C.native_string_map_t{{keys: keys, values: vals, count: C.long(count)}}\n\treturn raw, func() {{\n\t\tfor j := 0; j < count; j++ {{\n\t\t\tC.free(unsafe.Pointer(keySlice[j]))\n\t\t\tC.free(unsafe.Pointer(valSlice[j]))\n\t\t}}\n\t\tC.free(unsafe.Pointer(keys))\n\t\tC.free(unsafe.Pointer(vals))\n\t}}\n}}\n\n");
     let mut bridge = format!("{BANNER}#pragma once\n#include \"nativeapi.h\"\n#include <stdlib.h>\n#include <stdint.h>\nextern void goReleaseCallback(uintptr_t handle);\nstatic inline void go_release_callback(void* data) {{\nif (data) {{ goReleaseCallback(*(uintptr_t*)data); free(data); }}\n}}\n");
     bridge.push_str("static inline native_release_user_data_t go_get_release_callback(void) { return go_release_callback; }\n");
     let mut callbacks = BTreeMap::new();
@@ -1072,6 +1077,72 @@ mod tests {
         assert!(out.contains("func (dm displayManager) RemoveListener("));
         assert!(!out.contains("func DisplayManagerAll"));
         assert!(!out.contains("nativeHandleValue"));
+    }
+    #[test]
+    fn string_map_converts_both_directions_for_structs_and_events() {
+        let map_ty = TypeRef::Map {
+            key: Box::new(TypeRef::String),
+            value: Box::new(TypeRef::String),
+        };
+        let mut to_c_struct = String::new();
+        let args = to_c(&mut to_c_struct, &map_ty, "value.Headers", "cField1", "", false);
+        assert_eq!(args, vec!["cField1"]);
+        assert!(to_c_struct.contains("cField1, cField1Cleanup := goStringMapToC(value.Headers)"));
+        assert!(to_c_struct.contains("cleanup = append(cleanup, func() { cField1Cleanup() })"));
+        assert!(!to_c_struct.contains("C.native_string_map_t(value.Headers)"));
+
+        let mut to_c_call = String::new();
+        let call_args = to_c(&mut to_c_call, &map_ty, "headers", "cArg0", "", true);
+        assert_eq!(call_args, vec!["cArg0"]);
+        assert!(to_c_call.contains("cArg0, cArg0Cleanup := goStringMapToC(headers)"));
+        assert!(to_c_call.contains("defer cArg0Cleanup()"));
+
+        assert_eq!(from_c(&map_ty, "raw.headers", true), "mapFromC(raw.headers)");
+
+        let api = Api {
+            headers: vec![Header {
+                path: "http.h".into(),
+                stem: "http".into(),
+                namespace: "nativeapi".into(),
+                aliases: vec![],
+                enums: vec![],
+                structs: vec![Struct {
+                    name: "HttpRequestOptions".into(),
+                    qualified_name: "nativeapi::HttpRequestOptions".into(),
+                    fields: vec![Field {
+                        name: "headers".into(),
+                        ty: map_ty.clone(),
+                    }],
+                    methods: vec![],
+                    constants: vec![],
+                }],
+                events: vec![EventGroup {
+                    name: "HttpClientEvent".into(),
+                    qualified_name: "nativeapi::HttpClientEvent".into(),
+                    common: vec![],
+                    variants: vec![EventVariant {
+                        name: "HttpClientResponseEvent".into(),
+                        qualified_name: "nativeapi::HttpClientResponseEvent".into(),
+                        discriminant: "Response".into(),
+                        fields: vec![Field {
+                            name: "Headers".into(),
+                            ty: map_ty,
+                        }],
+                    }],
+                }],
+                classes: vec![],
+            }],
+            diagnostics: vec![],
+            docs: Default::default(),
+        };
+        let files = generate(&api, Path::new("."));
+        let go_out = &files[0].contents;
+        assert!(go_out.contains("func goStringMapToC(values map[string]string) (C.native_string_map_t, func())"));
+        assert!(go_out.contains("Headers: mapFromC(raw.headers),"));
+        assert!(go_out.contains("cField0, cField0Cleanup := goStringMapToC(value.Headers)"));
+        assert!(go_out.contains("raw.headers = cField0"));
+        assert!(!go_out.contains("C.native_string_map_t(value.Headers)"));
+        assert!(go_out.contains("value.Headers = mapFromC(C.go_native_http_client_event_t_response_Headers(raw))"));
     }
 }
 

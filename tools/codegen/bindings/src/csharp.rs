@@ -370,8 +370,8 @@ public static partial class Interop
         return items;
     }}
 
-    /// <summary>Reads an owned C string map and frees it.</summary>
-    public static Dictionary<string, string> ConsumeStringMap(ref native_string_map_t map)
+    /// <summary>Copies a borrowed C string map, leaving it to its owner.</summary>
+    public static Dictionary<string, string> ReadStringMap(in native_string_map_t map)
     {{
         var count = map.keys == IntPtr.Zero || map.values == IntPtr.Zero
             ? 0
@@ -388,8 +388,79 @@ public static partial class Interop
             var value = valuePtr == IntPtr.Zero ? string.Empty : Marshal.PtrToStringUTF8(valuePtr) ?? string.Empty;
             entries[Marshal.PtrToStringUTF8(keyPtr) ?? string.Empty] = value;
         }}
+        return entries;
+    }}
+
+    /// <summary>Reads an owned C string map and frees it.</summary>
+    public static Dictionary<string, string> ConsumeStringMap(ref native_string_map_t map)
+    {{
+        var entries = ReadStringMap(in map);
         {STRING_MAP_FREE_FN}(ref map);
         return entries;
+    }}
+
+    /// <summary>Copies a managed string map into unmanaged CoTaskMem memory.</summary>
+    public static native_string_map_t AllocStringMap(IReadOnlyDictionary<string, string>? values)
+    {{
+        if (values is null || values.Count == 0)
+        {{
+            return default;
+        }}
+        var count = values.Count;
+        var keys = Marshal.AllocCoTaskMem(IntPtr.Size * count);
+        var vals = IntPtr.Zero;
+        var written = 0;
+        try
+        {{
+            vals = Marshal.AllocCoTaskMem(IntPtr.Size * count);
+            foreach (var entry in values)
+            {{
+                var keyPtr = Marshal.StringToCoTaskMemUTF8(entry.Key);
+                IntPtr valPtr;
+                try
+                {{
+                    valPtr = Marshal.StringToCoTaskMemUTF8(entry.Value);
+                }}
+                catch
+                {{
+                    Marshal.FreeCoTaskMem(keyPtr);
+                    throw;
+                }}
+                Marshal.WriteIntPtr(keys, written * IntPtr.Size, keyPtr);
+                Marshal.WriteIntPtr(vals, written * IntPtr.Size, valPtr);
+                written++;
+            }}
+            return new native_string_map_t {{ keys = keys, values = vals, count = new CLong(written) }};
+        }}
+        catch
+        {{
+            var partial = new native_string_map_t {{ keys = keys, values = vals, count = new CLong(written) }};
+            FreeStringMap(ref partial);
+            throw;
+        }}
+    }}
+
+    /// <summary>Frees a native string map allocated by <see cref="AllocStringMap"/>.</summary>
+    public static void FreeStringMap(ref native_string_map_t map)
+    {{
+        var count = checked((int)map.count.Value);
+        if (map.keys != IntPtr.Zero)
+        {{
+            for (var i = 0; i < count; i++)
+            {{
+                Marshal.FreeCoTaskMem(Marshal.ReadIntPtr(map.keys, i * IntPtr.Size));
+            }}
+            Marshal.FreeCoTaskMem(map.keys);
+        }}
+        if (map.values != IntPtr.Zero)
+        {{
+            for (var i = 0; i < count; i++)
+            {{
+                Marshal.FreeCoTaskMem(Marshal.ReadIntPtr(map.values, i * IntPtr.Size));
+            }}
+            Marshal.FreeCoTaskMem(map.values);
+        }}
+        map = default;
     }}
 
     /// <summary>Copies strings into unmanaged UTF-8 buffers.</summary>
@@ -508,7 +579,7 @@ fn generate_struct(ctx: &mut Ctx, item: &Struct, prefix: &str) {
             struct_callback_delegate(&mut ctx.delegates, item, field, params, prefix);
         }
     }
-    if struct_has_owned_fields(item) {
+    if cs_struct_has_owned_fields(item) {
         // The matching C free lives with the struct definition so every file
         // that returns this struct shares one extern declaration.
         let free = c_free_symbol(prefix, &item.name);
@@ -569,6 +640,9 @@ fn generate_struct(ctx: &mut Ctx, item: &Struct, prefix: &str) {
             TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
                 format!("Interop.ReadStringList(in {raw})")
             }
+            TypeRef::Map { .. } => {
+                format!("Interop.ReadStringMap(in {raw})")
+            }
             TypeRef::Int { name } if int_needs_conv(name) => int_from_raw(name, &raw),
             _ => raw,
         };
@@ -602,6 +676,9 @@ fn generate_struct(ctx: &mut Ctx, item: &Struct, prefix: &str) {
             TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
                 emit!(out, "        var {raw}Values = {name} ?? Array.Empty<string>();\n        raw.{raw}.count = new CLong({raw}Values.Length);\n        raw.{raw}.items = Marshal.AllocCoTaskMem(IntPtr.Size * {raw}Values.Length);\n        for (var i = 0; i < {raw}Values.Length; ++i) Marshal.WriteIntPtr(raw.{raw}.items, i * IntPtr.Size, Marshal.StringToCoTaskMemUTF8({raw}Values[i]));");
             }
+            TypeRef::Map { .. } => {
+                emit!(out, "        raw.{raw} = Interop.AllocStringMap({name});");
+            }
             TypeRef::Enum { .. } => {
                 emit!(out, "        raw.{raw} = (int){name};");
             }
@@ -631,7 +708,7 @@ fn generate_struct(ctx: &mut Ctx, item: &Struct, prefix: &str) {
     emit!(out, "        return raw;");
     emit!(out, "    }}");
 
-    if struct_has_owned_fields(item) {
+    if cs_struct_has_owned_fields(item) {
         emit!(out);
         emit!(out, "    internal static void ReleaseRaw(ref {c_ty} raw)");
         emit!(out, "    {{");
@@ -655,11 +732,33 @@ fn generate_struct(ctx: &mut Ctx, item: &Struct, prefix: &str) {
                     emit!(out, "        for (var i = 0; i < (int)raw.{raw}.count.Value; ++i) Marshal.FreeCoTaskMem(Marshal.ReadIntPtr(raw.{raw}.items, i * IntPtr.Size));\n        Marshal.FreeCoTaskMem(raw.{raw}.items);\n        raw.{raw} = default;");
                 }
             }
+            if matches!(field.ty.unwrap_optional(), TypeRef::Map { .. }) {
+                let raw = cs_escape(field.name.to_snake_case());
+                emit!(out, "        Interop.FreeStringMap(ref raw.{raw});");
+            }
         }
         emit!(out, "    }}");
     }
     emit!(out, "}}");
     emit!(out);
+}
+
+fn cs_struct_has_owned_fields(item: &Struct) -> bool {
+    struct_has_owned_fields(item)
+        || item
+            .fields
+            .iter()
+            .any(|f| matches!(f.ty.unwrap_optional(), TypeRef::Map { .. }))
+}
+
+fn cs_struct_owns_memory(api: &Api, name: &str) -> bool {
+    struct_owns_memory(api, name)
+        || api
+            .headers
+            .iter()
+            .flat_map(|h| &h.structs)
+            .find(|s| s.name == name)
+            .is_some_and(cs_struct_has_owned_fields)
 }
 
 fn generate_event(ctx: &mut Ctx, group: &EventGroup, prefix: &str) {
@@ -778,6 +877,9 @@ fn cs_event_field_expr(group: &EventGroup, ty: &TypeRef, access: &str) -> String
         // Copied out: the C side frees the list when the callback returns.
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
             format!("Interop.ReadStringList(in {access})")
+        }
+        TypeRef::Map { .. } => {
+            format!("Interop.ReadStringMap(in {access})")
         }
         TypeRef::Enum { name, .. } => format!("({}){access}", qualify_event_type(group, name)),
         TypeRef::Struct { name, .. } => format!("{}.FromRaw(in {access})", qualify_event_type(group, name)),
@@ -1298,7 +1400,10 @@ fn register_delegate(
             format!(
                 "{} arg{index}",
                 if callback_has_payload(args)
-                    && matches!(ty, TypeRef::Struct { .. } | TypeRef::Vector { .. })
+                    && matches!(
+                        ty,
+                        TypeRef::Struct { .. } | TypeRef::Vector { .. } | TypeRef::Map { .. }
+                    )
                 {
                     "IntPtr".into()
                 } else {
@@ -1332,6 +1437,7 @@ fn cs_callback_c_type(ty: &TypeRef, prefix: &str) -> String {
         TypeRef::Int { name } => cs_raw_int(name).to_string(),
         TypeRef::Float { name } => cs_float(name).to_string(),
         TypeRef::Enum { .. } => "int".to_string(),
+        TypeRef::Map { .. } => "native_string_map_t".to_string(),
         _ => "IntPtr".to_string(),
     }
 }
@@ -1355,6 +1461,10 @@ fn trampoline_lambda(args: &[TypeRef], body: &str) -> String {
                 TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
                     write!(locals, "if ({arg} == IntPtr.Zero) return; var raw{i} = Marshal.PtrToStructure<native_string_list_t>({arg}); ").unwrap();
                     format!("Interop.ReadStringList(in raw{i})")
+                }
+                TypeRef::Map { .. } => {
+                    write!(locals, "if ({arg} == IntPtr.Zero) return; var raw{i} = Marshal.PtrToStructure<native_string_map_t>({arg}); ").unwrap();
+                    format!("Interop.ReadStringMap(in raw{i})")
                 }
                 TypeRef::Vector { element } => {
                     let name = element.named_type().unwrap();
@@ -1394,6 +1504,9 @@ fn cs_callback_arg_expr(ty: &TypeRef, access: &str) -> String {
         // Copied out: the C side frees the list when the callback returns.
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
             format!("Interop.ReadStringList(in {access})")
+        }
+        TypeRef::Map { .. } => {
+            format!("Interop.ReadStringMap(in {access})")
         }
         TypeRef::Enum { name, .. } => format!("({name}){access}"),
         TypeRef::Struct { name, .. } => format!("{name}.FromRaw(in {access})"),
@@ -1593,7 +1706,7 @@ fn bindings_need_cleanup(api: &Api, params: &[Param], bindings: &[Binding]) -> b
     params.iter().zip(bindings.iter()).any(|(p, b)| match b {
         Binding::StructRaw => matches!(
             p.ty.unwrap_optional(),
-            TypeRef::Struct { name, .. } if struct_owns_memory(api, name)
+            TypeRef::Struct { name, .. } if cs_struct_owns_memory(api, name)
         ),
         Binding::Bytes
         | Binding::StructPtr
@@ -1611,7 +1724,7 @@ fn render_param_decls(out: &mut String, api: &Api, params: &[Param], prefix: &st
             TypeRef::Bytes => {
                 emit!(out, "{indent}var ptr{local} = IntPtr.Zero;");
             }
-            TypeRef::Struct { name, .. } if struct_owns_memory(api, name) => {
+            TypeRef::Struct { name, .. } if cs_struct_owns_memory(api, name) => {
                 emit!(out, "{indent}{} raw{local} = default;", c_type_name(prefix, name));
                 emit!(out, "{indent}var hasRaw{local} = false;");
             }
@@ -1630,10 +1743,12 @@ fn render_param_decls(out: &mut String, api: &Api, params: &[Param], prefix: &st
                 emit!(out, "{indent}var block{local} = IntPtr.Zero;");
             }
             TypeRef::Map { .. } => {
-                emit!(out, "{indent}IntPtr[]? keyItems{local} = null;");
-                emit!(out, "{indent}IntPtr[]? valueItems{local} = null;");
-                emit!(out, "{indent}var keyBlock{local} = IntPtr.Zero;");
-                emit!(out, "{indent}var valueBlock{local} = IntPtr.Zero;");
+                emit!(out, "{indent}native_string_map_t map{local} = default;");
+            }
+            TypeRef::Optional { inner }
+                if matches!(inner.as_ref(), TypeRef::Map { .. }) =>
+            {
+                emit!(out, "{indent}native_string_map_t map{local} = default;");
             }
             TypeRef::Optional { inner }
                 if matches!(inner.as_ref(), TypeRef::Struct { .. }) =>
@@ -1667,7 +1782,7 @@ fn render_param_bindings_inner(
                 Binding::Bytes
             }
             TypeRef::Struct { name: type_name, .. } => {
-                let owns = struct_owns_memory(api, type_name);
+                let owns = cs_struct_owns_memory(api, type_name);
                 let kw = if predeclared && owns { "" } else { "var " };
                 emit!(out, "{indent}{kw}raw{local} = {name}.ToRaw();");
                 if predeclared && owns {
@@ -1709,11 +1824,7 @@ fn render_param_bindings_inner(
                 Binding::StringList
             }
             TypeRef::Map { .. } => {
-                emit!(out, "{indent}{decl_kw}keyItems{local} = Interop.AllocUtf8Array(System.Linq.Enumerable.ToArray({name}.Keys));");
-                emit!(out, "{indent}{decl_kw}valueItems{local} = Interop.AllocUtf8Array(System.Linq.Enumerable.ToArray({name}.Values));");
-                emit!(out, "{indent}{decl_kw}keyBlock{local} = Interop.AllocPointerArray(keyItems{local});");
-                emit!(out, "{indent}{decl_kw}valueBlock{local} = Interop.AllocPointerArray(valueItems{local});");
-                emit!(out, "{indent}var map{local} = new native_string_map_t {{ keys = keyBlock{local}, values = valueBlock{local}, count = new CLong(keyItems{local}.Length) }};");
+                emit!(out, "{indent}{decl_kw}map{local} = Interop.AllocStringMap({name});");
                 Binding::StringMap
             }
             TypeRef::Callback { params: args } => {
@@ -1748,6 +1859,10 @@ fn render_param_bindings_inner(
                     emit!(out, "{indent}}}");
                     Binding::Callback
                 }
+                TypeRef::Map { .. } => {
+                    emit!(out, "{indent}{decl_kw}map{local} = Interop.AllocStringMap({name});");
+                    Binding::StringMap
+                }
                 _ => Binding::None,
             },
             _ => Binding::None,
@@ -1772,7 +1887,7 @@ fn render_param_cleanup(
             }
             Binding::StructRaw => {
                 if let TypeRef::Struct { name, .. } = param.ty.unwrap_optional() {
-                    if struct_owns_memory(api, name) {
+                    if cs_struct_owns_memory(api, name) {
                         emit!(out, "{indent}if (hasRaw{local}) {name}.ReleaseRaw(ref raw{local});");
                     }
                 }
@@ -1781,7 +1896,7 @@ fn render_param_cleanup(
                 emit!(out, "{indent}if (ptr{local} != IntPtr.Zero)");
                 emit!(out, "{indent}{{");
                 if let TypeRef::Struct { name, .. } = param.ty.unwrap_optional() {
-                    if struct_owns_memory(api, name) {
+                    if cs_struct_owns_memory(api, name) {
                         emit!(out, "{indent}    var owned{local} = Marshal.PtrToStructure<{}>(ptr{local});", c_type_name("native_", name));
                         emit!(out, "{indent}    {name}.ReleaseRaw(ref owned{local});");
                     }
@@ -1792,7 +1907,7 @@ fn render_param_cleanup(
             Binding::StructList => {
                 if let TypeRef::Vector { element } = &param.ty {
                     if let TypeRef::Struct { name, .. } = element.as_ref() {
-                        if struct_owns_memory(api, name) {
+                        if cs_struct_owns_memory(api, name) {
                             emit!(out, "{indent}if (raw{local}Items is not null)");
                             emit!(out, "{indent}{{");
                             emit!(out, "{indent}    for (var i = 0; i < built{local}Count; ++i)");
@@ -1811,10 +1926,7 @@ fn render_param_cleanup(
                 emit!(out, "{indent}if (block{local} != IntPtr.Zero) Marshal.FreeHGlobal(block{local});");
             }
             Binding::StringMap => {
-                emit!(out, "{indent}if (keyItems{local} is not null) Interop.FreeUtf8Array(keyItems{local});");
-                emit!(out, "{indent}if (valueItems{local} is not null) Interop.FreeUtf8Array(valueItems{local});");
-                emit!(out, "{indent}if (keyBlock{local} != IntPtr.Zero) Marshal.FreeHGlobal(keyBlock{local});");
-                emit!(out, "{indent}if (valueBlock{local} != IntPtr.Zero) Marshal.FreeHGlobal(valueBlock{local});");
+                emit!(out, "{indent}Interop.FreeStringMap(ref map{local});");
             }
             Binding::Callback | Binding::None => {}
         }
@@ -1858,6 +1970,7 @@ fn call_args(params: &[Param], receiver: Option<String>) -> String {
                     args.push(format!("CallbackKeeper.Hold(native{local})"));
                     args.push("CallbackKeeper.Release".to_string());
                 }
+                TypeRef::Map { .. } => args.push(format!("map{local}")),
                 _ => args.push(name),
             },
             _ => args.push(name),
@@ -1872,7 +1985,7 @@ fn render_return_expr(api: &Api, ty: &TypeRef, call: &str) -> Option<String> {
         TypeRef::Void => Some(call.to_string()),
         TypeRef::String | TypeRef::CString => Some(format!("Interop.ConsumeString({call})")),
         TypeRef::Bytes => Some(format!("Interop.ConsumeBytes({call})")),
-        TypeRef::Struct { name, .. } if !struct_owns_memory(api, name) => {
+        TypeRef::Struct { name, .. } if !cs_struct_owns_memory(api, name) => {
             Some(format!("{name}.FromRaw({call})"))
         }
         TypeRef::Enum { name, .. } => Some(format!("({name}){call}")),
@@ -1901,7 +2014,7 @@ fn render_return(out: &mut String, api: &Api, ty: &TypeRef, prefix: &str, indent
             emit!(out, "{indent}return Interop.ConsumeBytes(rawResult);");
         }
         TypeRef::Struct { name, .. } => {
-            if struct_owns_memory(api, name) {
+            if cs_struct_owns_memory(api, name) {
                 emit!(out, "{indent}var result = {name}.FromRaw(in rawResult);");
                 emit!(out, "{indent}Interop.{}(ref rawResult);", c_free_symbol(prefix, name));
                 emit!(out, "{indent}return result;");
@@ -2039,6 +2152,7 @@ fn cs_raw_field_type(ty: &TypeRef, prefix: &str) -> String {
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
             "native_string_list_t".to_string()
         }
+        TypeRef::Map { .. } => "native_string_map_t".to_string(),
         TypeRef::RawPointer => "IntPtr".to_string(),
         _ => "IntPtr".to_string(),
     }
@@ -2248,28 +2362,44 @@ fn event_group_decl(group: &EventGroup) -> String {
     format!("public abstract record {}", group.name)
 }
 
+/// Name of a positional property on an event variant record. C# forbids a
+/// record positional parameter from sharing the enclosing record's name
+/// (CS8866), so append `Value` when it collides.
+fn event_field_name(variant_name: Option<&str>, field: &codegen_shared::ir::Field) -> String {
+    let name = pascal(&field.name);
+    if variant_name == Some(name.as_str()) {
+        format!("{name}Value")
+    } else {
+        name
+    }
+}
+
 /// A positional parameter of an event variant record.
-fn event_field_decl(group: &EventGroup, field: &codegen_shared::ir::Field) -> String {
-    format!("{} {}", cs_event_field_type(group, &field.ty), pascal(&field.name))
+fn event_field_decl(
+    group: &EventGroup,
+    variant_name: Option<&str>,
+    field: &codegen_shared::ir::Field,
+) -> String {
+    format!(
+        "{} {}",
+        cs_event_field_type(group, &field.ty),
+        event_field_name(variant_name, field)
+    )
 }
 
 fn event_variant_decl(group: &EventGroup, variant: &codegen_shared::ir::EventVariant) -> String {
+    let variant_name = pascal(&variant.discriminant);
     let fields: Vec<String> = group
         .common
         .iter()
         .chain(variant.fields.iter())
-        .map(|f| event_field_decl(group, f))
+        .map(|f| event_field_decl(group, Some(&variant_name), f))
         .collect();
     if fields.is_empty() {
-        format!(
-            "public sealed record {} : {};",
-            pascal(&variant.discriminant),
-            group.name
-        )
+        format!("public sealed record {variant_name} : {};", group.name)
     } else {
         format!(
-            "public sealed record {}({}) : {};",
-            pascal(&variant.discriminant),
+            "public sealed record {variant_name}({}) : {};",
             fields.join(", "),
             group.name
         )
@@ -2461,7 +2591,8 @@ pub fn reference(
             field: &Field,
         ) -> Option<(String, String)> {
             // Common fields are positional parameters of every variant record.
-            (!group.variants.is_empty()).then(|| (pascal(&field.name), event_field_decl(group, field)))
+            (!group.variants.is_empty())
+                .then(|| (pascal(&field.name), event_field_decl(group, None, field)))
         }
         fn event_variant_head(
             &mut self,
@@ -2477,10 +2608,14 @@ pub fn reference(
         fn event_variant_field(
             &mut self,
             group: &EventGroup,
-            _variant: &EventVariant,
+            variant: &EventVariant,
             field: &Field,
         ) -> Option<(String, String)> {
-            Some((pascal(&field.name), event_field_decl(group, field)))
+            let variant_name = pascal(&variant.discriminant);
+            Some((
+                event_field_name(Some(&variant_name), field),
+                event_field_decl(group, Some(&variant_name), field),
+            ))
         }
         fn class_head(&mut self, class: &Class) -> Option<(String, String)> {
             Some((class.name.clone(), class_decl(self.api, class)))
@@ -2510,4 +2645,69 @@ pub fn reference(
         }
     }
     crate::reference::collect(api, &mut Emitter { api })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn support_emits_string_map_interop_helpers() {
+        let support = generate_support(Path::new("")).contents;
+        assert!(support.contains("public static Dictionary<string, string> ReadStringMap(in native_string_map_t map)"));
+        assert!(support.contains("public static Dictionary<string, string> ConsumeStringMap(ref native_string_map_t map)"));
+        assert!(support.contains("var entries = ReadStringMap(in map);"));
+        assert!(support.contains("public static native_string_map_t AllocStringMap(IReadOnlyDictionary<string, string>? values)"));
+        assert!(support.contains("public static void FreeStringMap(ref native_string_map_t map)"));
+    }
+
+    #[test]
+    fn event_variant_renames_positional_property_colliding_with_record_name() {
+        let group = EventGroup {
+            name: "HttpClientEvent".to_string(),
+            qualified_name: "nativeapi::HttpClientEvent".to_string(),
+            common: vec![Field {
+                name: "client_id".to_string(),
+                ty: TypeRef::Int {
+                    name: "unsigned int".to_string(),
+                },
+            }],
+            variants: vec![EventVariant {
+                name: "HttpClientResponseEvent".into(),
+                qualified_name: "nativeapi::HttpClientResponseEvent".into(),
+                discriminant: "response".to_string(),
+                fields: vec![
+                    Field {
+                        name: "headers".to_string(),
+                        ty: TypeRef::Map {
+                            key: Box::new(TypeRef::String),
+                            value: Box::new(TypeRef::String),
+                        },
+                    },
+                    Field {
+                        name: "response".to_string(),
+                        ty: TypeRef::Struct {
+                            name: "HttpResponse".to_string(),
+                            qualified_name: "nativeapi::HttpResponse".to_string(),
+                        },
+                    },
+                ],
+            }],
+        };
+
+        let decl = event_variant_decl(&group, &group.variants[0]);
+        assert_eq!(
+            decl,
+            "public sealed record Response(uint ClientId, Dictionary<string, string> Headers, HttpResponse ResponseValue) : HttpClientEvent;"
+        );
+    }
+
+    #[test]
+    fn callback_string_map_uses_matching_raw_type() {
+        let map_ty = TypeRef::Map {
+            key: Box::new(TypeRef::String),
+            value: Box::new(TypeRef::String),
+        };
+        assert_eq!(cs_callback_c_type(&map_ty, "native_"), "native_string_map_t");
+    }
 }

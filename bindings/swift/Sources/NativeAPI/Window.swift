@@ -252,6 +252,41 @@ public enum WindowOrientation: CInt {
   }
 }
 
+public struct PopupWindowOptions {
+  public var nonActivating: Bool
+  public var frameless: Bool
+  public var visibleInTaskbar: Bool
+  public var lightDismiss: Bool
+  public var hasShadow: Bool
+  public var level: WindowLevel
+
+  public init(nonActivating: Bool, frameless: Bool, visibleInTaskbar: Bool, lightDismiss: Bool, hasShadow: Bool, level: WindowLevel) {
+    self.nonActivating = nonActivating
+    self.frameless = frameless
+    self.visibleInTaskbar = visibleInTaskbar
+    self.lightDismiss = lightDismiss
+    self.hasShadow = hasShadow
+    self.level = level
+  }
+}
+
+extension PopupWindowOptions {
+  init(raw: native_popup_window_options_t) {
+    self.init(nonActivating: raw.non_activating, frameless: raw.frameless, visibleInTaskbar: raw.visible_in_taskbar, lightDismiss: raw.light_dismiss, hasShadow: raw.has_shadow, level: WindowLevel(raw: raw.level))
+  }
+
+  func toRaw() -> native_popup_window_options_t {
+    var raw = native_popup_window_options_t()
+    raw.non_activating = self.nonActivating
+    raw.frameless = self.frameless
+    raw.visible_in_taskbar = self.visibleInTaskbar
+    raw.light_dismiss = self.lightDismiss
+    raw.has_shadow = self.hasShadow
+    raw.level = self.level.raw
+    return raw
+  }
+}
+
 /// One `WindowEvent`, in its concrete form.
 public enum WindowEvent {
   case focused(windowId: WindowId)
@@ -691,6 +726,19 @@ public class Window: NativeHandleObject {
 
   public var isLightDismiss: Bool {
     return native_window_is_light_dismiss(nativeHandle)
+  }
+
+  public func setPopupWindow(_ parent: Window?, options: PopupWindowOptions) -> Bool {
+    let optionsRaw = options.toRaw()
+    return native_window_set_popup_window(nativeHandle, parent?.nativeHandle ?? 0, optionsRaw)
+  }
+
+  public var isPopupWindow: Bool {
+    return native_window_is_popup_window(nativeHandle)
+  }
+
+  public var popupWindowOptions: PopupWindowOptions {
+    return PopupWindowOptions(raw: native_window_get_popup_window_options(nativeHandle))
   }
 
   public func setPosition(_ point: Point) -> Void {

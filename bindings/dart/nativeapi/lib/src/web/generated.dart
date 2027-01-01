@@ -3,7 +3,7 @@
 
 // ignore_for_file: unused_import, unnecessary_import
 
-import 'dart:async';
+import 'dart:async' hide Timer;
 import 'dart:typed_data';
 
 import '../shared_types.dart';
@@ -674,6 +674,279 @@ class FileManager {
     void Function(bool) callback,
   ) => unsupported();
   ListenerId addListener(FutureOr<void> Function(FileWatchEvent) callback) =>
+      unsupported();
+  bool removeListener(ListenerId listenerId) => unsupported();
+}
+
+class FileLock {
+  FileLock.fromHandle(this.nativeHandle);
+  FileLock.borrowed(this.nativeHandle);
+  final int nativeHandle;
+  void dispose() => unsupported();
+  static FileLock? create(String path) => unsupported();
+  static bool isSupported() => unsupported();
+  FileLockId get id => unsupported();
+  String? get path => unsupported();
+  bool lock() => unsupported();
+  bool tryLock() => unsupported();
+  bool unlock() => unsupported();
+  bool get isLocked => unsupported();
+}
+
+sealed class TimerEvent {
+  const TimerEvent();
+
+  TimerId get timerId;
+}
+
+final class TimerTickEvent extends TimerEvent {
+  const TimerTickEvent({required this.timerId});
+
+  @override
+  final TimerId timerId;
+}
+
+sealed class FrameClockEvent {
+  const FrameClockEvent();
+
+  FrameClockId get frameClockId;
+  int get frameCount;
+  double get deltaSeconds;
+}
+
+final class FrameClockTickEvent extends FrameClockEvent {
+  const FrameClockTickEvent({
+    required this.frameClockId,
+    required this.frameCount,
+    required this.deltaSeconds,
+  });
+
+  @override
+  final FrameClockId frameClockId;
+  @override
+  final int frameCount;
+  @override
+  final double deltaSeconds;
+}
+
+class Timer {
+  Timer.fromHandle(this.nativeHandle);
+  Timer.borrowed(this.nativeHandle);
+  final int nativeHandle;
+  void dispose() => unsupported();
+  static Timer? create() => unsupported();
+  static bool isSupported() => unsupported();
+  TimerId get id => unsupported();
+  set interval(double value) => unsupported();
+  double get interval => unsupported();
+  bool setRepeating(bool isRepeating) => unsupported();
+  bool get isRepeating => unsupported();
+  bool start() => unsupported();
+  bool stop() => unsupported();
+  bool get isActive => unsupported();
+  ListenerId addListener(FutureOr<void> Function(TimerEvent) callback) =>
+      unsupported();
+  bool removeListener(ListenerId listenerId) => unsupported();
+}
+
+class FrameClock {
+  FrameClock.fromHandle(this.nativeHandle);
+  FrameClock.borrowed(this.nativeHandle);
+  final int nativeHandle;
+  void dispose() => unsupported();
+  static FrameClock? create() => unsupported();
+  static bool isSupported() => unsupported();
+  FrameClockId get id => unsupported();
+  bool setFrameRate(double frameRate) => unsupported();
+  double get frameRate => unsupported();
+  double get interval => unsupported();
+  bool start() => unsupported();
+  bool stop() => unsupported();
+  bool get isActive => unsupported();
+  ListenerId addListener(FutureOr<void> Function(FrameClockEvent) callback) =>
+      unsupported();
+  bool removeListener(ListenerId listenerId) => unsupported();
+}
+
+class HttpRequestOptions {
+  const HttpRequestOptions({
+    required this.method,
+    required this.headers,
+    required this.rangeStart,
+    required this.rangeEnd,
+    required this.timeoutMs,
+    required this.maxResponseBytes,
+  });
+
+  final HttpMethod method;
+  final Map<String, String> headers;
+  final int rangeStart;
+  final int rangeEnd;
+  final int timeoutMs;
+  final int maxResponseBytes;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HttpRequestOptions &&
+          other.method == method &&
+          _mapEquals(other.headers, headers) &&
+          other.rangeStart == rangeStart &&
+          other.rangeEnd == rangeEnd &&
+          other.timeoutMs == timeoutMs &&
+          other.maxResponseBytes == maxResponseBytes);
+
+  @override
+  int get hashCode => Object.hash(
+    method,
+    Object.hashAllUnordered(
+      headers.entries.map((e) => Object.hash(e.key, e.value)),
+    ),
+    rangeStart,
+    rangeEnd,
+    timeoutMs,
+    maxResponseBytes,
+  );
+
+  @override
+  String toString() =>
+      'HttpRequestOptions(method: $method, headers: $headers, rangeStart: $rangeStart, rangeEnd: $rangeEnd, timeoutMs: $timeoutMs, maxResponseBytes: $maxResponseBytes)';
+
+  static bool _mapEquals<K, V>(Map<K, V> a, Map<K, V> b) {
+    if (a.length != b.length) return false;
+    for (final entry in a.entries) {
+      if (!b.containsKey(entry.key) || b[entry.key] != entry.value) {
+        return false;
+      }
+    }
+    return true;
+  }
+}
+
+class HttpResponse {
+  const HttpResponse({
+    required this.statusCode,
+    required this.headers,
+    required this.body,
+    required this.contentLength,
+    required this.bytesReceived,
+    required this.error,
+    required this.errorMessage,
+  });
+
+  final int statusCode;
+  final Map<String, String> headers;
+  final Uint8List body;
+  final int contentLength;
+  final int bytesReceived;
+  final HttpErrorCode error;
+  final String? errorMessage;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HttpResponse &&
+          other.statusCode == statusCode &&
+          _mapEquals(other.headers, headers) &&
+          _listEquals(other.body, body) &&
+          other.contentLength == contentLength &&
+          other.bytesReceived == bytesReceived &&
+          other.error == error &&
+          other.errorMessage == errorMessage);
+
+  @override
+  int get hashCode => Object.hash(
+    statusCode,
+    Object.hashAllUnordered(
+      headers.entries.map((e) => Object.hash(e.key, e.value)),
+    ),
+    Object.hashAll(body),
+    contentLength,
+    bytesReceived,
+    error,
+    errorMessage,
+  );
+
+  @override
+  String toString() =>
+      'HttpResponse(statusCode: $statusCode, headers: $headers, body: $body, contentLength: $contentLength, bytesReceived: $bytesReceived, error: $error, errorMessage: $errorMessage)';
+
+  static bool _listEquals<T>(List<T> a, List<T> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  static bool _mapEquals<K, V>(Map<K, V> a, Map<K, V> b) {
+    if (a.length != b.length) return false;
+    for (final entry in a.entries) {
+      if (!b.containsKey(entry.key) || b[entry.key] != entry.value) {
+        return false;
+      }
+    }
+    return true;
+  }
+}
+
+sealed class HttpClientEvent {
+  const HttpClientEvent();
+
+  HttpClientId get clientId;
+}
+
+final class HttpClientProgressEvent extends HttpClientEvent {
+  const HttpClientProgressEvent({
+    required this.clientId,
+    required this.bytesReceived,
+    required this.contentLength,
+  });
+
+  @override
+  final HttpClientId clientId;
+  final int bytesReceived;
+  final int contentLength;
+}
+
+final class HttpClientResponseEvent extends HttpClientEvent {
+  const HttpClientResponseEvent({
+    required this.clientId,
+    required this.statusCode,
+    required this.headers,
+    required this.body,
+    required this.contentLength,
+    required this.bytesReceived,
+    required this.error,
+    required this.errorMessage,
+    required this.response,
+  });
+
+  @override
+  final HttpClientId clientId;
+  final int statusCode;
+  final Map<String, String> headers;
+  final Uint8List body;
+  final int contentLength;
+  final int bytesReceived;
+  final HttpErrorCode error;
+  final String? errorMessage;
+  final HttpResponse response;
+}
+
+class HttpClient {
+  HttpClient.fromHandle(this.nativeHandle);
+  HttpClient.borrowed(this.nativeHandle);
+  final int nativeHandle;
+  void dispose() => unsupported();
+  static HttpClient? create() => unsupported();
+  static bool isSupported() => unsupported();
+  HttpClientId get id => unsupported();
+  bool start(String url, HttpRequestOptions options) => unsupported();
+  void cancel() => unsupported();
+  bool get isActive => unsupported();
+  String? get url => unsupported();
+  ListenerId addListener(FutureOr<void> Function(HttpClientEvent) callback) =>
       unsupported();
   bool removeListener(ListenerId listenerId) => unsupported();
 }
@@ -5561,6 +5834,49 @@ class WindowTaskbar {
   bool removeListener(ListenerId listenerId) => unsupported();
 }
 
+class PopupWindowOptions {
+  const PopupWindowOptions({
+    required this.nonActivating,
+    required this.frameless,
+    required this.visibleInTaskbar,
+    required this.lightDismiss,
+    required this.hasShadow,
+    required this.level,
+  });
+
+  final bool nonActivating;
+  final bool frameless;
+  final bool visibleInTaskbar;
+  final bool lightDismiss;
+  final bool hasShadow;
+  final WindowLevel level;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PopupWindowOptions &&
+          other.nonActivating == nonActivating &&
+          other.frameless == frameless &&
+          other.visibleInTaskbar == visibleInTaskbar &&
+          other.lightDismiss == lightDismiss &&
+          other.hasShadow == hasShadow &&
+          other.level == level);
+
+  @override
+  int get hashCode => Object.hash(
+    nonActivating,
+    frameless,
+    visibleInTaskbar,
+    lightDismiss,
+    hasShadow,
+    level,
+  );
+
+  @override
+  String toString() =>
+      'PopupWindowOptions(nonActivating: $nonActivating, frameless: $frameless, visibleInTaskbar: $visibleInTaskbar, lightDismiss: $lightDismiss, hasShadow: $hasShadow, level: $level)';
+}
+
 sealed class WindowEvent {
   const WindowEvent();
 
@@ -5864,6 +6180,10 @@ class Window {
   bool get isNonActivating => unsupported();
   bool setLightDismiss(bool isLightDismiss) => unsupported();
   bool get isLightDismiss => unsupported();
+  bool setPopupWindow(Window? parent, PopupWindowOptions options) =>
+      unsupported();
+  bool get isPopupWindow => unsupported();
+  PopupWindowOptions get popupWindowOptions => unsupported();
   set position(Point value) => unsupported();
   Point get position => unsupported();
   static bool isPositioningSupported() => unsupported();

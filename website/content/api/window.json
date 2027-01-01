@@ -108,7 +108,7 @@
           "kind": "constructor",
           "doc": {
             "summary": "Wraps an existing platform-specific native window handle.",
-            "details": "Creates a Window wrapper around an already-existing native window rather than creating a new OS window. Wrapping reuses the WindowId already attached to the native window (or allocates and attaches one on first wrap), so the resulting wrapper compares equal by ID to windows returned by WindowManager.\n\nAccepted handle types by platform:\n- macOS: `NSWindow*`\n- Windows: `HWND`\n- Linux: `GtkWindow*` (`GtkWidget*`; GTK3 also accepts `GdkWindow*`)\n- iOS: `UIWindow*`\n- Android: `ANativeWindow*`\n- OpenHarmony: borrowed opaque token returned by an attached Window's GetNativeObject(), not an `OHNativeWindow` surface or a `napi_value`",
+            "details": "Creates a Window wrapper around an already-existing native window rather than creating a new OS window. Wrapping reuses the WindowId already attached to the native window (or allocates and attaches one on first wrap), so the resulting wrapper compares equal by ID to windows returned by WindowManager.\n\nAccepted handle types by platform:\n- macOS: `NSWindow*`\n- Windows: `HWND`\n- Linux: `GtkWindow*` (`GtkWidget*`); GTK 3 and GTK 4 also accept the toplevel `GdkWindow*` / `GdkSurface*` of a `GtkWindow`. A bare X11 `Window` XID or a `wl_surface*` cannot be wrapped: the Linux backend is a `GtkWindow` wrapper, and an integer XID would not survive GTK's pointer type checks. On GTK 4 a surface without a `GtkWindow` owner yields an invalid window (GetNativeObject() returns nullptr).\n- iOS: `UIWindow*`\n- Android: `ANativeWindow*`\n- OpenHarmony: borrowed opaque token returned by an attached Window's GetNativeObject(), not an `OHNativeWindow` surface or a `napi_value`",
             "params": [
               {
                 "name": "native_window",
@@ -4374,6 +4374,147 @@
             "swift": {
               "name": "isLightDismiss",
               "signature": "var isLightDismiss: Bool"
+            }
+          }
+        },
+        {
+          "key": "Window::SetPopupWindow",
+          "kind": "method",
+          "doc": {
+            "summary": "Turns this window into an owned popup of `parent`.",
+            "details": "Applies the PopupWindowOptions preset through the corresponding setters: parent, frameless, non-activating, hidden from the taskbar, light dismiss, shadow and stacking level. When the parent later closes, the popup is closed as well, so a popup never outlives its owner; the cascade runs after the parent's WindowClosedEvent and requests Close() on the popup, which still honours its own close listeners.\n\nCall it before Show(). Calling it again replaces the preset and the owner; pass `parent` as nullptr to make the window a plain window again (the options are still applied, the cascade is removed).",
+            "params": [
+              {
+                "name": "parent",
+                "text": "The owning window, or nullptr to detach."
+              },
+              {
+                "name": "options",
+                "text": "The preset to apply."
+              }
+            ],
+            "returns": "false if a non-null parent could not be established (see SetParentWindow()); the other settings are then still applied.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Child window of the parent; closes with it.\n- Windows: ✅ Fully supported - Owned window; closes with its owner.\n- Linux: ⚠️ Transient window - Owned by the window manager's transient hint; closes with its parent through the WindowClosedEvent cascade.\n- Android: ❌ Not applicable - The setters are ignored and SetParentWindow() returns false; no cascade.\n- iOS: ❌ Not applicable - The setters are ignored and SetParentWindow() returns false; no cascade.\n- OpenHarmony: ⚠️ Only attached application subwindows - See SetParentWindow(); the cascade applies when a parent was established."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetPopupWindow",
+              "signature": "bool SetPopupWindow(std::shared_ptr<Window> parent, PopupWindowOptions options)"
+            },
+            "csharp": {
+              "name": "SetPopupWindow",
+              "signature": "public bool SetPopupWindow(Window? parent, PopupWindowOptions options)"
+            },
+            "dart": {
+              "name": "setPopupWindow",
+              "signature": "bool setPopupWindow(Window? parent, PopupWindowOptions options)"
+            },
+            "go": {
+              "name": "SetPopupWindow",
+              "signature": "func (w *Window) SetPopupWindow(parent *Window, options PopupWindowOptions) error"
+            },
+            "js": {
+              "name": "setPopupWindow",
+              "signature": "setPopupWindow(parent: Window | null, options: PopupWindowOptions): boolean"
+            },
+            "python": {
+              "name": "set_popup_window",
+              "signature": "def set_popup_window(\n    self,\n    parent: Window | None,\n    options: PopupWindowOptions,\n) -> bool:"
+            },
+            "rust": {
+              "name": "set_popup_window",
+              "signature": "pub fn set_popup_window(&self, parent: Option<&Window>, options: &PopupWindowOptions) -> bool"
+            },
+            "swift": {
+              "name": "setPopupWindow",
+              "signature": "func setPopupWindow(_ parent: Window?, options: PopupWindowOptions) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "Window::IsPopupWindow",
+          "kind": "method",
+          "doc": {
+            "summary": "Checks if this window was configured as an owned popup with SetPopupWindow()."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsPopupWindow",
+              "signature": "bool IsPopupWindow() const"
+            },
+            "csharp": {
+              "name": "IsPopupWindow",
+              "signature": "public bool IsPopupWindow"
+            },
+            "dart": {
+              "name": "isPopupWindow",
+              "signature": "bool get isPopupWindow"
+            },
+            "go": {
+              "name": "IsPopupWindow",
+              "signature": "func (w *Window) IsPopupWindow() bool"
+            },
+            "js": {
+              "name": "isPopupWindow",
+              "signature": "get isPopupWindow(): boolean"
+            },
+            "python": {
+              "name": "is_popup_window",
+              "signature": "@property\ndef is_popup_window(self) -> bool:"
+            },
+            "rust": {
+              "name": "is_popup_window",
+              "signature": "pub fn is_popup_window(&self) -> bool"
+            },
+            "swift": {
+              "name": "isPopupWindow",
+              "signature": "var isPopupWindow: Bool"
+            }
+          }
+        },
+        {
+          "key": "Window::GetPopupWindowOptions",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns the preset last applied by SetPopupWindow(); default-constructed if none."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetPopupWindowOptions",
+              "signature": "PopupWindowOptions GetPopupWindowOptions() const"
+            },
+            "csharp": {
+              "name": "PopupWindowOptions",
+              "signature": "public PopupWindowOptions PopupWindowOptions"
+            },
+            "dart": {
+              "name": "popupWindowOptions",
+              "signature": "PopupWindowOptions get popupWindowOptions"
+            },
+            "go": {
+              "name": "PopupWindowOptions",
+              "signature": "func (w *Window) PopupWindowOptions() PopupWindowOptions"
+            },
+            "js": {
+              "name": "popupWindowOptions",
+              "signature": "get popupWindowOptions(): PopupWindowOptions"
+            },
+            "python": {
+              "name": "popup_window_options",
+              "signature": "@property\ndef popup_window_options(self) -> PopupWindowOptions:"
+            },
+            "rust": {
+              "name": "popup_window_options",
+              "signature": "pub fn popup_window_options(&self) -> PopupWindowOptions"
+            },
+            "swift": {
+              "name": "popupWindowOptions",
+              "signature": "var popupWindowOptions: PopupWindowOptions"
             }
           }
         },
@@ -8674,6 +8815,296 @@
             "swift": {
               "name": "screenLuminance",
               "signature": "var screenLuminance: Double"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "PopupWindowOptions",
+      "kind": "struct",
+      "doc": {
+        "summary": "Settings applied by Window::SetPopupWindow().",
+        "details": "They are the composition every anchored popup, menu, tooltip and floating panel needs; each field maps onto one existing Window setter, so the preset is only a shorthand and the setters can still be called afterwards."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "PopupWindowOptions",
+          "signature": "struct PopupWindowOptions"
+        },
+        "csharp": {
+          "name": "PopupWindowOptions",
+          "signature": "public struct PopupWindowOptions"
+        },
+        "dart": {
+          "name": "PopupWindowOptions",
+          "signature": "class PopupWindowOptions"
+        },
+        "go": {
+          "name": "PopupWindowOptions",
+          "signature": "type PopupWindowOptions struct"
+        },
+        "js": {
+          "name": "PopupWindowOptions",
+          "signature": "export interface PopupWindowOptions"
+        },
+        "python": {
+          "name": "PopupWindowOptions",
+          "signature": "@dataclass\nclass PopupWindowOptions:"
+        },
+        "rust": {
+          "name": "PopupWindowOptions",
+          "signature": "pub struct PopupWindowOptions"
+        },
+        "swift": {
+          "name": "PopupWindowOptions",
+          "signature": "struct PopupWindowOptions"
+        }
+      },
+      "members": [
+        {
+          "key": "PopupWindowOptions::non_activating",
+          "kind": "field",
+          "doc": {
+            "summary": "Do not activate the application or take keyboard focus when shown (SetNonActivating)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "non_activating",
+              "signature": "bool non_activating"
+            },
+            "csharp": {
+              "name": "NonActivating",
+              "signature": "public bool NonActivating;"
+            },
+            "dart": {
+              "name": "nonActivating",
+              "signature": "final bool nonActivating"
+            },
+            "go": {
+              "name": "NonActivating",
+              "signature": "NonActivating bool"
+            },
+            "js": {
+              "name": "nonActivating",
+              "signature": "nonActivating: boolean"
+            },
+            "python": {
+              "name": "non_activating",
+              "signature": "non_activating: bool = False"
+            },
+            "rust": {
+              "name": "non_activating",
+              "signature": "pub non_activating: bool"
+            },
+            "swift": {
+              "name": "nonActivating",
+              "signature": "var nonActivating: Bool"
+            }
+          }
+        },
+        {
+          "key": "PopupWindowOptions::frameless",
+          "kind": "field",
+          "doc": {
+            "summary": "Hide the system title bar and frame (SetFrameless)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "frameless",
+              "signature": "bool frameless"
+            },
+            "csharp": {
+              "name": "Frameless",
+              "signature": "public bool Frameless;"
+            },
+            "dart": {
+              "name": "frameless",
+              "signature": "final bool frameless"
+            },
+            "go": {
+              "name": "Frameless",
+              "signature": "Frameless bool"
+            },
+            "js": {
+              "name": "frameless",
+              "signature": "frameless: boolean"
+            },
+            "python": {
+              "name": "frameless",
+              "signature": "frameless: bool = False"
+            },
+            "rust": {
+              "name": "frameless",
+              "signature": "pub frameless: bool"
+            },
+            "swift": {
+              "name": "frameless",
+              "signature": "var frameless: Bool"
+            }
+          }
+        },
+        {
+          "key": "PopupWindowOptions::visible_in_taskbar",
+          "kind": "field",
+          "doc": {
+            "summary": "Keep the popup out of the taskbar and window switcher (SetVisibleInTaskbar)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "visible_in_taskbar",
+              "signature": "bool visible_in_taskbar"
+            },
+            "csharp": {
+              "name": "VisibleInTaskbar",
+              "signature": "public bool VisibleInTaskbar;"
+            },
+            "dart": {
+              "name": "visibleInTaskbar",
+              "signature": "final bool visibleInTaskbar"
+            },
+            "go": {
+              "name": "VisibleInTaskbar",
+              "signature": "VisibleInTaskbar bool"
+            },
+            "js": {
+              "name": "visibleInTaskbar",
+              "signature": "visibleInTaskbar: boolean"
+            },
+            "python": {
+              "name": "visible_in_taskbar",
+              "signature": "visible_in_taskbar: bool = False"
+            },
+            "rust": {
+              "name": "visible_in_taskbar",
+              "signature": "pub visible_in_taskbar: bool"
+            },
+            "swift": {
+              "name": "visibleInTaskbar",
+              "signature": "var visibleInTaskbar: Bool"
+            }
+          }
+        },
+        {
+          "key": "PopupWindowOptions::light_dismiss",
+          "kind": "field",
+          "doc": {
+            "summary": "Emit WindowDismissRequestedEvent on outside clicks and Escape (SetLightDismiss)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "light_dismiss",
+              "signature": "bool light_dismiss"
+            },
+            "csharp": {
+              "name": "LightDismiss",
+              "signature": "public bool LightDismiss;"
+            },
+            "dart": {
+              "name": "lightDismiss",
+              "signature": "final bool lightDismiss"
+            },
+            "go": {
+              "name": "LightDismiss",
+              "signature": "LightDismiss bool"
+            },
+            "js": {
+              "name": "lightDismiss",
+              "signature": "lightDismiss: boolean"
+            },
+            "python": {
+              "name": "light_dismiss",
+              "signature": "light_dismiss: bool = False"
+            },
+            "rust": {
+              "name": "light_dismiss",
+              "signature": "pub light_dismiss: bool"
+            },
+            "swift": {
+              "name": "lightDismiss",
+              "signature": "var lightDismiss: Bool"
+            }
+          }
+        },
+        {
+          "key": "PopupWindowOptions::has_shadow",
+          "kind": "field",
+          "doc": {
+            "summary": "Draw the system shadow around the frameless popup (SetHasShadow)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "has_shadow",
+              "signature": "bool has_shadow"
+            },
+            "csharp": {
+              "name": "HasShadow",
+              "signature": "public bool HasShadow;"
+            },
+            "dart": {
+              "name": "hasShadow",
+              "signature": "final bool hasShadow"
+            },
+            "go": {
+              "name": "HasShadow",
+              "signature": "HasShadow bool"
+            },
+            "js": {
+              "name": "hasShadow",
+              "signature": "hasShadow: boolean"
+            },
+            "python": {
+              "name": "has_shadow",
+              "signature": "has_shadow: bool = False"
+            },
+            "rust": {
+              "name": "has_shadow",
+              "signature": "pub has_shadow: bool"
+            },
+            "swift": {
+              "name": "hasShadow",
+              "signature": "var hasShadow: Bool"
+            }
+          }
+        },
+        {
+          "key": "PopupWindowOptions::level",
+          "kind": "field",
+          "doc": {
+            "summary": "Stacking level relative to other windows (SetLevel). Normal is enough to stay above the parent on every desktop platform; Floating or Status also keep the popup above other applications' windows."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "level",
+              "signature": "WindowLevel level"
+            },
+            "csharp": {
+              "name": "Level",
+              "signature": "public WindowLevel Level;"
+            },
+            "dart": {
+              "name": "level",
+              "signature": "final WindowLevel level"
+            },
+            "go": {
+              "name": "Level",
+              "signature": "Level WindowLevel"
+            },
+            "js": {
+              "name": "level",
+              "signature": "level: WindowLevel"
+            },
+            "python": {
+              "name": "level",
+              "signature": "level: WindowLevel = field(default_factory=lambda: WindowLevel.NORMAL)"
+            },
+            "rust": {
+              "name": "level",
+              "signature": "pub level: WindowLevel"
+            },
+            "swift": {
+              "name": "level",
+              "signature": "var level: WindowLevel"
             }
           }
         }

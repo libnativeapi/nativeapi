@@ -85,6 +85,25 @@ pub(crate) unsafe fn read_string_list(list: &cnativeapi::native_string_list_t) -
         .collect()
 }
 
+pub(crate) unsafe fn read_string_map(map: &cnativeapi::native_string_map_t) -> std::collections::HashMap<String, String> {
+    let mut entries = std::collections::HashMap::new();
+    if map.keys.is_null() || map.values.is_null() || map.count <= 0 {
+        return entries;
+    }
+    for i in 0..map.count as usize {
+        let key = *map.keys.add(i);
+        if key.is_null() {
+            continue;
+        }
+        let value = *map.values.add(i);
+        entries.insert(
+            CStr::from_ptr(key).to_string_lossy().into_owned(),
+            if value.is_null() { String::new() } else { CStr::from_ptr(value).to_string_lossy().into_owned() },
+        );
+    }
+    entries
+}
+
 pub(crate) unsafe fn read_bytes(bytes: cnativeapi::native_bytes_t) -> Vec<u8> {
     if bytes.data.is_null() || bytes.length == 0 {
         Vec::new()
@@ -442,7 +461,10 @@ fn render_rust_struct(out: &mut String, api: &Api, item: &Struct, prefix: &str) 
             } => {
                 emit!(out, "            {name}: {struct_name}::from_raw(&raw.{raw}),");
             }
-            TypeRef::Optional { .. } | TypeRef::Object { .. } | TypeRef::Vector { .. } => {
+            TypeRef::Optional { .. }
+            | TypeRef::Object { .. }
+            | TypeRef::Vector { .. }
+            | TypeRef::Map { .. } => {
                 emit!(out, "            {name}: {},", owned_raw_expr(&field.ty, &format!("raw.{raw}")));
             }
             TypeRef::Callback { .. } => {
@@ -494,6 +516,21 @@ fn render_rust_struct(out: &mut String, api: &Api, item: &Struct, prefix: &str) 
                 emit!(out, "        let {raw}_owned: Vec<CString> = self.{name}.iter().map(|v| CString::new(v.as_str()).expect(\"interior NUL\")).collect();\n        let mut {raw}_items: Vec<*mut std::os::raw::c_char> = {raw}_owned.iter().map(|v| v.as_ptr() as *mut _).collect();\n        raw.{raw} = cnativeapi::native_string_list_t {{ items: {raw}_items.as_mut_ptr(), count: {raw}_items.len() as _ }};");
                 owned.push(format!("{raw}_owned"));
                 owned.push(format!("{raw}_items"));
+            }
+            TypeRef::Map { .. } => {
+                emit!(out, "        let mut {raw}_keys_owned: Vec<CString> = Vec::with_capacity(self.{name}.len());");
+                emit!(out, "        let mut {raw}_values_owned: Vec<CString> = Vec::with_capacity(self.{name}.len());");
+                emit!(out, "        for (key, value) in &self.{name} {{");
+                emit!(out, "            {raw}_keys_owned.push(CString::new(key.as_str()).expect(\"interior NUL\"));");
+                emit!(out, "            {raw}_values_owned.push(CString::new(value.as_str()).expect(\"interior NUL\"));");
+                emit!(out, "        }}");
+                emit!(out, "        let mut {raw}_keys: Vec<*mut std::os::raw::c_char> = {raw}_keys_owned.iter().map(|v| v.as_ptr() as *mut _).collect();");
+                emit!(out, "        let mut {raw}_values: Vec<*mut std::os::raw::c_char> = {raw}_values_owned.iter().map(|v| v.as_ptr() as *mut _).collect();");
+                emit!(out, "        raw.{raw} = cnativeapi::native_string_map_t {{ keys: if {raw}_keys.is_empty() {{ std::ptr::null_mut() }} else {{ {raw}_keys.as_mut_ptr() }}, values: if {raw}_values.is_empty() {{ std::ptr::null_mut() }} else {{ {raw}_values.as_mut_ptr() }}, count: {raw}_keys.len() as std::os::raw::c_long }};");
+                owned.push(format!("{raw}_keys_owned"));
+                owned.push(format!("{raw}_values_owned"));
+                owned.push(format!("{raw}_keys"));
+                owned.push(format!("{raw}_values"));
             }
             TypeRef::Callback { params } => {
                 let user_data = codegen_shared::naming::c_user_data_param(&field.name);
@@ -550,6 +587,12 @@ fn owned_tuple_type(item: &Struct) -> String {
             }
             TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
                 parts.push("Vec<CString>".into());
+                parts.push("Vec<*mut std::os::raw::c_char>".into());
+            }
+            TypeRef::Map { .. } => {
+                parts.push("Vec<CString>".into());
+                parts.push("Vec<CString>".into());
+                parts.push("Vec<*mut std::os::raw::c_char>".into());
                 parts.push("Vec<*mut std::os::raw::c_char>".into());
             }
             _ => {}
@@ -611,6 +654,56 @@ mod struct_tests {
         assert_eq!(type_traits(&api, &TypeRef::Object {
             name: "Window".into(), qualified_name: "nativeapi::Window".into(), shared: true,
         }), 1);
+    }
+
+    #[test]
+    fn string_map_fields_marshal_in_structs_and_events() {
+        let string_map = || TypeRef::Map {
+            key: Box::new(TypeRef::String),
+            value: Box::new(TypeRef::String),
+        };
+        let options = Struct {
+            name: "HttpRequestOptions".into(),
+            qualified_name: "nativeapi::HttpRequestOptions".into(),
+            fields: vec![Field { name: "headers".into(), ty: string_map() }],
+            methods: vec![],
+            constants: vec![],
+        };
+        let event = EventGroup {
+            name: "HttpClientEvent".into(),
+            qualified_name: "nativeapi::HttpClientEvent".into(),
+            common: vec![],
+            variants: vec![EventVariant {
+                name: "HttpClientResponseEvent".into(),
+                qualified_name: "nativeapi::HttpClientResponseEvent".into(),
+                discriminant: "Response".into(),
+                fields: vec![Field { name: "headers".into(), ty: string_map() }],
+            }],
+        };
+        let header = Header {
+            path: "http_client.h".into(),
+            stem: "http_client".into(),
+            namespace: "nativeapi".into(),
+            enums: vec![],
+            structs: vec![options],
+            classes: vec![],
+            aliases: vec![],
+            events: vec![event],
+        };
+        let api = Api { headers: vec![header], diagnostics: vec![], docs: Default::default() };
+        let origins = codegen_shared::naming::type_origins(&api);
+        let text = render_rust_wrapper(&api, &api.headers[0], &origins, "native_");
+        let support = generate_support(Path::new(".")).contents;
+
+        assert!(support.contains("pub(crate) unsafe fn read_string_map(map: &cnativeapi::native_string_map_t) -> std::collections::HashMap<String, String>"));
+        assert!(!support.contains("free_string_map"));
+        assert!(text.contains("headers: crate::support::read_string_map(&raw.headers),"));
+        assert!(!text.contains("headers: raw.headers,"));
+        assert!(text.contains("raw.headers = cnativeapi::native_string_map_t {"));
+        assert!(!text.contains("raw.headers = self.headers;"));
+        assert!(text.contains("_owned: (Vec<CString>, Vec<CString>, Vec<*mut std::os::raw::c_char>, Vec<*mut std::os::raw::c_char>),"));
+        assert!(text.contains("headers: crate::support::read_string_map(&raw.data.response.headers)"));
+        assert!(!text.contains("headers: raw.data.response.headers"));
     }
 }
 
@@ -690,6 +783,8 @@ fn raw_field_expr(ty: &TypeRef, access: &str) -> String {
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => format!(
             "if {access}.items.is_null() {{ Vec::new() }} else {{ (0..{access}.count as usize).map(|index| {{ let ptr = *{access}.items.add(index); if ptr.is_null() {{ String::new() }} else {{ CStr::from_ptr(ptr).to_string_lossy().into_owned() }} }}).collect() }}"
         ),
+        // Borrowed: the C side frees the map when the callback returns.
+        TypeRef::Map { .. } => format!("crate::support::read_string_map(&{access})"),
         TypeRef::Enum { name, .. } => format!("{name}::from_raw({access})"),
         TypeRef::Struct { name, .. } => format!("{name}::from_raw(&{access})"),
         // Borrowed for the duration of the callback only; see `XRef`.

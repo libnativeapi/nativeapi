@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import enum
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from . import _capi as _C
 from . import _runtime as _rt
@@ -111,6 +111,37 @@ class WindowOrientation(enum.IntEnum):
     SENSOR = 5
     SENSOR_LANDSCAPE = 6
     USER_LOCKED = 7
+
+
+@dataclass
+class PopupWindowOptions:
+    non_activating: bool = False
+    frameless: bool = False
+    visible_in_taskbar: bool = False
+    light_dismiss: bool = False
+    has_shadow: bool = False
+    level: WindowLevel = field(default_factory=lambda: WindowLevel.NORMAL)
+
+    @classmethod
+    def _from_c(cls, raw: _C.native_popup_window_options_t) -> PopupWindowOptions:
+        return cls(
+            bool(raw.non_activating),
+            bool(raw.frameless),
+            bool(raw.visible_in_taskbar),
+            bool(raw.light_dismiss),
+            bool(raw.has_shadow),
+            _rt.to_enum(WindowLevel, raw.level),
+        )
+
+    def _to_c(self) -> _C.native_popup_window_options_t:
+        raw = _C.native_popup_window_options_t()
+        raw.non_activating = self.non_activating
+        raw.frameless = self.frameless
+        raw.visible_in_taskbar = self.visible_in_taskbar
+        raw.light_dismiss = self.light_dismiss
+        raw.has_shadow = self.has_shadow
+        raw.level = int(self.level)
+        return raw
 
 
 @dataclass(frozen=True)
@@ -699,6 +730,24 @@ class Window(_rt.NativeObject):
     def is_light_dismiss(self) -> bool:
         raw = _C.native_window_is_light_dismiss(self._handle)
         return raw
+
+    def set_popup_window(
+        self,
+        parent: Window | None,
+        options: PopupWindowOptions,
+    ) -> bool:
+        raw = _C.native_window_set_popup_window(self._handle, _rt.handle_of(parent), options._to_c())
+        return raw
+
+    @property
+    def is_popup_window(self) -> bool:
+        raw = _C.native_window_is_popup_window(self._handle)
+        return raw
+
+    @property
+    def popup_window_options(self) -> PopupWindowOptions:
+        raw = _C.native_window_get_popup_window_options(self._handle)
+        return PopupWindowOptions._from_c(raw)
 
     def set_position(self, point: _geometry.Point) -> None:
         _C.native_window_set_position(self._handle, point._to_c())

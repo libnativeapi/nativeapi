@@ -28,6 +28,25 @@ static inline native_display_event_callback_t go_get_native_display_event_callba
 extern void goEvent_native_file_watch_event_t(uintptr_t handle, native_file_watch_event_t* event);
 static inline void go_native_file_watch_event_callback_t(const native_file_watch_event_t* event, void* data) { if (!data || !event) return; goEvent_native_file_watch_event_t(*(uintptr_t*)data, (native_file_watch_event_t*)event); }
 static inline native_file_watch_event_callback_t go_get_native_file_watch_event_callback_t(void) { return go_native_file_watch_event_callback_t; }
+extern void goEvent_native_timer_event_t(uintptr_t handle, native_timer_event_t* event);
+static inline void go_native_timer_event_callback_t(const native_timer_event_t* event, void* data) { if (!data || !event) return; goEvent_native_timer_event_t(*(uintptr_t*)data, (native_timer_event_t*)event); }
+static inline native_timer_event_callback_t go_get_native_timer_event_callback_t(void) { return go_native_timer_event_callback_t; }
+extern void goEvent_native_frame_clock_event_t(uintptr_t handle, native_frame_clock_event_t* event);
+static inline void go_native_frame_clock_event_callback_t(const native_frame_clock_event_t* event, void* data) { if (!data || !event) return; goEvent_native_frame_clock_event_t(*(uintptr_t*)data, (native_frame_clock_event_t*)event); }
+static inline native_frame_clock_event_callback_t go_get_native_frame_clock_event_callback_t(void) { return go_native_frame_clock_event_callback_t; }
+static inline long long go_native_http_client_event_t_progress_BytesReceived(const native_http_client_event_t* event) { return event->data.progress.bytes_received; }
+static inline long long go_native_http_client_event_t_progress_ContentLength(const native_http_client_event_t* event) { return event->data.progress.content_length; }
+static inline long long go_native_http_client_event_t_response_StatusCode(const native_http_client_event_t* event) { return event->data.response.status_code; }
+static inline native_string_map_t go_native_http_client_event_t_response_Headers(const native_http_client_event_t* event) { return event->data.response.headers; }
+static inline native_bytes_t go_native_http_client_event_t_response_Body(const native_http_client_event_t* event) { return event->data.response.body; }
+static inline long long go_native_http_client_event_t_response_ContentLength(const native_http_client_event_t* event) { return event->data.response.content_length; }
+static inline long long go_native_http_client_event_t_response_BytesReceived(const native_http_client_event_t* event) { return event->data.response.bytes_received; }
+static inline native_http_error_code_t go_native_http_client_event_t_response_Error(const native_http_client_event_t* event) { return event->data.response.error; }
+static inline char* go_native_http_client_event_t_response_ErrorMessage(const native_http_client_event_t* event) { return event->data.response.error_message; }
+static inline native_http_response_t go_native_http_client_event_t_response_Response(const native_http_client_event_t* event) { return event->data.response.response; }
+extern void goEvent_native_http_client_event_t(uintptr_t handle, native_http_client_event_t* event);
+static inline void go_native_http_client_event_callback_t(const native_http_client_event_t* event, void* data) { if (!data || !event) return; goEvent_native_http_client_event_t(*(uintptr_t*)data, (native_http_client_event_t*)event); }
+static inline native_http_client_event_callback_t go_get_native_http_client_event_callback_t(void) { return go_native_http_client_event_callback_t; }
 static inline char* go_native_protocol_handler_event_t_protocol_url_received_Url(const native_protocol_handler_event_t* event) { return event->data.protocol_url_received.url; }
 extern void goEvent_native_protocol_handler_event_t(uintptr_t handle, native_protocol_handler_event_t* event);
 static inline void go_native_protocol_handler_event_callback_t(const native_protocol_handler_event_t* event, void* data) { if (!data || !event) return; goEvent_native_protocol_handler_event_t(*(uintptr_t*)data, (native_protocol_handler_event_t*)event); }

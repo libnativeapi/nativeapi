@@ -220,7 +220,7 @@ abstract final class NativeFfi {
     return items;
   }
 
-  static Map<String, String> consumeStringMap(c.native_string_map_t raw) {
+  static Map<String, String> readStringMap(c.native_string_map_t raw) {
     final entries = <String, String>{};
     if (raw.keys != ffi.nullptr && raw.values != ffi.nullptr) {
       for (var i = 0; i < raw.count; i++) {
@@ -231,6 +231,11 @@ abstract final class NativeFfi {
             value == ffi.nullptr ? '' : value.cast<pkg_ffi.Utf8>().toDartString();
       }
     }
+    return entries;
+  }
+
+  static Map<String, String> consumeStringMap(c.native_string_map_t raw) {
+    final entries = readStringMap(raw);
     final ptr = pkg_ffi.calloc<c.native_string_map_t>();
     ptr.ref = raw;
     c.native_string_map_free(ptr);
@@ -439,7 +444,7 @@ pub fn generate_web_bundle(api: &Api, dart_out: &Path, prefix: &str) -> Generate
     out.push_str(
         r#"// ignore_for_file: unused_import, unnecessary_import
 
-import 'dart:async';
+import 'dart:async' hide Timer;
 import 'dart:typed_data';
 
 import '../shared_types.dart';
@@ -548,7 +553,7 @@ fn generate_dart(api: &Api, header: &Header, origins: &TypeOrigins, prefix: &str
     emit!(out, "// ignore_for_file: unused_import, unnecessary_import");
     emit!(out);
     if header.classes.iter().any(|class| class.event.is_some()) {
-        emit!(out, "import 'dart:async';");
+        emit!(out, "import 'dart:async' hide Timer;");
     }
     emit!(out, "import 'dart:ffi' as ffi;");
     if header_uses_bytes(header) {
@@ -873,6 +878,21 @@ fn render_dart_struct(out: &mut String, api: &Api, item: &Struct, prefix: &str, 
             TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
                 emit!(out, "    final {name}Items = pkg_ffi.calloc<ffi.Pointer<ffi.Char>>({name}.length);\n    for (var i = 0; i < {name}.length; ++i) {{ {name}Items[i] = {name}[i].toNativeUtf8().cast<ffi.Char>(); }}\n    pointer.ref.{raw}.items = {name}Items;\n    pointer.ref.{raw}.count = {name}.length;");
             }
+            TypeRef::Map { .. } => {
+                emit!(out, "    if ({name}.isNotEmpty) {{");
+                emit!(out, "      final {name}Keys = pkg_ffi.calloc<ffi.Pointer<ffi.Char>>({name}.length);");
+                emit!(out, "      final {name}Values = pkg_ffi.calloc<ffi.Pointer<ffi.Char>>({name}.length);");
+                emit!(out, "      var {name}Index = 0;");
+                emit!(out, "      {name}.forEach((key, value) {{");
+                emit!(out, "        {name}Keys[{name}Index] = key.toNativeUtf8(allocator: pkg_ffi.calloc).cast<ffi.Char>();");
+                emit!(out, "        {name}Values[{name}Index] = value.toNativeUtf8(allocator: pkg_ffi.calloc).cast<ffi.Char>();");
+                emit!(out, "        {name}Index++;");
+                emit!(out, "      }});");
+                emit!(out, "      pointer.ref.{raw}.keys = {name}Keys;");
+                emit!(out, "      pointer.ref.{raw}.values = {name}Values;");
+                emit!(out, "      pointer.ref.{raw}.count = {name}.length;");
+                emit!(out, "    }}");
+            }
             TypeRef::Enum { .. } => {
                 emit!(out, "    pointer.ref.{raw}AsInt = {name}.value;");
             }
@@ -903,29 +923,46 @@ fn render_dart_struct(out: &mut String, api: &Api, item: &Struct, prefix: &str, 
         "  /// Frees a native C struct previously allocated by [allocNative]."
     );
     emit!(out, "  static void freeNative(ffi.Pointer<{c_ty}> pointer) {{");
-    if struct_has_owned_fields(item) {
-        for field in &item.fields {
-            if matches!(
-                field.ty.unwrap_optional(),
-                TypeRef::String | TypeRef::CString
-            ) {
+    for field in &item.fields {
+        if matches!(
+            field.ty.unwrap_optional(),
+            TypeRef::String | TypeRef::CString
+        ) {
+            let raw = field.name.to_snake_case();
+            emit!(out, "    if (pointer.ref.{raw} != ffi.nullptr) {{");
+            emit!(out, "      pkg_ffi.calloc.free(pointer.ref.{raw});");
+            emit!(out, "    }}");
+        }
+        if matches!(field.ty.unwrap_optional(), TypeRef::Bytes) {
+            let raw = field.name.to_snake_case();
+            emit!(out, "    if (pointer.ref.{raw}.data != ffi.nullptr) {{");
+            emit!(out, "      pkg_ffi.calloc.free(pointer.ref.{raw}.data);");
+            emit!(out, "    }}");
+        }
+        if let TypeRef::Vector { element } = &field.ty {
+            if matches!(element.as_ref(), TypeRef::String) {
                 let raw = field.name.to_snake_case();
-                emit!(out, "    if (pointer.ref.{raw} != ffi.nullptr) {{");
-                emit!(out, "      pkg_ffi.calloc.free(pointer.ref.{raw});");
-                emit!(out, "    }}");
+                emit!(out, "    for (var i = 0; i < pointer.ref.{raw}.count; ++i) {{ pkg_ffi.calloc.free(pointer.ref.{raw}.items[i]); }}\n    pkg_ffi.calloc.free(pointer.ref.{raw}.items);");
             }
-            if matches!(field.ty.unwrap_optional(), TypeRef::Bytes) {
-                let raw = field.name.to_snake_case();
-                emit!(out, "    if (pointer.ref.{raw}.data != ffi.nullptr) {{");
-                emit!(out, "      pkg_ffi.calloc.free(pointer.ref.{raw}.data);");
-                emit!(out, "    }}");
-            }
-            if let TypeRef::Vector { element } = &field.ty {
-                if matches!(element.as_ref(), TypeRef::String) {
-                    let raw = field.name.to_snake_case();
-                    emit!(out, "    for (var i = 0; i < pointer.ref.{raw}.count; ++i) {{ pkg_ffi.calloc.free(pointer.ref.{raw}.items[i]); }}\n    pkg_ffi.calloc.free(pointer.ref.{raw}.items);");
-                }
-            }
+        }
+        if matches!(field.ty.unwrap_optional(), TypeRef::Map { .. }) {
+            let raw = field.name.to_snake_case();
+            emit!(out, "    if (pointer.ref.{raw}.keys != ffi.nullptr) {{");
+            emit!(out, "      for (var i = 0; i < pointer.ref.{raw}.count; ++i) {{");
+            emit!(out, "        if (pointer.ref.{raw}.keys[i] != ffi.nullptr) {{");
+            emit!(out, "          pkg_ffi.calloc.free(pointer.ref.{raw}.keys[i]);");
+            emit!(out, "        }}");
+            emit!(out, "      }}");
+            emit!(out, "      pkg_ffi.calloc.free(pointer.ref.{raw}.keys);");
+            emit!(out, "    }}");
+            emit!(out, "    if (pointer.ref.{raw}.values != ffi.nullptr) {{");
+            emit!(out, "      for (var i = 0; i < pointer.ref.{raw}.count; ++i) {{");
+            emit!(out, "        if (pointer.ref.{raw}.values[i] != ffi.nullptr) {{");
+            emit!(out, "          pkg_ffi.calloc.free(pointer.ref.{raw}.values[i]);");
+            emit!(out, "        }}");
+            emit!(out, "      }}");
+            emit!(out, "      pkg_ffi.calloc.free(pointer.ref.{raw}.values);");
+            emit!(out, "    }}");
         }
     }
     emit!(out, "    pkg_ffi.calloc.free(pointer);");
@@ -1497,8 +1534,8 @@ fn render_param_bindings(out: &mut String, params: &[Param], prefix: &str, inden
                 emit!(out, "{indent}final {name}Values = pkg_ffi.calloc<ffi.Pointer<ffi.Char>>({name}.length);");
                 emit!(out, "{indent}var {name}Index = 0;");
                 emit!(out, "{indent}{name}.forEach((key, value) {{");
-                emit!(out, "{indent}  {name}Keys[{name}Index] = key.toNativeUtf8().cast<ffi.Char>();");
-                emit!(out, "{indent}  {name}Values[{name}Index] = value.toNativeUtf8().cast<ffi.Char>();");
+                emit!(out, "{indent}  {name}Keys[{name}Index] = key.toNativeUtf8(allocator: pkg_ffi.calloc).cast<ffi.Char>();");
+                emit!(out, "{indent}  {name}Values[{name}Index] = value.toNativeUtf8(allocator: pkg_ffi.calloc).cast<ffi.Char>();");
                 emit!(out, "{indent}  {name}Index++;");
                 emit!(out, "{indent}}});");
                 emit!(out, "{indent}final {name}Map = pkg_ffi.calloc<{C}.native_string_map_t>();");
@@ -1924,6 +1961,8 @@ fn dart_from_native(ty: &TypeRef, access: &str) -> String {
         TypeRef::Vector { element } if matches!(element.as_ref(), TypeRef::String) => {
             format!("NativeFfi.readStringList({access})")
         }
+        // Copied out: the C side frees the map when the callback or struct free runs.
+        TypeRef::Map { .. } => format!("NativeFfi.readStringMap({access})"),
         // In a struct, ffigen types a C enum as a plain int; only parameters and
         // returns get the generated Dart enum.
         TypeRef::Enum { name, .. } => format!("{name}.fromValue({access})"),
@@ -1989,6 +2028,28 @@ mod tests {
         assert_eq!(dart_enum_case("Class"), "class_");
         assert_eq!(dart_enum_case("kDefault"), "default_");
         assert_eq!(dart_enum_case("Await"), "await_");
+    }
+
+    #[test]
+    fn callbacks_and_web_bundle_expose_borrowed_map_reader_and_hide_timer() {
+        let callbacks = generate_callbacks(Path::new("."));
+        assert!(callbacks.contents.contains("static Map<String, String> readStringMap(c.native_string_map_t raw)"));
+        assert!(callbacks.contents.contains("final entries = readStringMap(raw);"));
+        let read_fn = callbacks
+            .contents
+            .split("static Map<String, String> readStringMap")
+            .nth(1)
+            .and_then(|rest| rest.split("static Map<String, String> consumeStringMap").next())
+            .expect("readStringMap should precede consumeStringMap");
+        assert!(!read_fn.contains("native_string_map_free"));
+
+        let api = Api {
+            headers: vec![],
+            diagnostics: vec![],
+            docs: Default::default(),
+        };
+        let web = generate_web_bundle(&api, Path::new("."), "native_");
+        assert!(web.contents.contains("import 'dart:async' hide Timer;"));
     }
 }
 
