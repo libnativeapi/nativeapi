@@ -14,11 +14,14 @@
 //! On Linux it returns `None` because GPUI does not use the `GtkWindow`
 //! handle that nativeapi expects.
 //!
-//! - [`defer_native`] — run a native call once the current GPUI update is over.
-//!   Calls that move, resize or re-style a window make the platform call back
-//!   into GPUI right away, and GPUI drops those callbacks while an update is
-//!   running (inside an event handler, an `update` closure, or the
-//!   `open_window` build closure): the content would not follow the new size.
+//! - [`defer_native`] / [`defer_native_entity`] — run a native call once the
+//!   current GPUI update is over. Calls that move, resize or re-style a window
+//!   make the platform call back into GPUI right away, and GPUI drops those
+//!   callbacks while an update is running (inside an event handler, an `update`
+//!   closure, or the `open_window` build closure): the content would not follow
+//!   the new size. Use [`defer_native_entity`] when the deferred closure also
+//!   needs a [`WeakEntity`](gpui::WeakEntity) and [`AsyncApp`](gpui::AsyncApp)
+//!   to update an entity afterward.
 //! - [`DragToMoveArea`] / [`DragToResizeArea`] — elements that move or resize
 //!   the window, like `nativeapi_flutter`'s widgets of the same names.
 
@@ -32,4 +35,4 @@ pub use conversions::{ToGpui, ToNative};
 pub use drag_to_move_area::DragToMoveArea;
 pub use drag_to_resize_area::DragToResizeArea;
 pub use events::{observe_drag_session, observe_window_events, NativeSubscription};
-pub use window::{defer_native, WindowExt};
+pub use window::{defer_native, defer_native_entity, WindowExt};

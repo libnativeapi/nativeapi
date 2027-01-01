@@ -20,7 +20,7 @@ use gpui::{
 };
 use nativeapi::window::{TitleBarStyle, Window as NativeWindow};
 
-use nativeapi_gpui::WindowExt;
+use nativeapi_gpui::{defer_native_entity, WindowExt};
 
 const INK: u32 = 0x1b1b1f;
 const MUTED: u32 = 0x6b6b76;
@@ -126,10 +126,9 @@ impl TitleBarView {
         let Some(window) = self.window.clone() else {
             return;
         };
-        cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
+        defer_native_entity(cx, move |this, cx| {
             change_title_bar(&this, &window, what, change, cx);
-        })
-        .detach();
+        });
     }
 }
 

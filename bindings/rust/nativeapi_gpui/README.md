@@ -79,7 +79,7 @@ fn main() {
 }
 ```
 
-Use `defer_native` for calls that show, move, resize or restyle a window. The platform can report changes synchronously while GPUI is updating. Deferring the call lets GPUI process the new bounds and prevents stale layouts. Cache the native handle if you use it repeatedly.
+Use `defer_native` for calls that show, move, resize or restyle a window. The platform can report changes synchronously while GPUI is updating. Deferring the call lets GPUI process the new bounds and prevents stale layouts. Use `defer_native_entity` from a `Context<T>` when you also need a `WeakEntity<T>` and `&mut AsyncApp` to update the entity after the native call. Cache the native handle if you use it repeatedly.
 
 ## Add drag and resize areas
 

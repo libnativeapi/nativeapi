@@ -1,4 +1,4 @@
-use gpui::App;
+use gpui::{App, AsyncApp, Context, WeakEntity};
 use nativeapi::window::Window as NativeWindow;
 use raw_window_handle::HasWindowHandle;
 
@@ -34,4 +34,23 @@ impl WindowExt for gpui::Window {
 /// cannot take the report and drops it, so the content keeps its old size.
 pub fn defer_native(cx: &App, f: impl FnOnce() + 'static) {
     cx.spawn(async move |_| f()).detach();
+}
+
+/// Runs `f` once the current GPUI update is over, passing a [`WeakEntity`] for
+/// the entity `cx` belongs to and an [`AsyncApp`] handle.
+///
+/// Like [`defer_native`], use this for native window mutations that trigger
+/// synchronous platform callbacks into GPUI (such as `set_title_bar_style`,
+/// `set_content_under_title_bar`, or `set_window_control_buttons_visible`)
+/// when you also need to update the entity afterward via
+/// `this.update(cx, |this, cx| ...)` without holding a GPUI update borrow
+/// during the native call.
+pub fn defer_native_entity<T: 'static>(
+    cx: &mut Context<T>,
+    f: impl FnOnce(WeakEntity<T>, &mut AsyncApp) + 'static,
+) {
+    cx.spawn(async move |this: WeakEntity<T>, cx: &mut AsyncApp| {
+        f(this, cx);
+    })
+    .detach();
 }
