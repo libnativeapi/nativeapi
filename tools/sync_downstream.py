@@ -85,9 +85,16 @@ def stale_locks(rust, apps, rev):
         text = path.read_text()
         for name in names:
             block = re.search(rf"^  {name}:\n(?:    .*\n)+", text, re.M)
-            expected = [f'path: "bindings/dart/{name}"', f'ref: "{rev}"',
-                        f'resolved-ref: "{rev}"', f'url: "{URL}"', "source: git"]
-            if not block or not set(expected) <= {s.strip() for s in block[0].splitlines()}:
+            # Pub quotes revisions starting with a digit, but can emit a
+            # plain scalar for a revision beginning with a letter.
+            fields = {}
+            if block:
+                for line in block[0].splitlines():
+                    key, _, value = line.strip().partition(": ")
+                    fields[key] = value.strip("\"'")
+            expected = {"path": f"bindings/dart/{name}", "ref": rev,
+                        "resolved-ref": rev, "url": URL, "source": "git"}
+            if not expected.items() <= fields.items():
                 yield path
                 break
 
