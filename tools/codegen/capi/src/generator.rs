@@ -1323,7 +1323,7 @@ fn render_c_source(
             render_c_constructor(&mut out, class, ctor, prefix);
         }
         for method in &class.methods {
-            render_c_method(&mut out, header, class, method, prefix);
+            render_c_method(&mut out, header, origins, class, method, prefix);
         }
         if class.is_instance() {
             render_c_handle_functions(&mut out, class, listed.contains(&class.name), prefix);
@@ -1702,6 +1702,7 @@ fn cpp_lambda_param(ty: &TypeRef) -> String {
 fn render_c_method(
     out: &mut String,
     header: &Header,
+    origins: &TypeOrigins,
     class: &Class,
     method: &Method,
     prefix: &str,
@@ -1711,9 +1712,32 @@ fn render_c_method(
     let ret_ty = c_return_type(&method.return_type, prefix);
     let is_void = matches!(method.return_type, TypeRef::Void);
     let fallback = c_default_expr(header, &method.return_type, prefix);
+    let exclude_guards =
+        codegen_shared::naming::method_optional_exclude_guards(method, &header.stem, origins);
 
     emit!(out, "{ret_ty} {symbol}({}) {{", c_params(method, Some(class), prefix));
     render_user_data_holders(out, &method.params);
+
+    if !exclude_guards.is_empty() {
+        let cond = exclude_guards
+            .iter()
+            .map(|guard| format!("defined({guard})"))
+            .collect::<Vec<_>>()
+            .join(" || ");
+        emit!(out, "#if {cond}");
+        if instance {
+            emit!(out, "  (void){};", c_self_param(class));
+        }
+        for param in &method.params {
+            emit!(out, "  (void){};", param.name.to_snake_case());
+        }
+        if is_void {
+            emit!(out, "  return;");
+        } else {
+            emit!(out, "  return {fallback};");
+        }
+        emit!(out, "#else");
+    }
 
     let mut bindings = String::new();
     let fail = |buf: &mut String, indent: &str| {
@@ -1767,6 +1791,9 @@ fn render_c_method(
             emit!(out, "    return {ret_expr};");
         }
         emit!(out, "  }});");
+    }
+    if !exclude_guards.is_empty() {
+        emit!(out, "#endif");
     }
     emit!(out, "}}\n");
 }
@@ -2569,6 +2596,82 @@ mod tests {
         assert!(cpp.contains("std::vector<nativeapi::TextRun> runs_cpp;"));
         assert!(cpp.contains("try_to_cpp_text_run(runs[i], runs_cpp.back())"));
         assert!(cpp.contains("return self->SetTextRuns(runs_cpp);"));
+    }
+
+    #[test]
+    fn methods_referencing_optional_modules_emit_exclude_guards() {
+        use codegen_shared::ir::ClassKind;
+        use std::path::PathBuf;
+
+        let taskbar_method = Method {
+            name: "GetTaskbar".into(),
+            return_type: TypeRef::Object {
+                name: "WindowTaskbar".into(),
+                qualified_name: "nativeapi::WindowTaskbar".into(),
+                shared: true,
+            },
+            params: vec![],
+            is_const: true,
+            is_static: false,
+        };
+        let window_class = Class {
+            name: "Window".into(),
+            qualified_name: "nativeapi::Window".into(),
+            kind: ClassKind::Instance,
+            native_object: false,
+            constructors: vec![],
+            methods: vec![taskbar_method],
+            event: None,
+            base: None,
+        };
+        let taskbar_class = Class {
+            name: "WindowTaskbar".into(),
+            qualified_name: "nativeapi::WindowTaskbar".into(),
+            kind: ClassKind::Instance,
+            native_object: false,
+            constructors: vec![],
+            methods: vec![],
+            event: None,
+            base: None,
+        };
+        let window_header = Header {
+            stem: "window".into(),
+            path: PathBuf::from("window.h"),
+            namespace: "nativeapi".into(),
+            aliases: vec![],
+            enums: vec![],
+            structs: vec![],
+            classes: vec![window_class],
+            events: vec![],
+        };
+        let taskbar_header = Header {
+            stem: "window_taskbar".into(),
+            path: PathBuf::from("window_taskbar.h"),
+            namespace: "nativeapi".into(),
+            aliases: vec![],
+            enums: vec![],
+            structs: vec![],
+            classes: vec![taskbar_class],
+            events: vec![],
+        };
+        let api = Api {
+            headers: vec![window_header.clone(), taskbar_header],
+            diagnostics: vec![],
+            docs: Default::default(),
+        };
+        let origins = codegen_shared::naming::type_origins(&api);
+        let files = generate(
+            &api,
+            &window_header,
+            &origins,
+            std::path::Path::new("out"),
+            "native_",
+        );
+        let cpp = &files[1].contents;
+        assert!(cpp.contains("#if defined(NATIVEAPI_EXCLUDE_WINDOW_TASKBAR)"));
+        assert!(cpp.contains("return 0;"));
+        assert!(cpp.contains("#else"));
+        assert!(cpp.contains("#endif"));
     }
 
     #[test]

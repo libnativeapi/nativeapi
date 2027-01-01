@@ -438,7 +438,7 @@ fn generate_swift(api: &Api, header: &Header, origins: &TypeOrigins, prefix: &st
     }
 
     for item in &header.structs {
-        generate_swift_struct(&mut out, api, item, prefix);
+        generate_swift_struct(&mut out, api, header, origins, item, prefix);
     }
 
     for group in &header.events {
@@ -447,11 +447,11 @@ fn generate_swift(api: &Api, header: &Header, origins: &TypeOrigins, prefix: &st
 
     for class in &header.classes {
         if class.is_instance() {
-            generate_swift_handle_class(&mut out, api, class, prefix);
+            generate_swift_handle_class(&mut out, api, header, origins, class, prefix);
         } else if class.is_static() {
             emit!(out, "public enum {} {{", class.name);
             for method in &class.methods {
-                generate_swift_method(&mut out, api, class, method, prefix, "  ", None);
+                generate_swift_method(&mut out, api, header, origins, class, method, prefix, "  ", None);
             }
             emit!(out, "}}");
             emit!(out);
@@ -468,7 +468,7 @@ fn generate_swift(api: &Api, header: &Header, origins: &TypeOrigins, prefix: &st
             emit!(out, "  private init() {{}}");
             emit!(out);
             for method in &class.methods {
-                generate_swift_method(&mut out, api, class, method, prefix, "  ", None);
+                generate_swift_method(&mut out, api, header, origins, class, method, prefix, "  ", None);
             }
             generate_swift_listener(&mut out, api, class, prefix, "  ");
             emit!(out, "}}");
@@ -485,7 +485,7 @@ fn generate_swift(api: &Api, header: &Header, origins: &TypeOrigins, prefix: &st
 
 fn generate_swift_enum(out: &mut String, item: &Enum, prefix: &str) {
     let c_ty = c_type_name(prefix, &item.name);
-    if is_option_set(&item.name) {
+    if codegen_shared::naming::is_flags_enum(item) {
         generate_swift_option_set(out, item, &c_ty);
         return;
     }
@@ -513,13 +513,6 @@ fn generate_swift_enum(out: &mut String, item: &Enum, prefix: &str) {
     emit!(out, "  }}");
     emit!(out, "}}");
     emit!(out);
-}
-
-/// C++ declares `ModifierKey` as a bitmask with `operator|`; the IR keeps only
-/// the named bits, so Swift represents it as an `OptionSet` and keeps the same
-/// `init(raw:)` / `raw` conversion the other enums use.
-fn is_option_set(name: &str) -> bool {
-    name == "ModifierKey"
 }
 
 fn generate_swift_option_set(out: &mut String, item: &Enum, c_ty: &str) {
@@ -550,7 +543,14 @@ fn generate_swift_option_set(out: &mut String, item: &Enum, c_ty: &str) {
     emit!(out);
 }
 
-fn generate_swift_struct(out: &mut String, api: &Api, item: &Struct, prefix: &str) {
+fn generate_swift_struct(
+    out: &mut String,
+    api: &Api,
+    header: &Header,
+    origins: &TypeOrigins,
+    item: &Struct,
+    prefix: &str,
+) {
     let c_ty = c_type_name(prefix, &item.name);
     emit!(out, "public struct {} {{", item.name);
     for field in &item.fields {
@@ -635,7 +635,7 @@ fn generate_swift_struct(out: &mut String, api: &Api, item: &Struct, prefix: &st
         emit!(out, "extension {} {{", item.name);
         for method in &item.methods {
             let receiver = (!method.is_static).then(|| "self.toRaw()".to_string());
-            generate_swift_method(out, api, &class, method, prefix, "  ", receiver);
+            generate_swift_method(out, api, header, origins, &class, method, prefix, "  ", receiver);
         }
         for constant in &item.constants {
             let c_name = format!(
@@ -791,7 +791,14 @@ fn generate_swift_callback_box(out: &mut String, arity: usize) {
 // Classes
 // ---------------------------------------------------------------------------
 
-fn generate_swift_handle_class(out: &mut String, api: &Api, class: &Class, prefix: &str) {
+fn generate_swift_handle_class(
+    out: &mut String,
+    api: &Api,
+    header: &Header,
+    origins: &TypeOrigins,
+    class: &Class,
+    prefix: &str,
+) {
     let free = c_free_symbol(prefix, &class.name);
     let superclass = class.base.as_deref().unwrap_or("NativeHandleObject");
     emit!(out, "/// Owned handle to a native `{}`.", class.name);
@@ -805,7 +812,7 @@ fn generate_swift_handle_class(out: &mut String, api: &Api, class: &Class, prefi
     for method in &class.methods {
         let receiver =
             (class.is_instance() && !method.is_static).then(|| "nativeHandle".to_string());
-        generate_swift_method(out, api, class, method, prefix, "  ", receiver);
+        generate_swift_method(out, api, header, origins, class, method, prefix, "  ", receiver);
     }
 
     if class.native_object {
@@ -853,12 +860,16 @@ fn generate_swift_constructor(
 fn generate_swift_method(
     out: &mut String,
     api: &Api,
+    header: &Header,
+    origins: &TypeOrigins,
     class: &Class,
     method: &Method,
     prefix: &str,
     indent: &str,
     receiver: Option<String>,
 ) {
+    let exclude_guards =
+        codegen_shared::naming::method_optional_exclude_guards(method, &header.stem, origins);
     let shape = method_shape(class, method);
     let declaration = method_declaration(class, method, &shape);
     let body_indent = format!("{indent}  ");
@@ -868,6 +879,14 @@ fn generate_swift_method(
         ""
     };
 
+    if !exclude_guards.is_empty() {
+        let cond = exclude_guards
+            .iter()
+            .map(|guard| format!("!{guard}"))
+            .collect::<Vec<_>>()
+            .join(" && ");
+        emit!(out, "{indent}#if {cond}");
+    }
     emit!(out, "{indent}public {override_kw}{declaration} {{");
     if class.name == "Application" && (method.name == "Run" || method.name == "RunWithWindow") {
         emit!(out, "{body_indent}native_swift_install_main_queue()");
@@ -898,6 +917,9 @@ fn generate_swift_method(
     );
 
     emit!(out, "{indent}}}");
+    if !exclude_guards.is_empty() {
+        emit!(out, "{indent}#endif");
+    }
     emit!(out);
 }
 
@@ -1911,7 +1933,7 @@ pub fn reference(
             })
         }
         fn enum_head(&mut self, item: &Enum) -> Option<(String, String)> {
-            let decl = if is_option_set(&item.name) {
+            let decl = if codegen_shared::naming::is_flags_enum(item) {
                 format!("struct {}: OptionSet", item.name)
             } else {
                 format!("enum {}: CInt", item.name)
@@ -1919,7 +1941,7 @@ pub fn reference(
             Some((item.name.clone(), decl))
         }
         fn enum_variant(&mut self, item: &Enum, variant: &EnumVariant) -> Option<(String, String)> {
-            if is_option_set(&item.name) {
+            if codegen_shared::naming::is_flags_enum(item) {
                 if variant.value == 0 {
                     return None;
                 }
@@ -2110,9 +2132,27 @@ mod tests {
     }
 
     #[test]
-    fn modifier_key_is_an_option_set() {
-        assert!(is_option_set("ModifierKey"));
-        assert!(!is_option_set("TitleBarStyle"));
+    fn swift_emits_option_sets_for_bitmasks_only() {
+        for (name, values, expected) in [
+            ("ModifierKey", [0, 1, 2, 4], "struct ModifierKey: OptionSet"),
+            ("BarcodeFormat", [1, 2, 4, 8], "struct BarcodeFormat: OptionSet"),
+            ("TitleBarStyle", [0, 1, 2, 3], "enum TitleBarStyle: CInt"),
+        ] {
+            let item = Enum {
+                name: name.into(),
+                qualified_name: format!("nativeapi::{name}"),
+                variants: values
+                    .into_iter()
+                    .map(|value| EnumVariant {
+                        name: format!("Case{value}"),
+                        value,
+                    })
+                    .collect(),
+            };
+            let mut out = String::new();
+            generate_swift_enum(&mut out, &item, "native_");
+            assert!(out.contains(expected), "{out}");
+        }
     }
 
     #[test]
@@ -2194,5 +2234,65 @@ mod tests {
         );
 
         let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn methods_referencing_optional_modules_emit_swift_exclude_guards() {
+        use std::path::PathBuf;
+
+        let mut window_class = instance_class("Window");
+        window_class.methods.push(Method {
+            name: "GetTaskbar".into(),
+            return_type: TypeRef::Object {
+                name: "WindowTaskbar".into(),
+                qualified_name: "nativeapi::WindowTaskbar".into(),
+                shared: true,
+            },
+            params: vec![],
+            is_const: true,
+            is_static: false,
+        });
+        let taskbar_class = instance_class("WindowTaskbar");
+        let window_header = Header {
+            stem: "window".into(),
+            path: PathBuf::from("window.h"),
+            namespace: "nativeapi".into(),
+            aliases: vec![],
+            enums: vec![],
+            structs: vec![],
+            classes: vec![window_class],
+            events: vec![],
+        };
+        let taskbar_header = Header {
+            stem: "window_taskbar".into(),
+            path: PathBuf::from("window_taskbar.h"),
+            namespace: "nativeapi".into(),
+            aliases: vec![],
+            enums: vec![],
+            structs: vec![],
+            classes: vec![taskbar_class],
+            events: vec![],
+        };
+        let api = Api {
+            headers: vec![window_header.clone(), taskbar_header],
+            diagnostics: vec![],
+            docs: Default::default(),
+        };
+        let origins = codegen_shared::naming::type_origins(&api);
+        let mut out = String::new();
+        generate_swift_method(
+            &mut out,
+            &api,
+            &window_header,
+            &origins,
+            &window_header.classes[0],
+            &window_header.classes[0].methods[0],
+            "native_",
+            "  ",
+            Some("self.nativeHandle".into()),
+        );
+        assert!(out.contains("#if !NATIVEAPI_EXCLUDE_WINDOW_TASKBAR"));
+        assert!(out.contains("public var taskbar: WindowTaskbar?"));
+        assert!(out.contains("#endif"));
     }
 }

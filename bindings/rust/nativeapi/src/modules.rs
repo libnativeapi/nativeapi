@@ -58,6 +58,7 @@ pub mod screen_capturer;
 pub mod screen_recorder;
 pub mod scroll_view;
 pub mod secure_storage;
+pub mod sensor_manager;
 pub mod share_manager;
 pub mod shortcut;
 pub mod shortcut_manager;
@@ -133,6 +134,7 @@ pub use screen_capturer::{ViewCaptureRequestId, ViewCaptureMethod, ViewCapturePi
 pub use screen_recorder::{ScreenRecordingState, ScreenRecordingOptions, ScreenRecordingEvent, ScreenRecorder, ScreenRecorderRef};
 pub use scroll_view::{ScrollView, ScrollViewRef};
 pub use secure_storage::{SecureStorageAccessibility, SecureStorageStatus, SecureReadResult, SecureStorage, SecureStorageRef};
+pub use sensor_manager::{SensorType, SensorSamplingRate, SensorEvent, SensorManager};
 pub use share_manager::{ShareStatus, ShareContent, ShareResult, ShareManager};
 pub use shortcut::{ShortcutId, ShortcutScope, ShortcutOptions, ShortcutEvent, Shortcut, ShortcutRef};
 pub use shortcut_manager::{ShortcutManager};

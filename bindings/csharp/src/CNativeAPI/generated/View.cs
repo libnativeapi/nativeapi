@@ -205,7 +205,7 @@ public struct native_control_measure_options_t
     public double font_size;
     public int font_weight;
     public byte italic;
-    public byte checked;
+    public byte @checked;
     public int selected_index;
 }
 
@@ -232,7 +232,7 @@ public struct native_view_interaction_state_t
     public int disabled;
     public int focused;
     public int window_focused;
-    public int checked;
+    public int @checked;
     public int selected;
 }
 

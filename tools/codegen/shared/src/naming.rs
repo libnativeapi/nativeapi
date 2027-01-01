@@ -57,6 +57,46 @@ pub fn header_dependencies(header: &Header, origins: &TypeOrigins) -> Vec<String
     deps
 }
 
+/// Optional desktop-only modules commonly excluded on mobile builds via
+/// `NATIVEAPI_EXCLUDE_MODULES`. When a kept module exposes a method referencing
+/// a type owned by one of these modules, generators guard that method behind
+/// `NATIVEAPI_EXCLUDE_<UPPER>` so excluding the module still compiles and links.
+pub const OPTIONAL_EXCLUDABLE_MODULES: &[&str] = &[
+    "tray_icon",
+    "tray_manager",
+    "window_taskbar",
+    "launch_at_login",
+    "screen_capturer",
+    "screen_recorder",
+    "audio_capturer",
+];
+
+/// Returns sorted, unique `NATIVEAPI_EXCLUDE_<UPPER>` macro names for any
+/// optional desktop-only module referenced by `method` outside `current_stem`.
+pub fn method_optional_exclude_guards(
+    method: &Method,
+    current_stem: &str,
+    origins: &TypeOrigins,
+) -> Vec<String> {
+    let mut guards = Vec::new();
+    let types = std::iter::once(&method.return_type)
+        .chain(method.params.iter().map(|param| &param.ty));
+    for ty in types {
+        for name in ty.named_types() {
+            if let Some(stem) = origins.get(name) {
+                if stem != current_stem && OPTIONAL_EXCLUDABLE_MODULES.contains(&stem.as_str()) {
+                    let guard = format!("NATIVEAPI_EXCLUDE_{}", stem.to_ascii_uppercase());
+                    if !guards.contains(&guard) {
+                        guards.push(guard);
+                    }
+                }
+            }
+        }
+    }
+    guards.sort();
+    guards
+}
+
 /// Named types this header references but does not declare itself.
 pub fn foreign_types(header: &Header, origins: &TypeOrigins) -> Vec<String> {
     let mut names: Vec<String> = referenced_types(header)
@@ -999,6 +1039,47 @@ mod tests {
         assert!(owns_c_memory(&TypeRef::Bytes));
         assert!(callback_has_payload(&[TypeRef::Bytes]));
         assert!(callback_has_payload(&[TypeRef::Bool, TypeRef::Bytes]));
+    }
+
+    #[test]
+    fn collects_optional_exclude_guards_for_foreign_desktop_types() {
+        let mut origins = super::TypeOrigins::new();
+        origins.insert("Window".into(), "window".into());
+        origins.insert("WindowTaskbar".into(), "window_taskbar".into());
+        origins.insert("TrayIcon".into(), "tray_icon".into());
+
+        let m = Method {
+            name: "Attach".into(),
+            return_type: TypeRef::Object {
+                name: "WindowTaskbar".into(),
+                qualified_name: "nativeapi::WindowTaskbar".into(),
+                shared: true,
+            },
+            params: vec![Param {
+                name: "icon".into(),
+                ty: TypeRef::Object {
+                    name: "TrayIcon".into(),
+                    qualified_name: "nativeapi::TrayIcon".into(),
+                    shared: true,
+                },
+                has_default: false,
+            }],
+            is_const: false,
+            is_static: false,
+        };
+
+        assert_eq!(
+            super::method_optional_exclude_guards(&m, "window", &origins),
+            vec![
+                "NATIVEAPI_EXCLUDE_TRAY_ICON".to_string(),
+                "NATIVEAPI_EXCLUDE_WINDOW_TASKBAR".to_string(),
+            ]
+        );
+        // Types belonging to the current stem do not emit self-guards.
+        assert_eq!(
+            super::method_optional_exclude_guards(&m, "window_taskbar", &origins),
+            vec!["NATIVEAPI_EXCLUDE_TRAY_ICON".to_string()]
+        );
     }
 }
 

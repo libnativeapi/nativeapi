@@ -310,6 +310,26 @@ class native_location_event_t(Structure):
     pass
 
 
+class native_sensor_event_vector_t(Structure):
+    pass
+
+
+class native_sensor_event_proximity_t(Structure):
+    pass
+
+
+class native_sensor_event_scalar_t(Structure):
+    pass
+
+
+class native_sensor_event_data_t(Union):
+    pass
+
+
+class native_sensor_event_t(Structure):
+    pass
+
+
 class native_notification_permission_options_t(Structure):
     pass
 
@@ -1321,6 +1341,11 @@ native_screen_recording_event_callback_t = CFUNCTYPE(
     POINTER(native_screen_recording_event_t),
     c_void_p,
 )
+native_sensor_event_callback_t = CFUNCTYPE(
+    None,
+    POINTER(native_sensor_event_t),
+    c_void_p,
+)
 native_shortcut_event_callback_t = CFUNCTYPE(
     None,
     POINTER(native_shortcut_event_t),
@@ -1724,6 +1749,29 @@ native_location_event_data_t._fields_ = [
 native_location_event_t._fields_ = [
     ("type", c_int),
     ("data", native_location_event_data_t),
+]
+native_sensor_event_vector_t._fields_ = [
+    ("x", c_double),
+    ("y", c_double),
+    ("z", c_double),
+]
+native_sensor_event_proximity_t._fields_ = [
+    ("is_near", c_bool),
+    ("distance_cm", c_double),
+]
+native_sensor_event_scalar_t._fields_ = [
+    ("value", c_double),
+]
+native_sensor_event_data_t._fields_ = [
+    ("vector", native_sensor_event_vector_t),
+    ("proximity", native_sensor_event_proximity_t),
+    ("scalar", native_sensor_event_scalar_t),
+]
+native_sensor_event_t._fields_ = [
+    ("type", c_int),
+    ("sensor_type", c_int),
+    ("sensor_timestamp_ns", c_longlong),
+    ("data", native_sensor_event_data_t),
 ]
 native_notification_permission_options_t._fields_ = [
     ("allow_alert", c_bool),
@@ -3136,6 +3184,19 @@ native_location_manager_reverse_geocode = function("native_location_manager_reve
 native_location_manager_geocode_address = function("native_location_manager_geocode_address", None, [c_char_p, c_char_p, native_callback_geocode_session_payload_t, c_void_p, native_release_user_data_t])
 native_location_manager_add_listener = function("native_location_manager_add_listener", c_uint64, [native_location_event_callback_t, c_void_p, native_release_user_data_t])
 native_location_manager_remove_listener = function("native_location_manager_remove_listener", c_bool, [c_uint64])
+
+# sensor_manager.h
+
+native_sensor_manager_is_supported = function("native_sensor_manager_is_supported", c_bool, [])
+native_sensor_manager_is_sensor_available = function("native_sensor_manager_is_sensor_available", c_bool, [c_int])
+native_sensor_manager_start_sensor = function("native_sensor_manager_start_sensor", c_bool, [c_int, c_int])
+native_sensor_manager_stop_sensor = function("native_sensor_manager_stop_sensor", c_bool, [c_int])
+native_sensor_manager_stop_all_sensors = function("native_sensor_manager_stop_all_sensors", None, [])
+native_sensor_manager_is_sensor_active = function("native_sensor_manager_is_sensor_active", c_bool, [c_int])
+native_sensor_manager_set_proximity_screen_off_enabled = function("native_sensor_manager_set_proximity_screen_off_enabled", c_bool, [c_bool])
+native_sensor_manager_is_proximity_screen_off_enabled = function("native_sensor_manager_is_proximity_screen_off_enabled", c_bool, [])
+native_sensor_manager_add_listener = function("native_sensor_manager_add_listener", c_uint64, [native_sensor_event_callback_t, c_void_p, native_release_user_data_t])
+native_sensor_manager_remove_listener = function("native_sensor_manager_remove_listener", c_bool, [c_uint64])
 
 # launch_at_login.h
 

@@ -279,6 +279,8 @@ extension DeviceInfo {
       return "macOS"
     #elseif os(iOS)
       return "iOS"
+    #elseif os(Android)
+      return "Android"
     #elseif os(Windows)
       return "Windows"
     #elseif os(Linux)

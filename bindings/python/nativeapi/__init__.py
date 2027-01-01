@@ -410,6 +410,15 @@ from .secure_storage import (
     SecureStorageAccessibility,
     SecureStorageStatus,
 )
+from .sensor_manager import (
+    SensorEvent,
+    SensorManager,
+    SensorProximityEvent,
+    SensorSamplingRate,
+    SensorScalarEvent,
+    SensorType,
+    SensorVectorEvent,
+)
 from .share_manager import (
     ShareContent,
     ShareManager,
@@ -938,6 +947,13 @@ __all__ = [
     "SecureStorage",
     "SecureStorageAccessibility",
     "SecureStorageStatus",
+    "SensorEvent",
+    "SensorManager",
+    "SensorProximityEvent",
+    "SensorSamplingRate",
+    "SensorScalarEvent",
+    "SensorType",
+    "SensorVectorEvent",
     "Separator",
     "SeparatorOrientation",
     "ShareContent",

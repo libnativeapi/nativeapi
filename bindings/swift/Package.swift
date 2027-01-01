@@ -223,7 +223,13 @@ func sourceStem(_ rel: String) -> (stem: String, kind: String) {
 }
 
 let includeModules = parseModuleList("NATIVEAPI_INCLUDE_MODULES")
-let excludeModules = parseModuleList("NATIVEAPI_EXCLUDE_MODULES")
+// Keep the optional mobile preset in sync with core/src/CMakeLists.txt.
+let mobilePreset = ProcessInfo.processInfo.environment["NATIVEAPI_MOBILE_PRESET"]?
+  .trimmingCharacters(in: .whitespacesAndNewlines).uppercased() ?? ""
+let mobileExcludes = ["tray_icon", "tray_manager", "window_taskbar", "launch_at_login",
+                      "screen_capturer", "screen_recorder", "audio_capturer"]
+let excludeModules = deduplicated(parseModuleList("NATIVEAPI_EXCLUDE_MODULES")
+  + (["1", "ON", "TRUE", "YES"].contains(mobilePreset) ? mobileExcludes : []))
 let excludeSet = Set(excludeModules)
 
 var sharedCxxSettings: [CXXSetting] = [
@@ -388,11 +394,15 @@ let iosLinkerSettings: [LinkerSetting] = {
     "MediaPlayer",
     "CoreBluetooth",
     "BackgroundTasks",
+    "UniformTypeIdentifiers",
   ]
   func isModuleIncluded(_ stem: String) -> Bool {
     if excludeSet.contains(stem) { return false }
     if includeModules.isEmpty { return true }
     return includeModules.contains(stem)
+  }
+  if isModuleIncluded("sensor_manager") {
+    extraFrameworks.append("CoreMotion")
   }
   if isModuleIncluded("haptics") {
     extraFrameworks.append("CoreHaptics")

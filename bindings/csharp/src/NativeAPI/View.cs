@@ -837,7 +837,7 @@ public struct ControlMeasureOptions
 
     internal static ControlMeasureOptions FromRaw(in native_control_measure_options_t raw)
     {
-        return new ControlMeasureOptions((ControlKind)raw.kind, Marshal.PtrToStringUTF8(raw.text), Marshal.PtrToStringUTF8(raw.font_family), raw.font_size, raw.font_weight, raw.italic != 0, raw.checked != 0, raw.selected_index);
+        return new ControlMeasureOptions((ControlKind)raw.kind, Marshal.PtrToStringUTF8(raw.text), Marshal.PtrToStringUTF8(raw.font_family), raw.font_size, raw.font_weight, raw.italic != 0, raw.@checked != 0, raw.selected_index);
     }
 
     internal native_control_measure_options_t ToRaw()
@@ -849,7 +849,7 @@ public struct ControlMeasureOptions
         raw.font_size = FontSize;
         raw.font_weight = FontWeight;
         raw.italic = (byte)(Italic ? 1 : 0);
-        raw.checked = (byte)(Checked ? 1 : 0);
+        raw.@checked = (byte)(Checked ? 1 : 0);
         raw.selected_index = SelectedIndex;
         return raw;
     }
@@ -939,7 +939,7 @@ public struct ViewInteractionState
 
     internal static ViewInteractionState FromRaw(in native_view_interaction_state_t raw)
     {
-        return new ViewInteractionState((ViewStateValue)raw.hovered, (ViewStateValue)raw.pressed, (ViewStateValue)raw.disabled, (ViewStateValue)raw.focused, (ViewStateValue)raw.window_focused, (ViewStateValue)raw.checked, (ViewStateValue)raw.selected);
+        return new ViewInteractionState((ViewStateValue)raw.hovered, (ViewStateValue)raw.pressed, (ViewStateValue)raw.disabled, (ViewStateValue)raw.focused, (ViewStateValue)raw.window_focused, (ViewStateValue)raw.@checked, (ViewStateValue)raw.selected);
     }
 
     internal native_view_interaction_state_t ToRaw()
@@ -950,7 +950,7 @@ public struct ViewInteractionState
         raw.disabled = (int)Disabled;
         raw.focused = (int)Focused;
         raw.window_focused = (int)WindowFocused;
-        raw.checked = (int)Checked;
+        raw.@checked = (int)Checked;
         raw.selected = (int)Selected;
         return raw;
     }

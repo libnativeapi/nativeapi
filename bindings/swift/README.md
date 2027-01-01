@@ -1,6 +1,6 @@
 # nativeapi for Swift
 
-Native desktop APIs for Swift on macOS, Windows and Linux, backed by the libnativeapi C ABI.
+Native APIs for Swift on macOS, Windows, Linux, iOS and Android, backed by the libnativeapi C ABI.
 The generated API covers windows, views, menus, tray icons, displays, keyboard,
 dialogs, preferences, storage and the other APIs currently exposed by the C ABI.
 
@@ -100,6 +100,27 @@ NATIVEAPI_EXCLUDE_MODULES="keyboard_monitor" swift build
 Excluded modules are omitted from `CNativeAPI` and `NativeAPI`, and define
 `NATIVEAPI_EXCLUDE_<UPPER_NAME>` for both C/C++ and Swift.
 
+## Build for iOS and Android
+
+From `bindings/swift`, select the iOS SDK with Xcode or use an installed Swift
+SDK for Android. For example, these commands build for an Apple Silicon
+simulator and an arm64 Android device.
+
+```bash
+NATIVEAPI_MOBILE_PRESET=1 swift build --triple arm64-apple-ios15.0-simulator \
+  --sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)"
+NATIVEAPI_MOBILE_PRESET=1 swift build --swift-sdk aarch64-unknown-linux-android23
+```
+
+The optional preset adds `tray_icon`, `tray_manager`, `window_taskbar`,
+`launch_at_login`, `screen_capturer`, `screen_recorder` and `audio_capturer` to
+the exclusion list. For OpenHarmony, pass the same environment to
+`scripts/build-ohos.sh` and the CMake configure step.
+
+Android hosts that drive their own UI loop should call
+`Application.shared.installMainQueue()` on the UI thread after its `ALooper`
+is ready. Create `RunLoopTimer` instances on that thread as well.
+
 ## Build for WASI (and Browser)
 
 `Package.swift` selects the platform implementation target via SwiftPM target
@@ -146,6 +167,21 @@ thread before using NativeAPI. Attach the `UIAbilityContext` with
 
 This workflow uses the Static Linux SDK for Swift objects and the HarmonyOS
 NDK for the native host. The desktop SwiftPM workflow above uses the host SDK.
+
+To compare the Swift binding against the OpenHarmony `text-metrics` smoke
+test, measure on the UI thread once the window and its content are attached.
+This calls the native C ABI directly. Compare the output with the first
+label in the smoke test, using the same device and font scale.
+
+```swift
+import NativeAPI
+
+let options = TextLayoutOptions(
+  fontSize: 13, fontWeight: 400, italic: false, maxWidth: 124, lineLimit: 2,
+  lineHeight: 0, lineSpacing: 0, tracking: 0, scaleFactor: 0, textAlignment: .start)
+let metrics = NativeAPI.View.measureTextLayout("First line\nSecond line", options: options)
+print(metrics.valid, metrics.lineCount, metrics.firstBaseline, metrics.lastBaseline)
+```
 
 ## API conventions
 

@@ -904,7 +904,7 @@
         },
         "swift": {
           "name": "BarcodeFormat",
-          "signature": "enum BarcodeFormat: CInt"
+          "signature": "struct BarcodeFormat: OptionSet"
         }
       },
       "members": [
@@ -942,10 +942,6 @@
             "rust": {
               "name": "BarcodeFormat::Unknown",
               "signature": "Unknown = 0"
-            },
-            "swift": {
-              "name": "unknown",
-              "signature": "case unknown = 0"
             }
           }
         },
@@ -986,7 +982,7 @@
             },
             "swift": {
               "name": "qrCode",
-              "signature": "case qrCode = 1"
+              "signature": "static let qrCode: BarcodeFormat = 1"
             }
           }
         },
@@ -1027,7 +1023,7 @@
             },
             "swift": {
               "name": "aztec",
-              "signature": "case aztec = 2"
+              "signature": "static let aztec: BarcodeFormat = 2"
             }
           }
         },
@@ -1068,7 +1064,7 @@
             },
             "swift": {
               "name": "dataMatrix",
-              "signature": "case dataMatrix = 4"
+              "signature": "static let dataMatrix: BarcodeFormat = 4"
             }
           }
         },
@@ -1109,7 +1105,7 @@
             },
             "swift": {
               "name": "pdf417",
-              "signature": "case pdf417 = 8"
+              "signature": "static let pdf417: BarcodeFormat = 8"
             }
           }
         },
@@ -1150,7 +1146,7 @@
             },
             "swift": {
               "name": "code128",
-              "signature": "case code128 = 16"
+              "signature": "static let code128: BarcodeFormat = 16"
             }
           }
         },
@@ -1191,7 +1187,7 @@
             },
             "swift": {
               "name": "code39",
-              "signature": "case code39 = 32"
+              "signature": "static let code39: BarcodeFormat = 32"
             }
           }
         },
@@ -1232,7 +1228,7 @@
             },
             "swift": {
               "name": "code93",
-              "signature": "case code93 = 64"
+              "signature": "static let code93: BarcodeFormat = 64"
             }
           }
         },
@@ -1273,7 +1269,7 @@
             },
             "swift": {
               "name": "codabar",
-              "signature": "case codabar = 128"
+              "signature": "static let codabar: BarcodeFormat = 128"
             }
           }
         },
@@ -1314,7 +1310,7 @@
             },
             "swift": {
               "name": "ean13",
-              "signature": "case ean13 = 256"
+              "signature": "static let ean13: BarcodeFormat = 256"
             }
           }
         },
@@ -1355,7 +1351,7 @@
             },
             "swift": {
               "name": "ean8",
-              "signature": "case ean8 = 512"
+              "signature": "static let ean8: BarcodeFormat = 512"
             }
           }
         },
@@ -1396,7 +1392,7 @@
             },
             "swift": {
               "name": "itf",
-              "signature": "case itf = 1024"
+              "signature": "static let itf: BarcodeFormat = 1024"
             }
           }
         },
@@ -1437,7 +1433,7 @@
             },
             "swift": {
               "name": "upcA",
-              "signature": "case upcA = 2048"
+              "signature": "static let upcA: BarcodeFormat = 2048"
             }
           }
         },
@@ -1478,7 +1474,7 @@
             },
             "swift": {
               "name": "upcE",
-              "signature": "case upcE = 4096"
+              "signature": "static let upcE: BarcodeFormat = 4096"
             }
           }
         }

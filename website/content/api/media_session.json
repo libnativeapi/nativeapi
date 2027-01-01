@@ -1625,7 +1625,7 @@
             },
             "csharp": {
               "name": "MediaSessionEvent.MediaRemoteCommand",
-              "signature": "public sealed record MediaRemoteCommand(MediaRemoteCommand Command, double SeekPositionSeconds) : MediaSessionEvent;"
+              "signature": "public sealed record MediaRemoteCommand(NativeAPI.MediaRemoteCommand Command, double SeekPositionSeconds) : MediaSessionEvent;"
             },
             "dart": {
               "name": "MediaRemoteCommandEvent",
@@ -1667,7 +1667,7 @@
             },
             "csharp": {
               "name": "Command",
-              "signature": "MediaRemoteCommand Command"
+              "signature": "NativeAPI.MediaRemoteCommand Command"
             },
             "dart": {
               "name": "command",

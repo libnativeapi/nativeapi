@@ -1910,6 +1910,77 @@ class LocationManager {
   bool removeListener(ListenerId listenerId) => unsupported();
 }
 
+sealed class SensorEvent {
+  const SensorEvent();
+
+  SensorType get sensorType;
+  int get sensorTimestampNs;
+}
+
+final class SensorVectorEvent extends SensorEvent {
+  const SensorVectorEvent({
+    required this.sensorType,
+    required this.sensorTimestampNs,
+    required this.x,
+    required this.y,
+    required this.z,
+  });
+
+  @override
+  final SensorType sensorType;
+  @override
+  final int sensorTimestampNs;
+  final double x;
+  final double y;
+  final double z;
+}
+
+final class SensorProximityEvent extends SensorEvent {
+  const SensorProximityEvent({
+    required this.sensorType,
+    required this.sensorTimestampNs,
+    required this.isNear,
+    required this.distanceCm,
+  });
+
+  @override
+  final SensorType sensorType;
+  @override
+  final int sensorTimestampNs;
+  final bool isNear;
+  final double distanceCm;
+}
+
+final class SensorScalarEvent extends SensorEvent {
+  const SensorScalarEvent({
+    required this.sensorType,
+    required this.sensorTimestampNs,
+    required this.value,
+  });
+
+  @override
+  final SensorType sensorType;
+  @override
+  final int sensorTimestampNs;
+  final double value;
+}
+
+class SensorManager {
+  const SensorManager._();
+  static const SensorManager instance = SensorManager._();
+  bool isSupported() => unsupported();
+  bool isSensorAvailable(SensorType type) => unsupported();
+  bool startSensor(SensorType type, SensorSamplingRate rate) => unsupported();
+  bool stopSensor(SensorType type) => unsupported();
+  void stopAllSensors() => unsupported();
+  bool isSensorActive(SensorType type) => unsupported();
+  bool setProximityScreenOffEnabled(bool isEnabled) => unsupported();
+  bool isProximityScreenOffEnabled() => unsupported();
+  ListenerId addListener(FutureOr<void> Function(SensorEvent) callback) =>
+      unsupported();
+  bool removeListener(ListenerId listenerId) => unsupported();
+}
+
 class LaunchAtLogin {
   LaunchAtLogin.fromHandle(this.nativeHandle);
   LaunchAtLogin.borrowed(this.nativeHandle);

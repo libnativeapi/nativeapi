@@ -88,13 +88,13 @@ public abstract record MediaSessionEvent
 {
     private MediaSessionEvent() { }
 
-    public sealed record MediaRemoteCommand(MediaRemoteCommand Command, double SeekPositionSeconds) : MediaSessionEvent;
+    public sealed record MediaRemoteCommand(NativeAPI.MediaRemoteCommand Command, double SeekPositionSeconds) : MediaSessionEvent;
 
     internal static MediaSessionEvent? FromRaw(in native_media_session_event_t raw)
     {
         switch (raw.type)
         {
-            case 0: return new MediaRemoteCommand((MediaRemoteCommand)raw.data.media_remote_command.command, raw.data.media_remote_command.seek_position_seconds);
+            case 0: return new MediaRemoteCommand((NativeAPI.MediaRemoteCommand)raw.data.media_remote_command.command, raw.data.media_remote_command.seek_position_seconds);
             default: return null;
         }
     }

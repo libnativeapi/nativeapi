@@ -4,45 +4,34 @@
 
 import CNativeAPI
 
-public enum BarcodeFormat: CInt {
-  case unknown = 0
-  case qrCode = 1
-  case aztec = 2
-  case dataMatrix = 4
-  case pdf417 = 8
-  case code128 = 16
-  case code39 = 32
-  case code93 = 64
-  case codabar = 128
-  case ean13 = 256
-  case ean8 = 512
-  case itf = 1024
-  case upcA = 2048
-  case upcE = 4096
+public struct BarcodeFormat: OptionSet, Sendable {
+  public let rawValue: UInt32
+
+  public init(rawValue: UInt32) {
+    self.rawValue = rawValue
+  }
 
   init(raw: native_barcode_format_t) {
-    switch raw {
-    case NATIVE_BARCODE_FORMAT_UNKNOWN: self = .unknown
-    case NATIVE_BARCODE_FORMAT_QR_CODE: self = .qrCode
-    case NATIVE_BARCODE_FORMAT_AZTEC: self = .aztec
-    case NATIVE_BARCODE_FORMAT_DATA_MATRIX: self = .dataMatrix
-    case NATIVE_BARCODE_FORMAT_PDF417: self = .pdf417
-    case NATIVE_BARCODE_FORMAT_CODE128: self = .code128
-    case NATIVE_BARCODE_FORMAT_CODE39: self = .code39
-    case NATIVE_BARCODE_FORMAT_CODE93: self = .code93
-    case NATIVE_BARCODE_FORMAT_CODABAR: self = .codabar
-    case NATIVE_BARCODE_FORMAT_EAN13: self = .ean13
-    case NATIVE_BARCODE_FORMAT_EAN8: self = .ean8
-    case NATIVE_BARCODE_FORMAT_ITF: self = .itf
-    case NATIVE_BARCODE_FORMAT_UPC_A: self = .upcA
-    case NATIVE_BARCODE_FORMAT_UPC_E: self = .upcE
-    default: self = .unknown
-    }
+    self.init(rawValue: numericCast(raw.rawValue))
   }
 
   var raw: native_barcode_format_t {
-    native_barcode_format_t(rawValue: numericCast(self.rawValue))
+    native_barcode_format_t(rawValue: numericCast(rawValue))
   }
+
+  public static let qrCode = BarcodeFormat(rawValue: 1)
+  public static let aztec = BarcodeFormat(rawValue: 2)
+  public static let dataMatrix = BarcodeFormat(rawValue: 4)
+  public static let pdf417 = BarcodeFormat(rawValue: 8)
+  public static let code128 = BarcodeFormat(rawValue: 16)
+  public static let code39 = BarcodeFormat(rawValue: 32)
+  public static let code93 = BarcodeFormat(rawValue: 64)
+  public static let codabar = BarcodeFormat(rawValue: 128)
+  public static let ean13 = BarcodeFormat(rawValue: 256)
+  public static let ean8 = BarcodeFormat(rawValue: 512)
+  public static let itf = BarcodeFormat(rawValue: 1024)
+  public static let upcA = BarcodeFormat(rawValue: 2048)
+  public static let upcE = BarcodeFormat(rawValue: 4096)
 }
 
 public enum BarcodeScanStatus: CInt {

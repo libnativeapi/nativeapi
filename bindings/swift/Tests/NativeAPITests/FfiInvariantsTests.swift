@@ -9,11 +9,22 @@ import XCTest
   import Glibc
 #elseif canImport(Musl)
   import Musl
+#elseif canImport(Android)
+  import Android
 #endif
 
 @testable import NativeAPI
 
 final class FfiInvariantsTests: XCTestCase {
+  #if !NATIVEAPI_EXCLUDE_BARCODE_SCANNER
+  func testBarcodeFormatsPreserveCombinedBits() {
+    let formats: BarcodeFormat = [.qrCode, .code128, .ean13]
+    XCTAssertEqual(formats.rawValue, 1 | 16 | 256)
+    XCTAssertEqual(BarcodeFormat(raw: formats.raw), formats)
+    XCTAssertFalse(formats.contains(.aztec))
+  }
+  #endif
+
   func testStringListPreservesNullEntriesAsEmptyString() {
     // C16 regression: NULL elements in native_string_list_t represent "" and
     // must not be dropped via compactMap.

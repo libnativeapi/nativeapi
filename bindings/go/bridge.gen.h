@@ -64,6 +64,15 @@ static inline char* go_native_location_event_t_failed_Message(const native_locat
 extern void goEvent_native_location_event_t(uintptr_t handle, native_location_event_t* event);
 static inline void go_native_location_event_callback_t(const native_location_event_t* event, void* data) { if (!data || !event) return; goEvent_native_location_event_t(*(uintptr_t*)data, (native_location_event_t*)event); }
 static inline native_location_event_callback_t go_get_native_location_event_callback_t(void) { return go_native_location_event_callback_t; }
+static inline double go_native_sensor_event_t_vector_X(const native_sensor_event_t* event) { return event->data.vector.x; }
+static inline double go_native_sensor_event_t_vector_Y(const native_sensor_event_t* event) { return event->data.vector.y; }
+static inline double go_native_sensor_event_t_vector_Z(const native_sensor_event_t* event) { return event->data.vector.z; }
+static inline bool go_native_sensor_event_t_proximity_IsNear(const native_sensor_event_t* event) { return event->data.proximity.is_near; }
+static inline double go_native_sensor_event_t_proximity_DistanceCm(const native_sensor_event_t* event) { return event->data.proximity.distance_cm; }
+static inline double go_native_sensor_event_t_scalar_Value(const native_sensor_event_t* event) { return event->data.scalar.value; }
+extern void goEvent_native_sensor_event_t(uintptr_t handle, native_sensor_event_t* event);
+static inline void go_native_sensor_event_callback_t(const native_sensor_event_t* event, void* data) { if (!data || !event) return; goEvent_native_sensor_event_t(*(uintptr_t*)data, (native_sensor_event_t*)event); }
+static inline native_sensor_event_callback_t go_get_native_sensor_event_callback_t(void) { return go_native_sensor_event_callback_t; }
 static inline char* go_native_notification_event_t_activated_Argument(const native_notification_event_t* event) { return event->data.activated.argument; }
 static inline char* go_native_notification_event_t_activated_Tag(const native_notification_event_t* event) { return event->data.activated.tag; }
 static inline int go_native_notification_event_t_activated_ActionIndex(const native_notification_event_t* event) { return event->data.activated.action_index; }
