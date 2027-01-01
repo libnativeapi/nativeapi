@@ -324,7 +324,7 @@ class FontMatchResult {
           _listEquals(other.glyphFallbackFamilies, glyphFallbackFamilies));
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     status,
     isAvailable,
     backend,
@@ -346,7 +346,7 @@ class FontMatchResult {
     isFallback,
     fallbackGranularity,
     Object.hashAll(glyphFallbackFamilies),
-  );
+  ]);
 
   @override
   String toString() =>

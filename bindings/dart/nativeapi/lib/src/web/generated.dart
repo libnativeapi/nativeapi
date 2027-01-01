@@ -1244,7 +1244,7 @@ class FontMatchResult {
           _listEquals(other.glyphFallbackFamilies, glyphFallbackFamilies));
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     status,
     isAvailable,
     backend,
@@ -1266,7 +1266,7 @@ class FontMatchResult {
     isFallback,
     fallbackGranularity,
     Object.hashAll(glyphFallbackFamilies),
-  );
+  ]);
 
   @override
   String toString() =>
@@ -3011,7 +3011,7 @@ class ViewTextDiagnostics {
           other.isTruncated == isTruncated);
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     isTextControl,
     available,
     isSecure,
@@ -3035,7 +3035,7 @@ class ViewTextDiagnostics {
     layoutBounds,
     hasTruncation,
     isTruncated,
-  );
+  ]);
 
   @override
   String toString() =>
@@ -3158,7 +3158,7 @@ class ViewDiagnostics {
           other.text == text);
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     valid,
     mounted,
     isVisible,
@@ -3194,7 +3194,7 @@ class ViewDiagnostics {
     overflowsHorizontally,
     overflowsVertically,
     text,
-  );
+  ]);
 
   @override
   String toString() =>

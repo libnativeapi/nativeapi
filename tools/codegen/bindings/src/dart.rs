@@ -751,16 +751,7 @@ fn render_dart_value_members(out: &mut String, item: &Struct) {
         })
         .collect();
     emit!(out, "  @override");
-    match hashes.as_slice() {
-        [] => writeln!(out, "  int get hashCode => 0;"),
-        [single] => writeln!(out, "  int get hashCode => {single}.hashCode;"),
-        _ => writeln!(
-            out,
-            "  int get hashCode => Object.hash({});",
-            hashes.join(", ")
-        ),
-    }
-    .unwrap();
+    emit!(out, "  int get hashCode => {};", dart_hash_code_expr(&hashes));
     emit!(out);
 
     // `Point(x: 1.0, y: 2.0)`, like a named-argument constructor call.
@@ -2559,5 +2550,31 @@ mod doc_tests {
                 "  /// **Note:** Host owns the window.\n",
             )
         );
+    }
+
+    #[test]
+    fn structs_with_more_than_20_fields_use_object_hash_all() {
+        assert_eq!(dart_hash_code_expr(&[]), "0");
+        assert_eq!(dart_hash_code_expr(&["a".to_string()]), "a.hashCode");
+        let twenty: Vec<String> = (0..20).map(|i| format!("f{i}")).collect();
+        let expr20 = dart_hash_code_expr(&twenty);
+        assert!(expr20.starts_with("Object.hash("));
+        assert!(!expr20.starts_with("Object.hashAll("));
+
+        let twenty_one: Vec<String> = (0..21).map(|i| format!("f{i}")).collect();
+        let expr21 = dart_hash_code_expr(&twenty_one);
+        assert!(expr21.starts_with("Object.hashAll(["));
+    }
+}
+
+/// Formats a Dart `hashCode` expression for a struct's field hash terms.
+/// Dart's `Object.hash` accepts at most 20 positional arguments, so larger
+/// structs must use `Object.hashAll([...])`.
+fn dart_hash_code_expr(hashes: &[String]) -> String {
+    match hashes {
+        [] => "0".to_string(),
+        [single] => format!("{single}.hashCode"),
+        many if many.len() > 20 => format!("Object.hashAll([{}])", many.join(", ")),
+        many => format!("Object.hash({})", many.join(", ")),
     }
 }

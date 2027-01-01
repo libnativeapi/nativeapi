@@ -1253,7 +1253,7 @@ class ViewTextDiagnostics {
           other.isTruncated == isTruncated);
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     isTextControl,
     available,
     isSecure,
@@ -1277,7 +1277,7 @@ class ViewTextDiagnostics {
     layoutBounds,
     hasTruncation,
     isTruncated,
-  );
+  ]);
 
   @override
   String toString() =>
@@ -1567,7 +1567,7 @@ class ViewDiagnostics {
           other.text == text);
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     valid,
     mounted,
     isVisible,
@@ -1603,7 +1603,7 @@ class ViewDiagnostics {
     overflowsHorizontally,
     overflowsVertically,
     text,
-  );
+  ]);
 
   @override
   String toString() =>
