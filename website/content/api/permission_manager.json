@@ -1553,7 +1553,13 @@
           "key": "Permission::Sensors",
           "kind": "variant",
           "doc": {
-            "summary": "Body / motion & fitness sensors access."
+            "summary": "Body / motion & fitness sensors access.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "On Android 10+ (API 29+), maps to `BODY_SENSORS` and `ACTIVITY_RECOGNITION` (required for step counter/detector) and filters checks/requests to whichever permission(s) are declared in `AndroidManifest.xml`. On API < 29, maps to `BODY_SENSORS` only."
+              }
+            ]
           },
           "signatures": {
             "cpp": {

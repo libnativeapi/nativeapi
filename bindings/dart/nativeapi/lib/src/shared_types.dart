@@ -1866,6 +1866,8 @@ enum Permission {
   reminders(13),
 
   /// Body / motion & fitness sensors access.
+  ///
+  /// **Note:** On Android 10+ (API 29+), maps to `BODY_SENSORS` and `ACTIVITY_RECOGNITION` (required for step counter/detector) and filters checks/requests to whichever permission(s) are declared in `AndroidManifest.xml`. On API &lt; 29, maps to `BODY_SENSORS` only.
   sensors(14),
 
   /// Pasteboard / clipboard read permission (OpenHarmony `READ_PASTEBOARD`).
