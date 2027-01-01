@@ -95,7 +95,7 @@ class UrlOpenResult {
 /// - Android: ✅ Intent.ACTION_VIEW dispatch via android_runtime (adds FLAG_ACTIVITY_NEW_TASK when no foreground Activity is attached).
 /// - iOS: ✅ UIApplication URL dispatch and canOpenURL probing.
 /// - OpenHarmony: ✅ UIAbilityContext.openLink (with startAbility fallback for non-http/https schemes such as mailto:/tel:) after host/context attachment.
-/// - WASI: ❌ No system URL handler.
+/// - WASI: ⚠️ Opt-in browser host (`url-opener-host.js` for `http:`/`https:`/`mailto:`/`tel:`/`sms:`); plain WASI commands report unsupported.
 class UrlOpener {
   const UrlOpener._();
 

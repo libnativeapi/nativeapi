@@ -144,6 +144,15 @@ let appStoreBuild: Bool = {
   }
   return raw == "1" || raw == "ON" || raw == "TRUE" || raw == "YES"
 }()
+let wasiWebBuild: Bool = {
+  guard let raw = ProcessInfo.processInfo.environment["NATIVEAPI_WASI_WEB"]?
+    .trimmingCharacters(in: .whitespacesAndNewlines)
+    .uppercased()
+  else {
+    return false
+  }
+  return raw == "1" || raw == "ON" || raw == "TRUE" || raw == "YES"
+}()
 let gtkTargetName = linuxUseGtk3 ? "CGTK3" : "CGTK4"
 let gtkPkgConfig = linuxUseGtk3 ? "gtk+-3.0" : "gtk4"
 let gtkAptPkg = linuxUseGtk3 ? "libgtk-3-dev" : "libgtk-4-dev"
@@ -233,6 +242,9 @@ var nativeSwiftSettings: [SwiftSetting] = []
 if appStoreBuild {
   sharedCxxSettings.append(.define("NATIVEAPI_APP_STORE", to: "1"))
   nativeSwiftSettings.append(.define("NATIVEAPI_APP_STORE"))
+}
+if wasiWebBuild {
+  sharedCxxSettings.append(.define("NATIVEAPI_WASI_WEB", to: "1", .when(platforms: [.wasi])))
 }
 
 var platformExcludesByName: [String: [String]] = [

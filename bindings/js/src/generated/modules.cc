@@ -35,6 +35,8 @@ void RegisterFileDialog(napi_env env, napi_value exports);
 void RegisterContactPicker(napi_env env, napi_value exports);
 void RegisterNotificationManager(napi_env env, napi_value exports);
 void RegisterImage(napi_env env, napi_value exports);
+void RegisterMediaLibrary(napi_env env, napi_value exports);
+void RegisterPermissionManager(napi_env env, napi_value exports);
 void RegisterCaptureSource(napi_env env, napi_value exports);
 void RegisterScreenCapturer(napi_env env, napi_value exports);
 void RegisterScreenRecorder(napi_env env, napi_value exports);
@@ -93,6 +95,8 @@ void RegisterGenerated(napi_env env, napi_value exports) {
   RegisterContactPicker(env, exports);
   RegisterNotificationManager(env, exports);
   RegisterImage(env, exports);
+  RegisterMediaLibrary(env, exports);
+  RegisterPermissionManager(env, exports);
   RegisterCaptureSource(env, exports);
   RegisterScreenCapturer(env, exports);
   RegisterScreenRecorder(env, exports);

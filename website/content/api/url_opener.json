@@ -12,7 +12,7 @@
         "notes": [
           {
             "kind": "note",
-            "text": "Platform availability:\n- macOS: ✅ NSWorkspace URL dispatch and handler probing (including file:).\n- Windows: ✅ ShellExecuteW URL dispatch with COM initialization and AssocQueryStringW / file: handler probing.\n- Linux: ✅ GIO desktop URI dispatch and scheme / file: handler probing.\n- Android: ✅ Intent.ACTION_VIEW dispatch via android_runtime (adds FLAG_ACTIVITY_NEW_TASK when no foreground Activity is attached).\n- iOS: ✅ UIApplication URL dispatch and canOpenURL probing.\n- OpenHarmony: ✅ UIAbilityContext.openLink (with startAbility fallback for non-http/https schemes such as mailto:/tel:) after host/context attachment.\n- WASI: ❌ No system URL handler."
+            "text": "Platform availability:\n- macOS: ✅ NSWorkspace URL dispatch and handler probing (including file:).\n- Windows: ✅ ShellExecuteW URL dispatch with COM initialization and AssocQueryStringW / file: handler probing.\n- Linux: ✅ GIO desktop URI dispatch and scheme / file: handler probing.\n- Android: ✅ Intent.ACTION_VIEW dispatch via android_runtime (adds FLAG_ACTIVITY_NEW_TASK when no foreground Activity is attached).\n- iOS: ✅ UIApplication URL dispatch and canOpenURL probing.\n- OpenHarmony: ✅ UIAbilityContext.openLink (with startAbility fallback for non-http/https schemes such as mailto:/tel:) after host/context attachment.\n- WASI: ⚠️ Opt-in browser host (`url-opener-host.js` for `http:`/`https:`/`mailto:`/`tel:`/`sms:`); plain WASI commands report unsupported."
           }
         ]
       },
