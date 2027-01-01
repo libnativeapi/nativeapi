@@ -137,8 +137,11 @@ pub const NATIVE_FILE_READ_TEXT_STATUS_INVALID_UTF8: native_file_read_text_statu
 pub const NATIVE_FILE_READ_TEXT_STATUS_NOT_A_FILE: native_file_read_text_status_t = 6;
 pub const NATIVE_FILE_READ_TEXT_STATUS_IO_ERROR: native_file_read_text_status_t = 7;
 pub const NATIVE_FILE_READ_TEXT_STATUS_UNSUPPORTED: native_file_read_text_status_t = 8;
+pub type native_file_manager_import_uri_to_cache_async_callback_t = Option<unsafe extern "C" fn(arg0: *const native_file_import_result_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
+pub type native_file_manager_export_file_to_uri_async_callback_t = Option<unsafe extern "C" fn(arg0: bool, user_data: *mut c_void)>;
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_file_read_text_result_t { pub status: native_file_read_text_status_t, pub content: *mut c_char }
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_disk_space_t { pub success: bool, pub total_bytes: c_ulonglong, pub used_bytes: c_ulonglong, pub available_bytes: c_ulonglong }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_file_import_result_t { pub status: native_file_read_text_status_t, pub local_path: *mut c_char, pub display_name: *mut c_char, pub mime_type: *mut c_char, pub byte_size: c_longlong }
 pub type native_file_watch_event_type_t = c_int;
 pub const NATIVE_FILE_WATCH_EVENT_TYPE_CHANGED: native_file_watch_event_type_t = 0;
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_file_watch_event_t { pub type_: native_file_watch_event_type_t, pub watch_id: native_file_watch_id_t, pub path: *mut c_char }
@@ -410,6 +413,7 @@ pub const NATIVE_MESSAGE_DIALOG_RESULT_NONE: native_message_dialog_result_t = 0;
 pub const NATIVE_MESSAGE_DIALOG_RESULT_PRIMARY: native_message_dialog_result_t = 1;
 pub const NATIVE_MESSAGE_DIALOG_RESULT_SECONDARY: native_message_dialog_result_t = 2;
 pub const NATIVE_MESSAGE_DIALOG_RESULT_CLOSE: native_message_dialog_result_t = 3;
+pub type native_message_dialog_open_async_callback_t = Option<unsafe extern "C" fn(arg0: bool, user_data: *mut c_void)>;
 pub type native_message_dialog_t = u64;
 pub type native_file_dialog_mode_t = c_int;
 pub const NATIVE_FILE_DIALOG_MODE_OPEN_FILE: native_file_dialog_mode_t = 0;
@@ -425,6 +429,8 @@ pub const NATIVE_FILE_DIALOG_RESULT_FAILED: native_file_dialog_result_t = 3;
 pub const NATIVE_FILE_DIALOG_RESULT_PERMISSION_DENIED: native_file_dialog_result_t = 4;
 pub const NATIVE_FILE_DIALOG_RESULT_UNSUPPORTED: native_file_dialog_result_t = 5;
 pub type native_file_dialog_open_async_callback_t = Option<unsafe extern "C" fn(arg0: bool, user_data: *mut c_void)>;
+pub type native_file_dialog_copy_selected_file_to_path_async_callback_t = Option<unsafe extern "C" fn(arg0: bool, user_data: *mut c_void)>;
+pub type native_file_dialog_write_saved_file_from_path_async_callback_t = Option<unsafe extern "C" fn(arg0: bool, user_data: *mut c_void)>;
 pub type native_file_dialog_t = u64;
 pub type native_contact_pick_status_t = c_int;
 pub const NATIVE_CONTACT_PICK_STATUS_OK: native_contact_pick_status_t = 0;
@@ -646,6 +652,108 @@ pub const NATIVE_AUDIO_PLAYER_EVENT_TYPE_FAILED: native_audio_player_event_type_
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_audio_player_event_failed_t { pub message: *mut c_char }
 pub type native_audio_player_event_callback_t = Option<unsafe extern "C" fn(event: *const native_audio_player_event_t, user_data: *mut c_void)>;
 pub type native_audio_player_event_callback_t_async = Option<unsafe extern "C" fn(event: *const native_audio_player_event_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
+pub type native_audio_record_format_t = c_int;
+pub const NATIVE_AUDIO_RECORD_FORMAT_AAC_M4A: native_audio_record_format_t = 0;
+pub const NATIVE_AUDIO_RECORD_FORMAT_WAV_PCM16: native_audio_record_format_t = 1;
+pub const NATIVE_AUDIO_RECORD_FORMAT_OPUS_OGG: native_audio_record_format_t = 2;
+pub type native_audio_recorder_state_t = c_int;
+pub const NATIVE_AUDIO_RECORDER_STATE_IDLE: native_audio_recorder_state_t = 0;
+pub const NATIVE_AUDIO_RECORDER_STATE_RECORDING: native_audio_recorder_state_t = 1;
+pub const NATIVE_AUDIO_RECORDER_STATE_PAUSED: native_audio_recorder_state_t = 2;
+pub const NATIVE_AUDIO_RECORDER_STATE_STOPPING: native_audio_recorder_state_t = 3;
+pub const NATIVE_AUDIO_RECORDER_STATE_ERROR: native_audio_recorder_state_t = 4;
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_audio_file_record_options_t { pub output_path: *mut c_char, pub format: native_audio_record_format_t, pub sample_rate: c_int, pub channels: c_int, pub bit_rate: c_int, pub meter_interval_ms: c_int }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_audio_stream_record_options_t { pub sample_rate: c_int, pub channels: c_int, pub frame_duration_ms: c_int, pub meter_interval_ms: c_int }
+pub type native_audio_recorder_t = u64;
+pub type native_audio_recorder_event_type_t = c_int;
+pub const NATIVE_AUDIO_RECORDER_EVENT_TYPE_STARTED: native_audio_recorder_event_type_t = 0;
+pub const NATIVE_AUDIO_RECORDER_EVENT_TYPE_SAMPLES: native_audio_recorder_event_type_t = 1;
+pub const NATIVE_AUDIO_RECORDER_EVENT_TYPE_METER: native_audio_recorder_event_type_t = 2;
+pub const NATIVE_AUDIO_RECORDER_EVENT_TYPE_COMPLETED: native_audio_recorder_event_type_t = 3;
+pub const NATIVE_AUDIO_RECORDER_EVENT_TYPE_CANCELLED: native_audio_recorder_event_type_t = 4;
+pub const NATIVE_AUDIO_RECORDER_EVENT_TYPE_FAILED: native_audio_recorder_event_type_t = 5;
+#[repr(C)] #[derive(Copy, Clone)] pub struct native_audio_recorder_event_t { pub type_: native_audio_recorder_event_type_t, pub data: native_audio_recorder_event_data_t }
+#[repr(C)] #[derive(Copy, Clone)] pub union native_audio_recorder_event_data_t { pub samples: native_audio_recorder_event_samples_t, pub meter: native_audio_recorder_event_meter_t, pub completed: native_audio_recorder_event_completed_t, pub failed: native_audio_recorder_event_failed_t }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_audio_recorder_event_samples_t { pub pcm_base64: *mut c_char, pub sample_rate: c_int, pub channels: c_int, pub frame_count: c_int }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_audio_recorder_event_meter_t { pub peak_decibels: f64, pub rms_decibels: f64 }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_audio_recorder_event_completed_t { pub file_path: *mut c_char, pub duration: f64 }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_audio_recorder_event_failed_t { pub message: *mut c_char }
+pub type native_audio_recorder_event_callback_t = Option<unsafe extern "C" fn(event: *const native_audio_recorder_event_t, user_data: *mut c_void)>;
+pub type native_audio_recorder_event_callback_t_async = Option<unsafe extern "C" fn(event: *const native_audio_recorder_event_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
+pub type native_speech_synthesizer_state_t = c_int;
+pub const NATIVE_SPEECH_SYNTHESIZER_STATE_IDLE: native_speech_synthesizer_state_t = 0;
+pub const NATIVE_SPEECH_SYNTHESIZER_STATE_SPEAKING: native_speech_synthesizer_state_t = 1;
+pub const NATIVE_SPEECH_SYNTHESIZER_STATE_PAUSED: native_speech_synthesizer_state_t = 2;
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_speech_synthesis_options_t { pub language: *mut c_char, pub voice_id: *mut c_char, pub rate: f64, pub pitch: f64, pub volume: f64 }
+pub type native_speech_voice_t = u64;
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_speech_voice_list_t { pub speech_voices: *mut native_speech_voice_t, pub count: c_long }
+pub type native_speech_synthesizer_t = u64;
+pub type native_speech_synthesizer_event_type_t = c_int;
+pub const NATIVE_SPEECH_SYNTHESIZER_EVENT_TYPE_STATE_CHANGED: native_speech_synthesizer_event_type_t = 0;
+pub const NATIVE_SPEECH_SYNTHESIZER_EVENT_TYPE_COMPLETED: native_speech_synthesizer_event_type_t = 1;
+pub const NATIVE_SPEECH_SYNTHESIZER_EVENT_TYPE_CANCELLED: native_speech_synthesizer_event_type_t = 2;
+pub const NATIVE_SPEECH_SYNTHESIZER_EVENT_TYPE_FAILED: native_speech_synthesizer_event_type_t = 3;
+#[repr(C)] #[derive(Copy, Clone)] pub struct native_speech_synthesizer_event_t { pub type_: native_speech_synthesizer_event_type_t, pub data: native_speech_synthesizer_event_data_t }
+#[repr(C)] #[derive(Copy, Clone)] pub union native_speech_synthesizer_event_data_t { pub state_changed: native_speech_synthesizer_event_state_changed_t, pub failed: native_speech_synthesizer_event_failed_t }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_speech_synthesizer_event_state_changed_t { pub state: native_speech_synthesizer_state_t }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_speech_synthesizer_event_failed_t { pub message: *mut c_char }
+pub type native_speech_synthesizer_event_callback_t = Option<unsafe extern "C" fn(event: *const native_speech_synthesizer_event_t, user_data: *mut c_void)>;
+pub type native_speech_synthesizer_event_callback_t_async = Option<unsafe extern "C" fn(event: *const native_speech_synthesizer_event_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
+pub type native_speech_authorization_status_t = c_int;
+pub const NATIVE_SPEECH_AUTHORIZATION_STATUS_NOT_DETERMINED: native_speech_authorization_status_t = 0;
+pub const NATIVE_SPEECH_AUTHORIZATION_STATUS_AUTHORIZED: native_speech_authorization_status_t = 1;
+pub const NATIVE_SPEECH_AUTHORIZATION_STATUS_DENIED: native_speech_authorization_status_t = 2;
+pub const NATIVE_SPEECH_AUTHORIZATION_STATUS_UNAVAILABLE: native_speech_authorization_status_t = 3;
+pub type native_speech_recognizer_error_code_t = c_int;
+pub const NATIVE_SPEECH_RECOGNIZER_ERROR_CODE_NONE: native_speech_recognizer_error_code_t = 0;
+pub const NATIVE_SPEECH_RECOGNIZER_ERROR_CODE_MICROPHONE_PERMISSION_DENIED: native_speech_recognizer_error_code_t = 1;
+pub const NATIVE_SPEECH_RECOGNIZER_ERROR_CODE_SPEECH_PERMISSION_DENIED: native_speech_recognizer_error_code_t = 2;
+pub const NATIVE_SPEECH_RECOGNIZER_ERROR_CODE_UNSUPPORTED_PLATFORM: native_speech_recognizer_error_code_t = 3;
+pub const NATIVE_SPEECH_RECOGNIZER_ERROR_CODE_LANGUAGE_UNSUPPORTED: native_speech_recognizer_error_code_t = 4;
+pub const NATIVE_SPEECH_RECOGNIZER_ERROR_CODE_RECOGNIZER_UNAVAILABLE: native_speech_recognizer_error_code_t = 5;
+pub const NATIVE_SPEECH_RECOGNIZER_ERROR_CODE_AUDIO_INPUT_UNAVAILABLE: native_speech_recognizer_error_code_t = 6;
+pub const NATIVE_SPEECH_RECOGNIZER_ERROR_CODE_START_FAILED: native_speech_recognizer_error_code_t = 7;
+pub const NATIVE_SPEECH_RECOGNIZER_ERROR_CODE_INTERRUPTED: native_speech_recognizer_error_code_t = 8;
+pub const NATIVE_SPEECH_RECOGNIZER_ERROR_CODE_RECOGNITION_FAILED: native_speech_recognizer_error_code_t = 9;
+pub type native_speech_recognizer_request_authorization_callback_t = Option<unsafe extern "C" fn(arg0: *const native_speech_authorization_result_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_speech_authorization_result_t { pub status: native_speech_authorization_status_t }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_speech_recognition_options_t { pub language: *mut c_char, pub report_partial_results: bool, pub enable_audio_level: bool }
+pub type native_speech_recognizer_t = u64;
+pub type native_speech_recognizer_event_type_t = c_int;
+pub const NATIVE_SPEECH_RECOGNIZER_EVENT_TYPE_SPEECH_RECOGNITION_PARTIAL: native_speech_recognizer_event_type_t = 0;
+pub const NATIVE_SPEECH_RECOGNIZER_EVENT_TYPE_SPEECH_RECOGNITION_FINAL: native_speech_recognizer_event_type_t = 1;
+pub const NATIVE_SPEECH_RECOGNIZER_EVENT_TYPE_SPEECH_RECOGNITION_AUDIO_LEVEL: native_speech_recognizer_event_type_t = 2;
+pub const NATIVE_SPEECH_RECOGNIZER_EVENT_TYPE_SPEECH_RECOGNITION_INTERRUPTED: native_speech_recognizer_event_type_t = 3;
+pub const NATIVE_SPEECH_RECOGNIZER_EVENT_TYPE_SPEECH_RECOGNITION_FAILED: native_speech_recognizer_event_type_t = 4;
+#[repr(C)] #[derive(Copy, Clone)] pub struct native_speech_recognizer_event_t { pub type_: native_speech_recognizer_event_type_t, pub data: native_speech_recognizer_event_data_t }
+#[repr(C)] #[derive(Copy, Clone)] pub union native_speech_recognizer_event_data_t { pub speech_recognition_partial: native_speech_recognizer_event_speech_recognition_partial_t, pub speech_recognition_final: native_speech_recognizer_event_speech_recognition_final_t, pub speech_recognition_audio_level: native_speech_recognizer_event_speech_recognition_audio_level_t, pub speech_recognition_interrupted: native_speech_recognizer_event_speech_recognition_interrupted_t, pub speech_recognition_failed: native_speech_recognizer_event_speech_recognition_failed_t }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_speech_recognizer_event_speech_recognition_partial_t { pub transcript: *mut c_char }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_speech_recognizer_event_speech_recognition_final_t { pub transcript: *mut c_char }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_speech_recognizer_event_speech_recognition_audio_level_t { pub level: f64 }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_speech_recognizer_event_speech_recognition_interrupted_t { pub partial_transcript: *mut c_char }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_speech_recognizer_event_speech_recognition_failed_t { pub error_code: native_speech_recognizer_error_code_t, pub error_message: *mut c_char, pub partial_transcript: *mut c_char }
+pub type native_speech_recognizer_event_callback_t = Option<unsafe extern "C" fn(event: *const native_speech_recognizer_event_t, user_data: *mut c_void)>;
+pub type native_speech_recognizer_event_callback_t_async = Option<unsafe extern "C" fn(event: *const native_speech_recognizer_event_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
+pub type native_haptic_impact_style_t = c_int;
+pub const NATIVE_HAPTIC_IMPACT_STYLE_MEDIUM: native_haptic_impact_style_t = 0;
+pub const NATIVE_HAPTIC_IMPACT_STYLE_LIGHT: native_haptic_impact_style_t = 1;
+pub const NATIVE_HAPTIC_IMPACT_STYLE_HEAVY: native_haptic_impact_style_t = 2;
+pub const NATIVE_HAPTIC_IMPACT_STYLE_SOFT: native_haptic_impact_style_t = 3;
+pub const NATIVE_HAPTIC_IMPACT_STYLE_RIGID: native_haptic_impact_style_t = 4;
+pub type native_haptic_notification_type_t = c_int;
+pub const NATIVE_HAPTIC_NOTIFICATION_TYPE_SUCCESS: native_haptic_notification_type_t = 0;
+pub const NATIVE_HAPTIC_NOTIFICATION_TYPE_WARNING: native_haptic_notification_type_t = 1;
+pub const NATIVE_HAPTIC_NOTIFICATION_TYPE_ERROR: native_haptic_notification_type_t = 2;
+pub type native_share_status_t = c_int;
+pub const NATIVE_SHARE_STATUS_NONE: native_share_status_t = 0;
+pub const NATIVE_SHARE_STATUS_COMPLETED: native_share_status_t = 1;
+pub const NATIVE_SHARE_STATUS_CANCELED: native_share_status_t = 2;
+pub const NATIVE_SHARE_STATUS_FAILED: native_share_status_t = 3;
+pub const NATIVE_SHARE_STATUS_UNSUPPORTED: native_share_status_t = 4;
+pub type native_share_manager_share_callback_t = Option<unsafe extern "C" fn(arg0: *const native_share_result_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
+pub type native_share_manager_share_anchored_callback_t = Option<unsafe extern "C" fn(arg0: *const native_share_result_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_share_content_t { pub text: *mut c_char, pub url: *mut c_char, pub title: *mut c_char, pub image: native_image_t, pub file_paths: native_string_list_t, pub mime_type: *mut c_char, pub parent_window: native_window_t }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_share_result_t { pub status: native_share_status_t, pub chosen_target: *mut c_char, pub error_message: *mut c_char }
 pub type native_media_playback_state_t = c_int;
 pub const NATIVE_MEDIA_PLAYBACK_STATE_NONE: native_media_playback_state_t = 0;
 pub const NATIVE_MEDIA_PLAYBACK_STATE_STOPPED: native_media_playback_state_t = 1;
@@ -708,6 +816,32 @@ pub const NATIVE_BLE_EVENT_TYPE_PERIPHERAL_DISCOVERED: native_ble_event_type_t =
 #[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_ble_event_peripheral_discovered_t { pub peripheral: native_ble_peripheral_t, pub rssi: c_int, pub service_uuids: native_string_list_t }
 pub type native_ble_event_callback_t = Option<unsafe extern "C" fn(event: *const native_ble_event_t, user_data: *mut c_void)>;
 pub type native_ble_event_callback_t_async = Option<unsafe extern "C" fn(event: *const native_ble_event_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
+pub type native_nfc_tnf_type_t = c_int;
+pub const NATIVE_NFC_TNF_TYPE_EMPTY: native_nfc_tnf_type_t = 0;
+pub const NATIVE_NFC_TNF_TYPE_WELL_KNOWN: native_nfc_tnf_type_t = 1;
+pub const NATIVE_NFC_TNF_TYPE_MIME_MEDIA: native_nfc_tnf_type_t = 2;
+pub const NATIVE_NFC_TNF_TYPE_ABSOLUTE_URI: native_nfc_tnf_type_t = 3;
+pub const NATIVE_NFC_TNF_TYPE_EXTERNAL: native_nfc_tnf_type_t = 4;
+pub const NATIVE_NFC_TNF_TYPE_UNKNOWN: native_nfc_tnf_type_t = 5;
+pub const NATIVE_NFC_TNF_TYPE_UNCHANGED: native_nfc_tnf_type_t = 6;
+pub type native_nfc_session_stop_reason_t = c_int;
+pub const NATIVE_NFC_SESSION_STOP_REASON_USER_CANCELLED: native_nfc_session_stop_reason_t = 0;
+pub const NATIVE_NFC_SESSION_STOP_REASON_COMPLETED: native_nfc_session_stop_reason_t = 1;
+pub const NATIVE_NFC_SESSION_STOP_REASON_TIMEOUT: native_nfc_session_stop_reason_t = 2;
+pub const NATIVE_NFC_SESSION_STOP_REASON_SYSTEM_ERROR: native_nfc_session_stop_reason_t = 3;
+pub const NATIVE_NFC_SESSION_STOP_REASON_UNSUPPORTED: native_nfc_session_stop_reason_t = 4;
+pub type native_nfc_tag_write_ndef_callback_t = Option<unsafe extern "C" fn(arg0: bool, user_data: *mut c_void)>;
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_nfc_ndef_record_t { pub tnf: native_nfc_tnf_type_t, pub type_base64: *mut c_char, pub id_base64: *mut c_char, pub payload_base64: *mut c_char, pub decoded_text_or_uri: *mut c_char }
+pub type native_nfc_tag_t = u64;
+pub type native_nfc_event_type_t = c_int;
+pub const NATIVE_NFC_EVENT_TYPE_TAG_DISCOVERED: native_nfc_event_type_t = 0;
+pub const NATIVE_NFC_EVENT_TYPE_SESSION_STOPPED: native_nfc_event_type_t = 1;
+#[repr(C)] #[derive(Copy, Clone)] pub struct native_nfc_event_t { pub type_: native_nfc_event_type_t, pub data: native_nfc_event_data_t }
+#[repr(C)] #[derive(Copy, Clone)] pub union native_nfc_event_data_t { pub tag_discovered: native_nfc_event_tag_discovered_t, pub session_stopped: native_nfc_event_session_stopped_t }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_nfc_event_tag_discovered_t { pub tag: native_nfc_tag_t }
+#[repr(C)] #[derive(Debug, Copy, Clone)] pub struct native_nfc_event_session_stopped_t { pub reason: native_nfc_session_stop_reason_t, pub message: *mut c_char }
+pub type native_nfc_event_callback_t = Option<unsafe extern "C" fn(event: *const native_nfc_event_t, user_data: *mut c_void)>;
+pub type native_nfc_event_callback_t_async = Option<unsafe extern "C" fn(event: *const native_nfc_event_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
 pub type native_background_task_id_t = c_ulonglong;
 pub type native_background_task_manager_begin_task_callback_t = Option<unsafe extern "C" fn(user_data: *mut c_void)>;
 pub type native_window_shape_t = u64;
@@ -1271,7 +1405,7 @@ pub const NATIVE_APPLICATION_EVENT_TYPE_LOCALE_CHANGED: native_application_event
 pub type native_application_event_callback_t = Option<unsafe extern "C" fn(event: *const native_application_event_t, user_data: *mut c_void)>;
 pub type native_application_event_callback_t_async = Option<unsafe extern "C" fn(event: *const native_application_event_t, delivery: native_event_delivery_t, user_data: *mut c_void)>;
 
-zero_default!(native_bytes_view_t, native_bytes_t, native_string_list_t, native_string_map_t, native_clipboard_data_t, native_clipboard_event_t, native_point_t, native_size_t, native_rectangle_t, native_edge_insets_t, native_color_t, native_keyboard_accelerator_t, native_keyboard_event_t, native_keyboard_event_data_t, native_keyboard_event_modifier_keys_changed_t, native_accessibility_display_preferences_t, native_accessibility_event_t, native_accessibility_event_data_t, native_accessibility_event_display_preferences_changed_t, native_display_list_t, native_display_event_t, native_url_open_result_t, native_file_read_text_result_t, native_disk_space_t, native_file_watch_event_t, native_protocol_handler_event_t, native_protocol_handler_event_data_t, native_protocol_handler_event_protocol_url_received_t, native_network_transport_list_t, native_network_state_t, native_network_event_t, native_network_event_data_t, native_network_event_changed_t, native_power_event_t, native_power_event_data_t, native_power_event_battery_changed_t, native_power_event_save_mode_changed_t, native_power_event_thermal_state_changed_t, native_control_size_list_t, native_system_font_info_t, native_control_sizing_metrics_t, native_system_typography_snapshot_t, native_system_typography_event_t, native_system_typography_event_data_t, native_system_typography_event_changed_t, native_system_color_entry_t, native_system_colors_snapshot_t, native_system_colors_event_t, native_system_colors_event_data_t, native_system_colors_event_changed_t, native_font_family_info_t, native_font_match_options_t, native_font_match_result_t, native_font_face_info_t, native_font_family_capabilities_t, native_font_manager_event_t, native_font_manager_event_data_t, native_font_manager_event_font_list_changed_t, native_secure_read_result_t, native_biometric_type_list_t, native_biometric_auth_options_t, native_biometric_auth_result_t, native_barcode_scan_options_t, native_barcode_list_t, native_location_options_t, native_location_t, native_location_query_result_t, native_geo_place_list_t, native_location_event_t, native_location_event_data_t, native_location_event_updated_t, native_location_event_failed_t, native_picked_contact_list_t, native_notification_permission_options_t, native_notification_permission_result_t, native_notification_channel_t, native_notification_request_t, native_notification_event_t, native_notification_event_data_t, native_notification_event_activated_t, native_notification_event_shown_t, native_notification_event_closed_t, native_notification_event_failed_t, native_image_rgba_buffer_t, native_media_save_result_t, native_permission_list_t, native_permission_status_list_t, native_permission_request_item_t, native_permission_result_t, native_view_capture_options_t, native_view_capture_result_t, native_capture_source_selection_options_t, native_screen_capture_options_t, native_screen_recording_options_t, native_screen_recording_event_t, native_screen_recording_event_data_t, native_screen_recording_event_completed_t, native_screen_recording_event_failed_t, native_audio_capture_options_t, native_audio_capture_event_t, native_audio_capture_event_data_t, native_audio_capture_event_samples_t, native_audio_capture_event_stopped_t, native_audio_session_event_t, native_audio_session_event_data_t, native_audio_session_event_interrupted_t, native_audio_session_event_route_changed_t, native_audio_player_event_t, native_audio_player_event_data_t, native_audio_player_event_state_changed_t, native_audio_player_event_failed_t, native_now_playing_metadata_t, native_media_session_event_t, native_media_session_event_data_t, native_media_session_event_media_remote_command_t, native_ble_peripheral_list_t, native_ble_peripheral_event_t, native_ble_peripheral_event_data_t, native_ble_peripheral_event_ble_connection_state_changed_t, native_ble_peripheral_event_ble_characteristic_changed_t, native_ble_event_t, native_ble_event_data_t, native_ble_event_state_changed_t, native_ble_event_peripheral_discovered_t, native_text_range_t, native_text_measure_options_t, native_font_metrics_options_t, native_font_metrics_t, native_view_frame_update_t, native_text_run_t, native_text_layout_options_t, native_text_layout_metrics_t, native_text_metrics_t, native_view_text_diagnostics_t, native_view_diagnostics_t, native_control_measure_options_t, native_control_measure_result_t, native_view_interaction_state_t, native_view_list_t, native_view_event_t, native_view_event_data_t, native_view_event_interaction_state_changed_t, native_view_event_text_field_changed_t, native_view_event_resized_t, native_view_event_pointer_t, native_view_event_scroll_t, native_view_event_key_t, native_view_event_text_view_changed_t, native_view_event_text_view_content_height_changed_t, native_view_event_text_view_paste_requested_t, native_view_event_frame_notification_t, native_path_command_t, native_gradient_stop_t, native_stroke_dash_t, native_canvas_stroke_style_t, native_taskbar_flash_options_t, native_taskbar_thumbnail_button_list_t, native_taskbar_event_t, native_taskbar_event_data_t, native_taskbar_event_thumbnail_button_clicked_t, native_window_list_t, native_window_event_t, native_window_event_data_t, native_window_event_moved_t, native_window_event_resized_t, native_window_event_close_requested_t, native_window_event_property_changed_t, native_window_event_occlusion_changed_t, native_window_event_docked_t, native_window_event_scale_factor_changed_t, native_window_event_modifiers_changed_t, native_window_event_safe_area_insets_changed_t, native_web_auth_result_t, native_window_drag_event_t, native_drag_source_event_t, native_drag_source_event_data_t, native_drag_source_event_ended_t, native_drop_target_event_t, native_drop_target_event_data_t, native_drop_target_event_dropped_t, native_drop_target_event_failed_t, native_popup_layout_result_t, native_menu_item_list_t, native_menu_event_t, native_menu_event_data_t, native_menu_event_opened_t, native_menu_event_closed_t, native_menu_event_item_clicked_t, native_menu_event_item_submenu_opened_t, native_menu_event_item_submenu_closed_t, native_menu_event_item_validating_t, native_tray_icon_list_t, native_tray_icon_event_t, native_tray_icon_event_data_t, native_tray_icon_event_clicked_t, native_tray_icon_event_right_clicked_t, native_tray_icon_event_double_clicked_t, native_shortcut_options_t, native_shortcut_list_t, native_shortcut_event_t, native_shortcut_event_data_t, native_shortcut_event_registration_failed_t, native_application_metadata_t, native_frontmost_application_t, native_running_application_list_t, native_application_event_t, native_application_event_data_t, native_application_event_exiting_t, native_application_event_quit_requested_t, native_application_event_system_brightness_changed_t, native_application_event_second_instance_t, native_application_event_reopened_t, native_application_event_system_shutdown_t, native_application_event_system_session_changed_t, native_application_event_running_application_launched_t, native_application_event_running_application_terminated_t, native_application_event_lifecycle_phase_changed_t, native_application_event_memory_warning_t, native_application_event_locale_changed_t);
+zero_default!(native_bytes_view_t, native_bytes_t, native_string_list_t, native_string_map_t, native_clipboard_data_t, native_clipboard_event_t, native_point_t, native_size_t, native_rectangle_t, native_edge_insets_t, native_color_t, native_keyboard_accelerator_t, native_keyboard_event_t, native_keyboard_event_data_t, native_keyboard_event_modifier_keys_changed_t, native_accessibility_display_preferences_t, native_accessibility_event_t, native_accessibility_event_data_t, native_accessibility_event_display_preferences_changed_t, native_display_list_t, native_display_event_t, native_url_open_result_t, native_file_read_text_result_t, native_disk_space_t, native_file_import_result_t, native_file_watch_event_t, native_protocol_handler_event_t, native_protocol_handler_event_data_t, native_protocol_handler_event_protocol_url_received_t, native_network_transport_list_t, native_network_state_t, native_network_event_t, native_network_event_data_t, native_network_event_changed_t, native_power_event_t, native_power_event_data_t, native_power_event_battery_changed_t, native_power_event_save_mode_changed_t, native_power_event_thermal_state_changed_t, native_control_size_list_t, native_system_font_info_t, native_control_sizing_metrics_t, native_system_typography_snapshot_t, native_system_typography_event_t, native_system_typography_event_data_t, native_system_typography_event_changed_t, native_system_color_entry_t, native_system_colors_snapshot_t, native_system_colors_event_t, native_system_colors_event_data_t, native_system_colors_event_changed_t, native_font_family_info_t, native_font_match_options_t, native_font_match_result_t, native_font_face_info_t, native_font_family_capabilities_t, native_font_manager_event_t, native_font_manager_event_data_t, native_font_manager_event_font_list_changed_t, native_secure_read_result_t, native_biometric_type_list_t, native_biometric_auth_options_t, native_biometric_auth_result_t, native_barcode_scan_options_t, native_barcode_list_t, native_location_options_t, native_location_t, native_location_query_result_t, native_geo_place_list_t, native_location_event_t, native_location_event_data_t, native_location_event_updated_t, native_location_event_failed_t, native_picked_contact_list_t, native_notification_permission_options_t, native_notification_permission_result_t, native_notification_channel_t, native_notification_request_t, native_notification_event_t, native_notification_event_data_t, native_notification_event_activated_t, native_notification_event_shown_t, native_notification_event_closed_t, native_notification_event_failed_t, native_image_rgba_buffer_t, native_media_save_result_t, native_permission_list_t, native_permission_status_list_t, native_permission_request_item_t, native_permission_result_t, native_view_capture_options_t, native_view_capture_result_t, native_capture_source_selection_options_t, native_screen_capture_options_t, native_screen_recording_options_t, native_screen_recording_event_t, native_screen_recording_event_data_t, native_screen_recording_event_completed_t, native_screen_recording_event_failed_t, native_audio_capture_options_t, native_audio_capture_event_t, native_audio_capture_event_data_t, native_audio_capture_event_samples_t, native_audio_capture_event_stopped_t, native_audio_session_event_t, native_audio_session_event_data_t, native_audio_session_event_interrupted_t, native_audio_session_event_route_changed_t, native_audio_player_event_t, native_audio_player_event_data_t, native_audio_player_event_state_changed_t, native_audio_player_event_failed_t, native_audio_file_record_options_t, native_audio_stream_record_options_t, native_audio_recorder_event_t, native_audio_recorder_event_data_t, native_audio_recorder_event_samples_t, native_audio_recorder_event_meter_t, native_audio_recorder_event_completed_t, native_audio_recorder_event_failed_t, native_speech_synthesis_options_t, native_speech_voice_list_t, native_speech_synthesizer_event_t, native_speech_synthesizer_event_data_t, native_speech_synthesizer_event_state_changed_t, native_speech_synthesizer_event_failed_t, native_speech_authorization_result_t, native_speech_recognition_options_t, native_speech_recognizer_event_t, native_speech_recognizer_event_data_t, native_speech_recognizer_event_speech_recognition_partial_t, native_speech_recognizer_event_speech_recognition_final_t, native_speech_recognizer_event_speech_recognition_audio_level_t, native_speech_recognizer_event_speech_recognition_interrupted_t, native_speech_recognizer_event_speech_recognition_failed_t, native_share_content_t, native_share_result_t, native_now_playing_metadata_t, native_media_session_event_t, native_media_session_event_data_t, native_media_session_event_media_remote_command_t, native_ble_peripheral_list_t, native_ble_peripheral_event_t, native_ble_peripheral_event_data_t, native_ble_peripheral_event_ble_connection_state_changed_t, native_ble_peripheral_event_ble_characteristic_changed_t, native_ble_event_t, native_ble_event_data_t, native_ble_event_state_changed_t, native_ble_event_peripheral_discovered_t, native_nfc_ndef_record_t, native_nfc_event_t, native_nfc_event_data_t, native_nfc_event_tag_discovered_t, native_nfc_event_session_stopped_t, native_text_range_t, native_text_measure_options_t, native_font_metrics_options_t, native_font_metrics_t, native_view_frame_update_t, native_text_run_t, native_text_layout_options_t, native_text_layout_metrics_t, native_text_metrics_t, native_view_text_diagnostics_t, native_view_diagnostics_t, native_control_measure_options_t, native_control_measure_result_t, native_view_interaction_state_t, native_view_list_t, native_view_event_t, native_view_event_data_t, native_view_event_interaction_state_changed_t, native_view_event_text_field_changed_t, native_view_event_resized_t, native_view_event_pointer_t, native_view_event_scroll_t, native_view_event_key_t, native_view_event_text_view_changed_t, native_view_event_text_view_content_height_changed_t, native_view_event_text_view_paste_requested_t, native_view_event_frame_notification_t, native_path_command_t, native_gradient_stop_t, native_stroke_dash_t, native_canvas_stroke_style_t, native_taskbar_flash_options_t, native_taskbar_thumbnail_button_list_t, native_taskbar_event_t, native_taskbar_event_data_t, native_taskbar_event_thumbnail_button_clicked_t, native_window_list_t, native_window_event_t, native_window_event_data_t, native_window_event_moved_t, native_window_event_resized_t, native_window_event_close_requested_t, native_window_event_property_changed_t, native_window_event_occlusion_changed_t, native_window_event_docked_t, native_window_event_scale_factor_changed_t, native_window_event_modifiers_changed_t, native_window_event_safe_area_insets_changed_t, native_web_auth_result_t, native_window_drag_event_t, native_drag_source_event_t, native_drag_source_event_data_t, native_drag_source_event_ended_t, native_drop_target_event_t, native_drop_target_event_data_t, native_drop_target_event_dropped_t, native_drop_target_event_failed_t, native_popup_layout_result_t, native_menu_item_list_t, native_menu_event_t, native_menu_event_data_t, native_menu_event_opened_t, native_menu_event_closed_t, native_menu_event_item_clicked_t, native_menu_event_item_submenu_opened_t, native_menu_event_item_submenu_closed_t, native_menu_event_item_validating_t, native_tray_icon_list_t, native_tray_icon_event_t, native_tray_icon_event_data_t, native_tray_icon_event_clicked_t, native_tray_icon_event_right_clicked_t, native_tray_icon_event_double_clicked_t, native_shortcut_options_t, native_shortcut_list_t, native_shortcut_event_t, native_shortcut_event_data_t, native_shortcut_event_registration_failed_t, native_application_metadata_t, native_frontmost_application_t, native_running_application_list_t, native_application_event_t, native_application_event_data_t, native_application_event_exiting_t, native_application_event_quit_requested_t, native_application_event_system_brightness_changed_t, native_application_event_second_instance_t, native_application_event_reopened_t, native_application_event_system_shutdown_t, native_application_event_system_session_changed_t, native_application_event_running_application_launched_t, native_application_event_running_application_terminated_t, native_application_event_lifecycle_phase_changed_t, native_application_event_memory_warning_t, native_application_event_locale_changed_t);
 
 unsafe extern "C" {
     pub static NATIVE_COLOR_TRANSPARENT: native_color_t;
@@ -1433,6 +1567,7 @@ unsafe extern "C" {
     pub fn native_in_app_review_open_store_listing(app_id: *const c_char, callback: native_in_app_review_open_store_listing_callback_t, callback_user_data: *mut c_void, callback_release_user_data: native_release_user_data_t);
     pub fn native_file_read_text_result_free(value: *mut native_file_read_text_result_t);
     pub fn native_disk_space_free(value: *mut native_disk_space_t);
+    pub fn native_file_import_result_free(value: *mut native_file_import_result_t);
     pub fn native_file_manager_is_supported() -> bool;
     pub fn native_file_manager_is_disk_space_supported() -> bool;
     pub fn native_file_manager_get_disk_mount_points() -> native_string_list_t;
@@ -1446,6 +1581,11 @@ unsafe extern "C" {
     pub fn native_file_manager_read_utf8_text_file(path: *const c_char, max_bytes: c_ulong) -> native_file_read_text_result_t;
     pub fn native_file_manager_get_user_config_directory() -> *mut c_char;
     pub fn native_file_manager_get_user_state_directory() -> *mut c_char;
+    pub fn native_file_manager_get_documents_directory() -> *mut c_char;
+    pub fn native_file_manager_get_cache_directory() -> *mut c_char;
+    pub fn native_file_manager_get_temp_directory() -> *mut c_char;
+    pub fn native_file_manager_import_uri_to_cache_async(uri: *const c_char, callback: native_file_manager_import_uri_to_cache_async_callback_t, callback_user_data: *mut c_void, callback_release_user_data: native_release_user_data_t);
+    pub fn native_file_manager_export_file_to_uri_async(source_path: *const c_char, destination_uri: *const c_char, callback: native_file_manager_export_file_to_uri_async_callback_t, callback_user_data: *mut c_void, callback_release_user_data: native_release_user_data_t);
     pub fn native_file_manager_add_listener(callback: native_file_watch_event_callback_t, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
     pub fn native_file_manager_add_listener_async(callback: native_file_watch_event_callback_t_async, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
     pub fn native_file_manager_remove_listener(listener_id: native_listener_id_t) -> bool;
@@ -1669,6 +1809,7 @@ unsafe extern "C" {
     pub fn native_message_dialog_get_modality(message_dialog: native_message_dialog_t) -> native_dialog_modality_t;
     pub fn native_message_dialog_set_modality(message_dialog: native_message_dialog_t, modality: native_dialog_modality_t);
     pub fn native_message_dialog_open(message_dialog: native_message_dialog_t) -> bool;
+    pub fn native_message_dialog_open_async(message_dialog: native_message_dialog_t, callback: native_message_dialog_open_async_callback_t, callback_user_data: *mut c_void, callback_release_user_data: native_release_user_data_t);
     pub fn native_message_dialog_close(message_dialog: native_message_dialog_t) -> bool;
     pub fn native_message_dialog_free(message_dialog: native_message_dialog_t);
     pub fn native_file_dialog_create(mode: native_file_dialog_mode_t) -> native_file_dialog_t;
@@ -1694,6 +1835,9 @@ unsafe extern "C" {
     pub fn native_file_dialog_get_selected_file_name(file_dialog: native_file_dialog_t, index: c_ulong) -> *mut c_char;
     pub fn native_file_dialog_get_selected_file_mime_type(file_dialog: native_file_dialog_t, index: c_ulong) -> *mut c_char;
     pub fn native_file_dialog_get_selected_file_data_base64(file_dialog: native_file_dialog_t, index: c_ulong) -> *mut c_char;
+    pub fn native_file_dialog_get_selected_file_size(file_dialog: native_file_dialog_t, index: c_ulong) -> c_longlong;
+    pub fn native_file_dialog_copy_selected_file_to_path_async(file_dialog: native_file_dialog_t, index: c_ulong, destination_path: *const c_char, callback: native_file_dialog_copy_selected_file_to_path_async_callback_t, callback_user_data: *mut c_void, callback_release_user_data: native_release_user_data_t);
+    pub fn native_file_dialog_write_saved_file_from_path_async(file_dialog: native_file_dialog_t, source_path: *const c_char, callback: native_file_dialog_write_saved_file_from_path_async_callback_t, callback_user_data: *mut c_void, callback_release_user_data: native_release_user_data_t);
     pub fn native_file_dialog_clear_selected_files(file_dialog: native_file_dialog_t);
     pub fn native_file_dialog_get_last_error(file_dialog: native_file_dialog_t) -> *mut c_char;
     pub fn native_file_dialog_free(file_dialog: native_file_dialog_t);
@@ -1855,6 +1999,74 @@ unsafe extern "C" {
     pub fn native_audio_player_add_listener(audio_player: native_audio_player_t, callback: native_audio_player_event_callback_t, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
     pub fn native_audio_player_add_listener_async(audio_player: native_audio_player_t, callback: native_audio_player_event_callback_t_async, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
     pub fn native_audio_player_remove_listener(audio_player: native_audio_player_t, listener_id: native_listener_id_t) -> bool;
+    pub fn native_audio_file_record_options_free(value: *mut native_audio_file_record_options_t);
+    pub fn native_audio_stream_record_options_free(value: *mut native_audio_stream_record_options_t);
+    pub fn native_audio_recorder_create() -> native_audio_recorder_t;
+    pub fn native_audio_recorder_is_supported() -> bool;
+    pub fn native_audio_recorder_is_format_supported(format: native_audio_record_format_t) -> bool;
+    pub fn native_audio_recorder_start_to_file(audio_recorder: native_audio_recorder_t, options: native_audio_file_record_options_t) -> bool;
+    pub fn native_audio_recorder_start_stream(audio_recorder: native_audio_recorder_t, options: native_audio_stream_record_options_t) -> bool;
+    pub fn native_audio_recorder_pause(audio_recorder: native_audio_recorder_t) -> bool;
+    pub fn native_audio_recorder_resume(audio_recorder: native_audio_recorder_t) -> bool;
+    pub fn native_audio_recorder_stop(audio_recorder: native_audio_recorder_t) -> bool;
+    pub fn native_audio_recorder_cancel(audio_recorder: native_audio_recorder_t) -> bool;
+    pub fn native_audio_recorder_get_state(audio_recorder: native_audio_recorder_t) -> native_audio_recorder_state_t;
+    pub fn native_audio_recorder_is_active(audio_recorder: native_audio_recorder_t) -> bool;
+    pub fn native_audio_recorder_get_duration(audio_recorder: native_audio_recorder_t) -> f64;
+    pub fn native_audio_recorder_free(audio_recorder: native_audio_recorder_t);
+    pub fn native_audio_recorder_add_listener(audio_recorder: native_audio_recorder_t, callback: native_audio_recorder_event_callback_t, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
+    pub fn native_audio_recorder_add_listener_async(audio_recorder: native_audio_recorder_t, callback: native_audio_recorder_event_callback_t_async, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
+    pub fn native_audio_recorder_remove_listener(audio_recorder: native_audio_recorder_t, listener_id: native_listener_id_t) -> bool;
+    pub fn native_speech_synthesis_options_free(value: *mut native_speech_synthesis_options_t);
+    pub fn native_speech_voice_get_id(speech_voice: native_speech_voice_t) -> *mut c_char;
+    pub fn native_speech_voice_get_name(speech_voice: native_speech_voice_t) -> *mut c_char;
+    pub fn native_speech_voice_get_language(speech_voice: native_speech_voice_t) -> *mut c_char;
+    pub fn native_speech_voice_free(speech_voice: native_speech_voice_t);
+    pub fn native_speech_voice_list_free(list: *mut native_speech_voice_list_t);
+    pub fn native_speech_voice_list_release(list: *mut native_speech_voice_list_t);
+    pub fn native_speech_synthesizer_create() -> native_speech_synthesizer_t;
+    pub fn native_speech_synthesizer_is_supported() -> bool;
+    pub fn native_speech_synthesizer_speak(speech_synthesizer: native_speech_synthesizer_t, text: *const c_char, options: native_speech_synthesis_options_t) -> bool;
+    pub fn native_speech_synthesizer_stop(speech_synthesizer: native_speech_synthesizer_t) -> bool;
+    pub fn native_speech_synthesizer_pause(speech_synthesizer: native_speech_synthesizer_t) -> bool;
+    pub fn native_speech_synthesizer_resume(speech_synthesizer: native_speech_synthesizer_t) -> bool;
+    pub fn native_speech_synthesizer_is_speaking(speech_synthesizer: native_speech_synthesizer_t) -> bool;
+    pub fn native_speech_synthesizer_is_paused(speech_synthesizer: native_speech_synthesizer_t) -> bool;
+    pub fn native_speech_synthesizer_get_state(speech_synthesizer: native_speech_synthesizer_t) -> native_speech_synthesizer_state_t;
+    pub fn native_speech_synthesizer_get_available_voices(speech_synthesizer: native_speech_synthesizer_t) -> native_speech_voice_list_t;
+    pub fn native_speech_synthesizer_free(speech_synthesizer: native_speech_synthesizer_t);
+    pub fn native_speech_synthesizer_add_listener(speech_synthesizer: native_speech_synthesizer_t, callback: native_speech_synthesizer_event_callback_t, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
+    pub fn native_speech_synthesizer_add_listener_async(speech_synthesizer: native_speech_synthesizer_t, callback: native_speech_synthesizer_event_callback_t_async, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
+    pub fn native_speech_synthesizer_remove_listener(speech_synthesizer: native_speech_synthesizer_t, listener_id: native_listener_id_t) -> bool;
+    pub fn native_speech_authorization_result_free(value: *mut native_speech_authorization_result_t);
+    pub fn native_speech_recognition_options_free(value: *mut native_speech_recognition_options_t);
+    pub fn native_speech_recognizer_create() -> native_speech_recognizer_t;
+    pub fn native_speech_recognizer_is_supported() -> bool;
+    pub fn native_speech_recognizer_get_authorization_status(speech_recognizer: native_speech_recognizer_t) -> native_speech_authorization_status_t;
+    pub fn native_speech_recognizer_request_authorization(speech_recognizer: native_speech_recognizer_t, callback: native_speech_recognizer_request_authorization_callback_t, callback_user_data: *mut c_void, callback_release_user_data: native_release_user_data_t);
+    pub fn native_speech_recognizer_start(speech_recognizer: native_speech_recognizer_t, options: native_speech_recognition_options_t) -> bool;
+    pub fn native_speech_recognizer_stop(speech_recognizer: native_speech_recognizer_t);
+    pub fn native_speech_recognizer_cancel(speech_recognizer: native_speech_recognizer_t);
+    pub fn native_speech_recognizer_is_listening(speech_recognizer: native_speech_recognizer_t) -> bool;
+    pub fn native_speech_recognizer_get_transcript(speech_recognizer: native_speech_recognizer_t) -> *mut c_char;
+    pub fn native_speech_recognizer_get_audio_level(speech_recognizer: native_speech_recognizer_t) -> f64;
+    pub fn native_speech_recognizer_free(speech_recognizer: native_speech_recognizer_t);
+    pub fn native_speech_recognizer_add_listener(speech_recognizer: native_speech_recognizer_t, callback: native_speech_recognizer_event_callback_t, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
+    pub fn native_speech_recognizer_add_listener_async(speech_recognizer: native_speech_recognizer_t, callback: native_speech_recognizer_event_callback_t_async, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
+    pub fn native_speech_recognizer_remove_listener(speech_recognizer: native_speech_recognizer_t, listener_id: native_listener_id_t) -> bool;
+    pub fn native_haptics_is_supported() -> bool;
+    pub fn native_haptics_is_custom_vibration_supported() -> bool;
+    pub fn native_haptics_prepare();
+    pub fn native_haptics_impact(style: native_haptic_impact_style_t) -> bool;
+    pub fn native_haptics_notify(type_: native_haptic_notification_type_t) -> bool;
+    pub fn native_haptics_selection_changed() -> bool;
+    pub fn native_haptics_vibrate(duration_ms: c_longlong, intensity: f64) -> bool;
+    pub fn native_haptics_cancel();
+    pub fn native_share_content_free(value: *mut native_share_content_t);
+    pub fn native_share_result_free(value: *mut native_share_result_t);
+    pub fn native_share_manager_is_supported() -> bool;
+    pub fn native_share_manager_share(content: native_share_content_t, callback: native_share_manager_share_callback_t, callback_user_data: *mut c_void, callback_release_user_data: native_release_user_data_t);
+    pub fn native_share_manager_share_anchored(content: native_share_content_t, anchor_rect: native_rectangle_t, callback: native_share_manager_share_anchored_callback_t, callback_user_data: *mut c_void, callback_release_user_data: native_release_user_data_t);
     pub fn native_now_playing_metadata_free(value: *mut native_now_playing_metadata_t);
     pub fn native_media_session_is_supported() -> bool;
     pub fn native_media_session_set_metadata(metadata: native_now_playing_metadata_t);
@@ -1896,6 +2108,24 @@ unsafe extern "C" {
     pub fn native_ble_central_manager_add_listener(callback: native_ble_event_callback_t, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
     pub fn native_ble_central_manager_add_listener_async(callback: native_ble_event_callback_t_async, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
     pub fn native_ble_central_manager_remove_listener(listener_id: native_listener_id_t) -> bool;
+    pub fn native_nfc_ndef_record_free(value: *mut native_nfc_ndef_record_t);
+    pub fn native_nfc_tag_get_identifier_hex(nfc_tag: native_nfc_tag_t) -> *mut c_char;
+    pub fn native_nfc_tag_is_writable(nfc_tag: native_nfc_tag_t) -> bool;
+    pub fn native_nfc_tag_get_max_capacity_bytes(nfc_tag: native_nfc_tag_t) -> c_int;
+    pub fn native_nfc_tag_get_record_count(nfc_tag: native_nfc_tag_t) -> c_ulong;
+    pub fn native_nfc_tag_get_record_at(nfc_tag: native_nfc_tag_t, index: c_ulong) -> native_nfc_ndef_record_t;
+    pub fn native_nfc_tag_write_ndef(nfc_tag: native_nfc_tag_t, records: *const native_nfc_ndef_record_t, records_count: usize, callback: native_nfc_tag_write_ndef_callback_t, callback_user_data: *mut c_void, callback_release_user_data: native_release_user_data_t);
+    pub fn native_nfc_tag_free(nfc_tag: native_nfc_tag_t);
+    pub fn native_nfc_manager_is_supported() -> bool;
+    pub fn native_nfc_manager_is_ndef_write_supported() -> bool;
+    pub fn native_nfc_manager_is_enabled() -> bool;
+    pub fn native_nfc_manager_start_tag_session(alert_message: *const c_char, invalidate_after_first_read: bool) -> bool;
+    pub fn native_nfc_manager_set_session_alert_message(alert_message: *const c_char);
+    pub fn native_nfc_manager_stop_tag_session();
+    pub fn native_nfc_manager_is_session_active() -> bool;
+    pub fn native_nfc_manager_add_listener(callback: native_nfc_event_callback_t, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
+    pub fn native_nfc_manager_add_listener_async(callback: native_nfc_event_callback_t_async, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
+    pub fn native_nfc_manager_remove_listener(listener_id: native_listener_id_t) -> bool;
     pub fn native_background_task_manager_is_supported() -> bool;
     pub fn native_background_task_manager_begin_task(reason: *const c_char, on_expiration: native_background_task_manager_begin_task_callback_t, on_expiration_user_data: *mut c_void, on_expiration_release_user_data: native_release_user_data_t) -> native_background_task_id_t;
     pub fn native_background_task_manager_end_task(task_id: native_background_task_id_t) -> bool;

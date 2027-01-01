@@ -364,4 +364,77 @@ final class NativeAPITests: XCTestCase {
       XCTAssertGreaterThan(image.size.height, 0)
     }
   #endif
+
+  func testShortcutManagerAliases() {
+    let manager = ShortcutManager.shared
+    let validAccelerators = [
+      "Command+Option+Return",
+      "Opt+UpArrow",
+      "CmdOrCtrl+Escape",
+      "Win+DownArrow",
+      "Windows+LeftArrow",
+      "Ctrl+RightArrow",
+      "Ctrl+DeleteForward",
+      "Ctrl+Keypad0",
+      "Ctrl+Keypad9",
+      "Ctrl+KeypadDecimal",
+      "Ctrl+KeypadPlus",
+      "Ctrl+KeypadMinus",
+      "Ctrl+KeypadMultiply",
+      "Ctrl+KeypadDivide",
+      "Ctrl+KeypadEnter",
+      "Command + Option + K",
+    ]
+    for accel in validAccelerators {
+      XCTAssertTrue(manager.isValidAccelerator(accel), "Expected valid accelerator: \(accel)")
+    }
+    XCTAssertFalse(manager.isValidAccelerator("Opt"))
+    XCTAssertFalse(manager.isValidAccelerator("Ctrl+"))
+    XCTAssertFalse(manager.isValidAccelerator("Ctrl Shift A"))
+  }
+
+  #if !NATIVEAPI_EXCLUDE_SPEECH_SYNTHESIZER
+    func testSpeechSynthesizerLifecycle() throws {
+      let synth = try XCTUnwrap(SpeechSynthesizer.create())
+      defer { synth.dispose() }
+      XCTAssertEqual(synth.state, .idle)
+      XCTAssertFalse(synth.isSpeaking)
+      XCTAssertFalse(synth.isPaused)
+      let options = SpeechSynthesisOptions(language: "en-US", voiceId: nil, rate: 1.0, pitch: 1.0, volume: 1.0)
+      XCTAssertFalse(synth.speak("", options: options))
+      XCTAssertFalse(synth.pause())
+      XCTAssertFalse(synth.resume())
+      XCTAssertFalse(synth.stop())
+      let voices = synth.availableVoices
+      for voice in voices {
+        voice.dispose()
+      }
+      if !SpeechSynthesizer.isSupported() {
+        XCTAssertTrue(voices.isEmpty)
+      }
+    }
+  #endif
+
+  #if !NATIVEAPI_EXCLUDE_SPEECH_RECOGNIZER
+    func testSpeechRecognizerLifecycle() throws {
+      let rec = try XCTUnwrap(SpeechRecognizer.create())
+      defer { rec.dispose() }
+      XCTAssertFalse(rec.isListening)
+      XCTAssertEqual(rec.transcript ?? "", "")
+      XCTAssertEqual(rec.audioLevel, 0.0, accuracy: 1e-6)
+      rec.stop()
+      rec.cancel()
+      if !SpeechRecognizer.isSupported() {
+        XCTAssertEqual(rec.authorizationStatus, .unavailable)
+        let exp = expectation(description: "requestAuthorization delivers unavailable")
+        rec.requestAuthorization { result in
+          XCTAssertEqual(result.status, .unavailable)
+          exp.fulfill()
+        }
+        wait(for: [exp], timeout: 5.0)
+        let opts = SpeechRecognitionOptions(language: "en-US", reportPartialResults: true, enableAudioLevel: true)
+        XCTAssertFalse(rec.start(opts))
+      }
+    }
+  #endif
 }

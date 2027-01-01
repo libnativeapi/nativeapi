@@ -561,7 +561,7 @@
         {
           "key": "FileManager",
           "kind": "singleton",
-          "summary": "Interacts with the operating system's file manager and default path handlers.",
+          "summary": "Interacts with the operating system's file manager, sandbox directories, and streaming URI I/O.",
           "languages": [
             "cpp",
             "csharp",
@@ -592,6 +592,21 @@
           "key": "DiskSpace",
           "kind": "struct",
           "summary": "A snapshot of filesystem space in bytes.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "FileImportResult",
+          "kind": "struct",
+          "summary": "Result of importing a file or virtual URI into the app cache directory.",
           "languages": [
             "cpp",
             "csharp",
@@ -2727,6 +2742,396 @@
       ]
     },
     {
+      "id": "audio_recorder",
+      "header": "audio_recorder.h",
+      "items": [
+        {
+          "key": "AudioRecorder",
+          "kind": "class",
+          "summary": "Multi-instance cross-platform microphone recorder supporting compressed file recording and low-latency PCM16 streaming capture.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "AudioFileRecordOptions",
+          "kind": "struct",
+          "summary": "Configuration for file-based microphone recording.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "AudioStreamRecordOptions",
+          "kind": "struct",
+          "summary": "Configuration for low-latency PCM16 streaming microphone capture.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "AudioRecordFormat",
+          "kind": "enum",
+          "summary": "Audio output container and codec format for file-based microphone recording.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "AudioRecorderState",
+          "kind": "enum",
+          "summary": "Lifecycle state of an AudioRecorder instance.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "AudioRecorderEvent",
+          "kind": "event",
+          "summary": "Base class for all microphone recorder events, delivered on the host UI thread.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "speech_synthesizer",
+      "header": "speech_synthesizer.h",
+      "items": [
+        {
+          "key": "SpeechVoice",
+          "kind": "class",
+          "summary": "Immutable descriptor for an installed system text-to-speech voice.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "SpeechSynthesizer",
+          "kind": "class",
+          "summary": "Optional cross-platform system text-to-speech synthesizer.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "SpeechSynthesisOptions",
+          "kind": "struct",
+          "summary": "Parameters controlling a single text-to-speech utterance.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "SpeechSynthesizerState",
+          "kind": "enum",
+          "summary": "Lifecycle state of a SpeechSynthesizer instance.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "SpeechSynthesizerEvent",
+          "kind": "event",
+          "summary": "Base class for all speech synthesizer events, delivered asynchronously.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "speech_recognizer",
+      "header": "speech_recognizer.h",
+      "items": [
+        {
+          "key": "SpeechRecognizer",
+          "kind": "class",
+          "summary": "Optional cross-platform streaming speech recognizer with authorization checks, partial/final transcript callbacks, and normalized RMS metering.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "SpeechAuthorizationResult",
+          "kind": "struct",
+          "summary": "Result payload delivered by SpeechRecognizer::RequestAuthorization().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "SpeechRecognitionOptions",
+          "kind": "struct",
+          "summary": "Configuration for a streaming speech recognition session.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "SpeechAuthorizationStatus",
+          "kind": "enum",
+          "summary": "Combined microphone and speech-recognition authorization state.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "SpeechRecognizerErrorCode",
+          "kind": "enum",
+          "summary": "Categorized failure reason emitted by SpeechRecognitionFailedEvent.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "SpeechRecognizerEvent",
+          "kind": "event",
+          "summary": "Base class for all speech recognizer events, delivered asynchronously.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "haptics",
+      "header": "haptics.h",
+      "items": [
+        {
+          "key": "Haptics",
+          "kind": "singleton",
+          "summary": "Triggers graded semantic haptic feedback and custom linear-actuator vibrations.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "HapticImpactStyle",
+          "kind": "enum",
+          "summary": "Semantic intensity styles for impact haptic feedback.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "HapticNotificationType",
+          "kind": "enum",
+          "summary": "Semantic outcomes for notification haptic feedback.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "share_manager",
+      "header": "share_manager.h",
+      "items": [
+        {
+          "key": "ShareManager",
+          "kind": "singleton",
+          "summary": "Presents the operating system's native share sheet for text, links, images, and files.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ShareContent",
+          "kind": "struct",
+          "summary": "Payload to present in the operating system's native share sheet.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ShareResult",
+          "kind": "struct",
+          "summary": "Completion payload delivered by ShareManager::Share() and ShareManager::ShareAnchored().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "ShareStatus",
+          "kind": "enum",
+          "summary": "Outcome status reported when a system share sheet session settles.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "media_session",
       "header": "media_session.h",
       "items": [
@@ -2890,6 +3295,102 @@
           "key": "BleEvent",
           "kind": "event",
           "summary": "Base class for events emitted by BleCentralManager.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nfc",
+      "header": "nfc.h",
+      "items": [
+        {
+          "key": "NfcTag",
+          "kind": "class",
+          "summary": "Handle to a discovered NFC NDEF tag (IdTypeTag = 57).",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NfcManager",
+          "kind": "singleton",
+          "summary": "Singleton manager for cross-mobile NFC NDEF tag reading and writing sessions.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NfcNdefRecord",
+          "kind": "struct",
+          "summary": "A single NDEF record read from or written to an NFC tag.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NfcTnfType",
+          "kind": "enum",
+          "summary": "NDEF Type Name Format (TNF) as defined by the NFC Forum NDEF specification.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NfcSessionStopReason",
+          "kind": "enum",
+          "summary": "Reason why an active NFC tag discovery session stopped.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "NfcEvent",
+          "kind": "event",
+          "summary": "Base class for all NFC session events emitted by NfcManager.",
           "languages": [
             "cpp",
             "csharp",

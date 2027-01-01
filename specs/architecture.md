@@ -21,7 +21,8 @@ Layer 1  nativeapi（窗口生命周期与逻辑坐标系、多屏/缩放、弹�
 ```
 
 - **同进程零重复包装**：桌面端上层框架以纯绑定代码直接消费 `nativeapi` 的 `Window` 与 `View` 家族，复用同一套 WinUI 3 XAML Islands / GTK 4 / AppKit 原生表面，不再在外部另起独立 C++ 控件宿主与动态库加载器。
-- **边界红线**：`nativeapi` 只提供跨框架通用的系统能力与原生控件数据面原语（见 [window-geometry.md](window-geometry.md) 与 [view.md](view.md)），**绝不**引入声明式界面布局求解器、手势状态机或单一上层框架特化属性袋；扩展 UI 控件模块均通过 `ModuleFilter.cmake` 按需裁剪，轻量消费者零体积负担。
+- **边界红线**：`nativeapi` 只提供跨框架通用的系统能力与原生控件数据面原语（见 [window-geometry.md](window-geometry.md) 与 [view.md](view.md)），**绝不**引入声明式界面布局求解器、手势状态机或单一上层框架特化属性袋；扩展 UI 控件模块与可选移动端能力（如 `speech_synthesizer`、`speech_recognizer`）均通过 `ModuleFilter.cmake` 按需裁剪，轻量消费者零体积负担。
+- **明确非目标（系统级合成输入注入）**：`nativeapi` **不**提供向任意前台应用发送合成按键/复制快捷键事件（如 macOS `CGEventPost`、Windows `SendInput`、Linux `XTest`）的跨平台接口。此类能力跨越操作系统安全隔离与商店审核边界（macOS 依赖受限 Accessibility/TCC 授权且 Mac App Store 禁止、Wayland 合成器按安全模型禁止应用向其他窗口注入输入、Windows 受 UIPI 权限隔离限制），且语义高度绑定特定桌面取词/自动化场景，不属于 Layer 1 通用系统能力底座；确有需求的宿主应在应用层或独立平台扩展中自行实现并做好商店构建剔除。
 
 ## 1. 四层结构
 

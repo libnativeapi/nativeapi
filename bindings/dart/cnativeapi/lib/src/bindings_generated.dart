@@ -667,6 +667,19 @@ enum native_file_read_text_status_t {
       );
 }
 
+typedef native_file_manager_import_uri_to_cache_async_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_file_import_result_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+typedef native_file_manager_export_file_to_uri_async_callback_t =
+    Pointer<NativeFunction<Void Function(Bool, Pointer<Void>)>>;
+
 final class native_file_read_text_result_t extends Struct {
   @UnsignedInt()
   external int statusAsInt;
@@ -685,6 +698,19 @@ final class native_disk_space_t extends Struct {
   external int used_bytes;
   @UnsignedLongLong()
   external int available_bytes;
+}
+
+final class native_file_import_result_t extends Struct {
+  @UnsignedInt()
+  external int statusAsInt;
+  native_file_read_text_status_t get status =>
+      native_file_read_text_status_t.fromValue(statusAsInt);
+  set status(native_file_read_text_status_t value) => statusAsInt = value.value;
+  external Pointer<Char> local_path;
+  external Pointer<Char> display_name;
+  external Pointer<Char> mime_type;
+  @LongLong()
+  external int byte_size;
 }
 
 enum native_file_watch_event_type_t {
@@ -2003,6 +2029,8 @@ enum native_message_dialog_result_t {
       );
 }
 
+typedef native_message_dialog_open_async_callback_t =
+    Pointer<NativeFunction<Void Function(Bool, Pointer<Void>)>>;
 typedef native_message_dialog_t = Uint64;
 const int NATIVE_INVALID_MESSAGE_DIALOG = 0;
 
@@ -2042,6 +2070,10 @@ enum native_file_dialog_result_t {
 }
 
 typedef native_file_dialog_open_async_callback_t =
+    Pointer<NativeFunction<Void Function(Bool, Pointer<Void>)>>;
+typedef native_file_dialog_copy_selected_file_to_path_async_callback_t =
+    Pointer<NativeFunction<Void Function(Bool, Pointer<Void>)>>;
+typedef native_file_dialog_write_saved_file_from_path_async_callback_t =
     Pointer<NativeFunction<Void Function(Bool, Pointer<Void>)>>;
 typedef native_file_dialog_t = Uint64;
 const int NATIVE_INVALID_FILE_DIALOG = 0;
@@ -3100,6 +3132,504 @@ typedef native_audio_player_event_callback_t_async =
       >
     >;
 
+enum native_audio_record_format_t {
+  NATIVE_AUDIO_RECORD_FORMAT_AAC_M4A(0),
+  NATIVE_AUDIO_RECORD_FORMAT_WAV_PCM16(1),
+  NATIVE_AUDIO_RECORD_FORMAT_OPUS_OGG(2);
+
+  final int value;
+  const native_audio_record_format_t(this.value);
+  static native_audio_record_format_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_audio_record_format_t: $value',
+    ),
+  );
+}
+
+enum native_audio_recorder_state_t {
+  NATIVE_AUDIO_RECORDER_STATE_IDLE(0),
+  NATIVE_AUDIO_RECORDER_STATE_RECORDING(1),
+  NATIVE_AUDIO_RECORDER_STATE_PAUSED(2),
+  NATIVE_AUDIO_RECORDER_STATE_STOPPING(3),
+  NATIVE_AUDIO_RECORDER_STATE_ERROR(4);
+
+  final int value;
+  const native_audio_recorder_state_t(this.value);
+  static native_audio_recorder_state_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_audio_recorder_state_t: $value',
+        ),
+      );
+}
+
+final class native_audio_file_record_options_t extends Struct {
+  external Pointer<Char> output_path;
+  @UnsignedInt()
+  external int formatAsInt;
+  native_audio_record_format_t get format =>
+      native_audio_record_format_t.fromValue(formatAsInt);
+  set format(native_audio_record_format_t value) => formatAsInt = value.value;
+  @Int()
+  external int sample_rate;
+  @Int()
+  external int channels;
+  @Int()
+  external int bit_rate;
+  @Int()
+  external int meter_interval_ms;
+}
+
+final class native_audio_stream_record_options_t extends Struct {
+  @Int()
+  external int sample_rate;
+  @Int()
+  external int channels;
+  @Int()
+  external int frame_duration_ms;
+  @Int()
+  external int meter_interval_ms;
+}
+
+typedef native_audio_recorder_t = Uint64;
+const int NATIVE_INVALID_AUDIO_RECORDER = 0;
+
+enum native_audio_recorder_event_type_t {
+  NATIVE_AUDIO_RECORDER_EVENT_TYPE_STARTED(0),
+  NATIVE_AUDIO_RECORDER_EVENT_TYPE_SAMPLES(1),
+  NATIVE_AUDIO_RECORDER_EVENT_TYPE_METER(2),
+  NATIVE_AUDIO_RECORDER_EVENT_TYPE_COMPLETED(3),
+  NATIVE_AUDIO_RECORDER_EVENT_TYPE_CANCELLED(4),
+  NATIVE_AUDIO_RECORDER_EVENT_TYPE_FAILED(5);
+
+  final int value;
+  const native_audio_recorder_event_type_t(this.value);
+  static native_audio_recorder_event_type_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_audio_recorder_event_type_t: $value',
+        ),
+      );
+}
+
+final class native_audio_recorder_event_t extends Struct {
+  @UnsignedInt()
+  external int typeAsInt;
+  native_audio_recorder_event_type_t get type =>
+      native_audio_recorder_event_type_t.fromValue(typeAsInt);
+  set type(native_audio_recorder_event_type_t value) => typeAsInt = value.value;
+  external _native_audio_recorder_event_data_t data;
+}
+
+final class _native_audio_recorder_event_data_t extends Union {
+  external _native_audio_recorder_event_samples_t samples;
+  external _native_audio_recorder_event_meter_t meter;
+  external _native_audio_recorder_event_completed_t completed;
+  external _native_audio_recorder_event_failed_t failed;
+}
+
+final class _native_audio_recorder_event_samples_t extends Struct {
+  external Pointer<Char> pcm_base64;
+  @Int()
+  external int sample_rate;
+  @Int()
+  external int channels;
+  @Int()
+  external int frame_count;
+}
+
+final class _native_audio_recorder_event_meter_t extends Struct {
+  @Double()
+  external double peak_decibels;
+  @Double()
+  external double rms_decibels;
+}
+
+final class _native_audio_recorder_event_completed_t extends Struct {
+  external Pointer<Char> file_path;
+  @Double()
+  external double duration;
+}
+
+final class _native_audio_recorder_event_failed_t extends Struct {
+  external Pointer<Char> message;
+}
+
+typedef native_audio_recorder_event_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(Pointer<native_audio_recorder_event_t>, Pointer<Void>)
+      >
+    >;
+typedef native_audio_recorder_event_callback_t_async =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_audio_recorder_event_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+
+enum native_speech_synthesizer_state_t {
+  NATIVE_SPEECH_SYNTHESIZER_STATE_IDLE(0),
+  NATIVE_SPEECH_SYNTHESIZER_STATE_SPEAKING(1),
+  NATIVE_SPEECH_SYNTHESIZER_STATE_PAUSED(2);
+
+  final int value;
+  const native_speech_synthesizer_state_t(this.value);
+  static native_speech_synthesizer_state_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_speech_synthesizer_state_t: $value',
+        ),
+      );
+}
+
+final class native_speech_synthesis_options_t extends Struct {
+  external Pointer<Char> language;
+  external Pointer<Char> voice_id;
+  @Double()
+  external double rate;
+  @Double()
+  external double pitch;
+  @Double()
+  external double volume;
+}
+
+typedef native_speech_voice_t = Uint64;
+const int NATIVE_INVALID_SPEECH_VOICE = 0;
+
+final class native_speech_voice_list_t extends Struct {
+  external Pointer<native_speech_voice_t> speech_voices;
+  @Long()
+  external int count;
+}
+
+typedef native_speech_synthesizer_t = Uint64;
+const int NATIVE_INVALID_SPEECH_SYNTHESIZER = 0;
+
+enum native_speech_synthesizer_event_type_t {
+  NATIVE_SPEECH_SYNTHESIZER_EVENT_TYPE_STATE_CHANGED(0),
+  NATIVE_SPEECH_SYNTHESIZER_EVENT_TYPE_COMPLETED(1),
+  NATIVE_SPEECH_SYNTHESIZER_EVENT_TYPE_CANCELLED(2),
+  NATIVE_SPEECH_SYNTHESIZER_EVENT_TYPE_FAILED(3);
+
+  final int value;
+  const native_speech_synthesizer_event_type_t(this.value);
+  static native_speech_synthesizer_event_type_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_speech_synthesizer_event_type_t: $value',
+        ),
+      );
+}
+
+final class native_speech_synthesizer_event_t extends Struct {
+  @UnsignedInt()
+  external int typeAsInt;
+  native_speech_synthesizer_event_type_t get type =>
+      native_speech_synthesizer_event_type_t.fromValue(typeAsInt);
+  set type(native_speech_synthesizer_event_type_t value) =>
+      typeAsInt = value.value;
+  external _native_speech_synthesizer_event_data_t data;
+}
+
+final class _native_speech_synthesizer_event_data_t extends Union {
+  external _native_speech_synthesizer_event_state_changed_t state_changed;
+  external _native_speech_synthesizer_event_failed_t failed;
+}
+
+final class _native_speech_synthesizer_event_state_changed_t extends Struct {
+  @UnsignedInt()
+  external int stateAsInt;
+  native_speech_synthesizer_state_t get state =>
+      native_speech_synthesizer_state_t.fromValue(stateAsInt);
+  set state(native_speech_synthesizer_state_t value) =>
+      stateAsInt = value.value;
+}
+
+final class _native_speech_synthesizer_event_failed_t extends Struct {
+  external Pointer<Char> message;
+}
+
+typedef native_speech_synthesizer_event_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(Pointer<native_speech_synthesizer_event_t>, Pointer<Void>)
+      >
+    >;
+typedef native_speech_synthesizer_event_callback_t_async =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_speech_synthesizer_event_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+
+enum native_speech_authorization_status_t {
+  NATIVE_SPEECH_AUTHORIZATION_STATUS_NOT_DETERMINED(0),
+  NATIVE_SPEECH_AUTHORIZATION_STATUS_AUTHORIZED(1),
+  NATIVE_SPEECH_AUTHORIZATION_STATUS_DENIED(2),
+  NATIVE_SPEECH_AUTHORIZATION_STATUS_UNAVAILABLE(3);
+
+  final int value;
+  const native_speech_authorization_status_t(this.value);
+  static native_speech_authorization_status_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_speech_authorization_status_t: $value',
+        ),
+      );
+}
+
+enum native_speech_recognizer_error_code_t {
+  NATIVE_SPEECH_RECOGNIZER_ERROR_CODE_NONE(0),
+  NATIVE_SPEECH_RECOGNIZER_ERROR_CODE_MICROPHONE_PERMISSION_DENIED(1),
+  NATIVE_SPEECH_RECOGNIZER_ERROR_CODE_SPEECH_PERMISSION_DENIED(2),
+  NATIVE_SPEECH_RECOGNIZER_ERROR_CODE_UNSUPPORTED_PLATFORM(3),
+  NATIVE_SPEECH_RECOGNIZER_ERROR_CODE_LANGUAGE_UNSUPPORTED(4),
+  NATIVE_SPEECH_RECOGNIZER_ERROR_CODE_RECOGNIZER_UNAVAILABLE(5),
+  NATIVE_SPEECH_RECOGNIZER_ERROR_CODE_AUDIO_INPUT_UNAVAILABLE(6),
+  NATIVE_SPEECH_RECOGNIZER_ERROR_CODE_START_FAILED(7),
+  NATIVE_SPEECH_RECOGNIZER_ERROR_CODE_INTERRUPTED(8),
+  NATIVE_SPEECH_RECOGNIZER_ERROR_CODE_RECOGNITION_FAILED(9);
+
+  final int value;
+  const native_speech_recognizer_error_code_t(this.value);
+  static native_speech_recognizer_error_code_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_speech_recognizer_error_code_t: $value',
+        ),
+      );
+}
+
+typedef native_speech_recognizer_request_authorization_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_speech_authorization_result_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+
+final class native_speech_authorization_result_t extends Struct {
+  @UnsignedInt()
+  external int statusAsInt;
+  native_speech_authorization_status_t get status =>
+      native_speech_authorization_status_t.fromValue(statusAsInt);
+  set status(native_speech_authorization_status_t value) =>
+      statusAsInt = value.value;
+}
+
+final class native_speech_recognition_options_t extends Struct {
+  external Pointer<Char> language;
+  @Bool()
+  external bool report_partial_results;
+  @Bool()
+  external bool enable_audio_level;
+}
+
+typedef native_speech_recognizer_t = Uint64;
+const int NATIVE_INVALID_SPEECH_RECOGNIZER = 0;
+
+enum native_speech_recognizer_event_type_t {
+  NATIVE_SPEECH_RECOGNIZER_EVENT_TYPE_SPEECH_RECOGNITION_PARTIAL(0),
+  NATIVE_SPEECH_RECOGNIZER_EVENT_TYPE_SPEECH_RECOGNITION_FINAL(1),
+  NATIVE_SPEECH_RECOGNIZER_EVENT_TYPE_SPEECH_RECOGNITION_AUDIO_LEVEL(2),
+  NATIVE_SPEECH_RECOGNIZER_EVENT_TYPE_SPEECH_RECOGNITION_INTERRUPTED(3),
+  NATIVE_SPEECH_RECOGNIZER_EVENT_TYPE_SPEECH_RECOGNITION_FAILED(4);
+
+  final int value;
+  const native_speech_recognizer_event_type_t(this.value);
+  static native_speech_recognizer_event_type_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_speech_recognizer_event_type_t: $value',
+        ),
+      );
+}
+
+final class native_speech_recognizer_event_t extends Struct {
+  @UnsignedInt()
+  external int typeAsInt;
+  native_speech_recognizer_event_type_t get type =>
+      native_speech_recognizer_event_type_t.fromValue(typeAsInt);
+  set type(native_speech_recognizer_event_type_t value) =>
+      typeAsInt = value.value;
+  external _native_speech_recognizer_event_data_t data;
+}
+
+final class _native_speech_recognizer_event_data_t extends Union {
+  external _native_speech_recognizer_event_speech_recognition_partial_t
+  speech_recognition_partial;
+  external _native_speech_recognizer_event_speech_recognition_final_t
+  speech_recognition_final;
+  external _native_speech_recognizer_event_speech_recognition_audio_level_t
+  speech_recognition_audio_level;
+  external _native_speech_recognizer_event_speech_recognition_interrupted_t
+  speech_recognition_interrupted;
+  external _native_speech_recognizer_event_speech_recognition_failed_t
+  speech_recognition_failed;
+}
+
+final class _native_speech_recognizer_event_speech_recognition_partial_t
+    extends Struct {
+  external Pointer<Char> transcript;
+}
+
+final class _native_speech_recognizer_event_speech_recognition_final_t
+    extends Struct {
+  external Pointer<Char> transcript;
+}
+
+final class _native_speech_recognizer_event_speech_recognition_audio_level_t
+    extends Struct {
+  @Double()
+  external double level;
+}
+
+final class _native_speech_recognizer_event_speech_recognition_interrupted_t
+    extends Struct {
+  external Pointer<Char> partial_transcript;
+}
+
+final class _native_speech_recognizer_event_speech_recognition_failed_t
+    extends Struct {
+  @UnsignedInt()
+  external int error_codeAsInt;
+  native_speech_recognizer_error_code_t get error_code =>
+      native_speech_recognizer_error_code_t.fromValue(error_codeAsInt);
+  set error_code(native_speech_recognizer_error_code_t value) =>
+      error_codeAsInt = value.value;
+  external Pointer<Char> error_message;
+  external Pointer<Char> partial_transcript;
+}
+
+typedef native_speech_recognizer_event_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(Pointer<native_speech_recognizer_event_t>, Pointer<Void>)
+      >
+    >;
+typedef native_speech_recognizer_event_callback_t_async =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_speech_recognizer_event_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+
+enum native_haptic_impact_style_t {
+  NATIVE_HAPTIC_IMPACT_STYLE_MEDIUM(0),
+  NATIVE_HAPTIC_IMPACT_STYLE_LIGHT(1),
+  NATIVE_HAPTIC_IMPACT_STYLE_HEAVY(2),
+  NATIVE_HAPTIC_IMPACT_STYLE_SOFT(3),
+  NATIVE_HAPTIC_IMPACT_STYLE_RIGID(4);
+
+  final int value;
+  const native_haptic_impact_style_t(this.value);
+  static native_haptic_impact_style_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_haptic_impact_style_t: $value',
+    ),
+  );
+}
+
+enum native_haptic_notification_type_t {
+  NATIVE_HAPTIC_NOTIFICATION_TYPE_SUCCESS(0),
+  NATIVE_HAPTIC_NOTIFICATION_TYPE_WARNING(1),
+  NATIVE_HAPTIC_NOTIFICATION_TYPE_ERROR(2);
+
+  final int value;
+  const native_haptic_notification_type_t(this.value);
+  static native_haptic_notification_type_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_haptic_notification_type_t: $value',
+        ),
+      );
+}
+
+enum native_share_status_t {
+  NATIVE_SHARE_STATUS_NONE(0),
+  NATIVE_SHARE_STATUS_COMPLETED(1),
+  NATIVE_SHARE_STATUS_CANCELED(2),
+  NATIVE_SHARE_STATUS_FAILED(3),
+  NATIVE_SHARE_STATUS_UNSUPPORTED(4);
+
+  final int value;
+  const native_share_status_t(this.value);
+  static native_share_status_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () =>
+        throw ArgumentError('Unknown value for native_share_status_t: $value'),
+  );
+}
+
+typedef native_share_manager_share_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_share_result_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+typedef native_share_manager_share_anchored_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_share_result_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+
+final class native_share_content_t extends Struct {
+  external Pointer<Char> text;
+  external Pointer<Char> url;
+  external Pointer<Char> title;
+  @native_image_t()
+  external int image;
+  external native_string_list_t file_paths;
+  external Pointer<Char> mime_type;
+  @native_window_t()
+  external int parent_window;
+}
+
+final class native_share_result_t extends Struct {
+  @UnsignedInt()
+  external int statusAsInt;
+  native_share_status_t get status =>
+      native_share_status_t.fromValue(statusAsInt);
+  set status(native_share_status_t value) => statusAsInt = value.value;
+  external Pointer<Char> chosen_target;
+  external Pointer<Char> error_message;
+}
+
 enum native_media_playback_state_t {
   NATIVE_MEDIA_PLAYBACK_STATE_NONE(0),
   NATIVE_MEDIA_PLAYBACK_STATE_STOPPED(1),
@@ -3410,6 +3940,117 @@ typedef native_ble_event_callback_t_async =
       NativeFunction<
         Void Function(
           Pointer<native_ble_event_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+
+enum native_nfc_tnf_type_t {
+  NATIVE_NFC_TNF_TYPE_EMPTY(0),
+  NATIVE_NFC_TNF_TYPE_WELL_KNOWN(1),
+  NATIVE_NFC_TNF_TYPE_MIME_MEDIA(2),
+  NATIVE_NFC_TNF_TYPE_ABSOLUTE_URI(3),
+  NATIVE_NFC_TNF_TYPE_EXTERNAL(4),
+  NATIVE_NFC_TNF_TYPE_UNKNOWN(5),
+  NATIVE_NFC_TNF_TYPE_UNCHANGED(6);
+
+  final int value;
+  const native_nfc_tnf_type_t(this.value);
+  static native_nfc_tnf_type_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () =>
+        throw ArgumentError('Unknown value for native_nfc_tnf_type_t: $value'),
+  );
+}
+
+enum native_nfc_session_stop_reason_t {
+  NATIVE_NFC_SESSION_STOP_REASON_USER_CANCELLED(0),
+  NATIVE_NFC_SESSION_STOP_REASON_COMPLETED(1),
+  NATIVE_NFC_SESSION_STOP_REASON_TIMEOUT(2),
+  NATIVE_NFC_SESSION_STOP_REASON_SYSTEM_ERROR(3),
+  NATIVE_NFC_SESSION_STOP_REASON_UNSUPPORTED(4);
+
+  final int value;
+  const native_nfc_session_stop_reason_t(this.value);
+  static native_nfc_session_stop_reason_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_nfc_session_stop_reason_t: $value',
+        ),
+      );
+}
+
+typedef native_nfc_tag_write_ndef_callback_t =
+    Pointer<NativeFunction<Void Function(Bool, Pointer<Void>)>>;
+
+final class native_nfc_ndef_record_t extends Struct {
+  @UnsignedInt()
+  external int tnfAsInt;
+  native_nfc_tnf_type_t get tnf => native_nfc_tnf_type_t.fromValue(tnfAsInt);
+  set tnf(native_nfc_tnf_type_t value) => tnfAsInt = value.value;
+  external Pointer<Char> type_base64;
+  external Pointer<Char> id_base64;
+  external Pointer<Char> payload_base64;
+  external Pointer<Char> decoded_text_or_uri;
+}
+
+typedef native_nfc_tag_t = Uint64;
+const int NATIVE_INVALID_NFC_TAG = 0;
+
+enum native_nfc_event_type_t {
+  NATIVE_NFC_EVENT_TYPE_TAG_DISCOVERED(0),
+  NATIVE_NFC_EVENT_TYPE_SESSION_STOPPED(1);
+
+  final int value;
+  const native_nfc_event_type_t(this.value);
+  static native_nfc_event_type_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_nfc_event_type_t: $value',
+    ),
+  );
+}
+
+final class native_nfc_event_t extends Struct {
+  @UnsignedInt()
+  external int typeAsInt;
+  native_nfc_event_type_t get type =>
+      native_nfc_event_type_t.fromValue(typeAsInt);
+  set type(native_nfc_event_type_t value) => typeAsInt = value.value;
+  external _native_nfc_event_data_t data;
+}
+
+final class _native_nfc_event_data_t extends Union {
+  external _native_nfc_event_tag_discovered_t tag_discovered;
+  external _native_nfc_event_session_stopped_t session_stopped;
+}
+
+final class _native_nfc_event_tag_discovered_t extends Struct {
+  @native_nfc_tag_t()
+  external int tag;
+}
+
+final class _native_nfc_event_session_stopped_t extends Struct {
+  @UnsignedInt()
+  external int reasonAsInt;
+  native_nfc_session_stop_reason_t get reason =>
+      native_nfc_session_stop_reason_t.fromValue(reasonAsInt);
+  set reason(native_nfc_session_stop_reason_t value) =>
+      reasonAsInt = value.value;
+  external Pointer<Char> message;
+}
+
+typedef native_nfc_event_callback_t =
+    Pointer<
+      NativeFunction<Void Function(Pointer<native_nfc_event_t>, Pointer<Void>)>
+    >;
+typedef native_nfc_event_callback_t_async =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_nfc_event_t>,
           native_event_delivery_t,
           Pointer<Void>,
         )
@@ -6448,6 +7089,10 @@ external void native_file_read_text_result_free(
 );
 @Native<Void Function(Pointer<native_disk_space_t>)>()
 external void native_disk_space_free(Pointer<native_disk_space_t> value);
+@Native<Void Function(Pointer<native_file_import_result_t>)>()
+external void native_file_import_result_free(
+  Pointer<native_file_import_result_t> value,
+);
 @Native<Bool Function()>()
 external bool native_file_manager_is_supported();
 @Native<Bool Function()>()
@@ -6479,6 +7124,42 @@ external native_file_read_text_result_t native_file_manager_read_utf8_text_file(
 external Pointer<Char> native_file_manager_get_user_config_directory();
 @Native<Pointer<Char> Function()>()
 external Pointer<Char> native_file_manager_get_user_state_directory();
+@Native<Pointer<Char> Function()>()
+external Pointer<Char> native_file_manager_get_documents_directory();
+@Native<Pointer<Char> Function()>()
+external Pointer<Char> native_file_manager_get_cache_directory();
+@Native<Pointer<Char> Function()>()
+external Pointer<Char> native_file_manager_get_temp_directory();
+@Native<
+  Void Function(
+    Pointer<Char>,
+    native_file_manager_import_uri_to_cache_async_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_file_manager_import_uri_to_cache_async(
+  Pointer<Char> uri,
+  native_file_manager_import_uri_to_cache_async_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<
+  Void Function(
+    Pointer<Char>,
+    Pointer<Char>,
+    native_file_manager_export_file_to_uri_async_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_file_manager_export_file_to_uri_async(
+  Pointer<Char> source_path,
+  Pointer<Char> destination_uri,
+  native_file_manager_export_file_to_uri_async_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
 @Native<
   native_listener_id_t Function(
     native_file_watch_event_callback_t,
@@ -7518,6 +8199,20 @@ void native_message_dialog_set_modality(
 ) => _native_message_dialog_set_modality(message_dialog, modality.value);
 @Native<Bool Function(native_message_dialog_t)>()
 external bool native_message_dialog_open(int message_dialog);
+@Native<
+  Void Function(
+    native_message_dialog_t,
+    native_message_dialog_open_async_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_message_dialog_open_async(
+  int message_dialog,
+  native_message_dialog_open_async_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
 @Native<Bool Function(native_message_dialog_t)>()
 external bool native_message_dialog_close(int message_dialog);
 @Native<Void Function(native_message_dialog_t)>()
@@ -7629,6 +8324,45 @@ external Pointer<Char> native_file_dialog_get_selected_file_mime_type(
 external Pointer<Char> native_file_dialog_get_selected_file_data_base64(
   int file_dialog,
   int index,
+);
+@Native<LongLong Function(native_file_dialog_t, UnsignedLong)>()
+external int native_file_dialog_get_selected_file_size(
+  int file_dialog,
+  int index,
+);
+@Native<
+  Void Function(
+    native_file_dialog_t,
+    UnsignedLong,
+    Pointer<Char>,
+    native_file_dialog_copy_selected_file_to_path_async_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_file_dialog_copy_selected_file_to_path_async(
+  int file_dialog,
+  int index,
+  Pointer<Char> destination_path,
+  native_file_dialog_copy_selected_file_to_path_async_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<
+  Void Function(
+    native_file_dialog_t,
+    Pointer<Char>,
+    native_file_dialog_write_saved_file_from_path_async_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_file_dialog_write_saved_file_from_path_async(
+  int file_dialog,
+  Pointer<Char> source_path,
+  native_file_dialog_write_saved_file_from_path_async_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
 );
 @Native<Void Function(native_file_dialog_t)>()
 external void native_file_dialog_clear_selected_files(int file_dialog);
@@ -8491,6 +9225,335 @@ external bool native_audio_player_remove_listener(
   int audio_player,
   int listener_id,
 );
+@Native<Void Function(Pointer<native_audio_file_record_options_t>)>()
+external void native_audio_file_record_options_free(
+  Pointer<native_audio_file_record_options_t> value,
+);
+@Native<Void Function(Pointer<native_audio_stream_record_options_t>)>()
+external void native_audio_stream_record_options_free(
+  Pointer<native_audio_stream_record_options_t> value,
+);
+@Native<native_audio_recorder_t Function()>()
+external int native_audio_recorder_create();
+@Native<Bool Function()>()
+external bool native_audio_recorder_is_supported();
+@Native<Bool Function(UnsignedInt)>(
+  symbol: 'native_audio_recorder_is_format_supported',
+)
+external bool _native_audio_recorder_is_format_supported(int format);
+bool native_audio_recorder_is_format_supported(
+  native_audio_record_format_t format,
+) => _native_audio_recorder_is_format_supported(format.value);
+@Native<
+  Bool Function(native_audio_recorder_t, native_audio_file_record_options_t)
+>()
+external bool native_audio_recorder_start_to_file(
+  int audio_recorder,
+  native_audio_file_record_options_t options,
+);
+@Native<
+  Bool Function(native_audio_recorder_t, native_audio_stream_record_options_t)
+>()
+external bool native_audio_recorder_start_stream(
+  int audio_recorder,
+  native_audio_stream_record_options_t options,
+);
+@Native<Bool Function(native_audio_recorder_t)>()
+external bool native_audio_recorder_pause(int audio_recorder);
+@Native<Bool Function(native_audio_recorder_t)>()
+external bool native_audio_recorder_resume(int audio_recorder);
+@Native<Bool Function(native_audio_recorder_t)>()
+external bool native_audio_recorder_stop(int audio_recorder);
+@Native<Bool Function(native_audio_recorder_t)>()
+external bool native_audio_recorder_cancel(int audio_recorder);
+@Native<UnsignedInt Function(native_audio_recorder_t)>(
+  symbol: 'native_audio_recorder_get_state',
+)
+external int _native_audio_recorder_get_state(int audio_recorder);
+native_audio_recorder_state_t native_audio_recorder_get_state(
+  int audio_recorder,
+) => native_audio_recorder_state_t.fromValue(
+  _native_audio_recorder_get_state(audio_recorder),
+);
+@Native<Bool Function(native_audio_recorder_t)>()
+external bool native_audio_recorder_is_active(int audio_recorder);
+@Native<Double Function(native_audio_recorder_t)>()
+external double native_audio_recorder_get_duration(int audio_recorder);
+@Native<Void Function(native_audio_recorder_t)>()
+external void native_audio_recorder_free(int audio_recorder);
+@Native<
+  native_listener_id_t Function(
+    native_audio_recorder_t,
+    native_audio_recorder_event_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_audio_recorder_add_listener(
+  int audio_recorder,
+  native_audio_recorder_event_callback_t callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<
+  native_listener_id_t Function(
+    native_audio_recorder_t,
+    native_audio_recorder_event_callback_t_async,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_audio_recorder_add_listener_async(
+  int audio_recorder,
+  native_audio_recorder_event_callback_t_async callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<Bool Function(native_audio_recorder_t, native_listener_id_t)>()
+external bool native_audio_recorder_remove_listener(
+  int audio_recorder,
+  int listener_id,
+);
+@Native<Void Function(Pointer<native_speech_synthesis_options_t>)>()
+external void native_speech_synthesis_options_free(
+  Pointer<native_speech_synthesis_options_t> value,
+);
+@Native<Pointer<Char> Function(native_speech_voice_t)>()
+external Pointer<Char> native_speech_voice_get_id(int speech_voice);
+@Native<Pointer<Char> Function(native_speech_voice_t)>()
+external Pointer<Char> native_speech_voice_get_name(int speech_voice);
+@Native<Pointer<Char> Function(native_speech_voice_t)>()
+external Pointer<Char> native_speech_voice_get_language(int speech_voice);
+@Native<Void Function(native_speech_voice_t)>()
+external void native_speech_voice_free(int speech_voice);
+@Native<Void Function(Pointer<native_speech_voice_list_t>)>()
+external void native_speech_voice_list_free(
+  Pointer<native_speech_voice_list_t> list,
+);
+@Native<Void Function(Pointer<native_speech_voice_list_t>)>()
+external void native_speech_voice_list_release(
+  Pointer<native_speech_voice_list_t> list,
+);
+@Native<native_speech_synthesizer_t Function()>()
+external int native_speech_synthesizer_create();
+@Native<Bool Function()>()
+external bool native_speech_synthesizer_is_supported();
+@Native<
+  Bool Function(
+    native_speech_synthesizer_t,
+    Pointer<Char>,
+    native_speech_synthesis_options_t,
+  )
+>()
+external bool native_speech_synthesizer_speak(
+  int speech_synthesizer,
+  Pointer<Char> text,
+  native_speech_synthesis_options_t options,
+);
+@Native<Bool Function(native_speech_synthesizer_t)>()
+external bool native_speech_synthesizer_stop(int speech_synthesizer);
+@Native<Bool Function(native_speech_synthesizer_t)>()
+external bool native_speech_synthesizer_pause(int speech_synthesizer);
+@Native<Bool Function(native_speech_synthesizer_t)>()
+external bool native_speech_synthesizer_resume(int speech_synthesizer);
+@Native<Bool Function(native_speech_synthesizer_t)>()
+external bool native_speech_synthesizer_is_speaking(int speech_synthesizer);
+@Native<Bool Function(native_speech_synthesizer_t)>()
+external bool native_speech_synthesizer_is_paused(int speech_synthesizer);
+@Native<UnsignedInt Function(native_speech_synthesizer_t)>(
+  symbol: 'native_speech_synthesizer_get_state',
+)
+external int _native_speech_synthesizer_get_state(int speech_synthesizer);
+native_speech_synthesizer_state_t native_speech_synthesizer_get_state(
+  int speech_synthesizer,
+) => native_speech_synthesizer_state_t.fromValue(
+  _native_speech_synthesizer_get_state(speech_synthesizer),
+);
+@Native<native_speech_voice_list_t Function(native_speech_synthesizer_t)>()
+external native_speech_voice_list_t
+native_speech_synthesizer_get_available_voices(int speech_synthesizer);
+@Native<Void Function(native_speech_synthesizer_t)>()
+external void native_speech_synthesizer_free(int speech_synthesizer);
+@Native<
+  native_listener_id_t Function(
+    native_speech_synthesizer_t,
+    native_speech_synthesizer_event_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_speech_synthesizer_add_listener(
+  int speech_synthesizer,
+  native_speech_synthesizer_event_callback_t callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<
+  native_listener_id_t Function(
+    native_speech_synthesizer_t,
+    native_speech_synthesizer_event_callback_t_async,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_speech_synthesizer_add_listener_async(
+  int speech_synthesizer,
+  native_speech_synthesizer_event_callback_t_async callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<Bool Function(native_speech_synthesizer_t, native_listener_id_t)>()
+external bool native_speech_synthesizer_remove_listener(
+  int speech_synthesizer,
+  int listener_id,
+);
+@Native<Void Function(Pointer<native_speech_authorization_result_t>)>()
+external void native_speech_authorization_result_free(
+  Pointer<native_speech_authorization_result_t> value,
+);
+@Native<Void Function(Pointer<native_speech_recognition_options_t>)>()
+external void native_speech_recognition_options_free(
+  Pointer<native_speech_recognition_options_t> value,
+);
+@Native<native_speech_recognizer_t Function()>()
+external int native_speech_recognizer_create();
+@Native<Bool Function()>()
+external bool native_speech_recognizer_is_supported();
+@Native<UnsignedInt Function(native_speech_recognizer_t)>(
+  symbol: 'native_speech_recognizer_get_authorization_status',
+)
+external int _native_speech_recognizer_get_authorization_status(
+  int speech_recognizer,
+);
+native_speech_authorization_status_t
+native_speech_recognizer_get_authorization_status(int speech_recognizer) =>
+    native_speech_authorization_status_t.fromValue(
+      _native_speech_recognizer_get_authorization_status(speech_recognizer),
+    );
+@Native<
+  Void Function(
+    native_speech_recognizer_t,
+    native_speech_recognizer_request_authorization_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_speech_recognizer_request_authorization(
+  int speech_recognizer,
+  native_speech_recognizer_request_authorization_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<
+  Bool Function(native_speech_recognizer_t, native_speech_recognition_options_t)
+>()
+external bool native_speech_recognizer_start(
+  int speech_recognizer,
+  native_speech_recognition_options_t options,
+);
+@Native<Void Function(native_speech_recognizer_t)>()
+external void native_speech_recognizer_stop(int speech_recognizer);
+@Native<Void Function(native_speech_recognizer_t)>()
+external void native_speech_recognizer_cancel(int speech_recognizer);
+@Native<Bool Function(native_speech_recognizer_t)>()
+external bool native_speech_recognizer_is_listening(int speech_recognizer);
+@Native<Pointer<Char> Function(native_speech_recognizer_t)>()
+external Pointer<Char> native_speech_recognizer_get_transcript(
+  int speech_recognizer,
+);
+@Native<Double Function(native_speech_recognizer_t)>()
+external double native_speech_recognizer_get_audio_level(int speech_recognizer);
+@Native<Void Function(native_speech_recognizer_t)>()
+external void native_speech_recognizer_free(int speech_recognizer);
+@Native<
+  native_listener_id_t Function(
+    native_speech_recognizer_t,
+    native_speech_recognizer_event_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_speech_recognizer_add_listener(
+  int speech_recognizer,
+  native_speech_recognizer_event_callback_t callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<
+  native_listener_id_t Function(
+    native_speech_recognizer_t,
+    native_speech_recognizer_event_callback_t_async,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_speech_recognizer_add_listener_async(
+  int speech_recognizer,
+  native_speech_recognizer_event_callback_t_async callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<Bool Function(native_speech_recognizer_t, native_listener_id_t)>()
+external bool native_speech_recognizer_remove_listener(
+  int speech_recognizer,
+  int listener_id,
+);
+@Native<Bool Function()>()
+external bool native_haptics_is_supported();
+@Native<Bool Function()>()
+external bool native_haptics_is_custom_vibration_supported();
+@Native<Void Function()>()
+external void native_haptics_prepare();
+@Native<Bool Function(UnsignedInt)>(symbol: 'native_haptics_impact')
+external bool _native_haptics_impact(int style);
+bool native_haptics_impact(native_haptic_impact_style_t style) =>
+    _native_haptics_impact(style.value);
+@Native<Bool Function(UnsignedInt)>(symbol: 'native_haptics_notify')
+external bool _native_haptics_notify(int type);
+bool native_haptics_notify(native_haptic_notification_type_t type) =>
+    _native_haptics_notify(type.value);
+@Native<Bool Function()>()
+external bool native_haptics_selection_changed();
+@Native<Bool Function(LongLong, Double)>()
+external bool native_haptics_vibrate(int duration_ms, double intensity);
+@Native<Void Function()>()
+external void native_haptics_cancel();
+@Native<Void Function(Pointer<native_share_content_t>)>()
+external void native_share_content_free(Pointer<native_share_content_t> value);
+@Native<Void Function(Pointer<native_share_result_t>)>()
+external void native_share_result_free(Pointer<native_share_result_t> value);
+@Native<Bool Function()>()
+external bool native_share_manager_is_supported();
+@Native<
+  Void Function(
+    native_share_content_t,
+    native_share_manager_share_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_share_manager_share(
+  native_share_content_t content,
+  native_share_manager_share_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<
+  Void Function(
+    native_share_content_t,
+    native_rectangle_t,
+    native_share_manager_share_anchored_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_share_manager_share_anchored(
+  native_share_content_t content,
+  native_rectangle_t anchor_rect,
+  native_share_manager_share_anchored_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
 @Native<Void Function(Pointer<native_now_playing_metadata_t>)>()
 external void native_now_playing_metadata_free(
   Pointer<native_now_playing_metadata_t> value,
@@ -8781,6 +9844,88 @@ external int native_ble_central_manager_add_listener_async(
 );
 @Native<Bool Function(native_listener_id_t)>()
 external bool native_ble_central_manager_remove_listener(int listener_id);
+@Native<Void Function(Pointer<native_nfc_ndef_record_t>)>()
+external void native_nfc_ndef_record_free(
+  Pointer<native_nfc_ndef_record_t> value,
+);
+@Native<Pointer<Char> Function(native_nfc_tag_t)>()
+external Pointer<Char> native_nfc_tag_get_identifier_hex(int nfc_tag);
+@Native<Bool Function(native_nfc_tag_t)>()
+external bool native_nfc_tag_is_writable(int nfc_tag);
+@Native<Int Function(native_nfc_tag_t)>()
+external int native_nfc_tag_get_max_capacity_bytes(int nfc_tag);
+@Native<UnsignedLong Function(native_nfc_tag_t)>()
+external int native_nfc_tag_get_record_count(int nfc_tag);
+@Native<native_nfc_ndef_record_t Function(native_nfc_tag_t, UnsignedLong)>()
+external native_nfc_ndef_record_t native_nfc_tag_get_record_at(
+  int nfc_tag,
+  int index,
+);
+@Native<
+  Void Function(
+    native_nfc_tag_t,
+    Pointer<native_nfc_ndef_record_t>,
+    Size,
+    native_nfc_tag_write_ndef_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_nfc_tag_write_ndef(
+  int nfc_tag,
+  Pointer<native_nfc_ndef_record_t> records,
+  int records_count,
+  native_nfc_tag_write_ndef_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<Void Function(native_nfc_tag_t)>()
+external void native_nfc_tag_free(int nfc_tag);
+@Native<Bool Function()>()
+external bool native_nfc_manager_is_supported();
+@Native<Bool Function()>()
+external bool native_nfc_manager_is_ndef_write_supported();
+@Native<Bool Function()>()
+external bool native_nfc_manager_is_enabled();
+@Native<Bool Function(Pointer<Char>, Bool)>()
+external bool native_nfc_manager_start_tag_session(
+  Pointer<Char> alert_message,
+  bool invalidate_after_first_read,
+);
+@Native<Void Function(Pointer<Char>)>()
+external void native_nfc_manager_set_session_alert_message(
+  Pointer<Char> alert_message,
+);
+@Native<Void Function()>()
+external void native_nfc_manager_stop_tag_session();
+@Native<Bool Function()>()
+external bool native_nfc_manager_is_session_active();
+@Native<
+  native_listener_id_t Function(
+    native_nfc_event_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_nfc_manager_add_listener(
+  native_nfc_event_callback_t callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<
+  native_listener_id_t Function(
+    native_nfc_event_callback_t_async,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_nfc_manager_add_listener_async(
+  native_nfc_event_callback_t_async callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<Bool Function(native_listener_id_t)>()
+external bool native_nfc_manager_remove_listener(int listener_id);
 @Native<Bool Function()>()
 external bool native_background_task_manager_is_supported();
 @Native<

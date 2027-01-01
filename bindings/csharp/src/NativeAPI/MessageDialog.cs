@@ -69,6 +69,19 @@ public sealed partial class MessageDialog : IDisposable
 
     public bool Open() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_message_dialog_open(__h));
 
+    public void OpenAsync(Action<bool> callback)
+    {
+        try
+        {
+            MessageDialogOpenAsyncCallbackNativeCallback nativeCallback = (arg0, userData) => { try { callback(arg0); } catch (Exception) { } };
+            Interop.native_message_dialog_open_async(NativeHandle, nativeCallback, CallbackKeeper.Hold(nativeCallback), CallbackKeeper.Release);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
+    }
+
     public bool Close() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_message_dialog_close(__h));
 
 }

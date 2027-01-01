@@ -148,6 +148,40 @@ class FileDialog(_rt.NativeObject):
         raw = _C.native_file_dialog_get_selected_file_data_base64(self._handle, index)
         return _rt.take_str(raw)
 
+    def get_selected_file_size(self, index: int) -> int:
+        raw = _C.native_file_dialog_get_selected_file_size(self._handle, index)
+        return raw
+
+    def copy_selected_file_to_path_async(
+        self,
+        index: int,
+        destination_path: str,
+        callback: Callable[[bool], None],
+    ) -> None:
+        native_callback = _rt.make_callback(_C.native_bool_callback_t, lambda a0, _user_data: callback(bool(a0)))
+        _C.native_file_dialog_copy_selected_file_to_path_async(
+            self._handle,
+            index,
+            _rt.encode(destination_path),
+            native_callback,
+            _rt.user_data(native_callback),
+            _rt.release_user_data,
+        )
+
+    def write_saved_file_from_path_async(
+        self,
+        source_path: str,
+        callback: Callable[[bool], None],
+    ) -> None:
+        native_callback = _rt.make_callback(_C.native_bool_callback_t, lambda a0, _user_data: callback(bool(a0)))
+        _C.native_file_dialog_write_saved_file_from_path_async(
+            self._handle,
+            _rt.encode(source_path),
+            native_callback,
+            _rt.user_data(native_callback),
+            _rt.release_user_data,
+        )
+
     def clear_selected_files(self) -> None:
         _C.native_file_dialog_clear_selected_files(self._handle)
 

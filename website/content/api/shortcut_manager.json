@@ -901,7 +901,7 @@
           "kind": "method",
           "doc": {
             "summary": "Validate an accelerator string format.",
-            "details": "Checks if the provided accelerator string follows the correct format and contains valid key combinations. This is useful for validating user input before attempting registration.\n\n**Example**\n\n```cpp\nif (manager.IsValidAccelerator(\"Ctrl+Shift+Q\")) {\n    // Valid format, safe to register\n} else {\n    std::cout << \"Invalid shortcut format\" << std::endl;\n}\n```",
+            "details": "Checks if the provided accelerator string follows the `[Modifier+]*Key` format and contains recognized modifier and key names (case-insensitive, with optional ASCII whitespace around `+`). Common aliases are accepted natively, including `Command`, `Option`/`Opt`, `CmdOrCtrl`/`CommandOrControl`, `Win`/`Windows`, `Return`, `Escape`/`Esc`, `DeleteForward`, `UpArrow`/`DownArrow`/`LeftArrow`/`RightArrow`, and `Keypad0`..`Keypad9` / `KeypadDecimal` / `KeypadPlus` / `KeypadMinus` / `KeypadMultiply` / `KeypadDivide` / `KeypadEnter`.\n\n**Example**\n\n```cpp\nif (manager.IsValidAccelerator(\"Command+Option+UpArrow\")) {\n    // Valid format, safe to register\n}\n```",
             "params": [
               {
                 "name": "accelerator",

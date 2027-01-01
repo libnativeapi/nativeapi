@@ -178,6 +178,14 @@ napi_value Js_native_message_dialog_open(napi_env env, napi_callback_info info) 
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_message_dialog_open_async(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  Callback* p0 = nullptr; NATIVEAPI_CHECK(GetCallback(env, args[1], false, &p0));
+  OnMainThread([&] { return native_message_dialog_open_async(self, +[](bool arg0, void* user_data) { Callback::Dispatch(user_data, {Value::Bool(arg0)}); }, p0, &Callback::ReleaseUserData); });
+  return Undefined(env);
+}
+
 napi_value Js_native_message_dialog_close(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   NATIVEAPI_SELF;
@@ -209,6 +217,7 @@ void RegisterMessageDialog(napi_env env, napi_value exports) {
   Export(env, exports, "native_message_dialog_get_modality", Js_native_message_dialog_get_modality);
   Export(env, exports, "native_message_dialog_set_modality", Js_native_message_dialog_set_modality);
   Export(env, exports, "native_message_dialog_open", Js_native_message_dialog_open);
+  Export(env, exports, "native_message_dialog_open_async", Js_native_message_dialog_open_async);
   Export(env, exports, "native_message_dialog_close", Js_native_message_dialog_close);
 }
 

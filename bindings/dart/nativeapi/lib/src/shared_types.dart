@@ -2084,6 +2084,270 @@ enum AudioPlayerState {
   };
 }
 
+/// Audio output container and codec format for file-based microphone recording.
+enum AudioRecordFormat {
+  /// Hardware/OS AAC encoded audio in an `.m4a` container (default for voice messages).
+  aacM4a(0),
+
+  /// Uncompressed 16-bit signed little-endian PCM in a `.wav` container.
+  wavPcm16(1),
+
+  /// Opus encoded audio in an `.ogg` container where supported by the OS codec.
+  opusOgg(2);
+
+  /// Creates a [AudioRecordFormat] with its native integer [value].
+  const AudioRecordFormat(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [AudioRecordFormat] matching [value], falling back to [AudioRecordFormat.aacM4a].
+  static AudioRecordFormat fromValue(int value) => switch (value) {
+    0 => AudioRecordFormat.aacM4a,
+    1 => AudioRecordFormat.wavPcm16,
+    2 => AudioRecordFormat.opusOgg,
+    _ => AudioRecordFormat.aacM4a,
+  };
+}
+
+/// Lifecycle state of an AudioRecorder instance.
+enum AudioRecorderState {
+  /// No recording is in progress and the recorder is ready to start.
+  idle(0),
+
+  /// Actively capturing microphone audio.
+  recording(1),
+
+  /// Capture is temporarily paused and can be resumed, stopped, or cancelled.
+  paused(2),
+
+  /// Finalizing output or cleaning up after a stop or cancel request.
+  stopping(3),
+
+  /// The last recording session terminated due to an error.
+  error(4);
+
+  /// Creates a [AudioRecorderState] with its native integer [value].
+  const AudioRecorderState(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [AudioRecorderState] matching [value], falling back to [AudioRecorderState.idle].
+  static AudioRecorderState fromValue(int value) => switch (value) {
+    0 => AudioRecorderState.idle,
+    1 => AudioRecorderState.recording,
+    2 => AudioRecorderState.paused,
+    3 => AudioRecorderState.stopping,
+    4 => AudioRecorderState.error,
+    _ => AudioRecorderState.idle,
+  };
+}
+
+/// Lifecycle state of a SpeechSynthesizer instance.
+enum SpeechSynthesizerState {
+  /// No utterance is currently active.
+  idle(0),
+
+  /// Actively synthesizing and playing speech audio.
+  speaking(1),
+
+  /// Speech playback is temporarily paused and can be resumed or stopped.
+  paused(2);
+
+  /// Creates a [SpeechSynthesizerState] with its native integer [value].
+  const SpeechSynthesizerState(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [SpeechSynthesizerState] matching [value], falling back to [SpeechSynthesizerState.idle].
+  static SpeechSynthesizerState fromValue(int value) => switch (value) {
+    0 => SpeechSynthesizerState.idle,
+    1 => SpeechSynthesizerState.speaking,
+    2 => SpeechSynthesizerState.paused,
+    _ => SpeechSynthesizerState.idle,
+  };
+}
+
+/// Combined microphone and speech-recognition authorization state.
+enum SpeechAuthorizationStatus {
+  /// Authorization has not been requested yet.
+  notDetermined(0),
+
+  /// Both microphone and speech recognition permissions are granted.
+  authorized(1),
+
+  /// One or more required permissions were denied or restricted by the user/system.
+  denied(2),
+
+  /// Speech recognition is unavailable on this platform or device configuration.
+  unavailable(3);
+
+  /// Creates a [SpeechAuthorizationStatus] with its native integer [value].
+  const SpeechAuthorizationStatus(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [SpeechAuthorizationStatus] matching [value], falling back to [SpeechAuthorizationStatus.notDetermined].
+  static SpeechAuthorizationStatus fromValue(int value) => switch (value) {
+    0 => SpeechAuthorizationStatus.notDetermined,
+    1 => SpeechAuthorizationStatus.authorized,
+    2 => SpeechAuthorizationStatus.denied,
+    3 => SpeechAuthorizationStatus.unavailable,
+    _ => SpeechAuthorizationStatus.notDetermined,
+  };
+}
+
+/// Categorized failure reason emitted by SpeechRecognitionFailedEvent.
+enum SpeechRecognizerErrorCode {
+  /// No error.
+  none(0),
+
+  /// Microphone capture permission was denied or missing.
+  microphonePermissionDenied(1),
+
+  /// OS speech recognition permission was denied or missing.
+  speechPermissionDenied(2),
+
+  /// Speech recognition is not supported on this platform.
+  unsupportedPlatform(3),
+
+  /// Requested language locale is not supported by the recognizer.
+  languageUnsupported(4),
+
+  /// Recognizer service is temporarily unavailable or busy.
+  recognizerUnavailable(5),
+
+  /// Audio input hardware or session could not be configured.
+  audioInputUnavailable(6),
+
+  /// Recognition session failed to start.
+  startFailed(7),
+
+  /// Audio session or route interruption terminated recognition.
+  interrupted(8),
+
+  /// Runtime recognition error reported by the platform engine.
+  recognitionFailed(9);
+
+  /// Creates a [SpeechRecognizerErrorCode] with its native integer [value].
+  const SpeechRecognizerErrorCode(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [SpeechRecognizerErrorCode] matching [value], falling back to [SpeechRecognizerErrorCode.none].
+  static SpeechRecognizerErrorCode fromValue(int value) => switch (value) {
+    0 => SpeechRecognizerErrorCode.none,
+    1 => SpeechRecognizerErrorCode.microphonePermissionDenied,
+    2 => SpeechRecognizerErrorCode.speechPermissionDenied,
+    3 => SpeechRecognizerErrorCode.unsupportedPlatform,
+    4 => SpeechRecognizerErrorCode.languageUnsupported,
+    5 => SpeechRecognizerErrorCode.recognizerUnavailable,
+    6 => SpeechRecognizerErrorCode.audioInputUnavailable,
+    7 => SpeechRecognizerErrorCode.startFailed,
+    8 => SpeechRecognizerErrorCode.interrupted,
+    9 => SpeechRecognizerErrorCode.recognitionFailed,
+    _ => SpeechRecognizerErrorCode.none,
+  };
+}
+
+/// Semantic intensity styles for impact haptic feedback.
+enum HapticImpactStyle {
+  /// Balanced default impact suitable for standard UI collisions and snaps.
+  medium(0),
+
+  /// Light, subtle tap suitable for small controls and delicate interactions.
+  light(1),
+
+  /// Strong, pronounced impact suitable for heavy objects or decisive actions.
+  heavy(2),
+
+  /// Cushioned, lower-sharpness impact suitable for flexible or soft surfaces.
+  soft(3),
+
+  /// Crisp, high-sharpness impact suitable for rigid or mechanical detents.
+  rigid(4);
+
+  /// Creates a [HapticImpactStyle] with its native integer [value].
+  const HapticImpactStyle(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [HapticImpactStyle] matching [value], falling back to [HapticImpactStyle.medium].
+  static HapticImpactStyle fromValue(int value) => switch (value) {
+    0 => HapticImpactStyle.medium,
+    1 => HapticImpactStyle.light,
+    2 => HapticImpactStyle.heavy,
+    3 => HapticImpactStyle.soft,
+    4 => HapticImpactStyle.rigid,
+    _ => HapticImpactStyle.medium,
+  };
+}
+
+/// Semantic outcomes for notification haptic feedback.
+enum HapticNotificationType {
+  /// Indicates that a task or operation succeeded.
+  success(0),
+
+  /// Indicates a cautionary state or attention-worthy event.
+  warning(1),
+
+  /// Indicates that a task or operation failed.
+  error(2);
+
+  /// Creates a [HapticNotificationType] with its native integer [value].
+  const HapticNotificationType(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [HapticNotificationType] matching [value], falling back to [HapticNotificationType.success].
+  static HapticNotificationType fromValue(int value) => switch (value) {
+    0 => HapticNotificationType.success,
+    1 => HapticNotificationType.warning,
+    2 => HapticNotificationType.error,
+    _ => HapticNotificationType.success,
+  };
+}
+
+/// Outcome status reported when a system share sheet session settles.
+enum ShareStatus {
+  /// No final outcome yet (initial/default value).
+  none(0),
+
+  /// User completed sharing with a target application or service.
+  completed(1),
+
+  /// User dismissed or canceled the share sheet without selecting a target.
+  canceled(2),
+
+  /// Sharing failed due to invalid/empty content, file access error, or an OS failure.
+  failed(3),
+
+  /// System share sheet is not supported on the current platform or host.
+  unsupported(4);
+
+  /// Creates a [ShareStatus] with its native integer [value].
+  const ShareStatus(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [ShareStatus] matching [value], falling back to [ShareStatus.none].
+  static ShareStatus fromValue(int value) => switch (value) {
+    0 => ShareStatus.none,
+    1 => ShareStatus.completed,
+    2 => ShareStatus.canceled,
+    3 => ShareStatus.failed,
+    4 => ShareStatus.unsupported,
+    _ => ShareStatus.none,
+  };
+}
+
 /// Playback state advertised to system media controls (lock screen, Dynamic Island, Live Window, notification shade, and desktop media applets).
 enum MediaPlaybackState {
   /// No active playback session or state has been cleared.
@@ -2233,6 +2497,82 @@ enum BleConnectionState {
     2 => BleConnectionState.connected,
     3 => BleConnectionState.disconnecting,
     _ => BleConnectionState.disconnected,
+  };
+}
+
+/// NDEF Type Name Format (TNF) as defined by the NFC Forum NDEF specification.
+enum NfcTnfType {
+  /// Empty record (TNF 0x00). Default neutral value when no record is present.
+  empty(0),
+
+  /// NFC Forum well-known type (TNF 0x01), e.g. "T" (Text) or "U" (URI).
+  wellKnown(1),
+
+  /// RFC 2046 media-type / MIME record (TNF 0x02).
+  mimeMedia(2),
+
+  /// RFC 3986 absolute URI record (TNF 0x03).
+  absoluteUri(3),
+
+  /// NFC Forum external type record (TNF 0x04).
+  external(4),
+
+  /// Unknown payload type (TNF 0x05).
+  unknown(5),
+
+  /// Unchanged / chunked record continuation (TNF 0x06).
+  unchanged(6);
+
+  /// Creates a [NfcTnfType] with its native integer [value].
+  const NfcTnfType(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [NfcTnfType] matching [value], falling back to [NfcTnfType.empty].
+  static NfcTnfType fromValue(int value) => switch (value) {
+    0 => NfcTnfType.empty,
+    1 => NfcTnfType.wellKnown,
+    2 => NfcTnfType.mimeMedia,
+    3 => NfcTnfType.absoluteUri,
+    4 => NfcTnfType.external,
+    5 => NfcTnfType.unknown,
+    6 => NfcTnfType.unchanged,
+    _ => NfcTnfType.empty,
+  };
+}
+
+/// Reason why an active NFC tag discovery session stopped.
+enum NfcSessionStopReason {
+  /// The user dismissed or cancelled the system scanning UI.
+  userCancelled(0),
+
+  /// The session finished normally (explicit stop or first-read auto-invalidation).
+  completed(1),
+
+  /// The system scanning session timed out before a tag was processed.
+  timeout(2),
+
+  /// A system or hardware error terminated the session.
+  systemError(3),
+
+  /// NFC hardware or NDEF scanning is unsupported or disabled on this device.
+  unsupported(4);
+
+  /// Creates a [NfcSessionStopReason] with its native integer [value].
+  const NfcSessionStopReason(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [NfcSessionStopReason] matching [value], falling back to [NfcSessionStopReason.userCancelled].
+  static NfcSessionStopReason fromValue(int value) => switch (value) {
+    0 => NfcSessionStopReason.userCancelled,
+    1 => NfcSessionStopReason.completed,
+    2 => NfcSessionStopReason.timeout,
+    3 => NfcSessionStopReason.systemError,
+    4 => NfcSessionStopReason.unsupported,
+    _ => NfcSessionStopReason.userCancelled,
   };
 }
 

@@ -101,6 +101,10 @@ export class MessageDialog extends NativeObject {
     return native.native_message_dialog_open(this.nativeHandle);
   }
 
+  openAsync(callback: (arg0: boolean) => void): void {
+    native.native_message_dialog_open_async(this.nativeHandle, callback);
+  }
+
   close(): boolean {
     return native.native_message_dialog_close(this.nativeHandle);
   }

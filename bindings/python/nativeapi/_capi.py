@@ -134,6 +134,10 @@ class native_disk_space_t(Structure):
     pass
 
 
+class native_file_import_result_t(Structure):
+    pass
+
+
 class native_file_watch_event_t(Structure):
     pass
 
@@ -450,6 +454,102 @@ class native_audio_player_event_t(Structure):
     pass
 
 
+class native_audio_file_record_options_t(Structure):
+    pass
+
+
+class native_audio_stream_record_options_t(Structure):
+    pass
+
+
+class native_audio_recorder_event_samples_t(Structure):
+    pass
+
+
+class native_audio_recorder_event_meter_t(Structure):
+    pass
+
+
+class native_audio_recorder_event_completed_t(Structure):
+    pass
+
+
+class native_audio_recorder_event_failed_t(Structure):
+    pass
+
+
+class native_audio_recorder_event_data_t(Union):
+    pass
+
+
+class native_audio_recorder_event_t(Structure):
+    pass
+
+
+class native_speech_synthesis_options_t(Structure):
+    pass
+
+
+class native_speech_synthesizer_event_state_changed_t(Structure):
+    pass
+
+
+class native_speech_synthesizer_event_failed_t(Structure):
+    pass
+
+
+class native_speech_synthesizer_event_data_t(Union):
+    pass
+
+
+class native_speech_synthesizer_event_t(Structure):
+    pass
+
+
+class native_speech_authorization_result_t(Structure):
+    pass
+
+
+class native_speech_recognition_options_t(Structure):
+    pass
+
+
+class native_speech_recognizer_event_speech_recognition_partial_t(Structure):
+    pass
+
+
+class native_speech_recognizer_event_speech_recognition_final_t(Structure):
+    pass
+
+
+class native_speech_recognizer_event_speech_recognition_audio_level_t(Structure):
+    pass
+
+
+class native_speech_recognizer_event_speech_recognition_interrupted_t(Structure):
+    pass
+
+
+class native_speech_recognizer_event_speech_recognition_failed_t(Structure):
+    pass
+
+
+class native_speech_recognizer_event_data_t(Union):
+    pass
+
+
+class native_speech_recognizer_event_t(Structure):
+    pass
+
+
+class native_share_content_t(Structure):
+    pass
+
+
+class native_share_result_t(Structure):
+    pass
+
+
 class native_now_playing_metadata_t(Structure):
     pass
 
@@ -495,6 +595,26 @@ class native_ble_event_data_t(Union):
 
 
 class native_ble_event_t(Structure):
+    pass
+
+
+class native_nfc_ndef_record_t(Structure):
+    pass
+
+
+class native_nfc_event_tag_discovered_t(Structure):
+    pass
+
+
+class native_nfc_event_session_stopped_t(Structure):
+    pass
+
+
+class native_nfc_event_data_t(Union):
+    pass
+
+
+class native_nfc_event_t(Structure):
     pass
 
 
@@ -902,6 +1022,10 @@ class native_shortcut_list_t(Structure):
     pass
 
 
+class native_speech_voice_list_t(Structure):
+    pass
+
+
 class native_taskbar_thumbnail_button_list_t(Structure):
     pass
 
@@ -938,6 +1062,11 @@ native_audio_capture_event_callback_t = CFUNCTYPE(
 native_audio_player_event_callback_t = CFUNCTYPE(
     None,
     POINTER(native_audio_player_event_t),
+    c_void_p,
+)
+native_audio_recorder_event_callback_t = CFUNCTYPE(
+    None,
+    POINTER(native_audio_recorder_event_t),
     c_void_p,
 )
 native_audio_session_event_callback_t = CFUNCTYPE(
@@ -1012,6 +1141,12 @@ native_callback_contact_pick_session_payload_t = CFUNCTYPE(
     c_uint64,
     c_void_p,
 )
+native_callback_file_import_result_payload_t = CFUNCTYPE(
+    None,
+    POINTER(native_file_import_result_t),
+    c_uint64,
+    c_void_p,
+)
 native_callback_geocode_session_payload_t = CFUNCTYPE(
     None,
     c_uint64,
@@ -1045,6 +1180,18 @@ native_callback_permission_batch_result_payload_t = CFUNCTYPE(
 native_callback_permission_result_payload_t = CFUNCTYPE(
     None,
     POINTER(native_permission_result_t),
+    c_uint64,
+    c_void_p,
+)
+native_callback_share_result_payload_t = CFUNCTYPE(
+    None,
+    POINTER(native_share_result_t),
+    c_uint64,
+    c_void_p,
+)
+native_callback_speech_authorization_result_payload_t = CFUNCTYPE(
+    None,
+    POINTER(native_speech_authorization_result_t),
     c_uint64,
     c_void_p,
 )
@@ -1128,6 +1275,7 @@ native_network_event_callback_t = CFUNCTYPE(
     POINTER(native_network_event_t),
     c_void_p,
 )
+native_nfc_event_callback_t = CFUNCTYPE(None, POINTER(native_nfc_event_t), c_void_p)
 native_notification_event_callback_t = CFUNCTYPE(
     None,
     POINTER(native_notification_event_t),
@@ -1148,6 +1296,16 @@ native_screen_recording_event_callback_t = CFUNCTYPE(
 native_shortcut_event_callback_t = CFUNCTYPE(
     None,
     POINTER(native_shortcut_event_t),
+    c_void_p,
+)
+native_speech_recognizer_event_callback_t = CFUNCTYPE(
+    None,
+    POINTER(native_speech_recognizer_event_t),
+    c_void_p,
+)
+native_speech_synthesizer_event_callback_t = CFUNCTYPE(
+    None,
+    POINTER(native_speech_synthesizer_event_t),
     c_void_p,
 )
 native_system_colors_event_callback_t = CFUNCTYPE(
@@ -1277,6 +1435,13 @@ native_disk_space_t._fields_ = [
     ("total_bytes", c_uint64),
     ("used_bytes", c_uint64),
     ("available_bytes", c_uint64),
+]
+native_file_import_result_t._fields_ = [
+    ("status", c_int),
+    ("local_path", c_char_p),
+    ("display_name", c_char_p),
+    ("mime_type", c_char_p),
+    ("byte_size", c_longlong),
 ]
 native_file_watch_event_t._fields_ = [
     ("type", c_int),
@@ -1714,6 +1879,133 @@ native_audio_player_event_t._fields_ = [
     ("type", c_int),
     ("data", native_audio_player_event_data_t),
 ]
+native_audio_file_record_options_t._fields_ = [
+    ("output_path", c_char_p),
+    ("format", c_int),
+    ("sample_rate", c_int),
+    ("channels", c_int),
+    ("bit_rate", c_int),
+    ("meter_interval_ms", c_int),
+]
+native_audio_stream_record_options_t._fields_ = [
+    ("sample_rate", c_int),
+    ("channels", c_int),
+    ("frame_duration_ms", c_int),
+    ("meter_interval_ms", c_int),
+]
+native_audio_recorder_event_samples_t._fields_ = [
+    ("pcm_base64", c_char_p),
+    ("sample_rate", c_int),
+    ("channels", c_int),
+    ("frame_count", c_int),
+]
+native_audio_recorder_event_meter_t._fields_ = [
+    ("peak_decibels", c_double),
+    ("rms_decibels", c_double),
+]
+native_audio_recorder_event_completed_t._fields_ = [
+    ("file_path", c_char_p),
+    ("duration", c_double),
+]
+native_audio_recorder_event_failed_t._fields_ = [
+    ("message", c_char_p),
+]
+native_audio_recorder_event_data_t._fields_ = [
+    ("samples", native_audio_recorder_event_samples_t),
+    ("meter", native_audio_recorder_event_meter_t),
+    ("completed", native_audio_recorder_event_completed_t),
+    ("failed", native_audio_recorder_event_failed_t),
+]
+native_audio_recorder_event_t._fields_ = [
+    ("type", c_int),
+    ("data", native_audio_recorder_event_data_t),
+]
+native_speech_synthesis_options_t._fields_ = [
+    ("language", c_char_p),
+    ("voice_id", c_char_p),
+    ("rate", c_double),
+    ("pitch", c_double),
+    ("volume", c_double),
+]
+native_speech_synthesizer_event_state_changed_t._fields_ = [
+    ("state", c_int),
+]
+native_speech_synthesizer_event_failed_t._fields_ = [
+    ("message", c_char_p),
+]
+native_speech_synthesizer_event_data_t._fields_ = [
+    ("state_changed", native_speech_synthesizer_event_state_changed_t),
+    ("failed", native_speech_synthesizer_event_failed_t),
+]
+native_speech_synthesizer_event_t._fields_ = [
+    ("type", c_int),
+    ("data", native_speech_synthesizer_event_data_t),
+]
+native_speech_authorization_result_t._fields_ = [
+    ("status", c_int),
+]
+native_speech_recognition_options_t._fields_ = [
+    ("language", c_char_p),
+    ("report_partial_results", c_bool),
+    ("enable_audio_level", c_bool),
+]
+native_speech_recognizer_event_speech_recognition_partial_t._fields_ = [
+    ("transcript", c_char_p),
+]
+native_speech_recognizer_event_speech_recognition_final_t._fields_ = [
+    ("transcript", c_char_p),
+]
+native_speech_recognizer_event_speech_recognition_audio_level_t._fields_ = [
+    ("level", c_double),
+]
+native_speech_recognizer_event_speech_recognition_interrupted_t._fields_ = [
+    ("partial_transcript", c_char_p),
+]
+native_speech_recognizer_event_speech_recognition_failed_t._fields_ = [
+    ("error_code", c_int),
+    ("error_message", c_char_p),
+    ("partial_transcript", c_char_p),
+]
+native_speech_recognizer_event_data_t._fields_ = [
+    (
+        "speech_recognition_partial",
+        native_speech_recognizer_event_speech_recognition_partial_t,
+    ),
+    (
+        "speech_recognition_final",
+        native_speech_recognizer_event_speech_recognition_final_t,
+    ),
+    (
+        "speech_recognition_audio_level",
+        native_speech_recognizer_event_speech_recognition_audio_level_t,
+    ),
+    (
+        "speech_recognition_interrupted",
+        native_speech_recognizer_event_speech_recognition_interrupted_t,
+    ),
+    (
+        "speech_recognition_failed",
+        native_speech_recognizer_event_speech_recognition_failed_t,
+    ),
+]
+native_speech_recognizer_event_t._fields_ = [
+    ("type", c_int),
+    ("data", native_speech_recognizer_event_data_t),
+]
+native_share_content_t._fields_ = [
+    ("text", c_char_p),
+    ("url", c_char_p),
+    ("title", c_char_p),
+    ("image", c_uint64),
+    ("file_paths", native_string_list_t),
+    ("mime_type", c_char_p),
+    ("parent_window", c_uint64),
+]
+native_share_result_t._fields_ = [
+    ("status", c_int),
+    ("chosen_target", c_char_p),
+    ("error_message", c_char_p),
+]
 native_now_playing_metadata_t._fields_ = [
     ("title", c_char_p),
     ("artist", c_char_p),
@@ -1771,6 +2063,28 @@ native_ble_event_data_t._fields_ = [
 native_ble_event_t._fields_ = [
     ("type", c_int),
     ("data", native_ble_event_data_t),
+]
+native_nfc_ndef_record_t._fields_ = [
+    ("tnf", c_int),
+    ("type_base64", c_char_p),
+    ("id_base64", c_char_p),
+    ("payload_base64", c_char_p),
+    ("decoded_text_or_uri", c_char_p),
+]
+native_nfc_event_tag_discovered_t._fields_ = [
+    ("tag", c_uint64),
+]
+native_nfc_event_session_stopped_t._fields_ = [
+    ("reason", c_int),
+    ("message", c_char_p),
+]
+native_nfc_event_data_t._fields_ = [
+    ("tag_discovered", native_nfc_event_tag_discovered_t),
+    ("session_stopped", native_nfc_event_session_stopped_t),
+]
+native_nfc_event_t._fields_ = [
+    ("type", c_int),
+    ("data", native_nfc_event_data_t),
 ]
 native_text_range_t._fields_ = [
     ("start", c_ulong),
@@ -2345,6 +2659,10 @@ native_shortcut_list_t._fields_ = [
     ("shortcuts", POINTER(c_uint64)),
     ("count", c_long),
 ]
+native_speech_voice_list_t._fields_ = [
+    ("speech_voices", POINTER(c_uint64)),
+    ("count", c_long),
+]
 native_taskbar_thumbnail_button_list_t._fields_ = [
     ("taskbar_thumbnail_buttons", POINTER(c_uint64)),
     ("count", c_long),
@@ -2534,6 +2852,7 @@ native_in_app_review_open_store_listing = function("native_in_app_review_open_st
 # file_manager.h
 
 native_file_read_text_result_free = function("native_file_read_text_result_free", None, [POINTER(native_file_read_text_result_t)])
+native_file_import_result_free = function("native_file_import_result_free", None, [POINTER(native_file_import_result_t)])
 native_file_manager_is_supported = function("native_file_manager_is_supported", c_bool, [])
 native_file_manager_is_disk_space_supported = function("native_file_manager_is_disk_space_supported", c_bool, [])
 native_file_manager_get_disk_mount_points = function("native_file_manager_get_disk_mount_points", native_string_list_t, [])
@@ -2547,6 +2866,11 @@ native_file_manager_is_watching_directory = function("native_file_manager_is_wat
 native_file_manager_read_utf8_text_file = function("native_file_manager_read_utf8_text_file", native_file_read_text_result_t, [c_char_p, c_ulong])
 native_file_manager_get_user_config_directory = function("native_file_manager_get_user_config_directory", c_void_p, [])
 native_file_manager_get_user_state_directory = function("native_file_manager_get_user_state_directory", c_void_p, [])
+native_file_manager_get_documents_directory = function("native_file_manager_get_documents_directory", c_void_p, [])
+native_file_manager_get_cache_directory = function("native_file_manager_get_cache_directory", c_void_p, [])
+native_file_manager_get_temp_directory = function("native_file_manager_get_temp_directory", c_void_p, [])
+native_file_manager_import_uri_to_cache_async = function("native_file_manager_import_uri_to_cache_async", None, [c_char_p, native_callback_file_import_result_payload_t, c_void_p, native_release_user_data_t])
+native_file_manager_export_file_to_uri_async = function("native_file_manager_export_file_to_uri_async", None, [c_char_p, c_char_p, native_bool_callback_t, c_void_p, native_release_user_data_t])
 native_file_manager_add_listener = function("native_file_manager_add_listener", c_uint64, [native_file_watch_event_callback_t, c_void_p, native_release_user_data_t])
 native_file_manager_remove_listener = function("native_file_manager_remove_listener", c_bool, [c_uint64])
 
@@ -2803,6 +3127,7 @@ native_message_dialog_get_message = function("native_message_dialog_get_message"
 native_message_dialog_get_modality = function("native_message_dialog_get_modality", c_int, [c_uint64])
 native_message_dialog_set_modality = function("native_message_dialog_set_modality", None, [c_uint64, c_int])
 native_message_dialog_open = function("native_message_dialog_open", c_bool, [c_uint64])
+native_message_dialog_open_async = function("native_message_dialog_open_async", None, [c_uint64, native_bool_callback_t, c_void_p, native_release_user_data_t])
 native_message_dialog_close = function("native_message_dialog_close", c_bool, [c_uint64])
 
 # file_dialog.h
@@ -2831,6 +3156,9 @@ native_file_dialog_get_selected_file_count = function("native_file_dialog_get_se
 native_file_dialog_get_selected_file_name = function("native_file_dialog_get_selected_file_name", c_void_p, [c_uint64, c_ulong])
 native_file_dialog_get_selected_file_mime_type = function("native_file_dialog_get_selected_file_mime_type", c_void_p, [c_uint64, c_ulong])
 native_file_dialog_get_selected_file_data_base64 = function("native_file_dialog_get_selected_file_data_base64", c_void_p, [c_uint64, c_ulong])
+native_file_dialog_get_selected_file_size = function("native_file_dialog_get_selected_file_size", c_longlong, [c_uint64, c_ulong])
+native_file_dialog_copy_selected_file_to_path_async = function("native_file_dialog_copy_selected_file_to_path_async", None, [c_uint64, c_ulong, c_char_p, native_bool_callback_t, c_void_p, native_release_user_data_t])
+native_file_dialog_write_saved_file_from_path_async = function("native_file_dialog_write_saved_file_from_path_async", None, [c_uint64, c_char_p, native_bool_callback_t, c_void_p, native_release_user_data_t])
 native_file_dialog_clear_selected_files = function("native_file_dialog_clear_selected_files", None, [c_uint64])
 native_file_dialog_get_last_error = function("native_file_dialog_get_last_error", c_void_p, [c_uint64])
 
@@ -3017,6 +3345,84 @@ native_audio_player_is_playing = function("native_audio_player_is_playing", c_bo
 native_audio_player_add_listener = function("native_audio_player_add_listener", c_uint64, [c_uint64, native_audio_player_event_callback_t, c_void_p, native_release_user_data_t])
 native_audio_player_remove_listener = function("native_audio_player_remove_listener", c_bool, [c_uint64, c_uint64])
 
+# audio_recorder.h
+
+native_audio_file_record_options_free = function("native_audio_file_record_options_free", None, [POINTER(native_audio_file_record_options_t)])
+native_audio_recorder_free = function("native_audio_recorder_free", None, [c_uint64])
+native_audio_recorder_create = function("native_audio_recorder_create", c_uint64, [])
+native_audio_recorder_is_supported = function("native_audio_recorder_is_supported", c_bool, [])
+native_audio_recorder_is_format_supported = function("native_audio_recorder_is_format_supported", c_bool, [c_int])
+native_audio_recorder_start_to_file = function("native_audio_recorder_start_to_file", c_bool, [c_uint64, native_audio_file_record_options_t])
+native_audio_recorder_start_stream = function("native_audio_recorder_start_stream", c_bool, [c_uint64, native_audio_stream_record_options_t])
+native_audio_recorder_pause = function("native_audio_recorder_pause", c_bool, [c_uint64])
+native_audio_recorder_resume = function("native_audio_recorder_resume", c_bool, [c_uint64])
+native_audio_recorder_stop = function("native_audio_recorder_stop", c_bool, [c_uint64])
+native_audio_recorder_cancel = function("native_audio_recorder_cancel", c_bool, [c_uint64])
+native_audio_recorder_get_state = function("native_audio_recorder_get_state", c_int, [c_uint64])
+native_audio_recorder_is_active = function("native_audio_recorder_is_active", c_bool, [c_uint64])
+native_audio_recorder_get_duration = function("native_audio_recorder_get_duration", c_double, [c_uint64])
+native_audio_recorder_add_listener = function("native_audio_recorder_add_listener", c_uint64, [c_uint64, native_audio_recorder_event_callback_t, c_void_p, native_release_user_data_t])
+native_audio_recorder_remove_listener = function("native_audio_recorder_remove_listener", c_bool, [c_uint64, c_uint64])
+
+# speech_synthesizer.h
+
+native_speech_synthesis_options_free = function("native_speech_synthesis_options_free", None, [POINTER(native_speech_synthesis_options_t)])
+native_speech_voice_list_free = function("native_speech_voice_list_free", None, [POINTER(native_speech_voice_list_t)])
+native_speech_voice_list_release = function("native_speech_voice_list_release", None, [POINTER(native_speech_voice_list_t)])
+native_speech_voice_free = function("native_speech_voice_free", None, [c_uint64])
+native_speech_voice_get_id = function("native_speech_voice_get_id", c_void_p, [c_uint64])
+native_speech_voice_get_name = function("native_speech_voice_get_name", c_void_p, [c_uint64])
+native_speech_voice_get_language = function("native_speech_voice_get_language", c_void_p, [c_uint64])
+native_speech_synthesizer_free = function("native_speech_synthesizer_free", None, [c_uint64])
+native_speech_synthesizer_create = function("native_speech_synthesizer_create", c_uint64, [])
+native_speech_synthesizer_is_supported = function("native_speech_synthesizer_is_supported", c_bool, [])
+native_speech_synthesizer_speak = function("native_speech_synthesizer_speak", c_bool, [c_uint64, c_char_p, native_speech_synthesis_options_t])
+native_speech_synthesizer_stop = function("native_speech_synthesizer_stop", c_bool, [c_uint64])
+native_speech_synthesizer_pause = function("native_speech_synthesizer_pause", c_bool, [c_uint64])
+native_speech_synthesizer_resume = function("native_speech_synthesizer_resume", c_bool, [c_uint64])
+native_speech_synthesizer_is_speaking = function("native_speech_synthesizer_is_speaking", c_bool, [c_uint64])
+native_speech_synthesizer_is_paused = function("native_speech_synthesizer_is_paused", c_bool, [c_uint64])
+native_speech_synthesizer_get_state = function("native_speech_synthesizer_get_state", c_int, [c_uint64])
+native_speech_synthesizer_get_available_voices = function("native_speech_synthesizer_get_available_voices", native_speech_voice_list_t, [c_uint64])
+native_speech_synthesizer_add_listener = function("native_speech_synthesizer_add_listener", c_uint64, [c_uint64, native_speech_synthesizer_event_callback_t, c_void_p, native_release_user_data_t])
+native_speech_synthesizer_remove_listener = function("native_speech_synthesizer_remove_listener", c_bool, [c_uint64, c_uint64])
+
+# speech_recognizer.h
+
+native_speech_recognition_options_free = function("native_speech_recognition_options_free", None, [POINTER(native_speech_recognition_options_t)])
+native_speech_recognizer_free = function("native_speech_recognizer_free", None, [c_uint64])
+native_speech_recognizer_create = function("native_speech_recognizer_create", c_uint64, [])
+native_speech_recognizer_is_supported = function("native_speech_recognizer_is_supported", c_bool, [])
+native_speech_recognizer_get_authorization_status = function("native_speech_recognizer_get_authorization_status", c_int, [c_uint64])
+native_speech_recognizer_request_authorization = function("native_speech_recognizer_request_authorization", None, [c_uint64, native_callback_speech_authorization_result_payload_t, c_void_p, native_release_user_data_t])
+native_speech_recognizer_start = function("native_speech_recognizer_start", c_bool, [c_uint64, native_speech_recognition_options_t])
+native_speech_recognizer_stop = function("native_speech_recognizer_stop", None, [c_uint64])
+native_speech_recognizer_cancel = function("native_speech_recognizer_cancel", None, [c_uint64])
+native_speech_recognizer_is_listening = function("native_speech_recognizer_is_listening", c_bool, [c_uint64])
+native_speech_recognizer_get_transcript = function("native_speech_recognizer_get_transcript", c_void_p, [c_uint64])
+native_speech_recognizer_get_audio_level = function("native_speech_recognizer_get_audio_level", c_double, [c_uint64])
+native_speech_recognizer_add_listener = function("native_speech_recognizer_add_listener", c_uint64, [c_uint64, native_speech_recognizer_event_callback_t, c_void_p, native_release_user_data_t])
+native_speech_recognizer_remove_listener = function("native_speech_recognizer_remove_listener", c_bool, [c_uint64, c_uint64])
+
+# haptics.h
+
+native_haptics_is_supported = function("native_haptics_is_supported", c_bool, [])
+native_haptics_is_custom_vibration_supported = function("native_haptics_is_custom_vibration_supported", c_bool, [])
+native_haptics_prepare = function("native_haptics_prepare", None, [])
+native_haptics_impact = function("native_haptics_impact", c_bool, [c_int])
+native_haptics_notify = function("native_haptics_notify", c_bool, [c_int])
+native_haptics_selection_changed = function("native_haptics_selection_changed", c_bool, [])
+native_haptics_vibrate = function("native_haptics_vibrate", c_bool, [c_longlong, c_double])
+native_haptics_cancel = function("native_haptics_cancel", None, [])
+
+# share_manager.h
+
+native_share_content_free = function("native_share_content_free", None, [POINTER(native_share_content_t)])
+native_share_result_free = function("native_share_result_free", None, [POINTER(native_share_result_t)])
+native_share_manager_is_supported = function("native_share_manager_is_supported", c_bool, [])
+native_share_manager_share = function("native_share_manager_share", None, [native_share_content_t, native_callback_share_result_payload_t, c_void_p, native_release_user_data_t])
+native_share_manager_share_anchored = function("native_share_manager_share_anchored", None, [native_share_content_t, native_rectangle_t, native_callback_share_result_payload_t, c_void_p, native_release_user_data_t])
+
 # media_session.h
 
 native_now_playing_metadata_free = function("native_now_playing_metadata_free", None, [POINTER(native_now_playing_metadata_t)])
@@ -3060,6 +3466,26 @@ native_ble_central_manager_get_peripheral = function("native_ble_central_manager
 native_ble_central_manager_get_connected_peripherals = function("native_ble_central_manager_get_connected_peripherals", native_ble_peripheral_list_t, [])
 native_ble_central_manager_add_listener = function("native_ble_central_manager_add_listener", c_uint64, [native_ble_event_callback_t, c_void_p, native_release_user_data_t])
 native_ble_central_manager_remove_listener = function("native_ble_central_manager_remove_listener", c_bool, [c_uint64])
+
+# nfc.h
+
+native_nfc_ndef_record_free = function("native_nfc_ndef_record_free", None, [POINTER(native_nfc_ndef_record_t)])
+native_nfc_tag_free = function("native_nfc_tag_free", None, [c_uint64])
+native_nfc_tag_get_identifier_hex = function("native_nfc_tag_get_identifier_hex", c_void_p, [c_uint64])
+native_nfc_tag_is_writable = function("native_nfc_tag_is_writable", c_bool, [c_uint64])
+native_nfc_tag_get_max_capacity_bytes = function("native_nfc_tag_get_max_capacity_bytes", c_int, [c_uint64])
+native_nfc_tag_get_record_count = function("native_nfc_tag_get_record_count", c_ulong, [c_uint64])
+native_nfc_tag_get_record_at = function("native_nfc_tag_get_record_at", native_nfc_ndef_record_t, [c_uint64, c_ulong])
+native_nfc_tag_write_ndef = function("native_nfc_tag_write_ndef", None, [c_uint64, POINTER(native_nfc_ndef_record_t), c_size_t, native_bool_callback_t, c_void_p, native_release_user_data_t])
+native_nfc_manager_is_supported = function("native_nfc_manager_is_supported", c_bool, [])
+native_nfc_manager_is_ndef_write_supported = function("native_nfc_manager_is_ndef_write_supported", c_bool, [])
+native_nfc_manager_is_enabled = function("native_nfc_manager_is_enabled", c_bool, [])
+native_nfc_manager_start_tag_session = function("native_nfc_manager_start_tag_session", c_bool, [c_char_p, c_bool])
+native_nfc_manager_set_session_alert_message = function("native_nfc_manager_set_session_alert_message", None, [c_char_p])
+native_nfc_manager_stop_tag_session = function("native_nfc_manager_stop_tag_session", None, [])
+native_nfc_manager_is_session_active = function("native_nfc_manager_is_session_active", c_bool, [])
+native_nfc_manager_add_listener = function("native_nfc_manager_add_listener", c_uint64, [native_nfc_event_callback_t, c_void_p, native_release_user_data_t])
+native_nfc_manager_remove_listener = function("native_nfc_manager_remove_listener", c_bool, [c_uint64])
 
 # background_task.h
 

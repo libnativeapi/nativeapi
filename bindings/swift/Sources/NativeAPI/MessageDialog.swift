@@ -136,6 +136,15 @@ public class MessageDialog: NativeHandleObject {
     return native_message_dialog_open(nativeHandle)
   }
 
+  public func openAsync(_ callback: @escaping (Bool) -> Void) -> Void {
+    let callbackContext = Unmanaged.passRetained(CallbackBox1<Bool>(callback)).toOpaque()
+    let callbackTrampoline: @convention(c) (Bool, UnsafeMutableRawPointer?) -> Void = { arg0, userData in
+      guard let userData else { return }
+      Unmanaged<CallbackBox1<Bool>>.fromOpaque(userData).takeUnretainedValue().body(arg0)
+    }
+    native_message_dialog_open_async(nativeHandle, callbackTrampoline, callbackContext, nativeapiReleaseUserData)
+  }
+
   public func close() -> Bool {
     return native_message_dialog_close(nativeHandle)
   }
