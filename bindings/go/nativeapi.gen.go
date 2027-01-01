@@ -1551,6 +1551,44 @@ func toCDiskSpace(value DiskSpace) (C.native_disk_space_t, func()) {
 	}
 }
 
+type FileImportResult struct {
+	Status      FileReadTextStatus
+	LocalPath   string
+	DisplayName string
+	MimeType    string
+	ByteSize    int64
+}
+
+func fromCFileImportResult(raw C.native_file_import_result_t) FileImportResult {
+	return FileImportResult{
+		Status:      FileReadTextStatus(raw.status),
+		LocalPath:   C.GoString(raw.local_path),
+		DisplayName: C.GoString(raw.display_name),
+		MimeType:    C.GoString(raw.mime_type),
+		ByteSize:    int64(raw.byte_size),
+	}
+}
+func toCFileImportResult(value FileImportResult) (C.native_file_import_result_t, func()) {
+	var raw C.native_file_import_result_t
+	var cleanup []func()
+	raw.status = C.native_file_read_text_status_t(value.Status)
+	cField1 := C.CString(value.LocalPath)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField1)) })
+	raw.local_path = cField1
+	cField2 := C.CString(value.DisplayName)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField2)) })
+	raw.display_name = cField2
+	cField3 := C.CString(value.MimeType)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField3)) })
+	raw.mime_type = cField3
+	raw.byte_size = C.longlong(value.ByteSize)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
 // FileWatchEventType identifies the active event variant.
 type FileWatchEventType int32
 
@@ -1663,6 +1701,49 @@ func (fm fileManager) UserStateDirectory() string {
 	result := C.native_file_manager_get_user_state_directory()
 	defer C.free_c_str(result)
 	return C.GoString(result)
+}
+func (fm fileManager) DocumentsDirectory() string {
+	result := C.native_file_manager_get_documents_directory()
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (fm fileManager) CacheDirectory() string {
+	result := C.native_file_manager_get_cache_directory()
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (fm fileManager) TempDirectory() string {
+	result := C.native_file_manager_get_temp_directory()
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (fm fileManager) ImportURIToCacheAsync(uri string, callback func(FileImportResult)) {
+	cArg0 := C.CString(uri)
+	defer C.free(unsafe.Pointer(cArg0))
+	var cArg1Fn C.native_file_manager_import_uri_to_cache_async_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if callback != nil {
+		cArg1Data = newCallback(callback)
+		cArg1Fn = C.native_file_manager_import_uri_to_cache_async_callback_t(C.go_get_native_file_manager_import_uri_to_cache_async_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_file_manager_import_uri_to_cache_async(cArg0, cArg1Fn, cArg1Data, cArg1Release)
+}
+func (fm fileManager) ExportFileToURIAsync(sourcePath, destinationURI string, callback func(bool)) {
+	cArg0 := C.CString(sourcePath)
+	defer C.free(unsafe.Pointer(cArg0))
+	cArg1 := C.CString(destinationURI)
+	defer C.free(unsafe.Pointer(cArg1))
+	var cArg2Fn C.native_file_manager_export_file_to_uri_async_callback_t
+	var cArg2Data unsafe.Pointer
+	var cArg2Release C.native_release_user_data_t
+	if callback != nil {
+		cArg2Data = newCallback(callback)
+		cArg2Fn = C.native_file_manager_export_file_to_uri_async_callback_t(C.go_get_native_file_manager_export_file_to_uri_async_callback_t())
+		cArg2Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_file_manager_export_file_to_uri_async(cArg0, cArg1, cArg2Fn, cArg2Data, cArg2Release)
 }
 func (fm fileManager) AddListener(callback func(FileWatchEvent)) (ListenerID, error) {
 	if callback == nil {
@@ -4350,6 +4431,17 @@ func (md *MessageDialog) Open() error {
 	}
 	return nil
 }
+func (md *MessageDialog) OpenAsync(callback func(bool)) {
+	var cArg0Fn C.native_message_dialog_open_async_callback_t
+	var cArg0Data unsafe.Pointer
+	var cArg0Release C.native_release_user_data_t
+	if callback != nil {
+		cArg0Data = newCallback(callback)
+		cArg0Fn = C.native_message_dialog_open_async_callback_t(C.go_get_native_message_dialog_open_async_callback_t())
+		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_message_dialog_open_async(C.native_message_dialog_t(md.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
+}
 func (md *MessageDialog) Close() error {
 	result := C.native_message_dialog_close(C.native_message_dialog_t(md.nativeHandleValue()))
 	if !bool(result) {
@@ -4542,6 +4634,36 @@ func (fd *FileDialog) SelectedFileDataBase64(index uint64) string {
 	result := C.native_file_dialog_get_selected_file_data_base64(C.native_file_dialog_t(fd.nativeHandleValue()), C.ulong(index))
 	defer C.free_c_str(result)
 	return C.GoString(result)
+}
+func (fd *FileDialog) SelectedFileSize(index uint64) int64 {
+	result := C.native_file_dialog_get_selected_file_size(C.native_file_dialog_t(fd.nativeHandleValue()), C.ulong(index))
+	return int64(result)
+}
+func (fd *FileDialog) CopySelectedFileToPathAsync(index uint64, destinationPath string, callback func(bool)) {
+	cArg1 := C.CString(destinationPath)
+	defer C.free(unsafe.Pointer(cArg1))
+	var cArg2Fn C.native_file_dialog_copy_selected_file_to_path_async_callback_t
+	var cArg2Data unsafe.Pointer
+	var cArg2Release C.native_release_user_data_t
+	if callback != nil {
+		cArg2Data = newCallback(callback)
+		cArg2Fn = C.native_file_dialog_copy_selected_file_to_path_async_callback_t(C.go_get_native_file_dialog_copy_selected_file_to_path_async_callback_t())
+		cArg2Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_file_dialog_copy_selected_file_to_path_async(C.native_file_dialog_t(fd.nativeHandleValue()), C.ulong(index), cArg1, cArg2Fn, cArg2Data, cArg2Release)
+}
+func (fd *FileDialog) WriteSavedFileFromPathAsync(sourcePath string, callback func(bool)) {
+	cArg0 := C.CString(sourcePath)
+	defer C.free(unsafe.Pointer(cArg0))
+	var cArg1Fn C.native_file_dialog_write_saved_file_from_path_async_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if callback != nil {
+		cArg1Data = newCallback(callback)
+		cArg1Fn = C.native_file_dialog_write_saved_file_from_path_async_callback_t(C.go_get_native_file_dialog_write_saved_file_from_path_async_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_file_dialog_write_saved_file_from_path_async(C.native_file_dialog_t(fd.nativeHandleValue()), cArg0, cArg1Fn, cArg1Data, cArg1Release)
 }
 func (fd *FileDialog) ClearSelectedFiles() {
 	C.native_file_dialog_clear_selected_files(C.native_file_dialog_t(fd.nativeHandleValue()))
@@ -6539,6 +6661,898 @@ func (ap *AudioPlayer) RemoveListener(id ListenerID) error {
 	return nil
 }
 
+type AudioRecordFormat int32
+
+const (
+	AudioRecordFormatAacM4a   AudioRecordFormat = 0
+	AudioRecordFormatWavPcm16 AudioRecordFormat = 1
+	AudioRecordFormatOpusOgg  AudioRecordFormat = 2
+)
+
+type AudioRecorderState int32
+
+const (
+	AudioRecorderStateIdle      AudioRecorderState = 0
+	AudioRecorderStateRecording AudioRecorderState = 1
+	AudioRecorderStatePaused    AudioRecorderState = 2
+	AudioRecorderStateStopping  AudioRecorderState = 3
+	AudioRecorderStateError     AudioRecorderState = 4
+)
+
+type AudioFileRecordOptions struct {
+	OutputPath      string
+	Format          AudioRecordFormat
+	SampleRate      int32
+	Channels        int32
+	BitRate         int32
+	MeterIntervalMs int32
+}
+
+func fromCAudioFileRecordOptions(raw C.native_audio_file_record_options_t) AudioFileRecordOptions {
+	return AudioFileRecordOptions{
+		OutputPath:      C.GoString(raw.output_path),
+		Format:          AudioRecordFormat(raw.format),
+		SampleRate:      int32(raw.sample_rate),
+		Channels:        int32(raw.channels),
+		BitRate:         int32(raw.bit_rate),
+		MeterIntervalMs: int32(raw.meter_interval_ms),
+	}
+}
+func toCAudioFileRecordOptions(value AudioFileRecordOptions) (C.native_audio_file_record_options_t, func()) {
+	var raw C.native_audio_file_record_options_t
+	var cleanup []func()
+	cField0 := C.CString(value.OutputPath)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField0)) })
+	raw.output_path = cField0
+	raw.format = C.native_audio_record_format_t(value.Format)
+	raw.sample_rate = C.int(value.SampleRate)
+	raw.channels = C.int(value.Channels)
+	raw.bit_rate = C.int(value.BitRate)
+	raw.meter_interval_ms = C.int(value.MeterIntervalMs)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type AudioStreamRecordOptions struct {
+	SampleRate      int32
+	Channels        int32
+	FrameDurationMs int32
+	MeterIntervalMs int32
+}
+
+func fromCAudioStreamRecordOptions(raw C.native_audio_stream_record_options_t) AudioStreamRecordOptions {
+	return AudioStreamRecordOptions{
+		SampleRate:      int32(raw.sample_rate),
+		Channels:        int32(raw.channels),
+		FrameDurationMs: int32(raw.frame_duration_ms),
+		MeterIntervalMs: int32(raw.meter_interval_ms),
+	}
+}
+func toCAudioStreamRecordOptions(value AudioStreamRecordOptions) (C.native_audio_stream_record_options_t, func()) {
+	var raw C.native_audio_stream_record_options_t
+	var cleanup []func()
+	raw.sample_rate = C.int(value.SampleRate)
+	raw.channels = C.int(value.Channels)
+	raw.frame_duration_ms = C.int(value.FrameDurationMs)
+	raw.meter_interval_ms = C.int(value.MeterIntervalMs)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+// AudioRecorderEventType identifies the active event variant.
+type AudioRecorderEventType int32
+
+const (
+	AudioRecorderEventStarted   AudioRecorderEventType = 0
+	AudioRecorderEventSamples   AudioRecorderEventType = 1
+	AudioRecorderEventMeter     AudioRecorderEventType = 2
+	AudioRecorderEventCompleted AudioRecorderEventType = 3
+	AudioRecorderEventCancelled AudioRecorderEventType = 4
+	AudioRecorderEventFailed    AudioRecorderEventType = 5
+)
+
+// AudioRecorderEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type AudioRecorderEvent struct {
+	Type         AudioRecorderEventType
+	PcmBase64    string
+	SampleRate   int32
+	Channels     int32
+	FrameCount   int32
+	PeakDecibels float64
+	RmsDecibels  float64
+	FilePath     string
+	Duration     float64
+	Message      string
+}
+
+func fromCAudioRecorderEvent(raw *C.native_audio_recorder_event_t) AudioRecorderEvent {
+	value := AudioRecorderEvent{Type: AudioRecorderEventType(raw._type)}
+	switch value.Type {
+	case AudioRecorderEventStarted:
+	case AudioRecorderEventSamples:
+		value.PcmBase64 = C.GoString(C.go_native_audio_recorder_event_t_samples_PcmBase64(raw))
+		value.SampleRate = int32(C.go_native_audio_recorder_event_t_samples_SampleRate(raw))
+		value.Channels = int32(C.go_native_audio_recorder_event_t_samples_Channels(raw))
+		value.FrameCount = int32(C.go_native_audio_recorder_event_t_samples_FrameCount(raw))
+	case AudioRecorderEventMeter:
+		value.PeakDecibels = float64(C.go_native_audio_recorder_event_t_meter_PeakDecibels(raw))
+		value.RmsDecibels = float64(C.go_native_audio_recorder_event_t_meter_RmsDecibels(raw))
+	case AudioRecorderEventCompleted:
+		value.FilePath = C.GoString(C.go_native_audio_recorder_event_t_completed_FilePath(raw))
+		value.Duration = float64(C.go_native_audio_recorder_event_t_completed_Duration(raw))
+	case AudioRecorderEventCancelled:
+	case AudioRecorderEventFailed:
+		value.Message = C.GoString(C.go_native_audio_recorder_event_t_failed_Message(raw))
+	}
+	return value
+}
+
+//export goEvent_native_audio_recorder_event_t
+func goEvent_native_audio_recorder_event_t(handle C.uintptr_t, event *C.native_audio_recorder_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(AudioRecorderEvent))(fromCAudioRecorderEvent(event))
+}
+
+type AudioRecorder struct{ *nativeHandle }
+
+func wrapAudioRecorder(value uint64, borrowed bool) *AudioRecorder {
+	if value == 0 {
+		return nil
+	}
+	return wrapAudioRecorderState(newNativeHandle(value, borrowed))
+}
+func wrapAudioRecorderState(state *nativeHandle) *AudioRecorder {
+	return &AudioRecorder{state}
+}
+func (ar *AudioRecorder) nativeHandleValue() uint64 {
+	if ar == nil || ar.nativeHandle == nil {
+		return 0
+	}
+	return ar.nativeHandle.nativeHandleValue()
+}
+func (ar *AudioRecorder) Release() {
+	if ar.nativeHandleValue() != 0 {
+		releaseNativeHandle(ar.nativeHandle, func(v uint64) { C.native_audio_recorder_free(C.native_audio_recorder_t(v)) })
+	}
+}
+func NewAudioRecorder() (*AudioRecorder, error) {
+	result := C.native_audio_recorder_create()
+	if result == 0 {
+		return nil, nativeError("NewAudioRecorder")
+	}
+	return wrapAudioRecorder(uint64(result), false), nil
+}
+func AudioRecorderIsSupported() bool {
+	result := C.native_audio_recorder_is_supported()
+	return bool(result)
+}
+func AudioRecorderIsFormatSupported(format AudioRecordFormat) bool {
+	result := C.native_audio_recorder_is_format_supported(C.native_audio_record_format_t(format))
+	return bool(result)
+}
+func (ar *AudioRecorder) StartToFile(options AudioFileRecordOptions) error {
+	cArg0, cArg0Cleanup := toCAudioFileRecordOptions(options)
+	defer cArg0Cleanup()
+	result := C.native_audio_recorder_start_to_file(C.native_audio_recorder_t(ar.nativeHandleValue()), cArg0)
+	if !bool(result) {
+		return nativeError("AudioRecorder.StartToFile")
+	}
+	return nil
+}
+func (ar *AudioRecorder) StartStream(options AudioStreamRecordOptions) error {
+	cArg0, cArg0Cleanup := toCAudioStreamRecordOptions(options)
+	defer cArg0Cleanup()
+	result := C.native_audio_recorder_start_stream(C.native_audio_recorder_t(ar.nativeHandleValue()), cArg0)
+	if !bool(result) {
+		return nativeError("AudioRecorder.StartStream")
+	}
+	return nil
+}
+func (ar *AudioRecorder) Pause() error {
+	result := C.native_audio_recorder_pause(C.native_audio_recorder_t(ar.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("AudioRecorder.Pause")
+	}
+	return nil
+}
+func (ar *AudioRecorder) Resume() error {
+	result := C.native_audio_recorder_resume(C.native_audio_recorder_t(ar.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("AudioRecorder.Resume")
+	}
+	return nil
+}
+func (ar *AudioRecorder) Stop() error {
+	result := C.native_audio_recorder_stop(C.native_audio_recorder_t(ar.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("AudioRecorder.Stop")
+	}
+	return nil
+}
+func (ar *AudioRecorder) Cancel() error {
+	result := C.native_audio_recorder_cancel(C.native_audio_recorder_t(ar.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("AudioRecorder.Cancel")
+	}
+	return nil
+}
+func (ar *AudioRecorder) State() AudioRecorderState {
+	result := C.native_audio_recorder_get_state(C.native_audio_recorder_t(ar.nativeHandleValue()))
+	return AudioRecorderState(result)
+}
+func (ar *AudioRecorder) IsActive() bool {
+	result := C.native_audio_recorder_is_active(C.native_audio_recorder_t(ar.nativeHandleValue()))
+	return bool(result)
+}
+func (ar *AudioRecorder) Duration() float64 {
+	result := C.native_audio_recorder_get_duration(C.native_audio_recorder_t(ar.nativeHandleValue()))
+	return float64(result)
+}
+func (ar *AudioRecorder) AddListener(callback func(AudioRecorderEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("AudioRecorder.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_audio_recorder_add_listener(C.native_audio_recorder_t(ar.nativeHandleValue()), C.native_audio_recorder_event_callback_t(C.go_get_native_audio_recorder_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("AudioRecorder.AddListener")
+	}
+	return ListenerID(id), nil
+}
+func (ar *AudioRecorder) RemoveListener(id ListenerID) error {
+	if !bool(C.native_audio_recorder_remove_listener(C.native_audio_recorder_t(ar.nativeHandleValue()), C.native_listener_id_t(id))) {
+		return nativeError("AudioRecorder.RemoveListener")
+	}
+	return nil
+}
+
+type SpeechSynthesizerState int32
+
+const (
+	SpeechSynthesizerStateIdle     SpeechSynthesizerState = 0
+	SpeechSynthesizerStateSpeaking SpeechSynthesizerState = 1
+	SpeechSynthesizerStatePaused   SpeechSynthesizerState = 2
+)
+
+type SpeechSynthesisOptions struct {
+	Language string
+	VoiceID  string
+	Rate     float64
+	Pitch    float64
+	Volume   float64
+}
+
+func fromCSpeechSynthesisOptions(raw C.native_speech_synthesis_options_t) SpeechSynthesisOptions {
+	return SpeechSynthesisOptions{
+		Language: C.GoString(raw.language),
+		VoiceID:  C.GoString(raw.voice_id),
+		Rate:     float64(raw.rate),
+		Pitch:    float64(raw.pitch),
+		Volume:   float64(raw.volume),
+	}
+}
+func toCSpeechSynthesisOptions(value SpeechSynthesisOptions) (C.native_speech_synthesis_options_t, func()) {
+	var raw C.native_speech_synthesis_options_t
+	var cleanup []func()
+	cField0 := C.CString(value.Language)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField0)) })
+	raw.language = cField0
+	cField1 := C.CString(value.VoiceID)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField1)) })
+	raw.voice_id = cField1
+	raw.rate = C.double(value.Rate)
+	raw.pitch = C.double(value.Pitch)
+	raw.volume = C.double(value.Volume)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+// SpeechSynthesizerEventType identifies the active event variant.
+type SpeechSynthesizerEventType int32
+
+const (
+	SpeechSynthesizerEventStateChanged SpeechSynthesizerEventType = 0
+	SpeechSynthesizerEventCompleted    SpeechSynthesizerEventType = 1
+	SpeechSynthesizerEventCancelled    SpeechSynthesizerEventType = 2
+	SpeechSynthesizerEventFailed       SpeechSynthesizerEventType = 3
+)
+
+// SpeechSynthesizerEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type SpeechSynthesizerEvent struct {
+	Type    SpeechSynthesizerEventType
+	State   SpeechSynthesizerState
+	Message string
+}
+
+func fromCSpeechSynthesizerEvent(raw *C.native_speech_synthesizer_event_t) SpeechSynthesizerEvent {
+	value := SpeechSynthesizerEvent{Type: SpeechSynthesizerEventType(raw._type)}
+	switch value.Type {
+	case SpeechSynthesizerEventStateChanged:
+		value.State = SpeechSynthesizerState(C.go_native_speech_synthesizer_event_t_state_changed_State(raw))
+	case SpeechSynthesizerEventCompleted:
+	case SpeechSynthesizerEventCancelled:
+	case SpeechSynthesizerEventFailed:
+		value.Message = C.GoString(C.go_native_speech_synthesizer_event_t_failed_Message(raw))
+	}
+	return value
+}
+
+//export goEvent_native_speech_synthesizer_event_t
+func goEvent_native_speech_synthesizer_event_t(handle C.uintptr_t, event *C.native_speech_synthesizer_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(SpeechSynthesizerEvent))(fromCSpeechSynthesizerEvent(event))
+}
+
+type SpeechVoice struct{ *nativeHandle }
+
+func wrapSpeechVoice(value uint64, borrowed bool) *SpeechVoice {
+	if value == 0 {
+		return nil
+	}
+	return wrapSpeechVoiceState(newNativeHandle(value, borrowed))
+}
+func wrapSpeechVoiceState(state *nativeHandle) *SpeechVoice {
+	return &SpeechVoice{state}
+}
+func (sv *SpeechVoice) nativeHandleValue() uint64 {
+	if sv == nil || sv.nativeHandle == nil {
+		return 0
+	}
+	return sv.nativeHandle.nativeHandleValue()
+}
+func (sv *SpeechVoice) Release() {
+	if sv.nativeHandleValue() != 0 {
+		releaseNativeHandle(sv.nativeHandle, func(v uint64) { C.native_speech_voice_free(C.native_speech_voice_t(v)) })
+	}
+}
+func (sv *SpeechVoice) ID() string {
+	result := C.native_speech_voice_get_id(C.native_speech_voice_t(sv.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (sv *SpeechVoice) Name() string {
+	result := C.native_speech_voice_get_name(C.native_speech_voice_t(sv.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (sv *SpeechVoice) Language() string {
+	result := C.native_speech_voice_get_language(C.native_speech_voice_t(sv.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+
+type SpeechSynthesizer struct{ *nativeHandle }
+
+func wrapSpeechSynthesizer(value uint64, borrowed bool) *SpeechSynthesizer {
+	if value == 0 {
+		return nil
+	}
+	return wrapSpeechSynthesizerState(newNativeHandle(value, borrowed))
+}
+func wrapSpeechSynthesizerState(state *nativeHandle) *SpeechSynthesizer {
+	return &SpeechSynthesizer{state}
+}
+func (ss *SpeechSynthesizer) nativeHandleValue() uint64 {
+	if ss == nil || ss.nativeHandle == nil {
+		return 0
+	}
+	return ss.nativeHandle.nativeHandleValue()
+}
+func (ss *SpeechSynthesizer) Release() {
+	if ss.nativeHandleValue() != 0 {
+		releaseNativeHandle(ss.nativeHandle, func(v uint64) { C.native_speech_synthesizer_free(C.native_speech_synthesizer_t(v)) })
+	}
+}
+func NewSpeechSynthesizer() (*SpeechSynthesizer, error) {
+	result := C.native_speech_synthesizer_create()
+	if result == 0 {
+		return nil, nativeError("NewSpeechSynthesizer")
+	}
+	return wrapSpeechSynthesizer(uint64(result), false), nil
+}
+func SpeechSynthesizerIsSupported() bool {
+	result := C.native_speech_synthesizer_is_supported()
+	return bool(result)
+}
+func (ss *SpeechSynthesizer) Speak(text string, options SpeechSynthesisOptions) error {
+	cArg0 := C.CString(text)
+	defer C.free(unsafe.Pointer(cArg0))
+	cArg1, cArg1Cleanup := toCSpeechSynthesisOptions(options)
+	defer cArg1Cleanup()
+	result := C.native_speech_synthesizer_speak(C.native_speech_synthesizer_t(ss.nativeHandleValue()), cArg0, cArg1)
+	if !bool(result) {
+		return nativeError("SpeechSynthesizer.Speak")
+	}
+	return nil
+}
+func (ss *SpeechSynthesizer) Stop() error {
+	result := C.native_speech_synthesizer_stop(C.native_speech_synthesizer_t(ss.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("SpeechSynthesizer.Stop")
+	}
+	return nil
+}
+func (ss *SpeechSynthesizer) Pause() error {
+	result := C.native_speech_synthesizer_pause(C.native_speech_synthesizer_t(ss.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("SpeechSynthesizer.Pause")
+	}
+	return nil
+}
+func (ss *SpeechSynthesizer) Resume() error {
+	result := C.native_speech_synthesizer_resume(C.native_speech_synthesizer_t(ss.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("SpeechSynthesizer.Resume")
+	}
+	return nil
+}
+func (ss *SpeechSynthesizer) IsSpeaking() bool {
+	result := C.native_speech_synthesizer_is_speaking(C.native_speech_synthesizer_t(ss.nativeHandleValue()))
+	return bool(result)
+}
+func (ss *SpeechSynthesizer) IsPaused() bool {
+	result := C.native_speech_synthesizer_is_paused(C.native_speech_synthesizer_t(ss.nativeHandleValue()))
+	return bool(result)
+}
+func (ss *SpeechSynthesizer) State() SpeechSynthesizerState {
+	result := C.native_speech_synthesizer_get_state(C.native_speech_synthesizer_t(ss.nativeHandleValue()))
+	return SpeechSynthesizerState(result)
+}
+func (ss *SpeechSynthesizer) AvailableVoices() []*SpeechVoice {
+	result := C.native_speech_synthesizer_get_available_voices(C.native_speech_synthesizer_t(ss.nativeHandleValue()))
+	defer C.native_speech_voice_list_release(&result)
+	return listSpeechVoiceFromC(result, false)
+}
+func (ss *SpeechSynthesizer) AddListener(callback func(SpeechSynthesizerEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("SpeechSynthesizer.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_speech_synthesizer_add_listener(C.native_speech_synthesizer_t(ss.nativeHandleValue()), C.native_speech_synthesizer_event_callback_t(C.go_get_native_speech_synthesizer_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("SpeechSynthesizer.AddListener")
+	}
+	return ListenerID(id), nil
+}
+func (ss *SpeechSynthesizer) RemoveListener(id ListenerID) error {
+	if !bool(C.native_speech_synthesizer_remove_listener(C.native_speech_synthesizer_t(ss.nativeHandleValue()), C.native_listener_id_t(id))) {
+		return nativeError("SpeechSynthesizer.RemoveListener")
+	}
+	return nil
+}
+
+type SpeechAuthorizationStatus int32
+
+const (
+	SpeechAuthorizationStatusNotDetermined SpeechAuthorizationStatus = 0
+	SpeechAuthorizationStatusAuthorized    SpeechAuthorizationStatus = 1
+	SpeechAuthorizationStatusDenied        SpeechAuthorizationStatus = 2
+	SpeechAuthorizationStatusUnavailable   SpeechAuthorizationStatus = 3
+)
+
+type SpeechRecognizerErrorCode int32
+
+const (
+	SpeechRecognizerErrorCodeNone                       SpeechRecognizerErrorCode = 0
+	SpeechRecognizerErrorCodeMicrophonePermissionDenied SpeechRecognizerErrorCode = 1
+	SpeechRecognizerErrorCodeSpeechPermissionDenied     SpeechRecognizerErrorCode = 2
+	SpeechRecognizerErrorCodeUnsupportedPlatform        SpeechRecognizerErrorCode = 3
+	SpeechRecognizerErrorCodeLanguageUnsupported        SpeechRecognizerErrorCode = 4
+	SpeechRecognizerErrorCodeRecognizerUnavailable      SpeechRecognizerErrorCode = 5
+	SpeechRecognizerErrorCodeAudioInputUnavailable      SpeechRecognizerErrorCode = 6
+	SpeechRecognizerErrorCodeStartFailed                SpeechRecognizerErrorCode = 7
+	SpeechRecognizerErrorCodeInterrupted                SpeechRecognizerErrorCode = 8
+	SpeechRecognizerErrorCodeRecognitionFailed          SpeechRecognizerErrorCode = 9
+)
+
+type SpeechAuthorizationResult struct {
+	Status SpeechAuthorizationStatus
+}
+
+func fromCSpeechAuthorizationResult(raw C.native_speech_authorization_result_t) SpeechAuthorizationResult {
+	return SpeechAuthorizationResult{
+		Status: SpeechAuthorizationStatus(raw.status),
+	}
+}
+func toCSpeechAuthorizationResult(value SpeechAuthorizationResult) (C.native_speech_authorization_result_t, func()) {
+	var raw C.native_speech_authorization_result_t
+	var cleanup []func()
+	raw.status = C.native_speech_authorization_status_t(value.Status)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type SpeechRecognitionOptions struct {
+	Language             string
+	ReportPartialResults bool
+	EnableAudioLevel     bool
+}
+
+func fromCSpeechRecognitionOptions(raw C.native_speech_recognition_options_t) SpeechRecognitionOptions {
+	return SpeechRecognitionOptions{
+		Language:             C.GoString(raw.language),
+		ReportPartialResults: bool(raw.report_partial_results),
+		EnableAudioLevel:     bool(raw.enable_audio_level),
+	}
+}
+func toCSpeechRecognitionOptions(value SpeechRecognitionOptions) (C.native_speech_recognition_options_t, func()) {
+	var raw C.native_speech_recognition_options_t
+	var cleanup []func()
+	cField0 := C.CString(value.Language)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField0)) })
+	raw.language = cField0
+	raw.report_partial_results = C.bool(value.ReportPartialResults)
+	raw.enable_audio_level = C.bool(value.EnableAudioLevel)
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+// SpeechRecognizerEventType identifies the active event variant.
+type SpeechRecognizerEventType int32
+
+const (
+	SpeechRecognizerEventSpeechRecognitionPartial     SpeechRecognizerEventType = 0
+	SpeechRecognizerEventSpeechRecognitionFinal       SpeechRecognizerEventType = 1
+	SpeechRecognizerEventSpeechRecognitionAudioLevel  SpeechRecognizerEventType = 2
+	SpeechRecognizerEventSpeechRecognitionInterrupted SpeechRecognizerEventType = 3
+	SpeechRecognizerEventSpeechRecognitionFailed      SpeechRecognizerEventType = 4
+)
+
+// SpeechRecognizerEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type SpeechRecognizerEvent struct {
+	Type              SpeechRecognizerEventType
+	Transcript        string
+	Level             float64
+	PartialTranscript string
+	ErrorCode         SpeechRecognizerErrorCode
+	ErrorMessage      string
+}
+
+func fromCSpeechRecognizerEvent(raw *C.native_speech_recognizer_event_t) SpeechRecognizerEvent {
+	value := SpeechRecognizerEvent{Type: SpeechRecognizerEventType(raw._type)}
+	switch value.Type {
+	case SpeechRecognizerEventSpeechRecognitionPartial:
+		value.Transcript = C.GoString(C.go_native_speech_recognizer_event_t_speech_recognition_partial_Transcript(raw))
+	case SpeechRecognizerEventSpeechRecognitionFinal:
+		value.Transcript = C.GoString(C.go_native_speech_recognizer_event_t_speech_recognition_final_Transcript(raw))
+	case SpeechRecognizerEventSpeechRecognitionAudioLevel:
+		value.Level = float64(C.go_native_speech_recognizer_event_t_speech_recognition_audio_level_Level(raw))
+	case SpeechRecognizerEventSpeechRecognitionInterrupted:
+		value.PartialTranscript = C.GoString(C.go_native_speech_recognizer_event_t_speech_recognition_interrupted_PartialTranscript(raw))
+	case SpeechRecognizerEventSpeechRecognitionFailed:
+		value.ErrorCode = SpeechRecognizerErrorCode(C.go_native_speech_recognizer_event_t_speech_recognition_failed_ErrorCode(raw))
+		value.ErrorMessage = C.GoString(C.go_native_speech_recognizer_event_t_speech_recognition_failed_ErrorMessage(raw))
+		value.PartialTranscript = C.GoString(C.go_native_speech_recognizer_event_t_speech_recognition_failed_PartialTranscript(raw))
+	}
+	return value
+}
+
+//export goEvent_native_speech_recognizer_event_t
+func goEvent_native_speech_recognizer_event_t(handle C.uintptr_t, event *C.native_speech_recognizer_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(SpeechRecognizerEvent))(fromCSpeechRecognizerEvent(event))
+}
+
+type SpeechRecognizer struct{ *nativeHandle }
+
+func wrapSpeechRecognizer(value uint64, borrowed bool) *SpeechRecognizer {
+	if value == 0 {
+		return nil
+	}
+	return wrapSpeechRecognizerState(newNativeHandle(value, borrowed))
+}
+func wrapSpeechRecognizerState(state *nativeHandle) *SpeechRecognizer {
+	return &SpeechRecognizer{state}
+}
+func (sr *SpeechRecognizer) nativeHandleValue() uint64 {
+	if sr == nil || sr.nativeHandle == nil {
+		return 0
+	}
+	return sr.nativeHandle.nativeHandleValue()
+}
+func (sr *SpeechRecognizer) Release() {
+	if sr.nativeHandleValue() != 0 {
+		releaseNativeHandle(sr.nativeHandle, func(v uint64) { C.native_speech_recognizer_free(C.native_speech_recognizer_t(v)) })
+	}
+}
+func NewSpeechRecognizer() (*SpeechRecognizer, error) {
+	result := C.native_speech_recognizer_create()
+	if result == 0 {
+		return nil, nativeError("NewSpeechRecognizer")
+	}
+	return wrapSpeechRecognizer(uint64(result), false), nil
+}
+func SpeechRecognizerIsSupported() bool {
+	result := C.native_speech_recognizer_is_supported()
+	return bool(result)
+}
+func (sr *SpeechRecognizer) AuthorizationStatus() SpeechAuthorizationStatus {
+	result := C.native_speech_recognizer_get_authorization_status(C.native_speech_recognizer_t(sr.nativeHandleValue()))
+	return SpeechAuthorizationStatus(result)
+}
+func (sr *SpeechRecognizer) RequestAuthorization(callback func(SpeechAuthorizationResult)) {
+	var cArg0Fn C.native_speech_recognizer_request_authorization_callback_t
+	var cArg0Data unsafe.Pointer
+	var cArg0Release C.native_release_user_data_t
+	if callback != nil {
+		cArg0Data = newCallback(callback)
+		cArg0Fn = C.native_speech_recognizer_request_authorization_callback_t(C.go_get_native_speech_recognizer_request_authorization_callback_t())
+		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_speech_recognizer_request_authorization(C.native_speech_recognizer_t(sr.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
+}
+func (sr *SpeechRecognizer) Start(options SpeechRecognitionOptions) error {
+	cArg0, cArg0Cleanup := toCSpeechRecognitionOptions(options)
+	defer cArg0Cleanup()
+	result := C.native_speech_recognizer_start(C.native_speech_recognizer_t(sr.nativeHandleValue()), cArg0)
+	if !bool(result) {
+		return nativeError("SpeechRecognizer.Start")
+	}
+	return nil
+}
+func (sr *SpeechRecognizer) Stop() {
+	C.native_speech_recognizer_stop(C.native_speech_recognizer_t(sr.nativeHandleValue()))
+}
+func (sr *SpeechRecognizer) Cancel() {
+	C.native_speech_recognizer_cancel(C.native_speech_recognizer_t(sr.nativeHandleValue()))
+}
+func (sr *SpeechRecognizer) IsListening() bool {
+	result := C.native_speech_recognizer_is_listening(C.native_speech_recognizer_t(sr.nativeHandleValue()))
+	return bool(result)
+}
+func (sr *SpeechRecognizer) Transcript() string {
+	result := C.native_speech_recognizer_get_transcript(C.native_speech_recognizer_t(sr.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (sr *SpeechRecognizer) AudioLevel() float64 {
+	result := C.native_speech_recognizer_get_audio_level(C.native_speech_recognizer_t(sr.nativeHandleValue()))
+	return float64(result)
+}
+func (sr *SpeechRecognizer) AddListener(callback func(SpeechRecognizerEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("SpeechRecognizer.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_speech_recognizer_add_listener(C.native_speech_recognizer_t(sr.nativeHandleValue()), C.native_speech_recognizer_event_callback_t(C.go_get_native_speech_recognizer_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("SpeechRecognizer.AddListener")
+	}
+	return ListenerID(id), nil
+}
+func (sr *SpeechRecognizer) RemoveListener(id ListenerID) error {
+	if !bool(C.native_speech_recognizer_remove_listener(C.native_speech_recognizer_t(sr.nativeHandleValue()), C.native_listener_id_t(id))) {
+		return nativeError("SpeechRecognizer.RemoveListener")
+	}
+	return nil
+}
+
+type HapticImpactStyle int32
+
+const (
+	HapticImpactStyleMedium HapticImpactStyle = 0
+	HapticImpactStyleLight  HapticImpactStyle = 1
+	HapticImpactStyleHeavy  HapticImpactStyle = 2
+	HapticImpactStyleSoft   HapticImpactStyle = 3
+	HapticImpactStyleRigid  HapticImpactStyle = 4
+)
+
+type HapticNotificationType int32
+
+const (
+	HapticNotificationTypeSuccess HapticNotificationType = 0
+	HapticNotificationTypeWarning HapticNotificationType = 1
+	HapticNotificationTypeError   HapticNotificationType = 2
+)
+
+type haptics struct{}
+
+var Haptics = haptics{}
+
+func (h haptics) IsSupported() bool {
+	result := C.native_haptics_is_supported()
+	return bool(result)
+}
+func (h haptics) IsCustomVibrationSupported() bool {
+	result := C.native_haptics_is_custom_vibration_supported()
+	return bool(result)
+}
+func (h haptics) Prepare() {
+	C.native_haptics_prepare()
+}
+func (h haptics) Impact(style HapticImpactStyle) error {
+	result := C.native_haptics_impact(C.native_haptic_impact_style_t(style))
+	if !bool(result) {
+		return nativeError("Haptics.Impact")
+	}
+	return nil
+}
+func (h haptics) Notify(kind HapticNotificationType) error {
+	result := C.native_haptics_notify(C.native_haptic_notification_type_t(kind))
+	if !bool(result) {
+		return nativeError("Haptics.Notify")
+	}
+	return nil
+}
+func (h haptics) SelectionChanged() error {
+	result := C.native_haptics_selection_changed()
+	if !bool(result) {
+		return nativeError("Haptics.SelectionChanged")
+	}
+	return nil
+}
+func (h haptics) Vibrate(durationMs int64, intensity float64) error {
+	result := C.native_haptics_vibrate(C.longlong(durationMs), C.double(intensity))
+	if !bool(result) {
+		return nativeError("Haptics.Vibrate")
+	}
+	return nil
+}
+func (h haptics) Cancel() {
+	C.native_haptics_cancel()
+}
+
+type ShareStatus int32
+
+const (
+	ShareStatusNone        ShareStatus = 0
+	ShareStatusCompleted   ShareStatus = 1
+	ShareStatusCanceled    ShareStatus = 2
+	ShareStatusFailed      ShareStatus = 3
+	ShareStatusUnsupported ShareStatus = 4
+)
+
+type ShareContent struct {
+	Text         *string
+	URL          *string
+	Title        *string
+	Image        *Image
+	FilePaths    []string
+	MimeType     string
+	ParentWindow *Window
+}
+
+func fromCShareContent(raw C.native_share_content_t) ShareContent {
+	return ShareContent{
+		Text:         optionalStringFromC(raw.text),
+		URL:          optionalStringFromC(raw.url),
+		Title:        optionalStringFromC(raw.title),
+		Image:        wrapImage(uint64(C.native_handle_retain(raw.image)), false),
+		FilePaths:    stringsFromC(raw.file_paths),
+		MimeType:     C.GoString(raw.mime_type),
+		ParentWindow: wrapWindow(uint64(C.native_handle_retain(raw.parent_window)), false),
+	}
+}
+func toCShareContent(value ShareContent) (C.native_share_content_t, func()) {
+	var raw C.native_share_content_t
+	var cleanup []func()
+	var cField0 *C.char
+	if value.Text != nil {
+		cField0 = C.CString(*value.Text)
+		cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField0)) })
+	}
+	raw.text = cField0
+	var cField1 *C.char
+	if value.URL != nil {
+		cField1 = C.CString(*value.URL)
+		cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField1)) })
+	}
+	raw.url = cField1
+	var cField2 *C.char
+	if value.Title != nil {
+		cField2 = C.CString(*value.Title)
+		cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField2)) })
+	}
+	raw.title = cField2
+	raw.image = C.native_image_t(value.Image.nativeHandleValue())
+	cField4, cField4Cleanup := stringsToC(value.FilePaths)
+	cleanup = append(cleanup, func() { cField4Cleanup() })
+	raw.file_paths = cField4
+	cField5 := C.CString(value.MimeType)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField5)) })
+	raw.mime_type = cField5
+	raw.parent_window = C.native_window_t(value.ParentWindow.nativeHandleValue())
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type ShareResult struct {
+	Status       ShareStatus
+	ChosenTarget string
+	ErrorMessage string
+}
+
+func fromCShareResult(raw C.native_share_result_t) ShareResult {
+	return ShareResult{
+		Status:       ShareStatus(raw.status),
+		ChosenTarget: C.GoString(raw.chosen_target),
+		ErrorMessage: C.GoString(raw.error_message),
+	}
+}
+func toCShareResult(value ShareResult) (C.native_share_result_t, func()) {
+	var raw C.native_share_result_t
+	var cleanup []func()
+	raw.status = C.native_share_status_t(value.Status)
+	cField1 := C.CString(value.ChosenTarget)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField1)) })
+	raw.chosen_target = cField1
+	cField2 := C.CString(value.ErrorMessage)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField2)) })
+	raw.error_message = cField2
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+type shareManager struct{}
+
+var ShareManager = shareManager{}
+
+func (sm shareManager) IsSupported() bool {
+	result := C.native_share_manager_is_supported()
+	return bool(result)
+}
+func (sm shareManager) Share(content ShareContent, callback func(ShareResult)) {
+	cArg0, cArg0Cleanup := toCShareContent(content)
+	defer cArg0Cleanup()
+	var cArg1Fn C.native_share_manager_share_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if callback != nil {
+		cArg1Data = newCallback(callback)
+		cArg1Fn = C.native_share_manager_share_callback_t(C.go_get_native_share_manager_share_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_share_manager_share(cArg0, cArg1Fn, cArg1Data, cArg1Release)
+}
+func (sm shareManager) ShareAnchored(content ShareContent, anchorRect Rectangle, callback func(ShareResult)) {
+	cArg0, cArg0Cleanup := toCShareContent(content)
+	defer cArg0Cleanup()
+	cArg1, cArg1Cleanup := toCRectangle(anchorRect)
+	defer cArg1Cleanup()
+	var cArg2Fn C.native_share_manager_share_anchored_callback_t
+	var cArg2Data unsafe.Pointer
+	var cArg2Release C.native_release_user_data_t
+	if callback != nil {
+		cArg2Data = newCallback(callback)
+		cArg2Fn = C.native_share_manager_share_anchored_callback_t(C.go_get_native_share_manager_share_anchored_callback_t())
+		cArg2Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_share_manager_share_anchored(cArg0, cArg1, cArg2Fn, cArg2Data, cArg2Release)
+}
+
 type MediaPlaybackState int32
 
 const (
@@ -7000,6 +8014,228 @@ func (bcm bleCentralManager) AddListener(callback func(BleEvent)) (ListenerID, e
 func (bcm bleCentralManager) RemoveListener(id ListenerID) error {
 	if !bool(C.native_ble_central_manager_remove_listener(C.native_listener_id_t(id))) {
 		return nativeError("BleCentralManager.RemoveListener")
+	}
+	return nil
+}
+
+type NfcTnfType int32
+
+const (
+	NfcTnfTypeEmpty       NfcTnfType = 0
+	NfcTnfTypeWellKnown   NfcTnfType = 1
+	NfcTnfTypeMimeMedia   NfcTnfType = 2
+	NfcTnfTypeAbsoluteURI NfcTnfType = 3
+	NfcTnfTypeExternal    NfcTnfType = 4
+	NfcTnfTypeUnknown     NfcTnfType = 5
+	NfcTnfTypeUnchanged   NfcTnfType = 6
+)
+
+type NfcSessionStopReason int32
+
+const (
+	NfcSessionStopReasonUserCancelled NfcSessionStopReason = 0
+	NfcSessionStopReasonCompleted     NfcSessionStopReason = 1
+	NfcSessionStopReasonTimeout       NfcSessionStopReason = 2
+	NfcSessionStopReasonSystemError   NfcSessionStopReason = 3
+	NfcSessionStopReasonUnsupported   NfcSessionStopReason = 4
+)
+
+type NfcNdefRecord struct {
+	Tnf              NfcTnfType
+	TypeBase64       string
+	IDBase64         string
+	PayloadBase64    string
+	DecodedTextOrURI string
+}
+
+func fromCNfcNdefRecord(raw C.native_nfc_ndef_record_t) NfcNdefRecord {
+	return NfcNdefRecord{
+		Tnf:              NfcTnfType(raw.tnf),
+		TypeBase64:       C.GoString(raw.type_base64),
+		IDBase64:         C.GoString(raw.id_base64),
+		PayloadBase64:    C.GoString(raw.payload_base64),
+		DecodedTextOrURI: C.GoString(raw.decoded_text_or_uri),
+	}
+}
+func toCNfcNdefRecord(value NfcNdefRecord) (C.native_nfc_ndef_record_t, func()) {
+	var raw C.native_nfc_ndef_record_t
+	var cleanup []func()
+	raw.tnf = C.native_nfc_tnf_type_t(value.Tnf)
+	cField1 := C.CString(value.TypeBase64)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField1)) })
+	raw.type_base64 = cField1
+	cField2 := C.CString(value.IDBase64)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField2)) })
+	raw.id_base64 = cField2
+	cField3 := C.CString(value.PayloadBase64)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField3)) })
+	raw.payload_base64 = cField3
+	cField4 := C.CString(value.DecodedTextOrURI)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField4)) })
+	raw.decoded_text_or_uri = cField4
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+// NfcEventType identifies the active event variant.
+type NfcEventType int32
+
+const (
+	NfcEventTagDiscovered  NfcEventType = 0
+	NfcEventSessionStopped NfcEventType = 1
+)
+
+// NfcEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type NfcEvent struct {
+	Type    NfcEventType
+	Tag     *NfcTag
+	Reason  NfcSessionStopReason
+	Message string
+}
+
+func fromCNfcEvent(raw *C.native_nfc_event_t) NfcEvent {
+	value := NfcEvent{Type: NfcEventType(raw._type)}
+	switch value.Type {
+	case NfcEventTagDiscovered:
+		value.Tag = wrapNfcTag(uint64(C.go_native_nfc_event_t_tag_discovered_Tag(raw)), true)
+	case NfcEventSessionStopped:
+		value.Reason = NfcSessionStopReason(C.go_native_nfc_event_t_session_stopped_Reason(raw))
+		value.Message = C.GoString(C.go_native_nfc_event_t_session_stopped_Message(raw))
+	}
+	return value
+}
+
+//export goEvent_native_nfc_event_t
+func goEvent_native_nfc_event_t(handle C.uintptr_t, event *C.native_nfc_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(NfcEvent))(fromCNfcEvent(event))
+}
+
+type NfcTag struct{ *nativeHandle }
+
+func wrapNfcTag(value uint64, borrowed bool) *NfcTag {
+	if value == 0 {
+		return nil
+	}
+	return wrapNfcTagState(newNativeHandle(value, borrowed))
+}
+func wrapNfcTagState(state *nativeHandle) *NfcTag {
+	return &NfcTag{state}
+}
+func (nt *NfcTag) nativeHandleValue() uint64 {
+	if nt == nil || nt.nativeHandle == nil {
+		return 0
+	}
+	return nt.nativeHandle.nativeHandleValue()
+}
+func (nt *NfcTag) Release() {
+	if nt.nativeHandleValue() != 0 {
+		releaseNativeHandle(nt.nativeHandle, func(v uint64) { C.native_nfc_tag_free(C.native_nfc_tag_t(v)) })
+	}
+}
+func (nt *NfcTag) IdentifierHex() string {
+	result := C.native_nfc_tag_get_identifier_hex(C.native_nfc_tag_t(nt.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (nt *NfcTag) IsWritable() bool {
+	result := C.native_nfc_tag_is_writable(C.native_nfc_tag_t(nt.nativeHandleValue()))
+	return bool(result)
+}
+func (nt *NfcTag) MaxCapacityBytes() int32 {
+	result := C.native_nfc_tag_get_max_capacity_bytes(C.native_nfc_tag_t(nt.nativeHandleValue()))
+	return int32(result)
+}
+func (nt *NfcTag) RecordCount() uint64 {
+	result := C.native_nfc_tag_get_record_count(C.native_nfc_tag_t(nt.nativeHandleValue()))
+	return uint64(result)
+}
+func (nt *NfcTag) RecordAt(index uint64) NfcNdefRecord {
+	result := C.native_nfc_tag_get_record_at(C.native_nfc_tag_t(nt.nativeHandleValue()), C.ulong(index))
+	defer C.native_nfc_ndef_record_free(&result)
+	return fromCNfcNdefRecord(result)
+}
+func (nt *NfcTag) WriteNdef(records []NfcNdefRecord, callback func(bool)) {
+	var cArg0 *C.native_nfc_ndef_record_t
+	if len(records) > 0 {
+		cArg0 = (*C.native_nfc_ndef_record_t)(C.malloc(C.size_t(len(records)) * C.size_t(unsafe.Sizeof(C.native_nfc_ndef_record_t{}))))
+		defer C.free(unsafe.Pointer(cArg0))
+		cArg0Slice := unsafe.Slice(cArg0, len(records))
+		for i, item := range records {
+			itemC, itemCleanup := toCNfcNdefRecord(item)
+			defer itemCleanup()
+			cArg0Slice[i] = itemC
+		}
+	}
+	var cArg1Fn C.native_nfc_tag_write_ndef_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if callback != nil {
+		cArg1Data = newCallback(callback)
+		cArg1Fn = C.native_nfc_tag_write_ndef_callback_t(C.go_get_native_nfc_tag_write_ndef_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_nfc_tag_write_ndef(C.native_nfc_tag_t(nt.nativeHandleValue()), cArg0, C.size_t(len(records)), cArg1Fn, cArg1Data, cArg1Release)
+}
+
+type nfcManager struct{}
+
+var NfcManager = nfcManager{}
+
+func (nm nfcManager) IsSupported() bool {
+	result := C.native_nfc_manager_is_supported()
+	return bool(result)
+}
+func (nm nfcManager) IsNdefWriteSupported() bool {
+	result := C.native_nfc_manager_is_ndef_write_supported()
+	return bool(result)
+}
+func (nm nfcManager) IsEnabled() bool {
+	result := C.native_nfc_manager_is_enabled()
+	return bool(result)
+}
+func (nm nfcManager) StartTagSession(alertMessage string, invalidateAfterFirstRead bool) error {
+	cArg0 := C.CString(alertMessage)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_nfc_manager_start_tag_session(cArg0, C.bool(invalidateAfterFirstRead))
+	if !bool(result) {
+		return nativeError("NfcManager.StartTagSession")
+	}
+	return nil
+}
+func (nm nfcManager) SetSessionAlertMessage(alertMessage string) {
+	cArg0 := C.CString(alertMessage)
+	defer C.free(unsafe.Pointer(cArg0))
+	C.native_nfc_manager_set_session_alert_message(cArg0)
+}
+func (nm nfcManager) StopTagSession() {
+	C.native_nfc_manager_stop_tag_session()
+}
+func (nm nfcManager) IsSessionActive() bool {
+	result := C.native_nfc_manager_is_session_active()
+	return bool(result)
+}
+func (nm nfcManager) AddListener(callback func(NfcEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("NfcManager.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_nfc_manager_add_listener(C.native_nfc_event_callback_t(C.go_get_native_nfc_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("NfcManager.AddListener")
+	}
+	return ListenerID(id), nil
+}
+func (nm nfcManager) RemoveListener(id ListenerID) error {
+	if !bool(C.native_nfc_manager_remove_listener(C.native_listener_id_t(id))) {
+		return nativeError("NfcManager.RemoveListener")
 	}
 	return nil
 }
@@ -13821,6 +15057,13 @@ func listShortcutFromC(raw C.native_shortcut_list_t, borrowed bool) []*Shortcut 
 	}
 	return result
 }
+func listSpeechVoiceFromC(raw C.native_speech_voice_list_t, borrowed bool) []*SpeechVoice {
+	result := make([]*SpeechVoice, int(raw.count))
+	for i, handle := range unsafe.Slice(raw.speech_voices, int(raw.count)) {
+		result[i] = wrapSpeechVoice(uint64(handle), borrowed)
+	}
+	return result
+}
 func listTaskbarThumbnailButtonFromC(raw C.native_taskbar_thumbnail_button_list_t, borrowed bool) []*TaskbarThumbnailButton {
 	result := make([]*TaskbarThumbnailButton, int(raw.count))
 	for i, handle := range unsafe.Slice(raw.taskbar_thumbnail_buttons, int(raw.count)) {
@@ -14265,10 +15508,47 @@ func goCall_native_contact_picker_pick_contacts_callback_t(handle C.uintptr_t, a
 	accept = true
 }
 
+//export goCall_native_file_dialog_copy_selected_file_to_path_async_callback_t
+func goCall_native_file_dialog_copy_selected_file_to_path_async_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	defer func() { _ = recover() }()
+	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
 //export goCall_native_file_dialog_open_async_callback_t
 func goCall_native_file_dialog_open_async_callback_t(handle C.uintptr_t, arg0 C.bool) {
 	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
+//export goCall_native_file_dialog_write_saved_file_from_path_async_callback_t
+func goCall_native_file_dialog_write_saved_file_from_path_async_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	defer func() { _ = recover() }()
+	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
+//export goCall_native_file_manager_export_file_to_uri_async_callback_t
+func goCall_native_file_manager_export_file_to_uri_async_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	defer func() { _ = recover() }()
+	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
+//export goCall_native_file_manager_import_uri_to_cache_async_callback_t
+func goCall_native_file_manager_import_uri_to_cache_async_callback_t(handle C.uintptr_t, arg0 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	if arg0 == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(FileImportResult))(fromCFileImportResult(*(*C.native_file_import_result_t)(arg0)))
+	accept = true
 }
 
 //export goCall_native_in_app_review_open_store_listing_callback_t
@@ -14389,6 +15669,18 @@ func goCall_native_media_library_save_video_file_callback_t(handle C.uintptr_t, 
 	}
 	cgo.Handle(handle).Value().(func(MediaSaveResult))(fromCMediaSaveResult(*(*C.native_media_save_result_t)(arg0)))
 	accept = true
+}
+
+//export goCall_native_message_dialog_open_async_callback_t
+func goCall_native_message_dialog_open_async_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	defer func() { _ = recover() }()
+	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
+//export goCall_native_nfc_tag_write_ndef_callback_t
+func goCall_native_nfc_tag_write_ndef_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	defer func() { _ = recover() }()
+	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
 }
 
 //export goCall_native_notification_manager_get_permission_status_async_callback_t
@@ -14539,6 +15831,44 @@ func goCall_native_scroll_view_set_scrolled_handler_callback_t(handle C.uintptr_
 	cgo.Handle(handle).Value().(func(float64, float64))(float64(arg0), float64(arg1))
 }
 
+//export goCall_native_share_manager_share_anchored_callback_t
+func goCall_native_share_manager_share_anchored_callback_t(handle C.uintptr_t, arg0 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	if arg0 == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(ShareResult))(fromCShareResult(*(*C.native_share_result_t)(arg0)))
+	accept = true
+}
+
+//export goCall_native_share_manager_share_callback_t
+func goCall_native_share_manager_share_callback_t(handle C.uintptr_t, arg0 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	if arg0 == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(ShareResult))(fromCShareResult(*(*C.native_share_result_t)(arg0)))
+	accept = true
+}
+
 //export goCall_native_shortcut_create_with_id_and_accelerator_and_callback_t
 func goCall_native_shortcut_create_with_id_and_accelerator_and_callback_t(handle C.uintptr_t) {
 	defer func() { _ = recover() }()
@@ -14567,6 +15897,25 @@ func goCall_native_shortcut_set_callback_t(handle C.uintptr_t) {
 func goCall_native_slider_set_value_changed_handler_callback_t(handle C.uintptr_t, arg0 C.double) {
 	defer func() { _ = recover() }()
 	cgo.Handle(handle).Value().(func(float64))(float64(arg0))
+}
+
+//export goCall_native_speech_recognizer_request_authorization_callback_t
+func goCall_native_speech_recognizer_request_authorization_callback_t(handle C.uintptr_t, arg0 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	if arg0 == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(SpeechAuthorizationResult))(fromCSpeechAuthorizationResult(*(*C.native_speech_authorization_result_t)(arg0)))
+	accept = true
 }
 
 //export goCall_native_toggle_set_changed_handler_callback_t

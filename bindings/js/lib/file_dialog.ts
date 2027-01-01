@@ -124,6 +124,18 @@ export class FileDialog extends NativeObject {
     return native.native_file_dialog_get_selected_file_data_base64(this.nativeHandle, index);
   }
 
+  getSelectedFileSize(index: number): number {
+    return native.native_file_dialog_get_selected_file_size(this.nativeHandle, index);
+  }
+
+  copySelectedFileToPathAsync(index: number, destinationPath: string, callback: (arg0: boolean) => void): void {
+    native.native_file_dialog_copy_selected_file_to_path_async(this.nativeHandle, index, destinationPath, callback);
+  }
+
+  writeSavedFileFromPathAsync(sourcePath: string, callback: (arg0: boolean) => void): void {
+    native.native_file_dialog_write_saved_file_from_path_async(this.nativeHandle, sourcePath, callback);
+  }
+
   clearSelectedFiles(): void {
     native.native_file_dialog_clear_selected_files(this.nativeHandle);
   }

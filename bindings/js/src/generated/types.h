@@ -45,8 +45,14 @@
 #include "capi/audio_capturer_c.h"
 #include "capi/audio_session_c.h"
 #include "capi/audio_player_c.h"
+#include "capi/audio_recorder_c.h"
+#include "capi/speech_synthesizer_c.h"
+#include "capi/speech_recognizer_c.h"
+#include "capi/haptics_c.h"
+#include "capi/share_manager_c.h"
 #include "capi/media_session_c.h"
 #include "capi/bluetooth_le_c.h"
+#include "capi/nfc_c.h"
 #include "capi/background_task_c.h"
 #include "capi/window_shape_c.h"
 #include "capi/window_shadow_c.h"
@@ -99,6 +105,8 @@ inline Value ToValue(const native_file_read_text_result_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_file_read_text_result_t* out, Arena& arena);
 inline Value ToValue(const native_disk_space_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_disk_space_t* out, Arena& arena);
+inline Value ToValue(const native_file_import_result_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_file_import_result_t* out, Arena& arena);
 inline Value ToValue(const native_file_watch_event_t& event);
 inline Value ToValue(const native_protocol_handler_event_t& event);
 inline Value ToValue(const native_network_state_t& value);
@@ -176,11 +184,31 @@ inline bool FromJs(napi_env env, napi_value value, native_audio_capture_options_
 inline Value ToValue(const native_audio_capture_event_t& event);
 inline Value ToValue(const native_audio_session_event_t& event);
 inline Value ToValue(const native_audio_player_event_t& event);
+inline Value ToValue(const native_audio_file_record_options_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_audio_file_record_options_t* out, Arena& arena);
+inline Value ToValue(const native_audio_stream_record_options_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_audio_stream_record_options_t* out, Arena& arena);
+inline Value ToValue(const native_audio_recorder_event_t& event);
+inline Value ToValue(const native_speech_synthesis_options_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_speech_synthesis_options_t* out, Arena& arena);
+inline Value ToValue(const native_speech_synthesizer_event_t& event);
+inline Value ToValue(const native_speech_authorization_result_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_speech_authorization_result_t* out, Arena& arena);
+inline Value ToValue(const native_speech_recognition_options_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_speech_recognition_options_t* out, Arena& arena);
+inline Value ToValue(const native_speech_recognizer_event_t& event);
+inline Value ToValue(const native_share_content_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_share_content_t* out, Arena& arena);
+inline Value ToValue(const native_share_result_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_share_result_t* out, Arena& arena);
 inline Value ToValue(const native_now_playing_metadata_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_now_playing_metadata_t* out, Arena& arena);
 inline Value ToValue(const native_media_session_event_t& event);
 inline Value ToValue(const native_ble_peripheral_event_t& event);
 inline Value ToValue(const native_ble_event_t& event);
+inline Value ToValue(const native_nfc_ndef_record_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_nfc_ndef_record_t* out, Arena& arena);
+inline Value ToValue(const native_nfc_event_t& event);
 inline Value ToValue(const native_text_range_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_text_range_t* out, Arena& arena);
 inline Value ToValue(const native_text_measure_options_t& value);
@@ -539,6 +567,32 @@ inline bool FromJs(napi_env env, napi_value value, native_disk_space_t* out, Are
   if (field != nullptr && !GetNumber(env, field, &out->used_bytes)) return false;
   if (!GetField(env, value, "availableBytes", &field)) return false;
   if (field != nullptr && !GetNumber(env, field, &out->available_bytes)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_file_import_result_t& value) {
+  Value result = Value::Object();
+  result.Set("status", Value::Number(static_cast<double>(value.status)));
+  result.Set("localPath", Value::String(value.local_path));
+  result.Set("displayName", Value::String(value.display_name));
+  result.Set("mimeType", Value::String(value.mime_type));
+  result.Set("byteSize", Value::Number(static_cast<double>(value.byte_size)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_file_import_result_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "FileImportResult")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "status", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->status)) return false;
+  if (!GetField(env, value, "localPath", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->local_path)) return false;
+  if (!GetField(env, value, "displayName", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->display_name)) return false;
+  if (!GetField(env, value, "mimeType", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->mime_type)) return false;
+  if (!GetField(env, value, "byteSize", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->byte_size)) return false;
   return true;
 }
 
@@ -1714,6 +1768,260 @@ inline Value ToValue(const native_audio_player_event_t& event) {
   return result;
 }
 
+inline Value ToValue(const native_audio_file_record_options_t& value) {
+  Value result = Value::Object();
+  result.Set("outputPath", Value::String(value.output_path));
+  result.Set("format", Value::Number(static_cast<double>(value.format)));
+  result.Set("sampleRate", Value::Number(static_cast<double>(value.sample_rate)));
+  result.Set("channels", Value::Number(static_cast<double>(value.channels)));
+  result.Set("bitRate", Value::Number(static_cast<double>(value.bit_rate)));
+  result.Set("meterIntervalMs", Value::Number(static_cast<double>(value.meter_interval_ms)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_audio_file_record_options_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "AudioFileRecordOptions")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "outputPath", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->output_path)) return false;
+  if (!GetField(env, value, "format", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->format)) return false;
+  if (!GetField(env, value, "sampleRate", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->sample_rate)) return false;
+  if (!GetField(env, value, "channels", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->channels)) return false;
+  if (!GetField(env, value, "bitRate", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->bit_rate)) return false;
+  if (!GetField(env, value, "meterIntervalMs", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->meter_interval_ms)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_audio_stream_record_options_t& value) {
+  Value result = Value::Object();
+  result.Set("sampleRate", Value::Number(static_cast<double>(value.sample_rate)));
+  result.Set("channels", Value::Number(static_cast<double>(value.channels)));
+  result.Set("frameDurationMs", Value::Number(static_cast<double>(value.frame_duration_ms)));
+  result.Set("meterIntervalMs", Value::Number(static_cast<double>(value.meter_interval_ms)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_audio_stream_record_options_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "AudioStreamRecordOptions")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "sampleRate", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->sample_rate)) return false;
+  if (!GetField(env, value, "channels", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->channels)) return false;
+  if (!GetField(env, value, "frameDurationMs", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->frame_duration_ms)) return false;
+  if (!GetField(env, value, "meterIntervalMs", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->meter_interval_ms)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_audio_recorder_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_AUDIO_RECORDER_EVENT_TYPE_STARTED:
+      result.Set("type", Value::String("started"));
+      break;
+    case NATIVE_AUDIO_RECORDER_EVENT_TYPE_SAMPLES:
+      result.Set("type", Value::String("samples"));
+      result.Set("pcmBase64", Value::String(event.data.samples.pcm_base64));
+      result.Set("sampleRate", Value::Number(static_cast<double>(event.data.samples.sample_rate)));
+      result.Set("channels", Value::Number(static_cast<double>(event.data.samples.channels)));
+      result.Set("frameCount", Value::Number(static_cast<double>(event.data.samples.frame_count)));
+      break;
+    case NATIVE_AUDIO_RECORDER_EVENT_TYPE_METER:
+      result.Set("type", Value::String("meter"));
+      result.Set("peakDecibels", Value::Number(static_cast<double>(event.data.meter.peak_decibels)));
+      result.Set("rmsDecibels", Value::Number(static_cast<double>(event.data.meter.rms_decibels)));
+      break;
+    case NATIVE_AUDIO_RECORDER_EVENT_TYPE_COMPLETED:
+      result.Set("type", Value::String("completed"));
+      result.Set("filePath", Value::String(event.data.completed.file_path));
+      result.Set("duration", Value::Number(static_cast<double>(event.data.completed.duration)));
+      break;
+    case NATIVE_AUDIO_RECORDER_EVENT_TYPE_CANCELLED:
+      result.Set("type", Value::String("cancelled"));
+      break;
+    case NATIVE_AUDIO_RECORDER_EVENT_TYPE_FAILED:
+      result.Set("type", Value::String("failed"));
+      result.Set("message", Value::String(event.data.failed.message));
+      break;
+    default:
+      return Value::Null();
+  }
+  return result;
+}
+
+inline Value ToValue(const native_speech_synthesis_options_t& value) {
+  Value result = Value::Object();
+  result.Set("language", Value::String(value.language));
+  result.Set("voiceId", Value::String(value.voice_id));
+  result.Set("rate", Value::Number(static_cast<double>(value.rate)));
+  result.Set("pitch", Value::Number(static_cast<double>(value.pitch)));
+  result.Set("volume", Value::Number(static_cast<double>(value.volume)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_speech_synthesis_options_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "SpeechSynthesisOptions")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "language", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->language)) return false;
+  if (!GetField(env, value, "voiceId", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->voice_id)) return false;
+  if (!GetField(env, value, "rate", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->rate)) return false;
+  if (!GetField(env, value, "pitch", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->pitch)) return false;
+  if (!GetField(env, value, "volume", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->volume)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_speech_synthesizer_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_SPEECH_SYNTHESIZER_EVENT_TYPE_STATE_CHANGED:
+      result.Set("type", Value::String("stateChanged"));
+      result.Set("state", Value::Number(static_cast<double>(event.data.state_changed.state)));
+      break;
+    case NATIVE_SPEECH_SYNTHESIZER_EVENT_TYPE_COMPLETED:
+      result.Set("type", Value::String("completed"));
+      break;
+    case NATIVE_SPEECH_SYNTHESIZER_EVENT_TYPE_CANCELLED:
+      result.Set("type", Value::String("cancelled"));
+      break;
+    case NATIVE_SPEECH_SYNTHESIZER_EVENT_TYPE_FAILED:
+      result.Set("type", Value::String("failed"));
+      result.Set("message", Value::String(event.data.failed.message));
+      break;
+    default:
+      return Value::Null();
+  }
+  return result;
+}
+
+inline Value ToValue(const native_speech_authorization_result_t& value) {
+  Value result = Value::Object();
+  result.Set("status", Value::Number(static_cast<double>(value.status)));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_speech_authorization_result_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "SpeechAuthorizationResult")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "status", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->status)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_speech_recognition_options_t& value) {
+  Value result = Value::Object();
+  result.Set("language", Value::String(value.language));
+  result.Set("reportPartialResults", Value::Bool(value.report_partial_results));
+  result.Set("enableAudioLevel", Value::Bool(value.enable_audio_level));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_speech_recognition_options_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "SpeechRecognitionOptions")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "language", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->language)) return false;
+  if (!GetField(env, value, "reportPartialResults", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->report_partial_results)) return false;
+  if (!GetField(env, value, "enableAudioLevel", &field)) return false;
+  if (field != nullptr && !GetBool(env, field, &out->enable_audio_level)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_speech_recognizer_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_SPEECH_RECOGNIZER_EVENT_TYPE_SPEECH_RECOGNITION_PARTIAL:
+      result.Set("type", Value::String("speechRecognitionPartial"));
+      result.Set("transcript", Value::String(event.data.speech_recognition_partial.transcript));
+      break;
+    case NATIVE_SPEECH_RECOGNIZER_EVENT_TYPE_SPEECH_RECOGNITION_FINAL:
+      result.Set("type", Value::String("speechRecognitionFinal"));
+      result.Set("transcript", Value::String(event.data.speech_recognition_final.transcript));
+      break;
+    case NATIVE_SPEECH_RECOGNIZER_EVENT_TYPE_SPEECH_RECOGNITION_AUDIO_LEVEL:
+      result.Set("type", Value::String("speechRecognitionAudioLevel"));
+      result.Set("level", Value::Number(static_cast<double>(event.data.speech_recognition_audio_level.level)));
+      break;
+    case NATIVE_SPEECH_RECOGNIZER_EVENT_TYPE_SPEECH_RECOGNITION_INTERRUPTED:
+      result.Set("type", Value::String("speechRecognitionInterrupted"));
+      result.Set("partialTranscript", Value::String(event.data.speech_recognition_interrupted.partial_transcript));
+      break;
+    case NATIVE_SPEECH_RECOGNIZER_EVENT_TYPE_SPEECH_RECOGNITION_FAILED:
+      result.Set("type", Value::String("speechRecognitionFailed"));
+      result.Set("errorCode", Value::Number(static_cast<double>(event.data.speech_recognition_failed.error_code)));
+      result.Set("errorMessage", Value::String(event.data.speech_recognition_failed.error_message));
+      result.Set("partialTranscript", Value::String(event.data.speech_recognition_failed.partial_transcript));
+      break;
+    default:
+      return Value::Null();
+  }
+  return result;
+}
+
+inline Value ToValue(const native_share_content_t& value) {
+  Value result = Value::Object();
+  result.Set("text", Value::String(value.text));
+  result.Set("url", Value::String(value.url));
+  result.Set("title", Value::String(value.title));
+  result.Set("image", Value::BigInt(value.image));
+  result.Set("filePaths", CopyStringList(value.file_paths));
+  result.Set("mimeType", Value::String(value.mime_type));
+  result.Set("parentWindow", Value::BigInt(value.parent_window));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_share_content_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "ShareContent")) return false;
+  napi_value field = nullptr;
+  if (!GetOptionalField(env, value, "text", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->text)) return false;
+  if (!GetOptionalField(env, value, "url", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->url)) return false;
+  if (!GetOptionalField(env, value, "title", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->title)) return false;
+  if (!GetOptionalField(env, value, "image", &field)) return false;
+  if (field != nullptr && !GetHandle(env, field, &out->image)) return false;
+  if (!GetOptionalField(env, value, "filePaths", &field)) return false;
+  if (field != nullptr && !GetStringList(env, field, arena, &out->file_paths)) return false;
+  if (!GetField(env, value, "mimeType", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->mime_type)) return false;
+  if (!GetOptionalField(env, value, "parentWindow", &field)) return false;
+  if (field != nullptr && !GetHandle(env, field, &out->parent_window)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_share_result_t& value) {
+  Value result = Value::Object();
+  result.Set("status", Value::Number(static_cast<double>(value.status)));
+  result.Set("chosenTarget", Value::String(value.chosen_target));
+  result.Set("errorMessage", Value::String(value.error_message));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_share_result_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "ShareResult")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "status", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->status)) return false;
+  if (!GetField(env, value, "chosenTarget", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->chosen_target)) return false;
+  if (!GetField(env, value, "errorMessage", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->error_message)) return false;
+  return true;
+}
+
 inline Value ToValue(const native_now_playing_metadata_t& value) {
   Value result = Value::Object();
   result.Set("title", Value::String(value.title));
@@ -1791,6 +2099,50 @@ inline Value ToValue(const native_ble_event_t& event) {
       result.Set("peripheral", Value::BigInt(event.data.peripheral_discovered.peripheral));
       result.Set("rssi", Value::Number(static_cast<double>(event.data.peripheral_discovered.rssi)));
       result.Set("serviceUuids", CopyStringList(event.data.peripheral_discovered.service_uuids));
+      break;
+    default:
+      return Value::Null();
+  }
+  return result;
+}
+
+inline Value ToValue(const native_nfc_ndef_record_t& value) {
+  Value result = Value::Object();
+  result.Set("tnf", Value::Number(static_cast<double>(value.tnf)));
+  result.Set("typeBase64", Value::String(value.type_base64));
+  result.Set("idBase64", Value::String(value.id_base64));
+  result.Set("payloadBase64", Value::String(value.payload_base64));
+  result.Set("decodedTextOrUri", Value::String(value.decoded_text_or_uri));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_nfc_ndef_record_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "NfcNdefRecord")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "tnf", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->tnf)) return false;
+  if (!GetField(env, value, "typeBase64", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->type_base64)) return false;
+  if (!GetField(env, value, "idBase64", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->id_base64)) return false;
+  if (!GetField(env, value, "payloadBase64", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->payload_base64)) return false;
+  if (!GetField(env, value, "decodedTextOrUri", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->decoded_text_or_uri)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_nfc_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_NFC_EVENT_TYPE_TAG_DISCOVERED:
+      result.Set("type", Value::String("tagDiscovered"));
+      result.Set("tag", Value::BigInt(event.data.tag_discovered.tag));
+      break;
+    case NATIVE_NFC_EVENT_TYPE_SESSION_STOPPED:
+      result.Set("type", Value::String("sessionStopped"));
+      result.Set("reason", Value::Number(static_cast<double>(event.data.session_stopped.reason)));
+      result.Set("message", Value::String(event.data.session_stopped.message));
       break;
     default:
       return Value::Null();

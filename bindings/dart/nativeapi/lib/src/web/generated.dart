@@ -594,6 +594,40 @@ class DiskSpace {
       'DiskSpace(success: $success, totalBytes: $totalBytes, usedBytes: $usedBytes, availableBytes: $availableBytes)';
 }
 
+class FileImportResult {
+  const FileImportResult({
+    required this.status,
+    required this.localPath,
+    required this.displayName,
+    required this.mimeType,
+    required this.byteSize,
+  });
+
+  final FileReadTextStatus status;
+  final String? localPath;
+  final String? displayName;
+  final String? mimeType;
+  final int byteSize;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FileImportResult &&
+          other.status == status &&
+          other.localPath == localPath &&
+          other.displayName == displayName &&
+          other.mimeType == mimeType &&
+          other.byteSize == byteSize);
+
+  @override
+  int get hashCode =>
+      Object.hash(status, localPath, displayName, mimeType, byteSize);
+
+  @override
+  String toString() =>
+      'FileImportResult(status: $status, localPath: $localPath, displayName: $displayName, mimeType: $mimeType, byteSize: $byteSize)';
+}
+
 sealed class FileWatchEvent {
   const FileWatchEvent();
 
@@ -627,6 +661,18 @@ class FileManager {
       unsupported();
   String? getUserConfigDirectory() => unsupported();
   String? getUserStateDirectory() => unsupported();
+  String? getDocumentsDirectory() => unsupported();
+  String? getCacheDirectory() => unsupported();
+  String? getTempDirectory() => unsupported();
+  void importUriToCacheAsync(
+    String uri,
+    void Function(FileImportResult) callback,
+  ) => unsupported();
+  void exportFileToUriAsync(
+    String sourcePath,
+    String destinationUri,
+    void Function(bool) callback,
+  ) => unsupported();
   ListenerId addListener(FutureOr<void> Function(FileWatchEvent) callback) =>
       unsupported();
   bool removeListener(ListenerId listenerId) => unsupported();
@@ -1914,6 +1960,7 @@ class MessageDialog {
   DialogModality get modality => unsupported();
   set modality(DialogModality value) => unsupported();
   bool open() => unsupported();
+  void openAsync(void Function(bool) callback) => unsupported();
   bool close() => unsupported();
 }
 
@@ -1945,6 +1992,16 @@ class FileDialog {
   String? getSelectedFileName(int index) => unsupported();
   String? getSelectedFileMimeType(int index) => unsupported();
   String? getSelectedFileDataBase64(int index) => unsupported();
+  int getSelectedFileSize(int index) => unsupported();
+  void copySelectedFileToPathAsync(
+    int index,
+    String destinationPath,
+    void Function(bool) callback,
+  ) => unsupported();
+  void writeSavedFileFromPathAsync(
+    String sourcePath,
+    void Function(bool) callback,
+  ) => unsupported();
   void clearSelectedFiles() => unsupported();
   String? get lastError => unsupported();
 }
@@ -2865,6 +2922,459 @@ class AudioPlayer {
   bool removeListener(ListenerId listenerId) => unsupported();
 }
 
+class AudioFileRecordOptions {
+  const AudioFileRecordOptions({
+    required this.outputPath,
+    required this.format,
+    required this.sampleRate,
+    required this.channels,
+    required this.bitRate,
+    required this.meterIntervalMs,
+  });
+
+  final String? outputPath;
+  final AudioRecordFormat format;
+  final int sampleRate;
+  final int channels;
+  final int bitRate;
+  final int meterIntervalMs;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AudioFileRecordOptions &&
+          other.outputPath == outputPath &&
+          other.format == format &&
+          other.sampleRate == sampleRate &&
+          other.channels == channels &&
+          other.bitRate == bitRate &&
+          other.meterIntervalMs == meterIntervalMs);
+
+  @override
+  int get hashCode => Object.hash(
+    outputPath,
+    format,
+    sampleRate,
+    channels,
+    bitRate,
+    meterIntervalMs,
+  );
+
+  @override
+  String toString() =>
+      'AudioFileRecordOptions(outputPath: $outputPath, format: $format, sampleRate: $sampleRate, channels: $channels, bitRate: $bitRate, meterIntervalMs: $meterIntervalMs)';
+}
+
+class AudioStreamRecordOptions {
+  const AudioStreamRecordOptions({
+    required this.sampleRate,
+    required this.channels,
+    required this.frameDurationMs,
+    required this.meterIntervalMs,
+  });
+
+  final int sampleRate;
+  final int channels;
+  final int frameDurationMs;
+  final int meterIntervalMs;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AudioStreamRecordOptions &&
+          other.sampleRate == sampleRate &&
+          other.channels == channels &&
+          other.frameDurationMs == frameDurationMs &&
+          other.meterIntervalMs == meterIntervalMs);
+
+  @override
+  int get hashCode =>
+      Object.hash(sampleRate, channels, frameDurationMs, meterIntervalMs);
+
+  @override
+  String toString() =>
+      'AudioStreamRecordOptions(sampleRate: $sampleRate, channels: $channels, frameDurationMs: $frameDurationMs, meterIntervalMs: $meterIntervalMs)';
+}
+
+sealed class AudioRecorderEvent {
+  const AudioRecorderEvent();
+}
+
+final class AudioRecorderStartedEvent extends AudioRecorderEvent {
+  const AudioRecorderStartedEvent();
+}
+
+final class AudioRecorderSamplesEvent extends AudioRecorderEvent {
+  const AudioRecorderSamplesEvent({
+    required this.pcmBase64,
+    required this.sampleRate,
+    required this.channels,
+    required this.frameCount,
+  });
+
+  final String? pcmBase64;
+  final int sampleRate;
+  final int channels;
+  final int frameCount;
+}
+
+final class AudioRecorderMeterEvent extends AudioRecorderEvent {
+  const AudioRecorderMeterEvent({
+    required this.peakDecibels,
+    required this.rmsDecibels,
+  });
+
+  final double peakDecibels;
+  final double rmsDecibels;
+}
+
+final class AudioRecorderCompletedEvent extends AudioRecorderEvent {
+  const AudioRecorderCompletedEvent({
+    required this.filePath,
+    required this.duration,
+  });
+
+  final String? filePath;
+  final double duration;
+}
+
+final class AudioRecorderCancelledEvent extends AudioRecorderEvent {
+  const AudioRecorderCancelledEvent();
+}
+
+final class AudioRecorderFailedEvent extends AudioRecorderEvent {
+  const AudioRecorderFailedEvent({required this.message});
+
+  final String? message;
+}
+
+class AudioRecorder {
+  AudioRecorder.fromHandle(this.nativeHandle);
+  AudioRecorder.borrowed(this.nativeHandle);
+  final int nativeHandle;
+  void dispose() => unsupported();
+  static AudioRecorder? create() => unsupported();
+  static bool isSupported() => unsupported();
+  static bool isFormatSupported(AudioRecordFormat format) => unsupported();
+  bool startToFile(AudioFileRecordOptions options) => unsupported();
+  bool startStream(AudioStreamRecordOptions options) => unsupported();
+  bool pause() => unsupported();
+  bool resume() => unsupported();
+  bool stop() => unsupported();
+  bool cancel() => unsupported();
+  AudioRecorderState get state => unsupported();
+  bool get isActive => unsupported();
+  double get duration => unsupported();
+  ListenerId addListener(
+    FutureOr<void> Function(AudioRecorderEvent) callback,
+  ) => unsupported();
+  bool removeListener(ListenerId listenerId) => unsupported();
+}
+
+class SpeechSynthesisOptions {
+  const SpeechSynthesisOptions({
+    required this.language,
+    required this.voiceId,
+    required this.rate,
+    required this.pitch,
+    required this.volume,
+  });
+
+  final String? language;
+  final String? voiceId;
+  final double rate;
+  final double pitch;
+  final double volume;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SpeechSynthesisOptions &&
+          other.language == language &&
+          other.voiceId == voiceId &&
+          other.rate == rate &&
+          other.pitch == pitch &&
+          other.volume == volume);
+
+  @override
+  int get hashCode => Object.hash(language, voiceId, rate, pitch, volume);
+
+  @override
+  String toString() =>
+      'SpeechSynthesisOptions(language: $language, voiceId: $voiceId, rate: $rate, pitch: $pitch, volume: $volume)';
+}
+
+sealed class SpeechSynthesizerEvent {
+  const SpeechSynthesizerEvent();
+}
+
+final class SpeechSynthesizerStateChangedEvent extends SpeechSynthesizerEvent {
+  const SpeechSynthesizerStateChangedEvent({required this.state});
+
+  final SpeechSynthesizerState state;
+}
+
+final class SpeechSynthesizerCompletedEvent extends SpeechSynthesizerEvent {
+  const SpeechSynthesizerCompletedEvent();
+}
+
+final class SpeechSynthesizerCancelledEvent extends SpeechSynthesizerEvent {
+  const SpeechSynthesizerCancelledEvent();
+}
+
+final class SpeechSynthesizerFailedEvent extends SpeechSynthesizerEvent {
+  const SpeechSynthesizerFailedEvent({required this.message});
+
+  final String? message;
+}
+
+class SpeechVoice {
+  SpeechVoice.fromHandle(this.nativeHandle);
+  SpeechVoice.borrowed(this.nativeHandle);
+  final int nativeHandle;
+  void dispose() => unsupported();
+  String? get id => unsupported();
+  String? get name => unsupported();
+  String? get language => unsupported();
+}
+
+class SpeechSynthesizer {
+  SpeechSynthesizer.fromHandle(this.nativeHandle);
+  SpeechSynthesizer.borrowed(this.nativeHandle);
+  final int nativeHandle;
+  void dispose() => unsupported();
+  static SpeechSynthesizer? create() => unsupported();
+  static bool isSupported() => unsupported();
+  bool speak(String text, SpeechSynthesisOptions options) => unsupported();
+  bool stop() => unsupported();
+  bool pause() => unsupported();
+  bool resume() => unsupported();
+  bool get isSpeaking => unsupported();
+  bool get isPaused => unsupported();
+  SpeechSynthesizerState get state => unsupported();
+  List<SpeechVoice> get availableVoices => unsupported();
+  ListenerId addListener(
+    FutureOr<void> Function(SpeechSynthesizerEvent) callback,
+  ) => unsupported();
+  bool removeListener(ListenerId listenerId) => unsupported();
+}
+
+class SpeechAuthorizationResult {
+  const SpeechAuthorizationResult({required this.status});
+
+  final SpeechAuthorizationStatus status;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SpeechAuthorizationResult && other.status == status);
+
+  @override
+  int get hashCode => status.hashCode;
+
+  @override
+  String toString() => 'SpeechAuthorizationResult(status: $status)';
+}
+
+class SpeechRecognitionOptions {
+  const SpeechRecognitionOptions({
+    required this.language,
+    required this.reportPartialResults,
+    required this.enableAudioLevel,
+  });
+
+  final String? language;
+  final bool reportPartialResults;
+  final bool enableAudioLevel;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SpeechRecognitionOptions &&
+          other.language == language &&
+          other.reportPartialResults == reportPartialResults &&
+          other.enableAudioLevel == enableAudioLevel);
+
+  @override
+  int get hashCode =>
+      Object.hash(language, reportPartialResults, enableAudioLevel);
+
+  @override
+  String toString() =>
+      'SpeechRecognitionOptions(language: $language, reportPartialResults: $reportPartialResults, enableAudioLevel: $enableAudioLevel)';
+}
+
+sealed class SpeechRecognizerEvent {
+  const SpeechRecognizerEvent();
+}
+
+final class SpeechRecognitionPartialEvent extends SpeechRecognizerEvent {
+  const SpeechRecognitionPartialEvent({required this.transcript});
+
+  final String? transcript;
+}
+
+final class SpeechRecognitionFinalEvent extends SpeechRecognizerEvent {
+  const SpeechRecognitionFinalEvent({required this.transcript});
+
+  final String? transcript;
+}
+
+final class SpeechRecognitionAudioLevelEvent extends SpeechRecognizerEvent {
+  const SpeechRecognitionAudioLevelEvent({required this.level});
+
+  final double level;
+}
+
+final class SpeechRecognitionInterruptedEvent extends SpeechRecognizerEvent {
+  const SpeechRecognitionInterruptedEvent({required this.partialTranscript});
+
+  final String? partialTranscript;
+}
+
+final class SpeechRecognitionFailedEvent extends SpeechRecognizerEvent {
+  const SpeechRecognitionFailedEvent({
+    required this.errorCode,
+    required this.errorMessage,
+    required this.partialTranscript,
+  });
+
+  final SpeechRecognizerErrorCode errorCode;
+  final String? errorMessage;
+  final String? partialTranscript;
+}
+
+class SpeechRecognizer {
+  SpeechRecognizer.fromHandle(this.nativeHandle);
+  SpeechRecognizer.borrowed(this.nativeHandle);
+  final int nativeHandle;
+  void dispose() => unsupported();
+  static SpeechRecognizer? create() => unsupported();
+  static bool isSupported() => unsupported();
+  SpeechAuthorizationStatus get authorizationStatus => unsupported();
+  void requestAuthorization(
+    void Function(SpeechAuthorizationResult) callback,
+  ) => unsupported();
+  bool start(SpeechRecognitionOptions options) => unsupported();
+  void stop() => unsupported();
+  void cancel() => unsupported();
+  bool get isListening => unsupported();
+  String? get transcript => unsupported();
+  double get audioLevel => unsupported();
+  ListenerId addListener(
+    FutureOr<void> Function(SpeechRecognizerEvent) callback,
+  ) => unsupported();
+  bool removeListener(ListenerId listenerId) => unsupported();
+}
+
+class Haptics {
+  const Haptics._();
+  static const Haptics instance = Haptics._();
+  bool isSupported() => unsupported();
+  bool isCustomVibrationSupported() => unsupported();
+  void prepare() => unsupported();
+  bool impact(HapticImpactStyle style) => unsupported();
+  bool notify(HapticNotificationType type) => unsupported();
+  bool selectionChanged() => unsupported();
+  bool vibrate(int durationMs, double intensity) => unsupported();
+  void cancel() => unsupported();
+}
+
+class ShareContent {
+  const ShareContent({
+    this.text,
+    this.url,
+    this.title,
+    this.image,
+    this.filePaths = const [],
+    required this.mimeType,
+    this.parentWindow,
+  });
+
+  final String? text;
+  final String? url;
+  final String? title;
+  final Image? image;
+  final List<String> filePaths;
+  final String? mimeType;
+  final Window? parentWindow;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ShareContent &&
+          other.text == text &&
+          other.url == url &&
+          other.title == title &&
+          other.image == image &&
+          _listEquals(other.filePaths, filePaths) &&
+          other.mimeType == mimeType &&
+          other.parentWindow == parentWindow);
+
+  @override
+  int get hashCode => Object.hash(
+    text,
+    url,
+    title,
+    image,
+    Object.hashAll(filePaths),
+    mimeType,
+    parentWindow,
+  );
+
+  @override
+  String toString() =>
+      'ShareContent(text: $text, url: $url, title: $title, image: $image, filePaths: $filePaths, mimeType: $mimeType, parentWindow: $parentWindow)';
+
+  static bool _listEquals<T>(List<T> a, List<T> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+}
+
+class ShareResult {
+  const ShareResult({
+    required this.status,
+    required this.chosenTarget,
+    required this.errorMessage,
+  });
+
+  final ShareStatus status;
+  final String? chosenTarget;
+  final String? errorMessage;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ShareResult &&
+          other.status == status &&
+          other.chosenTarget == chosenTarget &&
+          other.errorMessage == errorMessage);
+
+  @override
+  int get hashCode => Object.hash(status, chosenTarget, errorMessage);
+
+  @override
+  String toString() =>
+      'ShareResult(status: $status, chosenTarget: $chosenTarget, errorMessage: $errorMessage)';
+}
+
+class ShareManager {
+  const ShareManager._();
+  static const ShareManager instance = ShareManager._();
+  bool isSupported() => unsupported();
+  void share(ShareContent content, void Function(ShareResult) callback) =>
+      unsupported();
+  void shareAnchored(
+    ShareContent content,
+    Rectangle anchorRect,
+    void Function(ShareResult) callback,
+  ) => unsupported();
+}
+
 class NowPlayingMetadata {
   const NowPlayingMetadata({
     required this.title,
@@ -3042,6 +3552,87 @@ class BleCentralManager {
   BlePeripheral? getPeripheral(String identifier) => unsupported();
   List<BlePeripheral> getConnectedPeripherals() => unsupported();
   ListenerId addListener(FutureOr<void> Function(BleEvent) callback) =>
+      unsupported();
+  bool removeListener(ListenerId listenerId) => unsupported();
+}
+
+class NfcNdefRecord {
+  const NfcNdefRecord({
+    required this.tnf,
+    required this.typeBase64,
+    required this.idBase64,
+    required this.payloadBase64,
+    required this.decodedTextOrUri,
+  });
+
+  final NfcTnfType tnf;
+  final String? typeBase64;
+  final String? idBase64;
+  final String? payloadBase64;
+  final String? decodedTextOrUri;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is NfcNdefRecord &&
+          other.tnf == tnf &&
+          other.typeBase64 == typeBase64 &&
+          other.idBase64 == idBase64 &&
+          other.payloadBase64 == payloadBase64 &&
+          other.decodedTextOrUri == decodedTextOrUri);
+
+  @override
+  int get hashCode =>
+      Object.hash(tnf, typeBase64, idBase64, payloadBase64, decodedTextOrUri);
+
+  @override
+  String toString() =>
+      'NfcNdefRecord(tnf: $tnf, typeBase64: $typeBase64, idBase64: $idBase64, payloadBase64: $payloadBase64, decodedTextOrUri: $decodedTextOrUri)';
+}
+
+sealed class NfcEvent {
+  const NfcEvent();
+}
+
+final class NfcTagDiscoveredEvent extends NfcEvent {
+  const NfcTagDiscoveredEvent({required this.tag});
+
+  final NfcTag tag;
+}
+
+final class NfcSessionStoppedEvent extends NfcEvent {
+  const NfcSessionStoppedEvent({required this.reason, required this.message});
+
+  final NfcSessionStopReason reason;
+  final String? message;
+}
+
+class NfcTag {
+  NfcTag.fromHandle(this.nativeHandle);
+  NfcTag.borrowed(this.nativeHandle);
+  final int nativeHandle;
+  void dispose() => unsupported();
+  String? get identifierHex => unsupported();
+  bool get isWritable => unsupported();
+  int get maxCapacityBytes => unsupported();
+  int get recordCount => unsupported();
+  NfcNdefRecord getRecordAt(int index) => unsupported();
+  void writeNdef(List<NfcNdefRecord> records, void Function(bool) callback) =>
+      unsupported();
+}
+
+class NfcManager {
+  const NfcManager._();
+  static const NfcManager instance = NfcManager._();
+  bool isSupported() => unsupported();
+  bool isNdefWriteSupported() => unsupported();
+  bool isEnabled() => unsupported();
+  bool startTagSession(String alertMessage, bool invalidateAfterFirstRead) =>
+      unsupported();
+  void setSessionAlertMessage(String alertMessage) => unsupported();
+  void stopTagSession() => unsupported();
+  bool isSessionActive() => unsupported();
+  ListenerId addListener(FutureOr<void> Function(NfcEvent) callback) =>
       unsupported();
   bool removeListener(ListenerId listenerId) => unsupported();
 }

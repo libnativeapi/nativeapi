@@ -10,7 +10,13 @@ using System.Threading;
 namespace CNativeAPI;
 
 [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+public delegate void FileDialogCopySelectedFileToPathAsyncCallbackNativeCallback([MarshalAs(UnmanagedType.I1)] bool arg0, IntPtr userData);
+
+[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 public delegate void FileDialogOpenAsyncCallbackNativeCallback([MarshalAs(UnmanagedType.I1)] bool arg0, IntPtr userData);
+
+[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+public delegate void FileDialogWriteSavedFileFromPathAsyncCallbackNativeCallback([MarshalAs(UnmanagedType.I1)] bool arg0, IntPtr userData);
 
 public static partial class Interop
 {
@@ -86,6 +92,9 @@ public static partial class Interop
     public static extern int native_file_dialog_get_result(ulong self);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern long native_file_dialog_get_selected_file_size(ulong self, CULong index);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern native_string_list_t native_file_dialog_get_paths(ulong self);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
@@ -95,6 +104,9 @@ public static partial class Interop
     public static extern void native_file_dialog_clear_selected_files(ulong self);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_file_dialog_copy_selected_file_to_path_async(ulong self, CULong index, [MarshalAs(UnmanagedType.LPUTF8Str)] string? destinationPath, FileDialogCopySelectedFileToPathAsyncCallbackNativeCallback callback, IntPtr callback_user_data, ReleaseUserDataNativeCallback callback_release_user_data);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void native_file_dialog_free(ulong handle);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
@@ -102,5 +114,8 @@ public static partial class Interop
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void native_file_dialog_set_modality(ulong self, int modality);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_file_dialog_write_saved_file_from_path_async(ulong self, [MarshalAs(UnmanagedType.LPUTF8Str)] string? sourcePath, FileDialogWriteSavedFileFromPathAsyncCallbackNativeCallback callback, IntPtr callback_user_data, ReleaseUserDataNativeCallback callback_release_user_data);
 }
 
