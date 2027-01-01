@@ -15851,6 +15851,25 @@ func (a application) EnvironmentValue(name string) *string {
 	defer C.free_c_str(result)
 	return optionalStringFromC(result)
 }
+func (a application) SetIdentifier(identifier string) error {
+	for i := 0; i < len(identifier); i++ {
+		if identifier[i] == 0 {
+			return ErrOperationFailed
+		}
+	}
+	cArg0 := C.CString(identifier)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_application_set_identifier(cArg0)
+	if !bool(result) {
+		return nativeError("Application.SetIdentifier")
+	}
+	return nil
+}
+func (a application) Identifier() string {
+	result := C.native_application_get_identifier()
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
 func (a application) Run() int32 {
 	result := C.native_application_run()
 	return int32(result)
@@ -16001,6 +16020,11 @@ func (a application) SystemLocale() string {
 	result := C.native_application_get_system_locale()
 	defer C.free_c_str(result)
 	return C.GoString(result)
+}
+func (a application) PreferredLanguages() []string {
+	result := C.native_application_get_preferred_languages()
+	defer C.native_string_list_free(&result)
+	return stringsFromC(result)
 }
 func (a application) SetMenuBar(menu *Menu) error {
 	result := C.native_application_set_menu_bar(C.native_menu_t(menu.nativeHandleValue()))

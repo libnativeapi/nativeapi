@@ -271,6 +271,19 @@ public final class Application: Sendable {
     return String(cString: value)
   }
 
+  public func setIdentifier(_ identifier: String) -> Bool {
+    if identifier.utf8.contains(0) { return false }
+    let identifierCString = nativeapiStrdup(identifier)
+    defer { nativeapiFree(identifierCString) }
+    return native_application_set_identifier(identifierCString)
+  }
+
+  public func getIdentifier() -> String? {
+    guard let value = native_application_get_identifier() else { return nil }
+    defer { free_c_str(value) }
+    return String(cString: value)
+  }
+
   public func run() -> CInt {
     native_swift_install_main_queue()
     return native_application_run()
@@ -394,6 +407,13 @@ public final class Application: Sendable {
     guard let value = native_application_get_system_locale() else { return nil }
     defer { free_c_str(value) }
     return String(cString: value)
+  }
+
+  public func getPreferredLanguages() -> [String] {
+    var list = native_application_get_preferred_languages()
+    let items = nativeapiStringList(list)
+    native_string_list_free(&list)
+    return items
   }
 
   public func setMenuBar(_ menu: Menu?) -> Bool {

@@ -877,6 +877,9 @@ fn render_rust_method(
         };
         let ret = if is_async { "callback(false); return;" } else { "return false;" };
         emit!(out, "        if {cond} {{ {ret} }}");
+    } else if codegen_shared::naming::is_application_set_identifier(class, method) {
+        let param = rust_ident(&method.params[0].name.to_snake_case());
+        emit!(out, "        if {param}.contains('\\0') {{ return false; }}");
     }
     render_param_bindings(out, &method.params, "        ");
     emit!(out, "        unsafe {{");

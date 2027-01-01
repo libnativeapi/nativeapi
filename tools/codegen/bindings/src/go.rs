@@ -795,6 +795,9 @@ fn class(out: &mut String, api: &Api, c: &Class) {
             };
             let ret = if is_async { "if callback != nil { callback(false) }; return" } else { "return ErrOperationFailed" };
             emit!(out, "if {cond} {{ {ret} }}");
+        } else if codegen_shared::naming::is_application_set_identifier(c, m) {
+            let param = ident(&m.params[0].name);
+            emit!(out, "for i := 0; i < len({param}); i++ {{ if {param}[i] == 0 {{ return ErrOperationFailed }} }}");
         }
         let mut args = Vec::new();
         if instance {

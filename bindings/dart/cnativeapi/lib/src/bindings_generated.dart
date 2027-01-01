@@ -13971,6 +13971,10 @@ external void native_running_application_list_release(
 external Pointer<Char> native_application_get_environment_value(
   Pointer<Char> name,
 );
+@Native<Bool Function(Pointer<Char>)>()
+external bool native_application_set_identifier(Pointer<Char> identifier);
+@Native<Pointer<Char> Function()>()
+external Pointer<Char> native_application_get_identifier();
 @Native<Int Function()>()
 external int native_application_run();
 @Native<Int Function(native_window_t)>()
@@ -14040,6 +14044,8 @@ native_brightness_t native_application_get_system_brightness() =>
     native_brightness_t.fromValue(_native_application_get_system_brightness());
 @Native<Pointer<Char> Function()>()
 external Pointer<Char> native_application_get_system_locale();
+@Native<native_string_list_t Function()>()
+external native_string_list_t native_application_get_preferred_languages();
 @Native<Bool Function(native_menu_t)>()
 external bool native_application_set_menu_bar(int menu);
 @Native<native_window_t Function()>()

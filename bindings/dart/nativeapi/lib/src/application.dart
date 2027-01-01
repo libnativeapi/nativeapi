@@ -682,6 +682,46 @@ class Application {
     return NativeFfi.consumeCString(resultPointer);
   }
 
+  /// Sets the runtime process application identifier.
+  ///
+  /// This sets the current process's runtime identity (such as the Windows explicit AppUserModelID used for taskbar grouping and notifications), which is explicitly distinct from AppInfo::GetIdentifier() (the static packaged bundle or package identifier).
+  ///
+  /// Call early during startup before creating windows. Rejects empty strings, strings containing embedded NUL bytes, ASCII spaces, invalid UTF-8, or identifiers exceeding the platform maximum length (128 UTF-16 code units on Windows).
+  ///
+  /// - `identifier`: Non-empty UTF-8 runtime process identifier (e.g. "Company.Product.SubProduct").
+  ///
+  /// Returns: true if the runtime process identifier was applied; false if `identifier` is invalid, the OS call failed, or the platform does not support setting a runtime process identifier.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ❌ Not supported - Runtime process identity override is not supported; always returns false.
+  /// - Windows: ✅ Fully supported - Calls `SetCurrentProcessExplicitAppUserModelID`.
+  /// - Linux: ❌ Not supported - Runtime process identity override is not supported; always returns false.
+  /// - Android: ❌ Not applicable - Always returns false.
+  /// - iOS: ❌ Not applicable - Always returns false.
+  /// - OpenHarmony: ❌ Not applicable - Always returns false.
+  /// - WASI: ❌ Not applicable - Always returns false.
+  bool setIdentifier(String identifier) {
+    if (identifier.codeUnits.contains(0)) {
+      return false;
+    }
+    final identifierNative = identifier.toNativeUtf8().cast<ffi.Char>();
+    final result = c.native_application_set_identifier(identifierNative);
+    pkg_ffi.calloc.free(identifierNative);
+    return result;
+  }
+
+  /// Gets the current runtime process application identifier.
+  ///
+  /// Strictly read-only with no side effects. Distinct from AppInfo::GetIdentifier(), which reports static package metadata.
+  ///
+  /// Returns: The current runtime process identifier (UTF-8), or an empty string when none has been set or the platform does not support it.
+  ///
+  /// **See also:** SetIdentifier() for platform availability.
+  String? getIdentifier() {
+    final resultPointer = c.native_application_get_identifier();
+    return NativeFfi.consumeCString(resultPointer);
+  }
+
   /// Run the application main event loop
   ///
   /// Starts the main event loop and blocks until Quit() stops it. This method handles platform-specific event processing and coordination between different managers.
@@ -1107,6 +1147,25 @@ class Application {
   String? getSystemLocale() {
     final resultPointer = c.native_application_get_system_locale();
     return NativeFfi.consumeCString(resultPointer);
+  }
+
+  /// Returns priority-ordered unique normalized UI language tags.
+  ///
+  /// Applies locale-style normalization (hyphen-separated language, script, and region subtags such as "zh-Hans-CN" or "en-US"), removes duplicates and POSIX sentinels ("C", "POSIX"), and preserves user preference order. Falls back to GetSystemLocale() when the preferred language list is empty.
+  ///
+  /// Returns: Priority-ordered vector of unique normalized language tags, or an empty vector if unavailable.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Reads NSLocale preferredLanguages
+  /// - Windows: ✅ Fully supported - Reads GetUserPreferredUILanguages(MUI_LANGUAGE_NAME)
+  /// - Linux: ✅ Supported - Reads GLib g_get_language_names()
+  /// - Android: ✅ Fully supported - Reads Configuration.getLocales() (API 24+) / Configuration.locale
+  /// - iOS: ✅ Fully supported - Reads NSLocale preferredLanguages
+  /// - OpenHarmony: ✅ Supported - Reads @ohos.i18n.System.getPreferredLanguageList()
+  /// - WASI: ⚠️ Fallback only - Falls back to GetSystemLocale()
+  List<String> getPreferredLanguages() {
+    final list = c.native_application_get_preferred_languages();
+    return NativeFfi.consumeStringList(list);
   }
 
   /// Set the application menu bar

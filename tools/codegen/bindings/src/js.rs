@@ -1277,6 +1277,12 @@ fn ts_method(out: &mut String, api: &Api, class: &Class, method: &Method, symbol
         } else {
             emit!(out, "    if ({cond}) return false;");
         }
+    } else if codegen_shared::naming::is_application_set_identifier(class, method) {
+        let param = ts_ident(&method.params[0].name);
+        emit!(
+            out,
+            "    for (const ch of {param}) {{ const cp = ch.codePointAt(0)!; if (cp === 0 || (cp >= 0xd800 && cp <= 0xdfff)) return false; }}"
+        );
     }
     if matches!(method.return_type, TypeRef::Void) {
         emit!(out, "    {result};");

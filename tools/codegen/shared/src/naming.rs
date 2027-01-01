@@ -849,7 +849,7 @@ mod tests {
     use super::{
         c_callback_type_name, c_enum_variant, c_event_callback_type, c_event_type_enum,
         c_event_variant, c_invalid_handle_macro, c_list_field, c_list_type_name, c_method_symbol,
-        rust_method_name, swift_method_name,
+        is_application_set_identifier, rust_method_name, swift_method_name,
     };
     use crate::ir::{Class, ClassKind, Enum, Method, Param, TypeRef};
 
@@ -1039,6 +1039,48 @@ mod tests {
         assert!(owns_c_memory(&TypeRef::Bytes));
         assert!(callback_has_payload(&[TypeRef::Bytes]));
         assert!(callback_has_payload(&[TypeRef::Bool, TypeRef::Bytes]));
+    }
+
+    #[test]
+    fn is_application_set_identifier_matches_exact_signature() {
+        let app = Class {
+            name: "Application".into(),
+            qualified_name: "nativeapi::Application".into(),
+            kind: ClassKind::Singleton,
+            native_object: false,
+            constructors: vec![],
+            methods: vec![],
+            event: None,
+            base: None,
+        };
+        let other_class = Class {
+            name: "Window".into(),
+            ..app.clone()
+        };
+        let valid_method = Method {
+            name: "SetIdentifier".into(),
+            return_type: TypeRef::Bool,
+            params: vec![Param {
+                name: "identifier".into(),
+                ty: TypeRef::String,
+                has_default: false,
+            }],
+            is_const: false,
+            is_static: false,
+        };
+        let wrong_method = Method {
+            name: "SetName".into(),
+            ..valid_method.clone()
+        };
+        let wrong_return = Method {
+            return_type: TypeRef::Void,
+            ..valid_method.clone()
+        };
+
+        assert!(is_application_set_identifier(&app, &valid_method));
+        assert!(!is_application_set_identifier(&other_class, &valid_method));
+        assert!(!is_application_set_identifier(&app, &wrong_method));
+        assert!(!is_application_set_identifier(&app, &wrong_return));
     }
 
     #[test]
@@ -1320,6 +1362,16 @@ pub fn clipboard_guard(class: &Class, method: &Method) -> Option<ClipboardGuard>
         }),
         _ => None,
     }
+}
+
+/// True when `method` is `Application::SetIdentifier(const std::string&)` returning `bool`,
+/// which must reject interior NULs before converting to a C string.
+pub fn is_application_set_identifier(class: &Class, method: &Method) -> bool {
+    class.name == "Application"
+        && method.name == "SetIdentifier"
+        && method.params.len() == 1
+        && matches!(method.params[0].ty, TypeRef::String)
+        && matches!(method.return_type, TypeRef::Bool)
 }
 
 /// True when an enum's numeric values form a bitmask (0 or powers of two with

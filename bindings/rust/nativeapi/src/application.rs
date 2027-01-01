@@ -196,6 +196,26 @@ impl Application {
         }
     }
 
+    pub fn set_identifier(identifier: &str) -> bool {
+        if identifier.contains('\0') { return false; }
+        let identifier_native = CString::new(identifier).expect("string argument contains interior nul byte");
+        unsafe {
+            cnativeapi::native_application_set_identifier(identifier_native.as_ptr())
+        }
+    }
+
+    pub fn get_identifier() -> Option<String> {
+        unsafe {
+            let ptr = cnativeapi::native_application_get_identifier();
+            if ptr.is_null() {
+                return None;
+            }
+            let value = CStr::from_ptr(ptr).to_string_lossy().into_owned();
+            cnativeapi::free_c_str(ptr);
+            Some(value)
+        }
+    }
+
     pub fn run() -> i32 {
         unsafe {
             cnativeapi::native_application_run()
@@ -374,6 +394,21 @@ impl Application {
             let value = CStr::from_ptr(ptr).to_string_lossy().into_owned();
             cnativeapi::free_c_str(ptr);
             Some(value)
+        }
+    }
+
+    pub fn get_preferred_languages() -> Vec<String> {
+        unsafe {
+            let mut list = cnativeapi::native_application_get_preferred_languages();
+            let mut items = Vec::new();
+            if !list.items.is_null() {
+                for index in 0..list.count as isize {
+                    let ptr = *list.items.offset(index);
+                    items.push(if ptr.is_null() { String::new() } else { CStr::from_ptr(ptr).to_string_lossy().into_owned() });
+                }
+            }
+            cnativeapi::native_string_list_free(&mut list);
+            items
         }
     }
 

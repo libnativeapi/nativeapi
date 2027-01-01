@@ -3108,6 +3108,8 @@ unsafe extern "C" {
     pub fn native_running_application_list_free(list: *mut native_running_application_list_t);
     pub fn native_running_application_list_release(list: *mut native_running_application_list_t);
     pub fn native_application_get_environment_value(name: *const c_char) -> *mut c_char;
+    pub fn native_application_set_identifier(identifier: *const c_char) -> bool;
+    pub fn native_application_get_identifier() -> *mut c_char;
     pub fn native_application_run() -> c_int;
     pub fn native_application_run_with_window(window: native_window_t) -> c_int;
     pub fn native_application_quit(exit_code: c_int);
@@ -3134,6 +3136,7 @@ unsafe extern "C" {
     pub fn native_application_set_brightness(brightness: native_brightness_t) -> bool;
     pub fn native_application_get_system_brightness() -> native_brightness_t;
     pub fn native_application_get_system_locale() -> *mut c_char;
+    pub fn native_application_get_preferred_languages() -> native_string_list_t;
     pub fn native_application_set_menu_bar(menu: native_menu_t) -> bool;
     pub fn native_application_get_primary_window() -> native_window_t;
     pub fn native_application_set_primary_window(window: native_window_t);

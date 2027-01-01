@@ -7137,6 +7137,8 @@ class Application {
   const Application._();
   static const Application instance = Application._();
   String? getEnvironmentValue(String name) => unsupported();
+  bool setIdentifier(String identifier) => unsupported();
+  String? getIdentifier() => unsupported();
   int run() => unsupported();
   int runWithWindow(Window? window) => unsupported();
   void quit(int exitCode) => unsupported();
@@ -7164,6 +7166,7 @@ class Application {
   bool setBrightness(Brightness brightness) => unsupported();
   Brightness getSystemBrightness() => unsupported();
   String? getSystemLocale() => unsupported();
+  List<String> getPreferredLanguages() => unsupported();
   bool setMenuBar(Menu? menu) => unsupported();
   Window? getPrimaryWindow() => unsupported();
   void setPrimaryWindow(Window? window) => unsupported();

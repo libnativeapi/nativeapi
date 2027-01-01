@@ -269,6 +269,18 @@ class Application:
         return _rt.take_optional_str(raw)
 
     @staticmethod
+    def set_identifier(identifier: str) -> bool:
+        if "\x00" in identifier or any(0xD800 <= ord(ch) <= 0xDFFF for ch in identifier):
+            return False
+        raw = _C.native_application_set_identifier(_rt.encode(identifier))
+        return raw
+
+    @staticmethod
+    def get_identifier() -> str:
+        raw = _C.native_application_get_identifier()
+        return _rt.take_str(raw)
+
+    @staticmethod
     def run(window: _window.Window | None = None) -> int:
         """Runs the platform event loop until `quit()`; returns the exit code.
 
@@ -411,6 +423,11 @@ class Application:
     def get_system_locale() -> str:
         raw = _C.native_application_get_system_locale()
         return _rt.take_str(raw)
+
+    @staticmethod
+    def get_preferred_languages() -> list[str]:
+        raw = _C.native_application_get_preferred_languages()
+        return _rt.take_str_list(raw)
 
     @staticmethod
     def set_menu_bar(menu: _menu.Menu | None) -> bool:

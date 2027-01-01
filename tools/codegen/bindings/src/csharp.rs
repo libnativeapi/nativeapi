@@ -1183,7 +1183,7 @@ fn generate_method(ctx: &mut Ctx, api: &Api, class: &Class, method: &Method, pre
         needs_cleanup,
     );
 
-    let clipboard_guard = codegen_shared::naming::clipboard_guard(class, method).map(|g| {
+    let input_guard = codegen_shared::naming::clipboard_guard(class, method).map(|g| {
         let data_invalid = "!Interop.ValidClipboardText(data.Text) || !Interop.ValidClipboardText(data.Html) || !Interop.ValidClipboardText(data.Rtf) || Array.Exists(data.FilePaths ?? Array.Empty<string>(), path => !Interop.ValidClipboardText(path))";
         let (cond, is_async) = match g {
             codegen_shared::naming::ClipboardGuard::Data { is_async } => (data_invalid.to_string(), is_async),
@@ -1192,9 +1192,14 @@ fn generate_method(ctx: &mut Ctx, api: &Api, class: &Class, method: &Method, pre
             codegen_shared::naming::ClipboardGuard::FormatBase64 => ("!Interop.ValidClipboardText(format) || !Interop.ValidClipboardText(base64Data)".into(), false),
         };
         if is_async { format!("if ({cond}) {{ callback(false); return; }}") } else { format!("if ({cond}) return false;") }
+    }).or_else(|| {
+        codegen_shared::naming::is_application_set_identifier(class, method).then(|| {
+            let param = cs_ident(&method.params[0].name);
+            format!("if ({param} is null || {param}.IndexOf('\\0') >= 0) return false;")
+        })
     });
 
-    if !needs_cleanup && body.is_empty() && clipboard_guard.is_none() {
+    if !needs_cleanup && body.is_empty() && input_guard.is_none() {
         let call = format!(
             "Interop.{symbol}({})",
             call_args(&method.params, instance.then(|| "__h".to_string()))
@@ -1215,7 +1220,7 @@ fn generate_method(ctx: &mut Ctx, api: &Api, class: &Class, method: &Method, pre
     if property {
         emit!(out, "        get\n        {{");
     }
-    if let Some(guard) = clipboard_guard {
+    if let Some(guard) = input_guard {
         emit!(out, "{indent}{guard}");
     }
     let receiver = instance.then(|| "NativeHandle".to_string());

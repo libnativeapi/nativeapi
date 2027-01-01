@@ -116,6 +116,15 @@ export class Application {
     return native.native_application_get_environment_value(name);
   }
 
+  static setIdentifier(identifier: string): boolean {
+    for (const ch of identifier) { const cp = ch.codePointAt(0)!; if (cp === 0 || (cp >= 0xd800 && cp <= 0xdfff)) return false; }
+    return native.native_application_set_identifier(identifier);
+  }
+
+  static getIdentifier(): string {
+    return native.native_application_get_identifier();
+  }
+
   /**
    * Runs the platform event loop until `quit()`; resolves with the exit code.
    *
@@ -221,6 +230,10 @@ export class Application {
 
   static getSystemLocale(): string {
     return native.native_application_get_system_locale();
+  }
+
+  static getPreferredLanguages(): string[] {
+    return native.native_application_get_preferred_languages();
   }
 
   static setMenuBar(menu: Menu | null): boolean {

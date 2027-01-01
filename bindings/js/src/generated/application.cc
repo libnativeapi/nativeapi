@@ -62,6 +62,22 @@ napi_value Js_native_application_get_environment_value(napi_env env, napi_callba
   return value.ToJs(env);
 }
 
+napi_value Js_native_application_set_identifier(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  Arena arena;
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[0], arena, &p0));
+  auto result = OnMainThread([&] { return native_application_set_identifier(p0); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_application_get_identifier(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  auto result = OnMainThread([&] { return native_application_get_identifier(); });
+  Value value = Value::String(result ? result : "");
+  free_c_str(result);
+  return value.ToJs(env);
+}
+
 napi_value Js_native_application_run(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_application_run(); });
@@ -236,6 +252,14 @@ napi_value Js_native_application_get_system_locale(napi_env env, napi_callback_i
   return value.ToJs(env);
 }
 
+napi_value Js_native_application_get_preferred_languages(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  auto result = OnMainThread([&] { return native_application_get_preferred_languages(); });
+  Value value = CopyStringList(result);
+  native_string_list_free(&result);
+  return value.ToJs(env);
+}
+
 napi_value Js_native_application_set_menu_bar(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   native_menu_t p0 = {}; NATIVEAPI_CHECK(GetHandle(env, args[0], &p0));
@@ -356,6 +380,8 @@ void RegisterApplication(napi_env env, napi_value exports) {
   Export(env, exports, "native_running_application_get_icon", Js_native_running_application_get_icon);
   Export(env, exports, "native_running_application_is_frontmost", Js_native_running_application_is_frontmost);
   Export(env, exports, "native_application_get_environment_value", Js_native_application_get_environment_value);
+  Export(env, exports, "native_application_set_identifier", Js_native_application_set_identifier);
+  Export(env, exports, "native_application_get_identifier", Js_native_application_get_identifier);
   Export(env, exports, "native_application_run", Js_native_application_run);
   Export(env, exports, "native_application_run_with_window", Js_native_application_run_with_window);
   Export(env, exports, "native_application_quit", Js_native_application_quit);
@@ -382,6 +408,7 @@ void RegisterApplication(napi_env env, napi_value exports) {
   Export(env, exports, "native_application_set_brightness", Js_native_application_set_brightness);
   Export(env, exports, "native_application_get_system_brightness", Js_native_application_get_system_brightness);
   Export(env, exports, "native_application_get_system_locale", Js_native_application_get_system_locale);
+  Export(env, exports, "native_application_get_preferred_languages", Js_native_application_get_preferred_languages);
   Export(env, exports, "native_application_set_menu_bar", Js_native_application_set_menu_bar);
   Export(env, exports, "native_application_get_primary_window", Js_native_application_get_primary_window);
   Export(env, exports, "native_application_set_primary_window", Js_native_application_set_primary_window);

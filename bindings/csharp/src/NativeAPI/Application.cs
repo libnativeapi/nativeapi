@@ -202,6 +202,15 @@ public sealed partial class Application
 
     public string? GetEnvironmentValue(string name) => Interop.ConsumeString(Interop.native_application_get_environment_value(name));
 
+    public bool SetIdentifier(string identifier)
+    {
+        if (identifier is null || identifier.IndexOf('\0') >= 0) return false;
+        var rawResult = Interop.native_application_set_identifier(identifier);
+        return rawResult;
+    }
+
+    public string? GetIdentifier() => Interop.ConsumeString(Interop.native_application_get_identifier());
+
     public int Run() => Interop.native_application_run();
 
     public int RunWithWindow(Window? window) => Interop.native_application_run_with_window(window?.NativeHandle ?? 0);
@@ -270,6 +279,12 @@ public sealed partial class Application
     public Brightness GetSystemBrightness() => (Brightness)Interop.native_application_get_system_brightness();
 
     public string? GetSystemLocale() => Interop.ConsumeString(Interop.native_application_get_system_locale());
+
+    public string[] GetPreferredLanguages()
+    {
+        var rawResult = Interop.native_application_get_preferred_languages();
+        return Interop.ConsumeStringList(ref rawResult);
+    }
 
     public bool SetMenuBar(Menu? menu) => Interop.native_application_set_menu_bar(menu?.NativeHandle ?? 0);
 

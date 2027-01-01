@@ -1315,6 +1315,9 @@ fn render_dart_method(
         };
         let ret = if is_async { "callback(false); return;" } else { "return false;" };
         emit!(out, "    if ({cond}) {{ {ret} }}");
+    } else if codegen_shared::naming::is_application_set_identifier(class, method) {
+        let param = params[0].name.to_lower_camel_case();
+        emit!(out, "    if ({param}.codeUnits.contains(0)) {{ return false; }}");
     }
     render_param_bindings(out, &params, prefix, "    ");
     let receiver = instance.then(|| "nativeHandle".to_string());

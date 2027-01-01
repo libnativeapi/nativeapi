@@ -1066,4 +1066,110 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn application_set_identifier_rejects_interior_nul_across_all_seven_bindings() {
+        let header = Header {
+            path: PathBuf::from("src/application.h"),
+            stem: "application".into(),
+            namespace: "nativeapi".into(),
+            aliases: vec![],
+            enums: vec![],
+            structs: vec![],
+            events: vec![],
+            classes: vec![Class {
+                name: "Application".into(),
+                qualified_name: "nativeapi::Application".into(),
+                kind: ClassKind::Singleton,
+                native_object: false,
+                constructors: vec![],
+                methods: vec![Method {
+                    name: "SetIdentifier".into(),
+                    return_type: TypeRef::Bool,
+                    params: vec![Param {
+                        name: "identifier".into(),
+                        ty: TypeRef::String,
+                        has_default: false,
+                    }],
+                    is_const: false,
+                    is_static: false,
+                }],
+                event: None,
+                base: None,
+            }],
+        };
+        let api = Api {
+            headers: vec![header.clone()],
+            diagnostics: vec![],
+            docs: Default::default(),
+        };
+        let origins = naming::type_origins(&api);
+        let prefix = "native_";
+
+        let rust_file = rust::generate(&api, &header, &origins, Path::new("rust"), prefix);
+        assert!(
+            rust_file
+                .contents
+                .contains("if identifier.contains('\\0') { return false; }")
+        );
+
+        let dart_file = dart::generate(&api, &header, &origins, Path::new("dart"), prefix);
+        assert!(
+            dart_file
+                .contents
+                .contains("if (identifier.codeUnits.contains(0)) { return false; }")
+        );
+
+        let cs_files = csharp::generate(
+            &api,
+            &header,
+            &origins,
+            Path::new("csharp"),
+            prefix,
+            None,
+        );
+        assert!(cs_files.iter().any(|file| {
+            file.contents.contains(
+                "if (identifier is null || identifier.IndexOf('\\0') >= 0) return false;",
+            )
+        }));
+
+        let js_files = js::generate(&api, &header, &origins, Path::new("js"), prefix);
+        assert!(js_files.iter().any(|file| {
+            file.contents.contains(concat!(
+                "for (const ch of identifier) { ",
+                "const cp = ch.codePointAt(0)!; ",
+                "if (cp === 0 || (cp >= 0xd800 && cp <= 0xdfff)) return false; }"
+            ))
+        }));
+
+        let py_mod = python::generate(&api, &header, &origins, Path::new("python"), prefix);
+        assert!(py_mod.contents.contains(concat!(
+            "if \"\\x00\" in identifier or ",
+            "any(0xD800 <= ord(ch) <= 0xDFFF for ch in identifier):\n",
+            "            return False"
+        )));
+
+        let go_files = go::generate(&api, Path::new("go"));
+        assert!(go_files.iter().any(|file| {
+            file.contents.contains(concat!(
+                "for i := 0; i < len(identifier); i++ { ",
+                "if identifier[i] == 0 { return ErrOperationFailed } }"
+            ))
+        }));
+
+        let swift_file = swift::generate(
+            &api,
+            &header,
+            &origins,
+            Path::new("swift"),
+            prefix,
+            None,
+        );
+        assert!(
+            swift_file
+                .contents
+                .contains("if identifier.utf8.contains(0) { return false }")
+        );
+    }
 }
