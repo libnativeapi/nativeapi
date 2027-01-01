@@ -13,6 +13,19 @@ public final class RunLoopTimer {
     }
   }
 
+  #if !NATIVEAPI_EXCLUDE_TIMER && (os(macOS) || os(iOS) || os(Linux))
+  private struct UncheckedTimerBox: @unchecked Sendable {
+    let timer: Timer
+    let listenerId: ListenerId
+  }
+
+  private var nativeTimer: Timer?
+  private var nativeTimerListenerId: ListenerId = 0
+  private var action: (@MainActor () -> Void)?
+  private var isInvalidated = false
+  private var callbackDepth = 0
+  #endif
+
   private var identifier: UInt = 0
 
   #if SWIFT_PACKAGE && os(Linux) && !NATIVEAPI_EXCLUDE_VIEW
@@ -38,6 +51,33 @@ public final class RunLoopTimer {
   #endif
 
   public init(milliseconds: UInt32, action: @escaping @MainActor () -> Void) {
+    #if !NATIVEAPI_EXCLUDE_TIMER && (os(macOS) || os(iOS) || os(Linux))
+    if Timer.isSupported(), let timer = Timer.create() {
+      self.action = action
+      timer.setInterval(Double(max(milliseconds, 1)))
+      _ = timer.setRepeating(true)
+      let listenerId = timer.addListener { [weak self] event in
+        guard case .tick = event else { return }
+        MainActor.assumeIsolated {
+          guard let self, !self.isInvalidated, let action = self.action else { return }
+          self.callbackDepth += 1
+          defer { self.callbackDepth -= 1 }
+          action()
+        }
+      }
+      if listenerId != 0 && timer.start() {
+        self.nativeTimer = timer
+        self.nativeTimerListenerId = listenerId
+        return
+      }
+      self.action = nil
+      if listenerId != 0 {
+        _ = timer.removeListener(listenerId)
+      }
+      timer.dispose()
+    }
+    #endif
+
     let context = Unmanaged.passRetained(Box(action)).toOpaque()
     identifier = native_swift_timer_start(
       milliseconds,
@@ -54,6 +94,28 @@ public final class RunLoopTimer {
   }
 
   public func invalidate() {
+    #if !NATIVEAPI_EXCLUDE_TIMER && (os(macOS) || os(iOS) || os(Linux))
+    isInvalidated = true
+    action = nil
+    if let timer = nativeTimer {
+      let listenerId = nativeTimerListenerId
+      nativeTimer = nil
+      nativeTimerListenerId = 0
+      if listenerId != 0 {
+        _ = timer.removeListener(listenerId)
+      }
+      _ = timer.stop()
+      if callbackDepth > 0 {
+        let box = UncheckedTimerBox(timer: timer, listenerId: 0)
+        Task { @MainActor in
+          box.timer.dispose()
+        }
+      } else {
+        timer.dispose()
+      }
+    }
+    #endif
+
     guard identifier != 0 else { return }
     let current = identifier
     identifier = 0
@@ -67,6 +129,19 @@ public final class RunLoopTimer {
   }
 
   deinit {
+    #if !NATIVEAPI_EXCLUDE_TIMER && (os(macOS) || os(iOS) || os(Linux))
+    if let timer = nativeTimer {
+      let box = UncheckedTimerBox(timer: timer, listenerId: nativeTimerListenerId)
+      Task { @MainActor in
+        if box.listenerId != 0 {
+          _ = box.timer.removeListener(box.listenerId)
+        }
+        _ = box.timer.stop()
+        box.timer.dispose()
+      }
+    }
+    #endif
+
     guard identifier != 0 else { return }
     #if SWIFT_PACKAGE && os(Linux) && !NATIVEAPI_EXCLUDE_VIEW
     if usesFrameClock {
