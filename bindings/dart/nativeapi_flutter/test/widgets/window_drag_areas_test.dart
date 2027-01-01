@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nativeapi_flutter/nativeapi_flutter.dart';
@@ -245,6 +246,43 @@ void main() {
     await _drag(tester, origin + const Offset(186, 50));
     expect(window.edges, [ResizeEdge.right]);
     expect(childDrags, 4);
+  });
+
+  testWidgets('resize handles are not accessibility nodes', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _host(
+        DragToResizeArea(
+          window: _Window(),
+          child: const SizedBox(
+            width: 200,
+            height: 100,
+            child: Text('content'),
+          ),
+        ),
+      ),
+    );
+    final nodes = <SemanticsData>[];
+    bool visit(SemanticsNode node) {
+      nodes.add(node.getSemanticsData());
+      node.visitChildren(visit);
+      return true;
+    }
+
+    visit(tester.getSemantics(find.text('content')).owner!.rootSemanticsNode!);
+    expect(nodes.where((node) => node.label == 'content'), hasLength(1));
+    expect(
+      nodes.where(
+        (node) =>
+            node.hasAction(SemanticsAction.scrollUp) ||
+            node.hasAction(SemanticsAction.scrollDown) ||
+            node.hasAction(SemanticsAction.scrollLeft) ||
+            node.hasAction(SemanticsAction.scrollRight) ||
+            node.hasAction(SemanticsAction.tap),
+      ),
+      isEmpty,
+    );
+    semantics.dispose();
   });
 
   testWidgets('small child and empty edge list lay out without overflow', (

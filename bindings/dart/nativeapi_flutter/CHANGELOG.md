@@ -5,6 +5,7 @@
 
 - `AppInfo.instance` reports the packaged Flutter version and build number separately on Windows and Linux. Name and identifier still use native values.
 - **Breaking change** for callers importing both packages without prefixes. Prefix `package:nativeapi/nativeapi.dart` to distinguish its raw `AppInfo` from the Flutter implementation.
+- `DragToResizeArea` handles no longer appear to screen readers as unnamed, scrollable items.
 
 ## 0.6.4
 

@@ -89,6 +89,10 @@ class DragToResizeArea extends StatelessWidget {
                             cursor: _cursorFor(entry.key),
                             child: GestureDetector(
                               behavior: HitTestBehavior.opaque,
+                              // A mouse-only strip: otherwise every handle is
+                              // an unnamed accessibility node with scroll
+                              // actions, read as an empty item.
+                              excludeFromSemantics: true,
                               onDoubleTap:
                                   entry.key == ResizeEdge.top ||
                                       entry.key == ResizeEdge.bottom
