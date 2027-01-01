@@ -41,6 +41,10 @@ public sealed partial class DeviceInfo
 
     public DeviceFormFactor GetFormFactor() => (DeviceFormFactor)Interop.native_device_info_get_form_factor();
 
+    public bool IsTouchInputDetectionSupported() => Interop.native_device_info_is_touch_input_detection_supported();
+
+    public bool HasTouchInput() => Interop.native_device_info_has_touch_input();
+
     public string? GetKernelVersion() => Interop.ConsumeString(Interop.native_device_info_get_kernel_version());
 
     public string? GetArchitecture() => Interop.ConsumeString(Interop.native_device_info_get_architecture());

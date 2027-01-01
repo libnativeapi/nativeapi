@@ -7505,6 +7505,10 @@ native_device_form_factor_t native_device_info_get_form_factor() =>
     native_device_form_factor_t.fromValue(
       _native_device_info_get_form_factor(),
     );
+@Native<Bool Function()>()
+external bool native_device_info_is_touch_input_detection_supported();
+@Native<Bool Function()>()
+external bool native_device_info_has_touch_input();
 @Native<Pointer<Char> Function()>()
 external Pointer<Char> native_device_info_get_kernel_version();
 @Native<Pointer<Char> Function()>()
@@ -13495,6 +13499,10 @@ external void native_running_application_list_free(
 @Native<Void Function(Pointer<native_running_application_list_t>)>()
 external void native_running_application_list_release(
   Pointer<native_running_application_list_t> list,
+);
+@Native<Pointer<Char> Function(Pointer<Char>)>()
+external Pointer<Char> native_application_get_environment_value(
+  Pointer<Char> name,
 );
 @Native<Int Function()>()
 external int native_application_run();

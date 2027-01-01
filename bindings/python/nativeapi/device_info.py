@@ -63,6 +63,16 @@ class DeviceInfo:
         return _rt.to_enum(DeviceFormFactor, raw)
 
     @staticmethod
+    def is_touch_input_detection_supported() -> bool:
+        raw = _C.native_device_info_is_touch_input_detection_supported()
+        return raw
+
+    @staticmethod
+    def has_touch_input() -> bool:
+        raw = _C.native_device_info_has_touch_input()
+        return raw
+
+    @staticmethod
     def get_kernel_version() -> str:
         raw = _C.native_device_info_get_kernel_version()
         return _rt.take_str(raw)

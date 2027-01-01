@@ -83,6 +83,18 @@ impl DeviceInfo {
         }
     }
 
+    pub fn is_touch_input_detection_supported() -> bool {
+        unsafe {
+            cnativeapi::native_device_info_is_touch_input_detection_supported()
+        }
+    }
+
+    pub fn has_touch_input() -> bool {
+        unsafe {
+            cnativeapi::native_device_info_has_touch_input()
+        }
+    }
+
     pub fn get_kernel_version() -> Option<String> {
         unsafe {
             let ptr = cnativeapi::native_device_info_get_kernel_version();

@@ -200,6 +200,8 @@ public sealed partial class Application
     public static Application Shared { get; } = new Application();
     private Application() { }
 
+    public string? GetEnvironmentValue(string name) => Interop.ConsumeString(Interop.native_application_get_environment_value(name));
+
     public int Run() => Interop.native_application_run();
 
     public int RunWithWindow(Window? window) => Interop.native_application_run_with_window(window?.NativeHandle ?? 0);

@@ -663,6 +663,25 @@ class Application {
   /// The shared instance backed by the native singleton.
   static const Application instance = Application._();
 
+  /// Read a UTF-8 variable from the current process environment. Returns an empty string for a defined empty value and no value for an unset or invalid name. Names cannot contain '=' or embedded NULs.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: Process environment, including launch-time variables.
+  /// - Windows: Unicode process environment, case-insensitive names.
+  /// - Linux: Process environment.
+  /// - Android: Native process environment.
+  /// - iOS: Process environment.
+  /// - OpenHarmony: Native process environment.
+  /// - WASI: Always returns no value.
+  String? getEnvironmentValue(String name) {
+    final nameNative = name.toNativeUtf8().cast<ffi.Char>();
+    final resultPointer = c.native_application_get_environment_value(
+      nameNative,
+    );
+    pkg_ffi.calloc.free(nameNative);
+    return NativeFfi.consumeCString(resultPointer);
+  }
+
   /// Run the application main event loop
   ///
   /// Starts the main event loop and blocks until Quit() stops it. This method handles platform-specific event processing and coordination between different managers.

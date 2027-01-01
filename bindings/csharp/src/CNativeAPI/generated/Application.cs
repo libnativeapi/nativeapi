@@ -230,6 +230,9 @@ public static partial class Interop
     public static extern IntPtr native_application_get_badge_label();
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr native_application_get_environment_value([MarshalAs(UnmanagedType.LPUTF8Str)] string? name);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern IntPtr native_application_get_log_file();
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]

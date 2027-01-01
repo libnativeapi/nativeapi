@@ -122,6 +122,25 @@ class DeviceInfo {
     return DeviceFormFactor.fromValue(raw.value);
   }
 
+  /// Whether direct touch input detection is available on this host. Returns false when the platform cannot report touchscreen capability.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: Supported, reports no touchscreen.
+  /// - Windows: Uses the system touch contact count.
+  /// - Linux: Requires readable input device information in sysfs.
+  /// - Android: Requires an initialized application context.
+  /// - iOS: Supported for phones and tablets.
+  /// - OpenHarmony: Uses device form factor.
+  /// - WASI: Unsupported.
+  bool isTouchInputDetectionSupported() {
+    return c.native_device_info_is_touch_input_detection_supported();
+  }
+
+  /// Whether the device has direct touch input, excluding trackpads. Returns false when unavailable. See IsTouchInputDetectionSupported().
+  bool hasTouchInput() {
+    return c.native_device_info_has_touch_input();
+  }
+
   /// Get the kernel version.
   ///
   /// - macOS / iOS / Linux / Android / OHOS: the uname release, e.g. "23.5.0"

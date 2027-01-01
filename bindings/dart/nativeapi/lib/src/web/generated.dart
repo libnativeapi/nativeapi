@@ -719,6 +719,8 @@ class DeviceInfo {
   String? getOsVersion() => unsupported();
   int getOsApiLevel() => unsupported();
   DeviceFormFactor getFormFactor() => unsupported();
+  bool isTouchInputDetectionSupported() => unsupported();
+  bool hasTouchInput() => unsupported();
   String? getKernelVersion() => unsupported();
   String? getArchitecture() => unsupported();
 }
@@ -6813,6 +6815,7 @@ class RunningApplication {
 class Application {
   const Application._();
   static const Application instance = Application._();
+  String? getEnvironmentValue(String name) => unsupported();
   int run() => unsupported();
   int runWithWindow(Window? window) => unsupported();
   void quit(int exitCode) => unsupported();

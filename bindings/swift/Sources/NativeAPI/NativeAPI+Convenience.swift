@@ -374,6 +374,13 @@ extension Image {
 
 #if !NATIVEAPI_EXCLUDE_APPLICATION
 extension Application {
+  /// Reads a process environment variable. An unset name or a name containing
+  /// an embedded NUL byte returns `nil`.
+  public func getEnvironmentVariable(_ name: String) -> String? {
+    guard !name.utf8.contains(0) else { return nil }
+    return getEnvironmentValue(name)
+  }
+
   #if !NATIVEAPI_EXCLUDE_IMAGE
   /// Sets the application icon from an in-memory `Image`, or resets to the
   /// default platform icon when `image` is `nil`.

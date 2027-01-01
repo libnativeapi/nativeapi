@@ -112,6 +112,10 @@ export class RunningApplication extends NativeObject {
 export class Application {
   private constructor() {}
 
+  static getEnvironmentValue(name: string): string | null {
+    return native.native_application_get_environment_value(name);
+  }
+
   /**
    * Runs the platform event loop until `quit()`; resolves with the exit code.
    *

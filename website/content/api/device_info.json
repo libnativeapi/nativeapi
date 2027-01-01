@@ -361,6 +361,94 @@
           }
         },
         {
+          "key": "DeviceInfo::IsTouchInputDetectionSupported",
+          "kind": "method",
+          "doc": {
+            "summary": "Whether direct touch input detection is available on this host. Returns false when the platform cannot report touchscreen capability.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: Supported, reports no touchscreen.\n- Windows: Uses the system touch contact count.\n- Linux: Requires readable input device information in sysfs.\n- Android: Requires an initialized application context.\n- iOS: Supported for phones and tablets.\n- OpenHarmony: Uses device form factor.\n- WASI: Unsupported."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsTouchInputDetectionSupported",
+              "signature": "static bool IsTouchInputDetectionSupported()"
+            },
+            "csharp": {
+              "name": "IsTouchInputDetectionSupported",
+              "signature": "public bool IsTouchInputDetectionSupported()"
+            },
+            "dart": {
+              "name": "isTouchInputDetectionSupported",
+              "signature": "bool isTouchInputDetectionSupported()"
+            },
+            "go": {
+              "name": "IsTouchInputDetectionSupported",
+              "signature": "func (di deviceInfo) IsTouchInputDetectionSupported() bool"
+            },
+            "js": {
+              "name": "isTouchInputDetectionSupported",
+              "signature": "static isTouchInputDetectionSupported(): boolean"
+            },
+            "python": {
+              "name": "is_touch_input_detection_supported",
+              "signature": "@staticmethod\ndef is_touch_input_detection_supported() -> bool:"
+            },
+            "rust": {
+              "name": "is_touch_input_detection_supported",
+              "signature": "pub fn is_touch_input_detection_supported() -> bool"
+            },
+            "swift": {
+              "name": "isTouchInputDetectionSupported",
+              "signature": "func isTouchInputDetectionSupported() -> Bool"
+            }
+          }
+        },
+        {
+          "key": "DeviceInfo::HasTouchInput",
+          "kind": "method",
+          "doc": {
+            "summary": "Whether the device has direct touch input, excluding trackpads. Returns false when unavailable. See IsTouchInputDetectionSupported()."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "HasTouchInput",
+              "signature": "bool HasTouchInput() const"
+            },
+            "csharp": {
+              "name": "HasTouchInput",
+              "signature": "public bool HasTouchInput()"
+            },
+            "dart": {
+              "name": "hasTouchInput",
+              "signature": "bool hasTouchInput()"
+            },
+            "go": {
+              "name": "HasTouchInput",
+              "signature": "func (di deviceInfo) HasTouchInput() bool"
+            },
+            "js": {
+              "name": "hasTouchInput",
+              "signature": "static hasTouchInput(): boolean"
+            },
+            "python": {
+              "name": "has_touch_input",
+              "signature": "@staticmethod\ndef has_touch_input() -> bool:"
+            },
+            "rust": {
+              "name": "has_touch_input",
+              "signature": "pub fn has_touch_input() -> bool"
+            },
+            "swift": {
+              "name": "hasTouchInput",
+              "signature": "func hasTouchInput() -> Bool"
+            }
+          }
+        },
+        {
           "key": "DeviceInfo::GetKernelVersion",
           "kind": "method",
           "doc": {

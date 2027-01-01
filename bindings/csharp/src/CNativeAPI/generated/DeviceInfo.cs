@@ -12,6 +12,14 @@ namespace CNativeAPI;
 public static partial class Interop
 {
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool native_device_info_has_touch_input();
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.I1)]
+    public static extern bool native_device_info_is_touch_input_detection_supported();
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern IntPtr native_device_info_get_architecture();
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]

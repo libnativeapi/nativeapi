@@ -58,6 +58,18 @@ napi_value Js_native_device_info_get_form_factor(napi_env env, napi_callback_inf
   return Value::Number(static_cast<double>(result)).ToJs(env);
 }
 
+napi_value Js_native_device_info_is_touch_input_detection_supported(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  auto result = OnMainThread([&] { return native_device_info_is_touch_input_detection_supported(); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_device_info_has_touch_input(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  auto result = OnMainThread([&] { return native_device_info_has_touch_input(); });
+  return Value::Bool(result).ToJs(env);
+}
+
 napi_value Js_native_device_info_get_kernel_version(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_device_info_get_kernel_version(); });
@@ -84,6 +96,8 @@ void RegisterDeviceInfo(napi_env env, napi_value exports) {
   Export(env, exports, "native_device_info_get_os_version", Js_native_device_info_get_os_version);
   Export(env, exports, "native_device_info_get_os_api_level", Js_native_device_info_get_os_api_level);
   Export(env, exports, "native_device_info_get_form_factor", Js_native_device_info_get_form_factor);
+  Export(env, exports, "native_device_info_is_touch_input_detection_supported", Js_native_device_info_is_touch_input_detection_supported);
+  Export(env, exports, "native_device_info_has_touch_input", Js_native_device_info_has_touch_input);
   Export(env, exports, "native_device_info_get_kernel_version", Js_native_device_info_get_kernel_version);
   Export(env, exports, "native_device_info_get_architecture", Js_native_device_info_get_architecture);
 }

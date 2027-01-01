@@ -183,6 +183,19 @@ impl RunningApplication {
 pub struct Application;
 
 impl Application {
+    pub fn get_environment_value(name: &str) -> Option<String> {
+        let name_native = CString::new(name).expect("string argument contains interior nul byte");
+        unsafe {
+            let ptr = cnativeapi::native_application_get_environment_value(name_native.as_ptr());
+            if ptr.is_null() {
+                return None;
+            }
+            let value = CStr::from_ptr(ptr).to_string_lossy().into_owned();
+            cnativeapi::free_c_str(ptr);
+            Some(value)
+        }
+    }
+
     pub fn run() -> i32 {
         unsafe {
             cnativeapi::native_application_run()

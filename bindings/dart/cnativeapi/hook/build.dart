@@ -122,6 +122,7 @@ void main(List<String> args) async {
         final backend = _linuxBackend(input);
         final linuxPackages = [
           backend == 'gtk4' ? 'gtk4' : 'gtk+-3.0',
+          'gio-unix-2.0',
           'x11',
           'xi',
         ];

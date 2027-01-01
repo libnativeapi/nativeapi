@@ -45,6 +45,14 @@ export class DeviceInfo {
     return native.native_device_info_get_form_factor();
   }
 
+  static isTouchInputDetectionSupported(): boolean {
+    return native.native_device_info_is_touch_input_detection_supported();
+  }
+
+  static hasTouchInput(): boolean {
+    return native.native_device_info_has_touch_input();
+  }
+
   static getKernelVersion(): string {
     return native.native_device_info_get_kernel_version();
   }

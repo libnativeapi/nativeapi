@@ -112,4 +112,33 @@ final class FfiInvariantsTests: XCTestCase {
     XCTAssertEqual(nativeapiBytesView(native_bytes_view_t(data: nil, length: 0)), Data())
     free_native_bytes(native_bytes_t(data: nil, length: 0))
   }
+
+  #if (os(macOS) || os(Linux) || os(Windows)) && !NATIVEAPI_EXCLUDE_APPLICATION
+  func testApplicationGetEnvironmentVariable() {
+    let app = Application.shared
+    XCTAssertNotNil(app.getEnvironmentVariable("PATH"))
+    XCTAssertNil(app.getEnvironmentVariable("NATIVEAPI_MISSING_ENVIRONMENT_VARIABLE_246"))
+
+    // Embedded NUL must return nil rather than truncating at the C string boundary.
+    XCTAssertNil(app.getEnvironmentVariable("PATH\0IGNORED"))
+    XCTAssertNil(app.getEnvironmentVariable("PATH\0"))
+    XCTAssertNil(app.getEnvironmentVariable("\0PATH"))
+    XCTAssertNil(app.getEnvironmentVariable("\0"))
+  }
+  #endif
+
+  #if (os(macOS) || os(Linux) || os(Windows)) && !NATIVEAPI_EXCLUDE_DEVICE_INFO
+  func testDeviceInfoTouchInputConsistency() {
+    let info = DeviceInfo.shared
+    let supported = info.isTouchInputDetectionSupported()
+    let hasTouch = info.hasTouchInput()
+    if !supported {
+      XCTAssertFalse(hasTouch)
+    }
+    #if os(macOS)
+    XCTAssertTrue(supported)
+    XCTAssertFalse(hasTouch)
+    #endif
+  }
+  #endif
 }

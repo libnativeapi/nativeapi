@@ -263,6 +263,14 @@ public final class Application: Sendable {
 
   private init() {}
 
+  public func getEnvironmentValue(_ name: String) -> String? {
+    let nameCString = nativeapiStrdup(name)
+    defer { nativeapiFree(nameCString) }
+    guard let value = native_application_get_environment_value(nameCString) else { return nil }
+    defer { free_c_str(value) }
+    return String(cString: value)
+  }
+
   public func run() -> CInt {
     native_swift_install_main_queue()
     return native_application_run()

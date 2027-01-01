@@ -343,6 +343,53 @@
           }
         },
         {
+          "key": "Application::GetEnvironmentValue",
+          "kind": "method",
+          "doc": {
+            "summary": "Read a UTF-8 variable from the current process environment. Returns an empty string for a defined empty value and no value for an unset or invalid name. Names cannot contain '=' or embedded NULs.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: Process environment, including launch-time variables.\n- Windows: Unicode process environment, case-insensitive names.\n- Linux: Process environment.\n- Android: Native process environment.\n- iOS: Process environment.\n- OpenHarmony: Native process environment.\n- WASI: Always returns no value."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetEnvironmentValue",
+              "signature": "std::optional<std::string> GetEnvironmentValue(std::string name) const"
+            },
+            "csharp": {
+              "name": "GetEnvironmentValue",
+              "signature": "public string? GetEnvironmentValue(string name)"
+            },
+            "dart": {
+              "name": "getEnvironmentValue",
+              "signature": "String? getEnvironmentValue(String name)"
+            },
+            "go": {
+              "name": "EnvironmentValue",
+              "signature": "func (a application) EnvironmentValue(name string) *string"
+            },
+            "js": {
+              "name": "getEnvironmentValue",
+              "signature": "static getEnvironmentValue(name: string): string | null"
+            },
+            "python": {
+              "name": "get_environment_value",
+              "signature": "@staticmethod\ndef get_environment_value(name: str) -> str | None:"
+            },
+            "rust": {
+              "name": "get_environment_value",
+              "signature": "pub fn get_environment_value(name: &str) -> Option<String>"
+            },
+            "swift": {
+              "name": "getEnvironmentValue",
+              "signature": "func getEnvironmentValue(_ name: String) -> String?"
+            }
+          }
+        },
+        {
           "key": "Application::Run",
           "kind": "method",
           "doc": {

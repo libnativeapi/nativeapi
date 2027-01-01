@@ -264,6 +264,11 @@ class Application:
         raise TypeError("Application is a singleton; call its static methods")
 
     @staticmethod
+    def get_environment_value(name: str) -> str | None:
+        raw = _C.native_application_get_environment_value(_rt.encode(name))
+        return _rt.take_optional_str(raw)
+
+    @staticmethod
     def run(window: _window.Window | None = None) -> int:
         """Runs the platform event loop until `quit()`; returns the exit code.
 

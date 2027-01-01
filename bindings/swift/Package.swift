@@ -416,6 +416,12 @@ let package = Package(
       providers: [.apt([gtkAptPkg]), .yum([gtkYumPkg])]
     ),
     .systemLibrary(
+      name: "CGioUnix",
+      path: "Sources/CGioUnix",
+      pkgConfig: "gio-unix-2.0",
+      providers: [.apt(["libglib2.0-dev"]), .yum(["glib2-devel"])]
+    ),
+    .systemLibrary(
       name: "CX11",
       path: "Sources/CX11",
       pkgConfig: "x11",
@@ -449,6 +455,7 @@ let package = Package(
       name: "CNativeAPIPlatformLinux",
       dependencies: [
         .target(name: gtkTargetName, condition: .when(platforms: [.linux])),
+        .target(name: "CGioUnix", condition: .when(platforms: [.linux])),
         .target(name: "CX11", condition: .when(platforms: [.linux])),
         .target(name: "CXI", condition: .when(platforms: [.linux])),
       ],

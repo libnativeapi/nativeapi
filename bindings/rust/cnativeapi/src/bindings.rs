@@ -1659,6 +1659,8 @@ unsafe extern "C" {
     pub fn native_device_info_get_os_version() -> *mut c_char;
     pub fn native_device_info_get_os_api_level() -> c_int;
     pub fn native_device_info_get_form_factor() -> native_device_form_factor_t;
+    pub fn native_device_info_is_touch_input_detection_supported() -> bool;
+    pub fn native_device_info_has_touch_input() -> bool;
     pub fn native_device_info_get_kernel_version() -> *mut c_char;
     pub fn native_device_info_get_architecture() -> *mut c_char;
     pub fn native_network_transport_list_free(list: *mut native_network_transport_list_t);
@@ -3009,6 +3011,7 @@ unsafe extern "C" {
     pub fn native_running_application_free(running_application: native_running_application_t);
     pub fn native_running_application_list_free(list: *mut native_running_application_list_t);
     pub fn native_running_application_list_release(list: *mut native_running_application_list_t);
+    pub fn native_application_get_environment_value(name: *const c_char) -> *mut c_char;
     pub fn native_application_run() -> c_int;
     pub fn native_application_run_with_window(window: native_window_t) -> c_int;
     pub fn native_application_quit(exit_code: c_int);

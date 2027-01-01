@@ -75,6 +75,14 @@ public final class DeviceInfo: Sendable {
     return DeviceFormFactor(raw: native_device_info_get_form_factor())
   }
 
+  public func isTouchInputDetectionSupported() -> Bool {
+    return native_device_info_is_touch_input_detection_supported()
+  }
+
+  public func hasTouchInput() -> Bool {
+    return native_device_info_has_touch_input()
+  }
+
   public func getKernelVersion() -> String? {
     guard let value = native_device_info_get_kernel_version() else { return nil }
     defer { free_c_str(value) }

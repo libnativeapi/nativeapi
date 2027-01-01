@@ -1909,6 +1909,14 @@ func (di deviceInfo) FormFactor() DeviceFormFactor {
 	result := C.native_device_info_get_form_factor()
 	return DeviceFormFactor(result)
 }
+func (di deviceInfo) IsTouchInputDetectionSupported() bool {
+	result := C.native_device_info_is_touch_input_detection_supported()
+	return bool(result)
+}
+func (di deviceInfo) HasTouchInput() bool {
+	result := C.native_device_info_has_touch_input()
+	return bool(result)
+}
 func (di deviceInfo) KernelVersion() string {
 	result := C.native_device_info_get_kernel_version()
 	defer C.free_c_str(result)
@@ -15192,6 +15200,13 @@ type application struct{}
 
 var Application = application{}
 
+func (a application) EnvironmentValue(name string) *string {
+	cArg0 := C.CString(name)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_application_get_environment_value(cArg0)
+	defer C.free_c_str(result)
+	return optionalStringFromC(result)
+}
 func (a application) Run() int32 {
 	result := C.native_application_run()
 	return int32(result)

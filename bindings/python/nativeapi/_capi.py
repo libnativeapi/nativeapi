@@ -2996,6 +2996,8 @@ native_device_info_get_os_name = function("native_device_info_get_os_name", c_vo
 native_device_info_get_os_version = function("native_device_info_get_os_version", c_void_p, [])
 native_device_info_get_os_api_level = function("native_device_info_get_os_api_level", c_int, [])
 native_device_info_get_form_factor = function("native_device_info_get_form_factor", c_int, [])
+native_device_info_is_touch_input_detection_supported = function("native_device_info_is_touch_input_detection_supported", c_bool, [])
+native_device_info_has_touch_input = function("native_device_info_has_touch_input", c_bool, [])
 native_device_info_get_kernel_version = function("native_device_info_get_kernel_version", c_void_p, [])
 native_device_info_get_architecture = function("native_device_info_get_architecture", c_void_p, [])
 
@@ -4467,6 +4469,7 @@ native_running_application_get_identifier = function("native_running_application
 native_running_application_get_name = function("native_running_application_get_name", c_void_p, [c_uint64])
 native_running_application_get_icon = function("native_running_application_get_icon", c_uint64, [c_uint64])
 native_running_application_is_frontmost = function("native_running_application_is_frontmost", c_bool, [c_uint64])
+native_application_get_environment_value = function("native_application_get_environment_value", c_void_p, [c_char_p])
 native_application_run = function("native_application_run", c_int, [])
 native_application_run_with_window = function("native_application_run_with_window", c_int, [c_uint64])
 native_application_quit = function("native_application_quit", None, [c_int])
