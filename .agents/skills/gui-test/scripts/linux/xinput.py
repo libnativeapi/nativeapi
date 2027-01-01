@@ -294,7 +294,6 @@ class RemoteDesktop:
     VIRTUAL_SIZE = (1280, 720)
 
     def __init__(self):
-        import gi
         from gi.repository import Gio, GLib
         self._Gio, self._GLib = Gio, GLib
         self.bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)

@@ -34,7 +34,7 @@ SKILLS = os.path.normpath(os.path.join(HERE, '..', '..', '..'))
 sys.path[:0] = [HERE, os.path.join(SKILLS, 'flutter-ui-probe', 'scripts')]
 
 from xinput import (BTN_LEFT, BTN_MIDDLE, BTN_RIGHT, RemoteDesktop, X11,  # noqa: E402
-                    idle_ms, session_type)
+                    idle_ms)
 
 try:
     from uiprobe import App as Probe  # noqa: E402
