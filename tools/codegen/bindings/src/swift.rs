@@ -901,9 +901,13 @@ fn generate_swift_method(
         };
         let ret = if is_async { "callback(false); return" } else { "return false" };
         emit!(out, "{body_indent}if {cond} {{ {ret} }}");
-    } else if codegen_shared::naming::is_application_set_identifier(class, method) {
+    } else if let Some(guard) = codegen_shared::naming::string_nul_guard(class, method) {
         let param = swift_ident(&method.params[0].name);
-        emit!(out, "{body_indent}if {param}.utf8.contains(0) {{ return false }}");
+        let ret = match guard {
+            codegen_shared::naming::StringNulGuard::ReturnFalse => "false",
+            codegen_shared::naming::StringNulGuard::ReturnUnknownFilePathKind => ".unknown",
+        };
+        emit!(out, "{body_indent}if {param}.utf8.contains(0) {{ return {ret} }}");
     }
     render_param_bindings(out, api, &method.params, prefix, &body_indent);
 

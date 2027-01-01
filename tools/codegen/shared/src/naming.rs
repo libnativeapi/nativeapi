@@ -849,7 +849,8 @@ mod tests {
     use super::{
         c_callback_type_name, c_enum_variant, c_event_callback_type, c_event_type_enum,
         c_event_variant, c_invalid_handle_macro, c_list_field, c_list_type_name, c_method_symbol,
-        is_application_set_identifier, rust_method_name, swift_method_name,
+        is_application_set_identifier, is_file_manager_get_path_kind, rust_method_name,
+        string_nul_guard, swift_method_name, StringNulGuard,
     };
     use crate::ir::{Class, ClassKind, Enum, Method, Param, TypeRef};
 
@@ -1081,6 +1082,93 @@ mod tests {
         assert!(!is_application_set_identifier(&other_class, &valid_method));
         assert!(!is_application_set_identifier(&app, &wrong_method));
         assert!(!is_application_set_identifier(&app, &wrong_return));
+        assert_eq!(
+            string_nul_guard(&app, &valid_method),
+            Some(StringNulGuard::ReturnFalse)
+        );
+    }
+
+    #[test]
+    fn is_file_manager_get_path_kind_matches_exact_signature() {
+        let fm = Class {
+            name: "FileManager".into(),
+            qualified_name: "nativeapi::FileManager".into(),
+            kind: ClassKind::Singleton,
+            native_object: false,
+            constructors: vec![],
+            methods: vec![],
+            event: None,
+            base: None,
+        };
+        let other_class = Class {
+            name: "Application".into(),
+            ..fm.clone()
+        };
+        let valid_method = Method {
+            name: "GetPathKind".into(),
+            return_type: TypeRef::Enum {
+                name: "FilePathKind".into(),
+                qualified_name: "nativeapi::FilePathKind".into(),
+            },
+            params: vec![Param {
+                name: "path".into(),
+                ty: TypeRef::String,
+                has_default: false,
+            }],
+            is_const: false,
+            is_static: false,
+        };
+        let wrong_method = Method {
+            name: "GetKind".into(),
+            ..valid_method.clone()
+        };
+        let wrong_return = Method {
+            return_type: TypeRef::Bool,
+            ..valid_method.clone()
+        };
+        let wrong_enum = Method {
+            return_type: TypeRef::Enum {
+                name: "OtherKind".into(),
+                qualified_name: "nativeapi::OtherKind".into(),
+            },
+            ..valid_method.clone()
+        };
+        let wrong_param = Method {
+            params: vec![Param {
+                name: "path".into(),
+                ty: TypeRef::Bool,
+                has_default: false,
+            }],
+            ..valid_method.clone()
+        };
+        let extra_param = Method {
+            params: vec![
+                Param {
+                    name: "path".into(),
+                    ty: TypeRef::String,
+                    has_default: false,
+                },
+                Param {
+                    name: "follow".into(),
+                    ty: TypeRef::Bool,
+                    has_default: false,
+                },
+            ],
+            ..valid_method.clone()
+        };
+
+        assert!(is_file_manager_get_path_kind(&fm, &valid_method));
+        assert!(!is_file_manager_get_path_kind(&other_class, &valid_method));
+        assert!(!is_file_manager_get_path_kind(&fm, &wrong_method));
+        assert!(!is_file_manager_get_path_kind(&fm, &wrong_return));
+        assert!(!is_file_manager_get_path_kind(&fm, &wrong_enum));
+        assert!(!is_file_manager_get_path_kind(&fm, &wrong_param));
+        assert!(!is_file_manager_get_path_kind(&fm, &extra_param));
+        assert_eq!(
+            string_nul_guard(&fm, &valid_method),
+            Some(StringNulGuard::ReturnUnknownFilePathKind)
+        );
+        assert_eq!(string_nul_guard(&fm, &wrong_method), None);
     }
 
     #[test]
@@ -1364,6 +1452,16 @@ pub fn clipboard_guard(class: &Class, method: &Method) -> Option<ClipboardGuard>
     }
 }
 
+/// Shared NUL-byte input validation classification for single-string methods
+/// that reject interior NULs before converting to a C string.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StringNulGuard {
+    /// `Application::SetIdentifier(const std::string&) -> bool`
+    ReturnFalse,
+    /// `FileManager::GetPathKind(const std::string&) -> FilePathKind`
+    ReturnUnknownFilePathKind,
+}
+
 /// True when `method` is `Application::SetIdentifier(const std::string&)` returning `bool`,
 /// which must reject interior NULs before converting to a C string.
 pub fn is_application_set_identifier(class: &Class, method: &Method) -> bool {
@@ -1372,6 +1470,26 @@ pub fn is_application_set_identifier(class: &Class, method: &Method) -> bool {
         && method.params.len() == 1
         && matches!(method.params[0].ty, TypeRef::String)
         && matches!(method.return_type, TypeRef::Bool)
+}
+
+/// True when `method` is `FileManager::GetPathKind(const std::string&)` returning `FilePathKind`,
+/// which must reject interior NULs before converting to a C string.
+pub fn is_file_manager_get_path_kind(class: &Class, method: &Method) -> bool {
+    class.name == "FileManager"
+        && method.name == "GetPathKind"
+        && method.params.len() == 1
+        && matches!(method.params[0].ty, TypeRef::String)
+        && matches!(&method.return_type, TypeRef::Enum { name, .. } if name == "FilePathKind")
+}
+
+pub fn string_nul_guard(class: &Class, method: &Method) -> Option<StringNulGuard> {
+    if is_application_set_identifier(class, method) {
+        Some(StringNulGuard::ReturnFalse)
+    } else if is_file_manager_get_path_kind(class, method) {
+        Some(StringNulGuard::ReturnUnknownFilePathKind)
+    } else {
+        None
+    }
 }
 
 /// True when an enum's numeric values form a bitmask (0 or powers of two with

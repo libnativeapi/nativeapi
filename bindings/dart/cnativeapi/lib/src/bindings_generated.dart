@@ -645,6 +645,21 @@ typedef native_in_app_review_open_store_listing_callback_t =
     Pointer<NativeFunction<Void Function(Bool, Pointer<Void>)>>;
 typedef native_file_watch_id_t = UnsignedInt;
 
+enum native_file_path_kind_t {
+  NATIVE_FILE_PATH_KIND_UNKNOWN(0),
+  NATIVE_FILE_PATH_KIND_FILE(1),
+  NATIVE_FILE_PATH_KIND_DIRECTORY(2);
+
+  final int value;
+  const native_file_path_kind_t(this.value);
+  static native_file_path_kind_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_file_path_kind_t: $value',
+    ),
+  );
+}
+
 enum native_file_read_text_status_t {
   NATIVE_FILE_READ_TEXT_STATUS_OK(0),
   NATIVE_FILE_READ_TEXT_STATUS_INVALID_PATH(1),
@@ -7612,6 +7627,12 @@ external void native_file_import_result_free(
 );
 @Native<Bool Function()>()
 external bool native_file_manager_is_supported();
+@Native<UnsignedInt Function(Pointer<Char>)>(
+  symbol: 'native_file_manager_get_path_kind',
+)
+external int _native_file_manager_get_path_kind(Pointer<Char> path);
+native_file_path_kind_t native_file_manager_get_path_kind(Pointer<Char> path) =>
+    native_file_path_kind_t.fromValue(_native_file_manager_get_path_kind(path));
 @Native<Bool Function()>()
 external bool native_file_manager_is_disk_space_supported();
 @Native<native_string_list_t Function()>()

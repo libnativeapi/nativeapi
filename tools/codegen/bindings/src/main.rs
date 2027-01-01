@@ -537,7 +537,8 @@ fn format_go(source: &str) -> Result<String> {
 mod tests {
     use super::*;
     use codegen_shared::ir::{
-        Api, Class, ClassKind, Constructor, Field, Header, Method, Param, Struct, TypeRef,
+        Api, Class, ClassKind, Constructor, Enum, EnumVariant, Field, Header, Method, Param,
+        Struct, TypeRef,
     };
 
     fn sample_struct_vector_api() -> Api {
@@ -1170,6 +1171,150 @@ mod tests {
             swift_file
                 .contents
                 .contains("if identifier.utf8.contains(0) { return false }")
+        );
+    }
+
+    #[test]
+    fn file_manager_get_path_kind_rejects_interior_nul_across_all_seven_bindings() {
+        let header = Header {
+            path: PathBuf::from("src/file_manager.h"),
+            stem: "file_manager".into(),
+            namespace: "nativeapi".into(),
+            aliases: vec![],
+            enums: vec![Enum {
+                name: "FilePathKind".into(),
+                qualified_name: "nativeapi::FilePathKind".into(),
+                variants: vec![
+                    EnumVariant {
+                        name: "Unknown".into(),
+                        value: 0,
+                    },
+                    EnumVariant {
+                        name: "File".into(),
+                        value: 1,
+                    },
+                ],
+            }],
+            structs: vec![],
+            events: vec![],
+            classes: vec![Class {
+                name: "FileManager".into(),
+                qualified_name: "nativeapi::FileManager".into(),
+                kind: ClassKind::Singleton,
+                native_object: false,
+                constructors: vec![],
+                methods: vec![Method {
+                    name: "GetPathKind".into(),
+                    return_type: TypeRef::Enum {
+                        name: "FilePathKind".into(),
+                        qualified_name: "nativeapi::FilePathKind".into(),
+                    },
+                    params: vec![Param {
+                        name: "path".into(),
+                        ty: TypeRef::String,
+                        has_default: false,
+                    }],
+                    is_const: false,
+                    is_static: false,
+                }],
+                event: None,
+                base: None,
+            }],
+        };
+        let api = Api {
+            headers: vec![header.clone()],
+            diagnostics: vec![],
+            docs: Default::default(),
+        };
+        let origins = naming::type_origins(&api);
+        let prefix = "native_";
+
+        let rust_file = rust::generate(&api, &header, &origins, Path::new("rust"), prefix);
+        assert!(
+            rust_file
+                .contents
+                .contains("if path.contains('\\0') { return FilePathKind::Unknown; }")
+        );
+
+        let dart_file = dart::generate(&api, &header, &origins, Path::new("dart"), prefix);
+        assert!(
+            dart_file
+                .contents
+                .contains("if (!NativeFfi.validUtf8String(path)) { return FilePathKind.unknown; }")
+        );
+        let dart_support = dart::generate_callbacks(Path::new("dart"));
+        assert!(dart_support.contents.contains("static bool validUtf8String(String? value)"));
+        assert!(dart_support.contents.contains("if (unit == 0) return false;"));
+        assert!(dart_support.contents.contains("if (unit >= 0xd800 && unit <= 0xdbff)"));
+        assert!(
+            dart_support
+                .contents
+                .contains("static bool validClipboardText(String? value) => validUtf8String(value);")
+        );
+
+        let cs_files = csharp::generate(
+            &api,
+            &header,
+            &origins,
+            Path::new("csharp"),
+            prefix,
+            None,
+        );
+        assert!(cs_files.iter().any(|file| {
+            file.contents.contains(
+                "if (path is null || !Interop.ValidUtf8String(path)) return FilePathKind.Unknown;",
+            )
+        }));
+        let cs_support = csharp::generate_support(Path::new("csharp"));
+        assert!(cs_support.contents.contains("public static bool ValidUtf8String(string? value)"));
+        assert!(cs_support.contents.contains("if (value.IndexOf((char)0) >= 0) return false;"));
+        assert!(
+            cs_support
+                .contents
+                .contains("new System.Text.UTF8Encoding(false, true).GetByteCount(value)")
+        );
+        assert!(
+            cs_support
+                .contents
+                .contains("public static bool ValidClipboardText(string? value) => ValidUtf8String(value);")
+        );
+
+        let js_files = js::generate(&api, &header, &origins, Path::new("js"), prefix);
+        assert!(js_files.iter().any(|file| {
+            file.contents.contains(concat!(
+                "for (const ch of path) { ",
+                "const cp = ch.codePointAt(0)!; ",
+                "if (cp === 0 || (cp >= 0xd800 && cp <= 0xdfff)) return FilePathKind.Unknown; }"
+            ))
+        }));
+
+        let py_mod = python::generate(&api, &header, &origins, Path::new("python"), prefix);
+        assert!(py_mod.contents.contains(concat!(
+            "if \"\\x00\" in path or ",
+            "any(0xD800 <= ord(ch) <= 0xDFFF for ch in path):\n",
+            "            return FilePathKind.UNKNOWN"
+        )));
+
+        let go_files = go::generate(&api, Path::new("go"));
+        assert!(go_files.iter().any(|file| {
+            file.contents.contains(concat!(
+                "for i := 0; i < len(path); i++ { ",
+                "if path[i] == 0 { return FilePathKindUnknown } }"
+            ))
+        }));
+
+        let swift_file = swift::generate(
+            &api,
+            &header,
+            &origins,
+            Path::new("swift"),
+            prefix,
+            None,
+        );
+        assert!(
+            swift_file
+                .contents
+                .contains("if path.utf8.contains(0) { return .unknown }")
         );
     }
 }

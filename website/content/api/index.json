@@ -619,6 +619,21 @@
           ]
         },
         {
+          "key": "FilePathKind",
+          "kind": "enum",
+          "summary": "Classification of a filesystem path returned by FileManager::GetPathKind().",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
           "key": "FileReadTextStatus",
           "kind": "enum",
           "summary": "Status code returned by FileManager::ReadUtf8TextFile().",

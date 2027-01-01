@@ -10,6 +10,13 @@ using CNativeAPI;
 
 namespace NativeAPI;
 
+public enum FilePathKind
+{
+    Unknown = 0,
+    File = 1,
+    Directory = 2,
+}
+
 public enum FileReadTextStatus
 {
     Ok = 0,
@@ -153,6 +160,13 @@ public sealed partial class FileManager
     private FileManager() { }
 
     public bool IsSupported() => Interop.native_file_manager_is_supported();
+
+    public FilePathKind GetPathKind(string path)
+    {
+        if (path is null || !Interop.ValidUtf8String(path)) return FilePathKind.Unknown;
+        var rawResult = Interop.native_file_manager_get_path_kind(path);
+        return (FilePathKind)rawResult;
+    }
 
     public bool IsDiskSpaceSupported() => Interop.native_file_manager_is_disk_space_supported();
 

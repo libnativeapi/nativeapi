@@ -1432,11 +1432,17 @@ fn render_method(out: &mut String, module: &mut Module, class: &Class, method: &
         } else {
             emit!(out, "        if {cond}:\n            return False");
         }
-    } else if codegen_shared::naming::is_application_set_identifier(class, method) {
+    } else if let Some(guard) = codegen_shared::naming::string_nul_guard(class, method) {
         let param = py_ident(&method.params[0].name);
+        let ret = match guard {
+            codegen_shared::naming::StringNulGuard::ReturnFalse => "False".to_string(),
+            codegen_shared::naming::StringNulGuard::ReturnUnknownFilePathKind => {
+                format!("{}.UNKNOWN", module.qual("FilePathKind"))
+            }
+        };
         emit!(
             out,
-            "        if \"\\x00\" in {param} or any(0xD800 <= ord(ch) <= 0xDFFF for ch in {param}):\n            return False"
+            "        if \"\\x00\" in {param} or any(0xD800 <= ord(ch) <= 0xDFFF for ch in {param}):\n            return {ret}"
         );
     }
     let receiver = if instance {

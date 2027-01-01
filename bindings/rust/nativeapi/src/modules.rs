@@ -110,7 +110,7 @@ pub use drop_target::{DropTargetEvent, DropTarget, DropTargetRef};
 pub use event_request::{EventDecision, EventDecisionRef, EventRequest, EventRequestRef};
 pub use file_dialog::{FileDialogMode, FileDialogResult, FileDialog, FileDialogRef};
 pub use file_lock::{FileLockId, FileLock, FileLockRef};
-pub use file_manager::{FileWatchId, FileReadTextStatus, FileReadTextResult, DiskSpace, FileImportResult, FileWatchEvent, FileManager};
+pub use file_manager::{FileWatchId, FilePathKind, FileReadTextStatus, FileReadTextResult, DiskSpace, FileImportResult, FileWatchEvent, FileManager};
 pub use font_manager::{FontMatchStatus, FontFallbackGranularity, FontWeightMatchingMode, FontFamilyInfo, FontMatchOptions, FontMatchResult, FontFaceInfo, FontFamilyCapabilities, FontManagerEvent, FontManager};
 pub use geometry::{Point, Size, Rectangle, EdgeInsets};
 pub use haptics::{HapticImpactStyle, HapticNotificationType, Haptics};

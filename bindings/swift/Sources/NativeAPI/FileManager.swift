@@ -6,6 +6,25 @@ import CNativeAPI
 
 public typealias FileWatchId = UInt32
 
+public enum FilePathKind: CInt {
+  case unknown = 0
+  case file = 1
+  case directory = 2
+
+  init(raw: native_file_path_kind_t) {
+    switch raw {
+    case NATIVE_FILE_PATH_KIND_UNKNOWN: self = .unknown
+    case NATIVE_FILE_PATH_KIND_FILE: self = .file
+    case NATIVE_FILE_PATH_KIND_DIRECTORY: self = .directory
+    default: self = .unknown
+    }
+  }
+
+  var raw: native_file_path_kind_t {
+    native_file_path_kind_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
 public enum FileReadTextStatus: CInt {
   case ok = 0
   case invalidPath = 1
@@ -155,6 +174,13 @@ public final class FileManager: Sendable {
 
   public func isSupported() -> Bool {
     return native_file_manager_is_supported()
+  }
+
+  public func getPathKind(_ path: String) -> FilePathKind {
+    if path.utf8.contains(0) { return .unknown }
+    let pathCString = nativeapiStrdup(path)
+    defer { nativeapiFree(pathCString) }
+    return FilePathKind(raw: native_file_manager_get_path_kind(pathCString))
   }
 
   public func isDiskSpaceSupported() -> Bool {

@@ -5,6 +5,13 @@ import { native, deliverEvent } from "./runtime.ts";
 
 export type FileWatchId = number;
 
+export const FilePathKind = {
+  Unknown: 0,
+  File: 1,
+  Directory: 2,
+} as const;
+export type FilePathKind = (typeof FilePathKind)[keyof typeof FilePathKind];
+
 export const FileReadTextStatus = {
   Ok: 0,
   InvalidPath: 1,
@@ -46,6 +53,11 @@ export class FileManager {
 
   static isSupported(): boolean {
     return native.native_file_manager_is_supported();
+  }
+
+  static getPathKind(path: string): FilePathKind {
+    for (const ch of path) { const cp = ch.codePointAt(0)!; if (cp === 0 || (cp >= 0xd800 && cp <= 0xdfff)) return FilePathKind.Unknown; }
+    return native.native_file_manager_get_path_kind(path);
   }
 
   static isDiskSpaceSupported(): boolean {

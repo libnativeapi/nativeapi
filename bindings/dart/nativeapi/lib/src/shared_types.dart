@@ -288,6 +288,32 @@ enum UrlOpenErrorCode {
 /// Identifier for an active directory watch registered with FileManager.
 typedef FileWatchId = int;
 
+/// Classification of a filesystem path returned by FileManager::GetPathKind().
+enum FilePathKind {
+  /// Path is invalid, missing, inaccessible, unsupported, or not a regular file or directory.
+  unknown(0),
+
+  /// Path resolves to a regular file.
+  file(1),
+
+  /// Path resolves to a directory.
+  directory(2);
+
+  /// Creates a [FilePathKind] with its native integer [value].
+  const FilePathKind(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [FilePathKind] matching [value], falling back to [FilePathKind.unknown].
+  static FilePathKind fromValue(int value) => switch (value) {
+    0 => FilePathKind.unknown,
+    1 => FilePathKind.file,
+    2 => FilePathKind.directory,
+    _ => FilePathKind.unknown,
+  };
+}
+
 /// Status code returned by FileManager::ReadUtf8TextFile().
 enum FileReadTextStatus {
   /// File was read successfully and contains valid UTF-8 (including empty files).

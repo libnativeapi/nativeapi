@@ -127,6 +127,10 @@ pub type native_url_opener_open_async_callback_t = Option<unsafe extern "C" fn(a
 pub type native_in_app_review_request_review_callback_t = Option<unsafe extern "C" fn(arg0: bool, user_data: *mut c_void)>;
 pub type native_in_app_review_open_store_listing_callback_t = Option<unsafe extern "C" fn(arg0: bool, user_data: *mut c_void)>;
 pub type native_file_watch_id_t = c_uint;
+pub type native_file_path_kind_t = c_int;
+pub const NATIVE_FILE_PATH_KIND_UNKNOWN: native_file_path_kind_t = 0;
+pub const NATIVE_FILE_PATH_KIND_FILE: native_file_path_kind_t = 1;
+pub const NATIVE_FILE_PATH_KIND_DIRECTORY: native_file_path_kind_t = 2;
 pub type native_file_read_text_status_t = c_int;
 pub const NATIVE_FILE_READ_TEXT_STATUS_OK: native_file_read_text_status_t = 0;
 pub const NATIVE_FILE_READ_TEXT_STATUS_INVALID_PATH: native_file_read_text_status_t = 1;
@@ -1664,6 +1668,7 @@ unsafe extern "C" {
     pub fn native_disk_space_free(value: *mut native_disk_space_t);
     pub fn native_file_import_result_free(value: *mut native_file_import_result_t);
     pub fn native_file_manager_is_supported() -> bool;
+    pub fn native_file_manager_get_path_kind(path: *const c_char) -> native_file_path_kind_t;
     pub fn native_file_manager_is_disk_space_supported() -> bool;
     pub fn native_file_manager_get_disk_mount_points() -> native_string_list_t;
     pub fn native_file_manager_get_disk_space_for_path(path: *const c_char) -> native_disk_space_t;

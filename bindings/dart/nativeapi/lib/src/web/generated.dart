@@ -648,6 +648,7 @@ class FileManager {
   const FileManager._();
   static const FileManager instance = FileManager._();
   bool isSupported() => unsupported();
+  FilePathKind getPathKind(String path) => unsupported();
   bool isDiskSpaceSupported() => unsupported();
   List<String> getDiskMountPoints() => unsupported();
   DiskSpace getDiskSpaceForPath(String path) => unsupported();

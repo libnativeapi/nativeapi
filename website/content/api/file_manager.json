@@ -130,6 +130,61 @@
           }
         },
         {
+          "key": "FileManager::GetPathKind",
+          "kind": "method",
+          "doc": {
+            "summary": "Classifies a local filesystem path as a regular file or directory, following symlinks.",
+            "details": "Inspects filesystem metadata without reading file contents. Returns FilePathKind::Unknown for empty paths, paths with interior NUL bytes or invalid UTF-8, missing or inaccessible paths, special files (such as FIFOs, sockets, or device nodes), and unsupported platforms.",
+            "params": [
+              {
+                "name": "path",
+                "text": "Local UTF-8 filesystem path to inspect."
+              }
+            ],
+            "returns": "FilePathKind::File for a regular file, FilePathKind::Directory for a directory, or FilePathKind::Unknown otherwise.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - POSIX stat() metadata query following symlinks.\n- Windows: ✅ Fully supported - Win32 UTF-16 metadata query following symlinks and reparse points.\n- Linux: ✅ Fully supported - POSIX stat() metadata query following symlinks.\n- Android: ✅ Fully supported - POSIX stat() metadata query on app-accessible local paths.\n- iOS: ✅ Fully supported - POSIX stat() metadata query on app-accessible local paths.\n- OpenHarmony: ✅ Fully supported - POSIX stat() metadata query on app-accessible local paths.\n- WebAssembly: ❌ Not applicable - Returns FilePathKind::Unknown."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetPathKind",
+              "signature": "FilePathKind GetPathKind(std::string path) const"
+            },
+            "csharp": {
+              "name": "GetPathKind",
+              "signature": "public FilePathKind GetPathKind(string path)"
+            },
+            "dart": {
+              "name": "getPathKind",
+              "signature": "FilePathKind getPathKind(String path)"
+            },
+            "go": {
+              "name": "PathKind",
+              "signature": "func (fm fileManager) PathKind(path string) FilePathKind"
+            },
+            "js": {
+              "name": "getPathKind",
+              "signature": "static getPathKind(path: string): FilePathKind"
+            },
+            "python": {
+              "name": "get_path_kind",
+              "signature": "@staticmethod\ndef get_path_kind(path: str) -> FilePathKind:"
+            },
+            "rust": {
+              "name": "get_path_kind",
+              "signature": "pub fn get_path_kind(path: &str) -> FilePathKind"
+            },
+            "swift": {
+              "name": "getPathKind",
+              "signature": "func getPathKind(_ path: String) -> FilePathKind"
+            }
+          }
+        },
+        {
           "key": "FileManager::IsDiskSpaceSupported",
           "kind": "method",
           "doc": {
@@ -1568,6 +1623,172 @@
             "swift": {
               "name": "byteSize",
               "signature": "var byteSize: Int64"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "FilePathKind",
+      "kind": "enum",
+      "doc": {
+        "summary": "Classification of a filesystem path returned by FileManager::GetPathKind()."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "FilePathKind",
+          "signature": "enum class FilePathKind"
+        },
+        "csharp": {
+          "name": "FilePathKind",
+          "signature": "public enum FilePathKind"
+        },
+        "dart": {
+          "name": "FilePathKind",
+          "signature": "enum FilePathKind"
+        },
+        "go": {
+          "name": "FilePathKind",
+          "signature": "type FilePathKind int32"
+        },
+        "js": {
+          "name": "FilePathKind",
+          "signature": "export const FilePathKind =\nexport type FilePathKind = (typeof FilePathKind)[keyof typeof FilePathKind]"
+        },
+        "python": {
+          "name": "FilePathKind",
+          "signature": "class FilePathKind(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "FilePathKind",
+          "signature": "pub enum FilePathKind"
+        },
+        "swift": {
+          "name": "FilePathKind",
+          "signature": "enum FilePathKind: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "FilePathKind::Unknown",
+          "kind": "variant",
+          "doc": {
+            "summary": "Path is invalid, missing, inaccessible, unsupported, or not a regular file or directory."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Unknown",
+              "signature": "Unknown = 0"
+            },
+            "csharp": {
+              "name": "FilePathKind.Unknown",
+              "signature": "Unknown = 0"
+            },
+            "dart": {
+              "name": "FilePathKind.unknown",
+              "signature": "unknown(0)"
+            },
+            "go": {
+              "name": "FilePathKindUnknown",
+              "signature": "const FilePathKindUnknown FilePathKind = 0"
+            },
+            "js": {
+              "name": "FilePathKind.Unknown",
+              "signature": "Unknown: 0"
+            },
+            "python": {
+              "name": "UNKNOWN",
+              "signature": "UNKNOWN = 0"
+            },
+            "rust": {
+              "name": "FilePathKind::Unknown",
+              "signature": "Unknown = 0"
+            },
+            "swift": {
+              "name": "unknown",
+              "signature": "case unknown = 0"
+            }
+          }
+        },
+        {
+          "key": "FilePathKind::File",
+          "kind": "variant",
+          "doc": {
+            "summary": "Path resolves to a regular file."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "File",
+              "signature": "File = 1"
+            },
+            "csharp": {
+              "name": "FilePathKind.File",
+              "signature": "File = 1"
+            },
+            "dart": {
+              "name": "FilePathKind.file",
+              "signature": "file(1)"
+            },
+            "go": {
+              "name": "FilePathKindFile",
+              "signature": "const FilePathKindFile FilePathKind = 1"
+            },
+            "js": {
+              "name": "FilePathKind.File",
+              "signature": "File: 1"
+            },
+            "python": {
+              "name": "FILE",
+              "signature": "FILE = 1"
+            },
+            "rust": {
+              "name": "FilePathKind::File",
+              "signature": "File = 1"
+            },
+            "swift": {
+              "name": "file",
+              "signature": "case file = 1"
+            }
+          }
+        },
+        {
+          "key": "FilePathKind::Directory",
+          "kind": "variant",
+          "doc": {
+            "summary": "Path resolves to a directory."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Directory",
+              "signature": "Directory = 2"
+            },
+            "csharp": {
+              "name": "FilePathKind.Directory",
+              "signature": "Directory = 2"
+            },
+            "dart": {
+              "name": "FilePathKind.directory",
+              "signature": "directory(2)"
+            },
+            "go": {
+              "name": "FilePathKindDirectory",
+              "signature": "const FilePathKindDirectory FilePathKind = 2"
+            },
+            "js": {
+              "name": "FilePathKind.Directory",
+              "signature": "Directory: 2"
+            },
+            "python": {
+              "name": "DIRECTORY",
+              "signature": "DIRECTORY = 2"
+            },
+            "rust": {
+              "name": "FilePathKind::Directory",
+              "signature": "Directory = 2"
+            },
+            "swift": {
+              "name": "directory",
+              "signature": "case directory = 2"
             }
           }
         }

@@ -1518,6 +1518,14 @@ func (iar inAppReview) OpenStoreListing(appID string, callback func(bool)) {
 }
 
 type FileWatchID uint32
+type FilePathKind int32
+
+const (
+	FilePathKindUnknown   FilePathKind = 0
+	FilePathKindFile      FilePathKind = 1
+	FilePathKindDirectory FilePathKind = 2
+)
+
 type FileReadTextStatus int32
 
 const (
@@ -1665,6 +1673,17 @@ var FileManager = fileManager{}
 func (fm fileManager) IsSupported() bool {
 	result := C.native_file_manager_is_supported()
 	return bool(result)
+}
+func (fm fileManager) PathKind(path string) FilePathKind {
+	for i := 0; i < len(path); i++ {
+		if path[i] == 0 {
+			return FilePathKindUnknown
+		}
+	}
+	cArg0 := C.CString(path)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_file_manager_get_path_kind(cArg0)
+	return FilePathKind(result)
 }
 func (fm fileManager) IsDiskSpaceSupported() bool {
 	result := C.native_file_manager_is_disk_space_supported()

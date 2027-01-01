@@ -12,6 +12,14 @@ napi_value Js_native_file_manager_is_supported(napi_env env, napi_callback_info 
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_file_manager_get_path_kind(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  Arena arena;
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[0], arena, &p0));
+  auto result = OnMainThread([&] { return native_file_manager_get_path_kind(p0); });
+  return Value::Number(static_cast<double>(result)).ToJs(env);
+}
+
 napi_value Js_native_file_manager_is_disk_space_supported(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_file_manager_is_disk_space_supported(); });
@@ -168,6 +176,7 @@ napi_value Js_native_file_manager_remove_listener(napi_env env, napi_callback_in
 
 void RegisterFileManager(napi_env env, napi_value exports) {
   Export(env, exports, "native_file_manager_is_supported", Js_native_file_manager_is_supported);
+  Export(env, exports, "native_file_manager_get_path_kind", Js_native_file_manager_get_path_kind);
   Export(env, exports, "native_file_manager_is_disk_space_supported", Js_native_file_manager_is_disk_space_supported);
   Export(env, exports, "native_file_manager_get_disk_mount_points", Js_native_file_manager_get_disk_mount_points);
   Export(env, exports, "native_file_manager_get_disk_space_for_path", Js_native_file_manager_get_disk_space_for_path);

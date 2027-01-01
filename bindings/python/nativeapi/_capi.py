@@ -3057,6 +3057,7 @@ native_in_app_review_open_store_listing = function("native_in_app_review_open_st
 native_file_read_text_result_free = function("native_file_read_text_result_free", None, [POINTER(native_file_read_text_result_t)])
 native_file_import_result_free = function("native_file_import_result_free", None, [POINTER(native_file_import_result_t)])
 native_file_manager_is_supported = function("native_file_manager_is_supported", c_bool, [])
+native_file_manager_get_path_kind = function("native_file_manager_get_path_kind", c_int, [c_char_p])
 native_file_manager_is_disk_space_supported = function("native_file_manager_is_disk_space_supported", c_bool, [])
 native_file_manager_get_disk_mount_points = function("native_file_manager_get_disk_mount_points", native_string_list_t, [])
 native_file_manager_get_disk_space_for_path = function("native_file_manager_get_disk_space_for_path", native_disk_space_t, [c_char_p])

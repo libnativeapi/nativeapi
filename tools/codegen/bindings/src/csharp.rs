@@ -338,13 +338,16 @@ public static partial class Interop
         => handle == 0 ? null : create(handle);
 
     /// <summary>Rejects strings containing interior NUL characters or lone surrogates.</summary>
-    public static bool ValidClipboardText(string? value)
+    public static bool ValidUtf8String(string? value)
     {{
         if (value is null) return true;
         if (value.IndexOf((char)0) >= 0) return false;
         try {{ new System.Text.UTF8Encoding(false, true).GetByteCount(value); return true; }}
         catch (System.Text.EncoderFallbackException) {{ return false; }}
     }}
+
+    /// <summary>Rejects strings containing interior NUL characters or lone surrogates.</summary>
+    public static bool ValidClipboardText(string? value) => ValidUtf8String(value);
 
     /// <summary>Retains a native handle and wraps it, or returns null when invalid.</summary>
     public static T? RetainOwned<T>(ulong handle, Func<ulong, T> create) where T : class
@@ -1193,9 +1196,18 @@ fn generate_method(ctx: &mut Ctx, api: &Api, class: &Class, method: &Method, pre
         };
         if is_async { format!("if ({cond}) {{ callback(false); return; }}") } else { format!("if ({cond}) return false;") }
     }).or_else(|| {
-        codegen_shared::naming::is_application_set_identifier(class, method).then(|| {
+        codegen_shared::naming::string_nul_guard(class, method).map(|guard| {
             let param = cs_ident(&method.params[0].name);
-            format!("if ({param} is null || {param}.IndexOf('\\0') >= 0) return false;")
+            match guard {
+                codegen_shared::naming::StringNulGuard::ReturnFalse => {
+                    format!("if ({param} is null || {param}.IndexOf('\\0') >= 0) return false;")
+                }
+                codegen_shared::naming::StringNulGuard::ReturnUnknownFilePathKind => {
+                    format!(
+                        "if ({param} is null || !Interop.ValidUtf8String({param})) return FilePathKind.Unknown;"
+                    )
+                }
+            }
         })
     });
 

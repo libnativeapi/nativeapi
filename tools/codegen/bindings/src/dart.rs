@@ -248,7 +248,7 @@ abstract final class NativeFfi {
     return retained == 0 ? null : wrap(retained);
   }
 
-  static bool validClipboardText(String? value) {
+  static bool validUtf8String(String? value) {
     if (value == null) return true;
     final units = value.codeUnits;
     for (var i = 0; i < units.length; ++i) {
@@ -264,6 +264,8 @@ abstract final class NativeFfi {
     }
     return true;
   }
+
+  static bool validClipboardText(String? value) => validUtf8String(value);
 }
 
 /// A callable the core holds. When the isolate group shuts down with it still
@@ -1315,9 +1317,19 @@ fn render_dart_method(
         };
         let ret = if is_async { "callback(false); return;" } else { "return false;" };
         emit!(out, "    if ({cond}) {{ {ret} }}");
-    } else if codegen_shared::naming::is_application_set_identifier(class, method) {
+    } else if let Some(guard) = codegen_shared::naming::string_nul_guard(class, method) {
         let param = params[0].name.to_lower_camel_case();
-        emit!(out, "    if ({param}.codeUnits.contains(0)) {{ return false; }}");
+        match guard {
+            codegen_shared::naming::StringNulGuard::ReturnFalse => {
+                emit!(out, "    if ({param}.codeUnits.contains(0)) {{ return false; }}");
+            }
+            codegen_shared::naming::StringNulGuard::ReturnUnknownFilePathKind => {
+                emit!(
+                    out,
+                    "    if (!NativeFfi.validUtf8String({param})) {{ return FilePathKind.unknown; }}"
+                );
+            }
+        }
     }
     render_param_bindings(out, &params, prefix, "    ");
     let receiver = instance.then(|| "nativeHandle".to_string());

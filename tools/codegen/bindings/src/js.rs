@@ -1277,11 +1277,17 @@ fn ts_method(out: &mut String, api: &Api, class: &Class, method: &Method, symbol
         } else {
             emit!(out, "    if ({cond}) return false;");
         }
-    } else if codegen_shared::naming::is_application_set_identifier(class, method) {
+    } else if let Some(guard) = codegen_shared::naming::string_nul_guard(class, method) {
         let param = ts_ident(&method.params[0].name);
+        let ret = match guard {
+            codegen_shared::naming::StringNulGuard::ReturnFalse => "false",
+            codegen_shared::naming::StringNulGuard::ReturnUnknownFilePathKind => {
+                "FilePathKind.Unknown"
+            }
+        };
         emit!(
             out,
-            "    for (const ch of {param}) {{ const cp = ch.codePointAt(0)!; if (cp === 0 || (cp >= 0xd800 && cp <= 0xdfff)) return false; }}"
+            "    for (const ch of {param}) {{ const cp = ch.codePointAt(0)!; if (cp === 0 || (cp >= 0xd800 && cp <= 0xdfff)) return {ret}; }}"
         );
     }
     if matches!(method.return_type, TypeRef::Void) {

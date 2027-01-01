@@ -15,6 +15,12 @@ from . import _runtime as _rt
 FileWatchId = int
 
 
+class FilePathKind(enum.IntEnum):
+    UNKNOWN = 0
+    FILE = 1
+    DIRECTORY = 2
+
+
 class FileReadTextStatus(enum.IntEnum):
     OK = 0
     INVALID_PATH = 1
@@ -120,6 +126,13 @@ class FileManager:
     def is_supported() -> bool:
         raw = _C.native_file_manager_is_supported()
         return raw
+
+    @staticmethod
+    def get_path_kind(path: str) -> FilePathKind:
+        if "\x00" in path or any(0xD800 <= ord(ch) <= 0xDFFF for ch in path):
+            return FilePathKind.UNKNOWN
+        raw = _C.native_file_manager_get_path_kind(_rt.encode(path))
+        return _rt.to_enum(FilePathKind, raw)
 
     @staticmethod
     def is_disk_space_supported() -> bool:

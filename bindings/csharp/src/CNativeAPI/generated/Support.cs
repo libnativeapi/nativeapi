@@ -206,13 +206,16 @@ public static partial class Interop
         => handle == 0 ? null : create(handle);
 
     /// <summary>Rejects strings containing interior NUL characters or lone surrogates.</summary>
-    public static bool ValidClipboardText(string? value)
+    public static bool ValidUtf8String(string? value)
     {
         if (value is null) return true;
         if (value.IndexOf((char)0) >= 0) return false;
         try { new System.Text.UTF8Encoding(false, true).GetByteCount(value); return true; }
         catch (System.Text.EncoderFallbackException) { return false; }
     }
+
+    /// <summary>Rejects strings containing interior NUL characters or lone surrogates.</summary>
+    public static bool ValidClipboardText(string? value) => ValidUtf8String(value);
 
     /// <summary>Retains a native handle and wraps it, or returns null when invalid.</summary>
     public static T? RetainOwned<T>(ulong handle, Func<ulong, T> create) where T : class

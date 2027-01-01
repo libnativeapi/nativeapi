@@ -102,6 +102,9 @@ public static partial class Interop
     public static extern IntPtr native_file_manager_get_user_state_directory();
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int native_file_manager_get_path_kind([MarshalAs(UnmanagedType.LPUTF8Str)] string? path);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern native_disk_space_t native_file_manager_get_disk_space_for_path([MarshalAs(UnmanagedType.LPUTF8Str)] string? path);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]

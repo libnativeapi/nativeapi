@@ -11,6 +11,8 @@ pub type ListenerId = cnativeapi::native_listener_id_t;
 
 pub type FileWatchId = u32;
 
+define_enum!(FilePathKind, cnativeapi::native_file_path_kind_t, Unknown, Unknown => NATIVE_FILE_PATH_KIND_UNKNOWN = 0, File => NATIVE_FILE_PATH_KIND_FILE = 1, Directory => NATIVE_FILE_PATH_KIND_DIRECTORY = 2);
+
 define_enum!(FileReadTextStatus, cnativeapi::native_file_read_text_status_t, Ok, Ok => NATIVE_FILE_READ_TEXT_STATUS_OK = 0, InvalidPath => NATIVE_FILE_READ_TEXT_STATUS_INVALID_PATH = 1, NotFound => NATIVE_FILE_READ_TEXT_STATUS_NOT_FOUND = 2, PermissionDenied => NATIVE_FILE_READ_TEXT_STATUS_PERMISSION_DENIED = 3, TooLarge => NATIVE_FILE_READ_TEXT_STATUS_TOO_LARGE = 4, InvalidUtf8 => NATIVE_FILE_READ_TEXT_STATUS_INVALID_UTF8 = 5, NotAFile => NATIVE_FILE_READ_TEXT_STATUS_NOT_A_FILE = 6, IoError => NATIVE_FILE_READ_TEXT_STATUS_IO_ERROR = 7, Unsupported => NATIVE_FILE_READ_TEXT_STATUS_UNSUPPORTED = 8);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -137,6 +139,14 @@ impl FileManager {
     pub fn is_supported() -> bool {
         unsafe {
             cnativeapi::native_file_manager_is_supported()
+        }
+    }
+
+    pub fn get_path_kind(path: &str) -> FilePathKind {
+        if path.contains('\0') { return FilePathKind::Unknown; }
+        let path_native = CString::new(path).expect("string argument contains interior nul byte");
+        unsafe {
+            FilePathKind::from_raw(cnativeapi::native_file_manager_get_path_kind(path_native.as_ptr()))
         }
     }
 

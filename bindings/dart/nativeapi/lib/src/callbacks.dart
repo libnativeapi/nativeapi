@@ -157,7 +157,7 @@ abstract final class NativeFfi {
     return retained == 0 ? null : wrap(retained);
   }
 
-  static bool validClipboardText(String? value) {
+  static bool validUtf8String(String? value) {
     if (value == null) return true;
     final units = value.codeUnits;
     for (var i = 0; i < units.length; ++i) {
@@ -173,6 +173,8 @@ abstract final class NativeFfi {
     }
     return true;
   }
+
+  static bool validClipboardText(String? value) => validUtf8String(value);
 }
 
 /// A callable the core holds. When the isolate group shuts down with it still

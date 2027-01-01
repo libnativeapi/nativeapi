@@ -13,6 +13,13 @@ import 'shared_types.dart';
 import 'callbacks.dart';
 import 'support.dart';
 
+/// Raw C enum conversion for [FilePathKind].
+extension FilePathKindNativeRaw on FilePathKind {
+  /// The corresponding raw C enum value.
+  c.native_file_path_kind_t get raw =>
+      c.native_file_path_kind_t.fromValue(value);
+}
+
 /// Raw C enum conversion for [FileReadTextStatus].
 extension FileReadTextStatusNativeRaw on FileReadTextStatus {
   /// The corresponding raw C enum value.
@@ -283,6 +290,32 @@ class FileManager {
   /// Checks for desktop file manager operations. See IsDiskSpaceSupported() for storage.
   bool isSupported() {
     return c.native_file_manager_is_supported();
+  }
+
+  /// Classifies a local filesystem path as a regular file or directory, following symlinks.
+  ///
+  /// Inspects filesystem metadata without reading file contents. Returns FilePathKind::Unknown for empty paths, paths with interior NUL bytes or invalid UTF-8, missing or inaccessible paths, special files (such as FIFOs, sockets, or device nodes), and unsupported platforms.
+  ///
+  /// - `path`: Local UTF-8 filesystem path to inspect.
+  ///
+  /// Returns: FilePathKind::File for a regular file, FilePathKind::Directory for a directory, or FilePathKind::Unknown otherwise.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - POSIX stat() metadata query following symlinks.
+  /// - Windows: ✅ Fully supported - Win32 UTF-16 metadata query following symlinks and reparse points.
+  /// - Linux: ✅ Fully supported - POSIX stat() metadata query following symlinks.
+  /// - Android: ✅ Fully supported - POSIX stat() metadata query on app-accessible local paths.
+  /// - iOS: ✅ Fully supported - POSIX stat() metadata query on app-accessible local paths.
+  /// - OpenHarmony: ✅ Fully supported - POSIX stat() metadata query on app-accessible local paths.
+  /// - WebAssembly: ❌ Not applicable - Returns FilePathKind::Unknown.
+  FilePathKind getPathKind(String path) {
+    if (!NativeFfi.validUtf8String(path)) {
+      return FilePathKind.unknown;
+    }
+    final pathNative = path.toNativeUtf8().cast<ffi.Char>();
+    final raw = c.native_file_manager_get_path_kind(pathNative);
+    pkg_ffi.calloc.free(pathNative);
+    return FilePathKind.fromValue(raw.value);
   }
 
   /// Checks whether filesystem space queries are implemented.
