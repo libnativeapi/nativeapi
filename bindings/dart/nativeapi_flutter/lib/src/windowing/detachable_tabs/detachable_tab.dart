@@ -9,12 +9,8 @@ import 'package:nativeapi/nativeapi.dart' as na;
 /// Its page is always built under [pageKey], so the page keeps its `State`
 /// when reparented into whichever window the tab ends up in.
 class DetachableTab<T> {
-  DetachableTab({
-    required this.data,
-    GlobalKey? pageKey,
-    String? debugLabel,
-  }) : pageKey =
-           pageKey ?? GlobalKey(debugLabel: debugLabel ?? 'DetachableTab');
+  DetachableTab({required this.data, GlobalKey? pageKey, String? debugLabel})
+    : pageKey = pageKey ?? GlobalKey(debugLabel: debugLabel ?? 'DetachableTab');
 
   /// Arbitrary caller state associated with this tab.
   final T data;

@@ -51,6 +51,21 @@ fn main() {
                 "[app] system session changed: {session_change_reason:?} (session={session_id:?})"
             );
         }
+        ApplicationEvent::RunningApplicationLaunched { application } => {
+            println!("[app] running application launched: {application:?}");
+        }
+        ApplicationEvent::RunningApplicationTerminated { application } => {
+            println!("[app] running application terminated: {application:?}");
+        }
+        ApplicationEvent::LifecyclePhaseChanged { phase } => {
+            println!("[app] lifecycle phase changed: {phase:?}");
+        }
+        ApplicationEvent::MemoryWarning { level } => {
+            println!("[app] memory warning: {level:?}");
+        }
+        ApplicationEvent::LocaleChanged { locale } => {
+            println!("[app] locale changed: {locale:?}");
+        }
     });
 
     println!("Single instance: {}", Application::is_single_instance());

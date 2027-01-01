@@ -51,12 +51,11 @@ class RegionSelectionSession {
 }
 
 /// Builds the floating action toolbar shown near an active region selection.
-typedef RegionSelectionToolbarBuilder =
-    Widget Function(
-      BuildContext context,
-      void Function(RegionAction action) onConfirm,
-      VoidCallback onCancel,
-    );
+typedef RegionSelectionToolbarBuilder = Widget Function(
+  BuildContext context,
+  void Function(RegionAction action) onConfirm,
+  VoidCallback onCancel,
+);
 
 enum _DragMode { none, create, move, nw, n, ne, e, se, s, sw, w }
 

@@ -78,7 +78,7 @@
     ) {
       let content = AnyView(
         panel.fixedSize()
-          .background {
+          .background(
             GeometryReader { [weak self] proxy in
               SwiftUI.Color.clear
                 .onAppear {
@@ -92,7 +92,7 @@
                   )
                 }
             }
-          }
+          )
           .padding(inset)
       )
       session.update(
