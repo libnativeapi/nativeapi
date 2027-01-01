@@ -5,6 +5,7 @@ import { native, NativeObject, wrapHandle, deliverEvent } from "./runtime.ts";
 import { Color } from "./color.ts";
 import { EventRequest } from "./event_request.ts";
 import { EdgeInsets, type Point, type Rectangle, type Size } from "./geometry.ts";
+import { Image } from "./image.ts";
 import { View } from "./view.ts";
 import { WindowShadow } from "./window_shadow.ts";
 import { WindowShape } from "./window_shape.ts";
@@ -174,6 +175,10 @@ export class Window extends NativeObject {
 
   get contentView(): View | null {
     return wrapHandle(View, native.native_window_get_content_view(this.nativeHandle));
+  }
+
+  captureContentImage(): Image | null {
+    return wrapHandle(Image, native.native_window_capture_content_image(this.nativeHandle));
   }
 
   focus(): void {

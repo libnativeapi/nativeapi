@@ -104,7 +104,7 @@ Go 的原生构建、主线程约束及示例见 [bindings/go/README.md](../../b
 
 Swift 生成物镜像 `core/src/` 的目录结构（`foundation/geometry.h` → `Sources/NativeAPI/Foundation/Geometry.swift`），
 `Support.swift` 与各模块一样由生成器维护。Swift 包通过 SwiftPM 直接编译 `core/` 子模块
-（`Sources/CNativeAPI/core` 是指向仓库根 `core/` 的符号链接），不需要 CMake，也没有额外的原生库。
+（`Sources/CNativeAPI*/CoreSources/` 由 codegen 生成逐文件转发 shim 指向仓库根 `core/src/`，不依赖符号链接），不需要 CMake，也没有额外的原生库。
 Swift 源码由 Xcode 自带工具链构建，生成器不做格式化。构建、所有权与事件说明见
 [bindings/swift/README.md](../../bindings/swift/README.md)。
 

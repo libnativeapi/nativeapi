@@ -338,6 +338,48 @@ enum FileReadTextStatus {
   };
 }
 
+/// Coarse physical form factor of the device.
+enum DeviceFormFactor {
+  /// Form factor cannot be determined.
+  unknown(0),
+
+  /// Desktop, laptop, or 2-in-1 workstation computer.
+  desktop(1),
+
+  /// Handheld smartphone.
+  phone(2),
+
+  /// Tablet computer.
+  tablet(3),
+
+  /// Foldable mobile device with a hinge or folding display.
+  foldable(4),
+
+  /// Wearable device such as a smartwatch.
+  wearable(5),
+
+  /// Television or set-top box.
+  tv(6);
+
+  /// Creates a [DeviceFormFactor] with its native integer [value].
+  const DeviceFormFactor(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [DeviceFormFactor] matching [value], falling back to [DeviceFormFactor.unknown].
+  static DeviceFormFactor fromValue(int value) => switch (value) {
+    0 => DeviceFormFactor.unknown,
+    1 => DeviceFormFactor.desktop,
+    2 => DeviceFormFactor.phone,
+    3 => DeviceFormFactor.tablet,
+    4 => DeviceFormFactor.foldable,
+    5 => DeviceFormFactor.wearable,
+    6 => DeviceFormFactor.tv,
+    _ => DeviceFormFactor.unknown,
+  };
+}
+
 /// Overall network connectivity level reported by the operating system.
 enum NetworkConnectivity {
   /// Connectivity state cannot be determined (unsupported platform or missing permission).
@@ -1867,6 +1909,337 @@ enum ScreenRecordingState {
     _ => ScreenRecordingState.idle,
   };
 }
+
+/// Audio session usage category controlling focus coordination and mixing behavior.
+enum AudioSessionCategory {
+  /// Mix with other apps and respect the hardware mute switch.
+  ambient(0),
+
+  /// Primary media playback; interrupts other non-mixable audio when active.
+  playback(1),
+
+  /// Microphone capture only.
+  record(2),
+
+  /// Full-duplex voice communication or voice message preview with capture.
+  playAndRecord(3),
+
+  /// Transient navigation or TTS prompt that ducks background music.
+  voicePrompt(4);
+
+  /// Creates a [AudioSessionCategory] with its native integer [value].
+  const AudioSessionCategory(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [AudioSessionCategory] matching [value], falling back to [AudioSessionCategory.ambient].
+  static AudioSessionCategory fromValue(int value) => switch (value) {
+    0 => AudioSessionCategory.ambient,
+    1 => AudioSessionCategory.playback,
+    2 => AudioSessionCategory.record,
+    3 => AudioSessionCategory.playAndRecord,
+    4 => AudioSessionCategory.voicePrompt,
+    _ => AudioSessionCategory.ambient,
+  };
+}
+
+/// Active audio output route classification.
+enum AudioRoute {
+  /// The active audio output route could not be determined.
+  unknown(0),
+
+  /// Built-in phone receiver / earpiece.
+  builtInEarpiece(1),
+
+  /// Built-in device loudspeaker.
+  builtInSpeaker(2),
+
+  /// Wired headphones, headset, or analog line-out jack.
+  wiredHeadset(3),
+
+  /// Bluetooth audio device (A2DP, HFP/SCO, BLE Audio, or hearing aid).
+  bluetooth(4),
+
+  /// USB audio headset, DAC, or accessory.
+  usb(5),
+
+  /// External digital or display audio output (HDMI, DisplayPort, AirPlay, CarPlay).
+  external(6);
+
+  /// Creates a [AudioRoute] with its native integer [value].
+  const AudioRoute(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [AudioRoute] matching [value], falling back to [AudioRoute.unknown].
+  static AudioRoute fromValue(int value) => switch (value) {
+    0 => AudioRoute.unknown,
+    1 => AudioRoute.builtInEarpiece,
+    2 => AudioRoute.builtInSpeaker,
+    3 => AudioRoute.wiredHeadset,
+    4 => AudioRoute.bluetooth,
+    5 => AudioRoute.usb,
+    6 => AudioRoute.external,
+    _ => AudioRoute.unknown,
+  };
+}
+
+/// Lifecycle phase of an audio session interruption (such as a phone call or alarm).
+enum AudioInterruptionType {
+  /// The interruption has ended and audio playback or capture may resume.
+  ended(0),
+
+  /// The audio session was interrupted by another system or app audio source.
+  began(1);
+
+  /// Creates a [AudioInterruptionType] with its native integer [value].
+  const AudioInterruptionType(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [AudioInterruptionType] matching [value], falling back to [AudioInterruptionType.ended].
+  static AudioInterruptionType fromValue(int value) => switch (value) {
+    0 => AudioInterruptionType.ended,
+    1 => AudioInterruptionType.began,
+    _ => AudioInterruptionType.ended,
+  };
+}
+
+/// Reason why the active audio output route changed.
+enum AudioRouteChangeReason {
+  /// Reason could not be determined or does not match a specific category.
+  unknown(0),
+
+  /// A new audio output device (such as headphones or Bluetooth) became available.
+  newDeviceAvailable(1),
+
+  /// The previously active audio output device was disconnected or became unavailable.
+  oldDeviceUnavailable(2),
+
+  /// The audio session category or mode was reconfigured.
+  categoryChange(3),
+
+  /// The output route was explicitly overridden (for example, speakerphone toggle).
+  override(4);
+
+  /// Creates a [AudioRouteChangeReason] with its native integer [value].
+  const AudioRouteChangeReason(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [AudioRouteChangeReason] matching [value], falling back to [AudioRouteChangeReason.unknown].
+  static AudioRouteChangeReason fromValue(int value) => switch (value) {
+    0 => AudioRouteChangeReason.unknown,
+    1 => AudioRouteChangeReason.newDeviceAvailable,
+    2 => AudioRouteChangeReason.oldDeviceUnavailable,
+    3 => AudioRouteChangeReason.categoryChange,
+    4 => AudioRouteChangeReason.override,
+    _ => AudioRouteChangeReason.unknown,
+  };
+}
+
+/// Lifecycle and playback state of an AudioPlayer instance.
+enum AudioPlayerState {
+  /// No media source is loaded or playback has been reset.
+  idle(0),
+
+  /// Media source metadata or initial stream buffers are loading asynchronously.
+  loading(1),
+
+  /// Media source is prepared and ready to start playback.
+  ready(2),
+
+  /// Audio is actively playing.
+  playing(3),
+
+  /// Playback is paused and can resume from the current position.
+  paused(4),
+
+  /// Playback reached the end of the media source (when not looping).
+  completed(5),
+
+  /// An unrecoverable source or decoder error occurred.
+  error(6);
+
+  /// Creates a [AudioPlayerState] with its native integer [value].
+  const AudioPlayerState(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [AudioPlayerState] matching [value], falling back to [AudioPlayerState.idle].
+  static AudioPlayerState fromValue(int value) => switch (value) {
+    0 => AudioPlayerState.idle,
+    1 => AudioPlayerState.loading,
+    2 => AudioPlayerState.ready,
+    3 => AudioPlayerState.playing,
+    4 => AudioPlayerState.paused,
+    5 => AudioPlayerState.completed,
+    6 => AudioPlayerState.error,
+    _ => AudioPlayerState.idle,
+  };
+}
+
+/// Playback state advertised to system media controls (lock screen, Dynamic Island, Live Window, notification shade, and desktop media applets).
+enum MediaPlaybackState {
+  /// No active playback session or state has been cleared.
+  none(0),
+
+  /// Playback is stopped.
+  stopped(1),
+
+  /// Playback is paused at the current position.
+  paused(2),
+
+  /// Media is actively playing.
+  playing(3),
+
+  /// Media is loading or buffering before resuming playback.
+  buffering(4);
+
+  /// Creates a [MediaPlaybackState] with its native integer [value].
+  const MediaPlaybackState(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [MediaPlaybackState] matching [value], falling back to [MediaPlaybackState.none].
+  static MediaPlaybackState fromValue(int value) => switch (value) {
+    0 => MediaPlaybackState.none,
+    1 => MediaPlaybackState.stopped,
+    2 => MediaPlaybackState.paused,
+    3 => MediaPlaybackState.playing,
+    4 => MediaPlaybackState.buffering,
+    _ => MediaPlaybackState.none,
+  };
+}
+
+/// Remote media control commands triggered by lock screen controls, headsets, car stereos, or desktop media controllers.
+enum MediaRemoteCommand {
+  /// Sentinel / unknown command.
+  none(0),
+
+  /// Start or resume playback.
+  play(1),
+
+  /// Pause playback.
+  pause(2),
+
+  /// Toggle between playing and paused states (e.g., single-click headset button).
+  togglePlayPause(3),
+
+  /// Stop playback.
+  stop(4),
+
+  /// Skip to the next track.
+  nextTrack(5),
+
+  /// Return to the previous track.
+  previousTrack(6),
+
+  /// Skip or scrub forward.
+  seekForward(7),
+
+  /// Skip or scrub backward.
+  seekBackward(8),
+
+  /// Seek to an absolute playback position in seconds.
+  seekTo(9);
+
+  /// Creates a [MediaRemoteCommand] with its native integer [value].
+  const MediaRemoteCommand(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [MediaRemoteCommand] matching [value], falling back to [MediaRemoteCommand.none].
+  static MediaRemoteCommand fromValue(int value) => switch (value) {
+    0 => MediaRemoteCommand.none,
+    1 => MediaRemoteCommand.play,
+    2 => MediaRemoteCommand.pause,
+    3 => MediaRemoteCommand.togglePlayPause,
+    4 => MediaRemoteCommand.stop,
+    5 => MediaRemoteCommand.nextTrack,
+    6 => MediaRemoteCommand.previousTrack,
+    7 => MediaRemoteCommand.seekForward,
+    8 => MediaRemoteCommand.seekBackward,
+    9 => MediaRemoteCommand.seekTo,
+    _ => MediaRemoteCommand.none,
+  };
+}
+
+/// Power and authorization state of the local Bluetooth LE adapter.
+enum BleAdapterState {
+  /// Adapter state has not been determined yet or is transitioning.
+  unknown(0),
+
+  /// Bluetooth LE is not supported on this device or platform.
+  unsupported(1),
+
+  /// Application lacks required OS Bluetooth permissions.
+  unauthorized(2),
+
+  /// Bluetooth hardware radio is currently powered off.
+  poweredOff(3),
+
+  /// Bluetooth LE adapter is powered on and ready for scanning and GATT I/O.
+  poweredOn(4);
+
+  /// Creates a [BleAdapterState] with its native integer [value].
+  const BleAdapterState(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [BleAdapterState] matching [value], falling back to [BleAdapterState.unknown].
+  static BleAdapterState fromValue(int value) => switch (value) {
+    0 => BleAdapterState.unknown,
+    1 => BleAdapterState.unsupported,
+    2 => BleAdapterState.unauthorized,
+    3 => BleAdapterState.poweredOff,
+    4 => BleAdapterState.poweredOn,
+    _ => BleAdapterState.unknown,
+  };
+}
+
+/// Connection lifecycle state of a remote BlePeripheral.
+enum BleConnectionState {
+  /// Peripheral is disconnected.
+  disconnected(0),
+
+  /// GATT connection attempt is in progress.
+  connecting(1),
+
+  /// Peripheral is connected and ready for GATT discovery and I/O.
+  connected(2),
+
+  /// Disconnection is in progress.
+  disconnecting(3);
+
+  /// Creates a [BleConnectionState] with its native integer [value].
+  const BleConnectionState(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [BleConnectionState] matching [value], falling back to [BleConnectionState.disconnected].
+  static BleConnectionState fromValue(int value) => switch (value) {
+    0 => BleConnectionState.disconnected,
+    1 => BleConnectionState.connecting,
+    2 => BleConnectionState.connected,
+    3 => BleConnectionState.disconnecting,
+    _ => BleConnectionState.disconnected,
+  };
+}
+
+/// Opaque identifier for an active transient background task lease.
+///
+/// Non-zero values identify an active lease acquired via BackgroundTaskManager::BeginTask(). Zero represents an invalid or failed task request.
+typedef BackgroundTaskId = int;
 
 /// Unique identifier for a view instance. Shared by every View subclass.
 typedef ViewId = int;
@@ -3574,5 +3947,59 @@ enum SystemSessionChangeReason {
     8 => SystemSessionChangeReason.sessionUnlock,
     9 => SystemSessionChangeReason.remoteControl,
     _ => SystemSessionChangeReason.unknown,
+  };
+}
+
+/// Coarse three-state lifecycle phase of the application.
+///
+/// Mirrors mobile scene lifecycle transitions (`Active` -&gt; `Inactive` -&gt; `Background` -&gt; `Active`) while remaining meaningful on desktop platforms.
+enum ApplicationLifecyclePhase {
+  /// Application is in the foreground and actively receiving input.
+  active(0),
+
+  /// Application is in the foreground or transitioning, not actively receiving input.
+  inactive(1),
+
+  /// Application is in the background or hidden from the screen.
+  background(2);
+
+  /// Creates a [ApplicationLifecyclePhase] with its native integer [value].
+  const ApplicationLifecyclePhase(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [ApplicationLifecyclePhase] matching [value], falling back to [ApplicationLifecyclePhase.active].
+  static ApplicationLifecyclePhase fromValue(int value) => switch (value) {
+    0 => ApplicationLifecyclePhase.active,
+    1 => ApplicationLifecyclePhase.inactive,
+    2 => ApplicationLifecyclePhase.background,
+    _ => ApplicationLifecyclePhase.active,
+  };
+}
+
+/// Severity level of an operating system memory pressure warning.
+enum MemoryPressureLevel {
+  /// Moderate memory pressure; release expendable caches.
+  moderate(0),
+
+  /// Low available memory; release non-essential resources aggressively.
+  low(1),
+
+  /// Critical memory pressure; imminent termination unless memory is freed.
+  critical(2);
+
+  /// Creates a [MemoryPressureLevel] with its native integer [value].
+  const MemoryPressureLevel(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [MemoryPressureLevel] matching [value], falling back to [MemoryPressureLevel.moderate].
+  static MemoryPressureLevel fromValue(int value) => switch (value) {
+    0 => MemoryPressureLevel.moderate,
+    1 => MemoryPressureLevel.low,
+    2 => MemoryPressureLevel.critical,
+    _ => MemoryPressureLevel.moderate,
   };
 }

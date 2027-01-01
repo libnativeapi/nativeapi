@@ -9,6 +9,7 @@ use std::ffi::{CStr, CString};
 use crate::color::Color;
 use crate::event_request::{EventRequest, EventRequestRef};
 use crate::geometry::{EdgeInsets, Point, Rectangle, Size};
+use crate::image::Image;
 use crate::view::View;
 use crate::window_shadow::WindowShadow;
 use crate::window_shape::WindowShape;
@@ -155,6 +156,12 @@ impl Window {
     pub fn content_view(&self) -> Option<View> {
         unsafe {
             View::from_raw(cnativeapi::native_window_get_content_view(self.handle))
+        }
+    }
+
+    pub fn capture_content_image(&self) -> Option<Image> {
+        unsafe {
+            Image::from_raw(cnativeapi::native_window_capture_content_image(self.handle))
         }
     }
 

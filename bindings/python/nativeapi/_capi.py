@@ -418,6 +418,86 @@ class native_audio_capture_event_t(Structure):
     pass
 
 
+class native_audio_session_event_interrupted_t(Structure):
+    pass
+
+
+class native_audio_session_event_route_changed_t(Structure):
+    pass
+
+
+class native_audio_session_event_data_t(Union):
+    pass
+
+
+class native_audio_session_event_t(Structure):
+    pass
+
+
+class native_audio_player_event_state_changed_t(Structure):
+    pass
+
+
+class native_audio_player_event_failed_t(Structure):
+    pass
+
+
+class native_audio_player_event_data_t(Union):
+    pass
+
+
+class native_audio_player_event_t(Structure):
+    pass
+
+
+class native_now_playing_metadata_t(Structure):
+    pass
+
+
+class native_media_session_event_media_remote_command_t(Structure):
+    pass
+
+
+class native_media_session_event_data_t(Union):
+    pass
+
+
+class native_media_session_event_t(Structure):
+    pass
+
+
+class native_ble_peripheral_event_ble_connection_state_changed_t(Structure):
+    pass
+
+
+class native_ble_peripheral_event_ble_characteristic_changed_t(Structure):
+    pass
+
+
+class native_ble_peripheral_event_data_t(Union):
+    pass
+
+
+class native_ble_peripheral_event_t(Structure):
+    pass
+
+
+class native_ble_event_state_changed_t(Structure):
+    pass
+
+
+class native_ble_event_peripheral_discovered_t(Structure):
+    pass
+
+
+class native_ble_event_data_t(Union):
+    pass
+
+
+class native_ble_event_t(Structure):
+    pass
+
+
 class native_text_range_t(Structure):
     pass
 
@@ -750,6 +830,18 @@ class native_application_event_running_application_terminated_t(Structure):
     pass
 
 
+class native_application_event_lifecycle_phase_changed_t(Structure):
+    pass
+
+
+class native_application_event_memory_warning_t(Structure):
+    pass
+
+
+class native_application_event_locale_changed_t(Structure):
+    pass
+
+
 class native_application_event_data_t(Union):
     pass
 
@@ -779,6 +871,10 @@ class native_permission_status_list_t(Structure):
 
 
 class native_barcode_list_t(Structure):
+    pass
+
+
+class native_ble_peripheral_list_t(Structure):
     pass
 
 
@@ -839,6 +935,22 @@ native_audio_capture_event_callback_t = CFUNCTYPE(
     POINTER(native_audio_capture_event_t),
     c_void_p,
 )
+native_audio_player_event_callback_t = CFUNCTYPE(
+    None,
+    POINTER(native_audio_player_event_t),
+    c_void_p,
+)
+native_audio_session_event_callback_t = CFUNCTYPE(
+    None,
+    POINTER(native_audio_session_event_t),
+    c_void_p,
+)
+native_ble_event_callback_t = CFUNCTYPE(None, POINTER(native_ble_event_t), c_void_p)
+native_ble_peripheral_event_callback_t = CFUNCTYPE(
+    None,
+    POINTER(native_ble_peripheral_event_t),
+    c_void_p,
+)
 native_bool_callback_t = CFUNCTYPE(None, c_bool, c_void_p)
 native_callback_barcode_scan_session_payload_t = CFUNCTYPE(
     None,
@@ -874,6 +986,13 @@ native_callback_bool_image_payload_t = CFUNCTYPE(
     c_void_p,
 )
 native_callback_bool_std_optional_std_string_payload_t = CFUNCTYPE(
+    None,
+    c_bool,
+    c_char_p,
+    c_uint64,
+    c_void_p,
+)
+native_callback_bool_std_string_payload_t = CFUNCTYPE(
     None,
     c_bool,
     c_char_p,
@@ -998,6 +1117,11 @@ native_location_event_callback_t = CFUNCTYPE(
 )
 native_longlong_callback_t = CFUNCTYPE(None, c_longlong, c_void_p)
 native_longlong_int_callback_t = CFUNCTYPE(None, c_longlong, c_int, c_void_p)
+native_media_session_event_callback_t = CFUNCTYPE(
+    None,
+    POINTER(native_media_session_event_t),
+    c_void_p,
+)
 native_menu_event_callback_t = CFUNCTYPE(None, POINTER(native_menu_event_t), c_void_p)
 native_network_event_callback_t = CFUNCTYPE(
     None,
@@ -1560,6 +1684,94 @@ native_audio_capture_event_t._fields_ = [
     ("type", c_int),
     ("data", native_audio_capture_event_data_t),
 ]
+native_audio_session_event_interrupted_t._fields_ = [
+    ("interruption_type", c_int),
+    ("should_resume", c_bool),
+]
+native_audio_session_event_route_changed_t._fields_ = [
+    ("reason", c_int),
+    ("current_route", c_int),
+]
+native_audio_session_event_data_t._fields_ = [
+    ("interrupted", native_audio_session_event_interrupted_t),
+    ("route_changed", native_audio_session_event_route_changed_t),
+]
+native_audio_session_event_t._fields_ = [
+    ("type", c_int),
+    ("data", native_audio_session_event_data_t),
+]
+native_audio_player_event_state_changed_t._fields_ = [
+    ("state", c_int),
+]
+native_audio_player_event_failed_t._fields_ = [
+    ("message", c_char_p),
+]
+native_audio_player_event_data_t._fields_ = [
+    ("state_changed", native_audio_player_event_state_changed_t),
+    ("failed", native_audio_player_event_failed_t),
+]
+native_audio_player_event_t._fields_ = [
+    ("type", c_int),
+    ("data", native_audio_player_event_data_t),
+]
+native_now_playing_metadata_t._fields_ = [
+    ("title", c_char_p),
+    ("artist", c_char_p),
+    ("album", c_char_p),
+    ("duration_seconds", c_double),
+    ("elapsed_seconds", c_double),
+    ("playback_rate", c_double),
+    ("artwork", c_uint64),
+]
+native_media_session_event_media_remote_command_t._fields_ = [
+    ("command", c_int),
+    ("seek_position_seconds", c_double),
+]
+native_media_session_event_data_t._fields_ = [
+    ("media_remote_command", native_media_session_event_media_remote_command_t),
+]
+native_media_session_event_t._fields_ = [
+    ("type", c_int),
+    ("data", native_media_session_event_data_t),
+]
+native_ble_peripheral_event_ble_connection_state_changed_t._fields_ = [
+    ("state", c_int),
+]
+native_ble_peripheral_event_ble_characteristic_changed_t._fields_ = [
+    ("service_uuid", c_char_p),
+    ("characteristic_uuid", c_char_p),
+    ("value_base64", c_char_p),
+]
+native_ble_peripheral_event_data_t._fields_ = [
+    (
+        "ble_connection_state_changed",
+        native_ble_peripheral_event_ble_connection_state_changed_t,
+    ),
+    (
+        "ble_characteristic_changed",
+        native_ble_peripheral_event_ble_characteristic_changed_t,
+    ),
+]
+native_ble_peripheral_event_t._fields_ = [
+    ("type", c_int),
+    ("data", native_ble_peripheral_event_data_t),
+]
+native_ble_event_state_changed_t._fields_ = [
+    ("state", c_int),
+]
+native_ble_event_peripheral_discovered_t._fields_ = [
+    ("peripheral", c_uint64),
+    ("rssi", c_int),
+    ("service_uuids", native_string_list_t),
+]
+native_ble_event_data_t._fields_ = [
+    ("state_changed", native_ble_event_state_changed_t),
+    ("peripheral_discovered", native_ble_event_peripheral_discovered_t),
+]
+native_ble_event_t._fields_ = [
+    ("type", c_int),
+    ("data", native_ble_event_data_t),
+]
 native_text_range_t._fields_ = [
     ("start", c_ulong),
     ("length", c_ulong),
@@ -2048,6 +2260,15 @@ native_application_event_running_application_launched_t._fields_ = [
 native_application_event_running_application_terminated_t._fields_ = [
     ("application", c_uint64),
 ]
+native_application_event_lifecycle_phase_changed_t._fields_ = [
+    ("phase", c_int),
+]
+native_application_event_memory_warning_t._fields_ = [
+    ("level", c_int),
+]
+native_application_event_locale_changed_t._fields_ = [
+    ("locale", c_char_p),
+]
 native_application_event_data_t._fields_ = [
     ("exiting", native_application_event_exiting_t),
     ("quit_requested", native_application_event_quit_requested_t),
@@ -2064,6 +2285,9 @@ native_application_event_data_t._fields_ = [
         "running_application_terminated",
         native_application_event_running_application_terminated_t,
     ),
+    ("lifecycle_phase_changed", native_application_event_lifecycle_phase_changed_t),
+    ("memory_warning", native_application_event_memory_warning_t),
+    ("locale_changed", native_application_event_locale_changed_t),
 ]
 native_application_event_t._fields_ = [
     ("type", c_int),
@@ -2091,6 +2315,10 @@ native_permission_status_list_t._fields_ = [
 ]
 native_barcode_list_t._fields_ = [
     ("barcodes", POINTER(c_uint64)),
+    ("count", c_long),
+]
+native_ble_peripheral_list_t._fields_ = [
+    ("ble_peripherals", POINTER(c_uint64)),
     ("count", c_long),
 ]
 native_display_list_t._fields_ = [
@@ -2344,6 +2572,8 @@ native_device_info_get_model = function("native_device_info_get_model", c_void_p
 native_device_info_get_manufacturer = function("native_device_info_get_manufacturer", c_void_p, [])
 native_device_info_get_os_name = function("native_device_info_get_os_name", c_void_p, [])
 native_device_info_get_os_version = function("native_device_info_get_os_version", c_void_p, [])
+native_device_info_get_os_api_level = function("native_device_info_get_os_api_level", c_int, [])
+native_device_info_get_form_factor = function("native_device_info_get_form_factor", c_int, [])
 native_device_info_get_kernel_version = function("native_device_info_get_kernel_version", c_void_p, [])
 native_device_info_get_architecture = function("native_device_info_get_architecture", c_void_p, [])
 
@@ -2750,6 +2980,94 @@ native_audio_capturer_get_channel_count = function("native_audio_capturer_get_ch
 native_audio_capturer_add_listener = function("native_audio_capturer_add_listener", c_uint64, [c_uint64, native_audio_capture_event_callback_t, c_void_p, native_release_user_data_t])
 native_audio_capturer_remove_listener = function("native_audio_capturer_remove_listener", c_bool, [c_uint64, c_uint64])
 
+# audio_session.h
+
+native_audio_session_is_supported = function("native_audio_session_is_supported", c_bool, [])
+native_audio_session_configure = function("native_audio_session_configure", c_bool, [c_int, c_bool])
+native_audio_session_get_category = function("native_audio_session_get_category", c_int, [])
+native_audio_session_set_active = function("native_audio_session_set_active", c_bool, [c_bool])
+native_audio_session_is_active = function("native_audio_session_is_active", c_bool, [])
+native_audio_session_set_speakerphone_on = function("native_audio_session_set_speakerphone_on", c_bool, [c_bool])
+native_audio_session_is_speakerphone_on = function("native_audio_session_is_speakerphone_on", c_bool, [])
+native_audio_session_get_current_route = function("native_audio_session_get_current_route", c_int, [])
+native_audio_session_add_listener = function("native_audio_session_add_listener", c_uint64, [native_audio_session_event_callback_t, c_void_p, native_release_user_data_t])
+native_audio_session_remove_listener = function("native_audio_session_remove_listener", c_bool, [c_uint64])
+
+# audio_player.h
+
+native_audio_player_free = function("native_audio_player_free", None, [c_uint64])
+native_audio_player_create = function("native_audio_player_create", c_uint64, [])
+native_audio_player_is_supported = function("native_audio_player_is_supported", c_bool, [])
+native_audio_player_set_source_file = function("native_audio_player_set_source_file", c_bool, [c_uint64, c_char_p])
+native_audio_player_set_source_url = function("native_audio_player_set_source_url", c_bool, [c_uint64, c_char_p])
+native_audio_player_play = function("native_audio_player_play", c_bool, [c_uint64])
+native_audio_player_pause = function("native_audio_player_pause", c_bool, [c_uint64])
+native_audio_player_stop = function("native_audio_player_stop", c_bool, [c_uint64])
+native_audio_player_seek = function("native_audio_player_seek", c_bool, [c_uint64, c_double])
+native_audio_player_set_volume = function("native_audio_player_set_volume", None, [c_uint64, c_double])
+native_audio_player_get_volume = function("native_audio_player_get_volume", c_double, [c_uint64])
+native_audio_player_set_playback_rate = function("native_audio_player_set_playback_rate", c_bool, [c_uint64, c_double])
+native_audio_player_get_playback_rate = function("native_audio_player_get_playback_rate", c_double, [c_uint64])
+native_audio_player_set_looping = function("native_audio_player_set_looping", None, [c_uint64, c_bool])
+native_audio_player_is_looping = function("native_audio_player_is_looping", c_bool, [c_uint64])
+native_audio_player_get_duration = function("native_audio_player_get_duration", c_double, [c_uint64])
+native_audio_player_get_position = function("native_audio_player_get_position", c_double, [c_uint64])
+native_audio_player_get_state = function("native_audio_player_get_state", c_int, [c_uint64])
+native_audio_player_is_playing = function("native_audio_player_is_playing", c_bool, [c_uint64])
+native_audio_player_add_listener = function("native_audio_player_add_listener", c_uint64, [c_uint64, native_audio_player_event_callback_t, c_void_p, native_release_user_data_t])
+native_audio_player_remove_listener = function("native_audio_player_remove_listener", c_bool, [c_uint64, c_uint64])
+
+# media_session.h
+
+native_now_playing_metadata_free = function("native_now_playing_metadata_free", None, [POINTER(native_now_playing_metadata_t)])
+native_media_session_is_supported = function("native_media_session_is_supported", c_bool, [])
+native_media_session_set_metadata = function("native_media_session_set_metadata", None, [native_now_playing_metadata_t])
+native_media_session_set_playback_state = function("native_media_session_set_playback_state", None, [c_int])
+native_media_session_get_playback_state = function("native_media_session_get_playback_state", c_int, [])
+native_media_session_set_command_enabled = function("native_media_session_set_command_enabled", None, [c_int, c_bool])
+native_media_session_is_command_enabled = function("native_media_session_is_command_enabled", c_bool, [c_int])
+native_media_session_set_active = function("native_media_session_set_active", c_bool, [c_bool])
+native_media_session_is_active = function("native_media_session_is_active", c_bool, [])
+native_media_session_clear = function("native_media_session_clear", None, [])
+native_media_session_add_listener = function("native_media_session_add_listener", c_uint64, [native_media_session_event_callback_t, c_void_p, native_release_user_data_t])
+native_media_session_remove_listener = function("native_media_session_remove_listener", c_bool, [c_uint64])
+
+# bluetooth_le.h
+
+native_ble_peripheral_list_free = function("native_ble_peripheral_list_free", None, [POINTER(native_ble_peripheral_list_t)])
+native_ble_peripheral_list_release = function("native_ble_peripheral_list_release", None, [POINTER(native_ble_peripheral_list_t)])
+native_ble_peripheral_free = function("native_ble_peripheral_free", None, [c_uint64])
+native_ble_peripheral_get_identifier = function("native_ble_peripheral_get_identifier", c_void_p, [c_uint64])
+native_ble_peripheral_get_name = function("native_ble_peripheral_get_name", c_void_p, [c_uint64])
+native_ble_peripheral_get_rssi = function("native_ble_peripheral_get_rssi", c_int, [c_uint64])
+native_ble_peripheral_get_connection_state = function("native_ble_peripheral_get_connection_state", c_int, [c_uint64])
+native_ble_peripheral_get_mtu = function("native_ble_peripheral_get_mtu", c_int, [c_uint64])
+native_ble_peripheral_connect = function("native_ble_peripheral_connect", None, [c_uint64, native_bool_callback_t, c_void_p, native_release_user_data_t])
+native_ble_peripheral_disconnect = function("native_ble_peripheral_disconnect", None, [c_uint64])
+native_ble_peripheral_discover_services = function("native_ble_peripheral_discover_services", None, [c_uint64, native_callback_bool_std_vector_std_string_payload_t, c_void_p, native_release_user_data_t])
+native_ble_peripheral_discover_characteristics = function("native_ble_peripheral_discover_characteristics", None, [c_uint64, c_char_p, native_callback_bool_std_vector_std_string_payload_t, c_void_p, native_release_user_data_t])
+native_ble_peripheral_read_characteristic_base64 = function("native_ble_peripheral_read_characteristic_base64", None, [c_uint64, c_char_p, c_char_p, native_callback_bool_std_string_payload_t, c_void_p, native_release_user_data_t])
+native_ble_peripheral_write_characteristic_base64 = function("native_ble_peripheral_write_characteristic_base64", None, [c_uint64, c_char_p, c_char_p, c_char_p, c_bool, native_bool_callback_t, c_void_p, native_release_user_data_t])
+native_ble_peripheral_set_characteristic_notification = function("native_ble_peripheral_set_characteristic_notification", None, [c_uint64, c_char_p, c_char_p, c_bool, native_bool_callback_t, c_void_p, native_release_user_data_t])
+native_ble_peripheral_add_listener = function("native_ble_peripheral_add_listener", c_uint64, [c_uint64, native_ble_peripheral_event_callback_t, c_void_p, native_release_user_data_t])
+native_ble_peripheral_remove_listener = function("native_ble_peripheral_remove_listener", c_bool, [c_uint64, c_uint64])
+native_ble_central_manager_is_supported = function("native_ble_central_manager_is_supported", c_bool, [])
+native_ble_central_manager_get_state = function("native_ble_central_manager_get_state", c_int, [])
+native_ble_central_manager_start_scan = function("native_ble_central_manager_start_scan", c_bool, [native_string_list_t])
+native_ble_central_manager_stop_scan = function("native_ble_central_manager_stop_scan", None, [])
+native_ble_central_manager_is_scanning = function("native_ble_central_manager_is_scanning", c_bool, [])
+native_ble_central_manager_get_peripheral = function("native_ble_central_manager_get_peripheral", c_uint64, [c_char_p])
+native_ble_central_manager_get_connected_peripherals = function("native_ble_central_manager_get_connected_peripherals", native_ble_peripheral_list_t, [])
+native_ble_central_manager_add_listener = function("native_ble_central_manager_add_listener", c_uint64, [native_ble_event_callback_t, c_void_p, native_release_user_data_t])
+native_ble_central_manager_remove_listener = function("native_ble_central_manager_remove_listener", c_bool, [c_uint64])
+
+# background_task.h
+
+native_background_task_manager_is_supported = function("native_background_task_manager_is_supported", c_bool, [])
+native_background_task_manager_begin_task = function("native_background_task_manager_begin_task", c_uint64, [c_char_p, native_void_callback_t, c_void_p, native_release_user_data_t])
+native_background_task_manager_end_task = function("native_background_task_manager_end_task", c_bool, [c_uint64])
+native_background_task_manager_get_remaining_time_ms = function("native_background_task_manager_get_remaining_time_ms", c_longlong, [c_uint64])
+
 # window_shape.h
 
 native_window_shape_free = function("native_window_shape_free", None, [c_uint64])
@@ -3147,6 +3465,7 @@ native_window_close = function("native_window_close", c_bool, [c_uint64])
 native_window_get_id = function("native_window_get_id", c_uint, [c_uint64])
 native_window_get_native_number = function("native_window_get_native_number", c_longlong, [c_uint64])
 native_window_get_content_view = function("native_window_get_content_view", c_uint64, [c_uint64])
+native_window_capture_content_image = function("native_window_capture_content_image", c_uint64, [c_uint64])
 native_window_focus = function("native_window_focus", None, [c_uint64])
 native_window_blur = function("native_window_blur", None, [c_uint64])
 native_window_is_focused = function("native_window_is_focused", c_bool, [c_uint64])
@@ -3602,12 +3921,15 @@ native_application_reset_icon = function("native_application_reset_icon", c_bool
 native_application_set_terminate_after_last_window_closed = function("native_application_set_terminate_after_last_window_closed", c_bool, [c_bool])
 native_application_should_terminate_after_last_window_closed = function("native_application_should_terminate_after_last_window_closed", c_bool, [])
 native_application_is_active = function("native_application_is_active", c_bool, [])
+native_application_get_lifecycle_phase = function("native_application_get_lifecycle_phase", c_int, [])
 native_application_deactivate = function("native_application_deactivate", c_bool, [])
 native_application_set_dock_icon_visible = function("native_application_set_dock_icon_visible", c_bool, [c_bool])
 native_application_set_progress_bar = function("native_application_set_progress_bar", c_bool, [c_double])
 native_application_set_badge_label = function("native_application_set_badge_label", c_bool, [c_char_p])
+native_application_get_badge_label = function("native_application_get_badge_label", c_void_p, [])
 native_application_set_brightness = function("native_application_set_brightness", c_bool, [c_int])
 native_application_get_system_brightness = function("native_application_get_system_brightness", c_int, [])
+native_application_get_system_locale = function("native_application_get_system_locale", c_void_p, [])
 native_application_set_menu_bar = function("native_application_set_menu_bar", c_bool, [c_uint64])
 native_application_get_primary_window = function("native_application_get_primary_window", c_uint64, [])
 native_application_set_primary_window = function("native_application_set_primary_window", None, [c_uint64])

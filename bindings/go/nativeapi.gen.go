@@ -1779,6 +1779,18 @@ func (ai appInfo) BuildNumber() string {
 	return C.GoString(result)
 }
 
+type DeviceFormFactor int32
+
+const (
+	DeviceFormFactorUnknown  DeviceFormFactor = 0
+	DeviceFormFactorDesktop  DeviceFormFactor = 1
+	DeviceFormFactorPhone    DeviceFormFactor = 2
+	DeviceFormFactorTablet   DeviceFormFactor = 3
+	DeviceFormFactorFoldable DeviceFormFactor = 4
+	DeviceFormFactorWearable DeviceFormFactor = 5
+	DeviceFormFactorTv       DeviceFormFactor = 6
+)
+
 type deviceInfo struct{}
 
 var DeviceInfo = deviceInfo{}
@@ -1807,6 +1819,14 @@ func (di deviceInfo) OSVersion() string {
 	result := C.native_device_info_get_os_version()
 	defer C.free_c_str(result)
 	return C.GoString(result)
+}
+func (di deviceInfo) OSAPILevel() int32 {
+	result := C.native_device_info_get_os_api_level()
+	return int32(result)
+}
+func (di deviceInfo) FormFactor() DeviceFormFactor {
+	result := C.native_device_info_get_form_factor()
+	return DeviceFormFactor(result)
 }
 func (di deviceInfo) KernelVersion() string {
 	result := C.native_device_info_get_kernel_version()
@@ -6189,6 +6209,836 @@ func (ac *AudioCapturer) RemoveListener(id ListenerID) error {
 	return nil
 }
 
+type AudioSessionCategory int32
+
+const (
+	AudioSessionCategoryAmbient       AudioSessionCategory = 0
+	AudioSessionCategoryPlayback      AudioSessionCategory = 1
+	AudioSessionCategoryRecord        AudioSessionCategory = 2
+	AudioSessionCategoryPlayAndRecord AudioSessionCategory = 3
+	AudioSessionCategoryVoicePrompt   AudioSessionCategory = 4
+)
+
+type AudioRoute int32
+
+const (
+	AudioRouteUnknown         AudioRoute = 0
+	AudioRouteBuiltInEarpiece AudioRoute = 1
+	AudioRouteBuiltInSpeaker  AudioRoute = 2
+	AudioRouteWiredHeadset    AudioRoute = 3
+	AudioRouteBluetooth       AudioRoute = 4
+	AudioRouteUsb             AudioRoute = 5
+	AudioRouteExternal        AudioRoute = 6
+)
+
+type AudioInterruptionType int32
+
+const (
+	AudioInterruptionTypeEnded AudioInterruptionType = 0
+	AudioInterruptionTypeBegan AudioInterruptionType = 1
+)
+
+type AudioRouteChangeReason int32
+
+const (
+	AudioRouteChangeReasonUnknown              AudioRouteChangeReason = 0
+	AudioRouteChangeReasonNewDeviceAvailable   AudioRouteChangeReason = 1
+	AudioRouteChangeReasonOldDeviceUnavailable AudioRouteChangeReason = 2
+	AudioRouteChangeReasonCategoryChange       AudioRouteChangeReason = 3
+	AudioRouteChangeReasonOverride             AudioRouteChangeReason = 4
+)
+
+// AudioSessionEventType identifies the active event variant.
+type AudioSessionEventType int32
+
+const (
+	AudioSessionEventInterrupted  AudioSessionEventType = 0
+	AudioSessionEventRouteChanged AudioSessionEventType = 1
+)
+
+// AudioSessionEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type AudioSessionEvent struct {
+	Type             AudioSessionEventType
+	InterruptionType AudioInterruptionType
+	ShouldResume     bool
+	Reason           AudioRouteChangeReason
+	CurrentRoute     AudioRoute
+}
+
+func fromCAudioSessionEvent(raw *C.native_audio_session_event_t) AudioSessionEvent {
+	value := AudioSessionEvent{Type: AudioSessionEventType(raw._type)}
+	switch value.Type {
+	case AudioSessionEventInterrupted:
+		value.InterruptionType = AudioInterruptionType(C.go_native_audio_session_event_t_interrupted_InterruptionType(raw))
+		value.ShouldResume = bool(C.go_native_audio_session_event_t_interrupted_ShouldResume(raw))
+	case AudioSessionEventRouteChanged:
+		value.Reason = AudioRouteChangeReason(C.go_native_audio_session_event_t_route_changed_Reason(raw))
+		value.CurrentRoute = AudioRoute(C.go_native_audio_session_event_t_route_changed_CurrentRoute(raw))
+	}
+	return value
+}
+
+//export goEvent_native_audio_session_event_t
+func goEvent_native_audio_session_event_t(handle C.uintptr_t, event *C.native_audio_session_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(AudioSessionEvent))(fromCAudioSessionEvent(event))
+}
+
+type audioSession struct{}
+
+var AudioSession = audioSession{}
+
+func (as audioSession) IsSupported() bool {
+	result := C.native_audio_session_is_supported()
+	return bool(result)
+}
+func (as audioSession) Configure(category AudioSessionCategory, duckOthers bool) error {
+	result := C.native_audio_session_configure(C.native_audio_session_category_t(category), C.bool(duckOthers))
+	if !bool(result) {
+		return nativeError("AudioSession.Configure")
+	}
+	return nil
+}
+func (as audioSession) Category() AudioSessionCategory {
+	result := C.native_audio_session_get_category()
+	return AudioSessionCategory(result)
+}
+func (as audioSession) SetActive(isActive bool) error {
+	result := C.native_audio_session_set_active(C.bool(isActive))
+	if !bool(result) {
+		return nativeError("AudioSession.SetActive")
+	}
+	return nil
+}
+func (as audioSession) IsActive() bool {
+	result := C.native_audio_session_is_active()
+	return bool(result)
+}
+func (as audioSession) SetSpeakerphoneOn(isSpeakerphoneOn bool) error {
+	result := C.native_audio_session_set_speakerphone_on(C.bool(isSpeakerphoneOn))
+	if !bool(result) {
+		return nativeError("AudioSession.SetSpeakerphoneOn")
+	}
+	return nil
+}
+func (as audioSession) IsSpeakerphoneOn() bool {
+	result := C.native_audio_session_is_speakerphone_on()
+	return bool(result)
+}
+func (as audioSession) CurrentRoute() AudioRoute {
+	result := C.native_audio_session_get_current_route()
+	return AudioRoute(result)
+}
+func (as audioSession) AddListener(callback func(AudioSessionEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("AudioSession.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_audio_session_add_listener(C.native_audio_session_event_callback_t(C.go_get_native_audio_session_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("AudioSession.AddListener")
+	}
+	return ListenerID(id), nil
+}
+func (as audioSession) RemoveListener(id ListenerID) error {
+	if !bool(C.native_audio_session_remove_listener(C.native_listener_id_t(id))) {
+		return nativeError("AudioSession.RemoveListener")
+	}
+	return nil
+}
+
+type AudioPlayerState int32
+
+const (
+	AudioPlayerStateIdle      AudioPlayerState = 0
+	AudioPlayerStateLoading   AudioPlayerState = 1
+	AudioPlayerStateReady     AudioPlayerState = 2
+	AudioPlayerStatePlaying   AudioPlayerState = 3
+	AudioPlayerStatePaused    AudioPlayerState = 4
+	AudioPlayerStateCompleted AudioPlayerState = 5
+	AudioPlayerStateError     AudioPlayerState = 6
+)
+
+// AudioPlayerEventType identifies the active event variant.
+type AudioPlayerEventType int32
+
+const (
+	AudioPlayerEventStateChanged AudioPlayerEventType = 0
+	AudioPlayerEventCompleted    AudioPlayerEventType = 1
+	AudioPlayerEventFailed       AudioPlayerEventType = 2
+)
+
+// AudioPlayerEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type AudioPlayerEvent struct {
+	Type    AudioPlayerEventType
+	State   AudioPlayerState
+	Message string
+}
+
+func fromCAudioPlayerEvent(raw *C.native_audio_player_event_t) AudioPlayerEvent {
+	value := AudioPlayerEvent{Type: AudioPlayerEventType(raw._type)}
+	switch value.Type {
+	case AudioPlayerEventStateChanged:
+		value.State = AudioPlayerState(C.go_native_audio_player_event_t_state_changed_State(raw))
+	case AudioPlayerEventCompleted:
+	case AudioPlayerEventFailed:
+		value.Message = C.GoString(C.go_native_audio_player_event_t_failed_Message(raw))
+	}
+	return value
+}
+
+//export goEvent_native_audio_player_event_t
+func goEvent_native_audio_player_event_t(handle C.uintptr_t, event *C.native_audio_player_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(AudioPlayerEvent))(fromCAudioPlayerEvent(event))
+}
+
+type AudioPlayer struct{ *nativeHandle }
+
+func wrapAudioPlayer(value uint64, borrowed bool) *AudioPlayer {
+	if value == 0 {
+		return nil
+	}
+	return wrapAudioPlayerState(newNativeHandle(value, borrowed))
+}
+func wrapAudioPlayerState(state *nativeHandle) *AudioPlayer {
+	return &AudioPlayer{state}
+}
+func (ap *AudioPlayer) nativeHandleValue() uint64 {
+	if ap == nil || ap.nativeHandle == nil {
+		return 0
+	}
+	return ap.nativeHandle.nativeHandleValue()
+}
+func (ap *AudioPlayer) Release() {
+	if ap.nativeHandleValue() != 0 {
+		releaseNativeHandle(ap.nativeHandle, func(v uint64) { C.native_audio_player_free(C.native_audio_player_t(v)) })
+	}
+}
+func NewAudioPlayer() (*AudioPlayer, error) {
+	result := C.native_audio_player_create()
+	if result == 0 {
+		return nil, nativeError("NewAudioPlayer")
+	}
+	return wrapAudioPlayer(uint64(result), false), nil
+}
+func AudioPlayerIsSupported() bool {
+	result := C.native_audio_player_is_supported()
+	return bool(result)
+}
+func (ap *AudioPlayer) SetSourceFile(filePath string) error {
+	cArg0 := C.CString(filePath)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_audio_player_set_source_file(C.native_audio_player_t(ap.nativeHandleValue()), cArg0)
+	if !bool(result) {
+		return nativeError("AudioPlayer.SetSourceFile")
+	}
+	return nil
+}
+func (ap *AudioPlayer) SetSourceURL(url string) error {
+	cArg0 := C.CString(url)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_audio_player_set_source_url(C.native_audio_player_t(ap.nativeHandleValue()), cArg0)
+	if !bool(result) {
+		return nativeError("AudioPlayer.SetSourceURL")
+	}
+	return nil
+}
+func (ap *AudioPlayer) Play() error {
+	result := C.native_audio_player_play(C.native_audio_player_t(ap.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("AudioPlayer.Play")
+	}
+	return nil
+}
+func (ap *AudioPlayer) Pause() error {
+	result := C.native_audio_player_pause(C.native_audio_player_t(ap.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("AudioPlayer.Pause")
+	}
+	return nil
+}
+func (ap *AudioPlayer) Stop() error {
+	result := C.native_audio_player_stop(C.native_audio_player_t(ap.nativeHandleValue()))
+	if !bool(result) {
+		return nativeError("AudioPlayer.Stop")
+	}
+	return nil
+}
+func (ap *AudioPlayer) Seek(positionSeconds float64) error {
+	result := C.native_audio_player_seek(C.native_audio_player_t(ap.nativeHandleValue()), C.double(positionSeconds))
+	if !bool(result) {
+		return nativeError("AudioPlayer.Seek")
+	}
+	return nil
+}
+func (ap *AudioPlayer) SetVolume(volume float64) {
+	C.native_audio_player_set_volume(C.native_audio_player_t(ap.nativeHandleValue()), C.double(volume))
+}
+func (ap *AudioPlayer) Volume() float64 {
+	result := C.native_audio_player_get_volume(C.native_audio_player_t(ap.nativeHandleValue()))
+	return float64(result)
+}
+func (ap *AudioPlayer) SetPlaybackRate(rate float64) error {
+	result := C.native_audio_player_set_playback_rate(C.native_audio_player_t(ap.nativeHandleValue()), C.double(rate))
+	if !bool(result) {
+		return nativeError("AudioPlayer.SetPlaybackRate")
+	}
+	return nil
+}
+func (ap *AudioPlayer) PlaybackRate() float64 {
+	result := C.native_audio_player_get_playback_rate(C.native_audio_player_t(ap.nativeHandleValue()))
+	return float64(result)
+}
+func (ap *AudioPlayer) SetLooping(isLooping bool) {
+	C.native_audio_player_set_looping(C.native_audio_player_t(ap.nativeHandleValue()), C.bool(isLooping))
+}
+func (ap *AudioPlayer) IsLooping() bool {
+	result := C.native_audio_player_is_looping(C.native_audio_player_t(ap.nativeHandleValue()))
+	return bool(result)
+}
+func (ap *AudioPlayer) Duration() float64 {
+	result := C.native_audio_player_get_duration(C.native_audio_player_t(ap.nativeHandleValue()))
+	return float64(result)
+}
+func (ap *AudioPlayer) Position() float64 {
+	result := C.native_audio_player_get_position(C.native_audio_player_t(ap.nativeHandleValue()))
+	return float64(result)
+}
+func (ap *AudioPlayer) State() AudioPlayerState {
+	result := C.native_audio_player_get_state(C.native_audio_player_t(ap.nativeHandleValue()))
+	return AudioPlayerState(result)
+}
+func (ap *AudioPlayer) IsPlaying() bool {
+	result := C.native_audio_player_is_playing(C.native_audio_player_t(ap.nativeHandleValue()))
+	return bool(result)
+}
+func (ap *AudioPlayer) AddListener(callback func(AudioPlayerEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("AudioPlayer.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_audio_player_add_listener(C.native_audio_player_t(ap.nativeHandleValue()), C.native_audio_player_event_callback_t(C.go_get_native_audio_player_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("AudioPlayer.AddListener")
+	}
+	return ListenerID(id), nil
+}
+func (ap *AudioPlayer) RemoveListener(id ListenerID) error {
+	if !bool(C.native_audio_player_remove_listener(C.native_audio_player_t(ap.nativeHandleValue()), C.native_listener_id_t(id))) {
+		return nativeError("AudioPlayer.RemoveListener")
+	}
+	return nil
+}
+
+type MediaPlaybackState int32
+
+const (
+	MediaPlaybackStateNone      MediaPlaybackState = 0
+	MediaPlaybackStateStopped   MediaPlaybackState = 1
+	MediaPlaybackStatePaused    MediaPlaybackState = 2
+	MediaPlaybackStatePlaying   MediaPlaybackState = 3
+	MediaPlaybackStateBuffering MediaPlaybackState = 4
+)
+
+type MediaRemoteCommand int32
+
+const (
+	MediaRemoteCommandNone            MediaRemoteCommand = 0
+	MediaRemoteCommandPlay            MediaRemoteCommand = 1
+	MediaRemoteCommandPause           MediaRemoteCommand = 2
+	MediaRemoteCommandTogglePlayPause MediaRemoteCommand = 3
+	MediaRemoteCommandStop            MediaRemoteCommand = 4
+	MediaRemoteCommandNextTrack       MediaRemoteCommand = 5
+	MediaRemoteCommandPreviousTrack   MediaRemoteCommand = 6
+	MediaRemoteCommandSeekForward     MediaRemoteCommand = 7
+	MediaRemoteCommandSeekBackward    MediaRemoteCommand = 8
+	MediaRemoteCommandSeekTo          MediaRemoteCommand = 9
+)
+
+type NowPlayingMetadata struct {
+	Title           string
+	Artist          string
+	Album           string
+	DurationSeconds float64
+	ElapsedSeconds  float64
+	PlaybackRate    float64
+	Artwork         *Image
+}
+
+func fromCNowPlayingMetadata(raw C.native_now_playing_metadata_t) NowPlayingMetadata {
+	return NowPlayingMetadata{
+		Title:           C.GoString(raw.title),
+		Artist:          C.GoString(raw.artist),
+		Album:           C.GoString(raw.album),
+		DurationSeconds: float64(raw.duration_seconds),
+		ElapsedSeconds:  float64(raw.elapsed_seconds),
+		PlaybackRate:    float64(raw.playback_rate),
+		Artwork:         wrapImage(uint64(C.native_handle_retain(raw.artwork)), false),
+	}
+}
+func toCNowPlayingMetadata(value NowPlayingMetadata) (C.native_now_playing_metadata_t, func()) {
+	var raw C.native_now_playing_metadata_t
+	var cleanup []func()
+	cField0 := C.CString(value.Title)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField0)) })
+	raw.title = cField0
+	cField1 := C.CString(value.Artist)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField1)) })
+	raw.artist = cField1
+	cField2 := C.CString(value.Album)
+	cleanup = append(cleanup, func() { C.free(unsafe.Pointer(cField2)) })
+	raw.album = cField2
+	raw.duration_seconds = C.double(value.DurationSeconds)
+	raw.elapsed_seconds = C.double(value.ElapsedSeconds)
+	raw.playback_rate = C.double(value.PlaybackRate)
+	raw.artwork = C.native_image_t(value.Artwork.nativeHandleValue())
+	return raw, func() {
+		for i := len(cleanup) - 1; i >= 0; i-- {
+			cleanup[i]()
+		}
+	}
+}
+
+// MediaSessionEventType identifies the active event variant.
+type MediaSessionEventType int32
+
+const (
+	MediaSessionEventMediaRemoteCommand MediaSessionEventType = 0
+)
+
+// MediaSessionEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type MediaSessionEvent struct {
+	Type                MediaSessionEventType
+	Command             MediaRemoteCommand
+	SeekPositionSeconds float64
+}
+
+func fromCMediaSessionEvent(raw *C.native_media_session_event_t) MediaSessionEvent {
+	value := MediaSessionEvent{Type: MediaSessionEventType(raw._type)}
+	switch value.Type {
+	case MediaSessionEventMediaRemoteCommand:
+		value.Command = MediaRemoteCommand(C.go_native_media_session_event_t_media_remote_command_Command(raw))
+		value.SeekPositionSeconds = float64(C.go_native_media_session_event_t_media_remote_command_SeekPositionSeconds(raw))
+	}
+	return value
+}
+
+//export goEvent_native_media_session_event_t
+func goEvent_native_media_session_event_t(handle C.uintptr_t, event *C.native_media_session_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(MediaSessionEvent))(fromCMediaSessionEvent(event))
+}
+
+type mediaSession struct{}
+
+var MediaSession = mediaSession{}
+
+func (ms mediaSession) IsSupported() bool {
+	result := C.native_media_session_is_supported()
+	return bool(result)
+}
+func (ms mediaSession) SetMetadata(metadata NowPlayingMetadata) {
+	cArg0, cArg0Cleanup := toCNowPlayingMetadata(metadata)
+	defer cArg0Cleanup()
+	C.native_media_session_set_metadata(cArg0)
+}
+func (ms mediaSession) SetPlaybackState(state MediaPlaybackState) {
+	C.native_media_session_set_playback_state(C.native_media_playback_state_t(state))
+}
+func (ms mediaSession) PlaybackState() MediaPlaybackState {
+	result := C.native_media_session_get_playback_state()
+	return MediaPlaybackState(result)
+}
+func (ms mediaSession) SetCommandEnabled(command MediaRemoteCommand, isEnabled bool) {
+	C.native_media_session_set_command_enabled(C.native_media_remote_command_t(command), C.bool(isEnabled))
+}
+func (ms mediaSession) IsCommandEnabled(command MediaRemoteCommand) bool {
+	result := C.native_media_session_is_command_enabled(C.native_media_remote_command_t(command))
+	return bool(result)
+}
+func (ms mediaSession) SetActive(isActive bool) error {
+	result := C.native_media_session_set_active(C.bool(isActive))
+	if !bool(result) {
+		return nativeError("MediaSession.SetActive")
+	}
+	return nil
+}
+func (ms mediaSession) IsActive() bool {
+	result := C.native_media_session_is_active()
+	return bool(result)
+}
+func (ms mediaSession) Clear() {
+	C.native_media_session_clear()
+}
+func (ms mediaSession) AddListener(callback func(MediaSessionEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("MediaSession.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_media_session_add_listener(C.native_media_session_event_callback_t(C.go_get_native_media_session_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("MediaSession.AddListener")
+	}
+	return ListenerID(id), nil
+}
+func (ms mediaSession) RemoveListener(id ListenerID) error {
+	if !bool(C.native_media_session_remove_listener(C.native_listener_id_t(id))) {
+		return nativeError("MediaSession.RemoveListener")
+	}
+	return nil
+}
+
+type BleAdapterState int32
+
+const (
+	BleAdapterStateUnknown      BleAdapterState = 0
+	BleAdapterStateUnsupported  BleAdapterState = 1
+	BleAdapterStateUnauthorized BleAdapterState = 2
+	BleAdapterStatePoweredOff   BleAdapterState = 3
+	BleAdapterStatePoweredOn    BleAdapterState = 4
+)
+
+type BleConnectionState int32
+
+const (
+	BleConnectionStateDisconnected  BleConnectionState = 0
+	BleConnectionStateConnecting    BleConnectionState = 1
+	BleConnectionStateConnected     BleConnectionState = 2
+	BleConnectionStateDisconnecting BleConnectionState = 3
+)
+
+// BlePeripheralEventType identifies the active event variant.
+type BlePeripheralEventType int32
+
+const (
+	BlePeripheralEventBleConnectionStateChanged BlePeripheralEventType = 0
+	BlePeripheralEventBleCharacteristicChanged  BlePeripheralEventType = 1
+)
+
+// BlePeripheralEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type BlePeripheralEvent struct {
+	Type               BlePeripheralEventType
+	State              BleConnectionState
+	ServiceUUID        string
+	CharacteristicUUID string
+	ValueBase64        string
+}
+
+func fromCBlePeripheralEvent(raw *C.native_ble_peripheral_event_t) BlePeripheralEvent {
+	value := BlePeripheralEvent{Type: BlePeripheralEventType(raw._type)}
+	switch value.Type {
+	case BlePeripheralEventBleConnectionStateChanged:
+		value.State = BleConnectionState(C.go_native_ble_peripheral_event_t_ble_connection_state_changed_State(raw))
+	case BlePeripheralEventBleCharacteristicChanged:
+		value.ServiceUUID = C.GoString(C.go_native_ble_peripheral_event_t_ble_characteristic_changed_ServiceUuid(raw))
+		value.CharacteristicUUID = C.GoString(C.go_native_ble_peripheral_event_t_ble_characteristic_changed_CharacteristicUuid(raw))
+		value.ValueBase64 = C.GoString(C.go_native_ble_peripheral_event_t_ble_characteristic_changed_ValueBase64(raw))
+	}
+	return value
+}
+
+//export goEvent_native_ble_peripheral_event_t
+func goEvent_native_ble_peripheral_event_t(handle C.uintptr_t, event *C.native_ble_peripheral_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(BlePeripheralEvent))(fromCBlePeripheralEvent(event))
+}
+
+// BleEventType identifies the active event variant.
+type BleEventType int32
+
+const (
+	BleEventStateChanged         BleEventType = 0
+	BleEventPeripheralDiscovered BleEventType = 1
+)
+
+// BleEvent copies an event payload. Handle fields are borrowed until the callback returns.
+// Only fields belonging to Type are populated.
+type BleEvent struct {
+	Type         BleEventType
+	State        BleAdapterState
+	Peripheral   *BlePeripheral
+	Rssi         int32
+	ServiceUuids []string
+}
+
+func fromCBleEvent(raw *C.native_ble_event_t) BleEvent {
+	value := BleEvent{Type: BleEventType(raw._type)}
+	switch value.Type {
+	case BleEventStateChanged:
+		value.State = BleAdapterState(C.go_native_ble_event_t_state_changed_State(raw))
+	case BleEventPeripheralDiscovered:
+		value.Peripheral = wrapBlePeripheral(uint64(C.go_native_ble_event_t_peripheral_discovered_Peripheral(raw)), true)
+		value.Rssi = int32(C.go_native_ble_event_t_peripheral_discovered_Rssi(raw))
+		value.ServiceUuids = stringsFromC(C.go_native_ble_event_t_peripheral_discovered_ServiceUuids(raw))
+	}
+	return value
+}
+
+//export goEvent_native_ble_event_t
+func goEvent_native_ble_event_t(handle C.uintptr_t, event *C.native_ble_event_t) {
+	defer func() { _ = recover() }()
+	if event == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(BleEvent))(fromCBleEvent(event))
+}
+
+type BlePeripheral struct{ *nativeHandle }
+
+func wrapBlePeripheral(value uint64, borrowed bool) *BlePeripheral {
+	if value == 0 {
+		return nil
+	}
+	return wrapBlePeripheralState(newNativeHandle(value, borrowed))
+}
+func wrapBlePeripheralState(state *nativeHandle) *BlePeripheral {
+	return &BlePeripheral{state}
+}
+func (bp *BlePeripheral) nativeHandleValue() uint64 {
+	if bp == nil || bp.nativeHandle == nil {
+		return 0
+	}
+	return bp.nativeHandle.nativeHandleValue()
+}
+func (bp *BlePeripheral) Release() {
+	if bp.nativeHandleValue() != 0 {
+		releaseNativeHandle(bp.nativeHandle, func(v uint64) { C.native_ble_peripheral_free(C.native_ble_peripheral_t(v)) })
+	}
+}
+func (bp *BlePeripheral) Identifier() string {
+	result := C.native_ble_peripheral_get_identifier(C.native_ble_peripheral_t(bp.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (bp *BlePeripheral) Name() string {
+	result := C.native_ble_peripheral_get_name(C.native_ble_peripheral_t(bp.nativeHandleValue()))
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
+func (bp *BlePeripheral) Rssi() int32 {
+	result := C.native_ble_peripheral_get_rssi(C.native_ble_peripheral_t(bp.nativeHandleValue()))
+	return int32(result)
+}
+func (bp *BlePeripheral) ConnectionState() BleConnectionState {
+	result := C.native_ble_peripheral_get_connection_state(C.native_ble_peripheral_t(bp.nativeHandleValue()))
+	return BleConnectionState(result)
+}
+func (bp *BlePeripheral) Mtu() int32 {
+	result := C.native_ble_peripheral_get_mtu(C.native_ble_peripheral_t(bp.nativeHandleValue()))
+	return int32(result)
+}
+func (bp *BlePeripheral) Connect(callback func(bool)) {
+	var cArg0Fn C.native_ble_peripheral_connect_callback_t
+	var cArg0Data unsafe.Pointer
+	var cArg0Release C.native_release_user_data_t
+	if callback != nil {
+		cArg0Data = newCallback(callback)
+		cArg0Fn = C.native_ble_peripheral_connect_callback_t(C.go_get_native_ble_peripheral_connect_callback_t())
+		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_ble_peripheral_connect(C.native_ble_peripheral_t(bp.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
+}
+func (bp *BlePeripheral) Disconnect() {
+	C.native_ble_peripheral_disconnect(C.native_ble_peripheral_t(bp.nativeHandleValue()))
+}
+func (bp *BlePeripheral) DiscoverServices(callback func(bool, []string)) {
+	var cArg0Fn C.native_ble_peripheral_discover_services_callback_t
+	var cArg0Data unsafe.Pointer
+	var cArg0Release C.native_release_user_data_t
+	if callback != nil {
+		cArg0Data = newCallback(callback)
+		cArg0Fn = C.native_ble_peripheral_discover_services_callback_t(C.go_get_native_ble_peripheral_discover_services_callback_t())
+		cArg0Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_ble_peripheral_discover_services(C.native_ble_peripheral_t(bp.nativeHandleValue()), cArg0Fn, cArg0Data, cArg0Release)
+}
+func (bp *BlePeripheral) DiscoverCharacteristics(serviceUUID string, callback func(bool, []string)) {
+	cArg0 := C.CString(serviceUUID)
+	defer C.free(unsafe.Pointer(cArg0))
+	var cArg1Fn C.native_ble_peripheral_discover_characteristics_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if callback != nil {
+		cArg1Data = newCallback(callback)
+		cArg1Fn = C.native_ble_peripheral_discover_characteristics_callback_t(C.go_get_native_ble_peripheral_discover_characteristics_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_ble_peripheral_discover_characteristics(C.native_ble_peripheral_t(bp.nativeHandleValue()), cArg0, cArg1Fn, cArg1Data, cArg1Release)
+}
+func (bp *BlePeripheral) ReadCharacteristicBase64(serviceUUID, characteristicUUID string, callback func(bool, string)) {
+	cArg0 := C.CString(serviceUUID)
+	defer C.free(unsafe.Pointer(cArg0))
+	cArg1 := C.CString(characteristicUUID)
+	defer C.free(unsafe.Pointer(cArg1))
+	var cArg2Fn C.native_ble_peripheral_read_characteristic_base64_callback_t
+	var cArg2Data unsafe.Pointer
+	var cArg2Release C.native_release_user_data_t
+	if callback != nil {
+		cArg2Data = newCallback(callback)
+		cArg2Fn = C.native_ble_peripheral_read_characteristic_base64_callback_t(C.go_get_native_ble_peripheral_read_characteristic_base64_callback_t())
+		cArg2Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_ble_peripheral_read_characteristic_base64(C.native_ble_peripheral_t(bp.nativeHandleValue()), cArg0, cArg1, cArg2Fn, cArg2Data, cArg2Release)
+}
+func (bp *BlePeripheral) WriteCharacteristicBase64(serviceUUID, characteristicUUID, valueBase64 string, withResponse bool, callback func(bool)) {
+	cArg0 := C.CString(serviceUUID)
+	defer C.free(unsafe.Pointer(cArg0))
+	cArg1 := C.CString(characteristicUUID)
+	defer C.free(unsafe.Pointer(cArg1))
+	cArg2 := C.CString(valueBase64)
+	defer C.free(unsafe.Pointer(cArg2))
+	var cArg4Fn C.native_ble_peripheral_write_characteristic_base64_callback_t
+	var cArg4Data unsafe.Pointer
+	var cArg4Release C.native_release_user_data_t
+	if callback != nil {
+		cArg4Data = newCallback(callback)
+		cArg4Fn = C.native_ble_peripheral_write_characteristic_base64_callback_t(C.go_get_native_ble_peripheral_write_characteristic_base64_callback_t())
+		cArg4Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_ble_peripheral_write_characteristic_base64(C.native_ble_peripheral_t(bp.nativeHandleValue()), cArg0, cArg1, cArg2, C.bool(withResponse), cArg4Fn, cArg4Data, cArg4Release)
+}
+func (bp *BlePeripheral) SetCharacteristicNotification(serviceUUID, characteristicUUID string, enabled bool, callback func(bool)) {
+	cArg0 := C.CString(serviceUUID)
+	defer C.free(unsafe.Pointer(cArg0))
+	cArg1 := C.CString(characteristicUUID)
+	defer C.free(unsafe.Pointer(cArg1))
+	var cArg3Fn C.native_ble_peripheral_set_characteristic_notification_callback_t
+	var cArg3Data unsafe.Pointer
+	var cArg3Release C.native_release_user_data_t
+	if callback != nil {
+		cArg3Data = newCallback(callback)
+		cArg3Fn = C.native_ble_peripheral_set_characteristic_notification_callback_t(C.go_get_native_ble_peripheral_set_characteristic_notification_callback_t())
+		cArg3Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	C.native_ble_peripheral_set_characteristic_notification(C.native_ble_peripheral_t(bp.nativeHandleValue()), cArg0, cArg1, C.bool(enabled), cArg3Fn, cArg3Data, cArg3Release)
+}
+func (bp *BlePeripheral) AddListener(callback func(BlePeripheralEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("BlePeripheral.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_ble_peripheral_add_listener(C.native_ble_peripheral_t(bp.nativeHandleValue()), C.native_ble_peripheral_event_callback_t(C.go_get_native_ble_peripheral_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("BlePeripheral.AddListener")
+	}
+	return ListenerID(id), nil
+}
+func (bp *BlePeripheral) RemoveListener(id ListenerID) error {
+	if !bool(C.native_ble_peripheral_remove_listener(C.native_ble_peripheral_t(bp.nativeHandleValue()), C.native_listener_id_t(id))) {
+		return nativeError("BlePeripheral.RemoveListener")
+	}
+	return nil
+}
+
+type bleCentralManager struct{}
+
+var BleCentralManager = bleCentralManager{}
+
+func (bcm bleCentralManager) IsSupported() bool {
+	result := C.native_ble_central_manager_is_supported()
+	return bool(result)
+}
+func (bcm bleCentralManager) State() BleAdapterState {
+	result := C.native_ble_central_manager_get_state()
+	return BleAdapterState(result)
+}
+func (bcm bleCentralManager) StartScan(serviceUuids []string) error {
+	cArg0, cArg0Cleanup := stringsToC(serviceUuids)
+	defer cArg0Cleanup()
+	result := C.native_ble_central_manager_start_scan(cArg0)
+	if !bool(result) {
+		return nativeError("BleCentralManager.StartScan")
+	}
+	return nil
+}
+func (bcm bleCentralManager) StopScan() {
+	C.native_ble_central_manager_stop_scan()
+}
+func (bcm bleCentralManager) IsScanning() bool {
+	result := C.native_ble_central_manager_is_scanning()
+	return bool(result)
+}
+func (bcm bleCentralManager) Peripheral(identifier string) *BlePeripheral {
+	cArg0 := C.CString(identifier)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_ble_central_manager_get_peripheral(cArg0)
+	return wrapBlePeripheral(uint64(result), false)
+}
+func (bcm bleCentralManager) ConnectedPeripherals() []*BlePeripheral {
+	result := C.native_ble_central_manager_get_connected_peripherals()
+	defer C.native_ble_peripheral_list_release(&result)
+	return listBlePeripheralFromC(result, false)
+}
+func (bcm bleCentralManager) AddListener(callback func(BleEvent)) (ListenerID, error) {
+	if callback == nil {
+		return 0, invalidArgument("BleCentralManager.AddListener")
+	}
+	data := newCallback(callback)
+	id := C.native_ble_central_manager_add_listener(C.native_ble_event_callback_t(C.go_get_native_ble_event_callback_t()), data, C.native_release_user_data_t(C.go_get_release_callback()))
+	if id == 0 {
+		return 0, nativeError("BleCentralManager.AddListener")
+	}
+	return ListenerID(id), nil
+}
+func (bcm bleCentralManager) RemoveListener(id ListenerID) error {
+	if !bool(C.native_ble_central_manager_remove_listener(C.native_listener_id_t(id))) {
+		return nativeError("BleCentralManager.RemoveListener")
+	}
+	return nil
+}
+
+type BackgroundTaskID uint64
+type backgroundTaskManager struct{}
+
+var BackgroundTaskManager = backgroundTaskManager{}
+
+func (btm backgroundTaskManager) IsSupported() bool {
+	result := C.native_background_task_manager_is_supported()
+	return bool(result)
+}
+func (btm backgroundTaskManager) BeginTask(reason string, onExpiration func()) BackgroundTaskID {
+	cArg0 := C.CString(reason)
+	defer C.free(unsafe.Pointer(cArg0))
+	var cArg1Fn C.native_background_task_manager_begin_task_callback_t
+	var cArg1Data unsafe.Pointer
+	var cArg1Release C.native_release_user_data_t
+	if onExpiration != nil {
+		cArg1Data = newCallback(onExpiration)
+		cArg1Fn = C.native_background_task_manager_begin_task_callback_t(C.go_get_native_background_task_manager_begin_task_callback_t())
+		cArg1Release = C.native_release_user_data_t(C.go_get_release_callback())
+	}
+	result := C.native_background_task_manager_begin_task(cArg0, cArg1Fn, cArg1Data, cArg1Release)
+	return BackgroundTaskID(result)
+}
+func (btm backgroundTaskManager) EndTask(taskID BackgroundTaskID) error {
+	result := C.native_background_task_manager_end_task(C.native_background_task_id_t(taskID))
+	if !bool(result) {
+		return nativeError("BackgroundTaskManager.EndTask")
+	}
+	return nil
+}
+func (btm backgroundTaskManager) RemainingTimeMs(taskID BackgroundTaskID) int64 {
+	result := C.native_background_task_manager_get_remaining_time_ms(C.native_background_task_id_t(taskID))
+	return int64(result)
+}
+
 type WindowShape struct{ *nativeHandle }
 
 func wrapWindowShape(value uint64, borrowed bool) *WindowShape {
@@ -9806,6 +10656,10 @@ func (w *Window) ContentView() *View {
 	result := C.native_window_get_content_view(C.native_window_t(w.nativeHandleValue()))
 	return wrapView(uint64(result), false)
 }
+func (w *Window) CaptureContentImage() *Image {
+	result := C.native_window_capture_content_image(C.native_window_t(w.nativeHandleValue()))
+	return wrapImage(uint64(result), false)
+}
 func (w *Window) Focus() {
 	C.native_window_focus(C.native_window_t(w.nativeHandleValue()))
 }
@@ -12476,6 +13330,22 @@ const (
 	SystemSessionChangeReasonRemoteControl     SystemSessionChangeReason = 9
 )
 
+type ApplicationLifecyclePhase int32
+
+const (
+	ApplicationLifecyclePhaseActive     ApplicationLifecyclePhase = 0
+	ApplicationLifecyclePhaseInactive   ApplicationLifecyclePhase = 1
+	ApplicationLifecyclePhaseBackground ApplicationLifecyclePhase = 2
+)
+
+type MemoryPressureLevel int32
+
+const (
+	MemoryPressureLevelModerate MemoryPressureLevel = 0
+	MemoryPressureLevelLow      MemoryPressureLevel = 1
+	MemoryPressureLevelCritical MemoryPressureLevel = 2
+)
+
 type ApplicationMetadata struct {
 	Identifier string
 	Name       string
@@ -12552,6 +13422,9 @@ const (
 	ApplicationEventSystemSessionChanged         ApplicationEventType = 9
 	ApplicationEventRunningApplicationLaunched   ApplicationEventType = 10
 	ApplicationEventRunningApplicationTerminated ApplicationEventType = 11
+	ApplicationEventLifecyclePhaseChanged        ApplicationEventType = 12
+	ApplicationEventMemoryWarning                ApplicationEventType = 13
+	ApplicationEventLocaleChanged                ApplicationEventType = 14
 )
 
 // ApplicationEvent copies an event payload. Handle fields are borrowed until the callback returns.
@@ -12568,6 +13441,9 @@ type ApplicationEvent struct {
 	SessionChangeReason SystemSessionChangeReason
 	SessionID           int32
 	Application         *RunningApplication
+	Phase               ApplicationLifecyclePhase
+	Level               MemoryPressureLevel
+	Locale              string
 }
 
 func fromCApplicationEvent(raw *C.native_application_event_t) ApplicationEvent {
@@ -12596,6 +13472,12 @@ func fromCApplicationEvent(raw *C.native_application_event_t) ApplicationEvent {
 		value.Application = wrapRunningApplication(uint64(C.go_native_application_event_t_running_application_launched_Application(raw)), true)
 	case ApplicationEventRunningApplicationTerminated:
 		value.Application = wrapRunningApplication(uint64(C.go_native_application_event_t_running_application_terminated_Application(raw)), true)
+	case ApplicationEventLifecyclePhaseChanged:
+		value.Phase = ApplicationLifecyclePhase(C.go_native_application_event_t_lifecycle_phase_changed_Phase(raw))
+	case ApplicationEventMemoryWarning:
+		value.Level = MemoryPressureLevel(C.go_native_application_event_t_memory_warning_Level(raw))
+	case ApplicationEventLocaleChanged:
+		value.Locale = C.GoString(C.go_native_application_event_t_locale_changed_Locale(raw))
 	}
 	return value
 }
@@ -12754,6 +13636,10 @@ func (a application) IsActive() bool {
 	result := C.native_application_is_active()
 	return bool(result)
 }
+func (a application) LifecyclePhase() ApplicationLifecyclePhase {
+	result := C.native_application_get_lifecycle_phase()
+	return ApplicationLifecyclePhase(result)
+}
 func (a application) Deactivate() error {
 	result := C.native_application_deactivate()
 	if !bool(result) {
@@ -12784,6 +13670,11 @@ func (a application) SetBadgeLabel(label string) error {
 	}
 	return nil
 }
+func (a application) BadgeLabel() string {
+	result := C.native_application_get_badge_label()
+	defer C.free_c_str(result)
+	return C.GoString(result)
+}
 func (a application) SetBrightness(brightness Brightness) error {
 	result := C.native_application_set_brightness(C.native_brightness_t(brightness))
 	if !bool(result) {
@@ -12794,6 +13685,11 @@ func (a application) SetBrightness(brightness Brightness) error {
 func (a application) SystemBrightness() Brightness {
 	result := C.native_application_get_system_brightness()
 	return Brightness(result)
+}
+func (a application) SystemLocale() string {
+	result := C.native_application_get_system_locale()
+	defer C.free_c_str(result)
+	return C.GoString(result)
 }
 func (a application) SetMenuBar(menu *Menu) error {
 	result := C.native_application_set_menu_bar(C.native_menu_t(menu.nativeHandleValue()))
@@ -12873,6 +13769,13 @@ func listBarcodeFromC(raw C.native_barcode_list_t, borrowed bool) []*Barcode {
 	result := make([]*Barcode, int(raw.count))
 	for i, handle := range unsafe.Slice(raw.barcodes, int(raw.count)) {
 		result[i] = wrapBarcode(uint64(handle), borrowed)
+	}
+	return result
+}
+func listBlePeripheralFromC(raw C.native_ble_peripheral_list_t, borrowed bool) []*BlePeripheral {
+	result := make([]*BlePeripheral, int(raw.count))
+	for i, handle := range unsafe.Slice(raw.ble_peripherals, int(raw.count)) {
+		result[i] = wrapBlePeripheral(uint64(handle), borrowed)
 	}
 	return result
 }
@@ -12963,6 +13866,12 @@ func goCall_native_audio_capturer_set_pcm_callback_t(handle C.uintptr_t, arg0 C.
 	accept = true
 }
 
+//export goCall_native_background_task_manager_begin_task_callback_t
+func goCall_native_background_task_manager_begin_task_callback_t(handle C.uintptr_t) {
+	defer func() { _ = recover() }()
+	cgo.Handle(handle).Value().(func())()
+}
+
 //export goCall_native_barcode_scanner_detect_in_image_callback_t
 func goCall_native_barcode_scanner_detect_in_image_callback_t(handle C.uintptr_t, arg0 C.native_barcode_scan_session_t, delivery C.native_event_delivery_t) {
 	accept := false
@@ -13012,6 +13921,78 @@ func goCall_native_biometric_auth_authenticate_callback_t(handle C.uintptr_t, ar
 	}
 	cgo.Handle(handle).Value().(func(BiometricAuthResult))(fromCBiometricAuthResult(*(*C.native_biometric_auth_result_t)(arg0)))
 	accept = true
+}
+
+//export goCall_native_ble_peripheral_connect_callback_t
+func goCall_native_ble_peripheral_connect_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	defer func() { _ = recover() }()
+	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
+//export goCall_native_ble_peripheral_discover_characteristics_callback_t
+func goCall_native_ble_peripheral_discover_characteristics_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	if arg1 == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(bool, []string))(bool(arg0), stringsFromC(*(*C.native_string_list_t)(arg1)))
+	accept = true
+}
+
+//export goCall_native_ble_peripheral_discover_services_callback_t
+func goCall_native_ble_peripheral_discover_services_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	if arg1 == nil {
+		return
+	}
+	cgo.Handle(handle).Value().(func(bool, []string))(bool(arg0), stringsFromC(*(*C.native_string_list_t)(arg1)))
+	accept = true
+}
+
+//export goCall_native_ble_peripheral_read_characteristic_base64_callback_t
+func goCall_native_ble_peripheral_read_characteristic_base64_callback_t(handle C.uintptr_t, arg0 C.bool, arg1 unsafe.Pointer, delivery C.native_event_delivery_t) {
+	accept := false
+	defer func() {
+		if r := recover(); r != nil {
+			accept = false
+		}
+		C.native_event_delivery_complete(delivery, C.bool(accept))
+	}()
+	if !bool(C.native_event_delivery_is_active(delivery)) {
+		return
+	}
+	cgo.Handle(handle).Value().(func(bool, string))(bool(arg0), C.GoString((*C.char)(arg1)))
+	accept = true
+}
+
+//export goCall_native_ble_peripheral_set_characteristic_notification_callback_t
+func goCall_native_ble_peripheral_set_characteristic_notification_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	defer func() { _ = recover() }()
+	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
+}
+
+//export goCall_native_ble_peripheral_write_characteristic_base64_callback_t
+func goCall_native_ble_peripheral_write_characteristic_base64_callback_t(handle C.uintptr_t, arg0 C.bool) {
+	defer func() { _ = recover() }()
+	cgo.Handle(handle).Value().(func(bool))(bool(arg0))
 }
 
 //export goCall_native_checkbox_set_changed_handler_callback_t

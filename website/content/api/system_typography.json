@@ -91,7 +91,7 @@
             "notes": [
               {
                 "kind": "note",
-                "text": "Platform availability:\n- macOS: ✅ Fully supported - AppKit NSFont & NSControlSize metrics\n- Windows: ✅ Fully supported - Win32 NonClientMetrics & Accessibility scale\n- Linux: ✅ Fully supported - GTK Settings / Pango defaults\n- Android: ❌ Not implemented - Returns false\n- iOS: ❌ Not implemented - Returns false\n- OpenHarmony: ❌ Not implemented - Returns false"
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - AppKit NSFont & NSControlSize metrics\n- Windows: ✅ Fully supported - Win32 NonClientMetrics & Accessibility scale\n- Linux: ✅ Fully supported - GTK Settings / Pango defaults\n- Android: ✅ Supported - Reads Configuration.fontScale, fontWeightAdjustment, DisplayMetrics.density, and observes Configuration changes\n- iOS: ✅ Fully supported - Reads UIFont preferredFontForTextStyle, UIFontMetrics Dynamic Type scale, and observes UIContentSizeCategoryDidChangeNotification\n- OpenHarmony: ✅ Supported - Reads context.config.fontSizeScale, primary display density, and observes onConfigurationUpdate"
               }
             ]
           },

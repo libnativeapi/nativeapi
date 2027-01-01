@@ -780,6 +780,25 @@ typedef native_protocol_handler_event_callback_t_async =
       >
     >;
 
+enum native_device_form_factor_t {
+  NATIVE_DEVICE_FORM_FACTOR_UNKNOWN(0),
+  NATIVE_DEVICE_FORM_FACTOR_DESKTOP(1),
+  NATIVE_DEVICE_FORM_FACTOR_PHONE(2),
+  NATIVE_DEVICE_FORM_FACTOR_TABLET(3),
+  NATIVE_DEVICE_FORM_FACTOR_FOLDABLE(4),
+  NATIVE_DEVICE_FORM_FACTOR_WEARABLE(5),
+  NATIVE_DEVICE_FORM_FACTOR_TV(6);
+
+  final int value;
+  const native_device_form_factor_t(this.value);
+  static native_device_form_factor_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_device_form_factor_t: $value',
+    ),
+  );
+}
+
 enum native_network_connectivity_t {
   NATIVE_NETWORK_CONNECTIVITY_UNKNOWN(0),
   NATIVE_NETWORK_CONNECTIVITY_NONE(1),
@@ -2858,6 +2877,547 @@ typedef native_audio_capture_event_callback_t_async =
         )
       >
     >;
+
+enum native_audio_session_category_t {
+  NATIVE_AUDIO_SESSION_CATEGORY_AMBIENT(0),
+  NATIVE_AUDIO_SESSION_CATEGORY_PLAYBACK(1),
+  NATIVE_AUDIO_SESSION_CATEGORY_RECORD(2),
+  NATIVE_AUDIO_SESSION_CATEGORY_PLAY_AND_RECORD(3),
+  NATIVE_AUDIO_SESSION_CATEGORY_VOICE_PROMPT(4);
+
+  final int value;
+  const native_audio_session_category_t(this.value);
+  static native_audio_session_category_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_audio_session_category_t: $value',
+        ),
+      );
+}
+
+enum native_audio_route_t {
+  NATIVE_AUDIO_ROUTE_UNKNOWN(0),
+  NATIVE_AUDIO_ROUTE_BUILT_IN_EARPIECE(1),
+  NATIVE_AUDIO_ROUTE_BUILT_IN_SPEAKER(2),
+  NATIVE_AUDIO_ROUTE_WIRED_HEADSET(3),
+  NATIVE_AUDIO_ROUTE_BLUETOOTH(4),
+  NATIVE_AUDIO_ROUTE_USB(5),
+  NATIVE_AUDIO_ROUTE_EXTERNAL(6);
+
+  final int value;
+  const native_audio_route_t(this.value);
+  static native_audio_route_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () =>
+        throw ArgumentError('Unknown value for native_audio_route_t: $value'),
+  );
+}
+
+enum native_audio_interruption_type_t {
+  NATIVE_AUDIO_INTERRUPTION_TYPE_ENDED(0),
+  NATIVE_AUDIO_INTERRUPTION_TYPE_BEGAN(1);
+
+  final int value;
+  const native_audio_interruption_type_t(this.value);
+  static native_audio_interruption_type_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_audio_interruption_type_t: $value',
+        ),
+      );
+}
+
+enum native_audio_route_change_reason_t {
+  NATIVE_AUDIO_ROUTE_CHANGE_REASON_UNKNOWN(0),
+  NATIVE_AUDIO_ROUTE_CHANGE_REASON_NEW_DEVICE_AVAILABLE(1),
+  NATIVE_AUDIO_ROUTE_CHANGE_REASON_OLD_DEVICE_UNAVAILABLE(2),
+  NATIVE_AUDIO_ROUTE_CHANGE_REASON_CATEGORY_CHANGE(3),
+  NATIVE_AUDIO_ROUTE_CHANGE_REASON_OVERRIDE(4);
+
+  final int value;
+  const native_audio_route_change_reason_t(this.value);
+  static native_audio_route_change_reason_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_audio_route_change_reason_t: $value',
+        ),
+      );
+}
+
+enum native_audio_session_event_type_t {
+  NATIVE_AUDIO_SESSION_EVENT_TYPE_INTERRUPTED(0),
+  NATIVE_AUDIO_SESSION_EVENT_TYPE_ROUTE_CHANGED(1);
+
+  final int value;
+  const native_audio_session_event_type_t(this.value);
+  static native_audio_session_event_type_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_audio_session_event_type_t: $value',
+        ),
+      );
+}
+
+final class native_audio_session_event_t extends Struct {
+  @UnsignedInt()
+  external int typeAsInt;
+  native_audio_session_event_type_t get type =>
+      native_audio_session_event_type_t.fromValue(typeAsInt);
+  set type(native_audio_session_event_type_t value) => typeAsInt = value.value;
+  external _native_audio_session_event_data_t data;
+}
+
+final class _native_audio_session_event_data_t extends Union {
+  external _native_audio_session_event_interrupted_t interrupted;
+  external _native_audio_session_event_route_changed_t route_changed;
+}
+
+final class _native_audio_session_event_interrupted_t extends Struct {
+  @UnsignedInt()
+  external int interruption_typeAsInt;
+  native_audio_interruption_type_t get interruption_type =>
+      native_audio_interruption_type_t.fromValue(interruption_typeAsInt);
+  set interruption_type(native_audio_interruption_type_t value) =>
+      interruption_typeAsInt = value.value;
+  @Bool()
+  external bool should_resume;
+}
+
+final class _native_audio_session_event_route_changed_t extends Struct {
+  @UnsignedInt()
+  external int reasonAsInt;
+  native_audio_route_change_reason_t get reason =>
+      native_audio_route_change_reason_t.fromValue(reasonAsInt);
+  set reason(native_audio_route_change_reason_t value) =>
+      reasonAsInt = value.value;
+  @UnsignedInt()
+  external int current_routeAsInt;
+  native_audio_route_t get current_route =>
+      native_audio_route_t.fromValue(current_routeAsInt);
+  set current_route(native_audio_route_t value) =>
+      current_routeAsInt = value.value;
+}
+
+typedef native_audio_session_event_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(Pointer<native_audio_session_event_t>, Pointer<Void>)
+      >
+    >;
+typedef native_audio_session_event_callback_t_async =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_audio_session_event_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+
+enum native_audio_player_state_t {
+  NATIVE_AUDIO_PLAYER_STATE_IDLE(0),
+  NATIVE_AUDIO_PLAYER_STATE_LOADING(1),
+  NATIVE_AUDIO_PLAYER_STATE_READY(2),
+  NATIVE_AUDIO_PLAYER_STATE_PLAYING(3),
+  NATIVE_AUDIO_PLAYER_STATE_PAUSED(4),
+  NATIVE_AUDIO_PLAYER_STATE_COMPLETED(5),
+  NATIVE_AUDIO_PLAYER_STATE_ERROR(6);
+
+  final int value;
+  const native_audio_player_state_t(this.value);
+  static native_audio_player_state_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_audio_player_state_t: $value',
+    ),
+  );
+}
+
+typedef native_audio_player_t = Uint64;
+const int NATIVE_INVALID_AUDIO_PLAYER = 0;
+
+enum native_audio_player_event_type_t {
+  NATIVE_AUDIO_PLAYER_EVENT_TYPE_STATE_CHANGED(0),
+  NATIVE_AUDIO_PLAYER_EVENT_TYPE_COMPLETED(1),
+  NATIVE_AUDIO_PLAYER_EVENT_TYPE_FAILED(2);
+
+  final int value;
+  const native_audio_player_event_type_t(this.value);
+  static native_audio_player_event_type_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_audio_player_event_type_t: $value',
+        ),
+      );
+}
+
+final class native_audio_player_event_t extends Struct {
+  @UnsignedInt()
+  external int typeAsInt;
+  native_audio_player_event_type_t get type =>
+      native_audio_player_event_type_t.fromValue(typeAsInt);
+  set type(native_audio_player_event_type_t value) => typeAsInt = value.value;
+  external _native_audio_player_event_data_t data;
+}
+
+final class _native_audio_player_event_data_t extends Union {
+  external _native_audio_player_event_state_changed_t state_changed;
+  external _native_audio_player_event_failed_t failed;
+}
+
+final class _native_audio_player_event_state_changed_t extends Struct {
+  @UnsignedInt()
+  external int stateAsInt;
+  native_audio_player_state_t get state =>
+      native_audio_player_state_t.fromValue(stateAsInt);
+  set state(native_audio_player_state_t value) => stateAsInt = value.value;
+}
+
+final class _native_audio_player_event_failed_t extends Struct {
+  external Pointer<Char> message;
+}
+
+typedef native_audio_player_event_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(Pointer<native_audio_player_event_t>, Pointer<Void>)
+      >
+    >;
+typedef native_audio_player_event_callback_t_async =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_audio_player_event_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+
+enum native_media_playback_state_t {
+  NATIVE_MEDIA_PLAYBACK_STATE_NONE(0),
+  NATIVE_MEDIA_PLAYBACK_STATE_STOPPED(1),
+  NATIVE_MEDIA_PLAYBACK_STATE_PAUSED(2),
+  NATIVE_MEDIA_PLAYBACK_STATE_PLAYING(3),
+  NATIVE_MEDIA_PLAYBACK_STATE_BUFFERING(4);
+
+  final int value;
+  const native_media_playback_state_t(this.value);
+  static native_media_playback_state_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_media_playback_state_t: $value',
+        ),
+      );
+}
+
+enum native_media_remote_command_t {
+  NATIVE_MEDIA_REMOTE_COMMAND_NONE(0),
+  NATIVE_MEDIA_REMOTE_COMMAND_PLAY(1),
+  NATIVE_MEDIA_REMOTE_COMMAND_PAUSE(2),
+  NATIVE_MEDIA_REMOTE_COMMAND_TOGGLE_PLAY_PAUSE(3),
+  NATIVE_MEDIA_REMOTE_COMMAND_STOP(4),
+  NATIVE_MEDIA_REMOTE_COMMAND_NEXT_TRACK(5),
+  NATIVE_MEDIA_REMOTE_COMMAND_PREVIOUS_TRACK(6),
+  NATIVE_MEDIA_REMOTE_COMMAND_SEEK_FORWARD(7),
+  NATIVE_MEDIA_REMOTE_COMMAND_SEEK_BACKWARD(8),
+  NATIVE_MEDIA_REMOTE_COMMAND_SEEK_TO(9);
+
+  final int value;
+  const native_media_remote_command_t(this.value);
+  static native_media_remote_command_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_media_remote_command_t: $value',
+        ),
+      );
+}
+
+final class native_now_playing_metadata_t extends Struct {
+  external Pointer<Char> title;
+  external Pointer<Char> artist;
+  external Pointer<Char> album;
+  @Double()
+  external double duration_seconds;
+  @Double()
+  external double elapsed_seconds;
+  @Double()
+  external double playback_rate;
+  @native_image_t()
+  external int artwork;
+}
+
+enum native_media_session_event_type_t {
+  NATIVE_MEDIA_SESSION_EVENT_TYPE_MEDIA_REMOTE_COMMAND(0);
+
+  final int value;
+  const native_media_session_event_type_t(this.value);
+  static native_media_session_event_type_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_media_session_event_type_t: $value',
+        ),
+      );
+}
+
+final class native_media_session_event_t extends Struct {
+  @UnsignedInt()
+  external int typeAsInt;
+  native_media_session_event_type_t get type =>
+      native_media_session_event_type_t.fromValue(typeAsInt);
+  set type(native_media_session_event_type_t value) => typeAsInt = value.value;
+  external _native_media_session_event_data_t data;
+}
+
+final class _native_media_session_event_data_t extends Union {
+  external _native_media_session_event_media_remote_command_t
+  media_remote_command;
+}
+
+final class _native_media_session_event_media_remote_command_t extends Struct {
+  @UnsignedInt()
+  external int commandAsInt;
+  native_media_remote_command_t get command =>
+      native_media_remote_command_t.fromValue(commandAsInt);
+  set command(native_media_remote_command_t value) =>
+      commandAsInt = value.value;
+  @Double()
+  external double seek_position_seconds;
+}
+
+typedef native_media_session_event_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(Pointer<native_media_session_event_t>, Pointer<Void>)
+      >
+    >;
+typedef native_media_session_event_callback_t_async =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_media_session_event_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+
+enum native_ble_adapter_state_t {
+  NATIVE_BLE_ADAPTER_STATE_UNKNOWN(0),
+  NATIVE_BLE_ADAPTER_STATE_UNSUPPORTED(1),
+  NATIVE_BLE_ADAPTER_STATE_UNAUTHORIZED(2),
+  NATIVE_BLE_ADAPTER_STATE_POWERED_OFF(3),
+  NATIVE_BLE_ADAPTER_STATE_POWERED_ON(4);
+
+  final int value;
+  const native_ble_adapter_state_t(this.value);
+  static native_ble_adapter_state_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_ble_adapter_state_t: $value',
+    ),
+  );
+}
+
+enum native_ble_connection_state_t {
+  NATIVE_BLE_CONNECTION_STATE_DISCONNECTED(0),
+  NATIVE_BLE_CONNECTION_STATE_CONNECTING(1),
+  NATIVE_BLE_CONNECTION_STATE_CONNECTED(2),
+  NATIVE_BLE_CONNECTION_STATE_DISCONNECTING(3);
+
+  final int value;
+  const native_ble_connection_state_t(this.value);
+  static native_ble_connection_state_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_ble_connection_state_t: $value',
+        ),
+      );
+}
+
+typedef native_ble_peripheral_connect_callback_t =
+    Pointer<NativeFunction<Void Function(Bool, Pointer<Void>)>>;
+typedef native_ble_peripheral_discover_services_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Bool,
+          Pointer<native_string_list_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+typedef native_ble_peripheral_discover_characteristics_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Bool,
+          Pointer<native_string_list_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+typedef native_ble_peripheral_read_characteristic_base64_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Bool,
+          Pointer<Char>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+typedef native_ble_peripheral_write_characteristic_base64_callback_t =
+    Pointer<NativeFunction<Void Function(Bool, Pointer<Void>)>>;
+typedef native_ble_peripheral_set_characteristic_notification_callback_t =
+    Pointer<NativeFunction<Void Function(Bool, Pointer<Void>)>>;
+typedef native_ble_peripheral_t = Uint64;
+const int NATIVE_INVALID_BLE_PERIPHERAL = 0;
+
+final class native_ble_peripheral_list_t extends Struct {
+  external Pointer<native_ble_peripheral_t> ble_peripherals;
+  @Long()
+  external int count;
+}
+
+enum native_ble_peripheral_event_type_t {
+  NATIVE_BLE_PERIPHERAL_EVENT_TYPE_BLE_CONNECTION_STATE_CHANGED(0),
+  NATIVE_BLE_PERIPHERAL_EVENT_TYPE_BLE_CHARACTERISTIC_CHANGED(1);
+
+  final int value;
+  const native_ble_peripheral_event_type_t(this.value);
+  static native_ble_peripheral_event_type_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_ble_peripheral_event_type_t: $value',
+        ),
+      );
+}
+
+final class native_ble_peripheral_event_t extends Struct {
+  @UnsignedInt()
+  external int typeAsInt;
+  native_ble_peripheral_event_type_t get type =>
+      native_ble_peripheral_event_type_t.fromValue(typeAsInt);
+  set type(native_ble_peripheral_event_type_t value) => typeAsInt = value.value;
+  external _native_ble_peripheral_event_data_t data;
+}
+
+final class _native_ble_peripheral_event_data_t extends Union {
+  external _native_ble_peripheral_event_ble_connection_state_changed_t
+  ble_connection_state_changed;
+  external _native_ble_peripheral_event_ble_characteristic_changed_t
+  ble_characteristic_changed;
+}
+
+final class _native_ble_peripheral_event_ble_connection_state_changed_t
+    extends Struct {
+  @UnsignedInt()
+  external int stateAsInt;
+  native_ble_connection_state_t get state =>
+      native_ble_connection_state_t.fromValue(stateAsInt);
+  set state(native_ble_connection_state_t value) => stateAsInt = value.value;
+}
+
+final class _native_ble_peripheral_event_ble_characteristic_changed_t
+    extends Struct {
+  external Pointer<Char> service_uuid;
+  external Pointer<Char> characteristic_uuid;
+  external Pointer<Char> value_base64;
+}
+
+typedef native_ble_peripheral_event_callback_t =
+    Pointer<
+      NativeFunction<
+        Void Function(Pointer<native_ble_peripheral_event_t>, Pointer<Void>)
+      >
+    >;
+typedef native_ble_peripheral_event_callback_t_async =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_ble_peripheral_event_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+
+enum native_ble_event_type_t {
+  NATIVE_BLE_EVENT_TYPE_STATE_CHANGED(0),
+  NATIVE_BLE_EVENT_TYPE_PERIPHERAL_DISCOVERED(1);
+
+  final int value;
+  const native_ble_event_type_t(this.value);
+  static native_ble_event_type_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_ble_event_type_t: $value',
+    ),
+  );
+}
+
+final class native_ble_event_t extends Struct {
+  @UnsignedInt()
+  external int typeAsInt;
+  native_ble_event_type_t get type =>
+      native_ble_event_type_t.fromValue(typeAsInt);
+  set type(native_ble_event_type_t value) => typeAsInt = value.value;
+  external _native_ble_event_data_t data;
+}
+
+final class _native_ble_event_data_t extends Union {
+  external _native_ble_event_state_changed_t state_changed;
+  external _native_ble_event_peripheral_discovered_t peripheral_discovered;
+}
+
+final class _native_ble_event_state_changed_t extends Struct {
+  @UnsignedInt()
+  external int stateAsInt;
+  native_ble_adapter_state_t get state =>
+      native_ble_adapter_state_t.fromValue(stateAsInt);
+  set state(native_ble_adapter_state_t value) => stateAsInt = value.value;
+}
+
+final class _native_ble_event_peripheral_discovered_t extends Struct {
+  @native_ble_peripheral_t()
+  external int peripheral;
+  @Int()
+  external int rssi;
+  external native_string_list_t service_uuids;
+}
+
+typedef native_ble_event_callback_t =
+    Pointer<
+      NativeFunction<Void Function(Pointer<native_ble_event_t>, Pointer<Void>)>
+    >;
+typedef native_ble_event_callback_t_async =
+    Pointer<
+      NativeFunction<
+        Void Function(
+          Pointer<native_ble_event_t>,
+          native_event_delivery_t,
+          Pointer<Void>,
+        )
+      >
+    >;
+typedef native_background_task_id_t = UnsignedLongLong;
+typedef native_background_task_manager_begin_task_callback_t =
+    Pointer<NativeFunction<Void Function(Pointer<Void>)>>;
 typedef native_window_shape_t = Uint64;
 const int NATIVE_INVALID_WINDOW_SHAPE = 0;
 typedef native_window_shadow_t = Uint64;
@@ -4978,6 +5538,38 @@ enum native_system_session_change_reason_t {
       );
 }
 
+enum native_application_lifecycle_phase_t {
+  NATIVE_APPLICATION_LIFECYCLE_PHASE_ACTIVE(0),
+  NATIVE_APPLICATION_LIFECYCLE_PHASE_INACTIVE(1),
+  NATIVE_APPLICATION_LIFECYCLE_PHASE_BACKGROUND(2);
+
+  final int value;
+  const native_application_lifecycle_phase_t(this.value);
+  static native_application_lifecycle_phase_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_application_lifecycle_phase_t: $value',
+        ),
+      );
+}
+
+enum native_memory_pressure_level_t {
+  NATIVE_MEMORY_PRESSURE_LEVEL_MODERATE(0),
+  NATIVE_MEMORY_PRESSURE_LEVEL_LOW(1),
+  NATIVE_MEMORY_PRESSURE_LEVEL_CRITICAL(2);
+
+  final int value;
+  const native_memory_pressure_level_t(this.value);
+  static native_memory_pressure_level_t fromValue(int value) =>
+      values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => throw ArgumentError(
+          'Unknown value for native_memory_pressure_level_t: $value',
+        ),
+      );
+}
+
 final class native_application_metadata_t extends Struct {
   external Pointer<Char> identifier;
   external Pointer<Char> name;
@@ -5013,7 +5605,10 @@ enum native_application_event_type_t {
   NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_SHUTDOWN(8),
   NATIVE_APPLICATION_EVENT_TYPE_SYSTEM_SESSION_CHANGED(9),
   NATIVE_APPLICATION_EVENT_TYPE_RUNNING_APPLICATION_LAUNCHED(10),
-  NATIVE_APPLICATION_EVENT_TYPE_RUNNING_APPLICATION_TERMINATED(11);
+  NATIVE_APPLICATION_EVENT_TYPE_RUNNING_APPLICATION_TERMINATED(11),
+  NATIVE_APPLICATION_EVENT_TYPE_LIFECYCLE_PHASE_CHANGED(12),
+  NATIVE_APPLICATION_EVENT_TYPE_MEMORY_WARNING(13),
+  NATIVE_APPLICATION_EVENT_TYPE_LOCALE_CHANGED(14);
 
   final int value;
   const native_application_event_type_t(this.value);
@@ -5049,6 +5644,10 @@ final class _native_application_event_data_t extends Union {
   running_application_launched;
   external _native_application_event_running_application_terminated_t
   running_application_terminated;
+  external _native_application_event_lifecycle_phase_changed_t
+  lifecycle_phase_changed;
+  external _native_application_event_memory_warning_t memory_warning;
+  external _native_application_event_locale_changed_t locale_changed;
 }
 
 final class _native_application_event_exiting_t extends Struct {
@@ -5112,6 +5711,27 @@ final class _native_application_event_running_application_terminated_t
     extends Struct {
   @native_running_application_t()
   external int application;
+}
+
+final class _native_application_event_lifecycle_phase_changed_t extends Struct {
+  @UnsignedInt()
+  external int phaseAsInt;
+  native_application_lifecycle_phase_t get phase =>
+      native_application_lifecycle_phase_t.fromValue(phaseAsInt);
+  set phase(native_application_lifecycle_phase_t value) =>
+      phaseAsInt = value.value;
+}
+
+final class _native_application_event_memory_warning_t extends Struct {
+  @UnsignedInt()
+  external int levelAsInt;
+  native_memory_pressure_level_t get level =>
+      native_memory_pressure_level_t.fromValue(levelAsInt);
+  set level(native_memory_pressure_level_t value) => levelAsInt = value.value;
+}
+
+final class _native_application_event_locale_changed_t extends Struct {
+  external Pointer<Char> locale;
 }
 
 typedef native_application_event_callback_t =
@@ -5935,6 +6555,14 @@ external Pointer<Char> native_device_info_get_manufacturer();
 external Pointer<Char> native_device_info_get_os_name();
 @Native<Pointer<Char> Function()>()
 external Pointer<Char> native_device_info_get_os_version();
+@Native<Int Function()>()
+external int native_device_info_get_os_api_level();
+@Native<UnsignedInt Function()>(symbol: 'native_device_info_get_form_factor')
+external int _native_device_info_get_form_factor();
+native_device_form_factor_t native_device_info_get_form_factor() =>
+    native_device_form_factor_t.fromValue(
+      _native_device_info_get_form_factor(),
+    );
 @Native<Pointer<Char> Function()>()
 external Pointer<Char> native_device_info_get_kernel_version();
 @Native<Pointer<Char> Function()>()
@@ -7715,6 +8343,464 @@ external bool native_audio_capturer_remove_listener(
   int audio_capturer,
   int listener_id,
 );
+@Native<Bool Function()>()
+external bool native_audio_session_is_supported();
+@Native<Bool Function(UnsignedInt, Bool)>(
+  symbol: 'native_audio_session_configure',
+)
+external bool _native_audio_session_configure(int category, bool duck_others);
+bool native_audio_session_configure(
+  native_audio_session_category_t category,
+  bool duck_others,
+) => _native_audio_session_configure(category.value, duck_others);
+@Native<UnsignedInt Function()>(symbol: 'native_audio_session_get_category')
+external int _native_audio_session_get_category();
+native_audio_session_category_t native_audio_session_get_category() =>
+    native_audio_session_category_t.fromValue(
+      _native_audio_session_get_category(),
+    );
+@Native<Bool Function(Bool)>()
+external bool native_audio_session_set_active(bool is_active);
+@Native<Bool Function()>()
+external bool native_audio_session_is_active();
+@Native<Bool Function(Bool)>()
+external bool native_audio_session_set_speakerphone_on(bool is_speakerphone_on);
+@Native<Bool Function()>()
+external bool native_audio_session_is_speakerphone_on();
+@Native<UnsignedInt Function()>(
+  symbol: 'native_audio_session_get_current_route',
+)
+external int _native_audio_session_get_current_route();
+native_audio_route_t native_audio_session_get_current_route() =>
+    native_audio_route_t.fromValue(_native_audio_session_get_current_route());
+@Native<
+  native_listener_id_t Function(
+    native_audio_session_event_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_audio_session_add_listener(
+  native_audio_session_event_callback_t callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<
+  native_listener_id_t Function(
+    native_audio_session_event_callback_t_async,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_audio_session_add_listener_async(
+  native_audio_session_event_callback_t_async callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<Bool Function(native_listener_id_t)>()
+external bool native_audio_session_remove_listener(int listener_id);
+@Native<native_audio_player_t Function()>()
+external int native_audio_player_create();
+@Native<Bool Function()>()
+external bool native_audio_player_is_supported();
+@Native<Bool Function(native_audio_player_t, Pointer<Char>)>()
+external bool native_audio_player_set_source_file(
+  int audio_player,
+  Pointer<Char> file_path,
+);
+@Native<Bool Function(native_audio_player_t, Pointer<Char>)>()
+external bool native_audio_player_set_source_url(
+  int audio_player,
+  Pointer<Char> url,
+);
+@Native<Bool Function(native_audio_player_t)>()
+external bool native_audio_player_play(int audio_player);
+@Native<Bool Function(native_audio_player_t)>()
+external bool native_audio_player_pause(int audio_player);
+@Native<Bool Function(native_audio_player_t)>()
+external bool native_audio_player_stop(int audio_player);
+@Native<Bool Function(native_audio_player_t, Double)>()
+external bool native_audio_player_seek(
+  int audio_player,
+  double position_seconds,
+);
+@Native<Void Function(native_audio_player_t, Double)>()
+external void native_audio_player_set_volume(int audio_player, double volume);
+@Native<Double Function(native_audio_player_t)>()
+external double native_audio_player_get_volume(int audio_player);
+@Native<Bool Function(native_audio_player_t, Double)>()
+external bool native_audio_player_set_playback_rate(
+  int audio_player,
+  double rate,
+);
+@Native<Double Function(native_audio_player_t)>()
+external double native_audio_player_get_playback_rate(int audio_player);
+@Native<Void Function(native_audio_player_t, Bool)>()
+external void native_audio_player_set_looping(
+  int audio_player,
+  bool is_looping,
+);
+@Native<Bool Function(native_audio_player_t)>()
+external bool native_audio_player_is_looping(int audio_player);
+@Native<Double Function(native_audio_player_t)>()
+external double native_audio_player_get_duration(int audio_player);
+@Native<Double Function(native_audio_player_t)>()
+external double native_audio_player_get_position(int audio_player);
+@Native<UnsignedInt Function(native_audio_player_t)>(
+  symbol: 'native_audio_player_get_state',
+)
+external int _native_audio_player_get_state(int audio_player);
+native_audio_player_state_t native_audio_player_get_state(int audio_player) =>
+    native_audio_player_state_t.fromValue(
+      _native_audio_player_get_state(audio_player),
+    );
+@Native<Bool Function(native_audio_player_t)>()
+external bool native_audio_player_is_playing(int audio_player);
+@Native<Void Function(native_audio_player_t)>()
+external void native_audio_player_free(int audio_player);
+@Native<
+  native_listener_id_t Function(
+    native_audio_player_t,
+    native_audio_player_event_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_audio_player_add_listener(
+  int audio_player,
+  native_audio_player_event_callback_t callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<
+  native_listener_id_t Function(
+    native_audio_player_t,
+    native_audio_player_event_callback_t_async,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_audio_player_add_listener_async(
+  int audio_player,
+  native_audio_player_event_callback_t_async callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<Bool Function(native_audio_player_t, native_listener_id_t)>()
+external bool native_audio_player_remove_listener(
+  int audio_player,
+  int listener_id,
+);
+@Native<Void Function(Pointer<native_now_playing_metadata_t>)>()
+external void native_now_playing_metadata_free(
+  Pointer<native_now_playing_metadata_t> value,
+);
+@Native<Bool Function()>()
+external bool native_media_session_is_supported();
+@Native<Void Function(native_now_playing_metadata_t)>()
+external void native_media_session_set_metadata(
+  native_now_playing_metadata_t metadata,
+);
+@Native<Void Function(UnsignedInt)>(
+  symbol: 'native_media_session_set_playback_state',
+)
+external void _native_media_session_set_playback_state(int state);
+void native_media_session_set_playback_state(
+  native_media_playback_state_t state,
+) => _native_media_session_set_playback_state(state.value);
+@Native<UnsignedInt Function()>(
+  symbol: 'native_media_session_get_playback_state',
+)
+external int _native_media_session_get_playback_state();
+native_media_playback_state_t native_media_session_get_playback_state() =>
+    native_media_playback_state_t.fromValue(
+      _native_media_session_get_playback_state(),
+    );
+@Native<Void Function(UnsignedInt, Bool)>(
+  symbol: 'native_media_session_set_command_enabled',
+)
+external void _native_media_session_set_command_enabled(
+  int command,
+  bool is_enabled,
+);
+void native_media_session_set_command_enabled(
+  native_media_remote_command_t command,
+  bool is_enabled,
+) => _native_media_session_set_command_enabled(command.value, is_enabled);
+@Native<Bool Function(UnsignedInt)>(
+  symbol: 'native_media_session_is_command_enabled',
+)
+external bool _native_media_session_is_command_enabled(int command);
+bool native_media_session_is_command_enabled(
+  native_media_remote_command_t command,
+) => _native_media_session_is_command_enabled(command.value);
+@Native<Bool Function(Bool)>()
+external bool native_media_session_set_active(bool is_active);
+@Native<Bool Function()>()
+external bool native_media_session_is_active();
+@Native<Void Function()>()
+external void native_media_session_clear();
+@Native<
+  native_listener_id_t Function(
+    native_media_session_event_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_media_session_add_listener(
+  native_media_session_event_callback_t callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<
+  native_listener_id_t Function(
+    native_media_session_event_callback_t_async,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_media_session_add_listener_async(
+  native_media_session_event_callback_t_async callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<Bool Function(native_listener_id_t)>()
+external bool native_media_session_remove_listener(int listener_id);
+@Native<Pointer<Char> Function(native_ble_peripheral_t)>()
+external Pointer<Char> native_ble_peripheral_get_identifier(int ble_peripheral);
+@Native<Pointer<Char> Function(native_ble_peripheral_t)>()
+external Pointer<Char> native_ble_peripheral_get_name(int ble_peripheral);
+@Native<Int Function(native_ble_peripheral_t)>()
+external int native_ble_peripheral_get_rssi(int ble_peripheral);
+@Native<UnsignedInt Function(native_ble_peripheral_t)>(
+  symbol: 'native_ble_peripheral_get_connection_state',
+)
+external int _native_ble_peripheral_get_connection_state(int ble_peripheral);
+native_ble_connection_state_t native_ble_peripheral_get_connection_state(
+  int ble_peripheral,
+) => native_ble_connection_state_t.fromValue(
+  _native_ble_peripheral_get_connection_state(ble_peripheral),
+);
+@Native<Int Function(native_ble_peripheral_t)>()
+external int native_ble_peripheral_get_mtu(int ble_peripheral);
+@Native<
+  Void Function(
+    native_ble_peripheral_t,
+    native_ble_peripheral_connect_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_ble_peripheral_connect(
+  int ble_peripheral,
+  native_ble_peripheral_connect_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<Void Function(native_ble_peripheral_t)>()
+external void native_ble_peripheral_disconnect(int ble_peripheral);
+@Native<
+  Void Function(
+    native_ble_peripheral_t,
+    native_ble_peripheral_discover_services_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_ble_peripheral_discover_services(
+  int ble_peripheral,
+  native_ble_peripheral_discover_services_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<
+  Void Function(
+    native_ble_peripheral_t,
+    Pointer<Char>,
+    native_ble_peripheral_discover_characteristics_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_ble_peripheral_discover_characteristics(
+  int ble_peripheral,
+  Pointer<Char> service_uuid,
+  native_ble_peripheral_discover_characteristics_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<
+  Void Function(
+    native_ble_peripheral_t,
+    Pointer<Char>,
+    Pointer<Char>,
+    native_ble_peripheral_read_characteristic_base64_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_ble_peripheral_read_characteristic_base64(
+  int ble_peripheral,
+  Pointer<Char> service_uuid,
+  Pointer<Char> characteristic_uuid,
+  native_ble_peripheral_read_characteristic_base64_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<
+  Void Function(
+    native_ble_peripheral_t,
+    Pointer<Char>,
+    Pointer<Char>,
+    Pointer<Char>,
+    Bool,
+    native_ble_peripheral_write_characteristic_base64_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_ble_peripheral_write_characteristic_base64(
+  int ble_peripheral,
+  Pointer<Char> service_uuid,
+  Pointer<Char> characteristic_uuid,
+  Pointer<Char> value_base64,
+  bool with_response,
+  native_ble_peripheral_write_characteristic_base64_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<
+  Void Function(
+    native_ble_peripheral_t,
+    Pointer<Char>,
+    Pointer<Char>,
+    Bool,
+    native_ble_peripheral_set_characteristic_notification_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external void native_ble_peripheral_set_characteristic_notification(
+  int ble_peripheral,
+  Pointer<Char> service_uuid,
+  Pointer<Char> characteristic_uuid,
+  bool enabled,
+  native_ble_peripheral_set_characteristic_notification_callback_t callback,
+  Pointer<Void> callback_user_data,
+  native_release_user_data_t callback_release_user_data,
+);
+@Native<Void Function(native_ble_peripheral_t)>()
+external void native_ble_peripheral_free(int ble_peripheral);
+@Native<Void Function(Pointer<native_ble_peripheral_list_t>)>()
+external void native_ble_peripheral_list_free(
+  Pointer<native_ble_peripheral_list_t> list,
+);
+@Native<Void Function(Pointer<native_ble_peripheral_list_t>)>()
+external void native_ble_peripheral_list_release(
+  Pointer<native_ble_peripheral_list_t> list,
+);
+@Native<
+  native_listener_id_t Function(
+    native_ble_peripheral_t,
+    native_ble_peripheral_event_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_ble_peripheral_add_listener(
+  int ble_peripheral,
+  native_ble_peripheral_event_callback_t callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<
+  native_listener_id_t Function(
+    native_ble_peripheral_t,
+    native_ble_peripheral_event_callback_t_async,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_ble_peripheral_add_listener_async(
+  int ble_peripheral,
+  native_ble_peripheral_event_callback_t_async callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<Bool Function(native_ble_peripheral_t, native_listener_id_t)>()
+external bool native_ble_peripheral_remove_listener(
+  int ble_peripheral,
+  int listener_id,
+);
+@Native<Bool Function()>()
+external bool native_ble_central_manager_is_supported();
+@Native<UnsignedInt Function()>(symbol: 'native_ble_central_manager_get_state')
+external int _native_ble_central_manager_get_state();
+native_ble_adapter_state_t native_ble_central_manager_get_state() =>
+    native_ble_adapter_state_t.fromValue(
+      _native_ble_central_manager_get_state(),
+    );
+@Native<Bool Function(native_string_list_t)>()
+external bool native_ble_central_manager_start_scan(
+  native_string_list_t service_uuids,
+);
+@Native<Void Function()>()
+external void native_ble_central_manager_stop_scan();
+@Native<Bool Function()>()
+external bool native_ble_central_manager_is_scanning();
+@Native<native_ble_peripheral_t Function(Pointer<Char>)>()
+external int native_ble_central_manager_get_peripheral(
+  Pointer<Char> identifier,
+);
+@Native<native_ble_peripheral_list_t Function()>()
+external native_ble_peripheral_list_t
+native_ble_central_manager_get_connected_peripherals();
+@Native<
+  native_listener_id_t Function(
+    native_ble_event_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_ble_central_manager_add_listener(
+  native_ble_event_callback_t callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<
+  native_listener_id_t Function(
+    native_ble_event_callback_t_async,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_ble_central_manager_add_listener_async(
+  native_ble_event_callback_t_async callback,
+  Pointer<Void> user_data,
+  native_release_user_data_t release_user_data,
+);
+@Native<Bool Function(native_listener_id_t)>()
+external bool native_ble_central_manager_remove_listener(int listener_id);
+@Native<Bool Function()>()
+external bool native_background_task_manager_is_supported();
+@Native<
+  native_background_task_id_t Function(
+    Pointer<Char>,
+    native_background_task_manager_begin_task_callback_t,
+    Pointer<Void>,
+    native_release_user_data_t,
+  )
+>()
+external int native_background_task_manager_begin_task(
+  Pointer<Char> reason,
+  native_background_task_manager_begin_task_callback_t on_expiration,
+  Pointer<Void> on_expiration_user_data,
+  native_release_user_data_t on_expiration_release_user_data,
+);
+@Native<Bool Function(native_background_task_id_t)>()
+external bool native_background_task_manager_end_task(int task_id);
+@Native<LongLong Function(native_background_task_id_t)>()
+external int native_background_task_manager_get_remaining_time_ms(int task_id);
 @Native<native_window_shape_t Function()>()
 external int native_window_shape_create();
 @Native<Bool Function(native_window_shape_t, native_point_t)>()
@@ -9216,6 +10302,8 @@ external int native_window_get_id(int window);
 external int native_window_get_native_number(int window);
 @Native<native_view_t Function(native_window_t)>()
 external int native_window_get_content_view(int window);
+@Native<native_image_t Function(native_window_t)>()
+external int native_window_capture_content_image(int window);
 @Native<Void Function(native_window_t)>()
 external void native_window_focus(int window);
 @Native<Void Function(native_window_t)>()
@@ -10864,6 +11952,14 @@ external bool native_application_set_terminate_after_last_window_closed(
 external bool native_application_should_terminate_after_last_window_closed();
 @Native<Bool Function()>()
 external bool native_application_is_active();
+@Native<UnsignedInt Function()>(
+  symbol: 'native_application_get_lifecycle_phase',
+)
+external int _native_application_get_lifecycle_phase();
+native_application_lifecycle_phase_t native_application_get_lifecycle_phase() =>
+    native_application_lifecycle_phase_t.fromValue(
+      _native_application_get_lifecycle_phase(),
+    );
 @Native<Bool Function()>()
 external bool native_application_deactivate();
 @Native<Bool Function(Bool)>()
@@ -10872,6 +11968,8 @@ external bool native_application_set_dock_icon_visible(bool visible);
 external bool native_application_set_progress_bar(double progress);
 @Native<Bool Function(Pointer<Char>)>()
 external bool native_application_set_badge_label(Pointer<Char> label);
+@Native<Pointer<Char> Function()>()
+external Pointer<Char> native_application_get_badge_label();
 @Native<Bool Function(UnsignedInt)>(symbol: 'native_application_set_brightness')
 external bool _native_application_set_brightness(int brightness);
 bool native_application_set_brightness(native_brightness_t brightness) =>
@@ -10882,6 +11980,8 @@ bool native_application_set_brightness(native_brightness_t brightness) =>
 external int _native_application_get_system_brightness();
 native_brightness_t native_application_get_system_brightness() =>
     native_brightness_t.fromValue(_native_application_get_system_brightness());
+@Native<Pointer<Char> Function()>()
+external Pointer<Char> native_application_get_system_locale();
 @Native<Bool Function(native_menu_t)>()
 external bool native_application_set_menu_bar(int menu);
 @Native<native_window_t Function()>()

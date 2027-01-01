@@ -43,6 +43,9 @@ public struct native_application_event_t
         [FieldOffset(0)] public SystemSessionChangedData system_session_changed;
         [FieldOffset(0)] public RunningApplicationLaunchedData running_application_launched;
         [FieldOffset(0)] public RunningApplicationTerminatedData running_application_terminated;
+        [FieldOffset(0)] public LifecyclePhaseChangedData lifecycle_phase_changed;
+        [FieldOffset(0)] public MemoryWarningData memory_warning;
+        [FieldOffset(0)] public LocaleChangedData locale_changed;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -99,6 +102,24 @@ public struct native_application_event_t
     public struct RunningApplicationTerminatedData
     {
         public ulong application;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct LifecyclePhaseChangedData
+    {
+        public int phase;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct MemoryWarningData
+    {
+        public int level;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct LocaleChangedData
+    {
+        public IntPtr locale;
     }
 }
 
@@ -206,13 +227,22 @@ public static partial class Interop
     public static extern CULong native_running_application_get_process_id(ulong self);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr native_application_get_badge_label();
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern IntPtr native_application_get_log_file();
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr native_application_get_system_locale();
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern IntPtr native_running_application_get_identifier(ulong self);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern IntPtr native_running_application_get_name(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int native_application_get_lifecycle_phase();
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern int native_application_get_log_level();

@@ -352,6 +352,12 @@ public class Window: NativeHandleObject {
     return View(nativeHandle: handle)
   }
 
+  public func captureContentImage() -> Image? {
+    let handle = native_window_capture_content_image(nativeHandle)
+    guard handle != NATIVE_INVALID_IMAGE else { return nil }
+    return Image(nativeHandle: handle)
+  }
+
   public func focus() -> Void {
     native_window_focus(nativeHandle)
   }

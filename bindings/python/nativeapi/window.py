@@ -14,6 +14,7 @@ from . import _runtime as _rt
 from . import color as _color
 from . import event_request as _event_request
 from . import geometry as _geometry
+from . import image as _image
 from . import view as _view
 from . import window_shadow as _window_shadow
 from . import window_shape as _window_shape
@@ -357,6 +358,10 @@ class Window(_rt.NativeObject):
     def content_view(self) -> _view.View | None:
         raw = _C.native_window_get_content_view(self._handle)
         return _view.View._owned(raw)
+
+    def capture_content_image(self) -> _image.Image | None:
+        raw = _C.native_window_capture_content_image(self._handle)
+        return _image.Image._owned(raw)
 
     def focus(self) -> None:
         _C.native_window_focus(self._handle)

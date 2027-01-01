@@ -671,6 +671,8 @@ class DeviceInfo {
   String? getManufacturer() => unsupported();
   String? getOsName() => unsupported();
   String? getOsVersion() => unsupported();
+  int getOsApiLevel() => unsupported();
+  DeviceFormFactor getFormFactor() => unsupported();
   String? getKernelVersion() => unsupported();
   String? getArchitecture() => unsupported();
 }
@@ -2774,6 +2776,286 @@ class AudioCapturer {
   bool removeListener(ListenerId listenerId) => unsupported();
 }
 
+sealed class AudioSessionEvent {
+  const AudioSessionEvent();
+}
+
+final class AudioSessionInterruptedEvent extends AudioSessionEvent {
+  const AudioSessionInterruptedEvent({
+    required this.interruptionType,
+    required this.shouldResume,
+  });
+
+  final AudioInterruptionType interruptionType;
+  final bool shouldResume;
+}
+
+final class AudioSessionRouteChangedEvent extends AudioSessionEvent {
+  const AudioSessionRouteChangedEvent({
+    required this.reason,
+    required this.currentRoute,
+  });
+
+  final AudioRouteChangeReason reason;
+  final AudioRoute currentRoute;
+}
+
+class AudioSession {
+  const AudioSession._();
+  static const AudioSession instance = AudioSession._();
+  bool isSupported() => unsupported();
+  bool configure(AudioSessionCategory category, bool duckOthers) =>
+      unsupported();
+  AudioSessionCategory getCategory() => unsupported();
+  bool setActive(bool isActive) => unsupported();
+  bool isActive() => unsupported();
+  bool setSpeakerphoneOn(bool isSpeakerphoneOn) => unsupported();
+  bool isSpeakerphoneOn() => unsupported();
+  AudioRoute getCurrentRoute() => unsupported();
+  ListenerId addListener(FutureOr<void> Function(AudioSessionEvent) callback) =>
+      unsupported();
+  bool removeListener(ListenerId listenerId) => unsupported();
+}
+
+sealed class AudioPlayerEvent {
+  const AudioPlayerEvent();
+}
+
+final class AudioPlayerStateChangedEvent extends AudioPlayerEvent {
+  const AudioPlayerStateChangedEvent({required this.state});
+
+  final AudioPlayerState state;
+}
+
+final class AudioPlayerCompletedEvent extends AudioPlayerEvent {
+  const AudioPlayerCompletedEvent();
+}
+
+final class AudioPlayerFailedEvent extends AudioPlayerEvent {
+  const AudioPlayerFailedEvent({required this.message});
+
+  final String? message;
+}
+
+class AudioPlayer {
+  AudioPlayer.fromHandle(this.nativeHandle);
+  AudioPlayer.borrowed(this.nativeHandle);
+  final int nativeHandle;
+  void dispose() => unsupported();
+  static AudioPlayer? create() => unsupported();
+  static bool isSupported() => unsupported();
+  bool setSourceFile(String filePath) => unsupported();
+  bool setSourceUrl(String url) => unsupported();
+  bool play() => unsupported();
+  bool pause() => unsupported();
+  bool stop() => unsupported();
+  bool seek(double positionSeconds) => unsupported();
+  set volume(double value) => unsupported();
+  double get volume => unsupported();
+  bool setPlaybackRate(double rate) => unsupported();
+  double get playbackRate => unsupported();
+  set isLooping(bool value) => unsupported();
+  bool get isLooping => unsupported();
+  double get duration => unsupported();
+  double get position => unsupported();
+  AudioPlayerState get state => unsupported();
+  bool get isPlaying => unsupported();
+  ListenerId addListener(FutureOr<void> Function(AudioPlayerEvent) callback) =>
+      unsupported();
+  bool removeListener(ListenerId listenerId) => unsupported();
+}
+
+class NowPlayingMetadata {
+  const NowPlayingMetadata({
+    required this.title,
+    required this.artist,
+    required this.album,
+    required this.durationSeconds,
+    required this.elapsedSeconds,
+    required this.playbackRate,
+    this.artwork,
+  });
+
+  final String? title;
+  final String? artist;
+  final String? album;
+  final double durationSeconds;
+  final double elapsedSeconds;
+  final double playbackRate;
+  final Image? artwork;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is NowPlayingMetadata &&
+          other.title == title &&
+          other.artist == artist &&
+          other.album == album &&
+          other.durationSeconds == durationSeconds &&
+          other.elapsedSeconds == elapsedSeconds &&
+          other.playbackRate == playbackRate &&
+          other.artwork == artwork);
+
+  @override
+  int get hashCode => Object.hash(
+    title,
+    artist,
+    album,
+    durationSeconds,
+    elapsedSeconds,
+    playbackRate,
+    artwork,
+  );
+
+  @override
+  String toString() =>
+      'NowPlayingMetadata(title: $title, artist: $artist, album: $album, durationSeconds: $durationSeconds, elapsedSeconds: $elapsedSeconds, playbackRate: $playbackRate, artwork: $artwork)';
+}
+
+sealed class MediaSessionEvent {
+  const MediaSessionEvent();
+}
+
+final class MediaRemoteCommandEvent extends MediaSessionEvent {
+  const MediaRemoteCommandEvent({
+    required this.command,
+    required this.seekPositionSeconds,
+  });
+
+  final MediaRemoteCommand command;
+  final double seekPositionSeconds;
+}
+
+class MediaSession {
+  const MediaSession._();
+  static const MediaSession instance = MediaSession._();
+  bool isSupported() => unsupported();
+  void setMetadata(NowPlayingMetadata metadata) => unsupported();
+  void setPlaybackState(MediaPlaybackState state) => unsupported();
+  MediaPlaybackState getPlaybackState() => unsupported();
+  void setCommandEnabled(MediaRemoteCommand command, bool isEnabled) =>
+      unsupported();
+  bool isCommandEnabled(MediaRemoteCommand command) => unsupported();
+  bool setActive(bool isActive) => unsupported();
+  bool isActive() => unsupported();
+  void clear() => unsupported();
+  ListenerId addListener(FutureOr<void> Function(MediaSessionEvent) callback) =>
+      unsupported();
+  bool removeListener(ListenerId listenerId) => unsupported();
+}
+
+sealed class BlePeripheralEvent {
+  const BlePeripheralEvent();
+}
+
+final class BleConnectionStateChangedEvent extends BlePeripheralEvent {
+  const BleConnectionStateChangedEvent({required this.state});
+
+  final BleConnectionState state;
+}
+
+final class BleCharacteristicChangedEvent extends BlePeripheralEvent {
+  const BleCharacteristicChangedEvent({
+    required this.serviceUuid,
+    required this.characteristicUuid,
+    required this.valueBase64,
+  });
+
+  final String? serviceUuid;
+  final String? characteristicUuid;
+  final String? valueBase64;
+}
+
+sealed class BleEvent {
+  const BleEvent();
+}
+
+final class BleStateChangedEvent extends BleEvent {
+  const BleStateChangedEvent({required this.state});
+
+  final BleAdapterState state;
+}
+
+final class BlePeripheralDiscoveredEvent extends BleEvent {
+  const BlePeripheralDiscoveredEvent({
+    required this.peripheral,
+    required this.rssi,
+    required this.serviceUuids,
+  });
+
+  final BlePeripheral peripheral;
+  final int rssi;
+  final List<String> serviceUuids;
+}
+
+class BlePeripheral {
+  BlePeripheral.fromHandle(this.nativeHandle);
+  BlePeripheral.borrowed(this.nativeHandle);
+  final int nativeHandle;
+  void dispose() => unsupported();
+  String? get identifier => unsupported();
+  String? get name => unsupported();
+  int get rssi => unsupported();
+  BleConnectionState get connectionState => unsupported();
+  int get mtu => unsupported();
+  void connect(void Function(bool) callback) => unsupported();
+  void disconnect() => unsupported();
+  void discoverServices(void Function(bool, List<String>) callback) =>
+      unsupported();
+  void discoverCharacteristics(
+    String serviceUuid,
+    void Function(bool, List<String>) callback,
+  ) => unsupported();
+  void readCharacteristicBase64(
+    String serviceUuid,
+    String characteristicUuid,
+    void Function(bool, String?) callback,
+  ) => unsupported();
+  void writeCharacteristicBase64(
+    String serviceUuid,
+    String characteristicUuid,
+    String valueBase64,
+    bool withResponse,
+    void Function(bool) callback,
+  ) => unsupported();
+  void setCharacteristicNotification(
+    String serviceUuid,
+    String characteristicUuid,
+    bool enabled,
+    void Function(bool) callback,
+  ) => unsupported();
+  Future<List<String>> discoverServicesAsync() => unsupported();
+  ListenerId addListener(
+    FutureOr<void> Function(BlePeripheralEvent) callback,
+  ) => unsupported();
+  bool removeListener(ListenerId listenerId) => unsupported();
+}
+
+class BleCentralManager {
+  const BleCentralManager._();
+  static const BleCentralManager instance = BleCentralManager._();
+  bool isSupported() => unsupported();
+  BleAdapterState getState() => unsupported();
+  bool startScan(List<String> serviceUuids) => unsupported();
+  void stopScan() => unsupported();
+  bool isScanning() => unsupported();
+  BlePeripheral? getPeripheral(String identifier) => unsupported();
+  List<BlePeripheral> getConnectedPeripherals() => unsupported();
+  ListenerId addListener(FutureOr<void> Function(BleEvent) callback) =>
+      unsupported();
+  bool removeListener(ListenerId listenerId) => unsupported();
+}
+
+class BackgroundTaskManager {
+  const BackgroundTaskManager._();
+  static const BackgroundTaskManager instance = BackgroundTaskManager._();
+  bool isSupported() => unsupported();
+  BackgroundTaskId beginTask(String reason, void Function() onExpiration) =>
+      unsupported();
+  bool endTask(BackgroundTaskId taskId) => unsupported();
+  int getRemainingTimeMs(BackgroundTaskId taskId) => unsupported();
+}
+
 class WindowShape {
   WindowShape.fromHandle(this.nativeHandle);
   WindowShape.borrowed(this.nativeHandle);
@@ -4689,6 +4971,7 @@ class Window {
   WindowId get id => unsupported();
   WindowNumber get nativeNumber => unsupported();
   View? get contentView => unsupported();
+  Image? captureContentImage() => unsupported();
   void focus() => unsupported();
   void blur() => unsupported();
   bool get isFocused => unsupported();
@@ -5688,6 +5971,24 @@ final class RunningApplicationTerminatedEvent extends ApplicationEvent {
   final RunningApplication application;
 }
 
+final class ApplicationLifecyclePhaseChangedEvent extends ApplicationEvent {
+  const ApplicationLifecyclePhaseChangedEvent({required this.phase});
+
+  final ApplicationLifecyclePhase phase;
+}
+
+final class ApplicationMemoryWarningEvent extends ApplicationEvent {
+  const ApplicationMemoryWarningEvent({required this.level});
+
+  final MemoryPressureLevel level;
+}
+
+final class ApplicationLocaleChangedEvent extends ApplicationEvent {
+  const ApplicationLocaleChangedEvent({required this.locale});
+
+  final String? locale;
+}
+
 class RunningApplication {
   RunningApplication.fromHandle(this.nativeHandle);
   RunningApplication.borrowed(this.nativeHandle);
@@ -5721,12 +6022,15 @@ class Application {
   bool setTerminateAfterLastWindowClosed(bool isEnabled) => unsupported();
   bool shouldTerminateAfterLastWindowClosed() => unsupported();
   bool isActive() => unsupported();
+  ApplicationLifecyclePhase getLifecyclePhase() => unsupported();
   bool deactivate() => unsupported();
   bool setDockIconVisible(bool visible) => unsupported();
   bool setProgressBar(double progress) => unsupported();
   bool setBadgeLabel(String label) => unsupported();
+  String? getBadgeLabel() => unsupported();
   bool setBrightness(Brightness brightness) => unsupported();
   Brightness getSystemBrightness() => unsupported();
+  String? getSystemLocale() => unsupported();
   bool setMenuBar(Menu? menu) => unsupported();
   Window? getPrimaryWindow() => unsupported();
   void setPrimaryWindow(Window? window) => unsupported();

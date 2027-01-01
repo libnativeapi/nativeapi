@@ -87,6 +87,37 @@ static inline char* go_native_audio_capture_event_t_stopped_Message(const native
 extern void goEvent_native_audio_capture_event_t(uintptr_t handle, native_audio_capture_event_t* event);
 static inline void go_native_audio_capture_event_callback_t(const native_audio_capture_event_t* event, void* data) { if (!data || !event) return; goEvent_native_audio_capture_event_t(*(uintptr_t*)data, (native_audio_capture_event_t*)event); }
 static inline native_audio_capture_event_callback_t go_get_native_audio_capture_event_callback_t(void) { return go_native_audio_capture_event_callback_t; }
+static inline native_audio_interruption_type_t go_native_audio_session_event_t_interrupted_InterruptionType(const native_audio_session_event_t* event) { return event->data.interrupted.interruption_type; }
+static inline bool go_native_audio_session_event_t_interrupted_ShouldResume(const native_audio_session_event_t* event) { return event->data.interrupted.should_resume; }
+static inline native_audio_route_change_reason_t go_native_audio_session_event_t_route_changed_Reason(const native_audio_session_event_t* event) { return event->data.route_changed.reason; }
+static inline native_audio_route_t go_native_audio_session_event_t_route_changed_CurrentRoute(const native_audio_session_event_t* event) { return event->data.route_changed.current_route; }
+extern void goEvent_native_audio_session_event_t(uintptr_t handle, native_audio_session_event_t* event);
+static inline void go_native_audio_session_event_callback_t(const native_audio_session_event_t* event, void* data) { if (!data || !event) return; goEvent_native_audio_session_event_t(*(uintptr_t*)data, (native_audio_session_event_t*)event); }
+static inline native_audio_session_event_callback_t go_get_native_audio_session_event_callback_t(void) { return go_native_audio_session_event_callback_t; }
+static inline native_audio_player_state_t go_native_audio_player_event_t_state_changed_State(const native_audio_player_event_t* event) { return event->data.state_changed.state; }
+static inline char* go_native_audio_player_event_t_failed_Message(const native_audio_player_event_t* event) { return event->data.failed.message; }
+extern void goEvent_native_audio_player_event_t(uintptr_t handle, native_audio_player_event_t* event);
+static inline void go_native_audio_player_event_callback_t(const native_audio_player_event_t* event, void* data) { if (!data || !event) return; goEvent_native_audio_player_event_t(*(uintptr_t*)data, (native_audio_player_event_t*)event); }
+static inline native_audio_player_event_callback_t go_get_native_audio_player_event_callback_t(void) { return go_native_audio_player_event_callback_t; }
+static inline native_media_remote_command_t go_native_media_session_event_t_media_remote_command_Command(const native_media_session_event_t* event) { return event->data.media_remote_command.command; }
+static inline double go_native_media_session_event_t_media_remote_command_SeekPositionSeconds(const native_media_session_event_t* event) { return event->data.media_remote_command.seek_position_seconds; }
+extern void goEvent_native_media_session_event_t(uintptr_t handle, native_media_session_event_t* event);
+static inline void go_native_media_session_event_callback_t(const native_media_session_event_t* event, void* data) { if (!data || !event) return; goEvent_native_media_session_event_t(*(uintptr_t*)data, (native_media_session_event_t*)event); }
+static inline native_media_session_event_callback_t go_get_native_media_session_event_callback_t(void) { return go_native_media_session_event_callback_t; }
+static inline native_ble_connection_state_t go_native_ble_peripheral_event_t_ble_connection_state_changed_State(const native_ble_peripheral_event_t* event) { return event->data.ble_connection_state_changed.state; }
+static inline char* go_native_ble_peripheral_event_t_ble_characteristic_changed_ServiceUuid(const native_ble_peripheral_event_t* event) { return event->data.ble_characteristic_changed.service_uuid; }
+static inline char* go_native_ble_peripheral_event_t_ble_characteristic_changed_CharacteristicUuid(const native_ble_peripheral_event_t* event) { return event->data.ble_characteristic_changed.characteristic_uuid; }
+static inline char* go_native_ble_peripheral_event_t_ble_characteristic_changed_ValueBase64(const native_ble_peripheral_event_t* event) { return event->data.ble_characteristic_changed.value_base64; }
+extern void goEvent_native_ble_peripheral_event_t(uintptr_t handle, native_ble_peripheral_event_t* event);
+static inline void go_native_ble_peripheral_event_callback_t(const native_ble_peripheral_event_t* event, void* data) { if (!data || !event) return; goEvent_native_ble_peripheral_event_t(*(uintptr_t*)data, (native_ble_peripheral_event_t*)event); }
+static inline native_ble_peripheral_event_callback_t go_get_native_ble_peripheral_event_callback_t(void) { return go_native_ble_peripheral_event_callback_t; }
+static inline native_ble_adapter_state_t go_native_ble_event_t_state_changed_State(const native_ble_event_t* event) { return event->data.state_changed.state; }
+static inline native_ble_peripheral_t go_native_ble_event_t_peripheral_discovered_Peripheral(const native_ble_event_t* event) { return event->data.peripheral_discovered.peripheral; }
+static inline int go_native_ble_event_t_peripheral_discovered_Rssi(const native_ble_event_t* event) { return event->data.peripheral_discovered.rssi; }
+static inline native_string_list_t go_native_ble_event_t_peripheral_discovered_ServiceUuids(const native_ble_event_t* event) { return event->data.peripheral_discovered.service_uuids; }
+extern void goEvent_native_ble_event_t(uintptr_t handle, native_ble_event_t* event);
+static inline void go_native_ble_event_callback_t(const native_ble_event_t* event, void* data) { if (!data || !event) return; goEvent_native_ble_event_t(*(uintptr_t*)data, (native_ble_event_t*)event); }
+static inline native_ble_event_callback_t go_get_native_ble_event_callback_t(void) { return go_native_ble_event_callback_t; }
 static inline native_view_interaction_state_t go_native_view_event_t_interaction_state_changed_State(const native_view_event_t* event) { return event->data.interaction_state_changed.state; }
 static inline char* go_native_view_event_t_text_field_changed_Text(const native_view_event_t* event) { return event->data.text_field_changed.text; }
 static inline native_size_t go_native_view_event_t_resized_NewSize(const native_view_event_t* event) { return event->data.resized.new_size; }
@@ -177,12 +208,18 @@ static inline native_system_session_change_reason_t go_native_application_event_
 static inline int go_native_application_event_t_system_session_changed_SessionId(const native_application_event_t* event) { return event->data.system_session_changed.session_id; }
 static inline native_running_application_t go_native_application_event_t_running_application_launched_Application(const native_application_event_t* event) { return event->data.running_application_launched.application; }
 static inline native_running_application_t go_native_application_event_t_running_application_terminated_Application(const native_application_event_t* event) { return event->data.running_application_terminated.application; }
+static inline native_application_lifecycle_phase_t go_native_application_event_t_lifecycle_phase_changed_Phase(const native_application_event_t* event) { return event->data.lifecycle_phase_changed.phase; }
+static inline native_memory_pressure_level_t go_native_application_event_t_memory_warning_Level(const native_application_event_t* event) { return event->data.memory_warning.level; }
+static inline char* go_native_application_event_t_locale_changed_Locale(const native_application_event_t* event) { return event->data.locale_changed.locale; }
 extern void goEvent_native_application_event_t(uintptr_t handle, native_application_event_t* event);
 static inline void go_native_application_event_callback_t(const native_application_event_t* event, void* data) { if (!data || !event) return; goEvent_native_application_event_t(*(uintptr_t*)data, (native_application_event_t*)event); }
 static inline native_application_event_callback_t go_get_native_application_event_callback_t(void) { return go_native_application_event_callback_t; }
 extern void goCall_native_audio_capturer_set_pcm_callback_t(uintptr_t handle, native_bytes_view_t arg0, native_event_delivery_t delivery);
 static inline void go_native_audio_capturer_set_pcm_callback_t(native_bytes_view_t arg0, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_audio_capturer_set_pcm_callback_t(*(uintptr_t*)data, arg0, delivery); }
 static inline native_audio_capturer_set_pcm_callback_t go_get_native_audio_capturer_set_pcm_callback_t(void) { return go_native_audio_capturer_set_pcm_callback_t; }
+extern void goCall_native_background_task_manager_begin_task_callback_t(uintptr_t handle);
+static inline void go_native_background_task_manager_begin_task_callback_t(void* data) { if (!data) return; goCall_native_background_task_manager_begin_task_callback_t(*(uintptr_t*)data); }
+static inline native_background_task_manager_begin_task_callback_t go_get_native_background_task_manager_begin_task_callback_t(void) { return go_native_background_task_manager_begin_task_callback_t; }
 extern void goCall_native_barcode_scanner_detect_in_image_callback_t(uintptr_t handle, native_barcode_scan_session_t arg0, native_event_delivery_t delivery);
 static inline void go_native_barcode_scanner_detect_in_image_callback_t(native_barcode_scan_session_t arg0, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_barcode_scanner_detect_in_image_callback_t(*(uintptr_t*)data, arg0, delivery); }
 static inline native_barcode_scanner_detect_in_image_callback_t go_get_native_barcode_scanner_detect_in_image_callback_t(void) { return go_native_barcode_scanner_detect_in_image_callback_t; }
@@ -192,6 +229,24 @@ static inline native_barcode_scanner_scan_with_system_ui_callback_t go_get_nativ
 extern void goCall_native_biometric_auth_authenticate_callback_t(uintptr_t handle, void* arg0, native_event_delivery_t delivery);
 static inline void go_native_biometric_auth_authenticate_callback_t(const native_biometric_auth_result_t* arg0, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_biometric_auth_authenticate_callback_t(*(uintptr_t*)data, (void*)arg0, delivery); }
 static inline native_biometric_auth_authenticate_callback_t go_get_native_biometric_auth_authenticate_callback_t(void) { return go_native_biometric_auth_authenticate_callback_t; }
+extern void goCall_native_ble_peripheral_connect_callback_t(uintptr_t handle, bool arg0);
+static inline void go_native_ble_peripheral_connect_callback_t(bool arg0, void* data) { if (!data) return; goCall_native_ble_peripheral_connect_callback_t(*(uintptr_t*)data, arg0); }
+static inline native_ble_peripheral_connect_callback_t go_get_native_ble_peripheral_connect_callback_t(void) { return go_native_ble_peripheral_connect_callback_t; }
+extern void goCall_native_ble_peripheral_discover_characteristics_callback_t(uintptr_t handle, bool arg0, void* arg1, native_event_delivery_t delivery);
+static inline void go_native_ble_peripheral_discover_characteristics_callback_t(bool arg0, const native_string_list_t* arg1, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_ble_peripheral_discover_characteristics_callback_t(*(uintptr_t*)data, arg0, (void*)arg1, delivery); }
+static inline native_ble_peripheral_discover_characteristics_callback_t go_get_native_ble_peripheral_discover_characteristics_callback_t(void) { return go_native_ble_peripheral_discover_characteristics_callback_t; }
+extern void goCall_native_ble_peripheral_discover_services_callback_t(uintptr_t handle, bool arg0, void* arg1, native_event_delivery_t delivery);
+static inline void go_native_ble_peripheral_discover_services_callback_t(bool arg0, const native_string_list_t* arg1, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_ble_peripheral_discover_services_callback_t(*(uintptr_t*)data, arg0, (void*)arg1, delivery); }
+static inline native_ble_peripheral_discover_services_callback_t go_get_native_ble_peripheral_discover_services_callback_t(void) { return go_native_ble_peripheral_discover_services_callback_t; }
+extern void goCall_native_ble_peripheral_read_characteristic_base64_callback_t(uintptr_t handle, bool arg0, void* arg1, native_event_delivery_t delivery);
+static inline void go_native_ble_peripheral_read_characteristic_base64_callback_t(bool arg0, const char* arg1, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_ble_peripheral_read_characteristic_base64_callback_t(*(uintptr_t*)data, arg0, (void*)arg1, delivery); }
+static inline native_ble_peripheral_read_characteristic_base64_callback_t go_get_native_ble_peripheral_read_characteristic_base64_callback_t(void) { return go_native_ble_peripheral_read_characteristic_base64_callback_t; }
+extern void goCall_native_ble_peripheral_set_characteristic_notification_callback_t(uintptr_t handle, bool arg0);
+static inline void go_native_ble_peripheral_set_characteristic_notification_callback_t(bool arg0, void* data) { if (!data) return; goCall_native_ble_peripheral_set_characteristic_notification_callback_t(*(uintptr_t*)data, arg0); }
+static inline native_ble_peripheral_set_characteristic_notification_callback_t go_get_native_ble_peripheral_set_characteristic_notification_callback_t(void) { return go_native_ble_peripheral_set_characteristic_notification_callback_t; }
+extern void goCall_native_ble_peripheral_write_characteristic_base64_callback_t(uintptr_t handle, bool arg0);
+static inline void go_native_ble_peripheral_write_characteristic_base64_callback_t(bool arg0, void* data) { if (!data) return; goCall_native_ble_peripheral_write_characteristic_base64_callback_t(*(uintptr_t*)data, arg0); }
+static inline native_ble_peripheral_write_characteristic_base64_callback_t go_get_native_ble_peripheral_write_characteristic_base64_callback_t(void) { return go_native_ble_peripheral_write_characteristic_base64_callback_t; }
 extern void goCall_native_checkbox_set_changed_handler_callback_t(uintptr_t handle, bool arg0);
 static inline void go_native_checkbox_set_changed_handler_callback_t(bool arg0, void* data) { if (!data) return; goCall_native_checkbox_set_changed_handler_callback_t(*(uintptr_t*)data, arg0); }
 static inline native_checkbox_set_changed_handler_callback_t go_get_native_checkbox_set_changed_handler_callback_t(void) { return go_native_checkbox_set_changed_handler_callback_t; }

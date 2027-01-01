@@ -11,6 +11,13 @@ import 'package:ffi/ffi.dart' as pkg_ffi;
 import 'shared_types.dart';
 import 'callbacks.dart';
 
+/// Raw C enum conversion for [DeviceFormFactor].
+extension DeviceFormFactorNativeRaw on DeviceFormFactor {
+  /// The corresponding raw C enum value.
+  c.native_device_form_factor_t get raw =>
+      c.native_device_form_factor_t.fromValue(value);
+}
+
 /// Read-only description of the machine the process runs on.
 ///
 /// DeviceInfo answers "what is this machine": its user-visible name, hardware model, and operating system. It deliberately excludes dynamic resource metrics (CPU load, memory) and any unique machine identifier. Values are queried on every call, except immutable process/build architecture data. A getter whose value the platform cannot provide returns an empty string.
@@ -35,7 +42,7 @@ class DeviceInfo {
   /// - macOS: the computer name, e.g. "Jerry's MacBook Pro"
   /// - Windows: the computer's DNS host name
   /// - Linux: the host name
-  /// - Android: unavailable from this native layer (returns an empty string)
+  /// - Android: Settings.Global.DEVICE_NAME when initialized, falling back to Build.MODEL
   /// - iOS: the device name from UIDevice
   /// - OHOS: the current user-assigned Settings device name when an initialized UI host/context is attached and the public SDK read succeeds. Before host attachment, or if that name is unavailable/empty, the product market name is returned instead. Workers marshal the Settings read to the host UI.
   String? getName() {
@@ -82,6 +89,37 @@ class DeviceInfo {
   String? getOsVersion() {
     final resultPointer = c.native_device_info_get_os_version();
     return NativeFfi.consumeCString(resultPointer);
+  }
+
+  /// Get the operating system API level or major version number.
+  ///
+  /// Returns: The API level or major version number, or 0 if unavailable.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Major OS version (e.g. 14, 15) from NSProcessInfo.operatingSystemVersion
+  /// - Windows: ✅ Major OS version (e.g. 10) from RtlGetVersion
+  /// - Linux: ⚠️ Parsed major number from /etc/os-release VERSION_ID (falling back to kernel major)
+  /// - Android: ✅ Android SDK_INT (e.g. 34, 35)
+  /// - iOS: ✅ Major iOS version (e.g. 17, 18) from NSProcessInfo.operatingSystemVersion
+  /// - OpenHarmony: ✅ SDK API version from OH_GetSdkApiVersion()
+  int getOsApiLevel() {
+    return c.native_device_info_get_os_api_level();
+  }
+
+  /// Get the coarse physical form factor of this device.
+  ///
+  /// Returns: The detected DeviceFormFactor, or DeviceFormFactor::Unknown if unavailable.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Always DeviceFormFactor::Desktop
+  /// - Windows: ✅ Always DeviceFormFactor::Desktop
+  /// - Linux: ✅ Always DeviceFormFactor::Desktop
+  /// - Android: ✅ Detects Wearable, Tv, Foldable (hinge sensor), Desktop, Tablet (sw&gt;=600dp), Phone
+  /// - iOS: ✅ Maps UIDevice.userInterfaceIdiom to Phone, Tablet, Tv, or Desktop
+  /// - OpenHarmony: ✅ Maps OH_GetDeviceType() and foldable display state
+  DeviceFormFactor getFormFactor() {
+    final raw = c.native_device_info_get_form_factor();
+    return DeviceFormFactor.fromValue(raw.value);
   }
 
   /// Get the kernel version.
