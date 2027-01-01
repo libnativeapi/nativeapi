@@ -2905,6 +2905,7 @@ unsafe extern "C" {
     pub fn native_window_manager_add_listener_async(callback: native_window_event_callback_t_async, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
     pub fn native_window_manager_remove_listener(listener_id: native_listener_id_t) -> bool;
     pub fn native_window_drag_session_create() -> native_window_drag_session_t;
+    pub fn native_window_drag_session_is_recommended_for_captured_gesture() -> bool;
     pub fn native_window_drag_session_start(window_drag_session: native_window_drag_session_t, window: native_window_t, anchor: native_point_t) -> bool;
     pub fn native_window_drag_session_cancel(window_drag_session: native_window_drag_session_t);
     pub fn native_window_drag_session_is_active(window_drag_session: native_window_drag_session_t) -> bool;

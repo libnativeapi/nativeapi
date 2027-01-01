@@ -142,6 +142,22 @@ class WindowDragSession extends NativeHandle {
     return WindowDragSession.fromHandle(handle);
   }
 
+  /// Reports whether a host with an already-captured pointer should prefer WindowDragSession over Window::StartDragging().
+  ///
+  /// Returns: true where handing a captured gesture to the OS system-move loop is unreliable (Windows, losing native Snap/tiling); false otherwise, without guaranteeing system-loop availability.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Returns false
+  /// - Windows: ✅ Returns true
+  /// - Linux: ✅ Returns false
+  /// - Android: ✅ Returns false
+  /// - iOS: ✅ Returns false
+  /// - OpenHarmony: ✅ Returns false
+  /// - WASI: ✅ Returns false
+  static bool isRecommendedForCapturedGesture() {
+    return c.native_window_drag_session_is_recommended_for_captured_gesture();
+  }
+
   /// Start following the cursor until the primary mouse button is released.
   ///
   /// If the primary button is not held down when the session starts, the window is left where it is and the session ends right away with a WindowDragEndedEvent.

@@ -19,6 +19,12 @@ napi_value Js_native_window_drag_session_free(napi_env env, napi_callback_info i
   return Undefined(env);
 }
 
+napi_value Js_native_window_drag_session_is_recommended_for_captured_gesture(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  auto result = OnMainThread([&] { return native_window_drag_session_is_recommended_for_captured_gesture(); });
+  return Value::Bool(result).ToJs(env);
+}
+
 napi_value Js_native_window_drag_session_start(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   Arena arena;
@@ -79,6 +85,7 @@ napi_value Js_native_window_drag_session_remove_listener(napi_env env, napi_call
 void RegisterWindowDragSession(napi_env env, napi_value exports) {
   Export(env, exports, "native_window_drag_session_create", Js_native_window_drag_session_create);
   Export(env, exports, "native_window_drag_session_free", Js_native_window_drag_session_free);
+  Export(env, exports, "native_window_drag_session_is_recommended_for_captured_gesture", Js_native_window_drag_session_is_recommended_for_captured_gesture);
   Export(env, exports, "native_window_drag_session_start", Js_native_window_drag_session_start);
   Export(env, exports, "native_window_drag_session_cancel", Js_native_window_drag_session_cancel);
   Export(env, exports, "native_window_drag_session_is_active", Js_native_window_drag_session_is_active);

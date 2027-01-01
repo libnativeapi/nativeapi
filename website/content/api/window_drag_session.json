@@ -122,6 +122,54 @@
           }
         },
         {
+          "key": "WindowDragSession::IsRecommendedForCapturedGesture",
+          "kind": "static",
+          "doc": {
+            "summary": "Reports whether a host with an already-captured pointer should prefer WindowDragSession over Window::StartDragging().",
+            "returns": "true where handing a captured gesture to the OS system-move loop is unreliable (Windows, losing native Snap/tiling); false otherwise, without guaranteeing system-loop availability.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Returns false\n- Windows: ✅ Returns true\n- Linux: ✅ Returns false\n- Android: ✅ Returns false\n- iOS: ✅ Returns false\n- OpenHarmony: ✅ Returns false\n- WASI: ✅ Returns false"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "IsRecommendedForCapturedGesture",
+              "signature": "static bool IsRecommendedForCapturedGesture()"
+            },
+            "csharp": {
+              "name": "IsRecommendedForCapturedGesture",
+              "signature": "public static bool IsRecommendedForCapturedGesture()"
+            },
+            "dart": {
+              "name": "isRecommendedForCapturedGesture",
+              "signature": "static bool isRecommendedForCapturedGesture()"
+            },
+            "go": {
+              "name": "WindowDragSessionIsRecommendedForCapturedGesture",
+              "signature": "func WindowDragSessionIsRecommendedForCapturedGesture() bool"
+            },
+            "js": {
+              "name": "isRecommendedForCapturedGesture",
+              "signature": "static isRecommendedForCapturedGesture(): boolean"
+            },
+            "python": {
+              "name": "is_recommended_for_captured_gesture",
+              "signature": "@staticmethod\ndef is_recommended_for_captured_gesture() -> bool:"
+            },
+            "rust": {
+              "name": "is_recommended_for_captured_gesture",
+              "signature": "pub fn is_recommended_for_captured_gesture() -> bool"
+            },
+            "swift": {
+              "name": "isRecommendedForCapturedGesture",
+              "signature": "static func isRecommendedForCapturedGesture() -> Bool"
+            }
+          }
+        },
+        {
           "key": "WindowDragSession::Start",
           "kind": "method",
           "doc": {

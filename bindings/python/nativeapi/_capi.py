@@ -4409,6 +4409,7 @@ native_window_manager_remove_listener = function("native_window_manager_remove_l
 
 native_window_drag_session_free = function("native_window_drag_session_free", None, [c_uint64])
 native_window_drag_session_create = function("native_window_drag_session_create", c_uint64, [])
+native_window_drag_session_is_recommended_for_captured_gesture = function("native_window_drag_session_is_recommended_for_captured_gesture", c_bool, [])
 native_window_drag_session_start = function("native_window_drag_session_start", c_bool, [c_uint64, c_uint64, native_point_t])
 native_window_drag_session_cancel = function("native_window_drag_session_cancel", None, [c_uint64])
 native_window_drag_session_is_active = function("native_window_drag_session_is_active", c_bool, [c_uint64])

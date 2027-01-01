@@ -13074,6 +13074,8 @@ external int native_window_manager_add_listener_async(
 external bool native_window_manager_remove_listener(int listener_id);
 @Native<native_window_drag_session_t Function()>()
 external int native_window_drag_session_create();
+@Native<Bool Function()>()
+external bool native_window_drag_session_is_recommended_for_captured_gesture();
 @Native<
   Bool Function(native_window_drag_session_t, native_window_t, native_point_t)
 >()

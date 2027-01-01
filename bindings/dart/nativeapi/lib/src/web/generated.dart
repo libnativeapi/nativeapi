@@ -6401,6 +6401,7 @@ class WindowDragSession {
   final int nativeHandle;
   void dispose() => unsupported();
   static WindowDragSession? create() => unsupported();
+  static bool isRecommendedForCapturedGesture() => unsupported();
   bool start(Window? window, Point anchor) => unsupported();
   void cancel() => unsupported();
   bool get isActive => unsupported();

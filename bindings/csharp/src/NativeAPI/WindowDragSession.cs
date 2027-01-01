@@ -44,6 +44,8 @@ public sealed partial class WindowDragSession : IDisposable
     /// <summary>Creates a new WindowDragSession; returns null if the native side failed.</summary>
     public static WindowDragSession? Create() => Interop.WrapOwned(Interop.native_window_drag_session_create(), static __h => new WindowDragSession(__h));
 
+    public static bool IsRecommendedForCapturedGesture() => Interop.native_window_drag_session_is_recommended_for_captured_gesture();
+
     public bool Start(Window? window, Point anchor)
     {
         try

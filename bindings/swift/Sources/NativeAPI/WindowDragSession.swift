@@ -31,6 +31,10 @@ public class WindowDragSession: NativeHandleObject {
     return WindowDragSession(nativeHandle: handle)
   }
 
+  public static func isRecommendedForCapturedGesture() -> Bool {
+    return native_window_drag_session_is_recommended_for_captured_gesture()
+  }
+
   public func start(_ window: Window?, anchor: Point) -> Bool {
     let anchorRaw = anchor.toRaw()
     return native_window_drag_session_start(nativeHandle, window?.nativeHandle ?? 0, anchorRaw)

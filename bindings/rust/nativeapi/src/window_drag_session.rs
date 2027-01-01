@@ -41,6 +41,12 @@ impl WindowDragSession {
         }
     }
 
+    pub fn is_recommended_for_captured_gesture() -> bool {
+        unsafe {
+            cnativeapi::native_window_drag_session_is_recommended_for_captured_gesture()
+        }
+    }
+
     pub fn start(&self, window: Option<&Window>, anchor: &Point) -> bool {
         let anchor_raw = anchor.to_raw();
         unsafe {

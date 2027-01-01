@@ -63,6 +63,11 @@ class WindowDragSession(_rt.NativeObject):
             raise _rt.NativeApiError("failed to create a WindowDragSession")
         self._adopt(handle)
 
+    @staticmethod
+    def is_recommended_for_captured_gesture() -> bool:
+        raw = _C.native_window_drag_session_is_recommended_for_captured_gesture()
+        return raw
+
     def start(self, window: _window.Window | None, anchor: _geometry.Point) -> bool:
         raw = _C.native_window_drag_session_start(self._handle, _rt.handle_of(window), anchor._to_c())
         return raw

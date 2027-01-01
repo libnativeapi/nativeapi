@@ -22,6 +22,10 @@ export class WindowDragSession extends NativeObject {
     return handle ? new WindowDragSession(handle) : null;
   }
 
+  static isRecommendedForCapturedGesture(): boolean {
+    return native.native_window_drag_session_is_recommended_for_captured_gesture();
+  }
+
   start(window: Window | null, anchor: Point): boolean {
     return native.native_window_drag_session_start(this.nativeHandle, window?.nativeHandle ?? 0n, anchor);
   }

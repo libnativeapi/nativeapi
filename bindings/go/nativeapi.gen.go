@@ -14072,6 +14072,10 @@ func NewWindowDragSession() (*WindowDragSession, error) {
 	}
 	return wrapWindowDragSession(uint64(result), false), nil
 }
+func WindowDragSessionIsRecommendedForCapturedGesture() bool {
+	result := C.native_window_drag_session_is_recommended_for_captured_gesture()
+	return bool(result)
+}
 func (wds *WindowDragSession) Start(window *Window, anchor Point) error {
 	cArg1, cArg1Cleanup := toCPoint(anchor)
 	defer cArg1Cleanup()
