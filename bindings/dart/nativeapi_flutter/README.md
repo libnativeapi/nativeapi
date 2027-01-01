@@ -128,11 +128,17 @@ A window created with `Window.create()` has no Flutter view. To render widgets, 
 
 This bridge uses experimental Flutter internals. The [browser tabs example](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_browser_tabs_example) shows how to enable `isWindowingEnabled` before initializing the Flutter binding.
 
-## Start hidden on Windows
+## Start hidden on desktop
 
-Flutter’s Windows runner calls `Show()` after rendering its first frame. Hiding the window later in Dart can cause a brief flash. The [example runner](example/windows/runner/) checks for `--start-hidden` before registering that callback. Without the flag it shows the window as usual.
+Flutter’s desktop runners show the initial window automatically at startup (after the first frame on Windows and Linux, or via `visibleAtLaunch` in `MainMenu.xib` on macOS). Hiding the window later in Dart can cause a brief flash. The example runners for [Windows](example/windows/runner/), [Linux](example/linux/runner/) and [macOS](example/macos/Runner/) check for the exact `--start-hidden` flag (stopping at `--`) and skip that initial show so the window is never mapped until shown explicitly. Without the flag they show the window as usual.
 
-To use this in your own app, copy the runner changes and provide a way to reveal the window, such as a tray action or a shortcut. The flag only affects runners that implement it. Run `nativeapi_example.exe --start-hidden` to test the hidden startup path. The example stays running without a visible window until explicitly shown or stopped.
+To use this in your own app, copy the runner changes for your target platforms and provide a way to reveal the window, such as a tray action or a shortcut. The flag only affects runners that implement it. To verify the hidden startup path, launch the built example binary with `--start-hidden`:
+
+- Windows: `nativeapi_example.exe --start-hidden`
+- Linux: `./nativeapi_example --start-hidden`
+- macOS: `./nativeapi_example.app/Contents/MacOS/nativeapi_example --start-hidden`
+
+In each case the process stays running without mapping a window until explicitly shown or stopped.
 
 In a single-window app, the tray action can call the following function.
 

@@ -128,11 +128,17 @@ Widget windowContent(Widget body, {Window? window}) {
 
 桥接依赖 Flutter 的实验性内部接口。[浏览器标签页示例](https://github.com/libnativeapi/nativeapi/tree/main/examples/flutter_browser_tabs_example)演示了如何在初始化 Flutter binding 前开启 `isWindowingEnabled`。
 
-## 在 Windows 上隐藏启动
+## 在桌面端隐藏启动
 
-Flutter 的 Windows Runner 在首帧完成后调用 `Show()`。等到 Dart 侧再隐藏时，窗口可能会先闪一下。[示例 Runner](example/windows/runner/) 在注册首帧回调前检查 `--start-hidden`，省略参数时保持默认显示行为。
+Flutter 的桌面端 Runner 会在启动时自动显示初始窗口（Windows 和 Linux 在首帧完成后显示，macOS 通过 `MainMenu.xib` 中的 `visibleAtLaunch` 显示）。等到 Dart 侧再隐藏时，窗口可能会先闪一下。[Windows](example/windows/runner/)、[Linux](example/linux/runner/) 和 [macOS](example/macos/Runner/) 的示例 Runner 都会检查精确参数 `--start-hidden`（遇到 `--` 时停止解析），命中时跳过首次显示，使窗口在显式显示前不会被映射；省略该参数时保持默认显示行为。
 
-在自己的应用中使用时，请一并移植 Runner 的改动，并提供托盘菜单或快捷键等显示入口。只有实现了这个参数的 Runner 才会响应它。运行 `nativeapi_example.exe --start-hidden` 可验证隐藏启动。示例进程会在后台运行，直到显式显示窗口或停止进程。
+在自己的应用中使用时，请一并移植对应平台的 Runner 改动，并提供托盘菜单或快捷键等显示入口。只有实现了这个参数的 Runner 才会响应它。可使用构建后的示例可执行文件验证隐藏启动：
+
+- Windows：`nativeapi_example.exe --start-hidden`
+- Linux：`./nativeapi_example --start-hidden`
+- macOS：`./nativeapi_example.app/Contents/MacOS/nativeapi_example --start-hidden`
+
+在以上平台上，示例进程都会在后台运行且不显示初始窗口，直到显式显示窗口或停止进程。
 
 单窗口应用的托盘菜单可以调用以下函数。
 
