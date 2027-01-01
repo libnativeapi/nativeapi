@@ -3343,6 +3343,662 @@
               "signature": "case help = 28"
             }
           }
+        },
+        {
+          "key": "MenuItemRole::FindAndReplace",
+          "kind": "variant",
+          "doc": {
+            "summary": "Show the text finder replace interface."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "FindAndReplace",
+              "signature": "FindAndReplace = 29"
+            },
+            "csharp": {
+              "name": "MenuItemRole.FindAndReplace",
+              "signature": "FindAndReplace = 29"
+            },
+            "dart": {
+              "name": "MenuItemRole.findAndReplace",
+              "signature": "findAndReplace(29)"
+            },
+            "go": {
+              "name": "MenuItemRoleFindAndReplace",
+              "signature": "const MenuItemRoleFindAndReplace MenuItemRole = 29"
+            },
+            "js": {
+              "name": "MenuItemRole.FindAndReplace",
+              "signature": "FindAndReplace: 29"
+            },
+            "python": {
+              "name": "FIND_AND_REPLACE",
+              "signature": "FIND_AND_REPLACE = 29"
+            },
+            "rust": {
+              "name": "MenuItemRole::FindAndReplace",
+              "signature": "FindAndReplace = 29"
+            },
+            "swift": {
+              "name": "findAndReplace",
+              "signature": "case findAndReplace = 29"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::JumpToSelection",
+          "kind": "variant",
+          "doc": {
+            "summary": "Scroll to and center the current selection."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "JumpToSelection",
+              "signature": "JumpToSelection = 30"
+            },
+            "csharp": {
+              "name": "MenuItemRole.JumpToSelection",
+              "signature": "JumpToSelection = 30"
+            },
+            "dart": {
+              "name": "MenuItemRole.jumpToSelection",
+              "signature": "jumpToSelection(30)"
+            },
+            "go": {
+              "name": "MenuItemRoleJumpToSelection",
+              "signature": "const MenuItemRoleJumpToSelection MenuItemRole = 30"
+            },
+            "js": {
+              "name": "MenuItemRole.JumpToSelection",
+              "signature": "JumpToSelection: 30"
+            },
+            "python": {
+              "name": "JUMP_TO_SELECTION",
+              "signature": "JUMP_TO_SELECTION = 30"
+            },
+            "rust": {
+              "name": "MenuItemRole::JumpToSelection",
+              "signature": "JumpToSelection = 30"
+            },
+            "swift": {
+              "name": "jumpToSelection",
+              "signature": "case jumpToSelection = 30"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::CheckGrammarWithSpelling",
+          "kind": "variant",
+          "doc": {
+            "summary": "Toggle grammar checking alongside spelling."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "CheckGrammarWithSpelling",
+              "signature": "CheckGrammarWithSpelling = 31"
+            },
+            "csharp": {
+              "name": "MenuItemRole.CheckGrammarWithSpelling",
+              "signature": "CheckGrammarWithSpelling = 31"
+            },
+            "dart": {
+              "name": "MenuItemRole.checkGrammarWithSpelling",
+              "signature": "checkGrammarWithSpelling(31)"
+            },
+            "go": {
+              "name": "MenuItemRoleCheckGrammarWithSpelling",
+              "signature": "const MenuItemRoleCheckGrammarWithSpelling MenuItemRole = 31"
+            },
+            "js": {
+              "name": "MenuItemRole.CheckGrammarWithSpelling",
+              "signature": "CheckGrammarWithSpelling: 31"
+            },
+            "python": {
+              "name": "CHECK_GRAMMAR_WITH_SPELLING",
+              "signature": "CHECK_GRAMMAR_WITH_SPELLING = 31"
+            },
+            "rust": {
+              "name": "MenuItemRole::CheckGrammarWithSpelling",
+              "signature": "CheckGrammarWithSpelling = 31"
+            },
+            "swift": {
+              "name": "checkGrammarWithSpelling",
+              "signature": "case checkGrammarWithSpelling = 31"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::CorrectSpellingAutomatically",
+          "kind": "variant",
+          "doc": {
+            "summary": "Toggle automatic spelling correction."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "CorrectSpellingAutomatically",
+              "signature": "CorrectSpellingAutomatically = 32"
+            },
+            "csharp": {
+              "name": "MenuItemRole.CorrectSpellingAutomatically",
+              "signature": "CorrectSpellingAutomatically = 32"
+            },
+            "dart": {
+              "name": "MenuItemRole.correctSpellingAutomatically",
+              "signature": "correctSpellingAutomatically(32)"
+            },
+            "go": {
+              "name": "MenuItemRoleCorrectSpellingAutomatically",
+              "signature": "const MenuItemRoleCorrectSpellingAutomatically MenuItemRole = 32"
+            },
+            "js": {
+              "name": "MenuItemRole.CorrectSpellingAutomatically",
+              "signature": "CorrectSpellingAutomatically: 32"
+            },
+            "python": {
+              "name": "CORRECT_SPELLING_AUTOMATICALLY",
+              "signature": "CORRECT_SPELLING_AUTOMATICALLY = 32"
+            },
+            "rust": {
+              "name": "MenuItemRole::CorrectSpellingAutomatically",
+              "signature": "CorrectSpellingAutomatically = 32"
+            },
+            "swift": {
+              "name": "correctSpellingAutomatically",
+              "signature": "case correctSpellingAutomatically = 32"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::ShowSubstitutions",
+          "kind": "variant",
+          "doc": {
+            "summary": "Show the text substitutions panel."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ShowSubstitutions",
+              "signature": "ShowSubstitutions = 33"
+            },
+            "csharp": {
+              "name": "MenuItemRole.ShowSubstitutions",
+              "signature": "ShowSubstitutions = 33"
+            },
+            "dart": {
+              "name": "MenuItemRole.showSubstitutions",
+              "signature": "showSubstitutions(33)"
+            },
+            "go": {
+              "name": "MenuItemRoleShowSubstitutions",
+              "signature": "const MenuItemRoleShowSubstitutions MenuItemRole = 33"
+            },
+            "js": {
+              "name": "MenuItemRole.ShowSubstitutions",
+              "signature": "ShowSubstitutions: 33"
+            },
+            "python": {
+              "name": "SHOW_SUBSTITUTIONS",
+              "signature": "SHOW_SUBSTITUTIONS = 33"
+            },
+            "rust": {
+              "name": "MenuItemRole::ShowSubstitutions",
+              "signature": "ShowSubstitutions = 33"
+            },
+            "swift": {
+              "name": "showSubstitutions",
+              "signature": "case showSubstitutions = 33"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::SmartCopyPaste",
+          "kind": "variant",
+          "doc": {
+            "summary": "Toggle smart copy and paste."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SmartCopyPaste",
+              "signature": "SmartCopyPaste = 34"
+            },
+            "csharp": {
+              "name": "MenuItemRole.SmartCopyPaste",
+              "signature": "SmartCopyPaste = 34"
+            },
+            "dart": {
+              "name": "MenuItemRole.smartCopyPaste",
+              "signature": "smartCopyPaste(34)"
+            },
+            "go": {
+              "name": "MenuItemRoleSmartCopyPaste",
+              "signature": "const MenuItemRoleSmartCopyPaste MenuItemRole = 34"
+            },
+            "js": {
+              "name": "MenuItemRole.SmartCopyPaste",
+              "signature": "SmartCopyPaste: 34"
+            },
+            "python": {
+              "name": "SMART_COPY_PASTE",
+              "signature": "SMART_COPY_PASTE = 34"
+            },
+            "rust": {
+              "name": "MenuItemRole::SmartCopyPaste",
+              "signature": "SmartCopyPaste = 34"
+            },
+            "swift": {
+              "name": "smartCopyPaste",
+              "signature": "case smartCopyPaste = 34"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::SmartQuotes",
+          "kind": "variant",
+          "doc": {
+            "summary": "Toggle automatic quote substitution."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SmartQuotes",
+              "signature": "SmartQuotes = 35"
+            },
+            "csharp": {
+              "name": "MenuItemRole.SmartQuotes",
+              "signature": "SmartQuotes = 35"
+            },
+            "dart": {
+              "name": "MenuItemRole.smartQuotes",
+              "signature": "smartQuotes(35)"
+            },
+            "go": {
+              "name": "MenuItemRoleSmartQuotes",
+              "signature": "const MenuItemRoleSmartQuotes MenuItemRole = 35"
+            },
+            "js": {
+              "name": "MenuItemRole.SmartQuotes",
+              "signature": "SmartQuotes: 35"
+            },
+            "python": {
+              "name": "SMART_QUOTES",
+              "signature": "SMART_QUOTES = 35"
+            },
+            "rust": {
+              "name": "MenuItemRole::SmartQuotes",
+              "signature": "SmartQuotes = 35"
+            },
+            "swift": {
+              "name": "smartQuotes",
+              "signature": "case smartQuotes = 35"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::SmartDashes",
+          "kind": "variant",
+          "doc": {
+            "summary": "Toggle automatic dash substitution."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SmartDashes",
+              "signature": "SmartDashes = 36"
+            },
+            "csharp": {
+              "name": "MenuItemRole.SmartDashes",
+              "signature": "SmartDashes = 36"
+            },
+            "dart": {
+              "name": "MenuItemRole.smartDashes",
+              "signature": "smartDashes(36)"
+            },
+            "go": {
+              "name": "MenuItemRoleSmartDashes",
+              "signature": "const MenuItemRoleSmartDashes MenuItemRole = 36"
+            },
+            "js": {
+              "name": "MenuItemRole.SmartDashes",
+              "signature": "SmartDashes: 36"
+            },
+            "python": {
+              "name": "SMART_DASHES",
+              "signature": "SMART_DASHES = 36"
+            },
+            "rust": {
+              "name": "MenuItemRole::SmartDashes",
+              "signature": "SmartDashes = 36"
+            },
+            "swift": {
+              "name": "smartDashes",
+              "signature": "case smartDashes = 36"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::SmartLinks",
+          "kind": "variant",
+          "doc": {
+            "summary": "Toggle automatic link detection."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SmartLinks",
+              "signature": "SmartLinks = 37"
+            },
+            "csharp": {
+              "name": "MenuItemRole.SmartLinks",
+              "signature": "SmartLinks = 37"
+            },
+            "dart": {
+              "name": "MenuItemRole.smartLinks",
+              "signature": "smartLinks(37)"
+            },
+            "go": {
+              "name": "MenuItemRoleSmartLinks",
+              "signature": "const MenuItemRoleSmartLinks MenuItemRole = 37"
+            },
+            "js": {
+              "name": "MenuItemRole.SmartLinks",
+              "signature": "SmartLinks: 37"
+            },
+            "python": {
+              "name": "SMART_LINKS",
+              "signature": "SMART_LINKS = 37"
+            },
+            "rust": {
+              "name": "MenuItemRole::SmartLinks",
+              "signature": "SmartLinks = 37"
+            },
+            "swift": {
+              "name": "smartLinks",
+              "signature": "case smartLinks = 37"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::DataDetectors",
+          "kind": "variant",
+          "doc": {
+            "summary": "Toggle automatic data detection."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "DataDetectors",
+              "signature": "DataDetectors = 38"
+            },
+            "csharp": {
+              "name": "MenuItemRole.DataDetectors",
+              "signature": "DataDetectors = 38"
+            },
+            "dart": {
+              "name": "MenuItemRole.dataDetectors",
+              "signature": "dataDetectors(38)"
+            },
+            "go": {
+              "name": "MenuItemRoleDataDetectors",
+              "signature": "const MenuItemRoleDataDetectors MenuItemRole = 38"
+            },
+            "js": {
+              "name": "MenuItemRole.DataDetectors",
+              "signature": "DataDetectors: 38"
+            },
+            "python": {
+              "name": "DATA_DETECTORS",
+              "signature": "DATA_DETECTORS = 38"
+            },
+            "rust": {
+              "name": "MenuItemRole::DataDetectors",
+              "signature": "DataDetectors = 38"
+            },
+            "swift": {
+              "name": "dataDetectors",
+              "signature": "case dataDetectors = 38"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::TextReplacement",
+          "kind": "variant",
+          "doc": {
+            "summary": "Toggle automatic text replacement."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "TextReplacement",
+              "signature": "TextReplacement = 39"
+            },
+            "csharp": {
+              "name": "MenuItemRole.TextReplacement",
+              "signature": "TextReplacement = 39"
+            },
+            "dart": {
+              "name": "MenuItemRole.textReplacement",
+              "signature": "textReplacement(39)"
+            },
+            "go": {
+              "name": "MenuItemRoleTextReplacement",
+              "signature": "const MenuItemRoleTextReplacement MenuItemRole = 39"
+            },
+            "js": {
+              "name": "MenuItemRole.TextReplacement",
+              "signature": "TextReplacement: 39"
+            },
+            "python": {
+              "name": "TEXT_REPLACEMENT",
+              "signature": "TEXT_REPLACEMENT = 39"
+            },
+            "rust": {
+              "name": "MenuItemRole::TextReplacement",
+              "signature": "TextReplacement = 39"
+            },
+            "swift": {
+              "name": "textReplacement",
+              "signature": "case textReplacement = 39"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::Uppercase",
+          "kind": "variant",
+          "doc": {
+            "summary": "Transform the selection to uppercase."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Uppercase",
+              "signature": "Uppercase = 40"
+            },
+            "csharp": {
+              "name": "MenuItemRole.Uppercase",
+              "signature": "Uppercase = 40"
+            },
+            "dart": {
+              "name": "MenuItemRole.uppercase",
+              "signature": "uppercase(40)"
+            },
+            "go": {
+              "name": "MenuItemRoleUppercase",
+              "signature": "const MenuItemRoleUppercase MenuItemRole = 40"
+            },
+            "js": {
+              "name": "MenuItemRole.Uppercase",
+              "signature": "Uppercase: 40"
+            },
+            "python": {
+              "name": "UPPERCASE",
+              "signature": "UPPERCASE = 40"
+            },
+            "rust": {
+              "name": "MenuItemRole::Uppercase",
+              "signature": "Uppercase = 40"
+            },
+            "swift": {
+              "name": "uppercase",
+              "signature": "case uppercase = 40"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::Lowercase",
+          "kind": "variant",
+          "doc": {
+            "summary": "Transform the selection to lowercase."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Lowercase",
+              "signature": "Lowercase = 41"
+            },
+            "csharp": {
+              "name": "MenuItemRole.Lowercase",
+              "signature": "Lowercase = 41"
+            },
+            "dart": {
+              "name": "MenuItemRole.lowercase",
+              "signature": "lowercase(41)"
+            },
+            "go": {
+              "name": "MenuItemRoleLowercase",
+              "signature": "const MenuItemRoleLowercase MenuItemRole = 41"
+            },
+            "js": {
+              "name": "MenuItemRole.Lowercase",
+              "signature": "Lowercase: 41"
+            },
+            "python": {
+              "name": "LOWERCASE",
+              "signature": "LOWERCASE = 41"
+            },
+            "rust": {
+              "name": "MenuItemRole::Lowercase",
+              "signature": "Lowercase = 41"
+            },
+            "swift": {
+              "name": "lowercase",
+              "signature": "case lowercase = 41"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::Capitalize",
+          "kind": "variant",
+          "doc": {
+            "summary": "Capitalize words in the selection."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Capitalize",
+              "signature": "Capitalize = 42"
+            },
+            "csharp": {
+              "name": "MenuItemRole.Capitalize",
+              "signature": "Capitalize = 42"
+            },
+            "dart": {
+              "name": "MenuItemRole.capitalize",
+              "signature": "capitalize(42)"
+            },
+            "go": {
+              "name": "MenuItemRoleCapitalize",
+              "signature": "const MenuItemRoleCapitalize MenuItemRole = 42"
+            },
+            "js": {
+              "name": "MenuItemRole.Capitalize",
+              "signature": "Capitalize: 42"
+            },
+            "python": {
+              "name": "CAPITALIZE",
+              "signature": "CAPITALIZE = 42"
+            },
+            "rust": {
+              "name": "MenuItemRole::Capitalize",
+              "signature": "Capitalize = 42"
+            },
+            "swift": {
+              "name": "capitalize",
+              "signature": "case capitalize = 42"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::StartSpeaking",
+          "kind": "variant",
+          "doc": {
+            "summary": "Start speaking the selection or content."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "StartSpeaking",
+              "signature": "StartSpeaking = 43"
+            },
+            "csharp": {
+              "name": "MenuItemRole.StartSpeaking",
+              "signature": "StartSpeaking = 43"
+            },
+            "dart": {
+              "name": "MenuItemRole.startSpeaking",
+              "signature": "startSpeaking(43)"
+            },
+            "go": {
+              "name": "MenuItemRoleStartSpeaking",
+              "signature": "const MenuItemRoleStartSpeaking MenuItemRole = 43"
+            },
+            "js": {
+              "name": "MenuItemRole.StartSpeaking",
+              "signature": "StartSpeaking: 43"
+            },
+            "python": {
+              "name": "START_SPEAKING",
+              "signature": "START_SPEAKING = 43"
+            },
+            "rust": {
+              "name": "MenuItemRole::StartSpeaking",
+              "signature": "StartSpeaking = 43"
+            },
+            "swift": {
+              "name": "startSpeaking",
+              "signature": "case startSpeaking = 43"
+            }
+          }
+        },
+        {
+          "key": "MenuItemRole::StopSpeaking",
+          "kind": "variant",
+          "doc": {
+            "summary": "Stop speaking."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "StopSpeaking",
+              "signature": "StopSpeaking = 44"
+            },
+            "csharp": {
+              "name": "MenuItemRole.StopSpeaking",
+              "signature": "StopSpeaking = 44"
+            },
+            "dart": {
+              "name": "MenuItemRole.stopSpeaking",
+              "signature": "stopSpeaking(44)"
+            },
+            "go": {
+              "name": "MenuItemRoleStopSpeaking",
+              "signature": "const MenuItemRoleStopSpeaking MenuItemRole = 44"
+            },
+            "js": {
+              "name": "MenuItemRole.StopSpeaking",
+              "signature": "StopSpeaking: 44"
+            },
+            "python": {
+              "name": "STOP_SPEAKING",
+              "signature": "STOP_SPEAKING = 44"
+            },
+            "rust": {
+              "name": "MenuItemRole::StopSpeaking",
+              "signature": "StopSpeaking = 44"
+            },
+            "swift": {
+              "name": "stopSpeaking",
+              "signature": "case stopSpeaking = 44"
+            }
+          }
         }
       ]
     },
@@ -4332,7 +4988,7 @@
           "key": "MenuItemValidatingEvent",
           "kind": "variant",
           "doc": {
-            "summary": "A menu item is about to be validated. Synchronous listeners can update SetEnabled here. Asynchronous hosts should push changes as their context changes, before the menu opens or a shortcut is pressed."
+            "summary": "A menu item is about to be validated. Synchronous listeners (attached to either the item or its owning Menu) can update SetEnabled() and SetState() here. Asynchronous hosts should push changes as their context changes, before the menu opens or a shortcut is pressed."
           },
           "signatures": {
             "cpp": {

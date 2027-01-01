@@ -55,6 +55,10 @@ export class DropTarget extends NativeObject {
     return native.native_drop_target_is_active(this.nativeHandle);
   }
 
+  releaseTemporaryFiles(): void {
+    native.native_drop_target_release_temporary_files(this.nativeHandle);
+  }
+
   /** Receives events on the JS thread. Borrowed objects stay valid until the returned Promise settles. */
   addListener(listener: (event: DropTargetEvent) => void | Promise<void>): number {
     return native.native_drop_target_add_listener(this.nativeHandle, (event: Record<string, unknown>, delivery: bigint) =>

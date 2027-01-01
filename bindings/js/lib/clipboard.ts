@@ -182,6 +182,10 @@ export class Clipboard {
     return native.native_clipboard_has_file_paths();
   }
 
+  static hasImageFile(): boolean {
+    return native.native_clipboard_has_image_file();
+  }
+
   static hasFormat(format: string): boolean {
     return native.native_clipboard_has_format(format);
   }
@@ -373,6 +377,10 @@ export class ClipboardScope extends NativeObject {
 
   get hasFilePaths(): boolean {
     return native.native_clipboard_scope_has_file_paths(this.nativeHandle);
+  }
+
+  get hasImageFile(): boolean {
+    return native.native_clipboard_scope_has_image_file(this.nativeHandle);
   }
 
   hasFormat(format: string): boolean {

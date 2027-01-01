@@ -98,6 +98,10 @@ public final class AccessibilityManager: Sendable {
     return native_accessibility_manager_is_enabled()
   }
 
+  public func openPermissionSettings() -> Bool {
+    return native_accessibility_manager_open_permission_settings()
+  }
+
   public func isDisplayPreferencesSupported() -> Bool {
     return native_accessibility_manager_is_display_preferences_supported()
   }

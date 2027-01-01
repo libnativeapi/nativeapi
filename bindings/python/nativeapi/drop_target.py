@@ -133,6 +133,9 @@ class DropTarget(_rt.NativeObject):
         raw = _C.native_drop_target_is_active(self._handle)
         return raw
 
+    def release_temporary_files(self) -> None:
+        _C.native_drop_target_release_temporary_files(self._handle)
+
     @drop_operation.setter
     def drop_operation(self, value: _drag_source.DragOperation) -> None:
         self.set_drop_operation(value)

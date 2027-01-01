@@ -67,6 +67,10 @@ public class DropTarget: NativeHandleObject {
     return native_drop_target_is_active(nativeHandle)
   }
 
+  public func releaseTemporaryFiles() -> Void {
+    native_drop_target_release_temporary_files(nativeHandle)
+  }
+
   /// Registers `callback` for every `DropTargetEvent` this `DropTarget` emits.
   ///
   /// The closure runs synchronously on the UI thread; the context is

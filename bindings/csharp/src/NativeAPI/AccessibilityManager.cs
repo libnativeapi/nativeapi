@@ -84,6 +84,8 @@ public sealed partial class AccessibilityManager
 
     public bool IsEnabled() => Interop.native_accessibility_manager_is_enabled();
 
+    public bool OpenPermissionSettings() => Interop.native_accessibility_manager_open_permission_settings();
+
     public bool IsDisplayPreferencesSupported() => Interop.native_accessibility_manager_is_display_preferences_supported();
 
     public AccessibilityDisplayPreferences GetDisplayPreferences() => AccessibilityDisplayPreferences.FromRaw(Interop.native_accessibility_manager_get_display_preferences());

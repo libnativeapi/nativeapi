@@ -146,7 +146,7 @@ final class MenuItemSubmenuClosedEvent extends MenuEvent {
   final MenuItemId itemId;
 }
 
-/// A menu item is about to be validated. Synchronous listeners can update SetEnabled here. Asynchronous hosts should push changes as their context changes, before the menu opens or a shortcut is pressed.
+/// A menu item is about to be validated. Synchronous listeners (attached to either the item or its owning Menu) can update SetEnabled() and SetState() here. Asynchronous hosts should push changes as their context changes, before the menu opens or a shortcut is pressed.
 final class MenuItemValidatingEvent extends MenuEvent {
   /// Creates a [MenuItemValidatingEvent].
   const MenuItemValidatingEvent({required this.itemId});

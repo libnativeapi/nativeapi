@@ -330,6 +330,12 @@ impl Clipboard {
         }
     }
 
+    pub fn has_image_file() -> bool {
+        unsafe {
+            cnativeapi::native_clipboard_has_image_file()
+        }
+    }
+
     pub fn has_format(format: &str) -> bool {
         let format_native = CString::new(format).expect("string argument contains interior nul byte");
         unsafe {
@@ -622,6 +628,12 @@ impl ClipboardScope {
     pub fn has_file_paths(&self) -> bool {
         unsafe {
             cnativeapi::native_clipboard_scope_has_file_paths(self.handle)
+        }
+    }
+
+    pub fn has_image_file(&self) -> bool {
+        unsafe {
+            cnativeapi::native_clipboard_scope_has_image_file(self.handle)
         }
     }
 

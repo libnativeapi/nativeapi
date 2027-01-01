@@ -2822,7 +2822,55 @@ enum MenuItemRole {
   windows(27),
 
   /// Register the attached Help submenu.
-  help(28);
+  help(28),
+
+  /// Show the text finder replace interface.
+  findAndReplace(29),
+
+  /// Scroll to and center the current selection.
+  jumpToSelection(30),
+
+  /// Toggle grammar checking alongside spelling.
+  checkGrammarWithSpelling(31),
+
+  /// Toggle automatic spelling correction.
+  correctSpellingAutomatically(32),
+
+  /// Show the text substitutions panel.
+  showSubstitutions(33),
+
+  /// Toggle smart copy and paste.
+  smartCopyPaste(34),
+
+  /// Toggle automatic quote substitution.
+  smartQuotes(35),
+
+  /// Toggle automatic dash substitution.
+  smartDashes(36),
+
+  /// Toggle automatic link detection.
+  smartLinks(37),
+
+  /// Toggle automatic data detection.
+  dataDetectors(38),
+
+  /// Toggle automatic text replacement.
+  textReplacement(39),
+
+  /// Transform the selection to uppercase.
+  uppercase(40),
+
+  /// Transform the selection to lowercase.
+  lowercase(41),
+
+  /// Capitalize words in the selection.
+  capitalize(42),
+
+  /// Start speaking the selection or content.
+  startSpeaking(43),
+
+  /// Stop speaking.
+  stopSpeaking(44);
 
   /// Creates a [MenuItemRole] with its native integer [value].
   const MenuItemRole(this.value);
@@ -2861,6 +2909,22 @@ enum MenuItemRole {
     26 => MenuItemRole.bringAllToFront,
     27 => MenuItemRole.windows,
     28 => MenuItemRole.help,
+    29 => MenuItemRole.findAndReplace,
+    30 => MenuItemRole.jumpToSelection,
+    31 => MenuItemRole.checkGrammarWithSpelling,
+    32 => MenuItemRole.correctSpellingAutomatically,
+    33 => MenuItemRole.showSubstitutions,
+    34 => MenuItemRole.smartCopyPaste,
+    35 => MenuItemRole.smartQuotes,
+    36 => MenuItemRole.smartDashes,
+    37 => MenuItemRole.smartLinks,
+    38 => MenuItemRole.dataDetectors,
+    39 => MenuItemRole.textReplacement,
+    40 => MenuItemRole.uppercase,
+    41 => MenuItemRole.lowercase,
+    42 => MenuItemRole.capitalize,
+    43 => MenuItemRole.startSpeaking,
+    44 => MenuItemRole.stopSpeaking,
     _ => MenuItemRole.none,
   };
 }

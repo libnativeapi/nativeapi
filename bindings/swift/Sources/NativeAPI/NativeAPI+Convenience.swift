@@ -96,31 +96,69 @@ extension FileDialog {
   }
 
   @MainActor
-  private static func runSingleFile(
+  private static func runFileDialog(
     mode: FileDialogMode,
     suggestedFileName: String? = nil,
-    allowedTypes: [String]
-  ) async -> URL? {
-    guard isSupported(), let dialog = FileDialog.create(mode) else { return nil }
+    allowedTypes: [String],
+    parentWindow: Window? = nil,
+    prompt: String? = nil,
+    message: String? = nil
+  ) async -> [URL] {
+    guard isSupported(), let dialog = FileDialog.create(mode) else { return [] }
     defer { dialog.dispose() }
-    _ = dialog.setParentWindow(Application.shared.getPrimaryWindow())
+    _ = dialog.setParentWindow(parentWindow ?? Application.shared.getPrimaryWindow())
     if let suggestedFileName, !suggestedFileName.isEmpty {
       _ = dialog.setSuggestedFileName(suggestedFileName)
     }
     if !allowedTypes.isEmpty {
       _ = dialog.setFileTypes(allowedTypes)
     }
-    guard await dialog.awaitOpen(), dialog.result == .accepted, let path = dialog.paths.first else {
-      return nil
+    if let prompt, !prompt.isEmpty {
+      _ = dialog.setPrompt(prompt)
     }
-    return URL(fileURLWithPath: path)
+    if let message, !message.isEmpty {
+      _ = dialog.setMessage(message)
+    }
+    guard await dialog.awaitOpen(), dialog.result == .accepted else {
+      return []
+    }
+    return dialog.paths.map { URL(fileURLWithPath: $0) }
   }
 
   /// Presents a native single-file open dialog and returns the selected file URL,
   /// or `nil` if cancelled or unsupported.
   @MainActor
-  public static func openFile(allowedTypes: [String] = []) async -> URL? {
-    await runSingleFile(mode: .openFile, allowedTypes: allowedTypes)
+  public static func openFile(
+    allowedTypes: [String] = [],
+    parentWindow: Window? = nil,
+    prompt: String? = nil,
+    message: String? = nil
+  ) async -> URL? {
+    await runFileDialog(
+      mode: .openFile,
+      allowedTypes: allowedTypes,
+      parentWindow: parentWindow,
+      prompt: prompt,
+      message: message
+    ).first
+  }
+
+  /// Presents a native multi-file open dialog and returns the selected file URLs,
+  /// or an empty array if cancelled or unsupported.
+  @MainActor
+  public static func openFiles(
+    allowedTypes: [String] = [],
+    parentWindow: Window? = nil,
+    prompt: String? = nil,
+    message: String? = nil
+  ) async -> [URL] {
+    await runFileDialog(
+      mode: .openFiles,
+      allowedTypes: allowedTypes,
+      parentWindow: parentWindow,
+      prompt: prompt,
+      message: message
+    )
   }
 
   /// Presents a native save-file dialog and returns the chosen destination URL,
@@ -128,13 +166,19 @@ extension FileDialog {
   @MainActor
   public static func saveFile(
     suggestedFileName: String? = nil,
-    allowedTypes: [String] = []
+    allowedTypes: [String] = [],
+    parentWindow: Window? = nil,
+    prompt: String? = nil,
+    message: String? = nil
   ) async -> URL? {
-    await runSingleFile(
+    await runFileDialog(
       mode: .saveFile,
       suggestedFileName: suggestedFileName,
-      allowedTypes: allowedTypes
-    )
+      allowedTypes: allowedTypes,
+      parentWindow: parentWindow,
+      prompt: prompt,
+      message: message
+    ).first
   }
 }
 #endif
@@ -341,6 +385,23 @@ extension Application {
   /// running application by identifier or filesystem path.
   public func resolveAppMetadata(identifierOrPath: String) -> ApplicationMetadata {
     resolveAppMetadata(identifierOrPath)
+  }
+}
+#endif
+
+// MARK: - DropTarget
+
+#if !NATIVEAPI_EXCLUDE_DROP_TARGET
+extension DropTarget {
+  /// Registers a synchronous validating predicate invoked when a supported drag
+  /// enters the target. Returning `false` refuses the drag before highlighting
+  /// the window; returning `true` enables acceptance.
+  @discardableResult
+  public func setValidatingHandler(_ predicate: @escaping (Point) -> Bool) -> ListenerId {
+    addListener { [weak self] event in
+      guard case .validating(_, let position) = event else { return }
+      self?.setEnabled(predicate(position))
+    }
   }
 }
 #endif

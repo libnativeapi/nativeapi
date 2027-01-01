@@ -882,6 +882,22 @@ pub const NATIVE_MENU_ITEM_ROLE_TOGGLE_FULL_SCREEN: native_menu_item_role_t = 25
 pub const NATIVE_MENU_ITEM_ROLE_BRING_ALL_TO_FRONT: native_menu_item_role_t = 26;
 pub const NATIVE_MENU_ITEM_ROLE_WINDOWS: native_menu_item_role_t = 27;
 pub const NATIVE_MENU_ITEM_ROLE_HELP: native_menu_item_role_t = 28;
+pub const NATIVE_MENU_ITEM_ROLE_FIND_AND_REPLACE: native_menu_item_role_t = 29;
+pub const NATIVE_MENU_ITEM_ROLE_JUMP_TO_SELECTION: native_menu_item_role_t = 30;
+pub const NATIVE_MENU_ITEM_ROLE_CHECK_GRAMMAR_WITH_SPELLING: native_menu_item_role_t = 31;
+pub const NATIVE_MENU_ITEM_ROLE_CORRECT_SPELLING_AUTOMATICALLY: native_menu_item_role_t = 32;
+pub const NATIVE_MENU_ITEM_ROLE_SHOW_SUBSTITUTIONS: native_menu_item_role_t = 33;
+pub const NATIVE_MENU_ITEM_ROLE_SMART_COPY_PASTE: native_menu_item_role_t = 34;
+pub const NATIVE_MENU_ITEM_ROLE_SMART_QUOTES: native_menu_item_role_t = 35;
+pub const NATIVE_MENU_ITEM_ROLE_SMART_DASHES: native_menu_item_role_t = 36;
+pub const NATIVE_MENU_ITEM_ROLE_SMART_LINKS: native_menu_item_role_t = 37;
+pub const NATIVE_MENU_ITEM_ROLE_DATA_DETECTORS: native_menu_item_role_t = 38;
+pub const NATIVE_MENU_ITEM_ROLE_TEXT_REPLACEMENT: native_menu_item_role_t = 39;
+pub const NATIVE_MENU_ITEM_ROLE_UPPERCASE: native_menu_item_role_t = 40;
+pub const NATIVE_MENU_ITEM_ROLE_LOWERCASE: native_menu_item_role_t = 41;
+pub const NATIVE_MENU_ITEM_ROLE_CAPITALIZE: native_menu_item_role_t = 42;
+pub const NATIVE_MENU_ITEM_ROLE_START_SPEAKING: native_menu_item_role_t = 43;
+pub const NATIVE_MENU_ITEM_ROLE_STOP_SPEAKING: native_menu_item_role_t = 44;
 pub type native_menu_backend_t = c_int;
 pub const NATIVE_MENU_BACKEND_NATIVE: native_menu_backend_t = 0;
 pub const NATIVE_MENU_BACKEND_WIN_UI3: native_menu_backend_t = 1;
@@ -1065,6 +1081,7 @@ unsafe extern "C" {
     pub fn native_clipboard_has_rtf() -> bool;
     pub fn native_clipboard_has_image() -> bool;
     pub fn native_clipboard_has_file_paths() -> bool;
+    pub fn native_clipboard_has_image_file() -> bool;
     pub fn native_clipboard_has_format(format: *const c_char) -> bool;
     pub fn native_clipboard_is_monitoring() -> bool;
     pub fn native_clipboard_add_listener(callback: native_clipboard_event_callback_t, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
@@ -1099,6 +1116,7 @@ unsafe extern "C" {
     pub fn native_clipboard_scope_has_rtf(clipboard_scope: native_clipboard_scope_t) -> bool;
     pub fn native_clipboard_scope_has_image(clipboard_scope: native_clipboard_scope_t) -> bool;
     pub fn native_clipboard_scope_has_file_paths(clipboard_scope: native_clipboard_scope_t) -> bool;
+    pub fn native_clipboard_scope_has_image_file(clipboard_scope: native_clipboard_scope_t) -> bool;
     pub fn native_clipboard_scope_has_format(clipboard_scope: native_clipboard_scope_t, format: *const c_char) -> bool;
     pub fn native_clipboard_scope_is_monitoring(clipboard_scope: native_clipboard_scope_t) -> bool;
     pub fn native_clipboard_scope_free(clipboard_scope: native_clipboard_scope_t);
@@ -1132,6 +1150,7 @@ unsafe extern "C" {
     pub fn native_accessibility_display_preferences_free(value: *mut native_accessibility_display_preferences_t);
     pub fn native_accessibility_manager_enable();
     pub fn native_accessibility_manager_is_enabled() -> bool;
+    pub fn native_accessibility_manager_open_permission_settings() -> bool;
     pub fn native_accessibility_manager_is_display_preferences_supported() -> bool;
     pub fn native_accessibility_manager_get_display_preferences() -> native_accessibility_display_preferences_t;
     pub fn native_accessibility_manager_is_announcement_supported() -> bool;
@@ -2101,6 +2120,7 @@ unsafe extern "C" {
     pub fn native_drop_target_set_enabled(drop_target: native_drop_target_t, is_enabled: bool);
     pub fn native_drop_target_is_enabled(drop_target: native_drop_target_t) -> bool;
     pub fn native_drop_target_is_active(drop_target: native_drop_target_t) -> bool;
+    pub fn native_drop_target_release_temporary_files(drop_target: native_drop_target_t);
     pub fn native_drop_target_free(drop_target: native_drop_target_t);
     pub fn native_drop_target_add_listener(drop_target: native_drop_target_t, callback: native_drop_target_event_callback_t, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;
     pub fn native_drop_target_add_listener_async(drop_target: native_drop_target_t, callback: native_drop_target_event_callback_t_async, user_data: *mut c_void, release_user_data: native_release_user_data_t) -> native_listener_id_t;

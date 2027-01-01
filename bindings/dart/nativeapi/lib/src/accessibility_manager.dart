@@ -174,7 +174,7 @@ final class AccessibilityDisplayPreferencesChangedEvent
 /// ```
 ///
 /// **Note:** Platform availability:
-/// - macOS: ✅ Requests and queries this process's Accessibility trust.
+/// - macOS: ✅ Requests and queries this process's Accessibility trust (compiled out when NATIVEAPI_APP_STORE is defined: Enable() is a no-op and IsEnabled() returns false, while OpenPermissionSettings(), GetDisplayPreferences(), and Announce() remain available).
 /// - Windows: ⚠️ Enable is a no-op; IsEnabled currently reports true.
 /// - Linux: ⚠️ Initializes GTK; queries AT-SPI/environment/Orca heuristics.
 /// - Android: ❌ Legacy local flag only; does not enable a system service.
@@ -206,6 +206,21 @@ class AccessibilityManager {
   /// **Note:** On OpenHarmony this queries whether any accessibility extension is enabled in the system, through isOpenAccessibilitySync. It requires the initialized ArkTS UI environment; worker calls marshal to that environment. Before initialization or if the SDK query fails, it returns false. This is distinct from screen-reader, touch-guide or application trust status.
   bool isEnabled() {
     return c.native_accessibility_manager_is_enabled();
+  }
+
+  /// Opens the system accessibility permission / settings pane without triggering a native trust prompt dialog.
+  ///
+  /// Returns: true if the system settings surface was launched; false if unsupported or launch failed.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Opens System Settings -&gt; Privacy & Security -&gt; Accessibility (safe for Mac App Store builds)
+  /// - Windows: ✅ Fully supported - Opens Windows Accessibility settings (ms-settings:easeofaccess)
+  /// - Linux: ⚠️ Conditional - Launches the desktop accessibility settings panel when available; returns false headless
+  /// - Android: ❌ Not applicable - Always returns false
+  /// - iOS: ❌ Not applicable - Always returns false
+  /// - OpenHarmony: ❌ Not applicable - Always returns false
+  bool openPermissionSettings() {
+    return c.native_accessibility_manager_open_permission_settings();
   }
 
   /// Checks whether reading system display accessibility preferences is supported on this platform and environment.

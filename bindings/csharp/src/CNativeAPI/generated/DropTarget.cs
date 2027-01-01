@@ -75,6 +75,9 @@ public static partial class Interop
     public static extern void native_drop_target_free(ulong handle);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_drop_target_release_temporary_files(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void native_drop_target_set_drop_operation(ulong self, int operation);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]

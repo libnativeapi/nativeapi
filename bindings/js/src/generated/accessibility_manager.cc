@@ -18,6 +18,12 @@ napi_value Js_native_accessibility_manager_is_enabled(napi_env env, napi_callbac
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_accessibility_manager_open_permission_settings(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  auto result = OnMainThread([&] { return native_accessibility_manager_open_permission_settings(); });
+  return Value::Bool(result).ToJs(env);
+}
+
 napi_value Js_native_accessibility_manager_is_display_preferences_supported(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   auto result = OnMainThread([&] { return native_accessibility_manager_is_display_preferences_supported(); });
@@ -66,6 +72,7 @@ napi_value Js_native_accessibility_manager_remove_listener(napi_env env, napi_ca
 void RegisterAccessibilityManager(napi_env env, napi_value exports) {
   Export(env, exports, "native_accessibility_manager_enable", Js_native_accessibility_manager_enable);
   Export(env, exports, "native_accessibility_manager_is_enabled", Js_native_accessibility_manager_is_enabled);
+  Export(env, exports, "native_accessibility_manager_open_permission_settings", Js_native_accessibility_manager_open_permission_settings);
   Export(env, exports, "native_accessibility_manager_is_display_preferences_supported", Js_native_accessibility_manager_is_display_preferences_supported);
   Export(env, exports, "native_accessibility_manager_get_display_preferences", Js_native_accessibility_manager_get_display_preferences);
   Export(env, exports, "native_accessibility_manager_is_announcement_supported", Js_native_accessibility_manager_is_announcement_supported);

@@ -288,6 +288,10 @@ public final class Clipboard: Sendable {
     return native_clipboard_has_file_paths()
   }
 
+  public func hasImageFile() -> Bool {
+    return native_clipboard_has_image_file()
+  }
+
   public func hasFormat(_ format: String) -> Bool {
     let formatCString = nativeapiStrdup(format)
     defer { nativeapiFree(formatCString) }
@@ -531,6 +535,10 @@ public class ClipboardScope: NativeHandleObject {
 
   public var hasFilePaths: Bool {
     return native_clipboard_scope_has_file_paths(nativeHandle)
+  }
+
+  public var hasImageFile: Bool {
+    return native_clipboard_scope_has_image_file(nativeHandle)
   }
 
   public func hasFormat(_ format: String) -> Bool {

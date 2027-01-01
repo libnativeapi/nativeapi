@@ -66,6 +66,8 @@ public sealed partial class DropTarget : IDisposable
 
     public bool IsActive => Interop.WithHandle(this, NativeHandle, __h => Interop.native_drop_target_is_active(__h));
 
+    public void ReleaseTemporaryFiles() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_drop_target_release_temporary_files(__h));
+
     /// <summary>Registers <paramref name="callback"/> for every DropTargetEvent this DropTarget emits.</summary>
     /// <remarks>
     /// The delegate is kept alive until the listener is removed or its emitter

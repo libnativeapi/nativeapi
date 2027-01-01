@@ -41,6 +41,22 @@ export const MenuItemRole = {
   BringAllToFront: 26,
   Windows: 27,
   Help: 28,
+  FindAndReplace: 29,
+  JumpToSelection: 30,
+  CheckGrammarWithSpelling: 31,
+  CorrectSpellingAutomatically: 32,
+  ShowSubstitutions: 33,
+  SmartCopyPaste: 34,
+  SmartQuotes: 35,
+  SmartDashes: 36,
+  SmartLinks: 37,
+  DataDetectors: 38,
+  TextReplacement: 39,
+  Uppercase: 40,
+  Lowercase: 41,
+  Capitalize: 42,
+  StartSpeaking: 43,
+  StopSpeaking: 44,
 } as const;
 export type MenuItemRole = (typeof MenuItemRole)[keyof typeof MenuItemRole];
 
