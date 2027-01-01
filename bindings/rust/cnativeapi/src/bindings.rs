@@ -1957,6 +1957,7 @@ unsafe extern "C" {
     pub fn native_window_is_light_dismiss(window: native_window_t) -> bool;
     pub fn native_window_set_position(window: native_window_t, point: native_point_t);
     pub fn native_window_get_position(window: native_window_t) -> native_point_t;
+    pub fn native_window_is_positioning_supported() -> bool;
     pub fn native_window_center(window: native_window_t);
     pub fn native_window_center_on_active_display(window: native_window_t);
     pub fn native_window_set_title(window: native_window_t, title: *const c_char);

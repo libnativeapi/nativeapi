@@ -8527,6 +8527,8 @@ external bool native_window_is_light_dismiss(int window);
 external void native_window_set_position(int window, native_point_t point);
 @Native<native_point_t Function(native_window_t)>()
 external native_point_t native_window_get_position(int window);
+@Native<Bool Function()>()
+external bool native_window_is_positioning_supported();
 @Native<Void Function(native_window_t)>()
 external void native_window_center(int window);
 @Native<Void Function(native_window_t)>()

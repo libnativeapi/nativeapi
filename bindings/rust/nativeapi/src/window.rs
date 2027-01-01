@@ -676,6 +676,12 @@ impl Window {
         }
     }
 
+    pub fn is_positioning_supported() -> bool {
+        unsafe {
+            cnativeapi::native_window_is_positioning_supported()
+        }
+    }
+
     pub fn center(&self) {
         unsafe {
             cnativeapi::native_window_center(self.handle);

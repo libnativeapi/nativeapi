@@ -136,4 +136,14 @@ final class DesktopUtilitiesTests: XCTestCase {
     XCTAssertNotNil(openFilesFn as Any)
     XCTAssertNotNil(saveFileFn as Any)
   }
+
+  func testWindowIsPositioningSupported() {
+    #if os(macOS) || os(Windows)
+      XCTAssertTrue(Window.isPositioningSupported())
+    #elseif os(iOS) || os(Android) || os(WASI)
+      XCTAssertFalse(Window.isPositioningSupported())
+    #else
+      _ = Window.isPositioningSupported()
+    #endif
+  }
 }

@@ -696,6 +696,10 @@ public class Window: NativeHandleObject {
     return Point(raw: native_window_get_position(nativeHandle))
   }
 
+  public static func isPositioningSupported() -> Bool {
+    return native_window_is_positioning_supported()
+  }
+
   public func center() -> Void {
     native_window_center(nativeHandle)
   }

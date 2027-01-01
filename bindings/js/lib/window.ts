@@ -508,6 +508,10 @@ export class Window extends NativeObject {
     return native.native_window_get_position(this.nativeHandle);
   }
 
+  static isPositioningSupported(): boolean {
+    return native.native_window_is_positioning_supported();
+  }
+
   center(): void {
     native.native_window_center(this.nativeHandle);
   }
