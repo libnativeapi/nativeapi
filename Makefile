@@ -13,3 +13,9 @@ sync:
 bump:
 	git add core
 	@git status --short
+
+# Sync CrossSwift and DazzUI to the published NativeAPI Git revision.
+# Use ARGS=--check to inspect or ARGS=--push to commit and push both.
+.PHONY: sync-downstream
+sync-downstream:
+	python3 tools/sync_downstream.py $(ARGS)
