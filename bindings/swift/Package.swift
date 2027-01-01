@@ -277,15 +277,25 @@ if !includeModules.isEmpty || !excludeModules.isEmpty {
     return out
   }
 
-  func computeKeptSources(platform: String, allRelSources: [String]) -> Set<String> {
+  func computeKeptSources(
+    platform: String,
+    seedModules: Set<String>,
+    allRelSources: [String]
+  ) -> Set<String> {
     var allowedStems = Set<String>()
     if !includeModules.isEmpty {
-      allowedStems.formUnion(manifest.base_modules[platform] ?? [])
       let closures = manifest.module_closures[platform] ?? [:]
-      for mod in includeModules {
-        allowedStems.insert(mod)
-        if let deps = closures[mod] {
-          allowedStems.formUnion(deps)
+      var pending: [String] = []
+      for mod in (manifest.base_modules[platform] ?? []) + seedModules.sorted() {
+        if !excludeSet.contains(mod) && allowedStems.insert(mod).inserted {
+          pending.append(mod)
+        }
+      }
+      while let mod = pending.popLast() {
+        for dep in closures[mod] ?? [] {
+          if !excludeSet.contains(dep) && allowedStems.insert(dep).inserted {
+            pending.append(dep)
+          }
         }
       }
     }
@@ -309,14 +319,48 @@ if !includeModules.isEmpty || !excludeModules.isEmpty {
     sharedCxxSettings.append(.define("NATIVEAPI_EXCLUDE_\(upperMacroToken(mod))", to: "1"))
   }
 
+  let swiftPlatforms = ["macos", "ios", "linux", "windows", "wasi", "android"]
   let sharedSources = collectSources(in: ["", "foundation", "capi"], skipping: Set<String>())
-  var unionKeptCommon = Set<String>()
-  for plat in ["macos", "ios", "linux", "windows", "wasi", "android"] {
+  var platformSourcesByName: [String: [String]] = [:]
+  for plat in swiftPlatforms {
     let platSkip = plat == "windows" ? existingWindowsExcludes : Set<String>()
-    let platSources = collectSources(in: ["platform/\(plat)"], skipping: platSkip)
-    let kept = computeKeptSources(platform: plat, allRelSources: sharedSources + platSources)
-    unionKeptCommon.formUnion(kept.intersection(sharedSources))
-    for rel in platSources where !kept.contains(rel) {
+    platformSourcesByName[plat] = collectSources(in: ["platform/\(plat)"], skipping: platSkip)
+  }
+
+  // CNativeAPI compiles the union of kept common/capi sources across all
+  // SwiftPM platforms. Resolve a fixed point so every platform target keeps
+  // the implementations (and transitive dependencies) required by all kept
+  // common/capi modules, not only its own initial closure.
+  var seedModules = Set(includeModules)
+  var unionKeptCommon = Set<String>()
+  var keptPlatformSourcesByName: [String: Set<String>] = [:]
+  while true {
+    var nextUnionKeptCommon = Set<String>()
+    var nextKeptPlatformSourcesByName: [String: Set<String>] = [:]
+    for plat in swiftPlatforms {
+      let platSources = platformSourcesByName[plat] ?? []
+      let kept = computeKeptSources(
+        platform: plat,
+        seedModules: seedModules,
+        allRelSources: sharedSources + platSources
+      )
+      nextUnionKeptCommon.formUnion(kept.intersection(sharedSources))
+      nextKeptPlatformSourcesByName[plat] = kept.intersection(platSources)
+    }
+    unionKeptCommon = nextUnionKeptCommon
+    keptPlatformSourcesByName = nextKeptPlatformSourcesByName
+    if includeModules.isEmpty { break }
+    let nextSeeds = seedModules.union(unionKeptCommon.compactMap { rel -> String? in
+      if rel.hasPrefix("foundation/") || baseSources.contains(rel) { return nil }
+      return sourceStem(rel).stem
+    })
+    if nextSeeds == seedModules { break }
+    seedModules = nextSeeds
+  }
+
+  for plat in swiftPlatforms {
+    let keptPlat = keptPlatformSourcesByName[plat] ?? []
+    for rel in platformSourcesByName[plat] ?? [] where !keptPlat.contains(rel) {
       platformExcludesByName[plat, default: []].append(platformShimExclude(rel))
     }
   }
@@ -325,6 +369,10 @@ if !includeModules.isEmpty || !excludeModules.isEmpty {
     commonExcludes.append("CoreSources/" + rel)
   }
 
+  let allCapiStems = Set(sharedSources.compactMap { rel -> String? in
+    let info = sourceStem(rel)
+    return info.kind == "capi" ? info.stem : nil
+  })
   let keptCapiStems = Set(unionKeptCommon.compactMap { rel -> String? in
     let info = sourceStem(rel)
     return info.kind == "capi" ? info.stem : nil
@@ -332,10 +380,11 @@ if !includeModules.isEmpty || !excludeModules.isEmpty {
 
   let swiftSourceDir = packageDirectory.appendingPathComponent("Sources/NativeAPI")
   let alwaysKeepSwift: Set<String> = ["Support.swift", "RunLoopTimer.swift", "NativeAPI+Convenience.swift"]
-  for entry in (try? fm.contentsOfDirectory(atPath: swiftSourceDir.path)) ?? [] {
+  for entry in ((try? fm.subpathsOfDirectory(atPath: swiftSourceDir.path)) ?? []).sorted() {
     guard entry.hasSuffix(".swift"), !alwaysKeepSwift.contains(entry) else { continue }
-    let base = String(entry.dropLast(".swift".count))
+    let base = URL(fileURLWithPath: entry).deletingPathExtension().lastPathComponent
     let stem = pascalToSnake(base)
+    guard allCapiStems.contains(stem) else { continue }
     let excludedByInclude = !includeModules.isEmpty && !keptCapiStems.contains(stem)
     if excludedByInclude || excludeSet.contains(stem) {
       swiftExcludes.append(entry)
