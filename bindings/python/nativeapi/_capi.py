@@ -318,6 +318,18 @@ class native_image_rgba_buffer_t(Structure):
     pass
 
 
+class native_media_save_result_t(Structure):
+    pass
+
+
+class native_permission_request_item_t(Structure):
+    pass
+
+
+class native_permission_result_t(Structure):
+    pass
+
+
 class native_view_capture_options_t(Structure):
     pass
 
@@ -722,6 +734,14 @@ class native_network_transport_list_t(Structure):
     pass
 
 
+class native_permission_list_t(Structure):
+    pass
+
+
+class native_permission_status_list_t(Structure):
+    pass
+
+
 class native_display_list_t(Structure):
     pass
 
@@ -823,9 +843,27 @@ native_callback_contact_pick_session_payload_t = CFUNCTYPE(
     c_uint64,
     c_void_p,
 )
+native_callback_media_save_result_payload_t = CFUNCTYPE(
+    None,
+    POINTER(native_media_save_result_t),
+    c_uint64,
+    c_void_p,
+)
 native_callback_notification_permission_result_payload_t = CFUNCTYPE(
     None,
     POINTER(native_notification_permission_result_t),
+    c_uint64,
+    c_void_p,
+)
+native_callback_permission_batch_result_payload_t = CFUNCTYPE(
+    None,
+    c_uint64,
+    c_uint64,
+    c_void_p,
+)
+native_callback_permission_result_payload_t = CFUNCTYPE(
+    None,
+    POINTER(native_permission_result_t),
     c_uint64,
     c_void_p,
 )
@@ -1315,6 +1353,19 @@ native_image_rgba_buffer_t._fields_ = [
     ("width", c_int),
     ("height", c_int),
     ("pixels", native_bytes_t),
+]
+native_media_save_result_t._fields_ = [
+    ("status", c_int),
+    ("asset_uri", c_char_p),
+    ("error_message", c_char_p),
+]
+native_permission_request_item_t._fields_ = [
+    ("permission", c_int),
+]
+native_permission_result_t._fields_ = [
+    ("permission", c_int),
+    ("status", c_int),
+    ("error_message", c_char_p),
 ]
 native_view_capture_options_t._fields_ = [
     ("method", c_int),
@@ -1906,6 +1957,14 @@ native_network_transport_list_t._fields_ = [
     ("values", POINTER(c_int)),
     ("count", c_long),
 ]
+native_permission_list_t._fields_ = [
+    ("values", POINTER(c_int)),
+    ("count", c_long),
+]
+native_permission_status_list_t._fields_ = [
+    ("values", POINTER(c_int)),
+    ("count", c_long),
+]
 native_display_list_t._fields_ = [
     ("displays", POINTER(c_uint64)),
     ("count", c_long),
@@ -2410,6 +2469,33 @@ native_image_to_png_data = function("native_image_to_png_data", native_bytes_t, 
 native_image_make_thumbnail = function("native_image_make_thumbnail", c_uint64, [c_uint64, c_int])
 native_image_decode_oriented_rgba = function("native_image_decode_oriented_rgba", native_image_rgba_buffer_t, [c_uint64, c_int])
 native_image_save_to_file = function("native_image_save_to_file", c_bool, [c_uint64, c_char_p])
+
+# media_library.h
+
+native_media_save_result_free = function("native_media_save_result_free", None, [POINTER(native_media_save_result_t)])
+native_media_library_is_supported = function("native_media_library_is_supported", c_bool, [])
+native_media_library_save_image = function("native_media_library_save_image", None, [c_uint64, c_char_p, native_callback_media_save_result_payload_t, c_void_p, native_release_user_data_t])
+native_media_library_save_image_file = function("native_media_library_save_image_file", None, [c_char_p, c_char_p, native_callback_media_save_result_payload_t, c_void_p, native_release_user_data_t])
+native_media_library_save_video_file = function("native_media_library_save_video_file", None, [c_char_p, c_char_p, native_callback_media_save_result_payload_t, c_void_p, native_release_user_data_t])
+
+# permission_manager.h
+
+native_permission_result_free = function("native_permission_result_free", None, [POINTER(native_permission_result_t)])
+native_permission_list_free = function("native_permission_list_free", None, [POINTER(native_permission_list_t)])
+native_permission_status_list_free = function("native_permission_status_list_free", None, [POINTER(native_permission_status_list_t)])
+native_permission_batch_result_free = function("native_permission_batch_result_free", None, [c_uint64])
+native_permission_batch_result_get_permissions = function("native_permission_batch_result_get_permissions", native_permission_list_t, [c_uint64])
+native_permission_batch_result_get_statuses = function("native_permission_batch_result_get_statuses", native_permission_status_list_t, [c_uint64])
+native_permission_batch_result_get_status_for = function("native_permission_batch_result_get_status_for", c_int, [c_uint64, c_int])
+native_permission_batch_result_is_all_granted = function("native_permission_batch_result_is_all_granted", c_bool, [c_uint64])
+native_permission_batch_result_get_error_message = function("native_permission_batch_result_get_error_message", c_void_p, [c_uint64])
+native_permission_manager_is_supported = function("native_permission_manager_is_supported", c_bool, [])
+native_permission_manager_is_permission_supported = function("native_permission_manager_is_permission_supported", c_bool, [c_int])
+native_permission_manager_get_status = function("native_permission_manager_get_status", c_int, [c_int])
+native_permission_manager_is_rationale_recommended = function("native_permission_manager_is_rationale_recommended", c_bool, [c_int])
+native_permission_manager_request = function("native_permission_manager_request", None, [c_int, native_callback_permission_result_payload_t, c_void_p, native_release_user_data_t])
+native_permission_manager_request_multiple = function("native_permission_manager_request_multiple", None, [POINTER(native_permission_request_item_t), c_size_t, native_callback_permission_batch_result_payload_t, c_void_p, native_release_user_data_t])
+native_permission_manager_open_app_settings_async = function("native_permission_manager_open_app_settings_async", None, [native_bool_callback_t, c_void_p, native_release_user_data_t])
 
 # capture_source.h
 
