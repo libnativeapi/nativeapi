@@ -1480,6 +1480,257 @@
       ]
     },
     {
+      "id": "barcode_scanner",
+      "header": "barcode_scanner.h",
+      "items": [
+        {
+          "key": "Barcode",
+          "kind": "class",
+          "summary": "Single decoded barcode result (IdTypeTag = 49).",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "BarcodeScanSession",
+          "kind": "class",
+          "summary": "Immutable snapshot of a barcode scan or image detection operation (IdTypeTag = 50).",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "BarcodeScanner",
+          "kind": "singleton",
+          "summary": "Unified cross-platform system barcode scanner, static image barcode detector, and local barcode image generator.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "BarcodeScanOptions",
+          "kind": "struct",
+          "summary": "Configuration options for launching the interactive system barcode scanner UI.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "BarcodeFormat",
+          "kind": "enum",
+          "summary": "Single-bit barcode format flags (pass OR-combined mask as uint32_t; 0 = all formats).",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "BarcodeScanStatus",
+          "kind": "enum",
+          "summary": "Outcome status of a barcode scan or static image detection session.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "location_manager",
+      "header": "location_manager.h",
+      "items": [
+        {
+          "key": "GeoPlace",
+          "kind": "class",
+          "summary": "Geocoded structured address (IdTypeTag = 53).",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "GeocodeSession",
+          "kind": "class",
+          "summary": "Immutable snapshot of a forward or reverse geocode query (IdTypeTag = 54).",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "LocationManager",
+          "kind": "singleton",
+          "summary": "Unified cross-platform single-shot/continuous location and geocoding manager.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "LocationOptions",
+          "kind": "struct",
+          "summary": "Configuration options for single-shot and continuous location requests.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "Location",
+          "kind": "struct",
+          "summary": "Pure POD WGS-84 coordinate fix safe to embed inside Event subclasses.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "LocationQueryResult",
+          "kind": "struct",
+          "summary": "Result payload delivered to RequestSingleLocation() callbacks.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "LocationAccuracy",
+          "kind": "enum",
+          "summary": "Desired horizontal accuracy tier for location fixes.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "LocationStatus",
+          "kind": "enum",
+          "summary": "Normalized cross-platform status code for location and geocoding operations.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "LocationEvent",
+          "kind": "event",
+          "summary": "Base event for continuous location updates and errors.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "LocationRequestId",
+          "kind": "alias",
+          "summary": "Opaque identifier for a single-shot location request.",
+          "languages": [
+            "cpp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        }
+      ]
+    },
+    {
       "id": "launch_at_login",
       "header": "launch_at_login.h",
       "items": [
@@ -2269,7 +2520,22 @@
         {
           "key": "AudioCapturer",
           "kind": "class",
-          "summary": "Streams system output or one application to the UI thread. No microphone or video data is requested. Keep the capturer alive until the stopped event. Use a new instance for each stream. Pausing discards incoming samples.",
+          "summary": "Streams system output or one application's audio. No microphone or video data is requested. Keep the capturer alive until the stopped event. Use a new instance for each stream. Pausing discards incoming samples.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
+        },
+        {
+          "key": "AudioCaptureOptions",
+          "kind": "struct",
+          "summary": "Configuration for an AudioCapturer stream.",
           "languages": [
             "cpp",
             "csharp",

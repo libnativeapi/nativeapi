@@ -263,4 +263,37 @@ final class NativeAPITests: XCTestCase {
       }
     }
   #endif
+
+  func testAudioCapturerOptionsAndPcmCallback() throws {
+    let capturer = try XCTUnwrap(AudioCapturer.create())
+    defer { capturer.dispose() }
+
+    XCTAssertEqual(capturer.sampleRate, 48_000)
+    XCTAssertEqual(capturer.channelCount, 2)
+    XCTAssertFalse(capturer.isActive)
+    XCTAssertFalse(capturer.isPaused)
+
+    XCTAssertTrue(capturer.setPcmCallback { _ in })
+    XCTAssertTrue(capturer.clearPcmCallback())
+
+    // Invalid format and conflicting target options must be rejected without starting.
+    XCTAssertFalse(
+      capturer.startWithOptions(AudioCaptureOptions(sampleRate: 7_999, channelCount: 1))
+    )
+    XCTAssertFalse(
+      capturer.startWithOptions(AudioCaptureOptions(sampleRate: 16_000, channelCount: 3))
+    )
+    XCTAssertFalse(
+      capturer.startWithOptions(
+        AudioCaptureOptions(
+          processId: 123,
+          applicationIdentifier: "com.google.Chrome",
+          sampleRate: 16_000,
+          channelCount: 1,
+          deliverOnAudioThread: true
+        )
+      )
+    )
+    XCTAssertFalse(capturer.isActive)
+  }
 }

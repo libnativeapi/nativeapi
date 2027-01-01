@@ -58,6 +58,12 @@ static inline native_string_list_t go_native_font_manager_event_t_font_list_chan
 extern void goEvent_native_font_manager_event_t(uintptr_t handle, native_font_manager_event_t* event);
 static inline void go_native_font_manager_event_callback_t(const native_font_manager_event_t* event, void* data) { if (!data || !event) return; goEvent_native_font_manager_event_t(*(uintptr_t*)data, (native_font_manager_event_t*)event); }
 static inline native_font_manager_event_callback_t go_get_native_font_manager_event_callback_t(void) { return go_native_font_manager_event_callback_t; }
+static inline native_location_t go_native_location_event_t_updated_Location(const native_location_event_t* event) { return event->data.updated.location; }
+static inline native_location_status_t go_native_location_event_t_failed_Status(const native_location_event_t* event) { return event->data.failed.status; }
+static inline char* go_native_location_event_t_failed_Message(const native_location_event_t* event) { return event->data.failed.message; }
+extern void goEvent_native_location_event_t(uintptr_t handle, native_location_event_t* event);
+static inline void go_native_location_event_callback_t(const native_location_event_t* event, void* data) { if (!data || !event) return; goEvent_native_location_event_t(*(uintptr_t*)data, (native_location_event_t*)event); }
+static inline native_location_event_callback_t go_get_native_location_event_callback_t(void) { return go_native_location_event_callback_t; }
 static inline char* go_native_notification_event_t_activated_Argument(const native_notification_event_t* event) { return event->data.activated.argument; }
 static inline char* go_native_notification_event_t_activated_Tag(const native_notification_event_t* event) { return event->data.activated.tag; }
 static inline int go_native_notification_event_t_activated_ActionIndex(const native_notification_event_t* event) { return event->data.activated.action_index; }
@@ -174,6 +180,15 @@ static inline native_running_application_t go_native_application_event_t_running
 extern void goEvent_native_application_event_t(uintptr_t handle, native_application_event_t* event);
 static inline void go_native_application_event_callback_t(const native_application_event_t* event, void* data) { if (!data || !event) return; goEvent_native_application_event_t(*(uintptr_t*)data, (native_application_event_t*)event); }
 static inline native_application_event_callback_t go_get_native_application_event_callback_t(void) { return go_native_application_event_callback_t; }
+extern void goCall_native_audio_capturer_set_pcm_callback_t(uintptr_t handle, native_bytes_view_t arg0, native_event_delivery_t delivery);
+static inline void go_native_audio_capturer_set_pcm_callback_t(native_bytes_view_t arg0, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_audio_capturer_set_pcm_callback_t(*(uintptr_t*)data, arg0, delivery); }
+static inline native_audio_capturer_set_pcm_callback_t go_get_native_audio_capturer_set_pcm_callback_t(void) { return go_native_audio_capturer_set_pcm_callback_t; }
+extern void goCall_native_barcode_scanner_detect_in_image_callback_t(uintptr_t handle, native_barcode_scan_session_t arg0, native_event_delivery_t delivery);
+static inline void go_native_barcode_scanner_detect_in_image_callback_t(native_barcode_scan_session_t arg0, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_barcode_scanner_detect_in_image_callback_t(*(uintptr_t*)data, arg0, delivery); }
+static inline native_barcode_scanner_detect_in_image_callback_t go_get_native_barcode_scanner_detect_in_image_callback_t(void) { return go_native_barcode_scanner_detect_in_image_callback_t; }
+extern void goCall_native_barcode_scanner_scan_with_system_ui_callback_t(uintptr_t handle, native_barcode_scan_session_t arg0, native_event_delivery_t delivery);
+static inline void go_native_barcode_scanner_scan_with_system_ui_callback_t(native_barcode_scan_session_t arg0, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_barcode_scanner_scan_with_system_ui_callback_t(*(uintptr_t*)data, arg0, delivery); }
+static inline native_barcode_scanner_scan_with_system_ui_callback_t go_get_native_barcode_scanner_scan_with_system_ui_callback_t(void) { return go_native_barcode_scanner_scan_with_system_ui_callback_t; }
 extern void goCall_native_biometric_auth_authenticate_callback_t(uintptr_t handle, void* arg0, native_event_delivery_t delivery);
 static inline void go_native_biometric_auth_authenticate_callback_t(const native_biometric_auth_result_t* arg0, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_biometric_auth_authenticate_callback_t(*(uintptr_t*)data, (void*)arg0, delivery); }
 static inline native_biometric_auth_authenticate_callback_t go_get_native_biometric_auth_authenticate_callback_t(void) { return go_native_biometric_auth_authenticate_callback_t; }
@@ -240,6 +255,15 @@ static inline native_in_app_review_open_store_listing_callback_t go_get_native_i
 extern void goCall_native_in_app_review_request_review_callback_t(uintptr_t handle, bool arg0);
 static inline void go_native_in_app_review_request_review_callback_t(bool arg0, void* data) { if (!data) return; goCall_native_in_app_review_request_review_callback_t(*(uintptr_t*)data, arg0); }
 static inline native_in_app_review_request_review_callback_t go_get_native_in_app_review_request_review_callback_t(void) { return go_native_in_app_review_request_review_callback_t; }
+extern void goCall_native_location_manager_geocode_address_callback_t(uintptr_t handle, native_geocode_session_t arg0, native_event_delivery_t delivery);
+static inline void go_native_location_manager_geocode_address_callback_t(native_geocode_session_t arg0, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_location_manager_geocode_address_callback_t(*(uintptr_t*)data, arg0, delivery); }
+static inline native_location_manager_geocode_address_callback_t go_get_native_location_manager_geocode_address_callback_t(void) { return go_native_location_manager_geocode_address_callback_t; }
+extern void goCall_native_location_manager_request_single_location_callback_t(uintptr_t handle, void* arg0, native_event_delivery_t delivery);
+static inline void go_native_location_manager_request_single_location_callback_t(const native_location_query_result_t* arg0, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_location_manager_request_single_location_callback_t(*(uintptr_t*)data, (void*)arg0, delivery); }
+static inline native_location_manager_request_single_location_callback_t go_get_native_location_manager_request_single_location_callback_t(void) { return go_native_location_manager_request_single_location_callback_t; }
+extern void goCall_native_location_manager_reverse_geocode_callback_t(uintptr_t handle, native_geocode_session_t arg0, native_event_delivery_t delivery);
+static inline void go_native_location_manager_reverse_geocode_callback_t(native_geocode_session_t arg0, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_location_manager_reverse_geocode_callback_t(*(uintptr_t*)data, arg0, delivery); }
+static inline native_location_manager_reverse_geocode_callback_t go_get_native_location_manager_reverse_geocode_callback_t(void) { return go_native_location_manager_reverse_geocode_callback_t; }
 extern void goCall_native_media_library_save_image_callback_t(uintptr_t handle, void* arg0, native_event_delivery_t delivery);
 static inline void go_native_media_library_save_image_callback_t(const native_media_save_result_t* arg0, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_media_library_save_image_callback_t(*(uintptr_t*)data, (void*)arg0, delivery); }
 static inline native_media_library_save_image_callback_t go_get_native_media_library_save_image_callback_t(void) { return go_native_media_library_save_image_callback_t; }

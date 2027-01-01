@@ -44,9 +44,18 @@ from .application import (
 )
 from .audio_capturer import (
     AudioCaptureEvent,
+    AudioCaptureOptions,
     AudioCapturer,
     AudioCaptureSamplesEvent,
     AudioCaptureStoppedEvent,
+)
+from .barcode_scanner import (
+    Barcode,
+    BarcodeFormat,
+    BarcodeScanner,
+    BarcodeScanOptions,
+    BarcodeScanSession,
+    BarcodeScanStatus,
 )
 from .biometric_auth import (
     BiometricAuth,
@@ -178,6 +187,20 @@ from .keyboard_monitor import (
 )
 from .launch_at_login import (
     LaunchAtLogin,
+)
+from .location_manager import (
+    GeocodeSession,
+    GeoPlace,
+    Location,
+    LocationAccuracy,
+    LocationEvent,
+    LocationFailedEvent,
+    LocationManager,
+    LocationOptions,
+    LocationQueryResult,
+    LocationRequestId,
+    LocationStatus,
+    LocationUpdatedEvent,
 )
 from .media_library import (
     MediaLibrary,
@@ -517,9 +540,16 @@ __all__ = [
     "ApplicationSystemSessionChangedEvent",
     "ApplicationSystemShutdownEvent",
     "AudioCaptureEvent",
+    "AudioCaptureOptions",
     "AudioCaptureSamplesEvent",
     "AudioCaptureStoppedEvent",
     "AudioCapturer",
+    "Barcode",
+    "BarcodeFormat",
+    "BarcodeScanOptions",
+    "BarcodeScanSession",
+    "BarcodeScanStatus",
+    "BarcodeScanner",
     "BatteryState",
     "BiometricAuth",
     "BiometricAuthOptions",
@@ -603,6 +633,8 @@ __all__ = [
     "FontMetricsOptions",
     "FontWeightMatchingMode",
     "FrontmostApplication",
+    "GeoPlace",
+    "GeocodeSession",
     "GradientStop",
     "Image",
     "ImageRGBABuffer",
@@ -615,6 +647,16 @@ __all__ = [
     "KeyboardMonitor",
     "Label",
     "LaunchAtLogin",
+    "Location",
+    "LocationAccuracy",
+    "LocationEvent",
+    "LocationFailedEvent",
+    "LocationManager",
+    "LocationOptions",
+    "LocationQueryResult",
+    "LocationRequestId",
+    "LocationStatus",
+    "LocationUpdatedEvent",
     "LogLevel",
     "MediaLibrary",
     "MediaSaveResult",

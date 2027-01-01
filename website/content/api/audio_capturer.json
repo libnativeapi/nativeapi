@@ -7,12 +7,12 @@
       "key": "AudioCapturer",
       "kind": "class",
       "doc": {
-        "summary": "Streams system output or one application to the UI thread. No microphone or video data is requested. Keep the capturer alive until the stopped event. Use a new instance for each stream. Pausing discards incoming samples.",
-        "details": "```cpp\nauto audio = std::make_shared<AudioCapturer>();\naudio->AddListener<AudioCaptureSamplesEvent>([](const auto& e) {\n  auto pcm = e.GetPcmBase64();\n});\nbool started = audio->Start(0, false);\n```",
+        "summary": "Streams system output or one application's audio. No microphone or video data is requested. Keep the capturer alive until the stopped event. Use a new instance for each stream. Pausing discards incoming samples.",
+        "details": "When a raw PCM callback is installed via SetPcmCallback(), incoming audio frames are delivered directly as raw Int16LE PCM byte buffers without Base64 encoding (either on the audio thread when `AudioCaptureOptions::deliver_on_audio_thread` is true, or on the UI thread otherwise), and Base64 AudioCaptureSamplesEvent emission is skipped. AudioCaptureStoppedEvent continues to be delivered when the stream ends.\n\n```cpp\nauto audio = std::make_shared<AudioCapturer>();\naudio->SetPcmCallback([](std::vector<uint8_t> pcm) {\n  // Raw 16 kHz mono Int16LE PCM bytes on the audio thread.\n});\nAudioCaptureOptions options;\noptions.application_identifier = \"com.google.Chrome\";\noptions.sample_rate = 16000;\noptions.channel_count = 1;\noptions.deliver_on_audio_thread = true;\nbool started = audio->StartWithOptions(options);\n```",
         "notes": [
           {
             "kind": "note",
-            "text": "Platform availability:\n- macOS: ✅ ScreenCaptureKit on macOS 13+, subject to screen recording permission.\n- Windows: ⚠️ WASAPI default output. Process trees and self exclusion require build 20348+.\n- Linux: ⚠️ PipeWire output monitor or a selected playback stream. System-wide self exclusion is unavailable. Requires pw-cat, pw-dump and libjson-c.so.5.\n- Android: ❌ Unsupported.\n- iOS: ❌ Unsupported.\n- OpenHarmony: ❌ Unsupported."
+            "text": "Platform availability:\n- macOS: ✅ ScreenCaptureKit on macOS 13+, subject to screen recording permission; supports configurable sample rate/channels, raw PCM callbacks, and multi-process Bundle ID filtering (including Chromium/Electron helper processes).\n- Windows: ⚠️ WASAPI default output with configurable sample rate/channels and raw PCM callbacks. Process trees, application-identifier filtering, and self exclusion require build 20348+.\n- Linux: ⚠️ PipeWire output monitor or selected playback stream (by PID or application identifier) with configurable sample rate/channels and raw PCM callbacks. System-wide self exclusion is unavailable. Requires pw-cat, pw-dump and libjson-c.so.5.\n- Android: ❌ Unsupported.\n- iOS: ❌ Unsupported.\n- OpenHarmony: ❌ Unsupported."
           }
         ]
       },
@@ -172,7 +172,7 @@
           "key": "AudioCapturer::IsApplicationCaptureSupported",
           "kind": "static",
           "doc": {
-            "summary": "Returns false when targeting a specific process is unavailable."
+            "summary": "Returns false when targeting a specific process or application is unavailable."
           },
           "signatures": {
             "cpp": {
@@ -293,10 +293,101 @@
           }
         },
         {
+          "key": "AudioCapturer::SetPcmCallback",
+          "kind": "method",
+          "doc": {
+            "summary": "Installs a raw PCM byte-stream callback for incoming audio chunks.",
+            "details": "Each invocation receives signed 16-bit little-endian interleaved PCM bytes matching the configured sample rate and channel count, bypassing Base64 encoding and AudioCaptureSamplesEvent emission.",
+            "params": [
+              {
+                "name": "callback",
+                "text": "Receiver invoked with raw PCM bytes (empty clears the callback)."
+              }
+            ],
+            "returns": "false if capture has already started; true otherwise."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "SetPcmCallback",
+              "signature": "bool SetPcmCallback(std::function<void(std::vector<uint8_t>)> callback)"
+            },
+            "csharp": {
+              "name": "SetPcmCallback",
+              "signature": "public bool SetPcmCallback(Action<byte[]> callback)"
+            },
+            "dart": {
+              "name": "setPcmCallback",
+              "signature": "bool setPcmCallback(void Function(Uint8List) callback)"
+            },
+            "go": {
+              "name": "SetPcmCallback",
+              "signature": "func (ac *AudioCapturer) SetPcmCallback(callback func([]byte)) error"
+            },
+            "js": {
+              "name": "setPcmCallback",
+              "signature": "setPcmCallback(callback: (arg0: Uint8Array) => void): boolean"
+            },
+            "python": {
+              "name": "set_pcm_callback",
+              "signature": "def set_pcm_callback(self, callback: Callable[[bytes], None]) -> bool:"
+            },
+            "rust": {
+              "name": "set_pcm_callback",
+              "signature": "pub fn set_pcm_callback(&self, callback: impl Fn(Vec<u8>) + Send + Sync + 'static) -> bool"
+            },
+            "swift": {
+              "name": "setPcmCallback",
+              "signature": "func setPcmCallback(_ callback: @escaping (Data) -> Void) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "AudioCapturer::ClearPcmCallback",
+          "kind": "method",
+          "doc": {
+            "summary": "Clears any installed raw PCM byte-stream callback.",
+            "returns": "false if capture has already started; true otherwise."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ClearPcmCallback",
+              "signature": "bool ClearPcmCallback()"
+            },
+            "csharp": {
+              "name": "ClearPcmCallback",
+              "signature": "public bool ClearPcmCallback()"
+            },
+            "dart": {
+              "name": "clearPcmCallback",
+              "signature": "bool clearPcmCallback()"
+            },
+            "go": {
+              "name": "ClearPcmCallback",
+              "signature": "func (ac *AudioCapturer) ClearPcmCallback() error"
+            },
+            "js": {
+              "name": "clearPcmCallback",
+              "signature": "clearPcmCallback(): boolean"
+            },
+            "python": {
+              "name": "clear_pcm_callback",
+              "signature": "def clear_pcm_callback(self) -> bool:"
+            },
+            "rust": {
+              "name": "clear_pcm_callback",
+              "signature": "pub fn clear_pcm_callback(&self) -> bool"
+            },
+            "swift": {
+              "name": "clearPcmCallback",
+              "signature": "func clearPcmCallback() -> Bool"
+            }
+          }
+        },
+        {
           "key": "AudioCapturer::Start",
           "kind": "method",
           "doc": {
-            "summary": "Starts asynchronous capture. Never falls back from an app to system audio.",
+            "summary": "Starts asynchronous 48 kHz stereo capture. Never falls back from an app to system audio.",
             "params": [
               {
                 "name": "process_id",
@@ -341,6 +432,55 @@
             "swift": {
               "name": "start",
               "signature": "func start(_ processId: CUnsignedLong, excludeOwnAudio: Bool) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "AudioCapturer::StartWithOptions",
+          "kind": "method",
+          "doc": {
+            "summary": "Starts asynchronous capture with explicit format, target, and threading options.",
+            "details": "Never falls back from an application target to system audio.",
+            "params": [
+              {
+                "name": "options",
+                "text": "Stream target (`process_id` or `application_identifier`), PCM sample rate and channel count, self exclusion, and callback thread."
+              }
+            ],
+            "returns": "false for invalid options (sample rate outside [8000, 192000], channel count other than 1 or 2, both process_id and application_identifier set, or embedded NUL in application_identifier), unsupported capabilities, missing permission, or reuse."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "StartWithOptions",
+              "signature": "bool StartWithOptions(AudioCaptureOptions options)"
+            },
+            "csharp": {
+              "name": "StartWithOptions",
+              "signature": "public bool StartWithOptions(AudioCaptureOptions options)"
+            },
+            "dart": {
+              "name": "startWithOptions",
+              "signature": "bool startWithOptions(AudioCaptureOptions options)"
+            },
+            "go": {
+              "name": "StartWithOptions",
+              "signature": "func (ac *AudioCapturer) StartWithOptions(options AudioCaptureOptions) error"
+            },
+            "js": {
+              "name": "startWithOptions",
+              "signature": "startWithOptions(options: AudioCaptureOptions): boolean"
+            },
+            "python": {
+              "name": "start_with_options",
+              "signature": "def start_with_options(self, options: AudioCaptureOptions) -> bool:"
+            },
+            "rust": {
+              "name": "start_with_options",
+              "signature": "pub fn start_with_options(&self, options: &AudioCaptureOptions) -> bool"
+            },
+            "swift": {
+              "name": "startWithOptions",
+              "signature": "func startWithOptions(_ options: AudioCaptureOptions) -> Bool"
             }
           }
         },
@@ -548,6 +688,378 @@
               "signature": "var isPaused: Bool"
             }
           }
+        },
+        {
+          "key": "AudioCapturer::GetSampleRate",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns the configured output sample rate in Hz (default 48000)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetSampleRate",
+              "signature": "int GetSampleRate() const"
+            },
+            "csharp": {
+              "name": "SampleRate",
+              "signature": "public int SampleRate"
+            },
+            "dart": {
+              "name": "sampleRate",
+              "signature": "int get sampleRate"
+            },
+            "go": {
+              "name": "SampleRate",
+              "signature": "func (ac *AudioCapturer) SampleRate() int32"
+            },
+            "js": {
+              "name": "sampleRate",
+              "signature": "get sampleRate(): number"
+            },
+            "python": {
+              "name": "sample_rate",
+              "signature": "@property\ndef sample_rate(self) -> int:"
+            },
+            "rust": {
+              "name": "sample_rate",
+              "signature": "pub fn sample_rate(&self) -> i32"
+            },
+            "swift": {
+              "name": "sampleRate",
+              "signature": "var sampleRate: CInt"
+            }
+          }
+        },
+        {
+          "key": "AudioCapturer::GetChannelCount",
+          "kind": "method",
+          "doc": {
+            "summary": "Returns the configured output channel count (1 = mono, 2 = stereo, default 2)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetChannelCount",
+              "signature": "int GetChannelCount() const"
+            },
+            "csharp": {
+              "name": "ChannelCount",
+              "signature": "public int ChannelCount"
+            },
+            "dart": {
+              "name": "channelCount",
+              "signature": "int get channelCount"
+            },
+            "go": {
+              "name": "ChannelCount",
+              "signature": "func (ac *AudioCapturer) ChannelCount() int32"
+            },
+            "js": {
+              "name": "channelCount",
+              "signature": "get channelCount(): number"
+            },
+            "python": {
+              "name": "channel_count",
+              "signature": "@property\ndef channel_count(self) -> int:"
+            },
+            "rust": {
+              "name": "channel_count",
+              "signature": "pub fn channel_count(&self) -> i32"
+            },
+            "swift": {
+              "name": "channelCount",
+              "signature": "var channelCount: CInt"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "AudioCaptureOptions",
+      "kind": "struct",
+      "doc": {
+        "summary": "Configuration for an AudioCapturer stream.",
+        "details": "Configures the target audio source (system output, a specific process ID, or all processes matching an application identifier), output PCM format (signed 16-bit little-endian interleaved PCM), and callback delivery thread."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "AudioCaptureOptions",
+          "signature": "struct AudioCaptureOptions"
+        },
+        "csharp": {
+          "name": "AudioCaptureOptions",
+          "signature": "public struct AudioCaptureOptions"
+        },
+        "dart": {
+          "name": "AudioCaptureOptions",
+          "signature": "class AudioCaptureOptions"
+        },
+        "go": {
+          "name": "AudioCaptureOptions",
+          "signature": "type AudioCaptureOptions struct"
+        },
+        "js": {
+          "name": "AudioCaptureOptions",
+          "signature": "export interface AudioCaptureOptions"
+        },
+        "python": {
+          "name": "AudioCaptureOptions",
+          "signature": "@dataclass\nclass AudioCaptureOptions:"
+        },
+        "rust": {
+          "name": "AudioCaptureOptions",
+          "signature": "pub struct AudioCaptureOptions"
+        },
+        "swift": {
+          "name": "AudioCaptureOptions",
+          "signature": "struct AudioCaptureOptions"
+        }
+      },
+      "members": [
+        {
+          "key": "AudioCaptureOptions::process_id",
+          "kind": "field",
+          "doc": {
+            "summary": "Target process ID, or 0 for system output (or application_identifier filtering). Cannot be combined with a non-empty `application_identifier`."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "process_id",
+              "signature": "unsigned long process_id"
+            },
+            "csharp": {
+              "name": "ProcessId",
+              "signature": "public ulong ProcessId;"
+            },
+            "dart": {
+              "name": "processId",
+              "signature": "final int processId"
+            },
+            "go": {
+              "name": "ProcessID",
+              "signature": "ProcessID uint64"
+            },
+            "js": {
+              "name": "processId",
+              "signature": "processId: number"
+            },
+            "python": {
+              "name": "process_id",
+              "signature": "process_id: int = 0"
+            },
+            "rust": {
+              "name": "process_id",
+              "signature": "pub process_id: std::os::raw::c_ulong"
+            },
+            "swift": {
+              "name": "processId",
+              "signature": "var processId: CUnsignedLong"
+            }
+          }
+        },
+        {
+          "key": "AudioCaptureOptions::application_identifier",
+          "kind": "field",
+          "doc": {
+            "summary": "Target application identifier for multi-process application filtering, or empty to target `process_id` / system output:\n- macOS: application bundle identifier (e.g. `com.google.Chrome`), matching all running processes belonging to that bundle and its helper bundles.\n- Windows: executable filename (e.g. `chrome.exe`) or full executable path, resolved to the root process of the matching process tree.\n- Linux: PipeWire `application.name`, `node.name`, or process binary name (case-insensitive match against active PipeWire playback streams)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "application_identifier",
+              "signature": "std::string application_identifier"
+            },
+            "csharp": {
+              "name": "ApplicationIdentifier",
+              "signature": "public string? ApplicationIdentifier;"
+            },
+            "dart": {
+              "name": "applicationIdentifier",
+              "signature": "final String? applicationIdentifier"
+            },
+            "go": {
+              "name": "ApplicationIdentifier",
+              "signature": "ApplicationIdentifier string"
+            },
+            "js": {
+              "name": "applicationIdentifier",
+              "signature": "applicationIdentifier: string"
+            },
+            "python": {
+              "name": "application_identifier",
+              "signature": "application_identifier: str = \"\""
+            },
+            "rust": {
+              "name": "application_identifier",
+              "signature": "pub application_identifier: Option<String>"
+            },
+            "swift": {
+              "name": "applicationIdentifier",
+              "signature": "var applicationIdentifier: String?"
+            }
+          }
+        },
+        {
+          "key": "AudioCaptureOptions::exclude_own_audio",
+          "kind": "field",
+          "doc": {
+            "summary": "Exclude this application from system output capture."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "exclude_own_audio",
+              "signature": "bool exclude_own_audio"
+            },
+            "csharp": {
+              "name": "ExcludeOwnAudio",
+              "signature": "public bool ExcludeOwnAudio;"
+            },
+            "dart": {
+              "name": "excludeOwnAudio",
+              "signature": "final bool excludeOwnAudio"
+            },
+            "go": {
+              "name": "ExcludeOwnAudio",
+              "signature": "ExcludeOwnAudio bool"
+            },
+            "js": {
+              "name": "excludeOwnAudio",
+              "signature": "excludeOwnAudio: boolean"
+            },
+            "python": {
+              "name": "exclude_own_audio",
+              "signature": "exclude_own_audio: bool = False"
+            },
+            "rust": {
+              "name": "exclude_own_audio",
+              "signature": "pub exclude_own_audio: bool"
+            },
+            "swift": {
+              "name": "excludeOwnAudio",
+              "signature": "var excludeOwnAudio: Bool"
+            }
+          }
+        },
+        {
+          "key": "AudioCaptureOptions::sample_rate",
+          "kind": "field",
+          "doc": {
+            "summary": "Output sample rate in Hz (e.g. 16000, 24000, 44100, 48000). Valid range: [8000, 192000]."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "sample_rate",
+              "signature": "int sample_rate"
+            },
+            "csharp": {
+              "name": "SampleRate",
+              "signature": "public int SampleRate;"
+            },
+            "dart": {
+              "name": "sampleRate",
+              "signature": "final int sampleRate"
+            },
+            "go": {
+              "name": "SampleRate",
+              "signature": "SampleRate int32"
+            },
+            "js": {
+              "name": "sampleRate",
+              "signature": "sampleRate: number"
+            },
+            "python": {
+              "name": "sample_rate",
+              "signature": "sample_rate: int = 0"
+            },
+            "rust": {
+              "name": "sample_rate",
+              "signature": "pub sample_rate: i32"
+            },
+            "swift": {
+              "name": "sampleRate",
+              "signature": "var sampleRate: CInt"
+            }
+          }
+        },
+        {
+          "key": "AudioCaptureOptions::channel_count",
+          "kind": "field",
+          "doc": {
+            "summary": "Output channel count: 1 (mono) or 2 (stereo)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "channel_count",
+              "signature": "int channel_count"
+            },
+            "csharp": {
+              "name": "ChannelCount",
+              "signature": "public int ChannelCount;"
+            },
+            "dart": {
+              "name": "channelCount",
+              "signature": "final int channelCount"
+            },
+            "go": {
+              "name": "ChannelCount",
+              "signature": "ChannelCount int32"
+            },
+            "js": {
+              "name": "channelCount",
+              "signature": "channelCount: number"
+            },
+            "python": {
+              "name": "channel_count",
+              "signature": "channel_count: int = 0"
+            },
+            "rust": {
+              "name": "channel_count",
+              "signature": "pub channel_count: i32"
+            },
+            "swift": {
+              "name": "channelCount",
+              "signature": "var channelCount: CInt"
+            }
+          }
+        },
+        {
+          "key": "AudioCaptureOptions::deliver_on_audio_thread",
+          "kind": "field",
+          "doc": {
+            "summary": "When true, deliver raw PCM callbacks directly on the capture/audio thread without marshaling to the UI main thread. When false, deliver on the host UI thread."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "deliver_on_audio_thread",
+              "signature": "bool deliver_on_audio_thread"
+            },
+            "csharp": {
+              "name": "DeliverOnAudioThread",
+              "signature": "public bool DeliverOnAudioThread;"
+            },
+            "dart": {
+              "name": "deliverOnAudioThread",
+              "signature": "final bool deliverOnAudioThread"
+            },
+            "go": {
+              "name": "DeliverOnAudioThread",
+              "signature": "DeliverOnAudioThread bool"
+            },
+            "js": {
+              "name": "deliverOnAudioThread",
+              "signature": "deliverOnAudioThread: boolean"
+            },
+            "python": {
+              "name": "deliver_on_audio_thread",
+              "signature": "deliver_on_audio_thread: bool = False"
+            },
+            "rust": {
+              "name": "deliver_on_audio_thread",
+              "signature": "pub deliver_on_audio_thread: bool"
+            },
+            "swift": {
+              "name": "deliverOnAudioThread",
+              "signature": "var deliverOnAudioThread: Bool"
+            }
+          }
         }
       ]
     },
@@ -596,7 +1108,7 @@
           "key": "AudioCaptureSamplesEvent",
           "kind": "variant",
           "doc": {
-            "summary": "A chunk of 48 kHz signed 16-bit little-endian interleaved stereo PCM."
+            "summary": "A chunk of signed 16-bit little-endian interleaved PCM (48 kHz stereo by default)."
           },
           "signatures": {
             "cpp": {

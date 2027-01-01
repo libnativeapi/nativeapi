@@ -13,6 +13,37 @@ from . import _runtime as _rt
 from . import application as _application
 
 
+@dataclass
+class AudioCaptureOptions:
+    process_id: int = 0
+    application_identifier: str = ""
+    exclude_own_audio: bool = False
+    sample_rate: int = 0
+    channel_count: int = 0
+    deliver_on_audio_thread: bool = False
+
+    @classmethod
+    def _from_c(cls, raw: _C.native_audio_capture_options_t) -> AudioCaptureOptions:
+        return cls(
+            raw.process_id,
+            _rt.decode(raw.application_identifier),
+            bool(raw.exclude_own_audio),
+            raw.sample_rate,
+            raw.channel_count,
+            bool(raw.deliver_on_audio_thread),
+        )
+
+    def _to_c(self) -> _C.native_audio_capture_options_t:
+        raw = _C.native_audio_capture_options_t()
+        raw.process_id = self.process_id
+        raw.application_identifier = _rt.encode(self.application_identifier)
+        raw.exclude_own_audio = self.exclude_own_audio
+        raw.sample_rate = self.sample_rate
+        raw.channel_count = self.channel_count
+        raw.deliver_on_audio_thread = self.deliver_on_audio_thread
+        return raw
+
+
 @dataclass(frozen=True)
 class AudioCaptureEvent:
     """Base of every AudioCaptureEvent; listeners receive one of its subclasses."""
@@ -77,8 +108,34 @@ class AudioCapturer(_rt.NativeObject):
             _C.native_running_application_list_release,
         )
 
+    def set_pcm_callback(self, callback: Callable[[bytes], None]) -> bool:
+        native_callback = _rt.make_callback(
+            _C.native_callback_std_vector_uint8_t_payload_t,
+            lambda a0, delivery, _user_data: _rt.deliver_callback(
+                delivery,
+                lambda: callback(
+                    _rt.read_bytes(a0)
+                ),
+            ),
+        )
+        raw = _C.native_audio_capturer_set_pcm_callback(
+            self._handle,
+            native_callback,
+            _rt.user_data(native_callback),
+            _rt.release_user_data,
+        )
+        return raw
+
+    def clear_pcm_callback(self) -> bool:
+        raw = _C.native_audio_capturer_clear_pcm_callback(self._handle)
+        return raw
+
     def start(self, process_id: int, exclude_own_audio: bool) -> bool:
         raw = _C.native_audio_capturer_start(self._handle, process_id, exclude_own_audio)
+        return raw
+
+    def start_with_options(self, options: AudioCaptureOptions) -> bool:
+        raw = _C.native_audio_capturer_start_with_options(self._handle, options._to_c())
         return raw
 
     def pause(self) -> bool:
@@ -101,6 +158,16 @@ class AudioCapturer(_rt.NativeObject):
     @property
     def is_paused(self) -> bool:
         raw = _C.native_audio_capturer_is_paused(self._handle)
+        return raw
+
+    @property
+    def sample_rate(self) -> int:
+        raw = _C.native_audio_capturer_get_sample_rate(self._handle)
+        return raw
+
+    @property
+    def channel_count(self) -> int:
+        raw = _C.native_audio_capturer_get_channel_count(self._handle)
         return raw
 
     def add_listener(self, callback: Callable[[AudioCaptureEvent], None]) -> int:

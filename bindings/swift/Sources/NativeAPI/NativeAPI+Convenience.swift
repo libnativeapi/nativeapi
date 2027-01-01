@@ -405,3 +405,29 @@ extension DropTarget {
   }
 }
 #endif
+
+// MARK: - AudioCapturer
+
+#if !NATIVEAPI_EXCLUDE_AUDIO_CAPTURER
+extension AudioCaptureOptions {
+  /// Creates capture options with defaults (system audio, 48 kHz stereo Int16LE PCM,
+  /// UI-thread delivery).
+  public init(
+    processId: UInt = 0,
+    applicationIdentifier: String? = nil,
+    excludeOwnAudio: Bool = false,
+    sampleRate: Int = 48_000,
+    channelCount: Int = 2,
+    deliverOnAudioThread: Bool = false
+  ) {
+    self.init(
+      processId: CUnsignedLong(processId),
+      applicationIdentifier: applicationIdentifier,
+      excludeOwnAudio: excludeOwnAudio,
+      sampleRate: CInt(clamping: sampleRate),
+      channelCount: CInt(clamping: channelCount),
+      deliverOnAudioThread: deliverOnAudioThread
+    )
+  }
+}
+#endif

@@ -29,6 +29,8 @@ void RegisterFontManager(napi_env env, napi_value exports);
 void RegisterPreferences(napi_env env, napi_value exports);
 void RegisterSecureStorage(napi_env env, napi_value exports);
 void RegisterBiometricAuth(napi_env env, napi_value exports);
+void RegisterBarcodeScanner(napi_env env, napi_value exports);
+void RegisterLocationManager(napi_env env, napi_value exports);
 void RegisterLaunchAtLogin(napi_env env, napi_value exports);
 void RegisterMessageDialog(napi_env env, napi_value exports);
 void RegisterFileDialog(napi_env env, napi_value exports);
@@ -89,6 +91,8 @@ void RegisterGenerated(napi_env env, napi_value exports) {
   RegisterPreferences(env, exports);
   RegisterSecureStorage(env, exports);
   RegisterBiometricAuth(env, exports);
+  RegisterBarcodeScanner(env, exports);
+  RegisterLocationManager(env, exports);
   RegisterLaunchAtLogin(env, exports);
   RegisterMessageDialog(env, exports);
   RegisterFileDialog(env, exports);

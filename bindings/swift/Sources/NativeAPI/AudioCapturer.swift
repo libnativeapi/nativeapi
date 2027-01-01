@@ -3,6 +3,51 @@
 // Any manual changes WILL BE LOST when this file is regenerated.
 
 import CNativeAPI
+#if canImport(FoundationEssentials) && !canImport(Darwin)
+import FoundationEssentials
+#else
+import Foundation
+#endif
+
+public struct AudioCaptureOptions {
+  public var processId: CUnsignedLong
+  public var applicationIdentifier: String?
+  public var excludeOwnAudio: Bool
+  public var sampleRate: CInt
+  public var channelCount: CInt
+  public var deliverOnAudioThread: Bool
+
+  public init(processId: CUnsignedLong, applicationIdentifier: String? = nil, excludeOwnAudio: Bool, sampleRate: CInt, channelCount: CInt, deliverOnAudioThread: Bool) {
+    self.processId = processId
+    self.applicationIdentifier = applicationIdentifier
+    self.excludeOwnAudio = excludeOwnAudio
+    self.sampleRate = sampleRate
+    self.channelCount = channelCount
+    self.deliverOnAudioThread = deliverOnAudioThread
+  }
+}
+
+extension AudioCaptureOptions {
+  init(raw: native_audio_capture_options_t) {
+    self.init(processId: raw.process_id, applicationIdentifier: raw.application_identifier.map { String(cString: $0) }, excludeOwnAudio: raw.exclude_own_audio, sampleRate: raw.sample_rate, channelCount: raw.channel_count, deliverOnAudioThread: raw.deliver_on_audio_thread)
+  }
+
+  func toRaw() -> native_audio_capture_options_t {
+    var raw = native_audio_capture_options_t()
+    raw.process_id = self.processId
+    raw.application_identifier = self.applicationIdentifier.flatMap { nativeapiStrdup($0) }
+    raw.exclude_own_audio = self.excludeOwnAudio
+    raw.sample_rate = self.sampleRate
+    raw.channel_count = self.channelCount
+    raw.deliver_on_audio_thread = self.deliverOnAudioThread
+    return raw
+  }
+
+  static func releaseRaw(_ raw: inout native_audio_capture_options_t) {
+    nativeapiFree(raw.application_identifier)
+    raw.application_identifier = nil
+  }
+}
 
 /// One `AudioCaptureEvent`, in its concrete form.
 public enum AudioCaptureEvent {
@@ -57,8 +102,30 @@ public class AudioCapturer: NativeHandleObject {
     return items
   }
 
+  public func setPcmCallback(_ callback: @escaping (Data) -> Void) -> Bool {
+    let callbackContext = Unmanaged.passRetained(CallbackBox1<Data>(callback)).toOpaque()
+    let callbackTrampoline: @convention(c) (native_bytes_view_t, native_event_delivery_t, UnsafeMutableRawPointer?) -> Void = { arg0, delivery, userData in
+      nativeapiDeliver(delivery) {
+        guard let userData else { return false }
+        Unmanaged<CallbackBox1<Data>>.fromOpaque(userData).takeUnretainedValue().body(nativeapiBytesView(arg0))
+        return true
+      }
+    }
+    return native_audio_capturer_set_pcm_callback(nativeHandle, callbackTrampoline, callbackContext, nativeapiReleaseUserData)
+  }
+
+  public func clearPcmCallback() -> Bool {
+    return native_audio_capturer_clear_pcm_callback(nativeHandle)
+  }
+
   public func start(_ processId: CUnsignedLong, excludeOwnAudio: Bool) -> Bool {
     return native_audio_capturer_start(nativeHandle, processId, excludeOwnAudio)
+  }
+
+  public func startWithOptions(_ options: AudioCaptureOptions) -> Bool {
+    var optionsRaw = options.toRaw()
+    defer { AudioCaptureOptions.releaseRaw(&optionsRaw) }
+    return native_audio_capturer_start_with_options(nativeHandle, optionsRaw)
   }
 
   public func pause() -> Bool {
@@ -79,6 +146,14 @@ public class AudioCapturer: NativeHandleObject {
 
   public var isPaused: Bool {
     return native_audio_capturer_is_paused(nativeHandle)
+  }
+
+  public var sampleRate: CInt {
+    return native_audio_capturer_get_sample_rate(nativeHandle)
+  }
+
+  public var channelCount: CInt {
+    return native_audio_capturer_get_channel_count(nativeHandle)
   }
 
   /// Registers `callback` for every `AudioCaptureEvent` this `AudioCapturer` emits.
