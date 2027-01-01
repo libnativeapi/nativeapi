@@ -352,4 +352,157 @@
       modifier(_ResolveNativeWindowModifier())
     }
   }
+
+  #if !NATIVEAPI_EXCLUDE_VIEW
+    // MARK: - Secondary Click Support
+
+    @MainActor
+    private final class _SecondaryClickController: ObservableObject {
+      private var action: (CGPoint) -> Void = { _ in }
+      private var fallbackFrame: CGRect = .zero
+      private var isActive = false
+      private var didAttachAnchor = false
+      private weak var trackedAnchor: HostWindowAnchor?
+      private var anchorHandlerId: UUID?
+      private var subscribedWindowId: WindowId?
+      private var listener: (view: NativeAPI.View, id: ListenerId)?
+
+      deinit {
+        if let listener {
+          _ = listener.view.removeListener(listener.id)
+          listener.view.dispose()
+        }
+      }
+
+      func updateContext(action: @escaping (CGPoint) -> Void, fallbackFrame: CGRect) {
+        self.action = action
+        self.fallbackFrame = fallbackFrame
+      }
+
+      func activate(anchor: HostWindowAnchor, environmentWindow: NativeAPI.Window?) {
+        isActive = true
+        if trackedAnchor !== anchor {
+          removeAnchorHandler()
+          trackedAnchor = anchor
+          anchorHandlerId = anchor.addChangeHandler { [weak self] window in
+            guard let self else { return }
+            self.handleAnchorChange(window)
+          }
+        }
+        syncWindow(anchor: anchor, environmentWindow: environmentWindow)
+      }
+
+      func syncWindow(anchor: HostWindowAnchor, environmentWindow: NativeAPI.Window?) {
+        guard isActive else {
+          stop()
+          return
+        }
+        let target: NativeAPI.Window?
+        if let anchored = anchor.window {
+          didAttachAnchor = true
+          target = anchored
+        } else if !didAttachAnchor {
+          target = environmentWindow
+        } else {
+          target = nil
+        }
+        subscribe(to: target)
+      }
+
+      func deactivate() {
+        isActive = false
+        didAttachAnchor = false
+        removeAnchorHandler()
+        stop()
+      }
+
+      private func handleAnchorChange(_ window: NativeAPI.Window?) {
+        guard isActive else {
+          stop()
+          return
+        }
+        if let window {
+          didAttachAnchor = true
+          subscribe(to: window)
+        } else {
+          stop()
+        }
+      }
+
+      private func subscribe(to target: NativeAPI.Window?) {
+        guard target?.id != subscribedWindowId else { return }
+        stop()
+        guard let target, let view = target.contentView else { return }
+        let id = view.addListener { [weak self] event in
+          guard let self else { return }
+          guard case .pointer(_, .secondaryDown, let x, let y, _, _) = event else { return }
+          let rect = self.trackedAnchor?.clientRect()
+          let bounds = rect.map {
+            CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height)
+          } ?? self.fallbackFrame
+          guard bounds.contains(CGPoint(x: x, y: y)) else { return }
+          self.action(CGPoint(x: x - bounds.minX, y: y - bounds.minY))
+        }
+        subscribedWindowId = target.id
+        listener = (view, id)
+      }
+
+      private func removeAnchorHandler() {
+        if let id = anchorHandlerId {
+          trackedAnchor?.removeChangeHandler(id)
+          anchorHandlerId = nil
+        }
+        trackedAnchor = nil
+      }
+
+      private func stop() {
+        if let listener {
+          _ = listener.view.removeListener(listener.id)
+          listener.view.dispose()
+          self.listener = nil
+        }
+        subscribedWindowId = nil
+      }
+    }
+
+    private struct _OnSecondaryClickModifier: ViewModifier {
+      let action: (CGPoint) -> Void
+      @Environment(\.nativeWindow) private var environmentWindow
+      @StateObject private var anchor = HostWindowAnchor()
+      @StateObject private var controller = _SecondaryClickController()
+
+      func body(content: Content) -> some SwiftUI.View {
+        content.background(
+          GeometryReader { proxy in
+            let frame = proxy.frame(in: .global)
+            let _ = controller.updateContext(action: action, fallbackFrame: frame)
+            SwiftUI.Color.clear
+              .nativeWindowAnchor(anchor)
+              .onAppear {
+                controller.activate(anchor: anchor, environmentWindow: environmentWindow)
+              }
+              .onChange(of: anchor.window?.id) { _ in
+                controller.syncWindow(anchor: anchor, environmentWindow: environmentWindow)
+              }
+              .onChange(of: environmentWindow?.id) { _ in
+                controller.syncWindow(anchor: anchor, environmentWindow: environmentWindow)
+              }
+              .onDisappear {
+                controller.deactivate()
+              }
+          }
+          .allowsHitTesting(false)
+        )
+      }
+    }
+
+    extension SwiftUI.View {
+      /// Receives a secondary press in the view's local coordinates.
+      public func onSecondaryClick(
+        perform action: @escaping (CGPoint) -> Void
+      ) -> some SwiftUI.View {
+        modifier(_OnSecondaryClickModifier(action: action))
+      }
+    }
+  #endif
 #endif
