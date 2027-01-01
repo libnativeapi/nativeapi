@@ -993,6 +993,11 @@ class DeviceInfo {
   String? getOsVersion() => unsupported();
   int getOsApiLevel() => unsupported();
   DeviceFormFactor getFormFactor() => unsupported();
+  DesktopEnvironment getDesktopEnvironment() => unsupported();
+  DesktopEnvironment resolveDesktopEnvironment(
+    List<String> environment,
+    String osName,
+  ) => unsupported();
   bool isTouchInputDetectionSupported() => unsupported();
   bool hasTouchInput() => unsupported();
   String? getKernelVersion() => unsupported();
@@ -6143,6 +6148,8 @@ class Window {
   Rectangle get contentBounds => unsupported();
   Point clientToScreen(Point clientPoint) => unsupported();
   Point screenToClient(Point screenPoint) => unsupported();
+  Rectangle clientRectToScreen(Rectangle clientRect) => unsupported();
+  Rectangle screenRectToClient(Rectangle screenRect) => unsupported();
   EdgeInsets get frameInsets => unsupported();
   double get scaleFactor => unsupported();
   void setSize(Size size, bool animate) => unsupported();

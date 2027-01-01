@@ -18,6 +18,13 @@ extension DeviceFormFactorNativeRaw on DeviceFormFactor {
       c.native_device_form_factor_t.fromValue(value);
 }
 
+/// Raw C enum conversion for [DesktopEnvironment].
+extension DesktopEnvironmentNativeRaw on DesktopEnvironment {
+  /// The corresponding raw C enum value.
+  c.native_desktop_environment_t get raw =>
+      c.native_desktop_environment_t.fromValue(value);
+}
+
 /// Read-only description of the machine the process runs on.
 ///
 /// DeviceInfo answers "what is this machine": its user-visible name, hardware model, and operating system. It deliberately excludes dynamic resource metrics (CPU load, memory) and any unique machine identifier. Values are queried on every call, except immutable process/build architecture data. A getter whose value the platform cannot provide returns an empty string.
@@ -120,6 +127,59 @@ class DeviceInfo {
   DeviceFormFactor getFormFactor() {
     final raw = c.native_device_info_get_form_factor();
     return DeviceFormFactor.fromValue(raw.value);
+  }
+
+  /// Get the active Linux desktop environment or session style.
+  ///
+  /// Reads standard Linux session environment variables (such as XDG_CURRENT_DESKTOP, XDG_SESSION_DESKTOP, DESKTOP_SESSION, GDMSESSION, OMARCHY_PATH, OMARCHY_STATE_DIR, HYPRLAND_INSTANCE_SIGNATURE, and KDE_FULL_SESSION) and falls back to the OS name when no explicit session is present.
+  ///
+  /// Returns: The detected DesktopEnvironment, or DesktopEnvironment::Unknown if unavailable.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ❌ Not applicable - Always returns DesktopEnvironment::Unknown
+  /// - Windows: ❌ Not applicable - Always returns DesktopEnvironment::Unknown
+  /// - Linux: ✅ Fully supported - Resolves from session environment and OS name
+  /// - Android: ❌ Not applicable - Always returns DesktopEnvironment::Unknown
+  /// - iOS: ❌ Not applicable - Always returns DesktopEnvironment::Unknown
+  /// - OpenHarmony: ❌ Not applicable - Always returns DesktopEnvironment::Unknown
+  DesktopEnvironment getDesktopEnvironment() {
+    final raw = c.native_device_info_get_desktop_environment();
+    return DesktopEnvironment.fromValue(raw.value);
+  }
+
+  /// Resolve a Linux desktop environment from a caller-supplied environment list.
+  ///
+  /// Pure, portable resolver that inspects the provided `KEY=value` entries and `os_name` without reading the current process environment. Explicit session variables take precedence over OS name fallbacks.
+  ///
+  /// - `environment`: List of environment entries in `KEY=value` format.
+  /// - `osName`: Operating system or distribution name for fallback detection.
+  ///
+  /// Returns: The resolved DesktopEnvironment, or DesktopEnvironment::Unknown if unrecognized.
+  DesktopEnvironment resolveDesktopEnvironment(
+    List<String> environment,
+    String osName,
+  ) {
+    final environmentItems = pkg_ffi.calloc<ffi.Pointer<ffi.Char>>(
+      environment.length,
+    );
+    for (var i = 0; i < environment.length; i++) {
+      environmentItems[i] = environment[i].toNativeUtf8().cast<ffi.Char>();
+    }
+    final environmentList = pkg_ffi.calloc<c.native_string_list_t>();
+    environmentList.ref.items = environmentItems;
+    environmentList.ref.count = environment.length;
+    final osNameNative = osName.toNativeUtf8().cast<ffi.Char>();
+    final raw = c.native_device_info_resolve_desktop_environment(
+      environmentList.ref,
+      osNameNative,
+    );
+    for (var i = 0; i < environment.length; i++) {
+      pkg_ffi.calloc.free(environmentItems[i]);
+    }
+    pkg_ffi.calloc.free(environmentItems);
+    pkg_ffi.calloc.free(environmentList);
+    pkg_ffi.calloc.free(osNameNative);
+    return DesktopEnvironment.fromValue(raw.value);
   }
 
   /// Whether direct touch input detection is available on this host. Returns false when the platform cannot report touchscreen capability.

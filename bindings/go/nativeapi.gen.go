@@ -2479,6 +2479,22 @@ const (
 	DeviceFormFactorTv       DeviceFormFactor = 6
 )
 
+type DesktopEnvironment int32
+
+const (
+	DesktopEnvironmentUnknown  DesktopEnvironment = 0
+	DesktopEnvironmentGnome    DesktopEnvironment = 1
+	DesktopEnvironmentKde      DesktopEnvironment = 2
+	DesktopEnvironmentUbuntu   DesktopEnvironment = 3
+	DesktopEnvironmentHyprland DesktopEnvironment = 4
+	DesktopEnvironmentOmarchy  DesktopEnvironment = 5
+	DesktopEnvironmentXfce     DesktopEnvironment = 6
+	DesktopEnvironmentCinnamon DesktopEnvironment = 7
+	DesktopEnvironmentMate     DesktopEnvironment = 8
+	DesktopEnvironmentLxqt     DesktopEnvironment = 9
+	DesktopEnvironmentUnity    DesktopEnvironment = 10
+)
+
 type deviceInfo struct{}
 
 var DeviceInfo = deviceInfo{}
@@ -2515,6 +2531,18 @@ func (di deviceInfo) OSAPILevel() int32 {
 func (di deviceInfo) FormFactor() DeviceFormFactor {
 	result := C.native_device_info_get_form_factor()
 	return DeviceFormFactor(result)
+}
+func (di deviceInfo) DesktopEnvironment() DesktopEnvironment {
+	result := C.native_device_info_get_desktop_environment()
+	return DesktopEnvironment(result)
+}
+func (di deviceInfo) ResolveDesktopEnvironment(environment []string, osName string) DesktopEnvironment {
+	cArg0, cArg0Cleanup := stringsToC(environment)
+	defer cArg0Cleanup()
+	cArg1 := C.CString(osName)
+	defer C.free(unsafe.Pointer(cArg1))
+	result := C.native_device_info_resolve_desktop_environment(cArg0, cArg1)
+	return DesktopEnvironment(result)
 }
 func (di deviceInfo) IsTouchInputDetectionSupported() bool {
 	result := C.native_device_info_is_touch_input_detection_supported()
@@ -13148,6 +13176,18 @@ func (w *Window) ScreenToClient(screenPoint Point) Point {
 	defer cArg0Cleanup()
 	result := C.native_window_screen_to_client(C.native_window_t(w.nativeHandleValue()), cArg0)
 	return fromCPoint(result)
+}
+func (w *Window) ClientRectToScreen(clientRect Rectangle) Rectangle {
+	cArg0, cArg0Cleanup := toCRectangle(clientRect)
+	defer cArg0Cleanup()
+	result := C.native_window_client_rect_to_screen(C.native_window_t(w.nativeHandleValue()), cArg0)
+	return fromCRectangle(result)
+}
+func (w *Window) ScreenRectToClient(screenRect Rectangle) Rectangle {
+	cArg0, cArg0Cleanup := toCRectangle(screenRect)
+	defer cArg0Cleanup()
+	result := C.native_window_screen_rect_to_client(C.native_window_t(w.nativeHandleValue()), cArg0)
+	return fromCRectangle(result)
 }
 func (w *Window) FrameInsets() EdgeInsets {
 	result := C.native_window_get_frame_insets(C.native_window_t(w.nativeHandleValue()))

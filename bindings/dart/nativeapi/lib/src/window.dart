@@ -1560,6 +1560,50 @@ class Window extends NativeHandle {
     return Point.fromNative(raw);
   }
 
+  /// Converts a rectangle from content-area coordinates to screen coordinates.
+  ///
+  /// - `clientRect`: Rectangle in logical points relative to the top-left corner of the window's content area (y downward, matching View coordinates).
+  ///
+  /// Returns: Rectangle in virtual-desktop logical screen coordinates (primary display top-left origin, y downward) with its origin converted via ClientToScreen() and its logical width and height preserved exactly (including fractional and negative coordinates). If the native window is unavailable or destroyed, the origin falls back to {0, 0} while preserving client_rect.width and client_rect.height.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - Converts origin via ClientToScreen() and preserves logical width and height.
+  /// - Windows: ✅ Fully supported - Converts origin via ClientToScreen() through the unified logical desktop coordinate space and preserves logical width and height.
+  /// - Linux: ⚠️ Partial - X11 returns desktop logical coordinates including the content offset; Wayland cannot report global window position, so results are relative to the window origin.
+  /// - Android: ⚠️ Partial - Preserves client_rect when attached (window origin is {0, 0}), or falls back to origin {0, 0} when unavailable.
+  /// - iOS: ✅ Fully supported - Offsets origin by the UIWindow frame origin in logical points and preserves logical width and height.
+  /// - OpenHarmony: ✅ Fully supported - Offsets origin by the attached window's logical content origin and preserves logical width and height.
+  ///
+  /// **See also:** ClientToScreen(), ScreenRectToClient()
+  Rectangle clientRectToScreen(Rectangle clientRect) {
+    final clientRectPointer = clientRect.allocNative();
+    final raw = c.native_window_client_rect_to_screen(
+      nativeHandle,
+      clientRectPointer.ref,
+    );
+    Rectangle.freeNative(clientRectPointer);
+    return Rectangle.fromNative(raw);
+  }
+
+  /// Converts a rectangle from screen coordinates to content-area coordinates.
+  ///
+  /// Inverse of ClientRectToScreen().
+  ///
+  /// - `screenRect`: Rectangle in virtual-desktop logical screen coordinates (primary display top-left origin, y downward).
+  ///
+  /// Returns: Rectangle in logical points relative to the top-left corner of the window's content area (y downward) with its origin converted via ScreenToClient() and its logical width and height preserved exactly (including fractional and negative coordinates). If the native window is unavailable or destroyed, the origin falls back to {0, 0} while preserving screen_rect.width and screen_rect.height.
+  ///
+  /// **See also:** ClientRectToScreen() for platform availability.
+  Rectangle screenRectToClient(Rectangle screenRect) {
+    final screenRectPointer = screenRect.allocNative();
+    final raw = c.native_window_screen_rect_to_client(
+      nativeHandle,
+      screenRectPointer.ref,
+    );
+    Rectangle.freeNative(screenRectPointer);
+    return Rectangle.fromNative(raw);
+  }
+
   /// Gets the non-client frame insets around the window's content area.
   ///
   /// Reflects the current effective frame insets, including when the window is frameless or when content extends under the title bar.

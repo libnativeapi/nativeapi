@@ -362,6 +362,14 @@ export class Window extends NativeObject {
     return native.native_window_screen_to_client(this.nativeHandle, screenPoint);
   }
 
+  clientRectToScreen(clientRect: Rectangle): Rectangle {
+    return native.native_window_client_rect_to_screen(this.nativeHandle, clientRect);
+  }
+
+  screenRectToClient(screenRect: Rectangle): Rectangle {
+    return native.native_window_screen_rect_to_client(this.nativeHandle, screenRect);
+  }
+
   get frameInsets(): EdgeInsets {
     return native.native_window_get_frame_insets(this.nativeHandle);
   }

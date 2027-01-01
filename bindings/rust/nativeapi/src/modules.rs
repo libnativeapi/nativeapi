@@ -101,7 +101,7 @@ pub use capture_source::{CaptureSourceType, CaptureSource, CaptureSourceRef};
 pub use clipboard::{ClipboardData, ClipboardEvent, Clipboard, ClipboardScope, ClipboardScopeRef};
 pub use color::{Color};
 pub use contact_picker::{ContactPickStatus, PickedContact, PickedContactRef, ContactPickSession, ContactPickSessionRef, ContactPicker};
-pub use device_info::{DeviceFormFactor, DeviceInfo};
+pub use device_info::{DeviceFormFactor, DesktopEnvironment, DeviceInfo};
 pub use dialog::{DialogModality};
 pub use display::{DisplayId, DisplayOrientation, DisplayEvent, Display, DisplayRef};
 pub use display_manager::{DisplayManager};

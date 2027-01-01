@@ -149,6 +149,7 @@ from .contact_picker import (
     PickedContact,
 )
 from .device_info import (
+    DesktopEnvironment,
     DeviceFormFactor,
     DeviceInfo,
 )
@@ -784,6 +785,7 @@ __all__ = [
     "ControlMeasureResult",
     "ControlSize",
     "ControlSizingMetrics",
+    "DesktopEnvironment",
     "DeviceFormFactor",
     "DeviceInfo",
     "DialogModality",

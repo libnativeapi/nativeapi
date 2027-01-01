@@ -1006,6 +1006,21 @@
             "rust",
             "swift"
           ]
+        },
+        {
+          "key": "DesktopEnvironment",
+          "kind": "enum",
+          "summary": "Linux desktop environment or session style.",
+          "languages": [
+            "cpp",
+            "csharp",
+            "dart",
+            "go",
+            "js",
+            "python",
+            "rust",
+            "swift"
+          ]
         }
       ]
     },

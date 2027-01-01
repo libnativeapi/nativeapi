@@ -21,6 +21,20 @@ class DeviceFormFactor(enum.IntEnum):
     TV = 6
 
 
+class DesktopEnvironment(enum.IntEnum):
+    UNKNOWN = 0
+    GNOME = 1
+    KDE = 2
+    UBUNTU = 3
+    HYPRLAND = 4
+    OMARCHY = 5
+    XFCE = 6
+    CINNAMON = 7
+    MATE = 8
+    LXQT = 9
+    UNITY = 10
+
+
 class DeviceInfo:
     """The process-wide DeviceInfo; every member is static."""
 
@@ -61,6 +75,19 @@ class DeviceInfo:
     def get_form_factor() -> DeviceFormFactor:
         raw = _C.native_device_info_get_form_factor()
         return _rt.to_enum(DeviceFormFactor, raw)
+
+    @staticmethod
+    def get_desktop_environment() -> DesktopEnvironment:
+        raw = _C.native_device_info_get_desktop_environment()
+        return _rt.to_enum(DesktopEnvironment, raw)
+
+    @staticmethod
+    def resolve_desktop_environment(
+        environment: list[str],
+        os_name: str,
+    ) -> DesktopEnvironment:
+        raw = _C.native_device_info_resolve_desktop_environment(_rt.str_list(environment), _rt.encode(os_name))
+        return _rt.to_enum(DesktopEnvironment, raw)
 
     @staticmethod
     def is_touch_input_detection_supported() -> bool:

@@ -574,6 +574,20 @@ class Window(_rt.NativeObject):
         raw = _C.native_window_screen_to_client(self._handle, screen_point._to_c())
         return _geometry.Point._from_c(raw)
 
+    def client_rect_to_screen(
+        self,
+        client_rect: _geometry.Rectangle,
+    ) -> _geometry.Rectangle:
+        raw = _C.native_window_client_rect_to_screen(self._handle, client_rect._to_c())
+        return _geometry.Rectangle._from_c(raw)
+
+    def screen_rect_to_client(
+        self,
+        screen_rect: _geometry.Rectangle,
+    ) -> _geometry.Rectangle:
+        raw = _C.native_window_screen_rect_to_client(self._handle, screen_rect._to_c())
+        return _geometry.Rectangle._from_c(raw)
+
     @property
     def frame_insets(self) -> _geometry.EdgeInsets:
         raw = _C.native_window_get_frame_insets(self._handle)

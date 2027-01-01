@@ -389,6 +389,26 @@ napi_value Js_native_window_screen_to_client(napi_env env, napi_callback_info in
   return value.ToJs(env);
 }
 
+napi_value Js_native_window_client_rect_to_screen(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  Arena arena;
+  NATIVEAPI_SELF;
+  native_rectangle_t p0 = {}; NATIVEAPI_CHECK(FromJs(env, args[1], &p0, arena));
+  auto result = OnMainThread([&] { return native_window_client_rect_to_screen(self, p0); });
+  Value value = ToValue(result);
+  return value.ToJs(env);
+}
+
+napi_value Js_native_window_screen_rect_to_client(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  Arena arena;
+  NATIVEAPI_SELF;
+  native_rectangle_t p0 = {}; NATIVEAPI_CHECK(FromJs(env, args[1], &p0, arena));
+  auto result = OnMainThread([&] { return native_window_screen_rect_to_client(self, p0); });
+  Value value = ToValue(result);
+  return value.ToJs(env);
+}
+
 napi_value Js_native_window_get_frame_insets(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   NATIVEAPI_SELF;
@@ -1437,6 +1457,8 @@ void RegisterWindow(napi_env env, napi_value exports) {
   Export(env, exports, "native_window_get_content_bounds", Js_native_window_get_content_bounds);
   Export(env, exports, "native_window_client_to_screen", Js_native_window_client_to_screen);
   Export(env, exports, "native_window_screen_to_client", Js_native_window_screen_to_client);
+  Export(env, exports, "native_window_client_rect_to_screen", Js_native_window_client_rect_to_screen);
+  Export(env, exports, "native_window_screen_rect_to_client", Js_native_window_screen_rect_to_client);
   Export(env, exports, "native_window_get_frame_insets", Js_native_window_get_frame_insets);
   Export(env, exports, "native_window_get_scale_factor", Js_native_window_get_scale_factor);
   Export(env, exports, "native_window_set_size", Js_native_window_set_size);

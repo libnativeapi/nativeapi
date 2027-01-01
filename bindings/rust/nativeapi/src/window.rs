@@ -472,6 +472,22 @@ impl Window {
         }
     }
 
+    pub fn client_rect_to_screen(&self, client_rect: &Rectangle) -> Rectangle {
+        let client_rect_raw = client_rect.to_raw();
+        unsafe {
+            let raw = cnativeapi::native_window_client_rect_to_screen(self.handle, client_rect_raw.raw);
+            Rectangle::from_raw(&raw)
+        }
+    }
+
+    pub fn screen_rect_to_client(&self, screen_rect: &Rectangle) -> Rectangle {
+        let screen_rect_raw = screen_rect.to_raw();
+        unsafe {
+            let raw = cnativeapi::native_window_screen_rect_to_client(self.handle, screen_rect_raw.raw);
+            Rectangle::from_raw(&raw)
+        }
+    }
+
     pub fn frame_insets(&self) -> EdgeInsets {
         unsafe {
             let raw = cnativeapi::native_window_get_frame_insets(self.handle);

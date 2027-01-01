@@ -571,6 +571,9 @@ public static partial class Interop
     public static extern native_popup_window_options_t native_window_get_popup_window_options(ulong self);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern native_rectangle_t native_window_client_rect_to_screen(ulong self, native_rectangle_t clientRect);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern native_rectangle_t native_window_get_bounds(ulong self);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
@@ -578,6 +581,9 @@ public static partial class Interop
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern native_rectangle_t native_window_get_maximize_button_bounds(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern native_rectangle_t native_window_screen_rect_to_client(ulong self, native_rectangle_t screenRect);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern native_size_t native_window_get_content_size(ulong self);

@@ -380,6 +380,34 @@ public sealed partial class Window : IDisposable
         }
     }
 
+    public Rectangle ClientRectToScreen(Rectangle clientRect)
+    {
+        try
+        {
+            var rawClientRect = clientRect.ToRaw();
+            var rawResult = Interop.native_window_client_rect_to_screen(NativeHandle, rawClientRect);
+            return Rectangle.FromRaw(in rawResult);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
+    }
+
+    public Rectangle ScreenRectToClient(Rectangle screenRect)
+    {
+        try
+        {
+            var rawScreenRect = screenRect.ToRaw();
+            var rawResult = Interop.native_window_screen_rect_to_client(NativeHandle, rawScreenRect);
+            return Rectangle.FromRaw(in rawResult);
+        }
+        finally
+        {
+            GC.KeepAlive(this);
+        }
+    }
+
     public EdgeInsets FrameInsets => Interop.WithHandle(this, NativeHandle, __h => EdgeInsets.FromRaw(Interop.native_window_get_frame_insets(__h)));
 
     public double ScaleFactor => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_get_scale_factor(__h));

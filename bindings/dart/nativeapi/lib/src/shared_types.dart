@@ -484,6 +484,66 @@ enum DeviceFormFactor {
   };
 }
 
+/// Linux desktop environment or session style.
+///
+/// Ubuntu and Omarchy represent distinct session styles built on top of GNOME and Hyprland respectively. Non-Linux platforms always report Unknown.
+enum DesktopEnvironment {
+  /// Desktop environment is unavailable, unrecognized, or not applicable.
+  unknown(0),
+
+  /// GNOME desktop environment.
+  gnome(1),
+
+  /// KDE Plasma desktop environment.
+  kde(2),
+
+  /// Ubuntu GNOME session style (e.g. ubuntu:GNOME).
+  ubuntu(3),
+
+  /// Hyprland Wayland compositor session.
+  hyprland(4),
+
+  /// Omarchy session style (Hyprland-based).
+  omarchy(5),
+
+  /// Xfce desktop environment.
+  xfce(6),
+
+  /// Cinnamon desktop environment.
+  cinnamon(7),
+
+  /// MATE desktop environment.
+  mate(8),
+
+  /// LXQt desktop environment.
+  lxqt(9),
+
+  /// Unity desktop environment.
+  unity(10);
+
+  /// Creates a [DesktopEnvironment] with its native integer [value].
+  const DesktopEnvironment(this.value);
+
+  /// The underlying native integer value.
+  final int value;
+
+  /// Returns the [DesktopEnvironment] matching [value], falling back to [DesktopEnvironment.unknown].
+  static DesktopEnvironment fromValue(int value) => switch (value) {
+    0 => DesktopEnvironment.unknown,
+    1 => DesktopEnvironment.gnome,
+    2 => DesktopEnvironment.kde,
+    3 => DesktopEnvironment.ubuntu,
+    4 => DesktopEnvironment.hyprland,
+    5 => DesktopEnvironment.omarchy,
+    6 => DesktopEnvironment.xfce,
+    7 => DesktopEnvironment.cinnamon,
+    8 => DesktopEnvironment.mate,
+    9 => DesktopEnvironment.lxqt,
+    10 => DesktopEnvironment.unity,
+    _ => DesktopEnvironment.unknown,
+  };
+}
+
 /// Overall network connectivity level reported by the operating system.
 enum NetworkConnectivity {
   /// Connectivity state cannot be determined (unsupported platform or missing permission).

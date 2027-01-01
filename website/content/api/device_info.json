@@ -361,6 +361,108 @@
           }
         },
         {
+          "key": "DeviceInfo::GetDesktopEnvironment",
+          "kind": "method",
+          "doc": {
+            "summary": "Get the active Linux desktop environment or session style.",
+            "details": "Reads standard Linux session environment variables (such as XDG_CURRENT_DESKTOP, XDG_SESSION_DESKTOP, DESKTOP_SESSION, GDMSESSION, OMARCHY_PATH, OMARCHY_STATE_DIR, HYPRLAND_INSTANCE_SIGNATURE, and KDE_FULL_SESSION) and falls back to the OS name when no explicit session is present.",
+            "returns": "The detected DesktopEnvironment, or DesktopEnvironment::Unknown if unavailable.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ❌ Not applicable - Always returns DesktopEnvironment::Unknown\n- Windows: ❌ Not applicable - Always returns DesktopEnvironment::Unknown\n- Linux: ✅ Fully supported - Resolves from session environment and OS name\n- Android: ❌ Not applicable - Always returns DesktopEnvironment::Unknown\n- iOS: ❌ Not applicable - Always returns DesktopEnvironment::Unknown\n- OpenHarmony: ❌ Not applicable - Always returns DesktopEnvironment::Unknown"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "GetDesktopEnvironment",
+              "signature": "DesktopEnvironment GetDesktopEnvironment() const"
+            },
+            "csharp": {
+              "name": "GetDesktopEnvironment",
+              "signature": "public DesktopEnvironment GetDesktopEnvironment()"
+            },
+            "dart": {
+              "name": "getDesktopEnvironment",
+              "signature": "DesktopEnvironment getDesktopEnvironment()"
+            },
+            "go": {
+              "name": "DesktopEnvironment",
+              "signature": "func (di deviceInfo) DesktopEnvironment() DesktopEnvironment"
+            },
+            "js": {
+              "name": "getDesktopEnvironment",
+              "signature": "static getDesktopEnvironment(): DesktopEnvironment"
+            },
+            "python": {
+              "name": "get_desktop_environment",
+              "signature": "@staticmethod\ndef get_desktop_environment() -> DesktopEnvironment:"
+            },
+            "rust": {
+              "name": "get_desktop_environment",
+              "signature": "pub fn get_desktop_environment() -> DesktopEnvironment"
+            },
+            "swift": {
+              "name": "getDesktopEnvironment",
+              "signature": "func getDesktopEnvironment() -> DesktopEnvironment"
+            }
+          }
+        },
+        {
+          "key": "DeviceInfo::ResolveDesktopEnvironment",
+          "kind": "method",
+          "doc": {
+            "summary": "Resolve a Linux desktop environment from a caller-supplied environment list.",
+            "details": "Pure, portable resolver that inspects the provided `KEY=value` entries and `os_name` without reading the current process environment. Explicit session variables take precedence over OS name fallbacks.",
+            "params": [
+              {
+                "name": "environment",
+                "text": "List of environment entries in `KEY=value` format."
+              },
+              {
+                "name": "os_name",
+                "text": "Operating system or distribution name for fallback detection."
+              }
+            ],
+            "returns": "The resolved DesktopEnvironment, or DesktopEnvironment::Unknown if unrecognized."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ResolveDesktopEnvironment",
+              "signature": "DesktopEnvironment ResolveDesktopEnvironment(std::vector<std::string> environment, std::string os_name) const"
+            },
+            "csharp": {
+              "name": "ResolveDesktopEnvironment",
+              "signature": "public DesktopEnvironment ResolveDesktopEnvironment(IReadOnlyList<string> environment, string osName)"
+            },
+            "dart": {
+              "name": "resolveDesktopEnvironment",
+              "signature": "DesktopEnvironment resolveDesktopEnvironment(List<String> environment, String osName)"
+            },
+            "go": {
+              "name": "ResolveDesktopEnvironment",
+              "signature": "func (di deviceInfo) ResolveDesktopEnvironment(environment []string, osName string) DesktopEnvironment"
+            },
+            "js": {
+              "name": "resolveDesktopEnvironment",
+              "signature": "static resolveDesktopEnvironment(environment: string[], osName: string): DesktopEnvironment"
+            },
+            "python": {
+              "name": "resolve_desktop_environment",
+              "signature": "@staticmethod\ndef resolve_desktop_environment(\n    environment: list[str],\n    os_name: str,\n) -> DesktopEnvironment:"
+            },
+            "rust": {
+              "name": "resolve_desktop_environment",
+              "signature": "pub fn resolve_desktop_environment(environment: &[String], os_name: &str) -> DesktopEnvironment"
+            },
+            "swift": {
+              "name": "resolveDesktopEnvironment",
+              "signature": "func resolveDesktopEnvironment(_ environment: [String], osName: String) -> DesktopEnvironment"
+            }
+          }
+        },
+        {
           "key": "DeviceInfo::IsTouchInputDetectionSupported",
           "kind": "method",
           "doc": {
@@ -867,6 +969,501 @@
             "swift": {
               "name": "tv",
               "signature": "case tv = 6"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "key": "DesktopEnvironment",
+      "kind": "enum",
+      "doc": {
+        "summary": "Linux desktop environment or session style.",
+        "details": "Ubuntu and Omarchy represent distinct session styles built on top of GNOME and Hyprland respectively. Non-Linux platforms always report Unknown."
+      },
+      "signatures": {
+        "cpp": {
+          "name": "DesktopEnvironment",
+          "signature": "enum class DesktopEnvironment"
+        },
+        "csharp": {
+          "name": "DesktopEnvironment",
+          "signature": "public enum DesktopEnvironment"
+        },
+        "dart": {
+          "name": "DesktopEnvironment",
+          "signature": "enum DesktopEnvironment"
+        },
+        "go": {
+          "name": "DesktopEnvironment",
+          "signature": "type DesktopEnvironment int32"
+        },
+        "js": {
+          "name": "DesktopEnvironment",
+          "signature": "export const DesktopEnvironment =\nexport type DesktopEnvironment = (typeof DesktopEnvironment)[keyof typeof DesktopEnvironment]"
+        },
+        "python": {
+          "name": "DesktopEnvironment",
+          "signature": "class DesktopEnvironment(enum.IntEnum):"
+        },
+        "rust": {
+          "name": "DesktopEnvironment",
+          "signature": "pub enum DesktopEnvironment"
+        },
+        "swift": {
+          "name": "DesktopEnvironment",
+          "signature": "enum DesktopEnvironment: CInt"
+        }
+      },
+      "members": [
+        {
+          "key": "DesktopEnvironment::Unknown",
+          "kind": "variant",
+          "doc": {
+            "summary": "Desktop environment is unavailable, unrecognized, or not applicable."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Unknown",
+              "signature": "Unknown = 0"
+            },
+            "csharp": {
+              "name": "DesktopEnvironment.Unknown",
+              "signature": "Unknown = 0"
+            },
+            "dart": {
+              "name": "DesktopEnvironment.unknown",
+              "signature": "unknown(0)"
+            },
+            "go": {
+              "name": "DesktopEnvironmentUnknown",
+              "signature": "const DesktopEnvironmentUnknown DesktopEnvironment = 0"
+            },
+            "js": {
+              "name": "DesktopEnvironment.Unknown",
+              "signature": "Unknown: 0"
+            },
+            "python": {
+              "name": "UNKNOWN",
+              "signature": "UNKNOWN = 0"
+            },
+            "rust": {
+              "name": "DesktopEnvironment::Unknown",
+              "signature": "Unknown = 0"
+            },
+            "swift": {
+              "name": "unknown",
+              "signature": "case unknown = 0"
+            }
+          }
+        },
+        {
+          "key": "DesktopEnvironment::Gnome",
+          "kind": "variant",
+          "doc": {
+            "summary": "GNOME desktop environment."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Gnome",
+              "signature": "Gnome = 1"
+            },
+            "csharp": {
+              "name": "DesktopEnvironment.Gnome",
+              "signature": "Gnome = 1"
+            },
+            "dart": {
+              "name": "DesktopEnvironment.gnome",
+              "signature": "gnome(1)"
+            },
+            "go": {
+              "name": "DesktopEnvironmentGnome",
+              "signature": "const DesktopEnvironmentGnome DesktopEnvironment = 1"
+            },
+            "js": {
+              "name": "DesktopEnvironment.Gnome",
+              "signature": "Gnome: 1"
+            },
+            "python": {
+              "name": "GNOME",
+              "signature": "GNOME = 1"
+            },
+            "rust": {
+              "name": "DesktopEnvironment::Gnome",
+              "signature": "Gnome = 1"
+            },
+            "swift": {
+              "name": "gnome",
+              "signature": "case gnome = 1"
+            }
+          }
+        },
+        {
+          "key": "DesktopEnvironment::Kde",
+          "kind": "variant",
+          "doc": {
+            "summary": "KDE Plasma desktop environment."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Kde",
+              "signature": "Kde = 2"
+            },
+            "csharp": {
+              "name": "DesktopEnvironment.Kde",
+              "signature": "Kde = 2"
+            },
+            "dart": {
+              "name": "DesktopEnvironment.kde",
+              "signature": "kde(2)"
+            },
+            "go": {
+              "name": "DesktopEnvironmentKde",
+              "signature": "const DesktopEnvironmentKde DesktopEnvironment = 2"
+            },
+            "js": {
+              "name": "DesktopEnvironment.Kde",
+              "signature": "Kde: 2"
+            },
+            "python": {
+              "name": "KDE",
+              "signature": "KDE = 2"
+            },
+            "rust": {
+              "name": "DesktopEnvironment::Kde",
+              "signature": "Kde = 2"
+            },
+            "swift": {
+              "name": "kde",
+              "signature": "case kde = 2"
+            }
+          }
+        },
+        {
+          "key": "DesktopEnvironment::Ubuntu",
+          "kind": "variant",
+          "doc": {
+            "summary": "Ubuntu GNOME session style (e.g. ubuntu:GNOME)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Ubuntu",
+              "signature": "Ubuntu = 3"
+            },
+            "csharp": {
+              "name": "DesktopEnvironment.Ubuntu",
+              "signature": "Ubuntu = 3"
+            },
+            "dart": {
+              "name": "DesktopEnvironment.ubuntu",
+              "signature": "ubuntu(3)"
+            },
+            "go": {
+              "name": "DesktopEnvironmentUbuntu",
+              "signature": "const DesktopEnvironmentUbuntu DesktopEnvironment = 3"
+            },
+            "js": {
+              "name": "DesktopEnvironment.Ubuntu",
+              "signature": "Ubuntu: 3"
+            },
+            "python": {
+              "name": "UBUNTU",
+              "signature": "UBUNTU = 3"
+            },
+            "rust": {
+              "name": "DesktopEnvironment::Ubuntu",
+              "signature": "Ubuntu = 3"
+            },
+            "swift": {
+              "name": "ubuntu",
+              "signature": "case ubuntu = 3"
+            }
+          }
+        },
+        {
+          "key": "DesktopEnvironment::Hyprland",
+          "kind": "variant",
+          "doc": {
+            "summary": "Hyprland Wayland compositor session."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Hyprland",
+              "signature": "Hyprland = 4"
+            },
+            "csharp": {
+              "name": "DesktopEnvironment.Hyprland",
+              "signature": "Hyprland = 4"
+            },
+            "dart": {
+              "name": "DesktopEnvironment.hyprland",
+              "signature": "hyprland(4)"
+            },
+            "go": {
+              "name": "DesktopEnvironmentHyprland",
+              "signature": "const DesktopEnvironmentHyprland DesktopEnvironment = 4"
+            },
+            "js": {
+              "name": "DesktopEnvironment.Hyprland",
+              "signature": "Hyprland: 4"
+            },
+            "python": {
+              "name": "HYPRLAND",
+              "signature": "HYPRLAND = 4"
+            },
+            "rust": {
+              "name": "DesktopEnvironment::Hyprland",
+              "signature": "Hyprland = 4"
+            },
+            "swift": {
+              "name": "hyprland",
+              "signature": "case hyprland = 4"
+            }
+          }
+        },
+        {
+          "key": "DesktopEnvironment::Omarchy",
+          "kind": "variant",
+          "doc": {
+            "summary": "Omarchy session style (Hyprland-based)."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Omarchy",
+              "signature": "Omarchy = 5"
+            },
+            "csharp": {
+              "name": "DesktopEnvironment.Omarchy",
+              "signature": "Omarchy = 5"
+            },
+            "dart": {
+              "name": "DesktopEnvironment.omarchy",
+              "signature": "omarchy(5)"
+            },
+            "go": {
+              "name": "DesktopEnvironmentOmarchy",
+              "signature": "const DesktopEnvironmentOmarchy DesktopEnvironment = 5"
+            },
+            "js": {
+              "name": "DesktopEnvironment.Omarchy",
+              "signature": "Omarchy: 5"
+            },
+            "python": {
+              "name": "OMARCHY",
+              "signature": "OMARCHY = 5"
+            },
+            "rust": {
+              "name": "DesktopEnvironment::Omarchy",
+              "signature": "Omarchy = 5"
+            },
+            "swift": {
+              "name": "omarchy",
+              "signature": "case omarchy = 5"
+            }
+          }
+        },
+        {
+          "key": "DesktopEnvironment::Xfce",
+          "kind": "variant",
+          "doc": {
+            "summary": "Xfce desktop environment."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Xfce",
+              "signature": "Xfce = 6"
+            },
+            "csharp": {
+              "name": "DesktopEnvironment.Xfce",
+              "signature": "Xfce = 6"
+            },
+            "dart": {
+              "name": "DesktopEnvironment.xfce",
+              "signature": "xfce(6)"
+            },
+            "go": {
+              "name": "DesktopEnvironmentXfce",
+              "signature": "const DesktopEnvironmentXfce DesktopEnvironment = 6"
+            },
+            "js": {
+              "name": "DesktopEnvironment.Xfce",
+              "signature": "Xfce: 6"
+            },
+            "python": {
+              "name": "XFCE",
+              "signature": "XFCE = 6"
+            },
+            "rust": {
+              "name": "DesktopEnvironment::Xfce",
+              "signature": "Xfce = 6"
+            },
+            "swift": {
+              "name": "xfce",
+              "signature": "case xfce = 6"
+            }
+          }
+        },
+        {
+          "key": "DesktopEnvironment::Cinnamon",
+          "kind": "variant",
+          "doc": {
+            "summary": "Cinnamon desktop environment."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Cinnamon",
+              "signature": "Cinnamon = 7"
+            },
+            "csharp": {
+              "name": "DesktopEnvironment.Cinnamon",
+              "signature": "Cinnamon = 7"
+            },
+            "dart": {
+              "name": "DesktopEnvironment.cinnamon",
+              "signature": "cinnamon(7)"
+            },
+            "go": {
+              "name": "DesktopEnvironmentCinnamon",
+              "signature": "const DesktopEnvironmentCinnamon DesktopEnvironment = 7"
+            },
+            "js": {
+              "name": "DesktopEnvironment.Cinnamon",
+              "signature": "Cinnamon: 7"
+            },
+            "python": {
+              "name": "CINNAMON",
+              "signature": "CINNAMON = 7"
+            },
+            "rust": {
+              "name": "DesktopEnvironment::Cinnamon",
+              "signature": "Cinnamon = 7"
+            },
+            "swift": {
+              "name": "cinnamon",
+              "signature": "case cinnamon = 7"
+            }
+          }
+        },
+        {
+          "key": "DesktopEnvironment::Mate",
+          "kind": "variant",
+          "doc": {
+            "summary": "MATE desktop environment."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Mate",
+              "signature": "Mate = 8"
+            },
+            "csharp": {
+              "name": "DesktopEnvironment.Mate",
+              "signature": "Mate = 8"
+            },
+            "dart": {
+              "name": "DesktopEnvironment.mate",
+              "signature": "mate(8)"
+            },
+            "go": {
+              "name": "DesktopEnvironmentMate",
+              "signature": "const DesktopEnvironmentMate DesktopEnvironment = 8"
+            },
+            "js": {
+              "name": "DesktopEnvironment.Mate",
+              "signature": "Mate: 8"
+            },
+            "python": {
+              "name": "MATE",
+              "signature": "MATE = 8"
+            },
+            "rust": {
+              "name": "DesktopEnvironment::Mate",
+              "signature": "Mate = 8"
+            },
+            "swift": {
+              "name": "mate",
+              "signature": "case mate = 8"
+            }
+          }
+        },
+        {
+          "key": "DesktopEnvironment::Lxqt",
+          "kind": "variant",
+          "doc": {
+            "summary": "LXQt desktop environment."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Lxqt",
+              "signature": "Lxqt = 9"
+            },
+            "csharp": {
+              "name": "DesktopEnvironment.Lxqt",
+              "signature": "Lxqt = 9"
+            },
+            "dart": {
+              "name": "DesktopEnvironment.lxqt",
+              "signature": "lxqt(9)"
+            },
+            "go": {
+              "name": "DesktopEnvironmentLxqt",
+              "signature": "const DesktopEnvironmentLxqt DesktopEnvironment = 9"
+            },
+            "js": {
+              "name": "DesktopEnvironment.Lxqt",
+              "signature": "Lxqt: 9"
+            },
+            "python": {
+              "name": "LXQT",
+              "signature": "LXQT = 9"
+            },
+            "rust": {
+              "name": "DesktopEnvironment::Lxqt",
+              "signature": "Lxqt = 9"
+            },
+            "swift": {
+              "name": "lxqt",
+              "signature": "case lxqt = 9"
+            }
+          }
+        },
+        {
+          "key": "DesktopEnvironment::Unity",
+          "kind": "variant",
+          "doc": {
+            "summary": "Unity desktop environment."
+          },
+          "signatures": {
+            "cpp": {
+              "name": "Unity",
+              "signature": "Unity = 10"
+            },
+            "csharp": {
+              "name": "DesktopEnvironment.Unity",
+              "signature": "Unity = 10"
+            },
+            "dart": {
+              "name": "DesktopEnvironment.unity",
+              "signature": "unity(10)"
+            },
+            "go": {
+              "name": "DesktopEnvironmentUnity",
+              "signature": "const DesktopEnvironmentUnity DesktopEnvironment = 10"
+            },
+            "js": {
+              "name": "DesktopEnvironment.Unity",
+              "signature": "Unity: 10"
+            },
+            "python": {
+              "name": "UNITY",
+              "signature": "UNITY = 10"
+            },
+            "rust": {
+              "name": "DesktopEnvironment::Unity",
+              "signature": "Unity = 10"
+            },
+            "swift": {
+              "name": "unity",
+              "signature": "case unity = 10"
             }
           }
         }

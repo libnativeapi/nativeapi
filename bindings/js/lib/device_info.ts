@@ -14,6 +14,21 @@ export const DeviceFormFactor = {
 } as const;
 export type DeviceFormFactor = (typeof DeviceFormFactor)[keyof typeof DeviceFormFactor];
 
+export const DesktopEnvironment = {
+  Unknown: 0,
+  Gnome: 1,
+  Kde: 2,
+  Ubuntu: 3,
+  Hyprland: 4,
+  Omarchy: 5,
+  Xfce: 6,
+  Cinnamon: 7,
+  Mate: 8,
+  Lxqt: 9,
+  Unity: 10,
+} as const;
+export type DesktopEnvironment = (typeof DesktopEnvironment)[keyof typeof DesktopEnvironment];
+
 export class DeviceInfo {
   private constructor() {}
 
@@ -43,6 +58,14 @@ export class DeviceInfo {
 
   static getFormFactor(): DeviceFormFactor {
     return native.native_device_info_get_form_factor();
+  }
+
+  static getDesktopEnvironment(): DesktopEnvironment {
+    return native.native_device_info_get_desktop_environment();
+  }
+
+  static resolveDesktopEnvironment(environment: string[], osName: string): DesktopEnvironment {
+    return native.native_device_info_resolve_desktop_environment(environment, osName);
   }
 
   static isTouchInputDetectionSupported(): boolean {

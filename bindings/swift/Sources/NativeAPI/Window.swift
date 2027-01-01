@@ -570,6 +570,16 @@ public class Window: NativeHandleObject {
     return Point(raw: native_window_screen_to_client(nativeHandle, screenPointRaw))
   }
 
+  public func clientRectToScreen(_ clientRect: Rectangle) -> Rectangle {
+    let clientRectRaw = clientRect.toRaw()
+    return Rectangle(raw: native_window_client_rect_to_screen(nativeHandle, clientRectRaw))
+  }
+
+  public func screenRectToClient(_ screenRect: Rectangle) -> Rectangle {
+    let screenRectRaw = screenRect.toRaw()
+    return Rectangle(raw: native_window_screen_rect_to_client(nativeHandle, screenRectRaw))
+  }
+
   public var frameInsets: EdgeInsets {
     return EdgeInsets(raw: native_window_get_frame_insets(nativeHandle))
   }

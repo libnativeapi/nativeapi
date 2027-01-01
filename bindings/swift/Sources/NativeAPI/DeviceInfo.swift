@@ -31,6 +31,41 @@ public enum DeviceFormFactor: CInt {
   }
 }
 
+public enum DesktopEnvironment: CInt {
+  case unknown = 0
+  case gnome = 1
+  case kde = 2
+  case ubuntu = 3
+  case hyprland = 4
+  case omarchy = 5
+  case xfce = 6
+  case cinnamon = 7
+  case mate = 8
+  case lxqt = 9
+  case unity = 10
+
+  init(raw: native_desktop_environment_t) {
+    switch raw {
+    case NATIVE_DESKTOP_ENVIRONMENT_UNKNOWN: self = .unknown
+    case NATIVE_DESKTOP_ENVIRONMENT_GNOME: self = .gnome
+    case NATIVE_DESKTOP_ENVIRONMENT_KDE: self = .kde
+    case NATIVE_DESKTOP_ENVIRONMENT_UBUNTU: self = .ubuntu
+    case NATIVE_DESKTOP_ENVIRONMENT_HYPRLAND: self = .hyprland
+    case NATIVE_DESKTOP_ENVIRONMENT_OMARCHY: self = .omarchy
+    case NATIVE_DESKTOP_ENVIRONMENT_XFCE: self = .xfce
+    case NATIVE_DESKTOP_ENVIRONMENT_CINNAMON: self = .cinnamon
+    case NATIVE_DESKTOP_ENVIRONMENT_MATE: self = .mate
+    case NATIVE_DESKTOP_ENVIRONMENT_LXQT: self = .lxqt
+    case NATIVE_DESKTOP_ENVIRONMENT_UNITY: self = .unity
+    default: self = .unknown
+    }
+  }
+
+  var raw: native_desktop_environment_t {
+    native_desktop_environment_t(rawValue: numericCast(self.rawValue))
+  }
+}
+
 public final class DeviceInfo: Sendable {
   /// The shared instance backed by the native singleton.
   public static let shared = DeviceInfo()
@@ -73,6 +108,25 @@ public final class DeviceInfo: Sendable {
 
   public func getFormFactor() -> DeviceFormFactor {
     return DeviceFormFactor(raw: native_device_info_get_form_factor())
+  }
+
+  public func getDesktopEnvironment() -> DesktopEnvironment {
+    return DesktopEnvironment(raw: native_device_info_get_desktop_environment())
+  }
+
+  public func resolveDesktopEnvironment(_ environment: [String], osName: String) -> DesktopEnvironment {
+    let environmentPointers = environment.map { nativeapiStrdup($0) }
+    defer { environmentPointers.forEach { nativeapiFree($0) } }
+    var environmentList = native_string_list_t()
+    environmentList.count = numericCast(environmentPointers.count)
+    if !environmentPointers.isEmpty {
+      environmentList.items = UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>.allocate(capacity: environmentPointers.count)
+      for (index, pointer) in environmentPointers.enumerated() { environmentList.items[index] = pointer }
+    }
+    defer { environmentList.items?.deallocate() }
+    let osNameCString = nativeapiStrdup(osName)
+    defer { nativeapiFree(osNameCString) }
+    return DesktopEnvironment(raw: native_device_info_resolve_desktop_environment(environmentList, osNameCString))
   }
 
   public func isTouchInputDetectionSupported() -> Bool {

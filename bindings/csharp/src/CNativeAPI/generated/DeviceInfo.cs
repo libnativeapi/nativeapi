@@ -41,9 +41,15 @@ public static partial class Interop
     public static extern IntPtr native_device_info_get_os_version();
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int native_device_info_get_desktop_environment();
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern int native_device_info_get_form_factor();
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern int native_device_info_get_os_api_level();
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int native_device_info_resolve_desktop_environment(native_string_list_t environment, [MarshalAs(UnmanagedType.LPUTF8Str)] string? osName);
 }
 

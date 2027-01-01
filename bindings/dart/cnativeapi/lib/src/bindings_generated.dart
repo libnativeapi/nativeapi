@@ -1078,6 +1078,29 @@ enum native_device_form_factor_t {
   );
 }
 
+enum native_desktop_environment_t {
+  NATIVE_DESKTOP_ENVIRONMENT_UNKNOWN(0),
+  NATIVE_DESKTOP_ENVIRONMENT_GNOME(1),
+  NATIVE_DESKTOP_ENVIRONMENT_KDE(2),
+  NATIVE_DESKTOP_ENVIRONMENT_UBUNTU(3),
+  NATIVE_DESKTOP_ENVIRONMENT_HYPRLAND(4),
+  NATIVE_DESKTOP_ENVIRONMENT_OMARCHY(5),
+  NATIVE_DESKTOP_ENVIRONMENT_XFCE(6),
+  NATIVE_DESKTOP_ENVIRONMENT_CINNAMON(7),
+  NATIVE_DESKTOP_ENVIRONMENT_MATE(8),
+  NATIVE_DESKTOP_ENVIRONMENT_LXQT(9),
+  NATIVE_DESKTOP_ENVIRONMENT_UNITY(10);
+
+  final int value;
+  const native_desktop_environment_t(this.value);
+  static native_desktop_environment_t fromValue(int value) => values.firstWhere(
+    (e) => e.value == value,
+    orElse: () => throw ArgumentError(
+      'Unknown value for native_desktop_environment_t: $value',
+    ),
+  );
+}
+
 enum native_network_connectivity_t {
   NATIVE_NETWORK_CONNECTIVITY_UNKNOWN(0),
   NATIVE_NETWORK_CONNECTIVITY_NONE(1),
@@ -7973,6 +7996,27 @@ native_device_form_factor_t native_device_info_get_form_factor() =>
     native_device_form_factor_t.fromValue(
       _native_device_info_get_form_factor(),
     );
+@Native<UnsignedInt Function()>(
+  symbol: 'native_device_info_get_desktop_environment',
+)
+external int _native_device_info_get_desktop_environment();
+native_desktop_environment_t native_device_info_get_desktop_environment() =>
+    native_desktop_environment_t.fromValue(
+      _native_device_info_get_desktop_environment(),
+    );
+@Native<UnsignedInt Function(native_string_list_t, Pointer<Char>)>(
+  symbol: 'native_device_info_resolve_desktop_environment',
+)
+external int _native_device_info_resolve_desktop_environment(
+  native_string_list_t environment,
+  Pointer<Char> os_name,
+);
+native_desktop_environment_t native_device_info_resolve_desktop_environment(
+  native_string_list_t environment,
+  Pointer<Char> os_name,
+) => native_desktop_environment_t.fromValue(
+  _native_device_info_resolve_desktop_environment(environment, os_name),
+);
 @Native<Bool Function()>()
 external bool native_device_info_is_touch_input_detection_supported();
 @Native<Bool Function()>()
@@ -12480,6 +12524,16 @@ external native_point_t native_window_client_to_screen(
 external native_point_t native_window_screen_to_client(
   int window,
   native_point_t screen_point,
+);
+@Native<native_rectangle_t Function(native_window_t, native_rectangle_t)>()
+external native_rectangle_t native_window_client_rect_to_screen(
+  int window,
+  native_rectangle_t client_rect,
+);
+@Native<native_rectangle_t Function(native_window_t, native_rectangle_t)>()
+external native_rectangle_t native_window_screen_rect_to_client(
+  int window,
+  native_rectangle_t screen_rect,
 );
 @Native<native_edge_insets_t Function(native_window_t)>()
 external native_edge_insets_t native_window_get_frame_insets(int window);

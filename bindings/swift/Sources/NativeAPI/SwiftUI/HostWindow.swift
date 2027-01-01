@@ -8,15 +8,9 @@
 
   extension NativeAPI.Window {
     /// Converts a client-space rectangle (top-left origin relative to the window's
-    /// content area, in logical points) to screen coordinates using `clientToScreen(_:)`.
+    /// content area, in logical points) to screen coordinates using `clientRectToScreen(_:)`.
     public func clientToScreen(_ clientRect: Rectangle) -> Rectangle {
-      let origin = clientToScreen(Point(x: clientRect.x, y: clientRect.y))
-      return Rectangle(
-        x: origin.x,
-        y: origin.y,
-        width: clientRect.width,
-        height: clientRect.height
-      )
+      clientRectToScreen(clientRect)
     }
   }
 

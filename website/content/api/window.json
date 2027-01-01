@@ -2527,6 +2527,119 @@
           }
         },
         {
+          "key": "Window::ClientRectToScreen",
+          "kind": "method",
+          "doc": {
+            "summary": "Converts a rectangle from content-area coordinates to screen coordinates.",
+            "params": [
+              {
+                "name": "client_rect",
+                "text": "Rectangle in logical points relative to the top-left corner of the window's content area (y downward, matching View coordinates)."
+              }
+            ],
+            "returns": "Rectangle in virtual-desktop logical screen coordinates (primary display top-left origin, y downward) with its origin converted via ClientToScreen() and its logical width and height preserved exactly (including fractional and negative coordinates). If the native window is unavailable or destroyed, the origin falls back to {0, 0} while preserving client_rect.width and client_rect.height.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Converts origin via ClientToScreen() and preserves logical width and height.\n- Windows: ✅ Fully supported - Converts origin via ClientToScreen() through the unified logical desktop coordinate space and preserves logical width and height.\n- Linux: ⚠️ Partial - X11 returns desktop logical coordinates including the content offset; Wayland cannot report global window position, so results are relative to the window origin.\n- Android: ⚠️ Partial - Preserves client_rect when attached (window origin is {0, 0}), or falls back to origin {0, 0} when unavailable.\n- iOS: ✅ Fully supported - Offsets origin by the UIWindow frame origin in logical points and preserves logical width and height.\n- OpenHarmony: ✅ Fully supported - Offsets origin by the attached window's logical content origin and preserves logical width and height."
+              },
+              {
+                "kind": "see",
+                "text": "ClientToScreen(), ScreenRectToClient()"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ClientRectToScreen",
+              "signature": "Rectangle ClientRectToScreen(Rectangle client_rect) const"
+            },
+            "csharp": {
+              "name": "ClientRectToScreen",
+              "signature": "public Rectangle ClientRectToScreen(Rectangle clientRect)"
+            },
+            "dart": {
+              "name": "clientRectToScreen",
+              "signature": "Rectangle clientRectToScreen(Rectangle clientRect)"
+            },
+            "go": {
+              "name": "ClientRectToScreen",
+              "signature": "func (w *Window) ClientRectToScreen(clientRect Rectangle) Rectangle"
+            },
+            "js": {
+              "name": "clientRectToScreen",
+              "signature": "clientRectToScreen(clientRect: Rectangle): Rectangle"
+            },
+            "python": {
+              "name": "client_rect_to_screen",
+              "signature": "def client_rect_to_screen(\n    self,\n    client_rect: _geometry.Rectangle,\n) -> _geometry.Rectangle:"
+            },
+            "rust": {
+              "name": "client_rect_to_screen",
+              "signature": "pub fn client_rect_to_screen(&self, client_rect: &Rectangle) -> Rectangle"
+            },
+            "swift": {
+              "name": "clientRectToScreen",
+              "signature": "func clientRectToScreen(_ clientRect: Rectangle) -> Rectangle"
+            }
+          }
+        },
+        {
+          "key": "Window::ScreenRectToClient",
+          "kind": "method",
+          "doc": {
+            "summary": "Converts a rectangle from screen coordinates to content-area coordinates.",
+            "details": "Inverse of ClientRectToScreen().",
+            "params": [
+              {
+                "name": "screen_rect",
+                "text": "Rectangle in virtual-desktop logical screen coordinates (primary display top-left origin, y downward)."
+              }
+            ],
+            "returns": "Rectangle in logical points relative to the top-left corner of the window's content area (y downward) with its origin converted via ScreenToClient() and its logical width and height preserved exactly (including fractional and negative coordinates). If the native window is unavailable or destroyed, the origin falls back to {0, 0} while preserving screen_rect.width and screen_rect.height.",
+            "notes": [
+              {
+                "kind": "see",
+                "text": "ClientRectToScreen() for platform availability."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ScreenRectToClient",
+              "signature": "Rectangle ScreenRectToClient(Rectangle screen_rect) const"
+            },
+            "csharp": {
+              "name": "ScreenRectToClient",
+              "signature": "public Rectangle ScreenRectToClient(Rectangle screenRect)"
+            },
+            "dart": {
+              "name": "screenRectToClient",
+              "signature": "Rectangle screenRectToClient(Rectangle screenRect)"
+            },
+            "go": {
+              "name": "ScreenRectToClient",
+              "signature": "func (w *Window) ScreenRectToClient(screenRect Rectangle) Rectangle"
+            },
+            "js": {
+              "name": "screenRectToClient",
+              "signature": "screenRectToClient(screenRect: Rectangle): Rectangle"
+            },
+            "python": {
+              "name": "screen_rect_to_client",
+              "signature": "def screen_rect_to_client(\n    self,\n    screen_rect: _geometry.Rectangle,\n) -> _geometry.Rectangle:"
+            },
+            "rust": {
+              "name": "screen_rect_to_client",
+              "signature": "pub fn screen_rect_to_client(&self, screen_rect: &Rectangle) -> Rectangle"
+            },
+            "swift": {
+              "name": "screenRectToClient",
+              "signature": "func screenRectToClient(_ screenRect: Rectangle) -> Rectangle"
+            }
+          }
+        },
+        {
           "key": "Window::GetFrameInsets",
           "kind": "method",
           "doc": {

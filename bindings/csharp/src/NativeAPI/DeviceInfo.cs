@@ -21,6 +21,21 @@ public enum DeviceFormFactor
     Tv = 6,
 }
 
+public enum DesktopEnvironment
+{
+    Unknown = 0,
+    Gnome = 1,
+    Kde = 2,
+    Ubuntu = 3,
+    Hyprland = 4,
+    Omarchy = 5,
+    Xfce = 6,
+    Cinnamon = 7,
+    Mate = 8,
+    Lxqt = 9,
+    Unity = 10,
+}
+
 public sealed partial class DeviceInfo
 {
     /// <summary>The shared instance backed by the native singleton.</summary>
@@ -40,6 +55,27 @@ public sealed partial class DeviceInfo
     public int GetOsApiLevel() => Interop.native_device_info_get_os_api_level();
 
     public DeviceFormFactor GetFormFactor() => (DeviceFormFactor)Interop.native_device_info_get_form_factor();
+
+    public DesktopEnvironment GetDesktopEnvironment() => (DesktopEnvironment)Interop.native_device_info_get_desktop_environment();
+
+    public DesktopEnvironment ResolveDesktopEnvironment(IReadOnlyList<string> environment, string osName)
+    {
+        IntPtr[]? itemsEnvironment = null;
+        var blockEnvironment = IntPtr.Zero;
+        try
+        {
+            itemsEnvironment = Interop.AllocUtf8Array(environment);
+            blockEnvironment = Interop.AllocPointerArray(itemsEnvironment);
+            var listEnvironment = new native_string_list_t { items = blockEnvironment, count = new CLong(itemsEnvironment.Length) };
+            var rawResult = Interop.native_device_info_resolve_desktop_environment(listEnvironment, osName);
+            return (DesktopEnvironment)rawResult;
+        }
+        finally
+        {
+            if (itemsEnvironment is not null) Interop.FreeUtf8Array(itemsEnvironment);
+            if (blockEnvironment != IntPtr.Zero) Marshal.FreeHGlobal(blockEnvironment);
+        }
+    }
 
     public bool IsTouchInputDetectionSupported() => Interop.native_device_info_is_touch_input_detection_supported();
 
