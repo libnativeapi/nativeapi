@@ -9215,6 +9215,10 @@ func (w *Window) Position() Point {
 	result := C.native_window_get_position(C.native_window_t(w.nativeHandleValue()))
 	return fromCPoint(result)
 }
+func WindowIsPositioningSupported() bool {
+	result := C.native_window_is_positioning_supported()
+	return bool(result)
+}
 func (w *Window) Center() {
 	C.native_window_center(C.native_window_t(w.nativeHandleValue()))
 }

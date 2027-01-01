@@ -703,6 +703,11 @@ class Window(_rt.NativeObject):
         raw = _C.native_window_get_position(self._handle)
         return _geometry.Point._from_c(raw)
 
+    @staticmethod
+    def is_positioning_supported() -> bool:
+        raw = _C.native_window_is_positioning_supported()
+        return raw
+
     def center(self) -> None:
         _C.native_window_center(self._handle)
 

@@ -4335,6 +4335,7 @@ class Window {
   bool get isLightDismiss => unsupported();
   set position(Point value) => unsupported();
   Point get position => unsupported();
+  static bool isPositioningSupported() => unsupported();
   void center() => unsupported();
   void centerOnActiveDisplay() => unsupported();
   set title(String value) => unsupported();

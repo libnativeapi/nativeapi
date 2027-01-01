@@ -476,6 +476,8 @@ public sealed partial class Window : IDisposable
 
     public Point Position => Interop.WithHandle(this, NativeHandle, __h => Point.FromRaw(Interop.native_window_get_position(__h)));
 
+    public static bool IsPositioningSupported() => Interop.native_window_is_positioning_supported();
+
     public void Center() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_center(__h));
 
     public void CenterOnActiveDisplay() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_center_on_active_display(__h));

@@ -2952,6 +2952,7 @@ native_window_set_light_dismiss = function("native_window_set_light_dismiss", c_
 native_window_is_light_dismiss = function("native_window_is_light_dismiss", c_bool, [c_uint64])
 native_window_set_position = function("native_window_set_position", None, [c_uint64, native_point_t])
 native_window_get_position = function("native_window_get_position", native_point_t, [c_uint64])
+native_window_is_positioning_supported = function("native_window_is_positioning_supported", c_bool, [])
 native_window_center = function("native_window_center", None, [c_uint64])
 native_window_center_on_active_display = function("native_window_center_on_active_display", None, [c_uint64])
 native_window_set_title = function("native_window_set_title", None, [c_uint64, c_char_p])
