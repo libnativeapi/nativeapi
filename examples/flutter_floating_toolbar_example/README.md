@@ -36,19 +36,19 @@ flutter run -d macos   # or windows, linux
    `ViewCollection`.
 2. `controller.nativeWindow` (`package:nativeapi_flutter/windowing.dart`) turns each controller
    into a nativeapi `Window`.
-3. The toolbar window is dressed from Dart: `titleBarStyle = hidden` (which
-   takes the window buttons with it), `backgroundColor = transparent`,
-   `hasShadow = false`, `isResizable = false`, `isMovable = false`,
-   `isVisibleInTaskbar = false`. The widget tree above it paints nothing opaque:
-   the main window uses the examples' shared DazzUI `Host`, but the toolbar gets
-   a bare `WidgetsApp` with the DazzUI theme over it, since `Host` paints the
-   canvas colour under everything.
-4. `toolbar.setParentWindow(main)` makes it a child window: it stays above the main
-   window and hides while the main window is minimized.
-5. A `WindowManager` listener re-centres the toolbar on the main window's
-   `WindowMovedEvent` and `WindowResizedEvent`.
-6. Closing the main window closes the toolbar first, then itself: what closing a parent
-   does to its children differs between platforms, closing them yourself does not.
+3. `FloatingToolbarController` (`package:nativeapi_flutter/floating_toolbar.dart`)
+   dresses the toolbar window from Dart (`titleBarStyle = hidden`,
+   `backgroundColor = transparent`, `hasShadow = false`, `isResizable = false`,
+   `isMovable = false`, `isVisibleInTaskbar = false`), attaches it to the main
+   window via `setParentWindow`, listens to `WindowManager` events to re-centre
+   and clamp it above the parent on move/resize/restore, and handles show/hide
+   and Wayland drag fallback.
+4. The widget tree above the toolbar paints nothing opaque (`Host(transparent: true)`),
+   while the main window keeps the demo controls, theme, and application shutdown
+   lifecycle.
+5. Closing the main window disposes `FloatingToolbarController`, closes the toolbar
+   first, then closes the main window: what closing a parent does to its children
+   differs between platforms, closing them yourself does not.
 
 ## Platform notes
 

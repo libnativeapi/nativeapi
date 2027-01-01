@@ -1,6 +1,5 @@
 // ignore_for_file: invalid_use_of_internal_member, implementation_imports
 
-import 'dart:io' show Platform;
 import 'dart:ui' show AppExitType;
 
 import 'package:dazzui_host/dazzui_host.dart';
@@ -8,6 +7,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/src/foundation/_features.dart' show isWindowingEnabled;
 import 'package:flutter/src/widgets/_window.dart' as fw;
+import 'package:nativeapi_flutter/floating_toolbar.dart';
 import 'package:nativeapi_flutter/nativeapi_flutter.dart' as na;
 import 'package:nativeapi_flutter/windowing.dart';
 
@@ -48,10 +48,7 @@ enum Swatch {
 /// On Wayland an application can neither place its top-level windows nor find out
 /// where they are, so nothing here can make the toolbar follow: it stays where the
 /// desktop puts it, and the user drags it by the pill instead.
-final bool canPlaceWindows =
-    !(Platform.isLinux &&
-        Platform.environment.containsKey('WAYLAND_DISPLAY') &&
-        Platform.environment['GDK_BACKEND'] != 'x11');
+final bool canPlaceWindows = canPlaceFloatingToolbarWindows();
 
 /// What both windows show. They run in one isolate, so a plain [ChangeNotifier]
 /// is all the "communication between windows" there is.
@@ -124,10 +121,20 @@ class _FloatingToolbarAppState extends State<FloatingToolbarApp> {
     delegate: _CloseDelegate(() {}),
   );
 
+  late final FloatingToolbarController _floatingToolbar =
+      FloatingToolbarController(
+        parentWindow: () => _mainController.nativeWindow,
+        toolbarWindow: () => _toolbarController.nativeWindow,
+        config: const FloatingToolbarConfig(
+          contentSize: _toolbarSize,
+          gap: _toolbarGap,
+        ),
+        onWindowEvent: _onWindowEvent,
+      );
+
   na.Window? get _main => _mainController.nativeWindow;
   na.Window? get _toolbar => _toolbarController.nativeWindow;
 
-  int? _listenerId;
   bool _closing = false;
 
   @override
@@ -144,26 +151,15 @@ class _FloatingToolbarAppState extends State<FloatingToolbarApp> {
       ).toNative();
     }
 
-    final toolbar = _toolbar;
-    if (toolbar != null) {
-      // Everything that makes a window a floating toolbar, from Dart.
-      toolbar.titleBarStyle = na.TitleBarStyle.hidden;
-      toolbar.backgroundColor = const Color(0x00000000).toNative();
-      toolbar.hasShadow = false;
-      toolbar.isResizable = false;
-      toolbar.isMovable = false;
-      toolbar.isVisibleInTaskbar = false;
-      // Hiding the title bar keeps the frame; give the content its size back.
-      toolbar.contentSize = _toolbarSize.toNative();
-      _attach();
-    }
-
-    _listenerId = na.WindowManager.instance.addListener(_onWindowEvent);
+    final ok = _floatingToolbar.initialize();
+    _model.update(() => _model.attached = ok);
+    _model.note(
+      ok ? 'Toolbar attached to the main window' : 'setParentWindow failed',
+    );
   }
 
   void _attach() {
-    final ok = _toolbar?.setParentWindow(_main) ?? false;
-    if (ok) _placeToolbar();
+    final ok = _floatingToolbar.attach();
     _model.update(() => _model.attached = ok);
     _model.note(
       ok ? 'Toolbar attached to the main window' : 'setParentWindow failed',
@@ -171,26 +167,9 @@ class _FloatingToolbarAppState extends State<FloatingToolbarApp> {
   }
 
   void _detach() {
-    _toolbar?.setParentWindow(null);
+    _floatingToolbar.detach();
     _model.update(() => _model.attached = false);
     _model.note('Toolbar detached: it no longer follows');
-  }
-
-  /// Centres the toolbar above the main window.
-  ///
-  /// On macOS a child window already moves with its parent; elsewhere this is
-  /// what makes it follow. It also keeps the toolbar centred when the main
-  /// window is resized, which no platform does by itself.
-  void _placeToolbar() {
-    final main = _main;
-    final toolbar = _toolbar;
-    if (main == null || toolbar == null) return;
-    final frame = main.bounds.toRect();
-    final size = toolbar.bounds.toRect().size;
-    toolbar.position = Offset(
-      frame.left + (frame.width - size.width) / 2,
-      frame.top - size.height - _toolbarGap,
-    ).toNative();
   }
 
   void _onWindowEvent(na.WindowEvent event) {
@@ -203,8 +182,6 @@ class _FloatingToolbarAppState extends State<FloatingToolbarApp> {
         ? 'toolbar'
         : '#${event.windowId}';
     switch (event) {
-      case na.WindowMovedEvent() || na.WindowResizedEvent():
-        if (event.windowId == mainId && _model.attached) _placeToolbar();
       case na.WindowCreatedEvent():
         _model.note('created: $name');
       case na.WindowClosedEvent():
@@ -213,23 +190,21 @@ class _FloatingToolbarAppState extends State<FloatingToolbarApp> {
         _model.note('minimized: $name');
       case na.WindowRestoredEvent():
         _model.note('restored: $name');
-        if (event.windowId == mainId && _model.attached) _placeToolbar();
       default:
         break;
     }
   }
 
   void _setToolbarVisible(bool visible) {
-    final toolbar = _toolbar;
-    if (toolbar == null) return;
-    if (visible) {
-      if (_model.attached) _placeToolbar();
-      toolbar.showInactive();
-    } else {
-      toolbar.hide();
-    }
-    _model.update(() => _model.toolbarVisible = visible);
+    _floatingToolbar.setVisible(visible);
+    _model.update(() => _model.toolbarVisible = _floatingToolbar.isVisible);
     _model.note(visible ? 'Toolbar shown' : 'Toolbar hidden');
+  }
+
+  @override
+  void dispose() {
+    _floatingToolbar.dispose();
+    super.dispose();
   }
 
   /// Children first, then the parent: what closing a parent does to its
@@ -237,11 +212,7 @@ class _FloatingToolbarAppState extends State<FloatingToolbarApp> {
   void _closeEverything() {
     if (_closing) return;
     _closing = true;
-    final listenerId = _listenerId;
-    if (listenerId != null) {
-      na.WindowManager.instance.removeListener(listenerId);
-    }
-    _toolbar?.setParentWindow(null);
+    _floatingToolbar.dispose();
     setState(() {});
     // Destroy only once the frame that removes the views has been built.
     SchedulerBinding.instance.addPostFrameCallback((_) {
@@ -278,7 +249,9 @@ class _FloatingToolbarAppState extends State<FloatingToolbarApp> {
             home: ToolbarPage(
               model: _model,
               // Where the app cannot place the toolbar, the user can.
-              onDrag: canPlaceWindows ? null : () => _toolbar?.startDragging(),
+              onDrag: _floatingToolbar.canPlaceWindows
+                  ? null
+                  : _floatingToolbar.startDragging,
             ),
           ),
         ),
